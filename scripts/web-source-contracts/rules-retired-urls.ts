@@ -22,20 +22,9 @@
 import type { SourceTree } from '../package-scanners/core.js';
 import { WEB_SRC } from './rules-retired-files.js';
 import type { WebContractRule } from './runner.js';
+import { stripHtmlComments } from './strip-comments.js';
 
-/** Strips HTML comments with one left-to-right scan (a regex can splice a new opener). */
-export function stripHtmlComments(src: string): string {
-    let out = '';
-    let cursor = 0;
-    for (;;) {
-        const open = src.indexOf('<!--', cursor);
-        if (open === -1) return out + src.slice(cursor);
-        out += src.slice(cursor, open);
-        const close = src.indexOf('-->', open + 4);
-        if (close === -1) return out;
-        cursor = close + 3;
-    }
-}
+export { stripHtmlComments };
 
 /** Block, HTML and line comments removed (a `//` after `:` is a URL and stays). */
 export function stripPublishComments(src: string): string {

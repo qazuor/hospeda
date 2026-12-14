@@ -8,6 +8,7 @@
 import { posix } from 'node:path';
 import type { SourceTree } from '../package-scanners/core.js';
 import type { WebContractRule } from './runner.js';
+import { stripHtmlComments } from './strip-comments.js';
 
 const WEB_SRC = 'apps/web/src';
 
@@ -25,10 +26,7 @@ export const LISTING_DETAIL_PAGES = [
 /** The template part of an `.astro` file, with HTML and JSX comments removed. */
 export function templateOf(source: string): string {
     const fence = source.indexOf('---', source.indexOf('---') + 3);
-    return source
-        .slice(fence + 3)
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    return stripHtmlComments(source.slice(fence + 3)).replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 }
 
 /**
@@ -338,9 +336,7 @@ export function collectGlyphScan(tree: SourceTree): readonly string[] {
 
 /** The offending lines of one file, `[]` when clean. */
 export function findGlyphs(source: string): string[] {
-    return source
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/<!--[\s\S]*?-->/g, '')
+    return stripHtmlComments(source.replace(/\/\*[\s\S]*?\*\//g, ''))
         .replace(/^\s*\/\/.*$/gm, '')
         .split('\n')
         .filter(
