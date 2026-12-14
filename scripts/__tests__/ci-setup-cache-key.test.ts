@@ -16,6 +16,18 @@ import { describe, expect, it } from 'vitest';
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 const action = readFileSync(path.join(repoRoot, '.github/actions/setup/action.yml'), 'utf8');
 
+/**
+ * Workflows that do not use the composite action and keep their own pnpm store cache step.
+ * They must carry the same literal key, or they pay the same post-step tree walk.
+ */
+const inlineCacheWorkflows = [
+    'validate-docs.yml',
+    'lighthouse.yml',
+    'e2e-nightly.yml',
+    'e2e-pr.yml',
+    'e2e-local.self-hosted.yml'
+] as const;
+
 /** `hashFiles(...)` arguments of every non-comment line of the action. */
 function hashFilesCalls({ text }: { readonly text: string }): readonly string[] {
     return text
@@ -50,5 +62,22 @@ describe('setup action cache key (T-1.6)', () => {
         );
         expect(mutated).not.toBe(action);
         expect(hashFilesCalls({ text: mutated })).not.toEqual(["'pnpm-lock.yaml'"]);
+    });
+
+    describe.each(inlineCacheWorkflows)('workflow %s', (file) => {
+        const text = readFileSync(path.join(repoRoot, '.github/workflows', file), 'utf8');
+
+        it('hashes the root lockfile by its literal path, with no glob', () => {
+            expect(hashFilesCalls({ text })).toEqual(["'pnpm-lock.yaml'"]);
+        });
+
+        it('fails on the recursive glob (mutation)', () => {
+            const mutated = text.replace(
+                "hashFiles('pnpm-lock.yaml')",
+                "hashFiles('**/pnpm-lock.yaml')"
+            );
+            expect(mutated).not.toBe(text);
+            expect(hashFilesCalls({ text: mutated })).not.toEqual(["'pnpm-lock.yaml'"]);
+        });
     });
 });
