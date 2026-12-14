@@ -8,6 +8,7 @@ import { posix } from 'node:path';
 import type { SourceTree } from '../package-scanners/core.js';
 import { WEB_PAGES } from './rules-cache-session.js';
 import type { WebContractRule } from './runner.js';
+import { stripHtmlComments } from './strip-comments.js';
 
 const WEB_SRC = 'apps/web/src';
 
@@ -77,8 +78,7 @@ const IMPORT_RE = /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 
 /** Removes block, line and HTML comments so prose cannot trip (or hide) a read. */
 export function stripPhotoComments(source: string): string {
-    return source
-        .replace(/<!--[\s\S]*?-->/g, '')
+    return stripHtmlComments(source)
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
 }

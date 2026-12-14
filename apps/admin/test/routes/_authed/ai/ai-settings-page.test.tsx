@@ -233,14 +233,23 @@ describe('AI settings page (HOS-3018)', () => {
     it(
         'keeps the form mounted when a background refetch fails after the data loaded (HOS-3033)',
         async () => {
-            const { rerender } = renderWithProviders(<Page />);
-            const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
+            // Every feature card carries a `temp-<feature>` field. A label-text query over
+            // that DOM (`findAllByLabelText`, re-run on each mutation) cost ~1.7s here and
+            // scaled with CPU load, so CI shards timed out. A plain id selector is cheap.
+            const { container, rerender } = renderWithProviders(<Page />);
+            const temperatureField = () =>
+                container.querySelector<HTMLInputElement>('input[id^="temp-"]');
+            await waitFor(() => expect(temperatureField()).not.toBeNull());
+            const temp = temperatureField() as HTMLInputElement;
             fireEvent.change(temp, { target: { value: '1.5' } });
+            expect(temperatureField()?.value).toBe('1.5');
 
             state.error = new Error('transient 503');
             rerender(<Page />);
 
-            const after = screen.getAllByLabelText('Temperature')[0] as HTMLInputElement;
+            // Same node, same edit: the form was not unmounted and rebuilt.
+            const after = temperatureField() as HTMLInputElement;
+            expect(after).toBe(temp);
             expect(after.value).toBe('1.5');
         },
         HEAVY_PAGE_TIMEOUT_MS
