@@ -2,6 +2,7 @@ import type { PricingSituationVertical } from '@repo/schemas';
 import { useEffect, useMemo, useState } from 'react';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { StatusPill } from '@/components/account/ui/StatusPill';
+import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { totalCourtesyMonths } from '@/lib/billing/my-subscription-notices';
@@ -334,6 +335,13 @@ export function PlanCardCta({
                                 {t('account.subscription.mine.planChange.payerEmailHint')}
                             </small>
                         </label>
+                    )}
+                    {!usingRememberedEmail && (
+                        <PayerEmailPlusWarning
+                            locale={locale}
+                            value={payerEmail}
+                            testId="pricing-plan-change-payer-email-plus-warning"
+                        />
                     )}
                     {payerEmailError && (
                         <p

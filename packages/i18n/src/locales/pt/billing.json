@@ -269,7 +269,8 @@
             "payerEmail": {
                 "label": "Qual email você usa para entrar no Mercado Pago?",
                 "hint": "Este é o e-mail da sua conta do Mercado Pago. Se você pagar com outra conta, altere aqui: se não coincidir, o pagamento será recusado.",
-                "invalid": "Informe um e-mail válido."
+                "invalid": "Informe um e-mail válido.",
+                "plusWarning": "O Mercado Pago não aceita e-mails com «+». Se o seu e-mail tem um alias (por exemplo nome+algo@gmail.com), digite o e-mail da sua conta sem o alias."
             },
             "pending": {
                 "title": "Sua assinatura de {{vertical}} está aguardando a conclusão do pagamento",
@@ -289,7 +290,8 @@
                 "providerBusy": "O Mercado Pago está com muita demanda neste momento. Aguarde um minuto e tente de novo.",
                 "providerUnavailable": "O provedor de pagamentos não respondeu. Tente novamente em alguns minutos.",
                 "planNotSelfService": "A assinatura de parceiros não é contratada por aqui. Nossa equipe entrará em contato para combinar o pagamento e a ativação.",
-                "payerEmailNotAccepted": "O Mercado Pago não aceitou esse e-mail. Digite o e-mail da sua conta do Mercado Pago e tente de novo."
+                "payerEmailNotAccepted": "O Mercado Pago não aceitou esse e-mail: não aceita e-mails com «+». Digite o e-mail da sua conta do Mercado Pago sem o alias e tente de novo.",
+                "payerSiteMismatch": "Esse e-mail pertence a uma conta do Mercado Pago de outro país. Digite o e-mail de uma conta do Mercado Pago Argentina e tente de novo."
             },
             "trialNotice": {
                 "running_one": "Você está no período de teste: resta {{days}} dia, até {{date}}.",

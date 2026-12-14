@@ -1065,8 +1065,11 @@
                 },
                 "rejection": {
                     "emailTitle": "Mercado Pago did not accept the email",
-                    "emailBody": "Mercado Pago did not accept {{email}} as the payment email. Enter the email of your Mercado Pago account and try again.",
-                    "emailBodyUnknown": "Mercado Pago did not accept the payment email. Enter the email of your Mercado Pago account and try again.",
+                    "emailBody": "Mercado Pago did not accept {{email}} as the payment email. It does not accept emails containing «+»: enter the email of your Mercado Pago account without the alias and try again.",
+                    "emailBodyUnknown": "Mercado Pago did not accept the payment email. It does not accept emails containing «+»: enter the email of your Mercado Pago account without the alias and try again.",
+                    "siteTitle": "That email is from an account in another country",
+                    "siteBody": "{{email}} belongs to a Mercado Pago account from another country. Enter the email of a Mercado Pago Argentina account and try again.",
+                    "siteBodyUnknown": "The payment email belongs to a Mercado Pago account from another country. Enter the email of a Mercado Pago Argentina account and try again.",
                     "failedTitle": "Mercado Pago could not create the payment",
                     "failedBody": "Try again. If it happens again, cancel this attempt and start over, or contact us.",
                     "failedBodySupport": "Try again with the same option. If it happens again, message us on WhatsApp and we will sort it out.",

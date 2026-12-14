@@ -111,6 +111,9 @@ export function SignupCheckout({
     // HOS-2728: the email Mercado Pago refused. The form comes back with the field open, focused
     // and this note, so the person corrects it in place; the next start recreates the same row.
     const [refusedPayerEmail, setRefusedPayerEmail] = useState<string | null>(null);
+    const [refusedCause, setRefusedCause] = useState<
+        'PAYER_EMAIL_NOT_ACCEPTED' | 'PAYER_SITE_MISMATCH'
+    >('PAYER_EMAIL_NOT_ACCEPTED');
     useEffect(() => {
         if (refusedPayerEmail !== null) payerEmailInputRef.current?.focus();
     }, [refusedPayerEmail]);
@@ -168,9 +171,13 @@ export function SignupCheckout({
                     }
                 }
                 const rejection = resolveSignupRejection({ error: result.error });
-                if (rejection.cause === 'PAYER_EMAIL_NOT_ACCEPTED') {
+                if (
+                    rejection.cause === 'PAYER_EMAIL_NOT_ACCEPTED' ||
+                    rejection.cause === 'PAYER_SITE_MISMATCH'
+                ) {
                     payerEmailEdited.current = true;
                     setUsingRememberedEmail(false);
+                    setRefusedCause(rejection.cause);
                     setRefusedPayerEmail(resolvedEmail.email);
                     setView({ state: 'idle' });
                     return;
@@ -281,7 +288,7 @@ export function SignupCheckout({
                             inputRef={payerEmailInputRef}
                             value={payerEmail}
                             invalid={payerEmailError}
-                            refused={refusedPayerEmail !== null}
+                            refused={refusedPayerEmail === null ? null : refusedCause}
                             onChange={(value) => {
                                 payerEmailEdited.current = true;
                                 setPayerEmail(value);

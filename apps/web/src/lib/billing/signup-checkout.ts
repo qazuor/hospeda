@@ -16,6 +16,22 @@ import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrlWithParams } from '@/lib/urls';
 
+/**
+ * Whether a payer email contains `+`, which Mercado Pago refuses (RP22, HOS-3021). It only
+ * drives an inline warning, never a block: Mercado Pago may change this behaviour.
+ */
+export function payerEmailHasPlus({ value }: { readonly value: string }): boolean {
+    return value.includes('+');
+}
+
+/**
+ * Whether a refusal cause is one the payer fixes by typing another payer email (HOS-2728,
+ * HOS-3021): the email was not accepted, or it belongs to an account of another country.
+ */
+export function isPayerEmailCause(cause: SignupRejectionCause | undefined): boolean {
+    return cause === 'PAYER_EMAIL_NOT_ACCEPTED' || cause === 'PAYER_SITE_MISMATCH';
+}
+
 /** Validate and normalize the payer email using the API request contract. */
 export function resolveDeclaredPayerEmail({
     value
@@ -236,6 +252,7 @@ export interface SignupRejection {
 /** Message of a `PROVIDER_REJECTED` refusal for each cause the API may state (HOS-2728). */
 const PROVIDER_REJECTION_MESSAGE_KEY: Record<SignupRejectionCause, string> = {
     PAYER_EMAIL_NOT_ACCEPTED: 'billing.checkout.signup.rejection.payerEmailNotAccepted',
+    PAYER_SITE_MISMATCH: 'billing.checkout.signup.rejection.payerSiteMismatch',
     CREATION_FAILED: 'billing.checkout.signup.rejection.providerRejected'
 };
 
