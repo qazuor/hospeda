@@ -13,6 +13,7 @@ import type { JSX } from 'react';
 import { useMemo } from 'react';
 import {
     buildOccupancyEvents,
+    collectCheckoutKeys,
     layoutWeekBars,
     MAX_VISIBLE_LANES,
     type OccupancyEvent,
@@ -119,6 +120,12 @@ export function CalendarMonthGrid({
         () => buildOccupancyEvents({ rows: Object.values(occupancyByDate).flat() }),
         [occupancyByDate]
     );
+    // Checkout days of synced bookings (HOS-3038): drawn as half-occupied
+    // «Salida» days, never blocked.
+    const checkoutKeys = useMemo(
+        () => collectCheckoutKeys({ events: occupancyEvents }),
+        [occupancyEvents]
+    );
     const weekdayLabels = useMemo(() => {
         // A Monday-first reference week (2024-01-01 is a Monday) used purely
         // to derive locale-correct short weekday labels via Intl.
@@ -193,6 +200,7 @@ export function CalendarMonthGrid({
                                             row={row}
                                             isPast={dateKey < todayKey}
                                             isToday={dateKey === todayKey}
+                                            isCheckout={checkoutKeys.has(dateKey)}
                                             isSelected={selection?.includes(dateKey) ?? false}
                                             isPending={pendingStart === dateKey}
                                             barMode
@@ -206,6 +214,11 @@ export function CalendarMonthGrid({
                                     {visibleSegments.map((segment) => {
                                         const insetStart = segment.isStart ? 3 : 0;
                                         const insetEnd = segment.isEnd ? 3 : 0;
+                                        // A strip that ends on a checkout day covers
+                                        // only the first half of that cell (HOS-3038).
+                                        const spanCols = segment.endsAtCheckout
+                                            ? segment.span - 0.5
+                                            : segment.span;
                                         const label = barLabel({ event: segment.event, t });
                                         // EVERY bar is a button. A MANUAL one opens the edit
                                         // dialog; a sync one opens the read-only detail dialog
@@ -232,7 +245,7 @@ export function CalendarMonthGrid({
                                         // be expressed inline.
                                         const barStyle = {
                                             left: `calc(${segment.colStart} / 7 * 100% + ${insetStart}px)`,
-                                            width: `calc(${segment.span} / 7 * 100% - ${insetStart + insetEnd}px)`,
+                                            width: `calc(${spanCols} / 7 * 100% - ${insetStart + insetEnd}px)`,
                                             top: `calc(${segment.lane} * (var(--bar-height) + var(--bar-gap)))`
                                         };
                                         const key = `${segment.event.source}-${segment.event.startKey}-${segment.lane}-${segment.colStart}`;

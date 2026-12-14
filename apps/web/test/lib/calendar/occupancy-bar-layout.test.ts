@@ -10,6 +10,7 @@ import { OccupancySourceEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     buildOccupancyEvents,
+    collectCheckoutKeys,
     layoutWeekBars,
     MAX_VISIBLE_LANES,
     resolveWeekOverflow,
@@ -254,11 +255,12 @@ describe('layoutWeekBars', () => {
             isStart: true,
             isEnd: false
         });
-        // Week 2: Mon 10 .. Sun 16 -> event covers Mon 10, Tue 11 (cols 0,1).
+        // Week 2: Mon 10 .. Sun 16 -> event covers Mon 10, Tue 11 (cols 0,1) and
+        // reaches Wed 12, its checkout day (col 2, HOS-3038).
         const week2 = layoutWeekBars({ week: weekOf('2026-08-10'), events });
         expect(week2.segments[0]).toMatchObject({
             colStart: 0,
-            span: 2,
+            span: 3,
             isStart: false,
             isEnd: true
         });
@@ -406,7 +408,10 @@ describe('resolveWeekOverflow', () => {
         expect(result.visibleSegments.every((s) => s.lane < MAX_VISIBLE_LANES - 1)).toBe(true);
         // 5 total - (MAX-1) shown = 3 hidden, all on Wednesday (col 2).
         expect(result.overflowByColumn[2]).toBe(5 - (MAX_VISIBLE_LANES - 1));
-        expect(result.overflowByColumn.filter((n) => n > 0)).toHaveLength(1);
+        // The hidden sync bars are bookings, so they also reach Thursday, their
+        // checkout day (HOS-3038).
+        expect(result.overflowByColumn[3]).toBe(5 - (MAX_VISIBLE_LANES - 1));
+        expect(result.overflowByColumn.filter((n) => n > 0)).toHaveLength(2);
     });
 
     it('counts a multi-day hidden segment on every column it covers', () => {
@@ -466,8 +471,7 @@ describe('stay crossing month end (HOS-3023)', () => {
         '2026-12-30',
         '2026-12-31',
         '2027-01-01',
-        '2027-01-02',
-        '2027-01-03'
+        '2027-01-02'
     ];
     const events = buildOccupancyEvents({
         rows: days.map((date) =>
@@ -481,7 +485,7 @@ describe('stay crossing month end (HOS-3023)', () => {
         const { segments } = layoutWeekBars({ week: lastWeek, events });
         expect(segments).toHaveLength(1);
         const [segment] = segments;
-        // Mon 28 .. Sun 3 Jan: the whole week, ending on the real end of the stay.
+        // Mon 28 .. Sun 3 Jan: the whole week, ending on the checkout day (HOS-3038).
         expect(segment?.colStart).toBe(0);
         expect(segment?.span).toBe(7);
         expect(segment?.isStart).toBe(true);
@@ -492,5 +496,119 @@ describe('stay crossing month end (HOS-3023)', () => {
         const grid = buildMonthGrid({ month: new Date(2026, 11, 1) });
         const { segments } = layoutWeekBars({ week: grid.slice(-7), events });
         expect((segments[0]?.colStart ?? 0) + (segments[0]?.span ?? 0)).toBe(7);
+    });
+});
+
+describe('checkout day of a synced booking (HOS-3038)', () => {
+    const nights = [
+        '2026-12-28',
+        '2026-12-29',
+        '2026-12-30',
+        '2026-12-31',
+        '2027-01-01',
+        '2027-01-02'
+    ];
+    const gisela = nights.map((date) =>
+        row({ date, source: OccupancySourceEnum.GOOGLE_CALENDAR, externalEventId: 'gisela' })
+    );
+    const lastWeekOfDecember = () => buildMonthGrid({ month: new Date(2026, 11, 1) }).slice(-7);
+
+    it('derives the checkout day as the day after the last night, without adding a row', () => {
+        const input = [...gisela];
+        const events = buildOccupancyEvents({ rows: input });
+
+        expect(events).toHaveLength(1);
+        expect(events[0]?.endKey).toBe('2027-01-02');
+        expect(events[0]?.checkoutKey).toBe('2027-01-03');
+        expect(input).toHaveLength(6);
+        expect(collectCheckoutKeys({ events })).toEqual(new Set(['2027-01-03']));
+    });
+
+    it('derives it across a month and year boundary', () => {
+        const events = buildOccupancyEvents({
+            rows: [
+                row({
+                    date: '2026-12-31',
+                    source: OccupancySourceEnum.AIRBNB,
+                    externalEventId: 'a'
+                })
+            ]
+        });
+        expect(events[0]?.checkoutKey).toBe('2027-01-01');
+    });
+
+    it('never derives one for a MANUAL block, whose last day is really blocked', () => {
+        const events = buildOccupancyEvents({
+            rows: [row({ date: '2026-12-10', source: OccupancySourceEnum.MANUAL })]
+        });
+        expect(events[0]?.checkoutKey).toBeNull();
+        expect(collectCheckoutKeys({ events }).size).toBe(0);
+    });
+
+    it('extends the strip to the checkout day and ends it half a cell in', () => {
+        const events = buildOccupancyEvents({ rows: gisela });
+        const { segments } = layoutWeekBars({ week: lastWeekOfDecember(), events });
+
+        expect(segments).toHaveLength(1);
+        const [segment] = segments;
+        // Mon 28 .. Sun 3 Jan: the strip reaches the 3rd, the day of the departure.
+        expect(segment?.colStart).toBe(0);
+        expect(segment?.span).toBe(7);
+        expect(segment?.isEnd).toBe(true);
+        expect(segment?.endsAtCheckout).toBe(true);
+    });
+
+    it('does not half-end a strip that still continues past the week', () => {
+        const events = buildOccupancyEvents({ rows: gisela });
+        // Week of Mon 21: the booking has not started yet, so nothing is drawn.
+        expect(layoutWeekBars({ week: weekOf('2026-12-21'), events }).segments).toHaveLength(0);
+        const crossing = buildOccupancyEvents({
+            rows: ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'].map((date) =>
+                row({ date, source: OccupancySourceEnum.GOOGLE_CALENDAR, externalEventId: 'x' })
+            )
+        });
+        const [segment] = layoutWeekBars({ week: weekOf('2026-12-21'), events: crossing }).segments;
+
+        expect(segment?.colStart).toBe(4);
+        expect(segment?.span).toBe(3);
+        expect(segment?.isEnd).toBe(false);
+        expect(segment?.endsAtCheckout).toBe(false);
+    });
+
+    it('shows a checkout that falls on the next row as a one-cell strip there', () => {
+        const events = buildOccupancyEvents({
+            rows: [
+                row({
+                    date: '2026-12-27',
+                    source: OccupancySourceEnum.GOOGLE_CALENDAR,
+                    externalEventId: 'sun'
+                })
+            ]
+        });
+        const { segments } = layoutWeekBars({ week: weekOf('2026-12-28'), events });
+        expect(segments).toHaveLength(1);
+        expect(segments[0]?.colStart).toBe(0);
+        expect(segments[0]?.endsAtCheckout).toBe(true);
+    });
+
+    it('keeps the departing strip reaching the day another booking arrives (turnover)', () => {
+        const leaving = ['2026-12-24', '2026-12-25', '2026-12-26'].map((date) =>
+            row({ date, source: OccupancySourceEnum.GOOGLE_CALENDAR, externalEventId: 'out' })
+        );
+        const arriving = ['2026-12-27', '2026-12-28'].map((date) =>
+            row({ date, source: OccupancySourceEnum.AIRBNB, externalEventId: 'in' })
+        );
+        const events = buildOccupancyEvents({ rows: [...leaving, ...arriving] });
+        const { segments } = layoutWeekBars({ week: weekOf('2026-12-21'), events });
+
+        const out = segments.find((s) => s.event.externalEventId === 'out');
+        const inn = segments.find((s) => s.event.externalEventId === 'in');
+        // Fri 25 is col 4; checkout Sun 27 is col 6.
+        expect(out?.colStart).toBe(3);
+        expect((out?.colStart ?? 0) + (out?.span ?? 0) - 1).toBe(6);
+        expect(out?.endsAtCheckout).toBe(true);
+        expect(inn?.colStart).toBe(6);
+        // They share a column, so they must not share a lane.
+        expect(out?.lane).not.toBe(inn?.lane);
     });
 });

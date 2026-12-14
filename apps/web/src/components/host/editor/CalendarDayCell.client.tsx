@@ -95,6 +95,13 @@ export interface CalendarDayCellProps {
     readonly isPast: boolean;
     /** Whether this date is today (HOS-3023): marked visually and in the accessible name. */
     readonly isToday?: boolean;
+    /**
+     * Whether this date is the checkout day of a synced booking (HOS-3038):
+     * half occupied, and still FREE for availability (it has no occupancy row),
+     * so the next guest can arrive. Ignored when the day has a row: a
+     * same-day turnover reads as occupied.
+     */
+    readonly isCheckout?: boolean;
     /** Whether this date is part of the currently-confirmed selection. */
     readonly isSelected: boolean;
     /** Whether this date is the pending range start (first click, awaiting the second). */
@@ -126,6 +133,7 @@ export function CalendarDayCell({
     row,
     isPast,
     isToday = false,
+    isCheckout = false,
     isSelected,
     isPending,
     barMode = false,
@@ -140,6 +148,7 @@ export function CalendarDayCell({
     // occupied. Occupied days (manual OR sync) are never togglable from the
     // cell — an existing event is edited/removed by clicking its bar instead
     // (CalendarSection opens the edit dialog). Past days are always inert.
+    const isDeparture = isCheckout && !isOccupied;
     const isDisabled = isOccupied || isPast;
     const isAwaitingBlock = isSelected && !isDisabled;
 
@@ -148,11 +157,13 @@ export function CalendarDayCell({
               `host.properties.editor.calendar.source.${sourceKeySuffix(row.source)}`,
               sourceFallbackLabel(row.source)
           )}`
-        : isPast
-          ? t('host.properties.editor.calendar.legend.past', 'Días pasados')
-          : isAwaitingBlock
-            ? t('host.properties.editor.calendar.statusSelected')
-            : t('host.properties.editor.calendar.statusFree', 'Libre');
+        : isDeparture
+          ? t('host.properties.editor.calendar.statusCheckout', 'Salida')
+          : isPast
+            ? t('host.properties.editor.calendar.legend.past', 'Días pasados')
+            : isAwaitingBlock
+              ? t('host.properties.editor.calendar.statusSelected')
+              : t('host.properties.editor.calendar.statusFree', 'Libre');
     const todayPrefix = isToday ? `${t('host.properties.editor.calendar.today', 'Hoy')}, ` : '';
     const ariaLabel = `${todayPrefix}${formatDate({
         date,
@@ -172,12 +183,15 @@ export function CalendarDayCell({
                 !barMode && isSyncOrigin && styles.daySync,
                 isSelected && styles.daySelected,
                 isPending && styles.dayPending,
-                isPast && !isOccupied && styles.dayPast,
+                isDeparture && styles.dayCheckout,
+                isPast && !isOccupied && !isDeparture && styles.dayPast,
                 isToday && styles.dayToday
             )}
             data-today={isToday ? 'true' : undefined}
             aria-current={isToday ? 'date' : undefined}
-            data-day-state={isOccupied ? 'blocked' : isPast ? 'past' : 'free'}
+            data-day-state={
+                isOccupied ? 'blocked' : isDeparture ? 'checkout' : isPast ? 'past' : 'free'
+            }
             onClick={() => !isDisabled && onSelect(dateKey)}
             disabled={isDisabled}
             aria-label={ariaLabel}

@@ -76,6 +76,10 @@ export function CalendarLegend({ t, presentSources }: CalendarLegendProps) {
                     {t('host.properties.editor.calendar.legend.past', 'Días pasados')}
                 </span>
                 <span className={legendStyles.legendItem}>
+                    <span className={cn(legendStyles.legendDot, styles.dotCheckout)} />
+                    {t('host.properties.editor.calendar.legend.checkout', 'Salida')}
+                </span>
+                <span className={legendStyles.legendItem}>
                     <span className={cn(legendStyles.legendDot, styles.dotOutside)} />
                     {t('host.properties.editor.calendar.legend.outside', 'Fuera del mes')}
                 </span>
