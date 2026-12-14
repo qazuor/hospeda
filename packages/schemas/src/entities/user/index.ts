@@ -16,6 +16,8 @@ export * from './user.crud.schema.js'; // Create, Update, Delete, Restore schema
 // HTTP operations
 export * from './user.http.schema.js'; // HTTP-compatible schemas with coercion
 export * from './user.identity.schema.js';
+// Internal test account flag (HOS-3026)
+export * from './user.internal-account.schema.js';
 export * from './user.profile.schema.js';
 // Profile completion flow schemas (SPEC-113)
 export * from './user.profile-completion.schema.js';

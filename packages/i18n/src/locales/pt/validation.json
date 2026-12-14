@@ -5231,6 +5231,11 @@
             "future": "A data de expiração do bloqueio deve ser futura"
         }
     },
+    "userInternalAccount": {
+        "internal": {
+            "required": "Indique se a conta é interna"
+        }
+    },
     "userBookmark": {
         "collectionId": {
             "invalidUuid": "El ID de colección debe ser un UUID válido"

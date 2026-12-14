@@ -5231,6 +5231,11 @@
             "future": "The ban expiry date must be in the future"
         }
     },
+    "userInternalAccount": {
+        "internal": {
+            "required": "State whether the account is internal"
+        }
+    },
     "userBookmark": {
         "collectionId": {
             "invalidUuid": "El ID de colección debe ser un UUID válido"

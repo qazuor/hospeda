@@ -1,0 +1,79 @@
+/**
+ * Admin internal-account endpoint (HOS-3026).
+ *
+ * The ONLY write path of `users.is_internal_account`: marks or unmarks a test
+ * account the team uses for smokes in production. While marked, nothing the
+ * account owns reaches the outbound integrations (capture trigger and backfill),
+ * and the admin aggregate metrics leave it out. Marking sends nothing new to the
+ * integrations, not even an `account.closed`.
+ *
+ * One PUT carries the desired state (`{ internal }`) rather than a POST/DELETE
+ * pair: route middlewares are per path and method-agnostic, so a pair here would
+ * share one gate anyway (same reasoning as `PUT /:id/trusted-editor`).
+ *
+ * Error contract (apps/api/docs/error-contract.md), in this order:
+ * 401 (no session) → 403 `FORBIDDEN` (no `MANAGE_USERS`) → 400
+ * `VALIDATION_ERROR` (id not a UUID, invalid body) → 404 `NOT_FOUND` (missing or
+ * deleted user).
+ *
+ * @module routes/user/admin/internal-account
+ */
+
+import {
+    PermissionEnum,
+    UserIdSchema,
+    UserInternalAccountInputSchema,
+    UserInternalAccountResponseSchema
+} from '@repo/schemas';
+import { ServiceError, UserService } from '@repo/service-core';
+import type { Context } from 'hono';
+import { getActorFromContext } from '../../../utils/actor';
+import { AuditEventType, auditLog } from '../../../utils/audit-logger';
+import { apiLogger } from '../../../utils/logger';
+import { createAdminRoute } from '../../../utils/route-factory';
+
+const userService = new UserService({ logger: apiLogger });
+
+/**
+ * PUT /api/v1/admin/users/{id}/internal-account
+ *
+ * Sets the internal-account flag to `internal`. Idempotent: setting the state the
+ * account already has changes nothing.
+ */
+export const adminSetInternalAccountRoute = createAdminRoute({
+    method: 'put',
+    path: '/{id}/internal-account',
+    successStatusCode: 200,
+    summary: 'Mark or unmark an internal test account',
+    description:
+        'Sets users.is_internal_account to the requested state and records who set it and ' +
+        'when. An internal account publishes nothing to the outbound integrations and is ' +
+        'left out of admin aggregate metrics. Marking sends nothing new to the integrations. ' +
+        'Requires MANAGE_USERS.',
+    tags: ['Users', 'Admin'],
+    requiredPermissions: [PermissionEnum.MANAGE_USERS],
+    requestParams: { id: UserIdSchema },
+    requestBody: UserInternalAccountInputSchema,
+    responseSchema: UserInternalAccountResponseSchema,
+    handler: async (
+        ctx: Context,
+        params: Record<string, unknown>,
+        body: Record<string, unknown>
+    ) => {
+        const actor = getActorFromContext(ctx);
+        const userId = params.id as string;
+        const { internal } = UserInternalAccountInputSchema.parse(body);
+
+        const result = await userService.setInternalAccount({ actor, userId, internal });
+        if (result.error) {
+            throw new ServiceError(result.error.code, result.error.message);
+        }
+        auditLog({
+            auditEvent: AuditEventType.USER_ADMIN_MUTATION,
+            actorId: actor.id,
+            targetUserId: userId,
+            operation: internal ? 'mark_internal' : 'unmark_internal'
+        });
+        return result.data;
+    }
+});
