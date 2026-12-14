@@ -146,3 +146,36 @@ export function getMaxTokensHint(input: { readonly featureId: AiFeatureId }): {
         helpText: 'Not applied yet for this feature: it ignores the model parameters.'
     };
 }
+
+/**
+ * Form value of a numeric param the operator emptied (HOS-3033).
+ *
+ * TanStack Form falls back to a field's default when its value is `undefined`, so
+ * clearing a stored `temperature` with `undefined` left the stored value in place and
+ * the form never became dirty. `null` is a real value, so it sticks and counts as a
+ * change; {@link stripClearedParams} turns it back into an absent param before saving.
+ * The cast is the only place the form type is bent: `AiModelParams` stays optional-only.
+ */
+// TYPE-WORKAROUND: AiModelParams is optional-only, but the form needs a non-undefined "cleared" value.
+export const CLEARED_PARAM = null as unknown as undefined;
+
+/**
+ * Removes every param the operator cleared, so it is absent from the payload sent to the API.
+ *
+ * @param settings - The form values about to be saved.
+ * @returns A copy where `null` or `undefined` params are not present at all.
+ */
+export function stripClearedParams(settings: AiSettingsValue): AiSettingsValue {
+    const features = Object.fromEntries(
+        Object.entries(settings.features).map(([featureId, config]) => {
+            if (!config) return [featureId, config];
+            const params = Object.fromEntries(
+                Object.entries(config.params ?? {}).filter(
+                    ([, value]) => value !== null && value !== undefined
+                )
+            );
+            return [featureId, { ...config, params }];
+        })
+    ) as AiSettingsValue['features'];
+    return { ...settings, features };
+}
