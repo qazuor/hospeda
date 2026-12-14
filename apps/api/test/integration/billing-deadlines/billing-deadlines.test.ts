@@ -12,6 +12,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
+import {
+    type BillingDeadlineVersionsSnapshot,
+    snapshotBillingDeadlineVersions
+} from '../helpers/billing-deadline-version';
 
 const actor = {
     id: '11111111-1111-4111-8111-111111111111',
@@ -44,9 +48,14 @@ function headers(role: RoleEnum, permissions: PermissionEnum[]) {
 }
 
 describe('HOS-1516 billing deadlines', () => {
+    // Every test below rewrites the table; the snapshot hands the worker's next file the
+    // versions the migrations published (PLAZO:21 included), not this file's version 1.
+    let deadlineVersions: BillingDeadlineVersionsSnapshot;
+
     beforeAll(async () => {
         await testDb.setup();
         validateApiEnv();
+        deadlineVersions = await snapshotBillingDeadlineVersions();
     });
 
     beforeEach(async () => {
@@ -65,7 +74,10 @@ describe('HOS-1516 billing deadlines', () => {
             .onConflictDoNothing();
     });
 
-    afterAll(async () => testDb.teardown());
+    afterAll(async () => {
+        await deadlineVersions.restore();
+        await testDb.teardown();
+    });
 
     it('TEST:B2:7 changes key 19 into version 2 with actor, time and before/after, leaving version 1 intact', async () => {
         const confirmation = await previewBillingDeadlineChange({
