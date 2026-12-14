@@ -100,6 +100,40 @@ export function dropDestinationId(entities: SearchIntentEntities): SearchIntentE
 }
 
 /**
+ * Remove amenity and feature slugs that the catalog lookup did not resolve
+ * (HOS-3032).
+ *
+ * An unresolved slug filters nothing. Keeping it in the entities lets the reply
+ * claim a filter that was never applied and lets the next turn carry it over.
+ * Slugs not listed are left untouched, and an array emptied by the removal is
+ * dropped rather than kept as `[]`.
+ *
+ * @param params.entities - Validated intent entities.
+ * @param params.amenitySlugs - Amenity slugs that matched no catalog row.
+ * @param params.featureSlugs - Feature slugs that matched no catalog row.
+ * @returns A new entities object without the unresolved slugs.
+ */
+export function dropUnresolvedCatalogSlugs(params: {
+    readonly entities: SearchIntentEntities;
+    readonly amenitySlugs: readonly string[];
+    readonly featureSlugs: readonly string[];
+}): SearchIntentEntities {
+    const { entities, amenitySlugs, featureSlugs } = params;
+    const { amenitySlugs: currentAmenities, featureSlugs: currentFeatures, ...rest } = entities;
+    const keptAmenities = currentAmenities?.filter((slug) => !amenitySlugs.includes(slug));
+    const keptFeatures = currentFeatures?.filter((slug) => !featureSlugs.includes(slug));
+    return {
+        ...rest,
+        ...(keptAmenities !== undefined && keptAmenities.length > 0
+            ? { amenitySlugs: keptAmenities }
+            : {}),
+        ...(keptFeatures !== undefined && keptFeatures.length > 0
+            ? { featureSlugs: keptFeatures }
+            : {})
+    };
+}
+
+/**
  * Strip model-emitted values that pass schema validation but cannot identify a
  * real row, so nothing downstream ever sees them.
  *

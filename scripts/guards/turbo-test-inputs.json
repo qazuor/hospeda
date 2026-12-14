@@ -15,6 +15,7 @@
         "apps/api/test/integration/trial/trial-clock.test.ts",
         "apps/api/test/mcp/tools/activity-labels.registry.test.ts",
         "apps/api/test/routes/administrative-action-route-permissions.guard.fixtures.ts",
+        "apps/api/test/routes/ai/protected/allowlist-catalog.guard.test.ts",
         "apps/api/test/routes/ai/protected/poi-allowlist.test.ts",
         "apps/api/test/routes/ai/protected/venue-minor-time-guard.test.ts",
         "apps/api/test/routes/conversation-pending-message-leak.guard.test.ts",

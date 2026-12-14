@@ -69,12 +69,12 @@ describe('dropStaleAmenitiesOnNewSearch — HOS-551 / H-71 production repro', ()
         // Arrange
         const previous: SearchIntentEntities = {
             city: 'Colón',
-            amenitySlugs: ['bbq', 'pool'],
+            amenitySlugs: ['bbq_grill', 'pool'],
             featureSlugs: ['river_front']
         };
         const current: SearchIntentEntities = {
             destinationId: CONCORDIA_UUID,
-            amenitySlugs: ['pool', 'bbq'], // same set, different order
+            amenitySlugs: ['pool', 'bbq_grill'], // same set, different order
             featureSlugs: ['river_front']
         };
 

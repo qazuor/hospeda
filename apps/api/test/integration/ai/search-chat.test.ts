@@ -170,9 +170,9 @@ const {
     currentLimitsForTest: { current: new Map<string, number>() },
     currentBillingLoadFailedForTest: { current: false as boolean },
     /** Rows returned by the mocked amenity DB query. */
-    nextAmenityDbRows: { current: [] as Array<{ id: string }> },
+    nextAmenityDbRows: { current: [] as Array<{ id: string; slug: string }> },
     /** Rows returned by the mocked feature DB query. */
-    nextFeatureDbRows: { current: [] as Array<{ id: string }> },
+    nextFeatureDbRows: { current: [] as Array<{ id: string; slug: string }> },
     /**
      * Rows returned by the mocked destination DB query
      * (`resolveDestinationIdFromCity` — city → destinationId resolution, fix #4).
@@ -1089,7 +1089,7 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
                 finishReason: 'stop'
             };
             // DB mock returns POOL_AMENITY_UUID for the slug
-            nextAmenityDbRows.current = [{ id: POOL_AMENITY_UUID }];
+            nextAmenityDbRows.current = [{ id: POOL_AMENITY_UUID, slug: 'pool' }];
             nextFeatureDbRows.current = [];
 
             const res = await app.request(ENDPOINT, {
@@ -1130,7 +1130,7 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
                 finishReason: 'stop'
             };
             nextAmenityDbRows.current = [];
-            nextFeatureDbRows.current = [{ id: RIVER_FRONT_FEATURE_UUID }];
+            nextFeatureDbRows.current = [{ id: RIVER_FRONT_FEATURE_UUID, slug: 'river_front' }];
 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',
@@ -1810,7 +1810,7 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
             };
             // If the (buggy) route resolved 'pool' anyway, the mock would return
             // this UUID — asserting it is ABSENT proves the dedup ran.
-            nextAmenityDbRows.current = [{ id: POOL_AMENITY_UUID }];
+            nextAmenityDbRows.current = [{ id: POOL_AMENITY_UUID, slug: 'pool' }];
 
             // Act
             const res = await app.request(ENDPOINT, {
@@ -1838,12 +1838,12 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
         });
 
         it('fix #2: an amenity slug NOT covered by a boolean shortcut is still resolved normally', async () => {
-            // Arrange: hasPool is true (pool deduped), but 'bbq' has no boolean
+            // Arrange: hasPool is true (pool deduped), but 'bbq_grill' has no boolean
             // shortcut counterpart and must still resolve.
             nextGenerateObjectResult.current = {
                 object: {
                     confidence: 0.9,
-                    entities: { hasPool: true, amenitySlugs: ['pool', 'bbq'] }
+                    entities: { hasPool: true, amenitySlugs: ['pool', 'bbq_grill'] }
                 },
                 usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
                 provider: 'stub',
@@ -1854,8 +1854,8 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
             // The mock's `from()` branch returns nextAmenityDbRows.current for ANY
             // amenities-table query — set it to only the BBQ UUID; the handler's
             // dedup ensures 'pool' is never included in the resolved query slugs,
-            // so this simulates the DB matching only the surviving 'bbq' slug.
-            nextAmenityDbRows.current = [{ id: BBQ_AMENITY_UUID }];
+            // so this simulates the DB matching only the surviving 'bbq_grill' slug.
+            nextAmenityDbRows.current = [{ id: BBQ_AMENITY_UUID, slug: 'bbq_grill' }];
 
             // Act
             const res = await app.request(ENDPOINT, {
@@ -1875,6 +1875,79 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
             };
             expect(payload.params.hasPool).toBe('true');
             expect(payload.params.amenities).toEqual(expect.arrayContaining([BBQ_AMENITY_UUID]));
+        });
+
+        it('HOS-3032: a resolved grill slug is applied and an unresolved slug never reaches the reply', async () => {
+            // Arrange: the model emits the catalog slug `bbq_grill` plus a slug the
+            // catalog does not have. Only the first matches a row.
+            nextGenerateObjectResult.current = {
+                object: {
+                    confidence: 0.9,
+                    entities: { amenitySlugs: ['bbq_grill', 'bbq'] }
+                },
+                usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+                provider: 'stub',
+                model: 'stub-model',
+                finishReason: 'stop'
+            };
+            const BBQ_AMENITY_UUID = 'f0000000-0000-4000-8000-0000000000bb';
+            nextAmenityDbRows.current = [{ id: BBQ_AMENITY_UUID, slug: 'bbq_grill' }];
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: makeMockActorHeaders(),
+                body: makeValidBody({
+                    messages: [{ role: 'user', content: 'cabaña con parrilla' }]
+                })
+            });
+
+            // Assert
+            expect(res.status).toBe(200);
+            const frames = await readSseFrames(res);
+            const filtersFrame = frames.find((f) => f.event === 'filters');
+            const payload = JSON.parse(filtersFrame?.data ?? '{}') as {
+                params: Record<string, unknown>;
+                intent?: { amenitySlugs?: string[] };
+            };
+            expect(payload.params.amenities).toEqual([BBQ_AMENITY_UUID]);
+            expect(payload.intent?.amenitySlugs).toEqual(['bbq_grill']);
+            const replyContext = JSON.stringify(streamTextCalls[0]?.messages ?? []);
+            expect(replyContext).toContain('bbq_grill');
+            expect(replyContext).not.toContain('"bbq"');
+        });
+
+        it('HOS-3032: when no amenity slug resolves, the reply context carries no amenity filter', async () => {
+            // Arrange: the legacy slug `bbq` matches no catalog row.
+            nextGenerateObjectResult.current = {
+                object: { confidence: 0.9, entities: { amenitySlugs: ['bbq'] } },
+                usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+                provider: 'stub',
+                model: 'stub-model',
+                finishReason: 'stop'
+            };
+            nextAmenityDbRows.current = [];
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: makeMockActorHeaders(),
+                body: makeValidBody({
+                    messages: [{ role: 'user', content: 'alojamiento con asador' }]
+                })
+            });
+
+            // Assert
+            expect(res.status).toBe(200);
+            const frames = await readSseFrames(res);
+            const filtersFrame = frames.find((f) => f.event === 'filters');
+            const payload = JSON.parse(filtersFrame?.data ?? '{}') as {
+                params: Record<string, unknown>;
+                intent?: { amenitySlugs?: string[] };
+            };
+            expect(payload.params.amenities).toBeUndefined();
+            expect(payload.intent?.amenitySlugs).toBeUndefined();
+            expect(JSON.stringify(streamTextCalls[0]?.messages ?? [])).not.toContain('bbq');
         });
 
         it('fix #4: city resolved to a known destination emits destinationId, not q', async () => {
