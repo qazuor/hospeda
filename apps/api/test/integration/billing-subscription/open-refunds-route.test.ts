@@ -15,6 +15,7 @@ import {
     retireRevocationRouteRows,
     routeClock,
     routeFake,
+    seedCreditedPayment,
     seedManualPayment,
     seedOneTimeOrphan,
     seedPrincipal,
@@ -338,6 +339,129 @@ describe('TEST:1711:10 AC:1711:10 subscription open-refunds contents', () => {
                     }
                 }
             ]
+        });
+    });
+
+    describe('HOS-3025 a successor living on its predecessor credit', () => {
+        /** Premium succeeds Pro, which succeeds Basic. Only Basic and Pro hold a payment. */
+        async function seedChain(input: { readonly proPays: boolean }) {
+            const ownerId = await seedUser('chain-owner');
+            const premium = await seedPrincipal({ ownerId });
+            const pro = await seedPrincipal({
+                ownerId,
+                status: 'CANCELLED',
+                succeededById: premium
+            });
+            const basic = await seedPrincipal({
+                ownerId,
+                status: 'CANCELLED',
+                succeededById: pro
+            });
+            const basicPaymentId = await seedCreditedPayment({ subscriptionId: basic });
+            const proPaymentId = input.proPays
+                ? await seedCreditedPayment({ subscriptionId: pro })
+                : null;
+            return { ownerId, premium, pro, basic, basicPaymentId, proPaymentId };
+        }
+
+        it('shows a revoked successor the revocation refund of its predecessor payment', async () => {
+            const seeded = await seedChain({ proPays: false });
+            const acted = await revoke(seeded.premium, seeded.basicPaymentId);
+            expect(acted.status).toBe(200);
+            const refundId = (await acted.json()).data.refundId as string;
+
+            const response = await read(seeded.premium);
+
+            expect(response.status).toBe(200);
+            expect((await response.json()).data.items).toEqual([
+                await expectedItem(refundId, { source: 'PAYMENT', id: seeded.basicPaymentId })
+            ]);
+        });
+
+        it('does not show a refund of a FARTHER predecessor than the payment owner', async () => {
+            const seeded = await seedChain({ proPays: true });
+            const farther = await seedRefund({
+                paymentId: seeded.basicPaymentId,
+                status: 'REQUESTED'
+            });
+            const owned = await seedRefund({
+                paymentId: seeded.proPaymentId as string,
+                status: 'REQUESTED'
+            });
+
+            const response = await read(seeded.premium);
+
+            const ids = (await response.json()).data.items.map(
+                (item: { refundId: string }) => item.refundId
+            );
+            expect(ids).toEqual([owned]);
+            expect(ids).not.toContain(farther);
+        });
+
+        it('does not show a refund of an unrelated subscription', async () => {
+            const seeded = await seedChain({ proPays: false });
+            const unrelated = await seedRevocable();
+            await seedRefund({ paymentId: unrelated.paymentId, status: 'REQUESTED' });
+            const own = await seedRefund({ paymentId: seeded.basicPaymentId, status: 'REQUESTED' });
+
+            const response = await read(seeded.premium);
+
+            expect(
+                (await response.json()).data.items.map(
+                    (item: { refundId: string }) => item.refundId
+                )
+            ).toEqual([own]);
+        });
+
+        it('shows a requested manual-payment refund of the predecessor', async () => {
+            const ownerId = await seedUser('chain-manual-owner');
+            const registrarId = await seedUser('chain-manual-registrar');
+            const successor = await seedPrincipal({ ownerId, paymentMethod: 'MANUAL' });
+            const predecessor = await seedPrincipal({
+                ownerId,
+                paymentMethod: 'MANUAL',
+                status: 'CANCELLED',
+                succeededById: successor
+            });
+            const manualPaymentId = await seedManualPayment({
+                subscriptionId: predecessor,
+                registeredBy: registrarId
+            });
+            const refundId = await seedRefund({ manualPaymentId, status: 'REQUESTED' });
+
+            const response = await read(successor);
+
+            expect((await response.json()).data.items).toEqual([
+                await expectedItem(refundId, { source: 'MANUAL_PAYMENT', id: manualPaymentId })
+            ]);
+        });
+
+        it('shows a provider-rejected FAILED refund of the predecessor payment', async () => {
+            const seeded = await seedChain({ proPays: false });
+            const refundId = await seedRefund({
+                paymentId: seeded.basicPaymentId,
+                status: 'FAILED'
+            });
+            const rejectedAt = new Date('2026-10-05T11:30:00.000Z');
+            await getDb()
+                .insert(idempotencyKeys)
+                .values({
+                    key: `refund:${refundId}:1`,
+                    operation: 'REFUND_CREATE',
+                    subjectId: refundId,
+                    result: { code: 'REJECTED', outcome: 'REJECTED' },
+                    completedAt: rejectedAt
+                });
+            try {
+                const response = await read(seeded.premium);
+                expect((await response.json()).data.items).toEqual([
+                    expect.objectContaining({ refundId, status: 'FAILED' })
+                ]);
+            } finally {
+                await getDb()
+                    .delete(idempotencyKeys)
+                    .where(eq(idempotencyKeys.subjectId, refundId));
+            }
         });
     });
 });

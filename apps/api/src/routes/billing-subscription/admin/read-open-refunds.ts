@@ -15,18 +15,29 @@ import {
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { SubscriptionOpenRefund } from '@repo/schemas';
-import { providerRefundWindow } from '@repo/service-core';
+import { findRevocablePayment, providerRefundWindow } from '@repo/service-core';
 import { getClock } from '../../../utils/clock';
 import { readRefundRejection } from './read-open-refunds-rejection';
 
 const logger = createLogger('open-refunds');
 
-/** Read REQUESTED and unsettled provider-rejected FAILED rows for this subscription (I-7). */
+/**
+ * Read REQUESTED and unsettled provider-rejected FAILED rows for this subscription (I-7).
+ *
+ * The scope is the subscription plus the owner of the payment its revocation would refund
+ * (HOS-3025). `findRevocablePayment` walks the succession back and stops at the first row with a
+ * credited payment, so a successor living on a predecessor's credit sees that one predecessor
+ * and never a farther one: the screen reads the same owner the act writes to.
+ */
 export async function readOpenRefunds({
     subscriptionId
 }: {
     readonly subscriptionId: string;
 }): Promise<{ readonly items: readonly SubscriptionOpenRefund[] }> {
+    const revocable = await findRevocablePayment({ tx: getDb(), subscriptionId });
+    const chainIds = [
+        ...new Set([subscriptionId, revocable?.ownerSubscriptionId ?? subscriptionId])
+    ];
     const requestedRows = await getDb()
         .select({
             refundId: refunds.id,
@@ -44,8 +55,8 @@ export async function readOpenRefunds({
             and(
                 eq(refunds.status, 'REQUESTED'),
                 or(
-                    eq(payments.subscriptionId, subscriptionId),
-                    eq(manualPayments.subscriptionId, subscriptionId)
+                    inArray(payments.subscriptionId, chainIds),
+                    inArray(manualPayments.subscriptionId, chainIds)
                 )
             )
         )
@@ -81,7 +92,7 @@ export async function readOpenRefunds({
         .where(
             and(
                 eq(refunds.status, 'FAILED'),
-                eq(payments.subscriptionId, subscriptionId),
+                inArray(payments.subscriptionId, chainIds),
                 sql`${refunds.paymentId} IS NOT NULL`
             )
         );
