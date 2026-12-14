@@ -106,6 +106,8 @@ interface SessionSignoutEntry extends BaseAuditEntry {
  * - soft_delete: admin soft-deletes a user (reversible)
  * - hard_delete: admin permanently deletes a user (irreversible)
  * - restore: admin restores a soft-deleted user
+ * - mark_internal / unmark_internal: admin sets or clears the internal test
+ *   account flag (HOS-3026)
  */
 interface UserAdminMutationEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.USER_ADMIN_MUTATION;
@@ -114,7 +116,15 @@ interface UserAdminMutationEntry extends BaseAuditEntry {
     /** ID of the user being created, deleted, or restored. */
     readonly targetUserId: string;
     /** Operation performed on the target user. */
-    readonly operation: 'create' | 'soft_delete' | 'hard_delete' | 'restore' | 'ban' | 'unban';
+    readonly operation:
+        | 'create'
+        | 'soft_delete'
+        | 'hard_delete'
+        | 'restore'
+        | 'ban'
+        | 'unban'
+        | 'mark_internal'
+        | 'unmark_internal';
 }
 
 /**

@@ -171,6 +171,12 @@ export const UserAdminSchema = UserProtectedSchema.extend({
     notes: z.string().optional(),
     internalTags: z.array(z.string()).default([]),
 
+    // Internal test account (HOS-3026). Written only by the dedicated admin route
+    // (`PUT /api/v1/admin/users/{id}/internal-account`), never by a generic update.
+    isInternalAccount: z.boolean().optional(),
+    internalAccountMarkedAt: z.date().nullish(),
+    internalAccountMarkedById: z.string().uuid().nullish(),
+
     // Admin list computed fields
     accommodationsCount: z.number().int().min(0).optional(),
     venuesCount: z.number().int().min(0).optional(),

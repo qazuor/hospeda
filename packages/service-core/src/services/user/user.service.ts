@@ -18,6 +18,7 @@ import type {
     User,
     UserAdminStats,
     UserBanResponse,
+    UserInternalAccountResponse,
     UserOnboarding,
     UserOnboardingWhatsNew
 } from '@repo/schemas';
@@ -80,6 +81,11 @@ import {
     UserBanServiceInputSchema,
     UserUnbanServiceInputSchema
 } from './user.ban';
+import {
+    assertCanMarkInternalAccount,
+    executeSetInternalAccount,
+    UserInternalAccountServiceInputSchema
+} from './user.internal-account';
 import {
     normalizeCreateInput,
     normalizeListInput,
@@ -1849,6 +1855,37 @@ export class UserService extends BaseCrudService<
                     actor: validatedActor,
                     input: validated,
                     readTargetPermissions,
+                    ctx: execCtx
+                })
+        });
+    }
+
+    /**
+     * Marks or unmarks an internal test account (HOS-3026). Requires
+     * `MANAGE_USERS`. While marked, nothing the account owns reaches the outbound
+     * integrations and the admin aggregate metrics leave it out.
+     *
+     * @param params - `{ actor, userId, internal, ctx? }`.
+     * @returns The flag after the call, with who set it and when.
+     */
+    public async setInternalAccount(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        readonly internal: boolean;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<UserInternalAccountResponse>> {
+        const { actor, ctx, ...input } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'setInternalAccount',
+            input: { ...input, actor },
+            schema: UserInternalAccountServiceInputSchema,
+            ctx,
+            authorize: assertCanMarkInternalAccount,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeSetInternalAccount({
+                    model: this.model,
+                    actor: validatedActor,
+                    input: validated,
                     ctx: execCtx
                 })
         });

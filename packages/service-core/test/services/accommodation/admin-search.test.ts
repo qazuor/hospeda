@@ -156,6 +156,53 @@ describe('AccommodationService: _executeAdminSearch override', () => {
         });
     });
 
+    // --- excludeInternalOwners (HOS-3026) ---
+
+    describe('excludeInternalOwners filter (HOS-3026)', () => {
+        const conditionsOf = () =>
+            (
+                asMock(mockModel.findAllWithRelations).mock.calls[0] as [
+                    unknown,
+                    Record<string, unknown>,
+                    unknown,
+                    unknown[] | undefined
+                ]
+            )[3] ?? [];
+        const whereOf = () =>
+            (
+                asMock(mockModel.findAllWithRelations).mock.calls[0] as [
+                    unknown,
+                    Record<string, unknown>,
+                    unknown,
+                    unknown
+                ]
+            )[1];
+
+        it('adds one SQL condition when true, and never leaks into the where clause', async () => {
+            // Act
+            await callExecuteAdminSearch(
+                service,
+                buildDefaultParams({ entityFilters: { excludeInternalOwners: true } })
+            );
+
+            // Assert
+            expect(conditionsOf()).toHaveLength(1);
+            expect(whereOf()).not.toHaveProperty('excludeInternalOwners');
+        });
+
+        it.each([false, undefined])('adds no condition when %s', async (value) => {
+            // Act
+            await callExecuteAdminSearch(
+                service,
+                buildDefaultParams({ entityFilters: { excludeInternalOwners: value } })
+            );
+
+            // Assert
+            expect(conditionsOf()).toHaveLength(0);
+            expect(whereOf()).not.toHaveProperty('excludeInternalOwners');
+        });
+    });
+
     // --- maxPrice ---
 
     describe('maxPrice filter', () => {

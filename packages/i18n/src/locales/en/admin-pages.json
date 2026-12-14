@@ -985,6 +985,21 @@
             }
         },
         "users": {
+            "internalAccount": {
+                "title": "Internal test account",
+                "description": "Mark the accounts the team uses to test the platform. Nothing they do reaches the integrations (CRM) and they do not count in the panel metrics. Their payments and refunds stay on record. Unmarking reactivates sending to the CRM, but does not send what was skipped while marked.",
+                "toggleLabel": "This is an internal account",
+                "markedSuccess": "The account is now marked as internal",
+                "unmarkedSuccess": "The account is no longer marked as internal",
+                "error": "Could not change the internal account mark",
+                "confirmMarkTitle": "Mark as an internal account?",
+                "confirmMarkBody": "From now on nothing this account does (profile, listings, trials, subscriptions, payments and refunds) is sent to the CRM, and it stops counting in the panel metrics. Marking sends nothing to the CRM, not even an account closure. Its payments and refunds stay on record.",
+                "confirmMarkConfirm": "Mark as internal",
+                "confirmUnmarkTitle": "Unmark the internal account?",
+                "confirmUnmarkBody": "This reactivates sending to the CRM what the account does from now on, and counts it in the metrics again. It does NOT send what was skipped while it was marked: the CRM may receive changes to things it never saw created. Recovering that takes an integration backfill restricted to this account.",
+                "confirmUnmarkConfirm": "Unmark",
+                "cancel": "Cancel"
+            },
             "loadingData": "Loading user data...",
             "errorLoading": "Error loading user",
             "userNotFound": "User not found",

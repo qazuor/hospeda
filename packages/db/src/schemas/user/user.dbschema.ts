@@ -209,6 +209,38 @@ export const users = pgTable(
          * statement); no endpoint, schema or seed fixture can set it.
          */
         isSandboxAccount: boolean('is_sandbox_account').notNull().default(false),
+        /**
+         * HOS-3026: Marks an internal test account (the accounts the team uses
+         * for smokes in production, with real payments). It is ALWAYS explicit:
+         * never inferred from the email or from any other column.
+         *
+         * - The outbound integration capture (`integration_capture` trigger,
+         *   extras 061) and the historical backfill skip every fact owned by a
+         *   marked account: the user itself, its listings, trials,
+         *   subscriptions, payments and refunds.
+         * - Marking an account that already published events sends nothing
+         *   new (not even `account.closed`): the column is not a watched capture
+         *   column.
+         * - Unmarking reactivates capture from then on and does NOT resend what
+         *   was skipped while marked, so later facts may reach the CRM as updates
+         *   of entities it never saw created. Recovery is an explicit, idempotent
+         *   historical backfill; restricting it to one account is service-level
+         *   only (`restrictTo` takes row ids per table, not an owner). See the
+         *   header of extras 061.
+         * - Admin aggregate metrics exclude marked accounts. Accounting records
+         *   are never hidden or deleted.
+         *
+         * Written only by `PUT /api/v1/admin/users/{id}/internal-account`
+         * (`MANAGE_USERS`), which also records who marked it and when.
+         */
+        isInternalAccount: boolean('is_internal_account').notNull().default(false),
+        /** HOS-3026: when the internal-account flag was last set or cleared. */
+        internalAccountMarkedAt: timestamp('internal_account_marked_at', { withTimezone: true }),
+        /** HOS-3026: who last set or cleared the internal-account flag. */
+        internalAccountMarkedById: uuid('internal_account_marked_by_id').references(
+            (): AnyPgColumn => users.id,
+            { onDelete: 'set null' }
+        ),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
         createdById: uuid('created_by_id').references((): AnyPgColumn => users.id, {

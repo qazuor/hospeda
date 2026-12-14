@@ -1,10 +1,12 @@
 -- HOS-2780 (D-2, D-10, spec 7.3): ONE generic capture trigger for the outbound
 -- integrations, attached only to the tables whose translator has shipped.
 --
--- integration_capture() holds NO business logic. Attached to a captured table, it
+-- integration_capture() holds no event logic. Attached to a captured table, it
 -- records the row change in integration_fact in the same transaction as the change
 -- (a rollback leaves no fact). TypeScript translators in @repo/service-core turn
--- facts into events; this file only captures.
+-- facts into events; this file only captures. Its one decision is WHETHER to
+-- capture: the session flag below, the watched-column check and, since HOS-3026,
+-- the internal-account owner check.
 --
 -- D-10 (owner, 2026-12-05): a table's trigger is attached in the PR that ships its
 -- translator, never before, so raw facts never wait for a missing translator. The
@@ -45,6 +47,131 @@
 -- db:apply-extras exits 0. A table that is not active loses its triggers here, so a
 -- re-apply converges on the active set.
 
+-- HOS-3026: internal test accounts (`users.is_internal_account`) publish nothing.
+-- integration_capture_owner_is_internal(table, row) answers whether the OWNER of a
+-- captured row is a marked account, so the trigger records no fact for it. The
+-- historical backfill (service-core backfill-integration-sources.ts) calls the SAME
+-- function over `to_jsonb(t)`, so capture and backfill cannot disagree on who owns
+-- what. `p_row` is the WHOLE row (to_jsonb(NEW)), never the reduced captured side.
+--
+-- Owner of each captured table:
+--   users                                  the row itself
+--   accommodations, venues, experiences    owner_id
+--   partners                               owner_user_id
+--   trial, subscription                    user_id
+--   covered_period                         its subscription's user
+--   refund                                 its payment's (or manual payment's) owner
+--   reconciliation_mark                    its subscription's user, else its addon
+--                                          instance's owner
+--   reconciliation_mark_payment            its payment's owner, else its mark's owner
+--   billing_option, plan_version,          catalog rows: no owner, always captured
+--   addon_product
+-- A payment's owner is its subscription's user, else its addon instance's owner; a
+-- manual payment's is its subscription's user. A row whose owner cannot be resolved
+-- (NULL link) is NOT internal: unmarked behaviour is the default, never the skip.
+--
+-- Marking is not a captured change: `is_internal_account` is not a watched column of
+-- `users`, so marking an account that already published events sends nothing new
+-- (not even account.closed).
+--
+-- UNMARKING (owner decision, 2026-12-13) reactivates capture from that moment on and
+-- does NOT resend what was skipped while the account was marked. Later facts may
+-- therefore reach the CRM as UPDATES of entities it never saw created (a listing
+-- published while marked, then edited after). Recovery is an explicit historical
+-- backfill run after unmarking: it re-reads current rows (now unmarked, so no longer
+-- filtered) and skips any event already stored. Restricting it to ONE
+-- account is possible only at service level: `restrictTo` (IntegrationBackfill-
+-- Restriction) takes row ids PER TABLE, not an owner, so the caller lists the user's
+-- id under `users` plus the ids of its rows under each owned table. Neither the
+-- admin route (`POST /admin/integrations/clients/{id}/backfill`, body `{dryRun}`)
+-- nor `pnpm integrations:backfill` exposes it today.
+--
+-- A LISTING MOVED between owners (owner_id is watched): the check reads the NEW
+-- owner. Normal -> internal captures nothing, so the CRM never learns the listing
+-- left the normal owner and keeps it under them. Internal -> normal captures an
+-- UPDATE of a listing the CRM may never have seen created; the same restricted
+-- backfill recovers it. No code handles either case; both are rare by design
+-- (internal accounts are smoke accounts).
+CREATE OR REPLACE FUNCTION public."integration_capture_payment_owner"(
+	p_payment_id uuid,
+	p_manual_payment_id uuid
+) RETURNS uuid
+LANGUAGE sql
+STABLE
+SET search_path = public, pg_temp
+AS $$
+	SELECT coalesce(
+		(SELECT coalesce(s.user_id, ai.owner_id)
+		 FROM public."payment" p
+		 LEFT JOIN public."subscription" s ON s.id = p.subscription_id
+		 LEFT JOIN public."addon_instance" ai ON ai.id = p.addon_instance_id
+		 WHERE p.id = p_payment_id),
+		(SELECT s.user_id
+		 FROM public."manual_payment" mp
+		 JOIN public."subscription" s ON s.id = mp.subscription_id
+		 WHERE mp.id = p_manual_payment_id)
+	);
+$$;
+
+CREATE OR REPLACE FUNCTION public."integration_capture_owner_is_internal"(p_table text, p_row jsonb)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+	v_owner uuid;
+BEGIN
+	CASE p_table
+		WHEN 'users' THEN
+			RETURN coalesce((p_row ->> 'is_internal_account')::boolean, false);
+		WHEN 'accommodations', 'venues', 'experiences' THEN
+			v_owner := (p_row ->> 'owner_id')::uuid;
+		WHEN 'partners' THEN
+			v_owner := (p_row ->> 'owner_user_id')::uuid;
+		WHEN 'trial', 'subscription' THEN
+			v_owner := (p_row ->> 'user_id')::uuid;
+		WHEN 'covered_period' THEN
+			SELECT s.user_id INTO v_owner
+			FROM public."subscription" s
+			WHERE s.id = (p_row ->> 'subscription_id')::uuid;
+		WHEN 'refund' THEN
+			v_owner := public."integration_capture_payment_owner"(
+				(p_row ->> 'payment_id')::uuid,
+				(p_row ->> 'manual_payment_id')::uuid
+			);
+		WHEN 'reconciliation_mark' THEN
+			SELECT coalesce(
+				(SELECT s.user_id FROM public."subscription" s
+				 WHERE s.id = (p_row ->> 'subscription_id')::uuid),
+				(SELECT ai.owner_id FROM public."addon_instance" ai
+				 WHERE ai.id = (p_row ->> 'addon_instance_id')::uuid)
+			) INTO v_owner;
+		WHEN 'reconciliation_mark_payment' THEN
+			v_owner := public."integration_capture_payment_owner"(
+				(p_row ->> 'payment_id')::uuid,
+				(p_row ->> 'manual_payment_id')::uuid
+			);
+			IF v_owner IS NULL THEN
+				SELECT coalesce(s.user_id, ai.owner_id) INTO v_owner
+				FROM public."reconciliation_mark" m
+				LEFT JOIN public."subscription" s ON s.id = m.subscription_id
+				LEFT JOIN public."addon_instance" ai ON ai.id = m.addon_instance_id
+				WHERE m.id = (p_row ->> 'mark_id')::uuid;
+			END IF;
+		ELSE
+			RETURN false;
+	END CASE;
+
+	IF v_owner IS NULL THEN
+		RETURN false;
+	END IF;
+	RETURN EXISTS (
+		SELECT 1 FROM public."users" u WHERE u.id = v_owner AND u.is_internal_account
+	);
+END;
+$$;
+
 -- search_path is pinned and the target table schema-qualified: a session running
 -- with another search_path must never make capture, and so the domain write, fail.
 CREATE OR REPLACE FUNCTION public."integration_capture"() RETURNS trigger
@@ -68,6 +195,12 @@ BEGIN
 	v_watched := coalesce(string_to_array(nullif(TG_ARGV[1], ''), ','), ARRAY[]::text[]);
 	v_columns := v_keys || v_watched;
 	v_new := to_jsonb(NEW);
+
+	-- HOS-3026: nothing owned by an internal test account is captured. Read over the
+	-- whole NEW row, before it is reduced to the captured columns.
+	IF public."integration_capture_owner_is_internal"(TG_TABLE_NAME, v_new) THEN
+		RETURN NULL;
+	END IF;
 
 	IF TG_OP = 'UPDATE' THEN
 		v_old := to_jsonb(OLD);
