@@ -14,7 +14,7 @@ import baseConfig from './vitest.config';
  * vitest collects the projects and ignores a root `include`. So the base `projects` is
  * dropped here and the `unit` project's `setupFiles` are carried to the root: without
  * that, this config collected the whole api suite (1332 files in CI, unbuilt packages).
- * `vitest.config.sweep-scope.guard.test.ts` pins this.
+ * `test/static-guards/vitest-config-projects-override.guard.test.ts` pins this.
  */
 export default defineConfig({
     ...baseConfig,
