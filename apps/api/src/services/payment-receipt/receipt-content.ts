@@ -34,6 +34,7 @@ import {
 } from './receipt-copy.js';
 import type { ReceiptDetails } from './receipt-details-read.js';
 import type { OwnReceipt } from './receipt-read.js';
+import { describeReceiptRefund } from './receipt-refund.js';
 
 /** One label/value pair. */
 export interface ReceiptField {
@@ -65,6 +66,14 @@ export interface ReceiptContent {
     readonly breakdown: {
         readonly subtotal: ReceiptField;
         readonly discounts: readonly ReceiptField[];
+    } | null;
+    /**
+     * What was given back (HOS-3027), printed under the total. `null` when nothing was refunded.
+     * `title` says «Devuelto» only for a refund that equals the amount paid.
+     */
+    readonly refund: {
+        readonly title: string;
+        readonly rows: readonly ReceiptField[];
     } | null;
     /** The highlighted total band. */
     readonly total: ReceiptField;
@@ -152,6 +161,39 @@ function discountRows(input: {
             value: `-${input.money(foldedMinor)}`
         }
     ];
+}
+
+/** The refund block of the document (HOS-3027), or null when the receipt was not refunded. */
+function buildRefundBlock(input: {
+    readonly receipt: OwnReceipt;
+    readonly money: (minor: number) => string;
+}): ReceiptContent['refund'] {
+    const verdict = describeReceiptRefund({ receipt: input.receipt });
+    if (!verdict) return null;
+    const rows: ReceiptField[] = [];
+    if (verdict.refundedAt) {
+        rows.push({
+            label: RECEIPT_COPY.refundDate,
+            value: formatReceiptDate({ date: verdict.refundedAt })
+        });
+    }
+    rows.push({
+        label: RECEIPT_COPY.refundAmount,
+        value: input.money(verdict.refundedAmountMinor)
+    });
+    if (verdict.remainingMinor !== null) {
+        rows.push({
+            label: RECEIPT_COPY.refundRemaining,
+            value: input.money(verdict.remainingMinor)
+        });
+    }
+    const title =
+        verdict.kind === 'full'
+            ? RECEIPT_COPY.refundedFull
+            : verdict.kind === 'partial'
+              ? RECEIPT_COPY.refundedPartial
+              : RECEIPT_COPY.refundedUnknown;
+    return { title, rows };
 }
 
 /**
@@ -253,6 +295,8 @@ export function buildReceiptContent(input: {
         });
     }
 
+    const refund = buildRefundBlock({ receipt, money });
+
     return {
         numberLabel: `${RECEIPT_COPY.numberPrefix} ${number}`,
         paidBy,
@@ -266,6 +310,7 @@ export function buildReceiptContent(input: {
             amount: breakdown ? breakdown.subtotal.value : paid ? money(paid.minor) : null
         },
         breakdown,
+        refund,
         total: {
             // A manual installment stores no amount received: its proven figure is the
             // period's price, never worded as "paid".

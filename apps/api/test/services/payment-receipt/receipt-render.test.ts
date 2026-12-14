@@ -239,3 +239,49 @@ describe('buildReceiptResponse', () => {
         expect(response.headers.get('Content-Disposition')).toContain('comprobante-42.pdf');
     });
 });
+
+describe('refunded receipt (HOS-3027)', () => {
+    it('draws the refund block of a full refund after the total', async () => {
+        const texts = await drawnTexts({
+            receipt: {
+                ...receipt,
+                refund: {
+                    refundedAmountMinor: 1530000,
+                    refundedAt: new Date('2026-12-13T21:44:00.000Z')
+                }
+            },
+            details
+        });
+
+        expect(texts).toContain('Devuelto');
+        expect(texts).toContain('Fecha de devolución');
+        expect(texts).toContain('13/12/2026');
+        expect(texts).toContain('Importe devuelto');
+        expect(texts).not.toContain('Importe que queda');
+        expect(texts.indexOf('Devuelto')).toBeGreaterThan(texts.indexOf('Total pagado'));
+    });
+
+    it('draws what remains for a partial refund and still fits the notice', async () => {
+        const texts = await drawnTexts({
+            receipt: {
+                ...receipt,
+                refund: {
+                    refundedAmountMinor: 500000,
+                    refundedAt: new Date('2026-12-13T21:44:00.000Z')
+                }
+            },
+            details
+        });
+
+        expect(texts).toContain('Devuelto parcialmente');
+        expect(texts).toContain('Importe que queda');
+        expect(texts).toContain('$10.300,00');
+        expect(texts).toContain('Comprobante no fiscal');
+    });
+
+    it('draws no refund text for a receipt that was not refunded', async () => {
+        const texts = await drawnTexts({ receipt, details });
+
+        expect(texts.some((t) => t.startsWith('Devuelto') || t.includes('devuelto'))).toBe(false);
+    });
+});
