@@ -15,6 +15,7 @@ const mutateAsync = vi.fn();
 const state = vi.hoisted(() => ({
     settings: undefined as unknown,
     isLoading: false,
+    error: null as unknown,
     credentials: undefined as unknown
 }));
 
@@ -28,7 +29,11 @@ const addToast = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@/features/ai-settings', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
-    useAiSettingsQuery: () => ({ data: state.settings, isLoading: state.isLoading, error: null }),
+    useAiSettingsQuery: () => ({
+        data: state.settings,
+        isLoading: state.isLoading,
+        error: state.error
+    }),
     useAiCredentialsQuery: () => ({ data: state.credentials }),
     useUpdateAiSettingsMutation: () => ({ mutateAsync, isPending: false })
 }));
@@ -64,6 +69,7 @@ describe('AI settings page (HOS-3018)', () => {
         addToast.mockReset();
         state.settings = buildSettings();
         state.isLoading = false;
+        state.error = null;
         state.credentials = [
             {
                 id: '1',
@@ -192,6 +198,50 @@ describe('AI settings page (HOS-3018)', () => {
             const sent = JSON.parse(JSON.stringify(mutateAsync.mock.calls[0]?.[0]));
             expect(sent.features.chat.params).toEqual({ reasoningEffort: 'none' });
             expect('temperature' in sent.features.chat.params).toBe(false);
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'resetting a stored reasoning effort to the provider default enables save and sends it absent (HOS-3033)',
+        async () => {
+            const s = buildSettings();
+            (s.value.features as Record<string, unknown>).chat = feature({
+                params: { reasoningEffort: 'low' }
+            });
+            state.settings = s;
+            mutateAsync.mockResolvedValue(s);
+            renderWithProviders(<Page />);
+            const trigger = (await screen.findAllByRole('combobox')).find(
+                (el) => el.id === 'reasoning-chat'
+            ) as HTMLElement;
+            const native = trigger.parentElement?.querySelector('select') as HTMLSelectElement;
+            const save = screen.getByRole('button', { name: /Guardar cambios/ });
+            expect(save).toBeDisabled();
+
+            fireEvent.change(native, { target: { value: 'provider-default' } });
+            await waitFor(() => expect(save).toBeEnabled());
+
+            fireEvent.submit(save.closest('form') as HTMLFormElement);
+            await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+            const sent = JSON.parse(JSON.stringify(mutateAsync.mock.calls[0]?.[0]));
+            expect(sent.features.chat.params).toEqual({});
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'keeps the form mounted when a background refetch fails after the data loaded (HOS-3033)',
+        async () => {
+            const { rerender } = renderWithProviders(<Page />);
+            const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
+            fireEvent.change(temp, { target: { value: '1.5' } });
+
+            state.error = new Error('transient 503');
+            rerender(<Page />);
+
+            const after = screen.getAllByLabelText('Temperature')[0] as HTMLInputElement;
+            expect(after.value).toBe('1.5');
         },
         HEAVY_PAGE_TIMEOUT_MS
     );
