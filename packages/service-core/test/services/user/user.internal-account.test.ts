@@ -45,9 +45,12 @@ describe('UserService.setInternalAccount (HOS-3026)', () => {
         userModelMock = createTypedModelMock(UserModel, ['setInternalAccount']);
         asMock(userModelMock.setInternalAccount).mockImplementation(
             async (input: { readonly internal: boolean; readonly markedById: string }) => ({
-                isInternalAccount: input.internal,
-                internalAccountMarkedAt: markedAt,
-                internalAccountMarkedById: input.markedById
+                marker: {
+                    isInternalAccount: input.internal,
+                    internalAccountMarkedAt: markedAt,
+                    internalAccountMarkedById: input.markedById
+                },
+                changed: true
             })
         );
         service = createServiceTestInstance(UserService, userModelMock, createLoggerMock());
@@ -67,11 +70,42 @@ describe('UserService.setInternalAccount (HOS-3026)', () => {
             userId: targetId,
             isInternalAccount: internal,
             internalAccountMarkedAt: markedAt,
-            internalAccountMarkedById: manager.id
+            internalAccountMarkedById: manager.id,
+            changed: true
         });
         expect(asMock(userModelMock.setInternalAccount)).toHaveBeenCalledWith(
             expect.objectContaining({ userId: targetId, internal, markedById: manager.id })
         );
+    });
+
+    it('reports a no-op with changed: false', async () => {
+        // Arrange
+        const otherAdmin = getMockId('user', 'other-admin') as string;
+        asMock(userModelMock.setInternalAccount).mockResolvedValue({
+            marker: {
+                isInternalAccount: true,
+                internalAccountMarkedAt: markedAt,
+                internalAccountMarkedById: otherAdmin
+            },
+            changed: false
+        });
+
+        // Act
+        const result = await service.setInternalAccount({
+            actor: manager,
+            userId: targetId,
+            internal: true
+        });
+
+        // Assert: the stored marker, untouched.
+        expectSuccess(result);
+        expect(result.data).toEqual({
+            userId: targetId,
+            isInternalAccount: true,
+            internalAccountMarkedAt: markedAt,
+            internalAccountMarkedById: otherAdmin,
+            changed: false
+        });
     });
 
     it('FORBIDDEN without MANAGE_USERS (USER_UPDATE_ANY is not enough), before validation', async () => {

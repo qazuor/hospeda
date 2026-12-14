@@ -13,9 +13,15 @@
 import { ServiceErrorCode } from '@repo/schemas';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockSetInternalAccount } = vi.hoisted(() => ({
-    mockSetInternalAccount: vi.fn()
+const { mockSetInternalAccount, mockAuditLog } = vi.hoisted(() => ({
+    mockSetInternalAccount: vi.fn(),
+    mockAuditLog: vi.fn()
 }));
+
+vi.mock('../../../../src/utils/audit-logger', async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    return { ...actual, auditLog: mockAuditLog };
+});
 
 vi.mock('@repo/service-core', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
@@ -74,13 +80,15 @@ describe('Admin internal-account route (HOS-3026)', () => {
 
     beforeEach(() => {
         mockSetInternalAccount.mockReset();
+        mockAuditLog.mockReset();
         mockSetInternalAccount.mockImplementation(
             async ({ internal }: { readonly internal: boolean }) => ({
                 data: {
                     userId: TARGET_ID,
                     isInternalAccount: internal,
                     internalAccountMarkedAt: new Date(MARKED_AT),
-                    internalAccountMarkedById: ACTOR_ID
+                    internalAccountMarkedById: ACTOR_ID,
+                    changed: true
                 }
             })
         );
@@ -99,8 +107,17 @@ describe('Admin internal-account route (HOS-3026)', () => {
             userId: TARGET_ID,
             isInternalAccount: internal,
             internalAccountMarkedAt: MARKED_AT,
-            internalAccountMarkedById: ACTOR_ID
+            internalAccountMarkedById: ACTOR_ID,
+            changed: true
         });
+        expect(mockAuditLog).toHaveBeenCalledTimes(1);
+        expect(mockAuditLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+                actorId: ACTOR_ID,
+                targetUserId: TARGET_ID,
+                operation: internal ? 'mark_internal' : 'unmark_internal'
+            })
+        );
         const call = mockSetInternalAccount.mock.calls[0]?.[0] as {
             readonly userId: string;
             readonly internal: boolean;
@@ -109,6 +126,33 @@ describe('Admin internal-account route (HOS-3026)', () => {
         expect(call.userId).toBe(TARGET_ID);
         expect(call.internal).toBe(internal);
         expect(call.actor.id).toBe(ACTOR_ID);
+    });
+
+    it.each([
+        true,
+        false
+    ])('a no-op (internal=%s already stored) answers 200 and writes NO audit entry', async (internal) => {
+        // Arrange
+        mockSetInternalAccount.mockResolvedValue({
+            data: {
+                userId: TARGET_ID,
+                isInternalAccount: internal,
+                internalAccountMarkedAt: new Date(MARKED_AT),
+                internalAccountMarkedById: ACTOR_ID,
+                changed: false
+            }
+        });
+
+        // Act
+        const { status, body } = await put(path(TARGET_ID), {
+            headers: headers(MANAGER_PERMS),
+            body: { internal }
+        });
+
+        // Assert
+        expect(status).toBe(200);
+        expect((body.data as { changed: boolean }).changed).toBe(false);
+        expect(mockAuditLog).not.toHaveBeenCalled();
     });
 
     it('401: no session, even with an invalid body', async () => {

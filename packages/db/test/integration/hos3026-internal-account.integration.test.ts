@@ -46,13 +46,15 @@ describe('HOS-3026 UserModel.setInternalAccount', () => {
             });
 
             // Assert
-            expect(marked?.isInternalAccount).toBe(true);
-            expect(marked?.internalAccountMarkedById).toBe(admin.id);
-            expect(marked?.internalAccountMarkedAt).toBeInstanceOf(Date);
-            // A repeated mark rewrites nothing: still the first marker.
-            expect(repeated).toEqual(marked);
-            expect(unmarked?.isInternalAccount).toBe(false);
-            expect(unmarked?.internalAccountMarkedById).toBe(admin.id);
+            expect(marked?.changed).toBe(true);
+            expect(marked?.marker.isInternalAccount).toBe(true);
+            expect(marked?.marker.internalAccountMarkedById).toBe(admin.id);
+            expect(marked?.marker.internalAccountMarkedAt).toBeInstanceOf(Date);
+            // A repeated mark rewrites nothing: still the first marker, changed false.
+            expect(repeated).toEqual({ marker: marked?.marker, changed: false });
+            expect(unmarked?.changed).toBe(true);
+            expect(unmarked?.marker.isInternalAccount).toBe(false);
+            expect(unmarked?.marker.internalAccountMarkedById).toBe(admin.id);
         });
     });
 
@@ -92,6 +94,33 @@ describe('HOS-3026 UserModel.setInternalAccount', () => {
             expect(row?.isInternalAccount).toBe(false);
             expect(row?.internalAccountMarkedAt).toBeNull();
             expect(row?.internalAccountMarkedById).toBeNull();
+        });
+    });
+
+    it('unmarking an unmarked account is a no-op that writes no marker', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange
+            const admin = testData.user();
+            const user = testData.user();
+            await tx.insert(users).values([admin, user]);
+
+            // Act
+            const result = await model.setInternalAccount({
+                userId: user.id,
+                internal: false,
+                markedById: admin.id,
+                tx
+            });
+
+            // Assert
+            expect(result).toEqual({
+                marker: {
+                    isInternalAccount: false,
+                    internalAccountMarkedAt: null,
+                    internalAccountMarkedById: null
+                },
+                changed: false
+            });
         });
     });
 });

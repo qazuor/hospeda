@@ -38,7 +38,11 @@ const userService = new UserService({ logger: apiLogger });
  * PUT /api/v1/admin/users/{id}/internal-account
  *
  * Sets the internal-account flag to `internal`. Idempotent: setting the state the
- * account already has changes nothing.
+ * account already has changes nothing and writes no audit entry.
+ *
+ * Unmarking does NOT resend what was skipped while the account was marked; later
+ * facts may reach the CRM as updates of entities it never saw created. Recovery
+ * is an explicit integration backfill restricted to that account's rows.
  */
 export const adminSetInternalAccountRoute = createAdminRoute({
     method: 'put',
@@ -68,12 +72,15 @@ export const adminSetInternalAccountRoute = createAdminRoute({
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
-        auditLog({
-            auditEvent: AuditEventType.USER_ADMIN_MUTATION,
-            actorId: actor.id,
-            targetUserId: userId,
-            operation: internal ? 'mark_internal' : 'unmark_internal'
-        });
+        // A no-op (the account already had that state) is not a mutation: no audit entry.
+        if (result.data.changed) {
+            auditLog({
+                auditEvent: AuditEventType.USER_ADMIN_MUTATION,
+                actorId: actor.id,
+                targetUserId: userId,
+                operation: internal ? 'mark_internal' : 'unmark_internal'
+            });
+        }
         return result.data;
     }
 });

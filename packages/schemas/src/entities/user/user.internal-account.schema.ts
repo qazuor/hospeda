@@ -26,14 +26,15 @@ export type UserInternalAccountInput = z.infer<typeof UserInternalAccountInputSc
 
 /**
  * Response of the internal-account route: the state after the call, plus who set
- * it and when. Setting the state it already has changes nothing and returns the
- * stored marker unchanged.
+ * it and when. Setting the state it already has changes nothing, returns the
+ * stored marker unchanged and answers `changed: false` (no audit entry is written).
  */
 export const UserInternalAccountResponseSchema = z.object({
     userId: z.string().uuid(),
     isInternalAccount: z.boolean(),
     internalAccountMarkedAt: z.date().nullable(),
-    internalAccountMarkedById: z.string().uuid().nullable()
+    internalAccountMarkedById: z.string().uuid().nullable(),
+    changed: z.boolean()
 });
 
 /** Inferred TypeScript type for {@link UserInternalAccountResponseSchema}. */

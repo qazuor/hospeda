@@ -456,14 +456,15 @@ export class UserModel extends BaseModelImpl<User> {
      * never rewrites the audit pair.
      *
      * @param input - `{ userId, internal, markedById, tx? }`
-     * @returns The marker after the call, or `null` when the user does not exist.
+     * @returns The marker after the call and whether this call changed it, or
+     *   `null` when the user does not exist.
      */
     async setInternalAccount(input: {
         readonly userId: string;
         readonly internal: boolean;
         readonly markedById: string;
         readonly tx?: DrizzleClient;
-    }): Promise<InternalAccountMarker | null> {
+    }): Promise<{ readonly marker: InternalAccountMarker; readonly changed: boolean } | null> {
         const db = this.getClient(input.tx);
         const marker = {
             isInternalAccount: users.isInternalAccount,
@@ -476,7 +477,8 @@ export class UserModel extends BaseModelImpl<User> {
             .where(and(eq(users.id, input.userId), isNull(users.deletedAt)))
             .limit(1);
         if (!current) return null;
-        if (current.isInternalAccount === input.internal) return current;
+        if (current.isInternalAccount === input.internal)
+            return { marker: current, changed: false };
         const [updated] = await db
             .update(users)
             .set({
@@ -486,7 +488,7 @@ export class UserModel extends BaseModelImpl<User> {
             })
             .where(eq(users.id, input.userId))
             .returning(marker);
-        return updated ?? null;
+        return updated ? { marker: updated, changed: true } : null;
     }
 
     /**

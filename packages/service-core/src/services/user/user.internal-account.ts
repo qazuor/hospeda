@@ -67,7 +67,7 @@ export interface ExecuteSetInternalAccountInput {
  * the stored marker, so a repeated click never rewrites the audit pair.
  *
  * @param params - {@link ExecuteSetInternalAccountInput}
- * @returns The state after the call.
+ * @returns The state after the call, and `changed: false` when it was a no-op.
  * @throws ServiceError NOT_FOUND for a missing or soft-deleted user.
  */
 export const executeSetInternalAccount = async ({
@@ -76,14 +76,14 @@ export const executeSetInternalAccount = async ({
     input,
     ctx
 }: ExecuteSetInternalAccountInput): Promise<UserInternalAccountResponse> => {
-    const marker = await model.setInternalAccount({
+    const result = await model.setInternalAccount({
         userId: input.userId,
         internal: input.internal,
         markedById: actor.id,
         tx: ctx?.tx
     });
-    if (!marker) {
+    if (!result) {
         throw entityNotFoundError({ entityName: USER_ENTITY_NAME });
     }
-    return { userId: input.userId, ...marker };
+    return { userId: input.userId, ...result.marker, changed: result.changed };
 };
