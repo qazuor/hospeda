@@ -20,8 +20,10 @@
  * - **Deterministic:** ties break by path, so every shard of one run computes the same
  *   assignment and each file runs exactly once.
  *
- * Wire it with `sequence: { sequencer: DurationSequencer }` in a config whose package
- * is sharded in CI. Sorting inside a shard stays vitest's own (`BaseSequencer.sort`).
+ * Wire it with `sequence: { sequencer: DurationSequencer }` in a unit config whose package
+ * is sharded in CI, and with `sequence: { sequencer: IntegrationDurationSequencer }` in an
+ * integration config (it reads `test-durations/integration/`). Sorting inside a shard
+ * stays vitest's own (`BaseSequencer.sort`).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
@@ -210,6 +212,16 @@ export class DurationSequencer extends BaseSequencer {
     }
 
     /**
+     * Repository root holding `test-durations/`. A seam for tests; production uses the
+     * directory of this file.
+     *
+     * @returns Absolute repository root
+     */
+    protected durationsRepoRoot(): string {
+        return REPO_ROOT;
+    }
+
+    /**
      * Reads the package's durations. A seam for tests; production reads
      * `test-durations/<package>.json` (or the suite's directory, see
      * {@link durationsDirFor}).
@@ -222,7 +234,11 @@ export class DurationSequencer extends BaseSequencer {
         readonly packageRoot: string;
     }): Readonly<Record<string, number>> {
         return readDurations({
-            path: durationsFileFor({ packageRoot, suite: this.durationsSuite() })
+            path: durationsFileFor({
+                packageRoot,
+                repoRoot: this.durationsRepoRoot(),
+                suite: this.durationsSuite()
+            })
         });
     }
 }
