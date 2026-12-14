@@ -248,6 +248,68 @@ proven able to fail. The candidate lists below are **estimates** from reports 03
 Measure the unit shard medians and file counts per package, check coverage on demand
 for every touched package, and complete the ledger.
 
+#### T-6.8 record (HOS-2866, branch `spec/HOS-2807-t68`, 2026-12-13)
+
+Numbers are in [Measurements](#measurements). The per-task records above hold the
+recounts, mutations and PR links.
+
+**Merged to `staging`, all on 2026-12-13:** PR #5219 (T-6.1), PR #5220 (T-6.4), PR #5221
+(T-6.3), PR #5222 (T-6.2), PR #5228 (T-6.7), PR #5229 (T-6.5), PR #5227 (T-6.6).
+
+| AC | Status | Evidence |
+|---|---|---|
+| AC-F6-1 | Met (T-6.1 record) | table covers 96.6% of 1278 manifest rows; both T-6.1 mutations fail it |
+| AC-F6-2 | Met | 98 T-6.2 ledger rows, each naming its manifest row. api files 1752 → 1730, static cases 13897 → 13638, api coverage 77.12 → 81.06 |
+| AC-F6-3 | Met (T-6.3 record) | contract over 51 services, registry completeness test, getById mutation fails 51 / 51 |
+| AC-F6-4 | Met (T-6.4 record) | contract over all 149 modules, malformed-`meta` fixture and 9 mutations fail it |
+| AC-F6-5 | Met (T-6.6 record) | `check-one-test-location` runs last in Guards (1/2); allowlist 0, ceiling 0 |
+| AC-F6-6, coverage | Met | all six packages at or above their F0 baseline (+0.10 to +3.94); `packages/media` -1.14 is pre-existing (HOS-3011) |
+| AC-F6-6, unit shard medians | Re-measured, no win demonstrable | file and case counts fell, wall time did not move beyond noise (see Measurements). api ÷ service-core 1.622 → 1.448 on 3 and 2 runs with overlapping ranges |
+
+**Ledger.** The Deletion ledger has 219 rows. Row count by category (column 2):
+
+| Category | Rows | Tasks |
+|---|---|---|
+| D delete | 98 | T-6.3: 87, T-6.4: 5, T-6.5: 1, T-6.7: 5 |
+| M merge | 12 | T-6.5: 2, T-6.6: 10 |
+| V move | 0 | the moves of T-6.6 (`ChangePasswordForm`, `RichTextEditor`, A8, A9) are recorded as M |
+| T table / contract / guard | 108 | T-6.1: 1, T-6.2: 98, T-6.5: 6, T-6.6: 1, T-6.7: 2 |
+| `—` kept, not a deletion | 1 | T-6.7 (the enum guards kept untouched) |
+
+A row is a path or a group of paths, not a test: T-6.3 alone removed 280 cases across 39
+whole files in 87 rows. Formatting fix: the 9 T-6.5 rows were detached from the table by a
+blank line (a merge resolved by script), so they rendered as plain text. The blank line is
+removed and the table is one block, 219 rows of 5 columns. No row was added or changed.
+
+**Gaps in the ledger, not filled here.** T-6.3 and T-6.4 each added a contract file
+(`packages/service-core/test/contracts/entities.contract.test.ts`,
+`packages/seed/test/data-migrations/contract.test.ts`) and have no `(added)` row, unlike
+T-6.1, T-6.7 and T-6.6. Their records describe the files and the mutations.
+
+**Open follow-ups found during F6.**
+
+- HOS-3014 and HOS-3017: raised during F6; they are not described in any F6 record, so see
+  Linear for their scope.
+- T-6.5 leftovers:
+  - the six `accommodation/public/*.rich-description.test.ts` suites, whose module mocks
+    cannot share a file;
+  - the schema-unit blocks of the other `*-schema-enforcement` suites against
+    `packages/schemas/test/entities/access-boundary/access-boundary.test.ts`: a
+    cross-package coverage call left open.
+- T-6.6 leftovers: report 04's different-subject pairs A1-A5, A10-A12 and A15-A19. They
+  need a `describe.each` rewrite with both modules' mock blocks in one file, and the
+  one-location guard cannot see them. A20 stays as two files.
+- T-6.7: the `exchange-rate.model.test.ts` (`findLatestRate`, `findLatestRates`,
+  `findRateHistory`, `findManualOverrides`) and `destination.hierarchy.test.ts`
+  (`findChildren`, `findByPath`) mock chains have no db integration test, so they were
+  kept. Adding integration tests for those six methods would let them go.
+- T-6.6: the `PlanEntitlementGate` `renders fallback on error (fail-safe)` test survives
+  disabling the error branch, before and after the merge (weak test, not fixed).
+- HOS-3011: `packages/media` coverage 94.30 against 95.44, pre-existing.
+- Wall-time re-check: the F6 effect on unit wall time is below runner noise. Re-measure
+  api and service-core on the next full-miss runs with the package ÷ admin ratio, since
+  admin is the least touched package.
+
 ## Acceptance criteria
 
 - **AC-F6-1.** `tier-gates.table.test.ts` covers ≥ 95% of manifest routes (the rest are
@@ -322,16 +384,94 @@ The table or contract lands first (additive), and the deletions follow in separa
 **Definition of done for every task:** its ACs are met, its ledger rows have mutation
 results, and the on-demand coverage run is posted.
 
-## Measurements (fill during implementation)
+## Measurements
 
-| Package | Files before | After | Unit wall (summed shards) before | After | Coverage before | After |
-|---|---|---|---|---|---|---|
-| api | | | | | | |
-| service-core | | | | | | |
-| seed | | | | | | |
-| admin | | | | | | |
-| web | | | | | | |
-| schemas | | | | | | |
+Measured in T-6.8 (HOS-2866), 2026-12-13. **Before** is `ab43995d83` (first-parent of
+`staging` just before #5219). **After** is `e87410c59f` (#5227, the last F6 merge, and the
+commit the coverage run measured). Current `origin/staging` `397671fa53` differs from it by
++1 api and +3 web test files, from unrelated fixes (#5232, #5233, #5234).
+
+**Test files and cases.** Files are `*.test.ts(x)` under the package, counted with
+`git ls-tree -r --name-only <sha>` (api includes `test/integration`, which F6 did not touch).
+Cases are a **static** count of `it(` / `test(` call sites (`.each`, `.skip`, `.only`,
+`.concurrent`, `.todo` variants, one each) with `git grep`. It does not expand `it.each`
+or loops, so it undercounts the contracts: the T-6.3 contract runs 1122 cases from about 60
+call sites, the T-6.4 one 309, the T-6.1 table 1278 rows. The ledger and the T-6.x records
+hold the runtime counts where they were taken.
+
+| Package | Files before | After | Cases (static) before | After | Unit wall (median of full-miss PR runs, summed shards) before | After | pkg ÷ service-core before | After | Coverage lines before (F0) | After |
+|---|---|---|---|---|---|---|---|---|---|---|
+| api | 1752 | 1730 (-22) | 13897 | 13638 (-259) | 3840 s (n = 4) | 4980 s (n = 3) | 1.622 (n = 3) | 1.448 (n = 2) | 77.12 | 81.06 (+3.94) |
+| service-core | 1481 | 1444 (-37) | 12384 | 12108 (-276) | 2570 s (n = 3) | 3472 s (n = 2) | 1.000 | 1.000 | 93.14 | 93.24 (+0.10) |
+| seed | 267 | 268 (+1) | 1804 | 1763 (-41) | 1028 s (n = 1) | 1321 s (n = 1) | 0.354 (n = 1) | 0.362 (n = 1) | 94.96 | 95.78 (+0.82) |
+| admin | 603 | 602 (-1) | 5593 | 5604 (+11) | 2147 s (n = 1) | 2623 s (n = 2) | 0.739 (n = 1) | 0.756 (n = 2) | 68.24 | 68.44 (+0.20) |
+| web | 1625 | 1622 (-3) | 16092 | 16098 (+6) | 3490 s (n = 4) | 4803 s (n = 3) | 1.441 (n = 3) | 1.457 (n = 2) | 92.22 | 92.38 (+0.16) |
+| schemas | 531 | 514 (-17) | 8486 | 7856 (-630) | 334 s (n = 1) | 427 s (n = 1) | 0.115 (n = 1) | 0.117 (n = 1) | 96.05 | 96.61 (+0.56) |
+
+**Reading.**
+
+- **Files and cases fell where F6 deleted.** Only the counts are firm: api -22 files,
+  service-core -37, schemas -17, seed and admin and web within ±3. The static case counts
+  fall by 259, 276 and 630 for api, service-core and schemas, and seed by 41.
+- **No wall-time win can be claimed, and none was lost.** Every raw "after" sum is above its
+  "before" sum, which is runner speed: service-core, which F6 shrank, also reads higher
+  (2570 → 3472 s). The package ÷ service-core ratio is flat for web, admin, seed and
+  schemas (within 0.02). api's ratio is 1.622 → 1.448, but the three before runs read 1.370,
+  1.626 and 1.622 and the two after runs 1.534 and 1.363, so the ranges overlap and two
+  runs cannot separate them.
+- **Why the effect is small.** The T-6.3 local measure was 92.3 s → 55.5 s for the touched
+  files, about 37 s of a 2570 s service-core sum (1.4%), and 96% of it is import time. That
+  is below the ±60 s runner noise per job. The deletions cut files and cases, which is what
+  F6 was for; they do not move a 45-60 minute summed wall by more than the noise.
+- **service-core is not a clean control for F6.** It changed in T-6.3. admin is the least
+  touched (one file merged), so `sc ÷ admin` is the better control: 1.354 on the before run
+  against 1.296 and 1.349 on the two after runs, flat.
+
+**Runs used.** Method as in F7 T-7.8: the vitest `Duration` of each package's `test` task
+summed over the 5 unit shards (`gh run view --job <id> --log`). A package counts on a run
+only if all 5 of its shards log `cache miss, executing`; otherwise the log is a replay of
+another run and is dropped. `ci-timings.ts` reports job durations, not per-package vitest
+time, so it was not used for this table.
+
+| Set | Runs (CI workflow, `pull_request`) | Counted per package |
+|---|---|---|
+| Before (F7 complete, no F6) | 49114654592 (base `ae4dd94440`), 49116913401 (`a7eaa66a45`), 49132617946 (`d5a0d89f45`), 49135839698 (`d124862e75`) | api, web: all 4. service-core: 49116913401, 49132617946, 49135839698 (the other is a hit). admin, seed, schemas: 49116913401 only |
+| Before, dropped | 49138451627 (`d124862e75`): every package a cache hit, a replay of 49135839698 | none |
+| After (base contains all of #5219-#5229 and #5227) | 49180126623 (base `e87410c59f`), 49181040342 and 49181891070 (base `e71ef5b1eb`) | api, web: all 3. admin: 49180126623, 49181040342. service-core: the same two (49181891070 missed only 4 of 5). seed, schemas: 49181040342 only |
+
+Per-run sums (api / web / admin / service-core / seed / schemas, seconds): before 49114654592
+3699 / 2928 / hit / hit / hit / hit; 49116913401 3981 / 4045 / 2147 / 2906 / 1028 / 334;
+49132617946 4179 / 3703 / hit / 2570 / hit / hit; 49135839698 3654 / 3277 / hit / 2253 / hit /
+hit. After 49180126623 5046 / 4803 / 2538 / 3290 / hit / hit; 49181040342 4980 / 5309 / 2708 /
+3653 / 1321 / 427; 49181891070 4762 / 4471 / partial / partial / partial / partial.
+
+**Shortfalls against the plan.**
+
+- The plan asked for at least 5 before runs; only 4 exist for api and web, 3 for
+  service-core and 1 for admin, seed and schemas. After that window (F7 complete) every
+  other run is a cache hit or already contains an F6 PR. Staging pushes were not used: they
+  replay the turbo cache.
+- After F6 is complete, only 3 full-miss PR runs existed by 2026-12-14 01:40Z. For seed and
+  schemas that is one run.
+- The F6 PRs' own final runs and the later PRs (17 more full-miss api runs, with partial F6)
+  were also read. Their medians sit between before and after and add no information, so
+  they are not in the table. Their api ÷ service-core ratio median is 1.569.
+
+**Coverage (G-11).** On-demand coverage run
+[49180089166](https://github.com/qazuor/hospeda/actions/runs/49180089166) on `staging`
+`e87410c59f`, all F6 included, compared with the F0 baseline. Lines %:
+
+| Package | F0 baseline | After F6 | Delta |
+|---|---|---|---|
+| api | 77.12 | 81.06 | +3.94 |
+| seed | 94.96 | 95.78 | +0.82 |
+| schemas | 96.05 | 96.61 | +0.56 |
+| admin | 68.24 | 68.44 | +0.20 |
+| web | 92.22 | 92.38 | +0.16 |
+| service-core | 93.14 | 93.24 | +0.10 |
+
+No touched package fell, so all six are within G-11. `packages/media` is 94.30 against 95.44
+(-1.14). F6 did not touch it and the drop pre-dates F6; it is tracked as HOS-3011.
 
 ## Deletion ledger
 
@@ -576,7 +716,6 @@ tests; it removes 25 (one test asserted both a 403 and a 401).
 | `apps/web/test/components/ChangePasswordForm.test.tsx` > moved to `apps/web/test/components/auth/ChangePasswordForm.test.tsx` | M | Recount find. Its siblings (`.copy`, `.error-messages`) already live in `auth/`, beside the component's mirror path. Moved, not merged: it is an aspect file of its own (33 / 25) | passes alone; no assertion moved | `spec/HOS-2807-t66` |
 | `apps/web/test/components/RichTextEditor.test.tsx`, `apps/web/test/components/RichTextEditor.v3-roundtrip.test.ts` > moved to `apps/web/test/components/host/editor/` | M | Recount find. Four sibling aspect files already live in `host/editor/`. Not merged: `.v3-roundtrip` exists because the other mocks `@tiptap/core` wholesale. Counts unchanged (11 / 6, 13 / 4). `DOM_TEST_FILES` path updated | both pass alone; no assertion moved | `spec/HOS-2807-t66` |
 | (added) `scripts/check-one-test-location.ts` + `scripts/guards/one-test-location-allowlist.json` | T | AC-F6-5. Fails when one module is tested from two directories in `apps/{admin,web}`. Allowlist born EMPTY, `ALLOWLIST_CEILING = 0`, shrink-only. CI: last step of Guards (1/2); in `check:guards` after `check:package-scanners`. Not in pre-commit (needs the whole tree) | a duplicated `DeleteConfirmDialog` test in `src/` → exit 1 naming both files; predicate `dirs.size >= 3` → 3 fixture cases FAIL; allowlist past the ceiling → exit 1 (fixture) | `spec/HOS-2807-t66` |
-
 | `apps/api/test/routes/{accommodation,destination,event,event-location,event-organizer,user}/admin/options.test.ts` > accepts an ACCESS_PANEL_ADMIN-only editor … (200); resolves /options before /{id} (200, plus `{ items }` on accommodation and `success: true` on user); answers 400 for a malformed query (accommodation only). 13 cases | T | `apps/api/test/routes/admin-options.table.test.ts` > `/admin/<segment>/options` row, same three cases per entity; each row runs the union (18 cases) | M-opt5: `requiredPermissions: [USER_READ_ALL]` on `user/admin/options.ts` → the `users` row FAILS all 3; reverted | `spec/HOS-2807-t65` (`efe047ddea`) |
 | `apps/api/test/routes/event-protected-media.test.ts`, `post-protected-media.test.ts` > routing resolution (6), error mapping (2), input validation (2) each. 20 cases | T | `apps/api/test/routes/event-post-protected-media.test.ts` > `event` / `post` row, same 10 cases each | M-med1: post protected `setFeaturedMedia.ts` hands `params.mediaId` as `postId` → `post` row FAIL (`PUT /{id}/media/{mediaId}/featured reaches the set-featured helper`); reverted | `spec/HOS-2807-t65` (`63ad41683c`) |
 | `apps/api/test/routes/{experience,venue}/{admin,protected}/media.test.ts` > happy path (4), reorder route ordering (2), error handling (2) in all four; admin: 403 without LISTING_FOREIGN_CONTENT_EDIT; venue admin: HOS-2785 foreign admin (2); protected: guest POST 401, GET FORBIDDEN → 403, guest DELETE 401. 42 cases | T | `apps/api/test/routes/experience-venue-media.test.ts` > `<tier> <vertical>` rows (the 8 shared cases x 4); `admin <vertical>: authorization`; `admin venue: admin who is not the venue owner (HOS-2785)`; `protected <vertical>: guest and service error mapping` | M-med2: unmount `protectedReorderVenueMediaRoute` in `venue/protected/index.ts` → `protected venue` row FAIL (`PATCH /media/reorder is registered and calls the reorder service`); reverted | `spec/HOS-2807-t65` (`63ad41683c`) |
