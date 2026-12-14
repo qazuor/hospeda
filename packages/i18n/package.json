@@ -40,7 +40,7 @@
         "@repo/schemas": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/node": "^26.6.6",
-        "@types/react": "^19.2.18",
+        "@types/react": "^19.3.3",
         "@vitest/coverage-v8": "^5.1.0",
         "tsx": "^4.23.13",
         "typescript": "6.0.3",
