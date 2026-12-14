@@ -117,6 +117,7 @@ import {
 import { dropStaleAmenitiesOnNewSearch } from './search-chat.stale-carryover.js';
 import {
     dropDestinationId,
+    dropUnresolvedCatalogSlugs,
     mapIntentToSearchParams,
     sanitizeSearchIntentEntities
 } from './search-intent.mapper.js';
@@ -188,6 +189,9 @@ function dedupeAmenitySlugsAgainstBooleanShortcuts(
     return amenitySlugs.filter((slug) => !shortcutSlugsToDrop.has(slug));
 }
 
+/** `id` + `slug` of the catalog rows a slug lookup matched. */
+type ResolvedCatalogRows = ReadonlyArray<{ readonly id: string; readonly slug: string }>;
+
 /**
  * Resolves amenity slugs to UUIDs via a single DB query.
  *
@@ -195,18 +199,18 @@ function dedupeAmenitySlugsAgainstBooleanShortcuts(
  * Unknown slugs are silently ignored — only rows that match are returned.
  *
  * @param slugs - Amenity slug identifiers from the validated entities.
- * @returns Array of UUID strings for the matching amenity rows.
+ * @returns The `id` and `slug` of each matching amenity row. The slug lets the
+ *   caller tell which requested slugs did NOT resolve (HOS-3032).
  */
-async function resolveAmenityIds(slugs: readonly string[]): Promise<string[]> {
+async function resolveAmenityIds(slugs: readonly string[]): Promise<ResolvedCatalogRows> {
     if (slugs.length === 0) {
         return [];
     }
     const db = getDb();
-    const rows = await db
-        .select({ id: amenities.id })
+    return db
+        .select({ id: amenities.id, slug: amenities.slug })
         .from(amenities)
         .where(inArray(amenities.slug, [...slugs]));
-    return rows.map((r) => r.id);
 }
 
 /**
@@ -216,18 +220,17 @@ async function resolveAmenityIds(slugs: readonly string[]): Promise<string[]> {
  * Unknown slugs are silently ignored — only rows that match are returned.
  *
  * @param slugs - Feature slug identifiers from the validated entities.
- * @returns Array of UUID strings for the matching feature rows.
+ * @returns The `id` and `slug` of each matching feature row (HOS-3032).
  */
-async function resolveFeatureIds(slugs: readonly string[]): Promise<string[]> {
+async function resolveFeatureIds(slugs: readonly string[]): Promise<ResolvedCatalogRows> {
     if (slugs.length === 0) {
         return [];
     }
     const db = getDb();
-    const rows = await db
-        .select({ id: features.id })
+    return db
+        .select({ id: features.id, slug: features.slug })
         .from(features)
         .where(inArray(features.slug, [...slugs]));
-    return rows.map((r) => r.id);
 }
 
 /**
@@ -775,17 +778,43 @@ export const protectedAiSearchChatRoute = createProtectedStreamingRoute({
         // had an id.
         const destinationIdToVerify = validatedEntities.destinationId;
 
-        const [resolvedAmenityIds, resolvedFeatureIds, resolvedDestinationId, destinationIdIsReal] =
-            await Promise.all([
-                resolveAmenityIds(amenitySlugIds),
-                resolveFeatureIds(featureSlugIds),
-                cityToResolve === undefined
-                    ? undefined
-                    : resolveDestinationIdFromCity(cityToResolve),
-                destinationIdToVerify === undefined
-                    ? true
-                    : destinationRowExists(destinationIdToVerify)
-            ]);
+        const [
+            resolvedAmenityRows,
+            resolvedFeatureRows,
+            resolvedDestinationId,
+            destinationIdIsReal
+        ] = await Promise.all([
+            resolveAmenityIds(amenitySlugIds),
+            resolveFeatureIds(featureSlugIds),
+            cityToResolve === undefined ? undefined : resolveDestinationIdFromCity(cityToResolve),
+            destinationIdToVerify === undefined ? true : destinationRowExists(destinationIdToVerify)
+        ]);
+
+        const resolvedAmenityIds = resolvedAmenityRows.map((row) => row.id);
+        const resolvedFeatureIds = resolvedFeatureRows.map((row) => row.id);
+
+        // HOS-3032: a slug the catalog did not resolve filters nothing, so it must
+        // not survive in the intent either. The reply prompt and the echoed
+        // `filters.intent` are built from `validatedEntities`; left in, the
+        // assistant says "buscando ... con <slug>" for a filter that was never
+        // applied, and the next turn carries the dead slug over.
+        const unresolvedAmenitySlugs = amenitySlugIds.filter(
+            (slug) => !resolvedAmenityRows.some((row) => row.slug === slug)
+        );
+        const unresolvedFeatureSlugs = featureSlugIds.filter(
+            (slug) => !resolvedFeatureRows.some((row) => row.slug === slug)
+        );
+        if (unresolvedAmenitySlugs.length > 0 || unresolvedFeatureSlugs.length > 0) {
+            apiLogger.warn(
+                { locale, unresolvedAmenitySlugs, unresolvedFeatureSlugs },
+                'search-chat: dropped model-emitted catalog slugs that resolve to no row'
+            );
+            validatedEntities = dropUnresolvedCatalogSlugs({
+                entities: validatedEntities,
+                amenitySlugs: unresolvedAmenitySlugs,
+                featureSlugs: unresolvedFeatureSlugs
+            });
+        }
 
         if (destinationIdToVerify !== undefined && !destinationIdIsReal) {
             apiLogger.warn(
