@@ -73,7 +73,7 @@ on:
         default: false
         type: boolean
       shard:
-        description: 'Reproduce one CI shard, N/M (e.g. 2/5 for unit shard 2, 3/4 for api integration leg 3). Not with files'
+        description: 'Reproduce one CI shard, N/M (e.g. 2/8 for unit shard 2, 3/4 for api integration leg 3). Not with files'
         required: false
         default: ''
         type: string
