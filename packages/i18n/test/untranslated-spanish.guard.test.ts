@@ -78,8 +78,6 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Recibos: ['pt'],
     Anual: ['pt'],
     Trimestral: ['pt'],
-    // HOS-3061 referral reward email: «meses» is the same plural in Brazilian Portuguese.
-    '{{months}} meses': ['pt'],
     // HOS-3058 Mi Cuenta referrals: identical spelling in Brazilian Portuguese.
     '{{count}} meses': ['pt'],
     Aplicado: ['pt'],

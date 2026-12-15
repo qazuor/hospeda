@@ -2,9 +2,6 @@ import { Text } from '@react-email/components';
 import { Button, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 
-/** Path of the Mi Cuenta referrals page, relative to the locale (HOS-3058 builds the page). */
-export const REFERRAL_ACCOUNT_PATH = 'mi-cuenta/referidos';
-
 /** Resolved copy, base URL and locale of the referral reward earned mail (HOS-3061). */
 export interface ReferralRewardEarnedProps {
     readonly preview: string;
@@ -38,7 +35,7 @@ export function ReferralRewardEarned({
                 // biome-ignore lint/suspicious/noArrayIndexKey: the paragraphs are a fixed ordered list
                 <Text key={index}>{paragraph}</Text>
             ))}
-            <Button href={`${baseUrl}/${locale}/${REFERRAL_ACCOUNT_PATH}/`}>{cta}</Button>
+            <Button href={`${baseUrl}/${locale}/mi-cuenta/referidos/`}>{cta}</Button>
         </EmailLayout>
     );
 }
