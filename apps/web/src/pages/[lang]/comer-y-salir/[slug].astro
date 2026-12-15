@@ -59,6 +59,7 @@ import { getApiUrl } from '@/lib/env';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
 import { ListingChannelsPanel } from '@/components/listing/contact/ListingChannelsPanel.client';
+import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
 import { buildVenueChannels, resolveVenueContactMode } from '@/lib/listing-contact/listing-channels';
 import { resolveVenueMenuGlyph } from '@/lib/listing-contact/venue-menu-glyph';
 import { VENUE_CONTACT_ANCHOR_ID } from '@/lib/venue-contact';
@@ -315,11 +316,8 @@ const { glyph: venueMenuGlyph } = resolveVenueMenuGlyph({ type: venue.type });
 const barPrimary =
     contactMode.kind === 'menu'
         ? ({ kind: 'menu', href: contactMode.href, glyph: venueMenuGlyph } as const)
-        : contactMode.kind === 'panel'
-          ? ({ kind: 'inquire' } as const)
-          : null;
-const hasChannelsPanel =
-    contactMode.kind === 'panel' || venueWhatsApp?.mode === 'LOGGED_IN_ONLY';
+        : ({ kind: 'inquire' } as const);
+const hasChannelsPanel = true;
 const barPhoneHref = resolveListingBarPhoneHref({
     phones: [venue.contactInfo?.mobilePhone, venue.contactInfo?.workPhone]
 }).href;
@@ -615,7 +613,7 @@ const headerProps = buildVenueHeader({
             galleryId={galleryImages.length > 0 ? LISTING_SECTION_IDS.photos : undefined}
             fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
             primaryLink={contactMode.kind === 'menu' ? { href: contactMode.href, channel: 'menu' } : undefined}
-            hasContactAction={contactMode.kind !== 'none'}
+            hasContactAction
         />
 
         <!-- Slot 2 «summary» (HOS-2579): the price range (moved out of the
@@ -632,6 +630,14 @@ const headerProps = buildVenueHeader({
                 panelId={contactPanelId}
                 fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
             />
+            {/* HOS-2186: the inquiry form is always offered. In «menu» and «none»
+                modes the card's primary is not «Consultar», so it goes beside it. */}
+            {contactMode.kind !== 'panel' && (
+                <ListingSummaryActions client:idle listingId={venue.id} vertical="venue" locale={locale}
+                    hasWhatsapp={false} panelId={contactPanelId}
+                    primaryLabelKey="accommodations.detail.listingContact.bar.contact"
+                    fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
+            )}
         </ListingDetailSlot>
         )}
 
@@ -784,6 +790,7 @@ const headerProps = buildVenueHeader({
     />
     {hasChannelsPanel && (
         <ListingChannelsPanel
+            inquiryEnabled
             client:idle
             panelId={contactPanelId}
             listingId={venue.id}

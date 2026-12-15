@@ -16,7 +16,6 @@ import {
     createResponse,
     handleRouteError
 } from '../../../../utils/response-helpers';
-import { listOwnerInboxAccommodationIds } from './owner-inbox-accommodation-ids';
 import { SYSTEM_ACTOR } from './system-actor';
 
 const router = createRouter();
@@ -42,7 +41,6 @@ router.get('/unread-count', async (c) => {
         }
 
         // Resolve accommodation IDs for this owner
-        const accommodationIds = await listOwnerInboxAccommodationIds(actor.id);
 
         const conversationSvc = new ConversationService(
             { logger: apiLogger },
@@ -55,7 +53,7 @@ router.get('/unread-count', async (c) => {
         const result = await conversationSvc.getUnreadCount(SYSTEM_ACTOR, {
             actorId: actor.id,
             actorSide: 'OWNER',
-            accommodationIds
+            allVerticals: true
         });
 
         if (result.error) {

@@ -19,7 +19,6 @@ import { accommodations, eq, getDb } from '@repo/db';
 import {
     CreateConversationAuthSchema,
     InitiateAuthResponseSchema,
-    MessageSenderTypeEnum,
     PermissionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
@@ -55,10 +54,11 @@ const SYSTEM_ACTOR = createSystemActor({
 
 const router = createRouter();
 
-async function resolveAccommodationAnalyticsContext(accommodationId: string): Promise<{
+async function resolveAccommodationAnalyticsContext(accommodationId?: string | null): Promise<{
     readonly destinationId?: string;
     readonly ownerId?: string;
 }> {
+    if (!accommodationId) return {};
     const db = getDb();
     const row = await db
         .select({ destinationId: accommodations.destinationId, ownerId: accommodations.ownerId })
@@ -114,34 +114,28 @@ router.post('/', async (c) => {
 
         const initiateResult = await conversationSvc.initiateAuthenticated(
             { id: actor.id, roles: actor.roles, permissions: actor.permissions },
-            {
-                accommodationId: body.accommodationId,
-                message: body.message,
-                locale: body.locale,
-                checkIn: body.checkIn,
-                checkOut: body.checkOut,
-                guests: body.guests
-            }
+            body
         );
 
         if (initiateResult.error) {
-            captureServerAnalyticsEvent({
-                distinctId: actor.id,
-                name: AnalyticsEvents.contactOwnerFailed,
-                properties: {
-                    accommodation_id: body.accommodationId,
-                    destination_id: analyticsContext.destinationId,
-                    owner_id: analyticsContext.ownerId,
-                    contact_method: 'platform_message',
-                    failure_reason:
-                        initiateResult.error.code === ServiceErrorCode.ALREADY_EXISTS
-                            ? 'conversation_duplicate'
-                            : initiateResult.error.code.toLowerCase(),
-                    is_authenticated: true,
-                    locale: body.locale
-                },
-                ...(visitor ? { visitor } : {})
-            });
+            if (body.accommodationId)
+                captureServerAnalyticsEvent({
+                    distinctId: actor.id,
+                    name: AnalyticsEvents.contactOwnerFailed,
+                    properties: {
+                        accommodation_id: body.accommodationId,
+                        destination_id: analyticsContext.destinationId,
+                        owner_id: analyticsContext.ownerId,
+                        contact_method: 'platform_message',
+                        failure_reason:
+                            initiateResult.error.code === ServiceErrorCode.ALREADY_EXISTS
+                                ? 'conversation_duplicate'
+                                : initiateResult.error.code.toLowerCase(),
+                        is_authenticated: true,
+                        locale: body.locale
+                    },
+                    ...(visitor ? { visitor } : {})
+                });
 
             throw new ServiceError(
                 initiateResult.error.code,
@@ -163,6 +157,31 @@ router.post('/', async (c) => {
             const messageId =
                 msgListResult.data?.messages?.[0]?.id ?? '00000000-0000-0000-0000-000000000000';
 
+            if (body.accommodationId)
+                captureServerAnalyticsEvent({
+                    distinctId: actor.id,
+                    name: AnalyticsEvents.contactOwnerCompleted,
+                    properties: {
+                        accommodation_id: body.accommodationId,
+                        destination_id: analyticsContext.destinationId,
+                        owner_id: analyticsContext.ownerId,
+                        contact_method: 'platform_message',
+                        conversation_flow: 'authenticated',
+                        is_authenticated: true,
+                        locale: body.locale
+                    },
+                    ...(visitor ? { visitor } : {})
+                });
+
+            return createResponse(
+                { conversationId, isNew: true, messageId },
+                c,
+                201,
+                InitiateAuthResponseSchema
+            );
+        }
+
+        if (body.accommodationId)
             captureServerAnalyticsEvent({
                 distinctId: actor.id,
                 name: AnalyticsEvents.contactOwnerCompleted,
@@ -178,47 +197,8 @@ router.post('/', async (c) => {
                 ...(visitor ? { visitor } : {})
             });
 
-            return createResponse(
-                { conversationId, isNew: true, messageId },
-                c,
-                201,
-                InitiateAuthResponseSchema
-            );
-        }
-
-        // Existing conversation: append the new message.
-        const msgResult = await messageSvc.createMessage(SYSTEM_ACTOR, {
-            conversationId,
-            senderType: MessageSenderTypeEnum.GUEST,
-            body: body.message,
-            userId: actor.id
-        });
-
-        if (msgResult.error) {
-            throw new ServiceError(
-                msgResult.error.code,
-                msgResult.error.message,
-                msgResult.error.details
-            );
-        }
-
-        captureServerAnalyticsEvent({
-            distinctId: actor.id,
-            name: AnalyticsEvents.contactOwnerCompleted,
-            properties: {
-                accommodation_id: body.accommodationId,
-                destination_id: analyticsContext.destinationId,
-                owner_id: analyticsContext.ownerId,
-                contact_method: 'platform_message',
-                conversation_flow: 'authenticated',
-                is_authenticated: true,
-                locale: body.locale
-            },
-            ...(visitor ? { visitor } : {})
-        });
-
         return createResponse(
-            { conversationId, isNew: false, messageId: msgResult.data.id },
+            { conversationId, isNew: false, messageId: initiateResult.data.messageId },
             c,
             201,
             InitiateAuthResponseSchema

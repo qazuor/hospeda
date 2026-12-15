@@ -17,6 +17,7 @@ import {
 } from '@repo/icons';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ContactHost } from '@/components/accommodation/ContactHost.client';
 import { Dialog, DialogBody, DialogHeader } from '@/components/shared/ui/Dialog.client';
 import type { VenueWhatsAppButtonMode } from '@/components/venue/VenueWhatsAppButton.client';
 import { VenueWhatsAppButton } from '@/components/venue/VenueWhatsAppButton.client';
@@ -50,6 +51,7 @@ export interface ListingChannelsPanelProps {
     readonly venueName?: string;
     /** Sign-in URL returning to this page, for the logged-in-only WhatsApp mode. */
     readonly signInHref?: string;
+    readonly inquiryEnabled?: boolean;
 }
 
 const NETWORK_ICONS = {
@@ -86,7 +88,8 @@ export function ListingChannelsPanel({
     price = null,
     whatsapp = null,
     venueName = '',
-    signInHref = ''
+    signInHref = '',
+    inquiryEnabled = false
 }: ListingChannelsPanelProps) {
     const [request, setRequest] = useState<ListingContactPanelOpen | null>(null);
     const open = request !== null;
@@ -154,6 +157,23 @@ export function ListingChannelsPanel({
                 {t('accommodations.detail.listingContact.channels.title')}
             </DialogHeader>
             <DialogBody className={styles.body}>
+                {open && inquiryEnabled && (
+                    <ContactHost
+                        vertical={vertical}
+                        locale={locale}
+                        sourcePage={`${vertical}_detail`}
+                        accommodation={{
+                            id: listingId,
+                            deletedAt: null,
+                            type: vertical,
+                            destinationId: '',
+                            destinationName: '',
+                            price: null,
+                            currency: null,
+                            ownerId: ''
+                        }}
+                    />
+                )}
                 {display && (
                     <p className={styles.price}>
                         <strong>{display.amount}</strong> {display.unit}

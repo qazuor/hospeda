@@ -128,7 +128,15 @@ vi.mock('@repo/db', () => {
         conversations: conversationsTableRef,
         AccommodationModel: vi.fn().mockImplementation(function () {
             return { findById: mockAccommodationFindById };
-        })
+        }),
+        // HOS-2186: the resolver reads the listing through the model it hands in.
+        readConversationListing: vi.fn(
+            async (
+                fields: { readonly accommodationId?: string | null },
+                _tx: unknown,
+                model: { findById(id: string): Promise<unknown> }
+            ) => (fields.accommodationId ? model.findById(fields.accommodationId) : null)
+        )
     };
 });
 

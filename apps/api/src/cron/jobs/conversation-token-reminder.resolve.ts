@@ -10,7 +10,12 @@
  * @module cron/jobs/conversation-token-reminder.resolve
  */
 
-import { type AccommodationModel, conversations, type getDb } from '@repo/db';
+import {
+    type AccommodationModel,
+    conversations,
+    type getDb,
+    readConversationListing
+} from '@repo/db';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { CronJobContext } from '../types.js';
 
@@ -72,7 +77,11 @@ export async function resolveTokenContext(
         return null;
     }
 
-    const accommodation = await accommodationModel.findById(conversation.accommodationId);
+    const accommodation = await readConversationListing(
+        conversation,
+        undefined,
+        accommodationModel
+    );
     if (!accommodation) {
         logger.warn('Accommodation not found — skipping token reminder', {
             tokenId,

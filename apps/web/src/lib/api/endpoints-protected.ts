@@ -20,6 +20,7 @@ import type {
     AccommodationReviewListItem,
     CancellationReasonEnum,
     ConversationListingAvailability,
+    ConversationVertical,
     DestinationReviewListItem,
     HostTradeBenefitTypeEnum,
     HostTradeCategoryRef,
@@ -2487,14 +2488,18 @@ export const hostAnalyticsApi = {
      * if (result.ok) console.log(result.data.responseRatePct);
      * ```
      */
-    getResponseRate(): Promise<
+    getResponseRate(params?: {
+        readonly vertical: ConversationVertical;
+        readonly listingId: string;
+    }): Promise<
         ApiResult<{
             readonly responseRatePct: number;
             readonly avgResponseTimeMinutes: number | null;
         }>
     > {
         return apiClient.getProtected({
-            path: `${PROTECTED}/conversations/me/response-rate`
+            path: `${PROTECTED}/conversations/me/response-rate`,
+            ...(params ? { params } : {})
         });
     },
 
@@ -2510,14 +2515,21 @@ export const hostAnalyticsApi = {
      * if (result.ok) console.log(result.data.months);
      * ```
      */
-    getInquiryTrend({ months = 6 }: { readonly months?: number } = {}): Promise<
+    getInquiryTrend({
+        months = 6,
+        ...scope
+    }: {
+        readonly months?: number;
+        readonly vertical?: ConversationVertical;
+        readonly listingId?: string;
+    } = {}): Promise<
         ApiResult<{
             readonly months: readonly { readonly month: string; readonly count: number }[];
         }>
     > {
         return apiClient.getProtected({
             path: `${PROTECTED}/conversations/me/monthly-inquiries`,
-            params: { months }
+            params: { months, ...scope }
         });
     },
 

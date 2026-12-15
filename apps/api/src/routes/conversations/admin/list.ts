@@ -19,15 +19,15 @@
  *   new service method and keeps the service interface stable (T-011 decision).
  */
 
-import { AccommodationModel, accommodations, getDb, MessageModel, UserModel } from '@repo/db';
+import { MessageModel, readConversationListing, UserModel } from '@repo/db';
 import {
     AdminConversationListItemSchema,
     ConversationAdminSearchSchema,
+    conversationListingRef,
     PermissionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
-import { ConversationService, createSystemActor } from '@repo/service-core';
-import { eq, isNull } from 'drizzle-orm';
+import { ConversationService } from '@repo/service-core';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
@@ -39,26 +39,8 @@ import {
     handleRouteError
 } from '../../../utils/response-helpers';
 
-const accommodationModel = new AccommodationModel();
 const messageModel = new MessageModel();
 const userModel = new UserModel();
-
-/** System-level actor used for service calls. */
-const SYSTEM_ACTOR = createSystemActor({
-    jobId: 'conversations.admin.list',
-    permissions: [
-        PermissionEnum.CONVERSATION_VIEW_OWN,
-        PermissionEnum.CONVERSATION_VIEW_ANY,
-        PermissionEnum.CONVERSATION_VIEW_ALL,
-        PermissionEnum.CONVERSATION_REPLY_OWN,
-        PermissionEnum.CONVERSATION_REPLY_ANY,
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN,
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY,
-        PermissionEnum.CONVERSATION_BLOCK_OWN,
-        PermissionEnum.CONVERSATION_BLOCK_ANY,
-        PermissionEnum.CONVERSATION_DELETE_ANY
-    ]
-});
 
 const router = createRouter();
 
@@ -106,26 +88,6 @@ router.get('/', async (c) => {
 
         const query = parseResult.data;
 
-        // Resolve accommodation IDs scope
-        let accommodationIds: string[];
-
-        const db = getDb();
-        if (hasViewAll) {
-            // Fetch all non-deleted accommodation IDs for the ALL scope
-            const rows = await db
-                .select({ id: accommodations.id })
-                .from(accommodations)
-                .where(isNull(accommodations.deletedAt));
-            accommodationIds = rows.map((r) => r.id);
-        } else {
-            // Scope to actor's own non-deleted accommodations
-            const rows = await db
-                .select({ id: accommodations.id })
-                .from(accommodations)
-                .where(eq(accommodations.ownerId, actor.id));
-            accommodationIds = rows.map((r) => r.id);
-        }
-
         const conversationSvc = new ConversationService(
             { logger: apiLogger },
             {
@@ -134,9 +96,10 @@ router.get('/', async (c) => {
             }
         );
 
-        const result = await conversationSvc.listForOwner(SYSTEM_ACTOR, {
+        const result = await conversationSvc.listForOwner(actor, {
             userId: actor.id,
-            accommodationIds,
+            accommodationIds: [],
+            listingScope: hasViewAll ? 'all' : 'own',
             page: query.page,
             pageSize: query.pageSize,
             status: query.conversationStatus,
@@ -174,16 +137,6 @@ router.get('/', async (c) => {
         }>;
 
         // Batch-resolve accommodation names (dedup'd, single findById per unique ID).
-        const uniqueAccommodationIds = [
-            ...new Set(itemsRaw.map((item) => item.accommodationId).filter(Boolean))
-        ];
-        const accById = new Map<string, { name?: string | null }>();
-        for (const id of uniqueAccommodationIds) {
-            const row = await accommodationModel.findById(id);
-            if (row) {
-                accById.set(id, { name: (row as { name?: string | null }).name });
-            }
-        }
 
         // Batch-resolve registered user display names and emails (single findByIds call).
         const registeredUserIds = [
@@ -215,23 +168,29 @@ router.get('/', async (c) => {
                 ? await messageModel.countUnreadForOwnerByConversation(conversationIds)
                 : new Map<string, number>();
 
-        const items = itemsRaw.map((item) => {
-            const acc = accById.get(item.accommodationId);
-            const userRecord = item.userId ? (usersById.get(item.userId) ?? null) : null;
-            return {
-                ...item,
-                guest: {
-                    anonName: item.anonymousName ?? null,
-                    name: userRecord?.name ?? null,
-                    email: item.anonymousEmail ?? userRecord?.email ?? null
-                },
-                accommodation: {
-                    id: item.accommodationId,
-                    name: acc?.name ?? null
-                },
-                unreadCountByOwner: unreadMap.get(item.id) ?? 0
-            };
-        });
+        const items = await Promise.all(
+            itemsRaw.map(async (item) => {
+                const acc = await readConversationListing(item);
+                const ref = conversationListingRef(item);
+                const userRecord = item.userId ? (usersById.get(item.userId) ?? null) : null;
+                return {
+                    ...item,
+                    guest: {
+                        anonName: item.anonymousName ?? null,
+                        name: userRecord?.name ?? null,
+                        email: item.anonymousEmail ?? userRecord?.email ?? null
+                    },
+                    accommodation: ref
+                        ? {
+                              id: ref.id,
+                              vertical: ref.vertical,
+                              name: acc?.name ?? null
+                          }
+                        : null,
+                    unreadCountByOwner: unreadMap.get(item.id) ?? 0
+                };
+            })
+        );
 
         return createPaginatedResponse(
             items as unknown[],

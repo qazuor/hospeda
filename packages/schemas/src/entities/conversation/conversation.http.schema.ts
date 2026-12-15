@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import type { Conversation } from './conversation.schema.js';
 import { ConversationSchema } from './conversation.schema.js';
+import { ConversationVerticalSchema } from './conversation-listing.schema.js';
 import type { Message } from './message.schema.js';
 import { MessageSchema } from './message.schema.js';
 
@@ -346,10 +347,13 @@ export const AdminConversationListItemSchema = ConversationSchema.extend({
     /** Enriched guest identity (anonymous name, registered name, email). */
     guest: AdminGuestIdentitySchema,
     /** Accommodation stub with id and display name. */
-    accommodation: z.object({
-        id: z.string().uuid(),
-        name: z.string().nullable()
-    }),
+    accommodation: z
+        .object({
+            id: z.string().uuid(),
+            vertical: ConversationVerticalSchema.optional(),
+            name: z.string().nullable()
+        })
+        .nullable(),
     /** Number of messages not yet read by the property owner. */
     unreadCountByOwner: z.number().int().min(0)
 });
@@ -370,10 +374,13 @@ export const AdminThreadConversationSchema = ConversationSchema.extend({
     /** Enriched guest identity (anonymous name, registered name, email). */
     guest: AdminGuestIdentitySchema,
     /** Accommodation stub with id and display name. */
-    accommodation: z.object({
-        id: z.string().uuid(),
-        name: z.string().nullable()
-    }),
+    accommodation: z
+        .object({
+            id: z.string().uuid(),
+            vertical: ConversationVerticalSchema.optional(),
+            name: z.string().nullable()
+        })
+        .nullable(),
     /** Number of messages not yet read by the property owner. */
     unreadCountByOwner: z.number().int().min(0)
 });

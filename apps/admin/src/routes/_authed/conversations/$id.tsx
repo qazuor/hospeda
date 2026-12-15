@@ -108,7 +108,7 @@ function ConversationDetailPage() {
                         {t('conversations.thread.title', { senderName: guestName })}
                     </h1>
                     <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                        <span>{conversation.accommodation.name}</span>
+                        <span>{conversation.accommodation?.name}</span>
                         <StatusBadge status={conversation.status} />
                     </div>
                 </div>

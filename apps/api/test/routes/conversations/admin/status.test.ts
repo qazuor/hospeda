@@ -5,6 +5,7 @@
  * non-BLOCKED targets), body validation (400) and the service hand-off.
  */
 
+import { listOwnedConversationListingIds } from '@repo/db';
 import { ConversationService } from '@repo/service-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
@@ -142,5 +143,36 @@ describe('PATCH /api/v1/admin/conversations/:id/status', () => {
 
         expect(res.status).toBe(400);
         expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('scopes an own-only actor to the listings of every vertical they own (HOS-2186)', async () => {
+        // Arrange
+        const ownOnlyHeaders = actorHeaders({
+            role: 'HOST',
+            permissions: ['conversation.updateStatus.own'],
+            json: true
+        });
+        vi.mocked(listOwnedConversationListingIds).mockResolvedValueOnce([
+            'accommodation-1',
+            'venue-1',
+            'experience-1'
+        ]);
+        const updateStatus = vi
+            .spyOn(ConversationService.prototype, 'updateStatus')
+            .mockResolvedValue({ data: makeConversation({ status: 'CLOSED' }) } as never);
+
+        // Act
+        const res = await patch(ownOnlyHeaders, { status: 'CLOSED' });
+
+        // Assert
+        expect(res.status).toBe(200);
+        expect(listOwnedConversationListingIds).toHaveBeenCalledWith({
+            ownerId: expect.any(String)
+        });
+        expect(updateStatus).toHaveBeenCalledWith(
+            expect.anything(),
+            { conversationId: CONVERSATION_ID, status: 'CLOSED', blockReason: undefined },
+            ['accommodation-1', 'venue-1', 'experience-1']
+        );
     });
 });
