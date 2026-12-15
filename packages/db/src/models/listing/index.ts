@@ -10,4 +10,5 @@ export * from './listing-publication.model.ts';
 export * from './listing-purge.model.ts';
 export * from './listing-retention.model.ts';
 export * from './listing-retention-schedule.model.ts';
+export * from './listing-review-reply.types.ts';
 export * from './listing-reviews-shown.ts';
