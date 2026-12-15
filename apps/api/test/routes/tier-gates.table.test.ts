@@ -349,6 +349,12 @@ describe('HOS-2807 T-6.1 — tier gates for every route of the manifest', () => 
         expect(failures).toEqual([]);
     });
 
+    it('keeps menu translation proposals in the protected permission matrix', () => {
+        const key = 'POST /api/v1/protected/venues/:id/menu/translations/ai';
+        expect(guest.get(key)).toBe(401);
+        expect(noPermission.get(key)).toBe(403);
+    });
+
     it('admin: a signed-in user without admin access gets 403', () => {
         const failures = rows
             .filter((row) => row.tier === 'admin' && !isExcepted({ row, check: 'noPermission' }))

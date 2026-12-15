@@ -22,6 +22,8 @@ export type AuthorizationLevel = 'public' | 'protected' | 'admin';
 
 /** Declares the listing operation resolved after request shape validation. */
 export type ListingAccessConfig = {
+    /** Refuse foreign listings even if the actor holds an administrative action. */
+    readonly ownerOnly?: boolean;
     /** Resource vertical; the loaded row provides the immutable listing facts. */
     vertical: ListingVertical;
     /** Operation used to select coverage and capability steps. */

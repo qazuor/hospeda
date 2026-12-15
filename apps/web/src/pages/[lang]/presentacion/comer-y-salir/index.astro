@@ -25,8 +25,8 @@
  *     `manage_venue_menu` (HOS-1803).
  *  3. ALL OF THE CONTACT — «Cómo te van a contactar», the masthead's «te llama directo». `VenuePublicSchema` still omits
  *     `contactInfo` (only the map and social links are public). HOS-1088.
- *  4. AI TRANSLATION, WITH THE OWNER ACCEPTING OR CORRECTING EACH DISH — «En el idioma del que la lee» and the
- *     «Para ser justos» bullet. `/ai/protected/translate` does not accept venue. HOS-1192.
+ * AI translation is implemented: HOS-2658 translates listing fields; HOS-1192 proposes EN/PT menu translations.
+ * The owner reviews each dish or section, then saves the accepted or corrected text through the menu editor.
  * Built and therefore NOT on this list: the 30-day trial (venue trial plan `trialDays: 30`, activation
  * `listing_published`) and the annual price (10 × monthly).
  * Views: 7- and 30-day totals until HOS-1193 ships, then restore the daily views copy. Answering reviews is in «Lo que se viene». Tier change from the account, the photo ladder

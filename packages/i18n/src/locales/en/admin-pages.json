@@ -2615,6 +2615,20 @@
             "unknown": "No data"
         }
     },
+    "experienceQualityScore": {
+        "type": "Activity type specified",
+        "price": "Pricing information specified",
+        "meetingPoint": "Meeting point specified",
+        "duration": "Duration specified"
+    },
+    "listingReviews": {
+        "filter": "Review status",
+        "empty": "No reviews match this filter.",
+        "loadError": "Could not load the reviews.",
+        "moderateError": "Could not save the review decision.",
+        "approve": "Approve review",
+        "reject": "Reject review"
+    },
     "listingReviewReplies": {
         "title": "Owner replies",
         "help": "Review and moderate the replies owners posted on this listing's reviews.",

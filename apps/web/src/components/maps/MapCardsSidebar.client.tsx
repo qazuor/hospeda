@@ -24,6 +24,7 @@ import { MapCardsSheetTrigger } from '@/components/maps/MapCardsSheetTrigger';
 import { Spinner } from '@/components/shared/feedback/Spinner';
 import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
+import type { MapListingEntityType } from './ListingMap.client';
 import sidebarStyles from './MapCardsSidebar.module.css';
 import { MapSidebarCard } from './MapSidebarCard';
 
@@ -37,7 +38,7 @@ export interface MapSidebarAmenity {
 
 /** Preprocessed accommodation details for one map sidebar card. */
 export interface MapSidebarCardData {
-    readonly entityType?: 'ACCOMMODATION' | 'VENUE' | 'EXPERIENCE';
+    readonly entityType?: MapListingEntityType;
     readonly id: string;
     readonly slug: string;
     readonly name: string;
