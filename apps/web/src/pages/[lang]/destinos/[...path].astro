@@ -269,9 +269,7 @@ const ratingBreakdown = dest.rating as Record<string, number | undefined> | null
 const faqs = faqsInPageLanguage(toDestinationFaqs(dest.faqs, locale), locale);
 const faqSections = faqs.map((faq) => ({ heading: faq.question, body: faq.answer }));
 
-// --- Previews (accommodations, events, posts) and counts --------------------
-let accCards: ReturnType<typeof toAccommodationCardProps>[] = [];
-let eventCards: ReturnType<typeof toEventCardProps>[] = [];
+// --- Venue and experience previews (outside the count/robots load block below) ---
 const discoveryVerticals = ['venue', 'experience'] as const;
 const discoveryPreviewsPromise = Promise.all(discoveryVerticals.map(async (vertical) => {
 	const result = await listDestinationDiscovery({ destinationId: destId, vertical, page: 1, pageSize: 3 });
@@ -282,6 +280,10 @@ const discoveryPreviewsPromise = Promise.all(discoveryVerticals.map(async (verti
 	markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 	return { vertical, cards: toDiscoveryCards({ items: result.data.items, vertical, locale }) };
 }));
+
+// --- Previews (accommodations, events, posts) and counts --------------------
+let accCards: ReturnType<typeof toAccommodationCardProps>[] = [];
+let eventCards: ReturnType<typeof toEventCardProps>[] = [];
 let relatedPosts: ReadonlyArray<unknown> = [];
 let nearbyDestinations: ReadonlyArray<unknown> = [];
 let provinceCities: ReadonlyArray<unknown> = [];
@@ -472,7 +474,6 @@ try {
 	console.error('[destinos/detail] Error fetching previews:', err);
 	countReads = null;
 }
-const discoveryPreviews = await discoveryPreviewsPromise;
 
 // --- Bookmark count (public, visitor-independent) ---------------------------
 // The per-visitor favorite state that used to be fetched here (checkStatus for
@@ -494,6 +495,8 @@ try {
 } catch {
 	// Graceful degradation: counter not shown if fetch fails
 }
+
+const discoveryPreviews = await discoveryPreviewsPromise;
 
 // --- Breadcrumbs ------------------------------------------------------------
 // Resolve URL ancestors through the same API as the detail lookup, preserving
