@@ -3083,7 +3083,7 @@
             "holdDays": "Dias de espera após a primeira cobrança",
             "annualCapMonths": "Limite de meses por ano",
             "cookieDays": "Dias de validade do cookie",
-            "enabled": "Programa habilitado",
+            "enabled": "Programa ativado",
             "save": "Salvar valores",
             "invalid": "Confira os valores: os números devem ser inteiros positivos (a espera pode ser 0).",
             "updatedAt": "Última edição: {{date}}",
