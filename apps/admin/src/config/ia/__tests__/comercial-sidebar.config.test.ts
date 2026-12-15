@@ -145,6 +145,19 @@ describe('comercialSidebar IA config (SPEC-164 T-005)', () => {
         });
     });
 
+    it('links to the referral admin screen with its management permission (HOS-3059)', () => {
+        if (!comercialItems) throw new Error('comercialSidebar items not found');
+        const link = collectPermissionedItems(comercialItems).find(
+            (item) => item.id === 'referrals'
+        );
+        expect(link).toBeDefined();
+        expect(link).toMatchObject({
+            route: '/billing/referrals',
+            permissions: ['BILLING_MANAGE_REFERRALS'],
+            onMissing: 'hide'
+        });
+    });
+
     // ── 1 & 2. All permissioned items carry onMissing: 'hide' ────────────────
 
     it('every group and link item carries onMissing: "hide" (AC-6)', () => {

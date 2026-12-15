@@ -104,6 +104,52 @@ describe('ReferralProgramValuesSchema', () => {
         expect(result.success).toBe(false);
     });
 
+    it.each([
+        ['rewardMonths', 13],
+        ['holdDays', 366],
+        ['annualCapMonths', 121],
+        ['cookieDays', 366],
+        ['holdDays', 2_147_483_648]
+    ])('rejects %s = %s above its upper bound', (field, value) => {
+        // Act
+        const result = ReferralProgramValuesSchema.safeParse({ ...programValues, [field]: value });
+
+        // Assert
+        expect(result.success).toBe(false);
+    });
+
+    it('accepts every value at its upper bound', () => {
+        // Act
+        const result = ReferralProgramValuesSchema.safeParse({
+            rewardMonths: 12,
+            holdDays: 365,
+            annualCapMonths: 120,
+            cookieDays: 365,
+            enabled: true
+        });
+
+        // Assert
+        expect(result.success).toBe(true);
+    });
+
+    it('rejects an annual cap below the reward months and accepts an equal one', () => {
+        // Act
+        const below = ReferralProgramValuesSchema.safeParse({
+            ...programValues,
+            rewardMonths: 4,
+            annualCapMonths: 3
+        });
+        const equal = ReferralProgramValuesSchema.safeParse({
+            ...programValues,
+            rewardMonths: 3,
+            annualCapMonths: 3
+        });
+
+        // Assert
+        expect(below.success).toBe(false);
+        expect(equal.success).toBe(true);
+    });
+
     it('rejects an unknown field', () => {
         // Act
         const result = ReferralProgramValuesSchema.safeParse({ ...programValues, extra: 1 });

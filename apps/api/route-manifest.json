@@ -707,6 +707,26 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing/referrals"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/:id/void"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/void"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/comments"
         },
         {
