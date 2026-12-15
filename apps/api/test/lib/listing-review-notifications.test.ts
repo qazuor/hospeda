@@ -85,7 +85,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical,
             listingId: LISTING_ID,
-            previousModerationState: 'PENDING',
+            previousReview: { moderationState: 'PENDING' },
             review: APPROVED
         });
 
@@ -109,7 +109,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.EXPERIENCE,
             listingId: LISTING_ID,
-            previousModerationState: 'PENDING',
+            previousReview: { moderationState: 'PENDING' },
             review: APPROVED
         });
 
@@ -122,7 +122,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousModerationState: 'REJECTED',
+            previousReview: { moderationState: 'REJECTED' },
             review: APPROVED
         });
 
@@ -139,7 +139,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousModerationState: 'APPROVED',
+            previousReview: { moderationState: 'APPROVED' },
             review: APPROVED
         });
 
@@ -150,7 +150,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousModerationState: 'PENDING',
+            previousReview: { moderationState: 'PENDING' },
             review: { ...APPROVED, moderationState: state }
         });
 
@@ -161,7 +161,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousModerationState: 'PENDING',
+            previousReview: { moderationState: 'PENDING' },
             review: { ...APPROVED, lifecycleState: 'INACTIVE' }
         });
 
@@ -174,7 +174,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousModerationState: 'PENDING',
+            previousReview: { moderationState: 'PENDING' },
             review: APPROVED
         });
 
@@ -187,7 +187,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousModerationState: 'PENDING',
+            previousReview: { moderationState: 'PENDING' },
             review: APPROVED
         });
 
@@ -201,7 +201,7 @@ describe('notifyListingReviewApproved', () => {
             notifyListingReviewApproved({
                 vertical: VerticalEnum.VENUE,
                 listingId: LISTING_ID,
-                previousModerationState: 'PENDING',
+                previousReview: { moderationState: 'PENDING' },
                 review: APPROVED
             })
         ).resolves.toBeUndefined();

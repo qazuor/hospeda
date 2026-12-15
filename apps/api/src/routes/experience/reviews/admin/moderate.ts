@@ -65,7 +65,6 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
         // The state BEFORE the decision: the owner notice fires only on the
         // transition into APPROVED, never on a repeated approval (HOS-3050).
         const previous = await experienceReviewService.getById(actor, id);
-        const previousModerationState = previous.data?.moderationState;
 
         const result = await experienceReviewService.moderateReview(
             { id, decision, reason },
@@ -79,7 +78,7 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
         await notifyListingReviewApproved({
             vertical: VerticalEnum.EXPERIENCE,
             listingId: result.data.experienceId,
-            previousModerationState,
+            previousReview: previous.data,
             review: result.data
         });
 

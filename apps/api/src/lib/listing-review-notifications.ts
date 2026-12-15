@@ -62,13 +62,14 @@ export function buildListingReviewsPanelUrl(input: {
  *
  * @param input.vertical - `venue` or `experience`.
  * @param input.listingId - The reviewed listing.
- * @param input.previousModerationState - The review's state BEFORE the decision.
+ * @param input.previousReview - The review as it was BEFORE the decision (absent when it
+ *   could not be read: then it counts as not yet approved).
  * @param input.review - The review as it is after the decision.
  */
 export async function notifyListingReviewApproved(input: {
     readonly vertical: ReviewNoticeVertical;
     readonly listingId: string;
-    readonly previousModerationState: string | null | undefined;
+    readonly previousReview?: { readonly moderationState?: string | null } | null;
     readonly review: {
         readonly moderationState: string;
         readonly lifecycleState: string;
@@ -77,7 +78,7 @@ export async function notifyListingReviewApproved(input: {
 }): Promise<void> {
     const { vertical, listingId, review } = input;
     if (review.moderationState !== ModerationStatusEnum.APPROVED) return;
-    if (input.previousModerationState === ModerationStatusEnum.APPROVED) return;
+    if (input.previousReview?.moderationState === ModerationStatusEnum.APPROVED) return;
     if (review.lifecycleState !== LifecycleStatusEnum.ACTIVE) return;
 
     try {

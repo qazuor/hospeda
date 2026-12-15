@@ -96,7 +96,7 @@ describe.each(CASES)('admin moderate $vertical review', ({ vertical, tag, idFiel
         expect(mockNotify).toHaveBeenCalledWith({
             vertical,
             listingId: LISTING_ID,
-            previousModerationState: 'PENDING',
+            previousReview: { moderationState: 'PENDING' },
             review: expect.objectContaining({ moderationState: 'APPROVED' })
         });
     });
