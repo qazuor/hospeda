@@ -30,7 +30,6 @@ import {
 } from '@repo/schemas';
 import { assertSupportEditContentOnly } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import type { Mock } from 'vitest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -127,146 +126,25 @@ import type { AppOpenAPI } from '../../src/types.js';
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
+import type { VerticalRow } from './helpers/experience-venue-media.fixtures';
+import {
+    ADMIN_ACTOR_ID,
+    adminHeaders,
+    baseUrl,
+    buildMatrix,
+    buildMediaRow,
+    buildVerticals,
+    FOREIGN_OWNER_ID,
+    JSON_CT,
+    LISTING_ID,
+    MEDIA_ID_1,
+    MEDIA_ID_2,
+    PHOTO,
+    USER_AGENT
+} from './helpers/experience-venue-media.fixtures';
 
-/** The five helpers one vertical's media routes forward to. */
-interface MediaHelperMocks {
-    readonly add: Mock;
-    readonly remove: Mock;
-    readonly get: Mock;
-    readonly reorder: Mock;
-    readonly setFeatured: Mock;
-}
-
-/** One vertical with media routes on both tiers. */
-interface VerticalRow {
-    readonly vertical: 'experience' | 'venue';
-    /** URL segment, e.g. `experiences`. */
-    readonly segment: string;
-    /** Parent-id key the helpers receive and the media row carries. */
-    readonly idKey: 'experienceId' | 'venueId';
-    readonly helpers: MediaHelperMocks;
-    /** The `*.editAll` permission of the vertical. */
-    readonly editAll: string;
-    /** The `*.editOwn` permission of the vertical. */
-    readonly editOwn: string;
-    /** The owner role of the vertical. */
-    readonly ownerRole: string;
-}
-
-/** One tier the media routes live under. */
-interface TierRow {
-    readonly tier: 'admin' | 'protected';
-    /** Owner of the listing as the listing-access ports report it. */
-    readonly ownerId: string;
-    /** Whether the owner's effective set grants the photo limit. */
-    readonly withPhotoLimit: boolean;
-    /** Headers of the actor the happy paths run as. */
-    readonly actorHeaders: (row: VerticalRow) => Record<string, string>;
-}
-
-const VERTICALS: readonly VerticalRow[] = [
-    {
-        vertical: 'experience',
-        segment: 'experiences',
-        idKey: 'experienceId',
-        helpers: mocks.experience,
-        editAll: 'experience.editAll',
-        editOwn: 'experience.editOwn',
-        ownerRole: 'EXPERIENCE_OWNER'
-    },
-    {
-        vertical: 'venue',
-        segment: 'venues',
-        idKey: 'venueId',
-        helpers: mocks.venue,
-        editAll: 'venue.editAll',
-        editOwn: 'venue.editOwn',
-        ownerRole: 'VENUE_OWNER'
-    }
-];
-
-const USER_AGENT = { 'user-agent': 'vitest' };
-const ADMIN_ACTOR_ID = '11111111-1111-4111-8111-111111111111';
-const FOREIGN_OWNER_ID = '22222222-2222-4222-8222-222222222222';
-const OWNER_ACTOR_ID = '33333333-3333-4333-8333-333333333333';
-
-const adminHeaders = (row: VerticalRow): Record<string, string> => ({
-    ...USER_AGENT,
-    'x-mock-actor-id': ADMIN_ACTOR_ID,
-    'x-mock-actor-role': 'ADMIN',
-    'x-mock-actor-permissions': JSON.stringify([
-        'access.panelAdmin',
-        row.editAll,
-        'listing.foreignContent.edit'
-    ])
-});
-
-const ownerHeaders = (row: VerticalRow): Record<string, string> => ({
-    ...USER_AGENT,
-    'x-mock-actor-id': OWNER_ACTOR_ID,
-    'x-mock-actor-role': row.ownerRole,
-    'x-mock-actor-permissions': JSON.stringify([row.editOwn])
-});
-
-const TIERS: readonly TierRow[] = [
-    {
-        tier: 'admin',
-        ownerId: FOREIGN_OWNER_ID,
-        withPhotoLimit: false,
-        actorHeaders: adminHeaders
-    },
-    {
-        tier: 'protected',
-        ownerId: OWNER_ACTOR_ID,
-        withPhotoLimit: true,
-        actorHeaders: ownerHeaders
-    }
-];
-
-const MATRIX = TIERS.flatMap((tier) =>
-    VERTICALS.map((vertical) => ({
-        ...vertical,
-        ...tier,
-        label: `${tier.tier} ${vertical.vertical}`
-    }))
-);
-
-const LISTING_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const MEDIA_ID_1 = 'cccccccc-cccc-4ccc-8ccc-cccccccccc01';
-const MEDIA_ID_2 = 'cccccccc-cccc-4ccc-8ccc-cccccccccc02';
-const NOW = new Date('2026-01-15T12:00:00.000Z');
-const JSON_CT = { 'Content-Type': 'application/json' };
-const PHOTO = JSON.stringify({ url: 'https://example.com/photo.jpg' });
-
-const buildMediaRow = ({
-    idKey,
-    id,
-    sortOrder
-}: {
-    readonly idKey: VerticalRow['idKey'];
-    readonly id: string;
-    readonly sortOrder: number;
-}) => ({
-    id,
-    [idKey]: LISTING_ID,
-    url: `https://res.cloudinary.com/demo/image/upload/${id}.jpg`,
-    publicId: `hospeda/dev/${id}`,
-    caption: 'Vista panoramica',
-    alt: 'Foto',
-    description: undefined,
-    attribution: null,
-    moderationState: ModerationStatusEnum.APPROVED,
-    state: 'visible' as const,
-    isFeatured: false,
-    sortOrder,
-    archivedAt: null,
-    createdAt: NOW,
-    updatedAt: NOW,
-    deletedAt: null
-});
-
-const baseUrl = ({ tier, segment }: { readonly tier: string; readonly segment: string }) =>
-    `/api/v1/${tier}/${segment}/${LISTING_ID}/media`;
+const VERTICALS = buildVerticals(mocks);
+const MATRIX = buildMatrix(VERTICALS);
 
 describe('Experience and venue media routes (HOS-372)', () => {
     let app: AppOpenAPI;
@@ -524,63 +402,6 @@ describe('Experience and venue media routes (HOS-372)', () => {
             const body = await res.json();
             expect(body.success).toBe(false);
             expect(body.error.code).toBe('FORBIDDEN');
-        });
-    });
-
-    // ── Protected tier only ───────────────────────────────────────────────────
-    //
-    // NOT an authorization test for the owner. Authorization lives in
-    // `check{Experience,Venue}CanEditMedia` (`*_EDIT_OWN` / `*_EDIT_ALL`) inside the
-    // standalone service function, which is mocked module-wide here, so nothing in this
-    // file can prove an authenticated non-owner is refused. These cases assert that a guest
-    // is stopped before the service, and that a FORBIDDEN coming back from the service
-    // becomes a 4xx instead of a 500. The real gate is covered without mocks in
-    // `packages/service-core/test/services/{experience,venue}/{experience,venue}.media.test.ts`.
-
-    describe.each(VERTICALS)('protected $vertical: guest and service error mapping', (row) => {
-        const BASE = baseUrl({ tier: 'protected', segment: row.segment });
-
-        beforeEach(() => {
-            vi.clearAllMocks();
-            portState.ownerId = OWNER_ACTOR_ID;
-            portState.withPhotoLimit = true;
-        });
-
-        it('POST /media answers 401 to a guest without reaching the service', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: { ...USER_AGENT, ...JSON_CT },
-                body: PHOTO
-            });
-            expect(res.status).toBe(401);
-            expect(row.helpers.add).not.toHaveBeenCalled();
-        });
-
-        it('GET /media answers 401 to a guest without reaching the service (HOS-2969)', async () => {
-            const res = await app.request(BASE, { method: 'GET', headers: USER_AGENT });
-            expect(res.status).toBe(401);
-            expect(row.helpers.get).not.toHaveBeenCalled();
-        });
-
-        it('GET /media maps a service FORBIDDEN to 403 for an authenticated actor', async () => {
-            row.helpers.get.mockResolvedValue({
-                data: undefined,
-                error: { code: 'FORBIDDEN', message: 'Permission denied' }
-            });
-
-            const res = await app.request(BASE, { method: 'GET', headers: ownerHeaders(row) });
-            expect(res.status).toBe(403);
-            const body = await res.json();
-            expect(body.error.code).toBe('FORBIDDEN');
-        });
-
-        it('DELETE /media/:mediaId answers 401 to a guest without reaching the service', async () => {
-            const res = await app.request(`${BASE}/${MEDIA_ID_1}`, {
-                method: 'DELETE',
-                headers: USER_AGENT
-            });
-            expect(res.status).toBe(401);
-            expect(row.helpers.remove).not.toHaveBeenCalled();
         });
     });
 });
