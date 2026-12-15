@@ -137,6 +137,8 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'outbox.billing.manual-installment-opened/en-first:en',
                 'outbox.billing.late-payment-refunded/en:en',
                 'outbox.billing.one-time-addon-activated/en-with-listing:en',
+                'outbox.referral.reward-earned/en-applied:en',
+                'outbox.referral.reward-earned/pt-banked:pt',
                 'outbox.verticals.partner-claim-notice/application-en:en',
                 'outbox.verticals.partner-application-rejected/pt:pt'
             ].sort()

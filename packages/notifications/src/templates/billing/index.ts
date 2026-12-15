@@ -39,6 +39,7 @@ export * from './purchase-confirmation.js';
 export * from './reconciliation-labels.js';
 export * from './reconciliation-summary.js';
 export * from './reconciliation-summary-enrichment.js';
+export * from './referral-reward-earned.js';
 export * from './renewal-reminder.js';
 export * from './renewal-upcoming.js';
 export * from './revocation-cancel.js';

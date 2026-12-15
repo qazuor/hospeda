@@ -35,6 +35,7 @@ import {
     createListingArchivedRenderers,
     createListingRetentionRenderers,
     createPartnerApplicationRenderers,
+    createReferralRewardEarnedRenderers,
     createTrialCampaignRenderers,
     createVerticalListingRenderers,
     OUTBOX_MAIL_RENDERERS
@@ -49,6 +50,7 @@ import { issuePartnerClaimSecret } from '../../utils/partner-application/partner
 import { resolvePartnerMailCopy } from '../../utils/partner-application/partner-mail-copy.js';
 import { resolveReconciliationReasonLabel } from '../../utils/reconciliation-summary/reconciliation-reason-label.js';
 import { readReconciliationSubjects } from '../../utils/reconciliation-summary/reconciliation-subjects-reader.js';
+import { resolveReferralRewardEarnedMailCopy } from '../../utils/referral-reward-earned-mail-copy.js';
 
 /** Input of {@link buildOutboxRendererRegistry}. */
 export interface BuildOutboxRendererRegistryInput {
@@ -72,8 +74,8 @@ export interface BuildOutboxRendererRegistryInput {
  * Builds the outbox renderer registry: shared, trial, renewal, grace, promo,
  * plan migration, courtesy, provider watch, reconciliation, manual payment and
  * installment, late refund, one-time add-on, signup, vertical listing,
- * on-archive, pre-archive/pre-deletion retention, and partner application
- * notices, keyed by outbox template identifier.
+ * on-archive, pre-archive/pre-deletion retention, partner application and
+ * referral reward notices, keyed by outbox template identifier.
  *
  * Every database-backed collaborator is an optional input that defaults to the
  * production reader or writer; pass fakes to render without I/O.
@@ -157,6 +159,10 @@ export function buildOutboxRendererRegistry(
             siteUrl: input.siteUrl,
             issueClaimSecret: input.issuePartnerClaimSecret ?? issuePartnerClaimSecret,
             resolveCopy: resolvePartnerMailCopy
+        }),
+        ...createReferralRewardEarnedRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveReferralRewardEarnedMailCopy
         })
     };
 }
