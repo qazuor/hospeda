@@ -211,11 +211,13 @@ export const pointOfInterestTabs: TabConfig[] = [
 export const venueTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
     { id: 'gallery', label: 'Galería', labelKey: 'admin-tabs.gallery', href: '/gallery' },
-    { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' }
+    { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
+    { id: 'reviews', label: 'Reseñas', labelKey: 'admin-tabs.reviews', href: '/reviews' }
 ];
 
 export const experienceTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
     { id: 'gallery', label: 'Galería', labelKey: 'admin-tabs.gallery', href: '/gallery' },
-    { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' }
+    { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
+    { id: 'reviews', label: 'Reseñas', labelKey: 'admin-tabs.reviews', href: '/reviews' }
 ];

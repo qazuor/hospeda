@@ -1588,6 +1588,14 @@ export const authApi = {
 
 // --- Venue (SPEC-239) ---
 
+/** The owner's reply as the public review lists carry it (HOS-2707). Never the author or the moderation data. */
+export interface ListingReviewReplyPublicItem {
+    readonly content: string;
+    readonly createdAt?: string | null;
+    /** Non-null once the owner edited it, so the page can label it. */
+    readonly editedAt?: string | null;
+}
+
 /**
  * Review item shape returned by GET /venues/:id/reviews.
  * The full shape is defined server-side (VenueReviewPublicSchema pick);
@@ -1595,6 +1603,8 @@ export const authApi = {
  */
 export interface VenueReviewPublicItem {
     readonly id: string;
+    /** The owner's publicly visible reply (HOS-2707); absent or null when there is none. */
+    readonly reply?: ListingReviewReplyPublicItem | null;
     readonly title?: string | null;
     readonly content?: string | null;
     readonly averageRating?: number | null;
@@ -1757,6 +1767,8 @@ export const venueApi = {
  */
 export interface ExperienceReviewPublicItem {
     readonly id: string;
+    /** The owner's publicly visible reply (HOS-2707); absent or null when there is none. */
+    readonly reply?: ListingReviewReplyPublicItem | null;
     readonly title?: string | null;
     readonly content?: string | null;
     readonly averageRating?: number | null;

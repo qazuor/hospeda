@@ -50,6 +50,12 @@ import { protectedRemoveExperienceMediaRoute } from './removeMedia';
 import { protectedReorderExperienceFaqsRoute } from './reorderFaqs';
 import { protectedReorderExperienceMediaRoute } from './reorderMedia';
 import { protectedExperienceReportFixedRoute } from './reportFixed';
+import {
+    protectedCreateExperienceReviewReplyRoute,
+    protectedDeleteExperienceReviewReplyRoute,
+    protectedEditExperienceReviewReplyRoute,
+    protectedListReceivedExperienceReviewsRoute
+} from './reviewReply';
 import { protectedGetExperienceSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedExperienceMediaRoute } from './setFeaturedMedia';
 import { protectedExperienceSupportEditsRoute } from './supportEdits';
@@ -134,6 +140,13 @@ app.route('/', protectedRemoveExperienceFaqRoute);
 
 // POST /{experienceId}/reviews — Tourist creates a review.
 app.route('/', protectedCreateExperienceReviewRoute);
+
+// GET /{id}/reviews/received and POST|PATCH|DELETE /{id}/reviews/{reviewId}/reply
+// — the owner's reply to a review (HOS-2707).
+app.route('/', protectedListReceivedExperienceReviewsRoute);
+app.route('/', protectedCreateExperienceReviewReplyRoute);
+app.route('/', protectedEditExperienceReviewReplyRoute);
+app.route('/', protectedDeleteExperienceReviewReplyRoute);
 
 // Media management (HOS-372) — gated on EXPERIENCE_EDIT_OWN/EXPERIENCE_EDIT_ALL
 // inside the service layer via checkExperienceCanEditMedia.

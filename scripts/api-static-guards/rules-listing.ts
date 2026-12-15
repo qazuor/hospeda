@@ -263,9 +263,9 @@ const STEP2_LISTING = /listingAccess:\s*\{[^}]*operation:\s*'(REACTIVATE|DELETE|
 
 /**
  * TEST:1692:4: protected closed-list routes declare their step-2 operation. The current
- * instrument is three REACTIVATE, three DELETE and twenty GET READ_OWN declarations
+ * instrument is three REACTIVATE, three DELETE and twenty-two GET READ_OWN declarations
  * (HOS-2495 added the three owner photo-allowance reads, HOS-2033 the owner video status
- * read). REACTIVATE_LISTING and DELETE_LISTING are allowed only with matching listing
+ * read, HOS-2707 the two owner received-reviews reads). REACTIVATE_LISTING and DELETE_LISTING are allowed only with matching listing
  * access.
  */
 const emailUnverifiedDeclarations: ApiStaticRule = {
@@ -285,8 +285,8 @@ const emailUnverifiedDeclarations: ApiStaticRule = {
             violations.push(`expected 3 REACTIVATE routes, found ${count('REACTIVATE', false)}`);
         if (count('DELETE', false) !== 3)
             violations.push(`expected 3 DELETE routes, found ${count('DELETE', false)}`);
-        if (count('READ_OWN', true) !== 20)
-            violations.push(`expected 20 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
+        if (count('READ_OWN', true) !== 22)
+            violations.push(`expected 22 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
         const readOwn = rows
             .filter(({ text }) => isGet(text) && access(text) === 'READ_OWN')
             .map(({ file }) => file);
