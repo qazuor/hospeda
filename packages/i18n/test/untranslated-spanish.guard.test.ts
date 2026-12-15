@@ -78,6 +78,12 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Recibos: ['pt'],
     Anual: ['pt'],
     Trimestral: ['pt'],
+    // HOS-3058 Mi Cuenta referrals: identical spelling in Brazilian Portuguese.
+    '{{count}} meses': ['pt'],
+    Aplicado: ['pt'],
+    Anulado: ['pt'],
+    Recompensado: ['pt'],
+    'Meses aplicados': ['pt'],
     Semestral: ['pt'],
     // HOS-2756 listing hub: «Publicada» (publication state) and «Para atender»
     // (the hub's pending block) are correct Brazilian Portuguese as they stand.

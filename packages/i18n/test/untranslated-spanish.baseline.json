@@ -2247,7 +2247,6 @@
         "account.json:subscription.addonStatusExpired",
         "account.json:subscription.invoiceStatusVoid",
         "account.json:subscription.mine.pause.confirm",
-        "account.json:subscription.mine.pause.monthCount_other",
         "account.json:subscription.mine.pause.months",
         "account.json:subscription.mine.vertical.tourist",
         "account.json:subscription.paymentMethod",
