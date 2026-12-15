@@ -107,6 +107,17 @@ export type AccommodationVideoModerationBody = z.infer<
 /** Public projection of an approved, ready hosted video of any listing vertical. */
 export const ListingHostedVideoPublicSchema = AccommodationHostedVideoPublicSchema;
 
+/**
+ * The `hostedVideo` field the venue and experience public payloads spread in (HOS-3066): the
+ * own MP4 of the listing, the same projection accommodation publishes (HOS-2033). Present only
+ * when the asset is READY and APPROVED, not deleted, and the OWNER holds the vertical's
+ * `can_upload_<vertical>_video` key (plan or listing add-on): owner-derived, never
+ * viewer-derived, because the payload is shared-cached. Detail routes only.
+ */
+export const ListingHostedVideoPublicFields = {
+    hostedVideo: ListingHostedVideoPublicSchema.optional()
+} as const;
+
 /** Owner view of the hosted video of any listing vertical. */
 export const ListingVideoAssetOwnerSchema = AccommodationVideoAssetOwnerSchema;
 

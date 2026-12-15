@@ -24,7 +24,7 @@ import {
 import { LocationExceptionOwnerViewSchema } from '../../common/location-rule.schema.js';
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import { PostalAddressReadSchema } from '../../common/postal-address.schema.js';
-import { ListingHostedVideoPublicSchema } from '../accommodation/accommodation-video-asset.schema.js';
+import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { VenueDailySpecialPublicSchema } from './subtypes/venue.daily-special.schema.js';
 import { VenueEventPublicSchema } from './subtypes/venue.event.schema.js';
@@ -197,13 +197,7 @@ export const VenuePublicSchema = VenueSchema.pick({
      * exposed here. Defaults to `false` for a read that did not derive it.
      */
     isFeatured: z.boolean().default(false),
-    /**
-     * HOS-3066: the own MP4 of the listing, the same projection accommodation publishes
-     * (HOS-2033). Present only when the asset is READY and APPROVED, not deleted, and the
-     * OWNER holds `can_upload_venue_video` (plan or listing add-on): owner-derived,
-     * never viewer-derived, because the payload is shared-cached. Detail routes only.
-     */
-    hostedVideo: ListingHostedVideoPublicSchema.optional(),
+    ...ListingHostedVideoPublicFields,
     /** HOS-2189 read overlay: stored address strings may predate today's write bounds. */
     location: PostalAddressReadSchema.nullish(),
     /**

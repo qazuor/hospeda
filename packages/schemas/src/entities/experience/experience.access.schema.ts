@@ -8,7 +8,7 @@ import {
     ListingFeaturePublicSchema
 } from '../../common/listing-catalog.schema.js';
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
-import { ListingHostedVideoPublicSchema } from '../accommodation/accommodation-video-asset.schema.js';
+import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { ExperienceSchema } from './experience.schema.js';
 
@@ -198,13 +198,7 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
      * exposed here. Defaults to `false` for a read that did not derive it.
      */
     isFeatured: z.boolean().default(false),
-    /**
-     * HOS-3066: the own MP4 of the listing, the same projection accommodation publishes
-     * (HOS-2033). Present only when the asset is READY and APPROVED, not deleted, and the
-     * OWNER holds `can_upload_experience_video` (plan or listing add-on): owner-derived,
-     * never viewer-derived, because the payload is shared-cached. Detail routes only.
-     */
-    hostedVideo: ListingHostedVideoPublicSchema.optional(),
+    ...ListingHostedVideoPublicFields,
     /**
      * Rich-text (markdown) variant of the description for entitled owners.
      * Must survive serialization so the web client can switch between rich
