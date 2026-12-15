@@ -487,7 +487,7 @@ export class ExperienceService extends BaseListingService<
             resolveExperiencePublicSearch({
                 params,
                 searchableColumns: this.getSearchableColumns(),
-                table: this.model.getTable()
+                getTable: () => this.model.getTable()
             });
 
         // Public search MUST only surface listings with an active subscription
@@ -538,7 +538,7 @@ export class ExperienceService extends BaseListingService<
         const { scalarFilters, additionalConditions } = resolveExperiencePublicSearch({
             params,
             searchableColumns: this.getSearchableColumns(),
-            table: this.model.getTable()
+            getTable: () => this.model.getTable()
         });
 
         // Same resolution as `_executeSearch`: the total must describe the same

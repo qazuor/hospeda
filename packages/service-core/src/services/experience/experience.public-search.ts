@@ -22,8 +22,8 @@ export interface ResolveExperiencePublicSearchInput {
     readonly params: ExperienceSearch;
     /** Columns searched by the free-text `q` filter. */
     readonly searchableColumns: Parameters<typeof buildSearchCondition>[1];
-    /** Experience table, for the `q` condition. */
-    readonly table: Parameters<typeof buildSearchCondition>[2];
+    /** Resolves the experience table; only called when `q` is set (lazy, like before the extraction). */
+    readonly getTable: () => Parameters<typeof buildSearchCondition>[2];
 }
 
 /** Output of {@link resolveExperiencePublicSearch}. */
@@ -50,7 +50,7 @@ export interface ResolvedExperiencePublicSearch {
 export function resolveExperiencePublicSearch({
     params,
     searchableColumns,
-    table
+    getTable
 }: ResolveExperiencePublicSearchInput): ResolvedExperiencePublicSearch {
     const {
         page: _page,
@@ -76,7 +76,7 @@ export function resolveExperiencePublicSearch({
         ...buildExperiencePriceConditions({ minPrice, maxPrice, includeNoPrice })
     ];
     if (q && q.trim().length > 0) {
-        const searchCondition = buildSearchCondition(q, searchableColumns, table);
+        const searchCondition = buildSearchCondition(q, searchableColumns, getTable());
         if (searchCondition) additionalConditions.push(searchCondition);
     }
     return { scalarFilters, featuredFirst, additionalConditions };
