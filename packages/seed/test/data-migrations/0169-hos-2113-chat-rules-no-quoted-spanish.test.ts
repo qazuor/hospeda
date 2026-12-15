@@ -14,8 +14,8 @@
  *    (guards against swapped halves).
  * 5. **Chain.** `before` is byte-identical to the previous frozen `after`:
  *    0165-hos-2102 for all three chat features.
- * 6. **No drift.** `after` equals `DEFAULT_RULES` read from source for all
- *    three features — a future rules edit without a new migration fails here.
+ * 6. **Chain forward.** The newest migration (0217) starts from this `after`
+ *    and is the one pinned to `DEFAULT_RULES`.
  *
  * @module test/data-migrations/0169-hos-2113-chat-rules-no-quoted-spanish
  */
@@ -200,9 +200,11 @@ describe('0169-hos-2113-chat-rules-no-quoted-spanish', () => {
         }
     });
 
-    it('AC-5: the frozen "after" rules equal DEFAULT_RULES read from source (no drift)', () => {
-        expect(after.rules.chat).toBe(DEFAULT_RULES.chat);
-        expect(after.rules.chat_venue).toBe(DEFAULT_RULES.chat_venue);
-        expect(after.rules.chat_experience).toBe(DEFAULT_RULES.chat_experience);
+    it('AC-5: HOS-2181 chains from this frozen after and now matches source', () => {
+        const next = readFrozen('0217-hos-2181-chat-voseo-subjunctive.data.json');
+        for (const feature of migration.CHAT_FEATURES) {
+            expect(next.before.rules[feature]).toBe(after.rules[feature]);
+            expect(next.after.rules[feature]).toBe(DEFAULT_RULES[feature]);
+        }
     });
 });
