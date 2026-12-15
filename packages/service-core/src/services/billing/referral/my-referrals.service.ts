@@ -112,6 +112,9 @@ export function summarizeReferralRewards(input: {
     };
 }
 
+/** `/`, trimmed from the end of the site origin without a regex (CodeQL polynomial-redos). */
+const SLASH_CHAR_CODE = 47;
+
 /**
  * Builds the shareable referral link: `${siteUrl}/r/<CODE>/` (HOS-3056).
  *
@@ -122,7 +125,11 @@ export function summarizeReferralRewards(input: {
 export function buildReferralLink(input: { readonly siteUrl: string; readonly code: string }): {
     readonly link: string;
 } {
-    return { link: `${input.siteUrl.replace(/\/+$/u, '')}/r/${input.code}/` };
+    let end = input.siteUrl.length;
+    while (end > 0 && input.siteUrl.charCodeAt(end - 1) === SLASH_CHAR_CODE) {
+        end -= 1;
+    }
+    return { link: `${input.siteUrl.slice(0, end)}/r/${input.code}/` };
 }
 
 /**
