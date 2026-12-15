@@ -287,3 +287,161 @@ describe('HOS-3055 referral_reward', () => {
         });
     });
 });
+
+describe('HOS-3055 allowed transitions (UPDATE walk)', () => {
+    const UPDATE_STATUS = 'UPDATE referral SET status = $2, updated_at = now() WHERE id = $1';
+    const VOID =
+        "UPDATE referral SET status = 'VOIDED', voided_at = now(), voided_reason = $2 WHERE id = $1";
+
+    async function newReferral(client: PoolClient, status: string): Promise<string> {
+        const referrer = await insertUser(client);
+        const referee = await insertUser(client);
+        const { rows } = await client.query<{ id: string }>(INSERT_REFERRAL, [
+            referrer,
+            referee,
+            'AAAA2222',
+            status,
+            null,
+            null
+        ]);
+        return rows[0]?.id as string;
+    }
+
+    it('walks the referral lifecycle and voids from every voidable state', async () => {
+        await withRollback(async (client) => {
+            // Arrange
+            const walked = await newReferral(client, 'SIGNED_UP');
+
+            // Act: SIGNED_UP -> QUALIFYING -> QUALIFIED -> REWARDED
+            for (const status of ['QUALIFYING', 'QUALIFIED', 'REWARDED']) {
+                await client.query(UPDATE_STATUS, [walked, status]);
+            }
+
+            // Assert
+            const { rows } = await client.query<{ status: string }>(
+                'SELECT status FROM referral WHERE id = $1',
+                [walked]
+            );
+            expect(rows[0]?.status).toBe('REWARDED');
+
+            for (const [from, reason] of [
+                ['SIGNED_UP', 'ADMIN'],
+                ['QUALIFYING', 'REFUNDED'],
+                ['QUALIFIED', 'CHARGEBACK']
+            ] as const) {
+                const id = await newReferral(client, from);
+                await client.query(VOID, [id, reason]);
+                const voided = await client.query<{
+                    status: string;
+                    voided_reason: string;
+                    voided_at: Date | null;
+                }>('SELECT status, voided_reason, voided_at FROM referral WHERE id = $1', [id]);
+                expect(voided.rows[0]).toMatchObject({ status: 'VOIDED', voided_reason: reason });
+                expect(voided.rows[0]?.voided_at).toBeInstanceOf(Date);
+            }
+            const bare = await newReferral(client, 'QUALIFIED');
+            expect(
+                await rejected(client, "UPDATE referral SET status = 'VOIDED' WHERE id = $1", [
+                    bare
+                ])
+            ).toMatchObject({ constraint: 'ck_referral_voided_together' });
+        });
+    });
+
+    it('walks a reward from banked to applied, voids one, and pins the referrer', async () => {
+        await withRollback(async (client) => {
+            // Arrange
+            const referralA = await newReferral(client, 'REWARDED');
+            const referralB = await newReferral(client, 'REWARDED');
+            const owner = async (id: string) =>
+                (
+                    await client.query<{ referrer_user_id: string }>(
+                        'SELECT referrer_user_id FROM referral WHERE id = $1',
+                        [id]
+                    )
+                ).rows[0]?.referrer_user_id as string;
+            const insert =
+                "INSERT INTO referral_reward (referral_id, referrer_user_id, kind, status, months) VALUES ($1, $2, $3, 'PENDING_APPLICATION', 1) RETURNING id";
+
+            // Act / Assert: the composite FK rejects another user's referral
+            expect(
+                await rejected(client, insert, [referralA, await owner(referralB), 'BANKED_MONTH'])
+            ).toMatchObject({ constraint: 'fk_referral_reward_referral_referrer' });
+
+            const banked = await client.query<{ id: string }>(insert, [
+                referralA,
+                await owner(referralA),
+                'BANKED_MONTH'
+            ]);
+            const bankedId = banked.rows[0]?.id;
+            expect(
+                await rejected(
+                    client,
+                    "UPDATE referral_reward SET status = 'APPLIED', kind = 'COURTESY_MONTH', applied_at = now() WHERE id = $1",
+                    [bankedId]
+                )
+            ).toBeNull();
+
+            const pending = await client.query<{ id: string }>(insert, [
+                referralB,
+                await owner(referralB),
+                'BANKED_MONTH'
+            ]);
+            expect(
+                await rejected(
+                    client,
+                    "UPDATE referral_reward SET status = 'VOIDED', voided_at = now() WHERE id = $1",
+                    [pending.rows[0]?.id]
+                )
+            ).toBeNull();
+            expect(
+                await rejected(
+                    client,
+                    'UPDATE referral_reward SET referrer_user_id = $2 WHERE id = $1',
+                    [bankedId, await owner(referralB)]
+                )
+            ).toMatchObject({ constraint: 'fk_referral_reward_referral_referrer' });
+        });
+    });
+
+    it('accepts a zero-day hold on the singleton and refuses another id', async () => {
+        await withRollback(async (client) => {
+            // Arrange
+            await client.query('DELETE FROM referral_program');
+            await client.query(INSERT_PROGRAM, [1, 1, 30, 6, 30, true]);
+
+            // Act / Assert
+            expect(
+                await rejected(client, 'UPDATE referral_program SET hold_days = 0 WHERE id = 1', [])
+            ).toBeNull();
+            expect(
+                await rejected(client, 'UPDATE referral_program SET id = 2 WHERE id = 1', [])
+            ).toMatchObject({ constraint: 'ck_referral_program_single_row' });
+        });
+    });
+
+    it('lets a payment be the first charge of at most one referee', async () => {
+        await withRollback(async (client) => {
+            // Arrange
+            const subscription = await client.query<{ id: string }>(
+                "INSERT INTO subscription (status, class) VALUES ('CANCELLED', 'LAPIDA') RETURNING id"
+            );
+            const payment = await client.query<{ id: string }>(
+                "INSERT INTO payment (subscription_id, amount, currency, status, provider, provider_fact_id, fact_at) VALUES ($1, 100, 'ARS', 'SUCCEEDED', 'TEST', $2, now()) RETURNING id",
+                [subscription.rows[0]?.id, crypto.randomUUID()]
+            );
+            const paymentId = payment.rows[0]?.id;
+            const first = await newReferral(client, 'SIGNED_UP');
+            const second = await newReferral(client, 'SIGNED_UP');
+            const setFirstCharge =
+                "UPDATE referral SET status = 'QUALIFYING', first_charge_payment_id = $2, first_charge_at = now() WHERE id = $1";
+
+            // Act / Assert
+            expect(await rejected(client, setFirstCharge, [first, paymentId])).toBeNull();
+            await client.query(setFirstCharge, [first, paymentId]);
+            expect(await rejected(client, setFirstCharge, [second, paymentId])).toMatchObject({
+                constraint: 'idx_referral_first_charge_payment_id'
+            });
+        });
+    });
+});

@@ -62,6 +62,7 @@ CREATE TABLE "referral" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "uq_referral_referee_user_id" UNIQUE("referee_user_id"),
+	CONSTRAINT "uq_referral_id_referrer_user_id" UNIQUE("id","referrer_user_id"),
 	CONSTRAINT "ck_referral_not_self" CHECK ("referral"."referrer_user_id" <> "referral"."referee_user_id"),
 	CONSTRAINT "ck_referral_status" CHECK ("referral"."status" IN ('SIGNED_UP', 'QUALIFYING', 'QUALIFIED', 'REWARDED', 'VOIDED')),
 	CONSTRAINT "ck_referral_voided_reason" CHECK ("referral"."voided_reason" IS NULL OR "referral"."voided_reason" IN ('SELF', 'PRIOR_SUBSCRIBER', 'REFUNDED', 'CHARGEBACK', 'ADMIN')),
@@ -70,16 +71,17 @@ CREATE TABLE "referral" (
 --> statement-breakpoint
 ALTER TABLE "referral_code" ADD CONSTRAINT "referral_code_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral_program" ADD CONSTRAINT "referral_program_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "referral_reward" ADD CONSTRAINT "referral_reward_referral_id_referral_id_fk" FOREIGN KEY ("referral_id") REFERENCES "public"."referral"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral_reward" ADD CONSTRAINT "referral_reward_referrer_user_id_users_id_fk" FOREIGN KEY ("referrer_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral_reward" ADD CONSTRAINT "referral_reward_courtesy_grant_id_courtesy_grant_id_fk" FOREIGN KEY ("courtesy_grant_id") REFERENCES "public"."courtesy_grant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral_reward" ADD CONSTRAINT "referral_reward_trial_id_trial_id_fk" FOREIGN KEY ("trial_id") REFERENCES "public"."trial"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral_reward" ADD CONSTRAINT "referral_reward_voided_by_users_id_fk" FOREIGN KEY ("voided_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "referral_reward" ADD CONSTRAINT "fk_referral_reward_referral_referrer" FOREIGN KEY ("referral_id","referrer_user_id") REFERENCES "public"."referral"("id","referrer_user_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral" ADD CONSTRAINT "referral_referrer_user_id_users_id_fk" FOREIGN KEY ("referrer_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral" ADD CONSTRAINT "referral_referee_user_id_users_id_fk" FOREIGN KEY ("referee_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral" ADD CONSTRAINT "referral_first_charge_payment_id_payment_id_fk" FOREIGN KEY ("first_charge_payment_id") REFERENCES "public"."payment"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "referral" ADD CONSTRAINT "referral_voided_by_users_id_fk" FOREIGN KEY ("voided_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "idx_referral_reward_referrer_created" ON "referral_reward" USING btree ("referrer_user_id","created_at");--> statement-breakpoint
 CREATE INDEX "idx_referral_reward_status" ON "referral_reward" USING btree ("status");--> statement-breakpoint
+CREATE UNIQUE INDEX "idx_referral_first_charge_payment_id" ON "referral" USING btree ("first_charge_payment_id") WHERE "referral"."first_charge_payment_id" IS NOT NULL;--> statement-breakpoint
 CREATE INDEX "idx_referral_referrer_user_id" ON "referral" USING btree ("referrer_user_id");--> statement-breakpoint
 CREATE INDEX "idx_referral_status" ON "referral" USING btree ("status");

@@ -9,6 +9,7 @@ import { sql } from 'drizzle-orm';
 import {
     boolean,
     check,
+    foreignKey,
     index,
     integer,
     pgTable,
@@ -16,6 +17,7 @@ import {
     text,
     timestamp,
     unique,
+    uniqueIndex,
     uuid,
     varchar
 } from 'drizzle-orm/pg-core';
@@ -114,6 +116,12 @@ export const referrals = pgTable(
     },
     (t) => ({
         refereeUnique: unique('uq_referral_referee_user_id').on(t.refereeUserId),
+        /** Target of `fk_referral_reward_referral_referrer` (reward referrer = referral referrer). */
+        idReferrerUnique: unique('uq_referral_id_referrer_user_id').on(t.id, t.referrerUserId),
+        /** A payment is the first charge of at most one referee; the void path reads by it. */
+        firstChargePaymentUnique: uniqueIndex('idx_referral_first_charge_payment_id')
+            .on(t.firstChargePaymentId)
+            .where(sql`${t.firstChargePaymentId} IS NOT NULL`),
         referrerIdx: index('idx_referral_referrer_user_id').on(t.referrerUserId),
         statusIdx: index('idx_referral_status').on(t.status),
         notSelf: check('ck_referral_not_self', sql`${t.referrerUserId} <> ${t.refereeUserId}`),
@@ -134,7 +142,8 @@ export const referrals = pgTable(
 
 /**
  * The referrer's reward for one referral (spec §7.4): at most one per referral
- * (unique `referral_id`). `OVER_CAP` records a referral past the annual cap and
+ * (unique `referral_id`), and its `referrer_user_id` is the referral's
+ * (composite FK). `OVER_CAP` records a referral past the annual cap and
  * grants nothing; `PENDING_APPLICATION` is a banked month the sweep retries.
  * `VOIDED` and `voided_at` go together.
  */
@@ -142,9 +151,8 @@ export const referralRewards = pgTable(
     'referral_reward',
     {
         id: uuid('id').primaryKey().defaultRandom(),
-        referralId: uuid('referral_id')
-            .notNull()
-            .references(() => referrals.id),
+        /** The referral; FK through `fk_referral_reward_referral_referrer`. */
+        referralId: uuid('referral_id').notNull(),
         referrerUserId: uuid('referrer_user_id')
             .notNull()
             .references(() => users.id),
@@ -166,6 +174,12 @@ export const referralRewards = pgTable(
     },
     (t) => ({
         referralUnique: unique('uq_referral_reward_referral_id').on(t.referralId),
+        /** The reward's referrer is the referral's referrer, enforced by the DB. */
+        referralReferrerFk: foreignKey({
+            name: 'fk_referral_reward_referral_referrer',
+            columns: [t.referralId, t.referrerUserId],
+            foreignColumns: [referrals.id, referrals.referrerUserId]
+        }),
         referrerCreatedIdx: index('idx_referral_reward_referrer_created').on(
             t.referrerUserId,
             t.createdAt

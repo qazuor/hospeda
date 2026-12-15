@@ -1,5 +1,5 @@
 {
-  "id": "e68eb747-612d-4827-9e6c-f118dfcbad09",
+  "id": "b91439f7-6da1-4ca0-a586-139f666ff828",
   "prevId": "ec540b4b-cbb1-43ee-a98b-7e7ce07d9a77",
   "version": "7",
   "dialect": "postgresql",
@@ -38320,19 +38320,6 @@
         }
       },
       "foreignKeys": {
-        "referral_reward_referral_id_referral_id_fk": {
-          "name": "referral_reward_referral_id_referral_id_fk",
-          "tableFrom": "referral_reward",
-          "tableTo": "referral",
-          "columnsFrom": [
-            "referral_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "referral_reward_referrer_user_id_users_id_fk": {
           "name": "referral_reward_referrer_user_id_users_id_fk",
           "tableFrom": "referral_reward",
@@ -38381,6 +38368,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fk_referral_reward_referral_referrer": {
+          "name": "fk_referral_reward_referral_referrer",
+          "tableFrom": "referral_reward",
+          "tableTo": "referral",
+          "columnsFrom": [
+            "referral_id",
+            "referrer_user_id"
+          ],
+          "columnsTo": [
+            "id",
+            "referrer_user_id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -38510,6 +38512,22 @@
         }
       },
       "indexes": {
+        "idx_referral_first_charge_payment_id": {
+          "name": "idx_referral_first_charge_payment_id",
+          "columns": [
+            {
+              "expression": "first_charge_payment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"referral\".\"first_charge_payment_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_referral_referrer_user_id": {
           "name": "idx_referral_referrer_user_id",
           "columns": [
@@ -38602,6 +38620,14 @@
           "nullsNotDistinct": false,
           "columns": [
             "referee_user_id"
+          ]
+        },
+        "uq_referral_id_referrer_user_id": {
+          "name": "uq_referral_id_referrer_user_id",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "referrer_user_id"
           ]
         }
       },
