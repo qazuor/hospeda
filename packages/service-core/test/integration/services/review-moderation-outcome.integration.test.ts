@@ -69,8 +69,10 @@ describe.each(CASES)('$name review moderation through the service', (fixture) =>
         const admin: Actor = { id: adminId, roles: [RoleEnum.ADMIN], permissions: [fixture.perm] };
         const ctx: ServiceContext = { tx };
         const service = fixture.service();
-        const decide = (decision: 'APPROVED' | 'REJECTED', reason?: string) =>
-            service.moderateReviewWithOutcome({ id: reviewId, decision, reason }, admin, ctx);
+        const decide = (
+            decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED,
+            reason?: string
+        ) => service.moderateReviewWithOutcome({ id: reviewId, decision, reason }, admin, ctx);
         return { decide };
     }
 
@@ -78,7 +80,10 @@ describe.each(CASES)('$name review moderation through the service', (fixture) =>
         await withServiceTestTransaction(async (tx) => {
             const { decide } = await setup(tx);
 
-            const [first, second] = await Promise.all([decide('APPROVED'), decide('APPROVED')]);
+            const [first, second] = await Promise.all([
+                decide(ModerationStatusEnum.APPROVED),
+                decide(ModerationStatusEnum.APPROVED)
+            ]);
 
             const flags = [first.data?.transitioned, second.data?.transitioned];
             expect(flags.filter(Boolean)).toHaveLength(1);
@@ -90,13 +95,17 @@ describe.each(CASES)('$name review moderation through the service', (fixture) =>
     it('a repeated approval never rewrites what a later decision set, only the opposite decision does', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { decide } = await setup(tx);
-            expect((await decide('APPROVED', 'first')).data?.transitioned).toBe(true);
-            expect((await decide('REJECTED', 'abusive')).data?.transitioned).toBe(true);
-            const approvedAgain = await decide('APPROVED', 'second');
+            expect((await decide(ModerationStatusEnum.APPROVED, 'first')).data?.transitioned).toBe(
+                true
+            );
+            expect(
+                (await decide(ModerationStatusEnum.REJECTED, 'abusive')).data?.transitioned
+            ).toBe(true);
+            const approvedAgain = await decide(ModerationStatusEnum.APPROVED, 'second');
             expect(approvedAgain.data?.transitioned).toBe(true);
 
             // A stale/duplicate approval now: the state is already APPROVED.
-            const duplicate = await decide('APPROVED', 'stale reason');
+            const duplicate = await decide(ModerationStatusEnum.APPROVED, 'stale reason');
 
             expect(duplicate.data?.transitioned).toBe(false);
             expect(duplicate.data?.review.moderationState).toBe(ModerationStatusEnum.APPROVED);
@@ -107,13 +116,13 @@ describe.each(CASES)('$name review moderation through the service', (fixture) =>
     it('an opposite decision wins over a duplicate that asked before it', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { decide } = await setup(tx);
-            await decide('APPROVED');
+            await decide(ModerationStatusEnum.APPROVED);
 
             // Duplicate approval (reads APPROVED), then the opposite decision, then the
             // duplicate's follow-up: the follow-up must not bring APPROVED back.
-            const duplicate = await decide('APPROVED');
-            const opposite = await decide('REJECTED');
-            const final = await decide('REJECTED');
+            const duplicate = await decide(ModerationStatusEnum.APPROVED);
+            const opposite = await decide(ModerationStatusEnum.REJECTED);
+            const final = await decide(ModerationStatusEnum.REJECTED);
 
             expect(duplicate.data?.transitioned).toBe(false);
             expect(opposite.data?.transitioned).toBe(true);
@@ -125,9 +134,9 @@ describe.each(CASES)('$name review moderation through the service', (fixture) =>
     it('an approval that finds the review rejected only reads it back when the state matches', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { decide } = await setup(tx);
-            await decide('REJECTED', 'first reason');
+            await decide(ModerationStatusEnum.REJECTED, 'first reason');
 
-            const repeat = await decide('REJECTED', 'second reason');
+            const repeat = await decide(ModerationStatusEnum.REJECTED, 'second reason');
 
             expect(repeat.data?.transitioned).toBe(false);
             expect(repeat.data?.review.moderationState).toBe(ModerationStatusEnum.REJECTED);
