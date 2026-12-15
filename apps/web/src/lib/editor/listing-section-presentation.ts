@@ -54,6 +54,12 @@ const SEO_SECTION_PRESENTATION = {
     labelKey: 'host.properties.editor.section.seo'
 } as const satisfies ListingSectionPresentation;
 
+/** The SEO page of the venue and experience editors, labelled from the listing namespace. */
+const LISTING_SEO_SECTION_PRESENTATION = {
+    ...SEO_SECTION_PRESENTATION,
+    labelKey: 'listing.owner.editor.sectionNav.seo'
+} as const satisfies ListingSectionPresentation;
+
 /** Venue section presentation — one entry for every venue catalog section. */
 const VENUE_SECTION_PRESENTATION = {
     basicInfo: {
@@ -131,7 +137,7 @@ const VENUE_SECTION_PRESENTATION = {
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.translations'
     },
-    seo: SEO_SECTION_PRESENTATION
+    seo: LISTING_SEO_SECTION_PRESENTATION
 } satisfies Record<ListingSectionId<'venue'>, ListingSectionPresentation>;
 
 /** Experience section presentation — one entry for every experience catalog section. */
@@ -189,7 +195,7 @@ const EXPERIENCE_SECTION_PRESENTATION = {
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.translations'
     },
-    seo: SEO_SECTION_PRESENTATION
+    seo: LISTING_SEO_SECTION_PRESENTATION
 } satisfies Record<ListingSectionId<'experience'>, ListingSectionPresentation>;
 
 /** Accommodation section presentation — one entry for every accommodation catalog section. */
