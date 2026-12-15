@@ -101,6 +101,7 @@ export const protectedDeleteVenueReviewReplyRoute = createProtectedRoute({
 /** GET: the reviews received on one own venue, each with its live reply in any moderation state. */
 export const protectedListReceivedVenueReviewsRoute = createProtectedRoute({
     method: 'get',
+    emailUnverifiedOperation: 'READ_OWN',
     path: '/{venueId}/reviews/received',
     summary: 'List the reviews received on an own venue',
     description:

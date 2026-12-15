@@ -105,6 +105,7 @@ export const protectedDeleteExperienceReviewReplyRoute = createProtectedRoute({
 /** GET: the reviews received on one own experience, each with its live reply in any moderation state. */
 export const protectedListReceivedExperienceReviewsRoute = createProtectedRoute({
     method: 'get',
+    emailUnverifiedOperation: 'READ_OWN',
     path: '/{experienceId}/reviews/received',
     summary: 'List the reviews received on an own experience',
     description:
