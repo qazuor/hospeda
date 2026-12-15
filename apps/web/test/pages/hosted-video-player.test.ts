@@ -40,7 +40,7 @@ describe('HostedVideoPlayer', () => {
         expect(page).toContain(
             `<HostedVideoPlayer video={hostedVideo} locale={locale} scope="${scope}" />`
         );
-        expect(page).toContain('readHostedVideo(raw.hostedVideo)');
+        expect(page).toContain('resolveGallerySlot({ rawHostedVideo: raw.hostedVideo,');
         expect(page.indexOf('<HostedVideoPlayer')).toBeLessThan(
             page.indexOf('<ListingVideoSection')
         );
