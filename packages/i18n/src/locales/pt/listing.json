@@ -1,4 +1,9 @@
 {
+    "discovery": {
+        "similarVenues": "Lugares semelhantes",
+        "similarExperiences": "Experiências semelhantes",
+        "topRated": "Mais bem avaliados"
+    },
     "brochure": {
         "qrHint": "Escaneie o código para ver a ficha completa, com fotos e avaliações.",
         "footer": "Ficha gerada por Hospeda — hospeda.com.ar",

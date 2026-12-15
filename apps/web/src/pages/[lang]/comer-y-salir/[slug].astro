@@ -76,6 +76,8 @@ import {
     type VenueDetailBodySectionId
 } from '@/lib/venue/venue-detail-sections';
 import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
+import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
+import WhatsNearbySection from '@/components/accommodation/WhatsNearbySection.astro';
 import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
 import { buildListingSectionTabs, LISTING_SECTION_IDS } from '@/lib/listing-section-tabs';
 import type { ListingDetailSlot as ListingDetailSlotName } from '@/lib/listing-detail/listing-detail-order';
@@ -93,6 +95,7 @@ import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import {
     applyCacheHeaders,
+    markResponseDegraded,
     markResponseDegradedFromApi
 } from '@/lib/cache/response-cache';
 export const prerender = false;
@@ -160,10 +163,20 @@ markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 
 // --- Parallel secondary fetches ---
 // HOS-2589: promotions are per reader; the cached page reads none (the island does).
-const [reviewsSettled, faqsSettled] = await Promise.allSettled([
+const [reviewsSettled, faqsSettled, similarSettled, nearbySettled] = await Promise.allSettled([
     venueApi.getReviews({ id: venue.id, page: 1, pageSize: 5 }),
-    venueApi.getFaqs({ id: venue.id })
+    venueApi.getFaqs({ id: venue.id }),
+    venueApi.getSimilar({ id: venue.id }),
+    venueApi.getNearbyPois({ slug: venue.slug })
 ]);
+
+const similar = similarSettled.status === 'fulfilled' ? similarSettled.value : null;
+const nearby = nearbySettled.status === 'fulfilled' ? nearbySettled.value : null;
+if (!similar?.ok || similar.degraded || !nearby?.ok || nearby.degraded) {
+    markResponseDegraded({ locals: Astro.locals });
+}
+const similarItems = similar?.ok ? similar.data : [];
+const nearbyPois = nearby?.ok ? nearby.data.items : [];
 
 const reviewsResult =
     reviewsSettled.status === 'fulfilled' ? reviewsSettled.value : null;
@@ -653,9 +666,10 @@ const headerProps = buildVenueHeader({
         )}
 
         <!-- Slot 7: address and the exact map. -->
-        {locationBlocks.length > 0 && (
+        {(locationBlocks.length > 0 || nearbyPois.length > 0) && (
             <ListingDetailSlot name="location">
                 {locationBlocks.map(({ Component, props }) => <Component {...props} />)}
+                <WhatsNearbySection pointsOfInterest={nearbyPois} locale={locale} />
             </ListingDetailSlot>
         )}
 
@@ -729,6 +743,11 @@ const headerProps = buildVenueHeader({
             entityId={venue.id}
         />
     </div>
+    {similarItems.length > 0 && (
+        <ListingDetailSlot name="related" gap="none">
+            <DiscoveryCarousel vertical="venue" items={similarItems} title={t('listing.discovery.similarVenues')} locale={locale} />
+        </ListingDetailSlot>
+    )}
     <!-- AI chat widget (HOS-400) — signed-in visitors only, resolved in the
          browser. Mounted unconditionally, exactly as the accommodation page
          does: the widget renders nothing until it resolves a session, and both
