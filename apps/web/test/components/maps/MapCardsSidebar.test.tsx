@@ -204,6 +204,20 @@ describe('MapCardsSidebar — contextual CompareButton (HOS-85)', () => {
         expect(button).toHaveAttribute('aria-pressed', 'false');
     });
 
+    it.each([
+        'VENUE',
+        'EXPERIENCE'
+    ] as const)('renders no compare control for a %s card even in compare mode', (entityType) => {
+        // Arrange
+        setCompareMode(true);
+
+        // Act
+        renderSidebar({ items: [{ ...item, entityType }] });
+
+        // Assert
+        expect(screen.queryByRole('button', { name: 'Agregar a comparación' })).toBeNull();
+    });
+
     it('adds the accommodation and switches the label to "Agregado" on click', () => {
         // Arrange
         setCompareMode(true);
