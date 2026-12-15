@@ -70,12 +70,14 @@ export class VenueReviewModel extends BaseModelImpl<VenueReview> {
                 )
             )
             .returning();
+        // DRIZZLE-LIMITATION: the inferred select row differs from the Zod VenueReview (reviewerName, isVerified).
         if (updated) return { row: updated as unknown as VenueReview, changed: true };
         const [current] = await db
             .select()
             .from(venueReviews)
             .where(and(eq(venueReviews.id, input.id), isNull(venueReviews.deletedAt)))
             .limit(1);
+        // DRIZZLE-LIMITATION: same row-type gap as above.
         return current ? { row: current as unknown as VenueReview, changed: false } : null;
     }
 }

@@ -69,12 +69,14 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
                 )
             )
             .returning();
+        // DRIZZLE-LIMITATION: the inferred select row differs from the Zod ExperienceReview (reviewerName, isVerified).
         if (updated) return { row: updated as unknown as ExperienceReview, changed: true };
         const [current] = await db
             .select()
             .from(experienceReviews)
             .where(and(eq(experienceReviews.id, input.id), isNull(experienceReviews.deletedAt)))
             .limit(1);
+        // DRIZZLE-LIMITATION: same row-type gap as above.
         return current ? { row: current as unknown as ExperienceReview, changed: false } : null;
     }
 }
