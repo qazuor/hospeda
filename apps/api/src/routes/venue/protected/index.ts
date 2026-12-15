@@ -45,6 +45,7 @@ import { protectedGetVenueMenuQrScansRoute } from './menuQrScans';
 import { protectedVenueMineStatsRoute } from './mineStats';
 import { protectedPatchVenueRoute } from './patch';
 import { protectedPatchVenuePromotionRoute } from './patchPromotion';
+import { protectedProposeVenueMenuTranslationRoute } from './proposeMenuTranslation';
 import { protectedPublishVenueRoute } from './publish';
 import { protectedPurgeVenueRoute } from './purge';
 import { protectedVenuePurgePreviewRoute } from './purgePreview';
@@ -130,6 +131,7 @@ app.route('/', protectedGetVenuePhotoAllowanceRoute);
 // PUT /{id}/menu — replace the structured carta. Gated on
 // MANAGE_VENUE_MENU (venue-pro and above).
 app.route('/', protectedPutVenueMenuRoute);
+app.route('/', protectedProposeVenueMenuTranslationRoute);
 
 // POST /{id}/menu-file — upload the photo/PDF alternative. Gated on
 // MANAGE_VENUE_MENU, same as PUT /{id}/menu (HOS-895 PR2 — owner
