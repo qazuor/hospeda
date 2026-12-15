@@ -249,6 +249,7 @@ export * from './billing/referral/referral-code-generator.js';
 export * from './billing/referral/referral-decisions.js';
 export * from './billing/referral/referral-isolation.js';
 export * from './billing/referral/referral-qualification.service.js';
+export * from './billing/referral/referral-reward-earned-notice.js';
 export * from './billing/referral/referral-void.service.js';
 export * from './billing/refund/confirm-refund.service.js';
 export * from './billing/refund/decline-refund.service.js';
