@@ -5,8 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import {
     AccommodationHostedVideoPublicSchema,
+    AccommodationVideoModerationBodySchema,
     AccommodationVideoUploadStatusSchema,
     ListingHostedVideoPublicSchema,
+    ListingVideoModerationBodySchema,
+    ListingVideoReviewItemSchema,
     ListingVideoUploadStatusSchema
 } from '../../src/entities/accommodation/accommodation-video-asset.schema.js';
 import { ExperiencePublicSchema } from '../../src/entities/experience/experience.access.schema.js';
@@ -85,5 +88,42 @@ describe('listing hosted video schemas (HOS-3066)', () => {
 
         // Assert
         expect(result.success).toBe(false);
+    });
+});
+
+describe('listing video review schemas (HOS-3066)', () => {
+    const OWNER_VIEW = {
+        id: ID,
+        processingState: 'READY',
+        moderationState: 'PENDING',
+        durationSeconds: 30,
+        width: 1280,
+        height: 720,
+        bytes: 100,
+        rejectionReason: null,
+        createdAt: '2026-12-15T00:00:00.000Z',
+        previewUrl: null,
+        posterUrl: null
+    };
+
+    it('a review item names the listing, never an accommodation', () => {
+        // Act
+        const withListing = ListingVideoReviewItemSchema.safeParse({
+            ...OWNER_VIEW,
+            listingId: ID
+        });
+        const withoutListing = ListingVideoReviewItemSchema.safeParse(OWNER_VIEW);
+
+        // Assert
+        expect(withListing.success).toBe(true);
+        expect(withoutListing.success).toBe(false);
+    });
+
+    it('the moderation body is the accommodation one: a rejection needs a reason', () => {
+        // Assert
+        expect(ListingVideoModerationBodySchema).toBe(AccommodationVideoModerationBodySchema);
+        expect(ListingVideoModerationBodySchema.safeParse({ decision: 'REJECTED' }).success).toBe(
+            false
+        );
     });
 });

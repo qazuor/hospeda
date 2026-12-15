@@ -116,6 +116,24 @@ export const ListingVideoUploadStatusSchema = AccommodationVideoUploadStatusSche
 /** Path id of one hosted video of any listing vertical. */
 export const ListingVideoAssetIdSchema = AccommodationVideoAssetIdSchema;
 
+/** Admin review queue entry of a venue or experience video. Preview URLs are private. */
+export const ListingVideoReviewItemSchema = AccommodationVideoAssetOwnerSchema.extend({
+    listingId: z.string().uuid()
+});
+
+/** Admin review queue page of a venue or experience vertical. */
+export const ListingVideoReviewListSchema = z.object({
+    items: z.array(ListingVideoReviewItemSchema)
+});
+
+/** Admin moderation body of a hosted video of any listing vertical. */
+export const ListingVideoModerationBodySchema = AccommodationVideoModerationBodySchema;
+
+/** Public projection of an approved, ready hosted video of any listing vertical. */
 export type ListingHostedVideoPublic = AccommodationHostedVideoPublic;
+/** Owner view of the hosted video of any listing vertical (private preview URLs). */
 export type ListingVideoAssetOwner = AccommodationVideoAssetOwner;
+/** Why an own-video upload of any listing vertical was refused. */
 export type ListingVideoUploadErrorReason = AccommodationVideoUploadErrorReason;
+/** Admin review queue entry of a venue or experience video. */
+export type ListingVideoReviewItem = z.infer<typeof ListingVideoReviewItemSchema>;
