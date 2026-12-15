@@ -18,6 +18,11 @@ export { MODERATION_PENDING_THRESHOLD };
  * - `accommodationReply` — a host's answer to a review of their accommodation
  *   (HOS-2199). Publishes at once (APPROVED) and only drops to PENDING when the
  *   content filter flags it, so the right of response is not gated on a human.
+ * - `listingReply` — an owner's answer to a review of their venue or experience
+ *   (HOS-2707). Same policy as `accommodationReply`: publishes at once and only
+ *   drops to PENDING when the content filter flags it. The REVIEW it answers is
+ *   born PENDING in those verticals, but a reply can only be written once the
+ *   review is already public, so the gate has already been passed.
  * - `hostTradeReply` — the provider's answer to that review. Defaults to
  *   PENDING, the only default in this table that gates publication, because
  *   its author has a wounded commercial interest and was physically at the
@@ -27,6 +32,7 @@ export { MODERATION_PENDING_THRESHOLD };
 export type ReviewEntityType =
     | 'accommodation'
     | 'accommodationReply'
+    | 'listingReply'
     | 'destination'
     | 'hostTrade'
     | 'hostTradeReply';
@@ -183,6 +189,7 @@ export function resolveInitialModerationState(
     if (
         entityType === 'accommodation' ||
         entityType === 'accommodationReply' ||
+        entityType === 'listingReply' ||
         entityType === 'hostTrade'
     ) {
         return ModerationStatusEnum.APPROVED;
