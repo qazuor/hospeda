@@ -11,3 +11,4 @@ export * from './listing-purge.model.ts';
 export * from './listing-retention.model.ts';
 export * from './listing-retention-schedule.model.ts';
 export * from './listing-reviews-shown.ts';
+export * from './listing-video-asset.model.ts';
