@@ -1,5 +1,5 @@
 {
-  "contentHash": "d9fc3cded873464f29e595834e33933ce97faa57ad4875cd40ef58c5567396b4",
+  "contentHash": "bcdee50eb1cb1a62acb66f9d5e2a9cacbd57e92a8997ea0cea3b4360aa4c3935",
   "locales": {
     "es": [
       {
@@ -1238,20 +1238,20 @@
           "ai-assistants",
           "calendar"
         ],
-        "reviewedAt": "2026-12-05",
+        "reviewedAt": "2026-12-15",
         "sections": {
-          "canDo": "Leer y responder las conversaciones de tus alojamientos en {{link:inquiries|Mensajes de huéspedes}}.",
+          "canDo": "Leer y responder en {{link:inquiries|Mensajes de huéspedes}} las conversaciones de tus alojamientos, locales y experiencias.",
           "expect": "- Las conversaciones con mensajes sin leer tienen una marca.\n- Un asistente redacta la respuesta y te la muestra antes de enviarla (mirá {{article:ai-assistants|cómo conectarlo}}).",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Mensajes de huéspedes». Ahí están las conversaciones de tus alojamientos, con una marca en las que tienen mensajes sin leer.",
+              "Entrá a «Mensajes de huéspedes». Cada conversación indica la ficha a la que corresponde. Las que tienen mensajes sin leer llevan una marca.",
               "Abrí la conversación que querés responder.",
               "Escribí tu respuesta en el cuadro (hasta 5000 caracteres) y tocá «Enviar».",
-              "También podés pedirle a este asistente que liste tus consultas y redacte una respuesta: te muestra el texto antes de enviarlo y solo se envía si lo confirmás."
+              "Para las consultas de alojamiento, también podés pedirle al asistente que las liste y redacte una respuesta: te muestra el texto antes de enviarlo y solo se envía si lo confirmás."
             ]
           },
-          "notExpect": "- Mensajes de huéspedes en comercios o experiencias.\n- Responder reseñas desde esta bandeja: mirá {{article:reviews|las reseñas}}.",
+          "notExpect": "- Consultas de locales o experiencias en el asistente: respondelas desde la bandeja del portal.\n- Responder reseñas desde esta bandeja: mirá {{article:reviews|las reseñas}}.",
           "troubleshooting": "### No puedo escribir en una conversación {#no-puedo-responder}\n\nLa conversación puede estar cerrada o la publicación ya no existir.\n\n### Los huéspedes preguntan por fechas ocupadas {#fechas}\n\nMantené al día {{article:calendar|tu calendario}}."
         },
         "summary": "Dónde llegan los mensajes de tus huéspedes y cómo se responden, también con un asistente.",
