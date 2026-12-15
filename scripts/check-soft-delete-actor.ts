@@ -50,6 +50,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    declaresDeletedById,
+    exemptionChecks,
+    FACTORY_PARAMETER_EXEMPTIONS
+} from './check-soft-delete-actor.bindings';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..');
@@ -67,12 +72,6 @@ type ExemptTable = {
     readonly table: string;
     /** True when the table is defined outside packages/db (e.g. qzpay-owned). */
     readonly external: boolean;
-    /**
-     * For a model FACTORY whose call sites name a parameter instead of a table (HOS-3066):
-     * the `pgTable` identifiers the parameter is bound to. Each one is validated in place
-     * of `table`, including the column builders its `pgTable(...)` call spreads.
-     */
-    readonly boundTables?: readonly string[];
     readonly reason: string;
 };
 
@@ -91,12 +90,7 @@ export const EXEMPT_TABLES: readonly ExemptTable[] = [
         external: false,
         reason: 'HOS-2033: a hosted video is hidden by its owner, by a failed upload or by a listing purge, and its removal is tracked by provider_deletion_* columns; it has no deleted_by_id'
     },
-    {
-        table: 'videoAssetTable',
-        external: false,
-        boundTables: ['venueVideoAssets', 'experienceVideoAssets'],
-        reason: 'HOS-3066: the parameter of `createListingVideoAssetModel`, bound to the venue and experience hosted-video tables; like `accommodationVideoAssets`, a hosted video is hidden by its owner, a failed upload or a purge, its removal is tracked by provider_deletion_* columns, and it has no deleted_by_id'
-    },
+    ...FACTORY_PARAMETER_EXEMPTIONS,
     {
         table: 'featureFlags',
         external: false,
@@ -383,10 +377,7 @@ export function validateExemptions(root: string): string[] {
     };
     walk(schemaDir);
 
-    const checks = EXEMPT_TABLES.flatMap((entry) =>
-        (entry.boundTables ?? [entry.table]).map((name) => ({ entry, name }))
-    );
-    for (const { entry, name } of checks) {
+    for (const { entry, name } of exemptionChecks(EXEMPT_TABLES)) {
         const declaration = new RegExp(`export\\s+const\\s+${name}\\s*=\\s*pgTable\\(`, 'm');
         const owner = schemaFiles.find((f) => declaration.test(readFileSync(f, 'utf8')));
 
@@ -413,17 +404,7 @@ export function validateExemptions(root: string): string[] {
         const body = readFileSync(owner, 'utf8');
         const start = body.search(declaration);
         const block = readArgList(body, body.indexOf('(', start)) ?? '';
-        // A column builder the call spreads (`listingVideoAssetColumns(...)`) is read too: the
-        // column would otherwise hide in another file.
-        const builderFiles = [...block.matchAll(/\b(\w+Columns)\s*\(/g)].flatMap(([, fn]) =>
-            schemaFiles.filter((f) =>
-                new RegExp(`export\\s+function\\s+${fn}\\s*\\(`).test(readFileSync(f, 'utf8'))
-            )
-        );
-        const declaresColumn =
-            /\bdeletedById\b/.test(block) ||
-            builderFiles.some((f) => /\bdeletedById\b/.test(readFileSync(f, 'utf8')));
-        if (declaresColumn) {
+        if (declaresDeletedById({ block, schemaFiles })) {
             errors.push(
                 `  ${name}: exemption is INVALID — ${relative(root, owner)} declares ` +
                     'deletedById. Pass the actor at the call site instead of exempting the table.'
