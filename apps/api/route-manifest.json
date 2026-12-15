@@ -4114,6 +4114,10 @@
             "path": "/api/v1/protected/recommendations"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/referrals/me"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/protected/search-history"
         },
