@@ -1,13 +1,11 @@
 import { type Clock, VerticalSchema } from '@repo/billing-verticals-contract';
 import {
     and,
-    billingOptions,
     courtesyGrants,
     eq,
     getDb,
     gt,
     isNull,
-    providerLinks,
     subscriptionPauses,
     subscriptions
 } from '@repo/db';
@@ -18,6 +16,10 @@ import { hasLivePermanentGrantAnchor } from '../grant/permanent-grant-live-ancho
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports.js';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service.js';
 import { confirmPrincipalPause } from './pause-subscription-provider.js';
+import {
+    preflightTemporaryCourtesy,
+    type TemporaryCourtesyRefusalReason
+} from './temporary-courtesy-preflight.js';
 import {
     computeTemporaryCourtesyWindow,
     resolveCourtesyAnchor
@@ -32,15 +34,7 @@ const inputSchema = z.strictObject({
     reason: z.string().min(1)
 });
 
-/** Reasons for refusing a temporary courtesy. */
-export type TemporaryCourtesyRefusalReason =
-    | 'NOT_PRINCIPAL'
-    | 'NOT_MONTHLY'
-    | 'MONTHS_INVALID'
-    | 'SUBSCRIPTION_PAUSED'
-    | 'NOT_ELIGIBLE'
-    | 'LIVE_GRANT_ANCHOR'
-    | 'NO_PROVIDER_LINK';
+export type { TemporaryCourtesyRefusalReason } from './temporary-courtesy-preflight.js';
 
 /** Result of granting or extending a temporary courtesy. */
 export type GrantTemporaryCourtesyResult =
@@ -107,67 +101,14 @@ export async function grantTemporaryCourtesy(
         return { outcome: 'REFUSED', reason: 'MONTHS_INVALID' };
     const db = getDb();
     const now = ports.clock.now();
-    const [initial] = await db
-        .select({
-            id: subscriptions.id,
-            class: subscriptions.class,
-            status: subscriptions.status,
-            paymentMethod: subscriptions.paymentMethod,
-            billingOptionId: subscriptions.billingOptionId,
-            userId: subscriptions.userId,
-            vertical: subscriptions.vertical
-        })
-        .from(subscriptions)
-        .where(eq(subscriptions.id, value.subscriptionId))
-        .limit(1);
-    if (initial?.class !== 'PRINCIPAL') return { outcome: 'REFUSED', reason: 'NOT_PRINCIPAL' };
-    const [option] = initial.billingOptionId
-        ? await db
-              .select({ cycle: billingOptions.cycle })
-              .from(billingOptions)
-              .where(eq(billingOptions.id, initial.billingOptionId))
-              .limit(1)
-        : [];
-    if (option?.cycle !== 'monthly') return { outcome: 'REFUSED', reason: 'NOT_MONTHLY' };
-    if (!initial.userId || !initial.vertical) return { outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' };
-    const [openPause] = await db
-        .select({ reason: subscriptionPauses.reason })
-        .from(subscriptionPauses)
-        .where(
-            and(
-                eq(subscriptionPauses.subscriptionId, value.subscriptionId),
-                isNull(subscriptionPauses.actualEndAt)
-            )
-        )
-        .limit(1);
-    if (openPause?.reason === 'CUSTOMER_REQUEST')
-        return { outcome: 'REFUSED', reason: 'SUBSCRIPTION_PAUSED' };
-    const isS9 = initial.status === 'ACTIVE' && !openPause;
-    const isS34 = initial.status === 'PAUSED' && openPause?.reason === 'COURTESY';
-    if (!isS9 && !isS34) return { outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' };
-    if (isS34) {
-        const [live] = await db
-            .select({ id: courtesyGrants.id })
-            .from(courtesyGrants)
-            .where(
-                and(
-                    eq(courtesyGrants.subscriptionId, value.subscriptionId),
-                    isNull(courtesyGrants.balanceMonths),
-                    gt(courtesyGrants.endsAt, now)
-                )
-            )
-            .limit(1);
-        if (!live) return { outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' };
-    }
-    if (
-        await hasLivePermanentGrantAnchor({
-            userId: initial.userId,
-            vertical: initial.vertical,
-            tx: db
-        })
-    )
-        return { outcome: 'REFUSED', reason: 'LIVE_GRANT_ANCHOR' };
-
+    const preflight = await preflightTemporaryCourtesy({
+        db,
+        subscriptionId: value.subscriptionId,
+        now
+    });
+    if (!preflight.ok) return { outcome: 'REFUSED', reason: preflight.reason };
+    const { target: initial } = preflight;
+    const { isS34 } = initial;
     if (isS34) {
         const written = await db.transaction(async (tx) => {
             const [locked] = await tx
@@ -250,16 +191,10 @@ export async function grantTemporaryCourtesy(
         return { outcome: 'EXTENDED', ...written };
     }
 
-    if (initial.paymentMethod === 'CARD') {
-        const [link] = await db
-            .select({ authorizationId: providerLinks.providerId })
-            .from(providerLinks)
-            .where(eq(providerLinks.subscriptionId, value.subscriptionId))
-            .limit(1);
-        if (!link) return { outcome: 'REFUSED', reason: 'NO_PROVIDER_LINK' };
+    if (initial.authorizationId) {
         const confirmed = await confirmPrincipalPause({
             subscriptionId: value.subscriptionId,
-            authorizationId: link.authorizationId,
+            authorizationId: initial.authorizationId,
             provider: ports.provider,
             clock: ports.clock
         });
