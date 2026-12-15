@@ -4,7 +4,7 @@
  * Model for `referral` (HOS-3055, spec §8): one row per referee. There is no
  * soft delete: a referral ends as `VOIDED`, never deleted.
  */
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import type { SelectReferral } from '../../schemas/vertical/referral.dbschema.ts';
@@ -85,7 +85,8 @@ export class ReferralModel extends BaseModelImpl<SelectReferral> {
     /**
      * Lists every referral of one referrer, newest first, each with its reward
      * and the referee's first name (HOS-3058, spec §7.5). Selects no email or
-     * surname column, so neither can leak through this read.
+     * surname column, so neither can leak through this read. A soft-deleted
+     * referee still lists, with no name (`refereeFirstName: null`).
      *
      * @param input.referrerUserId - The owner of the code
      * @param input.tx - Optional transaction client
@@ -108,7 +109,7 @@ export class ReferralModel extends BaseModelImpl<SelectReferral> {
                 rewardCreatedAt: referralRewards.createdAt
             })
             .from(referrals)
-            .leftJoin(users, eq(users.id, referrals.refereeUserId))
+            .leftJoin(users, and(eq(users.id, referrals.refereeUserId), isNull(users.deletedAt)))
             .leftJoin(referralRewards, eq(referralRewards.referralId, referrals.id))
             .where(eq(referrals.referrerUserId, input.referrerUserId))
             .orderBy(desc(referrals.createdAt), desc(referrals.id));

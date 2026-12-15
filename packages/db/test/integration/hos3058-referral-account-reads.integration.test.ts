@@ -5,10 +5,13 @@
  * - `ReferralModel.listForReferrer` returns the referrer's referrals with their
  *   reward and the referee's FIRST name, and selects no email or surname.
  * - `ReferralEligibilityReader.readFacts` sees a `PRINCIPAL` subscription in a
- *   title-emitting state in any vertical, and nothing else.
+ *   title-emitting state in any vertical, and a `TRIAL_ACTIVE` trial whose
+ *   clock has not ended, and nothing else.
  */
+import { TrialStatusEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { ReferralEligibilityReader, ReferralModel } from '../../src/models/referral/index.ts';
+import { trials } from '../../src/schemas/trial/trial.dbschema.ts';
 import { users } from '../../src/schemas/user/user.dbschema.ts';
 import { billingOptions } from '../../src/schemas/vertical/billing-option.dbschema.ts';
 import { plans, planVersions } from '../../src/schemas/vertical/plan-catalog.dbschema.ts';
@@ -21,25 +24,36 @@ afterAll(closeTestPool);
 
 const NOW = new Date('2026-12-15T12:00:00.000Z');
 
-async function insertUser(tx: DrizzleClient, firstName: string | null): Promise<string> {
-    const row = testData.user({ firstName, lastName: 'Secretlastname' });
+const DAY_MS = 86_400_000;
+
+/** A user with a known email and surname, so an assertion that they never leak means something. */
+async function insertUser(
+    tx: DrizzleClient,
+    firstName: string | null,
+    extra: { readonly deletedAt?: Date } = {}
+): Promise<{ readonly id: string; readonly email: string; readonly lastName: string }> {
+    const tag = crypto.randomUUID().slice(0, 8);
+    const email = `referee-${tag}@hos3058.test`;
+    const lastName = `Surname${tag}`;
+    const row = testData.user({ firstName, lastName, email, ...extra });
     await tx.insert(users).values(row);
-    return row.id;
+    return { id: row.id, email, lastName };
 }
 
-async function insertPrincipal(
+/** A plan and its one version in a vertical. */
+async function insertPlanVersion(
     tx: DrizzleClient,
-    input: { readonly userId: string; readonly vertical: string; readonly status: string }
-): Promise<void> {
+    vertical: string
+): Promise<{ readonly planId: string; readonly versionId: string }> {
     const [plan] = await tx
         .insert(plans)
-        .values({ vertical: input.vertical, slug: `hos3058-${crypto.randomUUID()}`, name: 'P' })
+        .values({ vertical, slug: `hos3058-${crypto.randomUUID()}`, name: 'P' })
         .returning({ id: plans.id });
     const [version] = await tx
         .insert(planVersions)
         .values({
             planId: plan?.id as string,
-            vertical: input.vertical,
+            vertical,
             rank: Math.floor(Math.random() * 1_000_000_000) + 1,
             sellable: true,
             current: true,
@@ -47,10 +61,18 @@ async function insertPrincipal(
             allowsPause: false
         })
         .returning({ id: planVersions.id });
+    return { planId: plan?.id as string, versionId: version?.id as string };
+}
+
+async function insertPrincipal(
+    tx: DrizzleClient,
+    input: { readonly userId: string; readonly vertical: string; readonly status: string }
+): Promise<void> {
+    const { versionId } = await insertPlanVersion(tx, input.vertical);
     const [option] = await tx
         .insert(billingOptions)
         .values({
-            planVersionId: version?.id as string,
+            planVersionId: versionId,
             cycle: 'monthly',
             amount: 100000,
             currency: 'ARS'
@@ -59,7 +81,7 @@ async function insertPrincipal(
     await tx.insert(subscriptions).values({
         userId: input.userId,
         vertical: input.vertical,
-        planVersionId: version?.id as string,
+        planVersionId: versionId,
         billingOptionId: option?.id as string,
         paymentMethod: 'CARD',
         status: input.status,
@@ -67,18 +89,38 @@ async function insertPrincipal(
     });
 }
 
+async function insertTrial(
+    tx: DrizzleClient,
+    input: { readonly userId: string; readonly status: TrialStatusEnum; readonly endsAt: Date }
+): Promise<void> {
+    const { planId, versionId } = await insertPlanVersion(tx, 'accommodation');
+    await tx.insert(trials).values({
+        userId: input.userId,
+        vertical: 'accommodation',
+        status: input.status,
+        trialPlanId: planId,
+        floorEntitlementsVersionId: versionId,
+        floorLimitsVersionId: versionId,
+        floorTrialPlanVersionId: versionId,
+        startedAt: new Date(input.endsAt.getTime() - 30 * DAY_MS),
+        endsAt: input.endsAt,
+        emailPseudonym: crypto.randomUUID().replace(/-/g, '').repeat(2),
+        deadlinesVersion: 1
+    });
+}
+
 describe('HOS-3058 ReferralModel.listForReferrer', () => {
     it('returns each referral with its reward and the referee first name only', async () => {
         await withTestTransaction(async (tx) => {
             // Arrange
-            const referrer = await insertUser(tx, 'Ana');
+            const referrer = (await insertUser(tx, 'Ana')).id;
             const rewarded = await insertUser(tx, 'Lucía');
             const fresh = await insertUser(tx, null);
             const [withReward] = await tx
                 .insert(referrals)
                 .values({
                     referrerUserId: referrer,
-                    refereeUserId: rewarded,
+                    refereeUserId: rewarded.id,
                     code: 'HOS3058A',
                     status: 'REWARDED',
                     createdAt: new Date('2026-12-01T00:00:00.000Z')
@@ -86,7 +128,7 @@ describe('HOS-3058 ReferralModel.listForReferrer', () => {
                 .returning({ id: referrals.id });
             await tx.insert(referrals).values({
                 referrerUserId: referrer,
-                refereeUserId: fresh,
+                refereeUserId: fresh.id,
                 code: 'HOS3058A',
                 status: 'SIGNED_UP',
                 createdAt: new Date('2026-12-05T00:00:00.000Z')
@@ -113,9 +155,33 @@ describe('HOS-3058 ReferralModel.listForReferrer', () => {
                 ]
             );
             expect(rows[1]).toMatchObject({ rewardKind: 'COURTESY_MONTH', rewardMonths: 1 });
+            // The referees' real email and surname exist in `users`; neither is read.
             const serialized = JSON.stringify(rows);
-            expect(serialized).not.toContain('@example.com');
-            expect(serialized).not.toContain('Secretlastname');
+            for (const referee of [rewarded, fresh]) {
+                expect(serialized).not.toContain(referee.email);
+                expect(serialized).not.toContain(referee.lastName);
+            }
+        });
+    });
+
+    it('lists a soft-deleted referee with no name', async () => {
+        await withTestTransaction(async (tx) => {
+            const referrer = (await insertUser(tx, 'Ana')).id;
+            const deleted = await insertUser(tx, 'Lucía', { deletedAt: NOW });
+            await tx.insert(referrals).values({
+                referrerUserId: referrer,
+                refereeUserId: deleted.id,
+                code: 'HOS3058A',
+                status: 'SIGNED_UP'
+            });
+
+            const { rows } = await new ReferralModel().listForReferrer({
+                referrerUserId: referrer,
+                tx
+            });
+
+            expect(rows).toHaveLength(1);
+            expect(rows[0]?.refereeFirstName).toBeNull();
         });
     });
 });
@@ -123,7 +189,7 @@ describe('HOS-3058 ReferralModel.listForReferrer', () => {
 describe('HOS-3058 ReferralEligibilityReader.readFacts', () => {
     it('sees nothing for a user with no subscription and no trial', async () => {
         await withTestTransaction(async (tx) => {
-            const userId = await insertUser(tx, 'Ana');
+            const userId = (await insertUser(tx, 'Ana')).id;
 
             const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
 
@@ -141,12 +207,52 @@ describe('HOS-3058 ReferralEligibilityReader.readFacts', () => {
         ['CANCELLED', 'accommodation', false]
     ])('a %s %s principal counts as paying: %s', async (status, vertical, expected) => {
         await withTestTransaction(async (tx) => {
-            const userId = await insertUser(tx, 'Ana');
+            const userId = (await insertUser(tx, 'Ana')).id;
             await insertPrincipal(tx, { userId, vertical, status });
 
             const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
 
             expect(facts.hasPayingSubscription).toBe(expected);
+        });
+    });
+
+    it.each([
+        ['COMPLEMENTO', 'ACTIVE'],
+        ['LAPIDA', 'CANCELLED']
+    ])('a %s subscription (%s) never counts as paying', async (subscriptionClass, status) => {
+        await withTestTransaction(async (tx) => {
+            const userId = (await insertUser(tx, 'Ana')).id;
+            await tx.insert(subscriptions).values({
+                userId,
+                vertical: 'accommodation',
+                paymentMethod: 'CARD',
+                status,
+                class: subscriptionClass
+            });
+
+            const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
+
+            expect(facts.hasPayingSubscription).toBe(false);
+        });
+    });
+
+    it.each([
+        ['a running TRIAL_ACTIVE trial', TrialStatusEnum.TRIAL_ACTIVE, 1, true],
+        ['a TRIAL_ACTIVE trial whose ends_at passed', TrialStatusEnum.TRIAL_ACTIVE, -1, false],
+        ['a TRIAL_EXPIRED trial', TrialStatusEnum.TRIAL_EXPIRED, 1, false],
+        ['a TRIAL_CONVERTED trial', TrialStatusEnum.TRIAL_CONVERTED, 1, false]
+    ])('%s counts as running: %s', async (_label, status, daysFromNow, expected) => {
+        await withTestTransaction(async (tx) => {
+            const userId = (await insertUser(tx, 'Ana')).id;
+            await insertTrial(tx, {
+                userId,
+                status,
+                endsAt: new Date(NOW.getTime() + daysFromNow * DAY_MS)
+            });
+
+            const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
+
+            expect(facts).toEqual({ hasPayingSubscription: false, hasRunningTrial: expected });
         });
     });
 });
