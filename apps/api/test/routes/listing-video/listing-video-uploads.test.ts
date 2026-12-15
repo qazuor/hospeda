@@ -195,6 +195,22 @@ describe.each(CASES)('$vertical video uploads routes (HOS-3066)', (spec) => {
         ]);
     });
 
+    it('accepts a valid MP4 of 20 MiB through the real body limit (above the 10 MiB global cap)', async () => {
+        // Arrange: a real, parseable MP4 padded past the global cap, well under the 50 MiB one.
+        const mp4 = buildMp4({ durationSeconds: 20, padBytes: 20 * 1024 * 1024 });
+        expect(mp4.byteLength).toBeGreaterThan(20 * 1024 * 1024);
+
+        // Act: the real bodyLimitMiddleware runs before the real route, as in the app.
+        const res = await app().request(uploadPath, { method: 'POST', body: formWith(mp4) });
+
+        // Assert: it reached the handler and the service stored it.
+        expect(res.status, await res.clone().text()).toBe(200);
+        const { data } = await res.json();
+        expect(data.video).toMatchObject({ processingState: 'READY', moderationState: 'PENDING' });
+        expect(data.video.bytes).toBe(mp4.byteLength);
+        expect(provider.size).toBe(1);
+    });
+
     it('answers 403 naming the vertical key and never calls the provider without it', async () => {
         eligible = false;
         const res = await app().request(uploadPath, {
