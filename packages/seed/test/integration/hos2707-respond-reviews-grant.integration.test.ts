@@ -68,10 +68,40 @@ const isGranted = (row: VersionRow) => granted.has(`${row.vertical}/${row.slug}`
 const snapshot = (rows: readonly VersionRow[]) =>
     rows.map((row) => `${row.version_id}:${row.rows}`).sort();
 
+/**
+ * Publishes an OLDER (not current, not sellable) copy of the current version of each plan,
+ * the way a subscriber pinned to a previous version sees the catalog. The baseline holds one
+ * version per plan, so without this the "every version" claim could not be told from "the
+ * current version".
+ */
+async function publishOlderVersions(slugs: readonly string[]): Promise<void> {
+    await pool.query(
+        `INSERT INTO plan_version
+             (plan_id, vertical, rank, sellable, current, grace_days, trial_days,
+              allows_pause, inherits_tourist_vip, payment_methods)
+         SELECT pv.plan_id, pv.vertical, pv.rank, false, false, pv.grace_days, pv.trial_days,
+                pv.allows_pause, pv.inherits_tourist_vip, pv.payment_methods
+           FROM plan_version pv JOIN plan p ON p.id = pv.plan_id AND p.vertical = pv.vertical
+          WHERE pv.current AND p.slug = ANY($1::text[])`,
+        [slugs]
+    );
+}
+
 describe('0218 respond_reviews grant on a real database (HOS-2707)', () => {
     it('grants every version of the six plans once, never anything else, and a second run changes nothing', async () => {
-        // Arrange
+        // Arrange: a second, older version of every granted plan and of the trial plans
+        await publishOlderVersions([
+            ...PRODUCTION_PLAN_RESPOND_REVIEWS_GRANTS.map((g) => g.slug),
+            'trial',
+            'floor'
+        ]);
         const before = await versions();
+        const perPlan = new Map<string, number>();
+        for (const row of before.filter(isGranted)) {
+            const key = `${row.vertical}/${row.slug}`;
+            perPlan.set(key, (perPlan.get(key) ?? 0) + 1);
+        }
+        expect([...perPlan.values()].every((count) => count === 2)).toBe(true);
         const target = before.filter(isGranted);
         const rest = before.filter((row) => !isGranted(row));
         expect(new Set(target.map((row) => `${row.vertical}/${row.slug}`))).toEqual(granted);
