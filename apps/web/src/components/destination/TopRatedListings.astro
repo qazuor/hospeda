@@ -1,0 +1,23 @@
+---
+/** Session-blind ranking section for the destination's vertical landing page. */
+import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
+import { experiencesApi, venueApi } from '@/lib/api/endpoints';
+import { markResponseDegraded } from '@/lib/cache/response-cache';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly vertical: 'venue' | 'experience';
+    readonly destinationId: string;
+    readonly locale: SupportedLocale;
+}
+
+const { vertical, destinationId, locale } = Astro.props;
+const { t } = createTranslations(locale);
+const api = vertical === 'venue' ? venueApi : experiencesApi;
+const result = await api.getTopRatedByDestination({ destinationId });
+if (!result.ok || result.degraded) markResponseDegraded({ locals: Astro.locals });
+const items = result.ok ? result.data.data : [];
+---
+
+<DiscoveryCarousel vertical={vertical} items={items} title={t('listing.discovery.topRated')} locale={locale} />

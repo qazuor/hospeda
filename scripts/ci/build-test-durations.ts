@@ -25,6 +25,16 @@
  *
  * Output keys are paths relative to the package (the CSV's `file` column) and values
  * are whole milliseconds, sorted by key so the diff of a refresh stays readable.
+ *
+ * ## The weight is the file's full cost (HOS-2884)
+ *
+ * A row's weight is its `totalMs` (prepare + environment + setup files + collection +
+ * run, see `scripts/ci/vitest-file-cost-reporter.ts`), not its `durationMs` (the tests
+ * only). In CI the tests were 1-22% of the big packages' phase time, so a durationMs
+ * plan balanced a small, noisy slice of the cost. Reports written before the cost
+ * reporter carry no `totalMs`: a package uses `totalMs` as soon as one of its selected
+ * runs carries it, and then drops the rows without it, so one package is never weighed
+ * in two units. A package none of whose runs carries it keeps `durationMs`.
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -40,7 +50,10 @@ import {
 export interface DurationRow {
     readonly package: string;
     readonly file: string;
+    /** Tests only (`endTime - startTime`). */
     readonly durationMs: number;
+    /** Full cost of the file; absent in reports older than the cost reporter. */
+    readonly totalMs?: number;
 }
 
 /** One hour: no unit file comes near it, so anything above is not a real measurement. */
@@ -60,14 +73,19 @@ const rowSchema = z.object({
         .max(300)
         .regex(/^[\w@.()[\]+-][\w@.()[\]/+ -]*$/)
         .refine((path) => !path.split('/').includes('..'), 'no ".." segments'),
-    durationMs: z.coerce.number().finite().nonnegative().max(MAX_DURATION_MS)
+    durationMs: z.coerce.number().finite().nonnegative().max(MAX_DURATION_MS),
+    totalMs: z.preprocess(
+        (value) => (value === undefined || value === '' ? undefined : value),
+        z.coerce.number().finite().nonnegative().max(MAX_DURATION_MS).optional()
+    )
 });
 
 /**
- * Parses one `durations.csv` (header `package,file,durationMs,tests,status`). Cells
- * never contain commas or quotes (they are repo paths and numbers), as written by
+ * Parses one `durations.csv` (header `package,file,durationMs,tests,status[,totalMs]`).
+ * Cells never contain commas or quotes (they are repo paths and numbers), as written by
  * `summarize-vitest-reports.ts`. A row that fails validation is dropped and counted,
- * so one bad artifact cannot block the refresh.
+ * so one bad artifact cannot block the refresh. The `totalMs` column is optional: an
+ * older CSV has none, and an empty cell means the cost was not measured.
  *
  * @param input.csv - File contents
  * @returns The valid rows and how many were rejected
@@ -85,6 +103,7 @@ export function parseDurationsCsv({ csv }: { readonly csv: string }): {
         return index;
     };
     const [pkg, file, ms] = [col('package'), col('file'), col('durationMs')];
+    const total = header.indexOf('totalMs');
     const rows: DurationRow[] = [];
     let rejected = 0;
     for (const line of lines.slice(1)) {
@@ -92,16 +111,23 @@ export function parseDurationsCsv({ csv }: { readonly csv: string }): {
         const parsed = rowSchema.safeParse({
             package: cells[pkg],
             file: cells[file],
-            durationMs: cells[ms]
+            durationMs: cells[ms],
+            totalMs: total >= 0 ? cells[total] : undefined
         });
-        if (parsed.success) rows.push(parsed.data);
-        else rejected++;
+        if (!parsed.success) {
+            rejected++;
+            continue;
+        }
+        const { totalMs, ...row } = parsed.data;
+        rows.push(totalMs === undefined ? row : { ...row, totalMs });
     }
     return { rows, rejected };
 }
 
 /**
- * Computes per-package, per-file median durations.
+ * Computes per-package, per-file median weights. The weight is `totalMs` for a package
+ * whose selected runs carry it (rows without it are then dropped) and `durationMs`
+ * otherwise; see the file header.
  *
  * @param input.runs - Rows per run, newest run first
  * @param input.maxSamples - How many runs per package to use at most
@@ -114,7 +140,7 @@ export function buildDurations({
     readonly runs: readonly (readonly DurationRow[])[];
     readonly maxSamples: number;
 }): ReadonlyMap<string, Readonly<Record<string, number>>> {
-    const samples = new Map<string, Map<string, number[]>>();
+    const selected = new Map<string, DurationRow[]>();
     const used = new Map<string, number>();
     for (const rows of runs) {
         const packagesInRun = new Set(rows.map((row) => row.package));
@@ -122,12 +148,20 @@ export function buildDurations({
             const count = used.get(pkg) ?? 0;
             if (count >= maxSamples) continue;
             used.set(pkg, count + 1);
-            const files = samples.get(pkg) ?? new Map<string, number[]>();
-            samples.set(pkg, files);
-            for (const row of rows) {
-                if (row.package !== pkg) continue;
-                files.set(row.file, [...(files.get(row.file) ?? []), row.durationMs]);
-            }
+            const kept = selected.get(pkg) ?? [];
+            selected.set(pkg, kept);
+            kept.push(...rows.filter((row) => row.package === pkg));
+        }
+    }
+    const samples = new Map<string, Map<string, number[]>>();
+    for (const [pkg, rows] of selected) {
+        const byTotal = rows.some((row) => row.totalMs !== undefined);
+        const files = new Map<string, number[]>();
+        samples.set(pkg, files);
+        for (const row of rows) {
+            const weight = byTotal ? row.totalMs : row.durationMs;
+            if (weight === undefined) continue;
+            files.set(row.file, [...(files.get(row.file) ?? []), weight]);
         }
     }
     const result = new Map<string, Record<string, number>>();

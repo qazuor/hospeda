@@ -6,7 +6,9 @@
  * /slug/:slug, /destination/:id) are registered BEFORE the /:id catch-all to
  * ensure Hono resolves them correctly.
  */
+import { VenuePublicListItemSchema } from '@repo/schemas';
 import { createRouter } from '../../../utils/create-app';
+import { createListingDiscoveryRoutes } from '../../listing-discovery';
 import { publicGetVenuesByDestinationRoute } from './getByDestination';
 import { publicGetVenueByIdRoute } from './getById';
 import { publicGetVenueBySlugRoute } from './getBySlug';
@@ -17,6 +19,14 @@ import { publicListVenueReviewsRoute } from './getReviews';
 import { publicListVenuesRoute } from './list';
 
 const app = createRouter();
+const discovery = createListingDiscoveryRoutes({
+    vertical: 'venue',
+    cardSchema: VenuePublicListItemSchema
+});
+
+app.route('/', discovery.similar);
+app.route('/', discovery.nearbyPois);
+app.route('/', discovery.topRated);
 
 // GET /slug/:slug — Must be before /:id to avoid /:id catching "slug" as a UUID.
 app.route('/', publicGetVenueBySlugRoute);

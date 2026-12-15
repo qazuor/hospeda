@@ -1410,7 +1410,7 @@
             "detailedNoteLabel": "Nota:",
             "replies": {
                 "title": "Respostas do proprietário",
-                "help": "Revise e modere as respostas que o proprietário publicou nas avaliações desta acomodação.",
+                "help": "Revise e modere as respostas que o proprietário publicou nas avaliações desta ficha.",
                 "filterLabel": "Estado de moderação",
                 "filterAll": "Todas as respostas",
                 "filterPending": "Pendentes de moderação",
@@ -2607,6 +2607,33 @@
             "ok": "Normal",
             "alert": "Em alerta",
             "unknown": "Sem dados"
+        }
+    },
+    "listingReviewReplies": {
+        "title": "Respostas do proprietário",
+        "help": "Revise e modere as respostas que o proprietário publicou nas avaliações desta ficha.",
+        "filterLabel": "Estado de moderação",
+        "filterAll": "Todas as respostas",
+        "filterPending": "Pendentes de moderação",
+        "filterApproved": "Aprovadas",
+        "filterRejected": "Rejeitadas",
+        "empty": "Nenhuma resposta do proprietário corresponde a este filtro.",
+        "loadError": "Não foi possível carregar as respostas do proprietário.",
+        "moderateError": "Não foi possível salvar a decisão de moderação.",
+        "anonymousReviewer": "Avaliador anônimo",
+        "noReviewText": "Avaliação sem texto",
+        "reasonLabel": "Motivo",
+        "reasonAria": "Motivo da moderação (opcional)",
+        "reasonPlaceholder": "Motivo (opcional)",
+        "approve": "Aprovar",
+        "reject": "Rejeitar",
+        "statePending": "Pendente",
+        "stateApproved": "Aprovada",
+        "stateRejected": "Rejeitada",
+        "pagination": {
+            "previous": "Anterior",
+            "next": "Próxima",
+            "status": "Página {{page}} de {{total}}"
         }
     }
 }

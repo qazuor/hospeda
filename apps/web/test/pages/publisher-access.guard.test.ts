@@ -88,12 +88,13 @@ describe('publisher directory direct guards', () => {
             })
         ).toThrow();
     });
-    it('covers exactly 57 real publisher pages', () => {
+    it('covers exactly 58 real publisher pages', () => {
         // 56 = 54 + the two per-listing QR pages (HOS-2688):
         // propiedades/[id]/codigo-qr and comercio/[vertical]/[id]/codigo-qr.
         // 57 = 56 + the venue promotions entry, comercio/promociones (HOS-2770).
+        // 58 = 57 + the per-listing reviews page, comercio/[vertical]/[id]/resenas (HOS-2707).
         expect(inventory.length).toBeGreaterThan(0);
-        expect(inventory).toHaveLength(57);
+        expect(inventory).toHaveLength(58);
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {
         const source = readFileSync(resolve(root, relative), 'utf8');

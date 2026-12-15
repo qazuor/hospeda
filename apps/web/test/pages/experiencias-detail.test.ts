@@ -138,7 +138,7 @@ describe('experiencias/[slug].astro', () => {
         it('wires the shared LocationSection to the meeting point builder (HOS-2579)', () => {
             expect(src).toContain('buildExperienceLocation({ experience, locale })');
             expect(src).toMatch(
-                /\{locationSection && \(\s*<ListingDetailSlot name="location">\s*<LocationSection \{\.\.\.locationSection\} \/>/
+                /\{\(locationSection \|\| nearbyPois\.length > 0\) && \(\s*<ListingDetailSlot name="location">\s*\{locationSection && <LocationSection \{\.\.\.locationSection\} \/>\}\s*<WhatsNearbySection pointsOfInterest=\{nearbyPois\}/
             );
         });
 

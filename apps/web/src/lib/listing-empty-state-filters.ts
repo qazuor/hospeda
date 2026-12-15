@@ -46,6 +46,11 @@ export interface ExperienceListingEmptyStateFilters {
     readonly amenities?: string | undefined;
     /** Raw `?features=` CSV (HOS-2085). */
     readonly features?: string | undefined;
+    /** Price bounds in pesos (HOS-3052). */
+    readonly minPrice?: number | undefined;
+    readonly maxPrice?: number | undefined;
+    /** `false` when the visitor excluded experiences without a price. */
+    readonly includeNoPrice?: boolean | undefined;
 }
 
 /** Parsed accommodation filters relevant to the listing empty-state copy. */
@@ -116,7 +121,10 @@ export function hasActiveExperienceListingFilters({
     isFeatured,
     minRating,
     amenities,
-    features
+    features,
+    minPrice,
+    maxPrice,
+    includeNoPrice
 }: ExperienceListingEmptyStateFilters): boolean {
     return Boolean(
         hasNonEmptyText(q) ||
@@ -125,7 +133,10 @@ export function hasActiveExperienceListingFilters({
             isFeatured === true ||
             hasFiniteNumber(minRating) ||
             hasNonEmptyCsv(amenities) ||
-            hasNonEmptyCsv(features)
+            hasNonEmptyCsv(features) ||
+            hasFiniteNumber(minPrice) ||
+            hasFiniteNumber(maxPrice) ||
+            includeNoPrice === false
     );
 }
 

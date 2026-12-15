@@ -14,6 +14,7 @@ import { seedEntityTagAssignments } from './entityTagAssignments.seed.js';
 import { seedEventLocations } from './eventLocations.seed.js';
 import { seedEventOrganizers } from './eventOrganizers.seed.js';
 import { seedEvents } from './events.seed.js';
+import { seedExperienceReviews } from './experienceReviews.seed.js';
 import { seedExperiences } from './experiences.seed.js';
 import { seedHostTrades } from './hostTrades.seed.js';
 import { seedPartners } from './partners.seed.js';
@@ -104,6 +105,8 @@ export async function runExampleSeeds(context: SeedContext): Promise<void> {
         await seedVenues(context);
         // SPEC-240 T-014 — experience listing seed data
         await seedExperiences(context);
+        // HOS-3053 — demo reviews of the example experiences
+        await seedExperienceReviews(context);
         context.actor = oldContextActor;
         await seedUserBookmarkCollections(context);
         await seedBookmarks(context);

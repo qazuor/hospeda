@@ -25,6 +25,7 @@
 import type { APIRoute } from 'astro';
 import { getApiUrl, getSiteUrl } from '../lib/env';
 import { ACCOMMODATION_TYPE_SLUG_BY_ENUM, EVENT_CATEGORY_SLUG_BY_ENUM } from '../lib/facet-slugs';
+import { fetchPopulatedCollectionPaths } from '../lib/seo/collection-sitemap';
 import { ENTITY_PUBLIC_PATHS } from '../lib/seo/entity-public-urls';
 import { evaluatePartnerIndexability } from '../lib/seo/partner-indexable';
 import {
@@ -37,7 +38,6 @@ import {
     destinationListItemCounts,
     isThinDestination
 } from '../lib/seo/thin-destination';
-import { fetchPopulatedVenueCollectionPaths } from '../lib/seo/venue-collection-sitemap';
 
 export const prerender = false;
 
@@ -316,8 +316,8 @@ export const GET: APIRoute = async () => {
         fetchAllEntities(apiUrl, `${base}/authors`),
         // Partners (HOS-294) — appended for exactly the same reason.
         fetchAllEntities(apiUrl, `${base}/partners`),
-        // Venue collections (HOS-1869) — APPENDED, never inserted (positional stubs).
-        fetchPopulatedVenueCollectionPaths({ apiUrl })
+        // Venue collections (HOS-1869) + experience types (HOS-3040) — APPENDED, never inserted (positional stubs).
+        fetchPopulatedCollectionPaths({ apiUrl })
     ]);
 
     const resolvedAccommodations =

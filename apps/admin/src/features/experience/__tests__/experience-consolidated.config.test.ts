@@ -10,13 +10,11 @@
  *  - type field has SELECT options for all ExperienceTypeEnum values
  *  - priceUnit field has SELECT options for all billing units
  *  - Metadata includes entityName and entityNamePlural from i18n
- *  - Listing identity section is first (identity-gating: ownerId is view/edit only, not create)
+ *  - Listing identity section is first (ownerId is required and offered in create mode, HOS-1385)
  *  - Listing operational section is last
  *
- * Owner field-gating validation: ownerId field in the identity section is
- * constrained to modes ['view', 'edit'] (not 'create') — only admins can
- * assign owners AFTER creation. This mirrors the venue pattern and is
- * required by AC-4.1 (SPEC-240).
+ * Owner field-gating validation: ownerId in the identity section is required and
+ * offered in create mode, because the create schema requires it (HOS-1385).
  */
 
 import { ExperienceTypeEnum, MAX_EXPERIENCE_DURATION_MINUTES, PermissionEnum } from '@repo/schemas';
@@ -209,16 +207,18 @@ describe('createExperienceConsolidatedConfig — experience-specific section fie
 });
 
 describe('createExperienceConsolidatedConfig — owner field-gating', () => {
-    it('ownerId in identity section should be available in view and edit modes only (not create)', () => {
+    // HOS-1385: `ExperienceAdminCreateInputSchema` requires `ownerId` and the create
+    // page validates with it, so a form that hides the field cannot be submitted.
+    // Mirrors accommodation's `ownerId` (required, view/edit/create).
+    it('ownerId in identity section is required and available in view, edit and create modes', () => {
         const config = createExperienceConsolidatedConfig(t as never);
         const identitySection = config.sections[0];
         const ownerField = identitySection?.fields.find((f) => f.id === 'ownerId');
-        // Owner assignment is admin-only and is done post-creation via assign-owner action;
-        // the consolidated form does not include ownerId in 'create' mode.
         expect(ownerField).toBeDefined();
+        expect(ownerField?.required).toBe(true);
         expect(ownerField?.modes).toContain('view');
         expect(ownerField?.modes).toContain('edit');
-        expect(ownerField?.modes).not.toContain('create');
+        expect(ownerField?.modes).toContain('create');
     });
 });
 

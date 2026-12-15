@@ -57,6 +57,7 @@ import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { liveParentOrNull } from '../../utils/live-parent';
+import { runForeignAsNotFound } from '../listing/listing.permissions';
 import { recordListingSubEntityEdit } from '../listing/listing-owner-act';
 import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation.js';
 import { assertSupportEditContentOnly } from '../listing/listing-support-edit';
@@ -503,7 +504,12 @@ export async function getExperienceMedia(
         const validated = parseResult.data;
 
         const experience = await requireExperience(model, validated.experienceId, ctx?.tx, true);
-        checkExperienceCanEditMedia(actor, experience);
+        runForeignAsNotFound({
+            run: () => checkExperienceCanEditMedia(actor, experience),
+            actor,
+            vertical: 'experience',
+            notFoundMessage: 'Experience listing not found'
+        });
 
         const mediaModel = new ExperienceMediaModel();
         const { items } = await mediaModel.findByExperience({

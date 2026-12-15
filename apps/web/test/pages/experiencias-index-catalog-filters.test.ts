@@ -15,6 +15,11 @@ const src = readFileSync(
     'utf8'
 );
 
+const groupsSrc = readFileSync(
+    resolve(__dirname, '../../src/lib/experience/experience-listing-filter-groups.ts'),
+    'utf8'
+);
+
 describe('experiencias/index.astro catalog filters', () => {
     it('reads amenities and features from the URL and forwards them to the list call', () => {
         expect(src).toContain("url.searchParams.get('amenities')");
@@ -32,7 +37,10 @@ describe('experiencias/index.astro catalog filters', () => {
     it('narrows the catalogs through the options endpoint and builds the groups', () => {
         expect(src).toContain('experiencesApi.getFilterOptions()');
         expect(src).toContain('narrowExperienceCatalog');
-        expect(src).toContain('buildExperienceCatalogFilterGroups');
+        // The groups are built by the shared sidebar builder (HOS-3040), which
+        // is also what the type landings use; it owns the catalog groups.
+        expect(src).toContain('buildExperienceListingFilterGroups({');
+        expect(groupsSrc).toContain('buildExperienceCatalogFilterGroups({');
     });
 
     it('marks the response degraded when a catalog read fails', () => {

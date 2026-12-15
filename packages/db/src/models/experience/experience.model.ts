@@ -11,6 +11,10 @@ import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import { warnUnknownRelationKeys } from '../../utils/relations-validator.ts';
 import { withListingBirthColumns } from '../listing/listing-birth.ts';
+import {
+    buildListingDiscoveryQuery,
+    type ListingDiscoveryQuery
+} from '../listing/listing-discovery.ts';
 import { LISTING_FAQS_RELATION } from '../listing/listing-faqs-relation.ts';
 
 /**
@@ -37,6 +41,13 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
     protected table = experiences;
     public entityName = 'experiences';
     protected override readonly featuredFirstColumn = 'featuredByEntitlement';
+
+    /** Reads public experience cards in discovery order with their destination. */
+    public async findForDiscovery(query: ListingDiscoveryQuery, tx?: DrizzleClient) {
+        return this.getClient(tx).query.experiences.findMany(
+            buildListingDiscoveryQuery({ columns: experiences, query })
+        );
+    }
 
     /** Creates an experience with its initial publication clock. */
     override async create(data: Partial<Experience>, tx?: DrizzleClient): Promise<Experience> {

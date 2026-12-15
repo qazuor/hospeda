@@ -171,3 +171,68 @@ describe('HOS-1718 featuredFirst forwarding', () => {
         expect(Object.hasOwn(where, 'featuredFirst')).toBe(false);
     });
 });
+
+describe('ExperienceService public search: price filter (HOS-3052)', () => {
+    let mockModel: MockExperienceModel;
+    let service: ExperienceService;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockModel = new MockExperienceModel();
+        mockModel.findAllWithRelations.mockResolvedValue({ items: [], total: 0 });
+        mockModel.count.mockResolvedValue(0);
+        service = new ExperienceService({});
+        Object.defineProperty(service, 'model', { value: mockModel });
+    });
+
+    it('keeps price params out of the where clause and applies them as additional conditions', async () => {
+        const result = await service.search(guestActor, {
+            page: 1,
+            pageSize: 10,
+            minPrice: 100000,
+            maxPrice: 900000
+        });
+        expect(result.error).toBeUndefined();
+
+        const call = asMock(mockModel.findAllWithRelations).mock.calls[0] as unknown[];
+        const where = call[1] as Record<string, unknown>;
+        const pageSql = (call[3] as unknown[]).map((c) => compiled(c));
+
+        for (const key of ['minPrice', 'maxPrice', 'includeNoPrice']) {
+            expect(where).not.toHaveProperty(key);
+        }
+        expect(pageSql.flatMap((c) => c.params)).toEqual(expect.arrayContaining([100000, 900000]));
+    });
+
+    it('applies includeNoPrice=false as a priced-only condition and ignores true', async () => {
+        await service.search(guestActor, { page: 1, pageSize: 10, includeNoPrice: false });
+        const withFalse = asMock(mockModel.findAllWithRelations).mock.calls[0] as unknown[];
+        expect((withFalse[3] as unknown[]).map((c) => compiled(c).sql).join(' ')).toContain(
+            '"price_from" > 0'
+        );
+
+        mockModel.findAllWithRelations.mockClear();
+        await service.search(guestActor, { page: 1, pageSize: 10, includeNoPrice: true });
+        const withTrue = asMock(mockModel.findAllWithRelations).mock.calls[0] as unknown[];
+        expect(withTrue[3]).toBeUndefined();
+    });
+
+    it('applies the same price conditions to the count query', async () => {
+        await service.count(guestActor, {
+            page: 1,
+            pageSize: 10,
+            minPrice: 100000,
+            maxPrice: 900000
+        });
+
+        const call = asMock(mockModel.count).mock.calls[0] as unknown[];
+        const where = call[0] as Record<string, unknown>;
+        const options = call[1] as { additionalConditions: unknown[] };
+        const params = options.additionalConditions.flatMap((c) => compiled(c).params);
+
+        for (const key of ['minPrice', 'maxPrice', 'includeNoPrice']) {
+            expect(where).not.toHaveProperty(key);
+        }
+        expect(params).toEqual(expect.arrayContaining([100000, 900000]));
+    });
+});

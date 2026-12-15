@@ -65,6 +65,42 @@ describe('parseDurationsCsv', () => {
         expect(parsed.rejected).toBe(1);
     });
 
+    it('reads the optional totalMs column and leaves it out when the cell is empty', () => {
+        // Arrange: the HOS-2884 format, one measured file and one without a cost
+        const csv =
+            'package,file,durationMs,tests,status,totalMs\n' +
+            'apps/api,test/a.test.ts,120,3,passed,4100\n' +
+            'apps/api,test/b.test.ts,80,1,passed,\n';
+
+        // Act
+        const parsed = parseDurationsCsv({ csv });
+
+        // Assert
+        expect(parsed).toEqual({
+            rows: [
+                { ...row('apps/api', 'test/a.test.ts', 120), totalMs: 4100 },
+                row('apps/api', 'test/b.test.ts', 80)
+            ],
+            rejected: 0
+        });
+    });
+
+    it('drops and counts a row with an invalid totalMs', () => {
+        // Arrange
+        const csv =
+            'package,file,durationMs,totalMs\n' +
+            'apps/api,test/a.test.ts,1,-3\n' +
+            'apps/api,test/b.test.ts,1,slow\n' +
+            'apps/api,test/c.test.ts,1,9\n';
+
+        // Act
+        const parsed = parseDurationsCsv({ csv });
+
+        // Assert
+        expect(parsed.rows).toEqual([{ ...row('apps/api', 'test/c.test.ts', 1), totalMs: 9 }]);
+        expect(parsed.rejected).toBe(2);
+    });
+
     it('fails on a missing column instead of guessing', () => {
         expect(() => parseDurationsCsv({ csv: 'package,file\napps/web,a\n' })).toThrow(
             /durationMs/
@@ -107,6 +143,54 @@ describe('buildDurations', () => {
 
         // Act + Assert
         expect(buildDurations({ runs, maxSamples: 1 }).get('apps/web')).toEqual({ new: 5 });
+    });
+
+    it('weighs a file by its full cost (totalMs), not by its tests alone (HOS-2884)', () => {
+        // Arrange: "heavy" imports for 9 s and runs its tests in 20 ms; "busy" is the
+        // opposite. By durationMs "busy" looks 100x heavier; by full cost "heavy" is.
+        const runs = [
+            [
+                { ...row('apps/api', 'heavy', 20), totalMs: 9000 },
+                { ...row('apps/api', 'busy', 2000), totalMs: 2400 }
+            ],
+            [
+                { ...row('apps/api', 'heavy', 30), totalMs: 11000 },
+                { ...row('apps/api', 'busy', 1800), totalMs: 2200 }
+            ]
+        ];
+
+        // Act
+        const files = buildDurations({ runs, maxSamples: 5 }).get('apps/api');
+
+        // Assert: the median of each file's totalMs
+        expect(files).toEqual({ busy: 2300, heavy: 10000 });
+    });
+
+    it('never mixes units: once a run carries totalMs, rows without it are dropped', () => {
+        // Arrange: the newest run has costs, the older one predates the cost reporter
+        const runs = [
+            [{ ...row('apps/api', 'a', 10), totalMs: 5000 }],
+            [row('apps/api', 'a', 12), row('apps/api', 'old-only', 40)]
+        ];
+
+        // Act
+        const files = buildDurations({ runs, maxSamples: 5 }).get('apps/api');
+
+        // Assert: "a" from its cost only; "old-only" has no cost sample, so it drops out
+        // and the sequencer weighs it with the package median
+        expect(files).toEqual({ a: 5000 });
+    });
+
+    it('keeps durationMs for a package none of whose runs carries totalMs', () => {
+        // Arrange: api has costs, web's reports are all older
+        const runs = [[{ ...row('apps/api', 'a', 10), totalMs: 700 }, row('apps/web', 'w', 33)]];
+
+        // Act
+        const result = buildDurations({ runs, maxSamples: 5 });
+
+        // Assert
+        expect(result.get('apps/api')).toEqual({ a: 700 });
+        expect(result.get('apps/web')).toEqual({ w: 33 });
     });
 
     it('sorts keys and rounds to whole milliseconds', () => {
@@ -166,6 +250,26 @@ describe('run', () => {
         expect(readFileSync(join(root, 'test-durations', 'apps-api.json'), 'utf8')).toBe(
             '{"keep": 1}\n'
         );
+    });
+
+    it('writes the totalMs weights from a CSV that carries them', () => {
+        // Arrange
+        root = mkdtempSync(join(tmpdir(), 'build-durations-'));
+        const runDir = join(root, 'run1', 'vitest-report-test-unit-2');
+        mkdirSync(runDir, { recursive: true });
+        writeFileSync(
+            join(runDir, 'durations.csv'),
+            'package,file,durationMs,tests,status,totalMs\napps/web,test/a.test.ts,40,1,passed,3100\n'
+        );
+
+        // Act
+        const code = run({ args: [join(root, 'run1')], repoRoot: root });
+
+        // Assert
+        expect(code).toBe(0);
+        expect(
+            JSON.parse(readFileSync(join(root, 'test-durations', 'apps-web.json'), 'utf8'))
+        ).toEqual({ 'test/a.test.ts': 3100 });
     });
 
     it('writes --suite integration under test-durations/integration and leaves unit files alone', () => {

@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     findReports,
     parseReport,
+    readFileCosts,
     run,
     slowestFiles,
     summarize,
@@ -44,6 +45,19 @@ describe('parseReport', () => {
         expect(parseReport({ packageName: 'apps/api', json: '{nope' }).files).toEqual([]);
     });
 
+    it('adds totalMs from the file costs, matched by absolute path (HOS-2884)', () => {
+        // Arrange
+        const json = readFileSync(join(FIXTURE, 'apps/api/.vitest-report/report.json'), 'utf8');
+        const costs = { '/home/runner/work/h/h/apps/api/test/routes/slow.test.ts': 9100.4 };
+
+        // Act
+        const { files } = parseReport({ packageName: 'apps/api', json, costs });
+
+        // Assert: the span stays durationMs; only the costed file gets totalMs
+        expect(files[0]).toMatchObject({ durationMs: 4200, totalMs: 9100 });
+        expect(files[1]).not.toHaveProperty('totalMs');
+    });
+
     it('never reports a negative duration', () => {
         const json = JSON.stringify({
             testResults: [{ name: 'x.test.ts', status: 'passed', startTime: 10, endTime: 5 }]
@@ -56,6 +70,11 @@ describe('findReports', () => {
     it('finds reports of apps and packages, including the empty one', () => {
         const found = findReports({ rootDir: FIXTURE }).map((r) => r.package);
         expect(found).toEqual(['apps/api', 'packages/cached', 'packages/payments']);
+    });
+
+    it('never takes file-costs.json for a report', () => {
+        const paths = findReports({ rootDir: FIXTURE }).map((r) => r.path);
+        expect(paths.some((p) => p.endsWith('file-costs.json'))).toBe(false);
     });
 
     it('returns nothing for a root without reports', () => {
@@ -85,8 +104,14 @@ describe('summarize', () => {
     });
 
     it('quotes csv cells that contain a comma', () => {
-        expect(result.csv.split('\n')[0]).toBe('package,file,durationMs,tests,status');
-        expect(result.csv).toContain('apps/api,"test/fast, odd.test.ts",50,1,passed');
+        expect(result.csv.split('\n')[0]).toBe('package,file,durationMs,tests,status,totalMs');
+        expect(result.csv).toContain('apps/api,"test/fast, odd.test.ts",50,1,passed,\n');
+    });
+
+    it('writes each file total cost from file-costs.json, empty where unmeasured', () => {
+        expect(result.csv).toContain('apps/api,test/routes/slow.test.ts,4200,12,passed,9100\n');
+        expect(result.csv).toContain('apps/api,test/routes/broken.test.ts,900,3,failed,1500\n');
+        expect(result.csv).toMatch(/^packages\/payments,[^\n]*,passed,$/m);
     });
 
     it('cuts the table to top N but keeps every row in the csv', () => {
@@ -113,7 +138,7 @@ describe('scrubbing (public repo: only derived data leaves the runner)', () => {
         expect(result.csv).toContain('apps/api,test/routes/broken.test.ts,900,3,failed');
     });
 
-    it('writes a durations.csv with only the five derived columns', () => {
+    it('writes a durations.csv with only the six derived columns', () => {
         const tmp = mkdtempSync(join(tmpdir(), 'vitest-scrub-'));
         dirs.push(tmp);
         cpSync(FIXTURE, tmp, { recursive: true });
@@ -121,8 +146,8 @@ describe('scrubbing (public repo: only derived data leaves the runner)', () => {
         const csv = readFileSync(join(tmp, '.vitest-report/durations.csv'), 'utf8');
         expect(csv).not.toContain('FAKE_FIXTURE_');
         for (const line of csv.trim().split('\n')) {
-            // quoted cells aside, the fixture rows have exactly 5 columns
-            if (!line.includes('"')) expect(line.split(',')).toHaveLength(5);
+            // quoted cells aside, the fixture rows have exactly 6 columns
+            if (!line.includes('"')) expect(line.split(',')).toHaveLength(6);
         }
     });
 });
@@ -159,7 +184,29 @@ describe('slowestFiles / toCsv', () => {
     });
 
     it('renders a header-only csv for no rows', () => {
-        expect(toCsv({ rows: [] })).toBe('package,file,durationMs,tests,status\n');
+        expect(toCsv({ rows: [] })).toBe('package,file,durationMs,tests,status,totalMs\n');
+    });
+});
+
+describe('readFileCosts', () => {
+    it('reads the costs next to a report and yields {} when absent or malformed', () => {
+        // Arrange
+        const tmp = mkdtempSync(join(tmpdir(), 'vitest-costs-'));
+        dirs.push(tmp);
+        const report = join(tmp, 'report.json');
+
+        // Act + Assert: absent
+        expect(readFileCosts({ reportPath: report })).toEqual({});
+
+        // malformed json, and an array, never throw
+        writeFileSync(join(tmp, 'file-costs.json'), '{nope');
+        expect(readFileCosts({ reportPath: report })).toEqual({});
+        writeFileSync(join(tmp, 'file-costs.json'), '[1]');
+        expect(readFileCosts({ reportPath: report })).toEqual({});
+
+        // valid, with a non-numeric entry dropped
+        writeFileSync(join(tmp, 'file-costs.json'), '{"/a.test.ts": 12, "/b.test.ts": "x"}');
+        expect(readFileCosts({ reportPath: report })).toEqual({ '/a.test.ts': 12 });
     });
 });
 
