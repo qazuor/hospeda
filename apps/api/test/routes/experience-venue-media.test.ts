@@ -556,9 +556,12 @@ describe('Experience and venue media routes (HOS-372)', () => {
             expect(row.helpers.add).not.toHaveBeenCalled();
         });
 
-        // NOTE: a guest on `GET .../media` is NOT asserted. The route is built with
-        // `createCRUDRoute` and has no auth gate, so a guest reaches the service and gets its
-        // FORBIDDEN as 403 where the error contract says 401 (reported, not encoded here).
+        it('GET /media answers 401 to a guest without reaching the service (HOS-2969)', async () => {
+            const res = await app.request(BASE, { method: 'GET', headers: USER_AGENT });
+            expect(res.status).toBe(401);
+            expect(row.helpers.get).not.toHaveBeenCalled();
+        });
+
         it('GET /media maps a service FORBIDDEN to 403 for an authenticated actor', async () => {
             row.helpers.get.mockResolvedValue({
                 data: undefined,
