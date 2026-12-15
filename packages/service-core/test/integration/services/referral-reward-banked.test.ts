@@ -11,7 +11,7 @@ import {
     subscriptions,
     users
 } from '@repo/db';
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { voidReferralReward } from '../../../src/services/billing/referral/referral-admin.service.js';
 import {
@@ -397,5 +397,58 @@ describe('HOS-3060 in-flight claims (reserve → call → confirm)', () => {
             enginePorts({ clock, simulator: trial.simulator })
         );
         expect(result).toEqual({ outcome: 'APPLIED', kind: 'TRIAL_EXTENSION' });
+    });
+
+    describe('a stale TRIAL claim resumes the trial even if the referrer started paying', () => {
+        async function staleTrialNowPaying(input: { readonly extensionApplied: boolean }) {
+            const clock = engineClock();
+            const trial = await trialReferrer(clock);
+            const { referralId } = await pendingReward(trial.userId);
+            if (input.extensionApplied)
+                await trial.simulator.extendTrial({
+                    userId: trial.userId,
+                    vertical: VerticalEnum.ACCOMMODATION,
+                    days: 30,
+                    redemptionKey: `referral:${referralId}`
+                });
+            const stale = new Date(courtesyNow.getTime() - REFERRAL_CLAIM_STALE_MS);
+            await claimed(referralId, 'IN_FLIGHT:TRIAL:accommodation', stale);
+            const paying = await seedCourtesyPrincipal({ userId: trial.userId });
+            const ports = enginePorts({ clock, referrer: paying, simulator: trial.simulator });
+            return { trial, referralId, paying, ports };
+        }
+
+        it.each([
+            { extensionApplied: true },
+            { extensionApplied: false }
+        ])('extension applied before the crash: $extensionApplied → trial once, no courtesy', async ({
+            extensionApplied
+        }) => {
+            // Arrange
+            const { trial, referralId, paying, ports } = await staleTrialNowPaying({
+                extensionApplied
+            });
+
+            // Act
+            const first = await applyPendingReferralReward({ referralId }, ports);
+            const second = await applyPendingReferralReward({ referralId }, ports);
+
+            // Assert
+            expect(first).toEqual({ outcome: 'APPLIED', kind: 'TRIAL_EXTENSION' });
+            expect(second).toEqual({ outcome: 'SKIPPED', reason: 'NOT_PENDING' });
+            expect(await rewardOf(referralId)).toMatchObject({
+                kind: 'TRIAL_EXTENSION',
+                courtesyGrantId: null,
+                trialId: trial.trialId
+            });
+            expect(await grantsOf(paying.subscriptionId)).toHaveLength(0);
+            expect(pauses(paying)).toBe(0);
+            expect(
+                trial.simulator.trialEndsAt({
+                    userId: trial.userId,
+                    vertical: VerticalEnum.ACCOMMODATION
+                })
+            ).toEqual(new Date(trial.endsAt.getTime() + 30 * 86_400_000));
+        });
     });
 });

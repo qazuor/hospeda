@@ -19,8 +19,10 @@
  *    logged instead of written.
  *
  * A claim older than {@link REFERRAL_CLAIM_STALE_MS} belongs to a sweep that
- * died mid-call. A trial claim is simply retried (`extendTrial` is idempotent on
- * the redemption key). A courtesy claim is retried only when no courtesy grant
+ * died mid-call, and it always resumes the target it recorded, never a re-pick.
+ * A trial claim calls `extendTrial` again with the recorded vertical and the
+ * same redemption key, which answers `ACCEPTED` on a replay and applies it
+ * otherwise. A courtesy claim is retried only when no courtesy grant
  * carries this referral's reason; otherwise it is confirmed from that grant.
  * When the grant cannot be found (the call may have EXTENDED an existing
  * courtesy, whose reason is not ours) the row is left untouched and logged:
@@ -298,6 +300,18 @@ async function reserve(input: {
                 });
                 return { step: 'DONE', result };
             }
+            // A stale TRIAL claim resumes the SAME target, never a re-pick: the dead
+            // sweep's extension may have committed, and a referrer who started paying
+            // since would otherwise get a courtesy month on top. The same redemption
+            // key answers ACCEPTED on a replay, or applies it now if it never did; a
+            // rejection proves it was never redeemed, so only then may a later run
+            // pick another target.
+            const marker = claimMarker(previous);
+            await tx
+                .update(referralRewards)
+                .set({ lastAttemptAt: now, lastRefusalReason: marker, updatedAt: now })
+                .where(eq(referralRewards.id, reward.id));
+            return { step: 'CALL', claim: previous, marker, reward, referral };
         }
         const active = await readUserActive({ tx, userId: referral.referrerUserId, now });
         const courtesySubscriptionId = active
