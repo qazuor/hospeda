@@ -22,6 +22,7 @@ import { seedPoiCategories } from './poiCategories.seed.js';
 import { seedPoiCategoryBackfill } from './poiCategoryBackfill.seed.js';
 import { seedPointsOfInterest } from './pointsOfInterest.seed.js';
 import { seedPostTags } from './postTags.seed.js';
+import { seedReferralProgram } from './referralProgram.seed.js';
 import { seedRevalidationConfig } from './revalidationConfig.seed.js';
 import { seedRolePermissions } from './rolePermissions.seed.js';
 import type { FailedRequiredSeedStep, RequiredSeedStep } from './runSteps.js';
@@ -108,6 +109,14 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
             name: 'WhatsNewNewsletter',
             run: async () => {
                 await seedWhatsNewNewsletter();
+            }
+        },
+        // Customer referral program configuration (HOS-3055). The reward's
+        // `grantedBy` is the system user seeded above.
+        {
+            name: 'ReferralProgram',
+            run: async () => {
+                await seedReferralProgram();
             }
         },
 
