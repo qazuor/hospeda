@@ -26,6 +26,7 @@ import type { APIRoute } from 'astro';
 import { getApiUrl, getSiteUrl } from '../lib/env';
 import { ACCOMMODATION_TYPE_SLUG_BY_ENUM, EVENT_CATEGORY_SLUG_BY_ENUM } from '../lib/facet-slugs';
 import { ENTITY_PUBLIC_PATHS } from '../lib/seo/entity-public-urls';
+import { fetchPopulatedExperienceTypePaths } from '../lib/seo/experience-type-sitemap';
 import { evaluatePartnerIndexability } from '../lib/seo/partner-indexable';
 import {
     buildLocalizedUrlEntries,
@@ -299,7 +300,8 @@ export const GET: APIRoute = async () => {
         pointsOfInterest,
         authors,
         partners,
-        venueCollections
+        venueCollections,
+        experienceTypes
     ] = await Promise.allSettled([
         fetchAllEntities(apiUrl, `${base}/accommodations`),
         fetchAllEntities(apiUrl, `${base}/destinations`, { includeEventCount: 'true' }),
@@ -317,7 +319,9 @@ export const GET: APIRoute = async () => {
         // Partners (HOS-294) — appended for exactly the same reason.
         fetchAllEntities(apiUrl, `${base}/partners`),
         // Venue collections (HOS-1869) — APPENDED, never inserted (positional stubs).
-        fetchPopulatedVenueCollectionPaths({ apiUrl })
+        fetchPopulatedVenueCollectionPaths({ apiUrl }),
+        // Experience type landings (HOS-3040) — APPENDED, never inserted (positional stubs).
+        fetchPopulatedExperienceTypePaths({ apiUrl })
     ]);
 
     const resolvedAccommodations =
@@ -334,6 +338,8 @@ export const GET: APIRoute = async () => {
     const resolvedPartners = partners.status === 'fulfilled' ? partners.value : [];
     const resolvedVenueCollections =
         venueCollections.status === 'fulfilled' ? venueCollections.value : [];
+    const resolvedExperienceTypes =
+        experienceTypes.status === 'fulfilled' ? experienceTypes.value : [];
 
     const entries: string[] = [];
 
@@ -535,6 +541,13 @@ export const GET: APIRoute = async () => {
 
     // Venue collections: only non-empty ones (HOS-1869, AC:6:2); no `lastmod`.
     for (const p of resolvedVenueCollections) {
+        entries.push(
+            ...buildLocalizedUrlEntries({ path: p, siteUrl, changefreq: 'weekly', priority: 0.7 })
+        );
+    }
+
+    // Experience type landings: only non-empty ones (HOS-3040); no `lastmod`.
+    for (const p of resolvedExperienceTypes) {
         entries.push(
             ...buildLocalizedUrlEntries({ path: p, siteUrl, changefreq: 'weekly', priority: 0.7 })
         );

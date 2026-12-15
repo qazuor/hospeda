@@ -22,7 +22,6 @@ import EmptyState from '@/components/shared/feedback/EmptyState.astro';
 import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
 import Pagination from '@/components/shared/feedback/Pagination.astro';
 import { FilterSidebar } from '@/components/shared/filters/FilterSidebar.client';
-import type { FilterGroup } from '@/components/shared/filters/FilterSidebar.client';
 import FilterChips from '@/components/shared/ui/FilterChips.astro';
 import {
     experiencesApi,
@@ -39,10 +38,16 @@ import { hasActiveExperienceListingFilters } from '@/lib/listing-empty-state-fil
 import { buildUrl } from '@/lib/urls';
 import { buildPaginationLinks, isPageOutOfRange } from '@/lib/listing/listing-pagination';
 import { buildToggleParamHref } from '@/lib/filters/toggle-query-param';
+import { buildExperienceListingFilterGroups } from '@/lib/experience/experience-listing-filter-groups';
 import {
-    buildExperienceCatalogFilterGroups,
-    narrowExperienceCatalog
-} from '@/lib/experience/experience-listing-filters';
+    parseExperiencePriceFilter,
+    toExperiencePriceApiParams
+} from '@/lib/experience/experience-price-filter';
+import {
+    buildExperienceTypeCollectionPath,
+    listExperienceTypeCollections
+} from '@/lib/experience/experience-type-collection';
+import { narrowExperienceCatalog } from '@/lib/experience/experience-listing-filters';
 
 import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
@@ -62,7 +67,7 @@ applyCacheHeaders({
 	locals: Astro.locals,
 	headers: Astro.response.headers,
 	// This listing accepts `q`, `type`, `destinationId`, `isFeatured`,
-	// `minRating`, `amenities`, `features`, `sortBy` — all read in the frontmatter, all
+	// `minRating`, `minPrice`, `maxPrice`, `includeNoPrice`, `amenities`, `features`, `sortBy` — all read in the frontmatter, all
 	// changing the SSR HTML. Anything beyond pagination makes the render an
 	// arbitrary slice and stays private.
 	cacheable: hasOnlyPaginationParams({ searchParams: Astro.url.searchParams }),
@@ -84,6 +89,14 @@ const isFeatured = url.searchParams.get('isFeatured') === 'true' ? true : undefi
 const minRating = url.searchParams.get('minRating')
     ? Number(url.searchParams.get('minRating'))
     : undefined;
+
+/**
+ * Price filter (HOS-3052). The URL carries pesos (the slider's unit); the API
+ * takes integer centavos, so `toExperiencePriceApiParams` converts once here.
+ * Unparseable values are dropped instead of forwarded as a 400.
+ */
+const priceFilter = parseExperiencePriceFilter({ searchParams: url.searchParams });
+const { minPrice, maxPrice, includeNoPrice } = priceFilter;
 
 /**
  * The amenities and features filters (HOS-2085): comma-separated catalog UUIDs
@@ -142,6 +155,7 @@ const [destinationsResult, amenitiesResult, featuresResult, filterOptionsResult,
             type,
             isFeatured,
             minRating,
+            ...toExperiencePriceApiParams({ values: priceFilter }),
             amenities: amenitiesParam,
             features: featuresParam,
             sortBy: sortResolved.sortBy,
@@ -192,7 +206,10 @@ const hasActiveFilters = hasActiveExperienceListingFilters({
 	isFeatured,
 	minRating,
 	amenities: amenitiesParam,
-	features: featuresParam
+	features: featuresParam,
+	minPrice,
+	maxPrice,
+	includeNoPrice
 });
 
 // --- Experience types for filter (from the confirmed enum) ---
@@ -228,52 +245,13 @@ const narrowedCatalog = narrowExperienceCatalog({
 });
 
 // --- Filter groups ---
-const filterGroups: FilterGroup[] = [
-    {
-        id: 'q',
-        label: t('experience.listing.search', 'Búsqueda por texto'),
-        type: 'search',
-        placeholder: t(
-            'experience.listing.searchPlaceholder',
-            'Buscar por nombre o descripción...'
-        )
-    },
-    {
-        id: 'destinationId',
-        label: t('experience.listing.destination', 'Destino'),
-        type: 'select-search',
-        options: destinations.map((d) => ({
-            value: d.id,
-            label: d.name,
-            featured: Boolean(d.isFeatured)
-        })),
-        maxVisible: 8
-    },
-    {
-        id: 'type',
-        label: t('experience.listing.type', 'Tipo de experiencia'),
-        type: 'checkbox',
-        options: EXPERIENCE_TYPES.map((value) => ({
-            value,
-            label: t(`experience.type.${value}`, value)
-        }))
-    },
-    {
-        id: 'isFeatured',
-        label: t('experience.listing.featured', 'Solo destacadas'),
-        type: 'toggle'
-    },
-    ...buildExperienceCatalogFilterGroups({
-        t,
-        amenities: narrowedCatalog.amenities,
-        features: narrowedCatalog.features
-    }),
-    {
-        id: 'minRating',
-        label: t('experience.listing.minRating', 'Calificación mínima'),
-        type: 'stars'
-    }
-];
+const filterGroups = buildExperienceListingFilterGroups({
+    t,
+    destinations,
+    amenities: narrowedCatalog.amenities,
+    features: narrowedCatalog.features,
+    includeTypeGroup: true
+});
 
 const sortOptions = [
     { value: 'featured', label: t('experience.listing.sort.featured', 'Destacadas primero') },
@@ -292,6 +270,9 @@ if (destinationId) initialParams.destinationId = destinationId;
 if (type) initialParams.type = type;
 if (isFeatured) initialParams.isFeatured = 'true';
 if (minRating !== undefined) initialParams.minRating = String(minRating);
+if (minPrice !== undefined) initialParams.minPrice = String(minPrice);
+if (maxPrice !== undefined) initialParams.maxPrice = String(maxPrice);
+if (includeNoPrice === false) initialParams.includeNoPrice = 'false';
 if (amenitiesParam) initialParams.amenities = amenitiesParam;
 if (featuresParam) initialParams.features = featuresParam;
 initialParams.sortBy = sortKey;
@@ -340,6 +321,18 @@ for (const value of EXPERIENCE_TYPES) {
         icon: getExperienceTypeIcon({ type: value })
     });
 }
+
+/**
+ * Crawlable links to every type landing (HOS-3040). The chips above filter in
+ * place (`?type=`, noindex facets); these are plain path links so the indexable
+ * `/experiencias/tipo/<slug>/` pages are reachable from the listing.
+ */
+const typeLandingChips = listExperienceTypeCollections().map(({ type }) => ({
+    label: t(`experience.type.${type}`, type),
+    href: buildExperienceTypeCollectionPath({ locale, type }),
+    active: false,
+    icon: getExperienceTypeIcon({ type })
+}));
 
 const itemListEntries = cards.map((card) => ({
     url: new URL(buildUrl({ locale, path: `experiencias/${card.slug}` }), Astro.site ?? Astro.url.origin)
@@ -400,6 +393,11 @@ const itemListEntries = cards.map((card) => ({
             <FilterChips chips={chips} ariaLabel={t(`ui.listing.experienceGroups.${key}`)} showScrollButtons prevLabel={t('common.prev')} nextLabel={t('common.next')} />
         </section>
     ))}
+
+    <section>
+        <h2 class="experience-chip-heading">{t('experience.collections.browseByType', 'Explorá por tipo de experiencia')}</h2>
+        <FilterChips chips={typeLandingChips} ariaLabel={t('experience.collections.browseByType', 'Explorá por tipo de experiencia')} showScrollButtons prevLabel={t('common.prev')} nextLabel={t('common.next')} />
+    </section>
 
     <VenueFilterOptionsDegradation failed={!filterOptionsResult.ok || !amenitiesResult.ok || !featuresResult.ok} />
 
