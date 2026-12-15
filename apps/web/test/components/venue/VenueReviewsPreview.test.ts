@@ -67,3 +67,20 @@ describe('VenueReviewsPreview.astro — dimension averages (TEST:6.6:3, AC:6:10)
         expect(src).not.toMatch(/class="[^"]*\b(bg-|text-|p-|m-|flex-|grid-)\w/);
     });
 });
+
+describe('VenueReviewsPreview.astro — owner reply (HOS-2707)', () => {
+    it('shows a review reply only when it carries text, with the shared labels', () => {
+        expect(src).toContain('review.reply?.content && (');
+        expect(src).toContain('data-review-reply');
+        expect(src).toContain("t('review.ownerReply.label')");
+        expect(src).toContain("t('review.ownerReply.edited')");
+    });
+
+    it('renders the reply text as plain text (no raw HTML), under the review content', () => {
+        expect(src).toContain('{review.reply.content}</p>');
+        expect(src).not.toMatch(/set:html=\{review\.reply/);
+        expect(src.indexOf('venue-detail__review-content">{review.content}')).toBeLessThan(
+            src.indexOf('data-review-reply')
+        );
+    });
+});

@@ -30,7 +30,8 @@ const nested = [
     'promociones/nueva.astro',
     'promociones/[id]/editar.astro',
     'propiedades/[id]/codigo-qr.astro',
-    'comercio/[vertical]/[id]/codigo-qr.astro'
+    'comercio/[vertical]/[id]/codigo-qr.astro',
+    'comercio/[vertical]/[id]/resenas.astro'
 ] as const;
 
 describe('account breadcrumb route inventory', () => {
