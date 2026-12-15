@@ -162,6 +162,26 @@ describe('resolveInitialModerationState', () => {
             ).toBe(ModerationStatusEnum.PENDING);
         });
 
+        it('publishes a clean venue or experience owner reply at once (HOS-2707)', () => {
+            expect(
+                resolveInitialModerationState({
+                    entityType: 'listingReply',
+                    verificationLevel: 'none',
+                    moderationScore: 0
+                })
+            ).toBe(ModerationStatusEnum.APPROVED);
+        });
+
+        it('holds a flagged venue or experience owner reply as PENDING (HOS-2707)', () => {
+            expect(
+                resolveInitialModerationState({
+                    entityType: 'listingReply',
+                    verificationLevel: 'none',
+                    moderationScore: MODERATION_PENDING_THRESHOLD
+                })
+            ).toBe(ModerationStatusEnum.PENDING);
+        });
+
         it('returns PENDING for a clean provider reply', () => {
             expect(
                 resolveInitialModerationState({

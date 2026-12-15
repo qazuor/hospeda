@@ -1,7 +1,7 @@
 /**
  * @file review-reply-verticals.test.ts
  * @description The review-reply vertical registry (HOS-2926, D-3) covers every
- * `VerticalEnum` value and grants support to accommodation only.
+ * `VerticalEnum` value and grants support to the verticals with an owner reply (accommodation, venue and experience since HOS-2707).
  */
 
 import { VerticalEnum } from '@repo/schemas';
@@ -23,7 +23,7 @@ describe('REVIEW_REPLY_SUPPORT', () => {
         expect(rows).toEqual(verticals);
     });
 
-    it('supports accommodation and nothing else today', () => {
+    it('supports accommodation, venue and experience, and not tourist or partner', () => {
         // Arrange
         const verticals = Object.values(VerticalEnum);
 
@@ -31,6 +31,10 @@ describe('REVIEW_REPLY_SUPPORT', () => {
         const supported = verticals.filter((vertical) => isReplyableVertical({ vertical }));
 
         // Assert
-        expect(supported).toEqual([VerticalEnum.ACCOMMODATION]);
+        expect(supported).toEqual([
+            VerticalEnum.ACCOMMODATION,
+            VerticalEnum.VENUE,
+            VerticalEnum.EXPERIENCE
+        ]);
     });
 });

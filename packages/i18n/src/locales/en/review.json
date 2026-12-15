@@ -110,5 +110,9 @@
         "service": "Service",
         "ambiance": "Ambiance",
         "value": "Value for money"
+    },
+    "ownerReply": {
+        "label": "Owner's reply",
+        "edited": "edited"
     }
 }

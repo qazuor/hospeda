@@ -92,9 +92,10 @@ describe('publisher directory direct guards', () => {
         // 56 = 54 + the two per-listing QR pages (HOS-2688):
         // propiedades/[id]/codigo-qr and comercio/[vertical]/[id]/codigo-qr.
         // 57 = 56 + the venue promotions entry, comercio/promociones (HOS-2770).
-        // 58 = 57 + the owner SEO editor page, comercio/[vertical]/[id]/editar/seo (HOS-3047).
+        // 58 = 57 + the per-listing reviews page, comercio/[vertical]/[id]/resenas (HOS-2707).
+        // 59 = 58 + the owner SEO editor page, comercio/[vertical]/[id]/editar/seo (HOS-3047).
         expect(inventory.length).toBeGreaterThan(0);
-        expect(inventory).toHaveLength(58);
+        expect(inventory).toHaveLength(59);
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {
         const source = readFileSync(resolve(root, relative), 'utf8');

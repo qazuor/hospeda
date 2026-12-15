@@ -126,6 +126,41 @@ describe('ExperienceReviews', () => {
             expect(screen.getByText('Alice')).toBeInTheDocument();
         });
 
+        it('shows the owner reply under its review, labelled (HOS-2707)', () => {
+            renderReviews({
+                initialReviews: [
+                    {
+                        ...REVIEW_1,
+                        reply: { content: 'Gracias por venir!', editedAt: null }
+                    }
+                ]
+            });
+            const reply = document.querySelector('[data-review-reply]');
+            expect(reply).not.toBeNull();
+            expect(reply?.textContent).toContain('Gracias por venir!');
+            expect(reply?.textContent).toContain('review.ownerReply.label');
+            expect(reply?.textContent).not.toContain('review.ownerReply.edited');
+        });
+
+        it('labels an edited reply as edited (HOS-2707)', () => {
+            renderReviews({
+                initialReviews: [
+                    {
+                        ...REVIEW_1,
+                        reply: { content: 'Gracias!', editedAt: '2026-01-03T00:00:00Z' }
+                    }
+                ]
+            });
+            expect(document.querySelector('[data-review-reply]')?.textContent).toContain(
+                'review.ownerReply.edited'
+            );
+        });
+
+        it('renders no reply block for a review without one (HOS-2707)', () => {
+            renderReviews({ initialReviews: [{ ...REVIEW_1, reply: null }, REVIEW_2] });
+            expect(document.querySelector('[data-review-reply]')).toBeNull();
+        });
+
         it('shows empty state when no reviews', () => {
             renderReviews({ initialReviews: [], totalReviews: 0 });
             expect(screen.getByRole('link', { name: 'Sé el primero en reseñar' })).toHaveAttribute(

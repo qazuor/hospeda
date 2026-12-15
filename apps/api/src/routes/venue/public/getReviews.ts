@@ -6,8 +6,8 @@
  * moderationState=APPROVED so that PENDING / REJECTED reviews never surface here
  * (mirrors the SPEC-166 accommodation review pattern).
  */
-import { VenueReviewSchema } from '@repo/schemas';
-import { ServiceError, VenueReviewService } from '@repo/service-core';
+import { ListingReviewReplyPublicSchema, VenueReviewSchema } from '@repo/schemas';
+import { ServiceError, VenueReviewReplyService, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
@@ -16,6 +16,7 @@ import { getPaginationResponse } from '../../../utils/pagination';
 import { createPublicListRoute } from '../../../utils/route-factory';
 
 const reviewService = new VenueReviewService({ logger: apiLogger });
+const replyService = new VenueReviewReplyService({ logger: apiLogger });
 
 /**
  * Safe public review projection — strips admin-only and moderation fields
@@ -37,6 +38,8 @@ const VenueReviewPublicSchema = VenueReviewSchema.pick({
     createdAt: true,
     updatedAt: true
 }).extend({
+    /** The owner's live reply, only when publicly visible (APPROVED) (HOS-2707). */
+    reply: ListingReviewReplyPublicSchema.nullish(),
     /** Reviewer's public profile from the users JOIN (no email/role/sensitive fields). */
     user: z
         .object({
@@ -82,8 +85,17 @@ export const publicListVenueReviewsRoute = createPublicListRoute({
         const page = Number((query as Record<string, unknown>)?.page ?? 1);
         const pageSize = Math.min(Number((query as Record<string, unknown>)?.pageSize ?? 20), 100);
 
+        // HOS-2707: the owner's live reply, only when publicly visible (APPROVED).
+        const repliesByReviewId = await replyService.getPublicRepliesByReviewIds({
+            reviewIds: reviews.map((review) => review.id)
+        });
+        const items = reviews.map((review) => ({
+            ...review,
+            reply: repliesByReviewId.get(review.id) ?? null
+        }));
+
         return {
-            items: reviews,
+            items,
             pagination: getPaginationResponse(total, { page, pageSize })
         };
     },
