@@ -519,7 +519,7 @@
         },
         "views": {
             "title": "Entity Views",
-            "subtitle": "View statistics by accommodation, post, and event",
+            "subtitle": "View statistics by entity type",
             "summaryTitle": "Views Summary",
             "top10Title": "Top 10 by Type",
             "labelAccommodation": "Accommodations",

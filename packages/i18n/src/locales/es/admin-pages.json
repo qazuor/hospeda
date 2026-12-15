@@ -519,7 +519,7 @@
         },
         "views": {
             "title": "Vistas de Entidades",
-            "subtitle": "Estadísticas de visualizaciones por alojamiento, publicación y evento",
+            "subtitle": "Estadísticas de visualizaciones por tipo de entidad",
             "summaryTitle": "Resumen de Vistas",
             "top10Title": "Top 10 por Tipo",
             "labelAccommodation": "Alojamientos",
