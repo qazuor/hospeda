@@ -146,8 +146,7 @@ const PRECONDITION_REFUSALS: Readonly<Record<string, RegExp>> = {
     '0188-hos-2398-drop-tourist-keys-from-owner-plans': /^Missing plan accommodation\/owner-basico/,
     '0205-hos-2709-tourist-vip-drop-whatsapp-perk': /^Missing plan tourist\/tourist-vip/,
     '0213-hos-2940-whats-new-template': /^Newsletter seed requires the system user/,
-    '0214-hos-2961-free-tourist-compare': /^Missing plan tourist\/floor/,
-    '0217-hos-3055-referral-program': /system user .* is missing/
+    '0214-hos-2961-free-tourist-compare': /^Missing plan tourist\/floor/
 };
 
 const MIGRATIONS = await loadMigrationSources({ dir: MIGRATIONS_DIR });

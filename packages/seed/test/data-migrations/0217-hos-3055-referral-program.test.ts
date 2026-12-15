@@ -9,15 +9,10 @@ vi.mock('../../src/required/referralProgram.seed.js', () => ({
 import { up } from '../../src/data-migrations/0217-hos-3055-referral-program.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
-/** A migration context whose `users` lookup returns `systemUserRows`. */
-function fakeContext(systemUserRows: readonly unknown[]): SeedMigrationCtx {
-    const db = {
-        select: () => ({
-            from: () => ({ where: () => ({ limit: async () => systemUserRows }) })
-        })
-    };
+/** A migration context; the migration only hands `db` to the shared seeder. */
+function fakeContext(): SeedMigrationCtx {
     return {
-        db: db as unknown as SeedMigrationCtx['db'],
+        db: { tx: true } as unknown as SeedMigrationCtx['db'],
         actor: {} as SeedMigrationCtx['actor'],
         models: {} as SeedMigrationCtx['models'],
         services: {} as SeedMigrationCtx['services'],
@@ -33,7 +28,7 @@ describe('0217-hos-3055-referral-program', () => {
     it('inserts the baseline row inside the migration transaction', async () => {
         // Arrange
         mockSeedReferralProgram.mockResolvedValue({ inserted: true });
-        const ctx = fakeContext([{ id: 'a0000000-0000-4000-8000-000000000001' }]);
+        const ctx = fakeContext();
 
         // Act
         const result = await up(ctx);
@@ -48,15 +43,10 @@ describe('0217-hos-3055-referral-program', () => {
         mockSeedReferralProgram.mockResolvedValue({ inserted: false });
 
         // Act
-        const result = await up(fakeContext([{ id: 'x' }]));
+        const result = await up(fakeContext());
 
         // Assert
+        expect(mockSeedReferralProgram).toHaveBeenCalledTimes(1);
         expect(result.summary).toMatch(/already exists/);
-    });
-
-    it('refuses when the system user is missing, before writing anything', async () => {
-        // Act / Assert
-        await expect(up(fakeContext([]))).rejects.toThrow(/system user .* is missing/);
-        expect(mockSeedReferralProgram).not.toHaveBeenCalled();
     });
 });

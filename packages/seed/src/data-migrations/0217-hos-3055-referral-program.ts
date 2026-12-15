@@ -8,14 +8,9 @@
  * and a migrated DB end identical (dual-write rule, HOS-25). An existing row is
  * never touched.
  *
- * The reward engine (HOS-3060) signs courtesy grants with the reserved system
- * user (`SYSTEM_USER_ID`, SPEC-086), which every environment already has. This
- * migration checks it is there instead of creating it: a missing system user
- * means a broken required baseline, and failing loudly here beats a foreign-key
- * error on the first automatic reward.
+ * The row references no user. The reward engine (HOS-3060) signs courtesy
+ * grants with the existing `SYSTEM_USER_ID` and asserts it where it uses it.
  */
-import { SYSTEM_USER_ID, users } from '@repo/db';
-import { eq } from 'drizzle-orm';
 import { seedReferralProgram } from '../required/referralProgram.seed.js';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
@@ -25,18 +20,8 @@ export const meta = {
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
 
-/** Verify the system user, then insert the program row if missing. */
+/** Insert the program row if missing. */
 export async function up({ db }: SeedMigrationCtx): Promise<SeedMigrationResult> {
-    const systemUser = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.id, SYSTEM_USER_ID))
-        .limit(1);
-    if (systemUser.length === 0) {
-        throw new Error(
-            `0217-hos-3055-referral-program: system user ${SYSTEM_USER_ID} is missing; run the required seed first`
-        );
-    }
     const { inserted } = await seedReferralProgram({ tx: db });
     return {
         summary: inserted
