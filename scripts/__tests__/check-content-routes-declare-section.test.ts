@@ -145,13 +145,23 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
         });
         it('inventories the externalSync trait on exactly the three sync routes', () => {
             const withTrait = Object.entries(INVENTORY)
-                .filter(([, entry]) => (entry as { traits?: string[] }).traits?.length)
+                .filter(([, entry]) =>
+                    (entry as { traits?: string[] }).traits?.includes('externalSync')
+                )
                 .map(([file]) => file.split('/').pop());
             expect(withTrait.sort()).toEqual([
                 'calendarConnectGoogle.ts',
                 'calendarConnectIcal.ts',
                 'calendarSync.ts'
             ]);
+        });
+        it('inventories the translations trait on exactly the menu translation routes (HOS-1192)', () => {
+            const withTrait = Object.entries(INVENTORY)
+                .filter(([, entry]) =>
+                    (entry as { traits?: string[] }).traits?.includes('translations')
+                )
+                .map(([file]) => file.split('/').pop());
+            expect(withTrait.sort()).toEqual(['proposeMenuTranslation.ts']);
         });
         it('fails when a route declares another section than the inventory expects', () => {
             const r = tree();

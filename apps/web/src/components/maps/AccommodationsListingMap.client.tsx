@@ -13,7 +13,7 @@
  * client side.
  */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { resolveAmenityIcon } from '@/components/shared/cards/accommodation-card-icons';
 import type { AccommodationCardData } from '@/data/types';
 import { useViewportSearch } from '@/hooks/useViewportSearch';
@@ -21,18 +21,22 @@ import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
 import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import { listingBounds } from '@/lib/maps/listing-bounds';
+import { LISTING_MAP_DISPLAY_CAP, selectViewportItems } from '@/lib/maps/listing-map-viewport';
+import type { PublicMapVertical } from '@/lib/maps/public-listing-map';
 import { buildImageEndpointUrl, isCloudinaryDeliveryUrl } from '@/lib/media';
 
 import layoutStyles from './AccommodationsListingMap.module.css';
+import type { AccommodationListingItem, ListingBBox } from './ListingMap.client';
 import { ListingMap } from './ListingMap.client';
-import type { MapSidebarAmenity } from './MapCardsSidebar.client';
+import type { MapSidebarAmenity, MapSidebarCardData } from './MapCardsSidebar.client';
 import { MapCardsSidebar } from './MapCardsSidebar.client';
 
 /** Mirrors the AccommodationCard.astro constant. */
 const MAX_AMENITIES = 4;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-interface SidebarI18n {
+/** Serialized translations for the listing map's cards and mobile sheet. */
+export interface SidebarI18n {
     readonly resultsHeading: string;
     /** Pluralised count templates with `{{count}}` placeholder — page resolves. */
     readonly resultsCountOne: string;
@@ -65,7 +69,18 @@ interface SidebarI18n {
 interface AccommodationsListingMapProps {
     /** Total located inventory matching the listing filters, independent of viewport and card cap. */
     readonly filteredLocatedCount?: number;
-    readonly initialItems: ReadonlyArray<AccommodationCardData>;
+    readonly initialItems?: ReadonlyArray<AccommodationCardData>;
+    /** Prepared public catalog for verticals whose list API does not accept a bounding box. */
+    readonly catalogItems?: readonly (AccommodationListingItem & MapSidebarCardData)[];
+    /**
+     * Where the rest of the catalog comes from. `catalogItems` is only the capped SSR page;
+     * the first viewport change loads every located listing, like the bbox refetch does for
+     * accommodations.
+     */
+    readonly catalogSource?: {
+        readonly vertical: PublicMapVertical;
+        readonly searchParams: string;
+    };
     readonly initialCenter: [number, number];
     readonly initialZoom?: number;
     readonly ariaLabel: string;
@@ -138,9 +153,13 @@ interface AccommodationsListingMapProps {
     readonly upgrades?: readonly CompareUpgrade[];
 }
 
-/** Coordinates the accommodation map, viewport results and cards. */
+const EMPTY_ACCOMMODATIONS: readonly AccommodationCardData[] = [];
+
+/** Coordinates the listing map, viewport results and cards. */
 export function AccommodationsListingMap({
-    initialItems,
+    initialItems = EMPTY_ACCOMMODATIONS,
+    catalogItems,
+    catalogSource,
     initialCenter,
     initialZoom,
     ariaLabel,
@@ -168,12 +187,42 @@ export function AccommodationsListingMap({
     gatePlanNames = [],
     upgrades
 }: AccommodationsListingMapProps) {
-    const { items, isFetching, onBoundsChange } = useViewportSearch({
+    const {
+        items,
+        isFetching,
+        onBoundsChange: searchBounds
+    } = useViewportSearch({
         initialItems,
         pageSize: 100,
         extraParams: extraSearchParams,
         locale
     });
+    const [viewport, setViewport] = useState<ListingBBox | null>(null);
+    const [fullCatalog, setFullCatalog] = useState<typeof catalogItems>(undefined);
+    const catalogRequested = useRef(false);
+    const onCatalogBounds = useCallback(
+        (bounds: ListingBBox) => {
+            setViewport(bounds);
+            if (!catalogSource || catalogRequested.current) return;
+            catalogRequested.current = true;
+            void (async () => {
+                try {
+                    const { loadPublicListingMap } = await import('@/lib/maps/public-listing-map');
+                    const result = await loadPublicListingMap({
+                        vertical: catalogSource.vertical,
+                        locale,
+                        searchParams: new URLSearchParams(catalogSource.searchParams)
+                    });
+                    if (result.ok) setFullCatalog(result.data.items);
+                    else catalogRequested.current = false;
+                } catch {
+                    catalogRequested.current = false;
+                }
+            })();
+        },
+        [catalogSource, locale]
+    );
+    const onBoundsChange = catalogItems ? onCatalogBounds : searchBounds;
 
     const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
@@ -201,8 +250,11 @@ export function AccommodationsListingMap({
      * is driven by the user, not by refetches.
      */
     const { bounds: initialBounds } = useMemo(
-        () => listingBounds({ points: initialItems.map((item) => item.approximateLocation) }),
-        [initialItems]
+        () =>
+            listingBounds({
+                points: (catalogItems ?? initialItems).map((item) => item.approximateLocation)
+            }),
+        [initialItems, catalogItems]
     );
 
     const mapItems = useMemo(
@@ -293,7 +345,7 @@ export function AccommodationsListingMap({
         ]
     );
 
-    const itemsWithLabels = useMemo(
+    const accommodationItems = useMemo(
         () =>
             mapItems.map((it) => ({
                 ...it,
@@ -301,19 +353,30 @@ export function AccommodationsListingMap({
             })),
         [mapItems, reviewsLabelById]
     );
+    const itemsWithLabels = useMemo(
+        () =>
+            catalogItems
+                ? selectViewportItems({
+                      items: fullCatalog ?? catalogItems,
+                      viewport,
+                      limit: LISTING_MAP_DISPLAY_CAP
+                  })
+                : accommodationItems,
+        [catalogItems, fullCatalog, viewport, accommodationItems]
+    );
 
     const onMarkerClick = useCallback((id: string) => setHoveredItemId(id), []);
 
     const handleCardSelect = useCallback(
         (id: string) => {
-            const match = mapItems.find((it) => it.id === id);
+            const match = itemsWithLabels.find((it) => it.id === id);
             if (!match) return;
             setSelectedCoord({
                 lat: match.approximateLocation.lat,
                 lng: match.approximateLocation.lng
             });
         },
-        [mapItems]
+        [itemsWithLabels]
     );
 
     const sidebarCountFn = useCallback(

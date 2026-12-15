@@ -15,6 +15,11 @@
         "section": "menu",
         "intent": "dynamic-write-delete"
     },
+    "apps/api/src/routes/venue/protected/proposeMenuTranslation.ts": {
+        "section": "menu",
+        "intent": "write",
+        "traits": ["translations"]
+    },
     "apps/api/src/routes/venue/protected/putDailySpecials.ts": {
         "section": "dailySpecials",
         "intent": "dynamic-write-delete"

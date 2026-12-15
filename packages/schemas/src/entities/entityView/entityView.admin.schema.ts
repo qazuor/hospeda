@@ -19,9 +19,9 @@ import { TrackableEntityTypeSchema } from './entityView.schema.js';
 /**
  * A single row of the platform-wide view-count summary, one per entity type.
  *
- * Returned by `GET /api/v1/admin/views/summary` as an array of three items
- * (ACCOMMODATION, POST, EVENT). Missing entity types are zero-filled by the
- * service layer so the response always contains exactly three items.
+ * Returned by `GET /api/v1/admin/views/summary` as an array with one item per
+ * trackable entity type (`TRACKABLE_ENTITY_TYPES`). Missing entity types are
+ * zero-filled by the service layer so the response always contains one row per type.
  *
  * @example
  * ```ts
@@ -184,7 +184,7 @@ export type AdminViewTopQuery = z.infer<typeof AdminViewTopQuerySchema>;
  *
  * `date` must be a calendar date in `'YYYY-MM-DD'` format. The service layer
  * gap-fills missing days so that the full 30-day window always has an entry
- * per entity type (90 rows total for a 30-day window).
+ * per entity type (one row per type and per day: 30 x number of types for a 30-day window).
  *
  * zodError key: `zodError.adminView.dailySeries.date.invalid`
  *
@@ -222,7 +222,7 @@ export type AdminViewDailySeriesItem = z.infer<typeof AdminViewDailySeriesItemSc
 /**
  * Response envelope for `GET /api/v1/admin/views/daily-series`.
  *
- * The service gap-fills the result to 90 rows (3 entity types × 30 days).
+ * The service gap-fills the result to one row per entity type and per day (30 days x number of trackable types).
  * Every row satisfies {@link AdminViewDailySeriesItemSchema}.
  *
  * @example
@@ -247,7 +247,7 @@ export type AdminViewDailySeriesResponse = z.infer<typeof AdminViewDailySeriesRe
  *
  * Same rationale as {@link AdminViewSummaryListSchema}: the handler returns this
  * array directly so `createResponse()` wraps it once into the `{ success, data }`
- * envelope. Always 90 rows (3 entity types × 30 days, gap-filled).
+ * envelope. Always one row per entity type and per day (30 days x number of trackable types, gap-filled).
  *
  * @see AdminViewDailySeriesItemSchema for the per-item shape.
  */

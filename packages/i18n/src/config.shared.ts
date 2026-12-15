@@ -69,6 +69,7 @@ export const webNamespaces = [
     'host-trades',
     'mobile',
     'venue',
+    'venueMenuAi',
     'google-calendar',
     'listing',
     'external-reputation',
@@ -165,6 +166,7 @@ import termsEn from './locales/en/terms.json';
 import uiEn from './locales/en/ui.json';
 import validationEn from './locales/en/validation.json';
 import venueEn from './locales/en/venue.json';
+import venueMenuAiEn from './locales/en/venueMenuAi.json';
 // ---------------------------------------------------------------------------
 // Spanish — shared namespaces only
 // ---------------------------------------------------------------------------
@@ -223,6 +225,7 @@ import termsEs from './locales/es/terms.json';
 import uiEs from './locales/es/ui.json';
 import validationEs from './locales/es/validation.json';
 import venueEs from './locales/es/venue.json';
+import venueMenuAiEs from './locales/es/venueMenuAi.json';
 
 // ---------------------------------------------------------------------------
 // Portuguese — shared namespaces only
@@ -282,6 +285,7 @@ import termsPt from './locales/pt/terms.json';
 import uiPt from './locales/pt/ui.json';
 import validationPt from './locales/pt/validation.json';
 import venuePt from './locales/pt/venue.json';
+import venueMenuAiPt from './locales/pt/venueMenuAi.json';
 
 // ---------------------------------------------------------------------------
 // Shared raw translations (no admin-* namespaces)
@@ -341,6 +345,7 @@ export const rawWebTranslations = {
         maps: mapsEs,
         mobile: mobileEs,
         venue: venueEs,
+        venueMenuAi: venueMenuAiEs,
         'google-calendar': googleCalendarEs,
         listing: listingEs,
         experience: experienceEs,
@@ -398,6 +403,7 @@ export const rawWebTranslations = {
         maps: mapsEn,
         mobile: mobileEn,
         venue: venueEn,
+        venueMenuAi: venueMenuAiEn,
         'google-calendar': googleCalendarEn,
         listing: listingEn,
         experience: experienceEn,
@@ -455,6 +461,7 @@ export const rawWebTranslations = {
         maps: mapsPt,
         mobile: mobilePt,
         venue: venuePt,
+        venueMenuAi: venueMenuAiPt,
         'google-calendar': googleCalendarPt,
         listing: listingPt,
         experience: experiencePt,

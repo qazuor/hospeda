@@ -34,7 +34,8 @@
  * @see SPEC-155 T-020
  */
 
-import type { CronCategory, CronRunStatus } from '@repo/schemas';
+import type { CronCategory, CronRunStatus, TrackableEntityType } from '@repo/schemas';
+import { buildAdminViewKpis } from '@/lib/analytics/admin-views-kpis';
 import { fetchApi } from '@/lib/api/client';
 import {
     CRON_CATEGORY_LABELS,
@@ -607,7 +608,7 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
 interface AdminViewSummaryApiResponse {
     readonly success: boolean;
     readonly data?: ReadonlyArray<{
-        readonly entityType: 'ACCOMMODATION' | 'POST' | 'EVENT';
+        readonly entityType: TrackableEntityType;
         readonly unique: number;
         readonly total: number;
     }>;
@@ -617,8 +618,8 @@ interface AdminViewSummaryApiResponse {
  * ADMIN base dashboard — "Vistas de plataforma" card.
  *
  * Fetches platform-wide unique + total view counts per entity type
- * (ACCOMMODATION, POST, EVENT) over a rolling 30-day window. The service
- * always returns exactly three items (missing entity types are zero-filled).
+ * (every `TRACKABLE_ENTITY_TYPES` member) over a rolling 30-day window. The
+ * service always returns one item per type (missing types are zero-filled).
  *
  * Requires `ANALYTICS_VIEW` permission (ADMIN + SUPER_ADMIN hold it per seed).
  * The card is present ONLY in `adminBaseDashboard` — HOST dashboard never
@@ -638,56 +639,9 @@ registerDataSource('admin.views.summary', (ctx) => ({
         });
         const items = result.data.data ?? [];
 
-        // Normalize to KpiData GRID MODE shape (kpis array) so the card renders
-        // one mini-tile per entity type.
-        const ORDER: ReadonlyArray<'ACCOMMODATION' | 'POST' | 'EVENT'> = [
-            'ACCOMMODATION',
-            'POST',
-            'EVENT'
-        ];
-        const byType = new Map(items.map((item) => [item.entityType, item]));
-
-        const kpis = ORDER.map((entityType) => {
-            const stat = byType.get(entityType);
-            return {
-                key: entityType,
-                label: {
-                    es:
-                        entityType === 'ACCOMMODATION'
-                            ? 'Alojamientos'
-                            : entityType === 'POST'
-                              ? 'Posts'
-                              : 'Eventos',
-                    en:
-                        entityType === 'ACCOMMODATION'
-                            ? 'Accommodations'
-                            : entityType === 'POST'
-                              ? 'Posts'
-                              : 'Events',
-                    pt:
-                        entityType === 'ACCOMMODATION'
-                            ? 'Acomodações'
-                            : entityType === 'POST'
-                              ? 'Posts'
-                              : 'Eventos'
-                },
-                value: stat?.total ?? 0,
-                accent:
-                    entityType === 'ACCOMMODATION'
-                        ? 'river'
-                        : entityType === 'POST'
-                          ? 'success'
-                          : 'warning',
-                icon:
-                    entityType === 'ACCOMMODATION'
-                        ? 'buildings'
-                        : entityType === 'POST'
-                          ? 'article'
-                          : 'calendar',
-                // Expose unique count alongside total for the widget to display.
-                extra: { unique: stat?.unique ?? 0 }
-            };
-        });
+        // Normalize to KpiData GRID MODE shape (kpis array): one mini-tile per
+        // trackable entity type, zero-filled (HOS-1188).
+        const kpis = buildAdminViewKpis({ items });
 
         return { kpis, window: '30d' as const };
     },

@@ -19,7 +19,11 @@ import { eq } from 'drizzle-orm';
 import type { ProtectedTranslatableEntityType } from '../../routes/ai/protected/translate.authorization.js';
 import { meterAiUsage } from '../../utils/ai-usage-metering.js';
 import { enforceAiQuota } from '../../utils/listing-access/ai-quota-gate.js';
-import { persistTranslations, translateEntity } from '../ai-translate.service.js';
+import {
+    persistTranslations,
+    type TranslateResult,
+    translateEntity
+} from '../ai-translate.service.js';
 import { getEntityTable, type TranslatableEntityType } from './translatable-entities.js';
 
 const FEATURE: AiFeature = 'translate';
@@ -48,11 +52,19 @@ export const TRANSLATE_QUOTA_VERTICAL: Readonly<
 };
 
 /** Outcome of {@link runMeteredTranslation}. */
-export type MeteredTranslationOutcome =
-    | { readonly outcome: 'translated'; readonly written: number; readonly failed: number }
+type MeteredTranslationFailure =
     | { readonly outcome: 'nothing-to-do' }
     | { readonly outcome: 'unavailable' }
     | { readonly outcome: 'all-failed' };
+
+/** Outcome of a listing translation that persists its result. */
+export type MeteredTranslationOutcome =
+    | MeteredTranslationFailure
+    | { readonly outcome: 'translated'; readonly written: number; readonly failed: number };
+
+type MeteredProposalOutcome =
+    | MeteredTranslationFailure
+    | { readonly outcome: 'proposed'; readonly translations: readonly TranslateResult[] };
 
 /** Input of {@link runMeteredTranslation}. */
 export interface RunMeteredTranslationInput {
@@ -70,6 +82,8 @@ export interface RunMeteredTranslationInput {
     readonly targetLocales?: readonly MeteredTranslationLocale[];
     /** Button only: regenerate the requested pairs even when they are MANUAL. */
     readonly overrideManual?: boolean;
+    /** Suggest only: do not read translation metadata or write content. */
+    readonly proposalOnly?: boolean;
 }
 
 /** `"field:locale"` key used by `skipPairs` and `overrideManualPairs`. */
@@ -113,9 +127,15 @@ async function loadTranslationMeta({
  * @throws ServiceError `ENTITLEMENT_REQUIRED` / `LIMIT_REACHED` from the gate,
  *   or the persistence error (after metering the spend as `error`).
  */
+export function runMeteredTranslation(
+    input: RunMeteredTranslationInput & { readonly proposalOnly: true }
+): Promise<MeteredProposalOutcome>;
+export function runMeteredTranslation(
+    input: RunMeteredTranslationInput & { readonly proposalOnly?: false }
+): Promise<MeteredTranslationOutcome>;
 export async function runMeteredTranslation(
     input: RunMeteredTranslationInput
-): Promise<MeteredTranslationOutcome> {
+): Promise<MeteredTranslationOutcome | MeteredProposalOutcome> {
     const startedAtMs = Date.now();
     const { trigger, entityType, entityId, vertical, billedUserId, overrideManual = false } = input;
     const targetLocales = input.targetLocales ?? DEFAULT_TARGET_LOCALES;
@@ -132,7 +152,7 @@ export async function runMeteredTranslation(
     }
 
     // (1) MANUAL pairs are dropped before the gate and the provider (AC-7/AC-8).
-    const meta = await loadTranslationMeta({ entityType, entityId });
+    const meta = input.proposalOnly ? {} : await loadTranslationMeta({ entityType, entityId });
     if (meta === null) {
         return { outcome: 'nothing-to-do' };
     }
@@ -213,17 +233,19 @@ export async function runMeteredTranslation(
     // (5) Persist; (6) meter after persistence so a failed write never burns quota.
     let written = 0;
     try {
-        const persisted = await persistTranslations(
-            entityType,
-            entityId,
-            fields,
-            result.translations,
-            result.provider,
-            result.model,
-            'es',
-            overrideManual ? new Set(requested) : undefined
-        );
-        written = persisted.written.length;
+        if (!input.proposalOnly) {
+            const persisted = await persistTranslations(
+                entityType,
+                entityId,
+                fields,
+                result.translations,
+                result.provider,
+                result.model,
+                'es',
+                overrideManual ? new Set(requested) : undefined
+            );
+            written = persisted.written.length;
+        }
     } catch (error) {
         if (spend) {
             await meterAiUsage({
@@ -249,5 +271,6 @@ export async function runMeteredTranslation(
         });
     }
 
+    if (input.proposalOnly) return { outcome: 'proposed', translations: result.translations };
     return { outcome: 'translated', written, failed: attempted - succeeded };
 }

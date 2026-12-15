@@ -195,7 +195,7 @@ describe('HOS-2655 listing maps', () => {
         const css = source('components/maps/ListingMap.module.css');
         const inner = source('components/maps/ListingMapInner.client.tsx');
 
-        expect(wrapper).toContain('initialItems.map');
+        expect(wrapper).toContain('(catalogItems ?? initialItems).map');
         expect(destination).toContain('initialBounds={initialBounds}');
         expect(destination).toMatch(
             /class="map-toolbar">\s*<p>\{tPlural[^<]+<\/p>\s*<div class="view-toggle"/

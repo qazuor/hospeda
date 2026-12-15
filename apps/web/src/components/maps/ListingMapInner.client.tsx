@@ -183,7 +183,7 @@ export function ListingMapInner(props: ListingMapProps) {
      * pruned at the end of each pass.
      */
     const accommodationCacheRef = useRef<
-        Map<string, { signature: string; circle: ReactElement; marker: ReactElement }>
+        Map<string, { signature: string; circle: ReactElement | null; marker: ReactElement }>
     >(new Map());
     const destinationCacheRef = useRef<Map<string, { signature: string; marker: ReactElement }>>(
         new Map()
@@ -227,7 +227,7 @@ export function ListingMapInner(props: ListingMapProps) {
 
                 const cached = cache.get(item.id);
                 if (cached && cached.signature === signature) {
-                    circles.push(cached.circle);
+                    if (cached.circle) circles.push(cached.circle);
                     markers.push(cached.marker);
                     continue;
                 }
@@ -249,25 +249,26 @@ export function ListingMapInner(props: ListingMapProps) {
                     iconSize: [0, 0],
                     iconAnchor: [0, 0]
                 });
-                const circle = (
-                    <Circle
-                        key={`${item.id}-circle`}
-                        center={[item.approximateLocation.lat, item.approximateLocation.lng]}
-                        radius={item.approximateLocation.radiusMeters}
-                        pathOptions={{
-                            color: isHovered ? highlightColor : accentColor,
-                            fillColor: isHovered ? highlightColor : accentColor,
-                            fillOpacity: isHovered ? 0.35 : 0.18,
-                            weight: isHovered ? 3 : 2
-                        }}
-                        eventHandlers={{
-                            click: () => {
-                                onMarkerClick?.(item.id);
-                                setOpenCardId(item.id);
-                            }
-                        }}
-                    />
-                );
+                const circle =
+                    item.approximateLocation.radiusMeters > 0 ? (
+                        <Circle
+                            key={`${item.id}-circle`}
+                            center={[item.approximateLocation.lat, item.approximateLocation.lng]}
+                            radius={item.approximateLocation.radiusMeters}
+                            pathOptions={{
+                                color: isHovered ? highlightColor : accentColor,
+                                fillColor: isHovered ? highlightColor : accentColor,
+                                fillOpacity: isHovered ? 0.35 : 0.18,
+                                weight: isHovered ? 3 : 2
+                            }}
+                            eventHandlers={{
+                                click: () => {
+                                    onMarkerClick?.(item.id);
+                                    setOpenCardId(item.id);
+                                }
+                            }}
+                        />
+                    ) : null;
                 const marker = (
                     // HOS-95: no Leaflet <Popup> here — the accommodation card is a
                     // floating portal (AccommodationCardPopup) opened via `openCardId`,
@@ -286,7 +287,7 @@ export function ListingMapInner(props: ListingMapProps) {
                     />
                 );
                 cache.set(item.id, { signature, circle, marker });
-                circles.push(circle);
+                if (circle) circles.push(circle);
                 markers.push(marker);
             }
             // Drop cached entries for items that left the current viewport
@@ -375,7 +376,10 @@ export function ListingMapInner(props: ListingMapProps) {
         // biome-ignore lint/a11y/useSemanticElements: <fieldset> is only for form-control groups; role="group" is the correct ARIA for an interactive map widget that contains focusable Leaflet controls.
         <div
             role="group"
-            className={cn(styles.root, isAccommodationMode && styles.hasDisclaimer)}
+            className={cn(
+                styles.root,
+                isAccommodationMode && i18nStrings.approximateDisclaimer && styles.hasDisclaimer
+            )}
             aria-label={ariaLabel}
         >
             <MapContainer
@@ -448,7 +452,7 @@ export function ListingMapInner(props: ListingMapProps) {
                     onClose={dismissDestination}
                 />
             )}
-            {isAccommodationMode && (
+            {isAccommodationMode && i18nStrings.approximateDisclaimer && (
                 <p className={styles.disclaimer}>{i18nStrings.approximateDisclaimer}</p>
             )}
         </div>

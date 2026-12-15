@@ -213,6 +213,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // The venue-only editor panels (menu, daily specials, venue events)
     // live under their own namespace since the shared `listing` one was split.
     'venue.owner',
+    'venueMenuAi',
     'common.anonymous',
     // Named directly by the review islands' network-failure branch. It is also
     // listed in EXTERNAL_I18N_KEY_PREFIXES, which covers the copy built inside
@@ -293,6 +294,12 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // the editor-private duplicate that was reachable here under
     // `listing.owner` and has been deleted.
     'experience.type',
+    // HOS-3045 — the venue/experience map loads the rest of its catalog in the browser
+    // (`loadPublicListingMap`) and labels the cards with these keys.
+    'experience.priceFrom',
+    'experience.priceUnit',
+    'experience.priceOnRequest',
+    'home.accommodations',
     'external-reputation.aggregate',
     'external-reputation.errors',
     'external-reputation.ownerConfig',
