@@ -12,12 +12,16 @@
  * @module use-views-batch
  */
 
+import type { TrackableEntityType } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { fetchApi } from '@/lib/api/client';
 
-/** Entity type values accepted by the admin batch endpoint. */
-export type ViewsBatchEntityType = 'ACCOMMODATION' | 'POST' | 'EVENT';
+/**
+ * Entity type values accepted by the admin batch endpoint: every trackable
+ * type from `@repo/schemas` (HOS-1188; it used to be a hand-written trio).
+ */
+export type ViewsBatchEntityType = `${TrackableEntityType}`;
 
 /** Raw item shape returned by the batch endpoint. */
 interface ViewsBatchItem {
