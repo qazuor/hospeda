@@ -11,6 +11,12 @@
  * this page — the same shape the accommodation editor's `fotos` route has. The
  * two values passed in only paint the first frame while it hydrates.
  *
+ * ## Own MP4 (HOS-3066)
+ *
+ * The same own-MP4 block as the accommodation editor, shown to every owner like there: the
+ * server decides with the vertical's own key (plan or listing add-on) and answers a typed
+ * refusal the block turns into its «not included» message.
+ *
  * ## Videos (HOS-2258)
  *
  * Below the photos, a video widget appears ONLY while the catalog's `videos`
@@ -22,6 +28,7 @@
  * @rendering SSR (prerender = false — authenticated, owner-scoped data)
  */
 
+import { HostedVideoSection } from '@/components/host/editor/HostedVideoSection.client';
 import { ListingVideoWidget } from '@/components/listing/editor/ListingVideoWidget.client';
 import { PhotoSection } from '@/components/host/editor/PhotoSection.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
@@ -87,6 +94,13 @@ const videosUpsellPlan =
 			initialVideos={media.videos}
 		/>
 	)}
+
+	<HostedVideoSection
+		client:load
+		locale={locale}
+		vertical={vertical}
+		listingId={listingId}
+	/>
 
 	{videosState === 'locked' && videosUpsellPlan && (
 		<p class="videos-locked" role="note" data-testid="listing-videos-locked">
