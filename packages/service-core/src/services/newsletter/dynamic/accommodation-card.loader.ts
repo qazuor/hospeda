@@ -41,20 +41,26 @@ export interface CardLoaderInput {
 /** Registered card loader for an enabled entity type. */
 export type CardLoader = (input: CardLoaderInput) => Promise<ReadonlyMap<string, LocalizedCard>>;
 
-/** Load plain localized content and an HTTPS-only featured cover in two batched reads. */
-export async function loadAccommodationCards(
-    input: CardLoaderInput
-): Promise<ReadonlyMap<string, LocalizedCard>> {
-    if (!input.ids.length) return new Map();
+/** Validate the configured origin before building absolute card links. */
+export function getCardOrigin({ siteUrl }: Pick<CardLoaderInput, 'siteUrl'>): URL {
     let origin: URL;
     try {
-        origin = new URL(input.siteUrl);
+        origin = new URL(siteUrl);
     } catch {
         throw new DynamicResolutionError({ code: 'INVALID_SITE_URL' });
     }
     if (!['https:', 'http:'].includes(origin.protocol) || origin.username || origin.password) {
         throw new DynamicResolutionError({ code: 'INVALID_SITE_URL' });
     }
+    return origin;
+}
+
+/** Load plain localized content and an HTTPS-only featured cover in two batched reads. */
+export async function loadAccommodationCards(
+    input: CardLoaderInput
+): Promise<ReadonlyMap<string, LocalizedCard>> {
+    if (!input.ids.length) return new Map();
+    const origin = getCardOrigin(input);
     const db = input.ctx?.tx ?? getDb();
     const rows = await db
         .select({
