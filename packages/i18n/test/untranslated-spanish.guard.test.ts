@@ -78,8 +78,13 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Recibos: ['pt'],
     Anual: ['pt'],
     Trimestral: ['pt'],
-    // HOS-3061 referral reward email: «meses» is the same plural in Brazilian Portuguese.
-    '{{months}} meses': ['pt'],
+    // HOS-3058 referrals account section and HOS-3061 reward email: these words are
+    // spelled the same in Brazilian Portuguese.
+    '{{count}} meses': ['pt'],
+    Aplicado: ['pt'],
+    Anulado: ['pt'],
+    Recompensado: ['pt'],
+    'Meses aplicados': ['pt'],
     Semestral: ['pt'],
     // HOS-2756 listing hub: «Publicada» (publication state) and «Para atender»
     // (the hub's pending block) are correct Brazilian Portuguese as they stand.
