@@ -1,12 +1,11 @@
 {
-    "test/forgot-password-form.test.tsx": 1230,
-    "test/hooks/use-auth-translations.hos1720.test.ts": 2,
-    "test/hooks/use-auth-translations.test.ts": 176,
-    "test/reset-password-form.test.tsx": 2591,
-    "test/sign-in-form.optional-props.test.tsx": 2084,
-    "test/sign-in-form.test.tsx": 3831,
-    "test/sign-out-button.test.tsx": 625,
-    "test/simple-user-menu.test.tsx": 702,
-    "test/user-menu.test.tsx": 1866,
-    "test/verify-email.test.tsx": 452
+    "test/forgot-password-form.test.tsx": 1107,
+    "test/hooks/use-auth-translations.test.ts": 127,
+    "test/reset-password-form.test.tsx": 2404,
+    "test/sign-in-form.optional-props.test.tsx": 994,
+    "test/sign-in-form.test.tsx": 3777,
+    "test/sign-out-button.test.tsx": 488,
+    "test/simple-user-menu.test.tsx": 473,
+    "test/user-menu.test.tsx": 1371,
+    "test/verify-email.test.tsx": 397
 }

@@ -1,5 +1,5 @@
 import { emailOutbox, emailOutboxModel, eq, getDb, sql, subscriptions, users } from '@repo/db';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     beforeCancelNotice,
     beforeCancelNoticeStatus
@@ -39,6 +39,14 @@ describe('TEST:1955:8 AC:1955:1 AC:1955:6 real before-cancel status reader', () 
     beforeAll(async () => {
         await testDb.setup();
         validateApiEnv();
+    });
+    // `emailOutboxModel.claim` takes the OLDEST claimable rows of the whole
+    // queue, not this test's. Files sharing the worker database may leave
+    // pending rows behind (e.g. `remote-deletion-retry.test.ts` leaves a
+    // `verticals.listing-purged` notice), and those are older than ours, so a
+    // `limit: 1` claim took theirs. Start every test from an empty queue.
+    beforeEach(async () => {
+        await testDb.clean();
     });
     afterEach(async () => {
         vi.restoreAllMocks();
