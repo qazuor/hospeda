@@ -1128,6 +1128,7 @@ requires a `reason` note (400 without it); the note goes to the audit log, not t
 | `REFERRAL_REWARD_NOT_FOUND` | 404 | `NOT_FOUND` |
 | `REFERRAL_NOT_VOIDABLE` (status is not `SIGNED_UP`/`QUALIFYING`/`QUALIFIED`, or its reward is `APPLIED`) | 409 | `ALREADY_EXISTS` |
 | `REFERRAL_REWARD_NOT_VOIDABLE` (status is not `PENDING_APPLICATION`; an `APPLIED` reward never voids, AC-21) | 409 | `ALREADY_EXISTS` |
+| `REFERRAL_REWARD_IN_FLIGHT` (the reward carries an in-flight claim younger than 30 minutes, so a sweep may be calling the provider; also answered by `POST /referrals/{id}/void` when it would void such a reward. Judged under the row lock) | 409 | `ALREADY_EXISTS` |
 | `REFERRAL_PROGRAM_STALE` (`PATCH /program` with an `expectedUpdatedAt` that no longer matches the stored `updatedAt`, read under the row lock) | 409 | `ALREADY_EXISTS` |
 | `INVALID_REFERRAL_PROGRAM_INPUT` (merged values break the cross-field rule, annual cap below reward months) | 422 | `VALIDATION_ERROR` |
 
