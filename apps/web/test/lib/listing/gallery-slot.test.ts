@@ -9,7 +9,9 @@
  *   1. `resolveGallerySlot` opens the slot and hands back the video (evaluated here);
  *   2. the page opens the slot on that decision alone;
  *   3. inside the slot the player is mounted UNCONDITIONALLY (brace depth 0 relative to the
- *      slot: no `{cond && …}` or ternary around it) and receives the helper's video;
+ *      slot: no `{cond && …}` or ternary around it) and receives the helper's OWN output,
+ *      `gallerySlot.hostedVideo`, bound once and never rebound: no intermediate variable can
+ *      drop the video between the decision and the player;
  *   4. the player's markup is gated on `video` and nothing else.
  */
 import { readFileSync } from 'node:fs';
@@ -96,10 +98,12 @@ describe('resolveGallerySlot (HOS-3066)', () => {
         const page = readFileSync(resolve(__dirname, '../../../src', path), 'utf8');
 
         // Assert: the slot opens on the helper's decision, fed with the API's raw value.
-        expect(page).toContain('resolveGallerySlot({ rawHostedVideo: raw.hostedVideo,');
+        expect(page).toContain(
+            'const gallerySlot = resolveGallerySlot({ rawHostedVideo: raw.hostedVideo,'
+        );
         const slotOpen = page.indexOf('<ListingDetailSlot name="galleryHeader">');
         const condition = page.slice(page.lastIndexOf('{', slotOpen), slotOpen);
-        expect(condition.replace(/\s+/g, ' ').trim()).toBe('{showGallerySlot && (');
+        expect(condition.replace(/\s+/g, ' ').trim()).toBe('{gallerySlot.show && (');
     });
 
     it.each(
@@ -124,10 +128,17 @@ describe('resolveGallerySlot (HOS-3066)', () => {
         // Assert 2 + 3: inside that slot the player is mounted with no condition around it.
         const body = gallerySlotBody(page);
         const mount = body.indexOf(
-            `<HostedVideoPlayer video={hostedVideo} locale={locale} scope="${vertical}" />`
+            `<HostedVideoPlayer video={gallerySlot.hostedVideo} locale={locale} scope="${vertical}" />`
         );
         expect(mount).toBeGreaterThan(-1);
         expect(braceDepthAt(body, mount)).toBe(0);
+        // The helper's output is bound once and is the only video the player can receive.
+        expect(page.match(/\bgallerySlot\s*=/g)).toHaveLength(1);
+        expect(
+            [...page.matchAll(/<HostedVideoPlayer\b[^>]*\bvideo=\{([^}]*)\}/g)].map(
+                (match) => match[1]
+            )
+        ).toEqual(['gallerySlot.hostedVideo']);
 
         // Assert 4: the player renders whenever it receives a video, and only that gates it.
         expect(markup.trim().startsWith('{video && (')).toBe(true);

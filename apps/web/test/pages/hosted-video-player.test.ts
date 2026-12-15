@@ -38,9 +38,11 @@ describe('HostedVideoPlayer', () => {
     ])('is mounted on %s with its own wording, before the linked videos (HOS-3066)', (path, scope) => {
         const page = read(path);
         expect(page).toContain(
-            `<HostedVideoPlayer video={hostedVideo} locale={locale} scope="${scope}" />`
+            `<HostedVideoPlayer video={gallerySlot.hostedVideo} locale={locale} scope="${scope}" />`
         );
-        expect(page).toContain('resolveGallerySlot({ rawHostedVideo: raw.hostedVideo,');
+        expect(page).toContain(
+            'const gallerySlot = resolveGallerySlot({ rawHostedVideo: raw.hostedVideo,'
+        );
         expect(page.indexOf('<HostedVideoPlayer')).toBeLessThan(
             page.indexOf('<ListingVideoSection')
         );
