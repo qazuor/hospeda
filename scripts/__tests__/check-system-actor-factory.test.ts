@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { findSystemActorBuilds, mayBuildSystemActor, run } from '../check-system-actor-factory';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const tempRoot = path.join(REPO_ROOT, '.hoja/tmp');
@@ -38,9 +39,13 @@ const middleware = 'apps/api/src/middlewares/actor.ts';
 
 describe('TEST:V5:15 GUARD:G19', () => {
     // Walks the real repository tree: 10s is not enough on a loaded CI runner (HOS-1681).
-    it('accepts the real production tree with the frozen allowlist', { timeout: 30_000 }, () => {
-        expect(run().exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:system-actor-factory' }))(
+        'accepts the real production tree with the frozen allowlist',
+        { timeout: 30_000 },
+        () => {
+            expect(run().exitCode).toBe(0);
+        }
+    );
 
     it('exempts only the factory', () => {
         const result = check({

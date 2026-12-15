@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CLOSER_FILE, OPENERS, run, WRITES_FILE } from '../check-succession-close.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const repo = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -41,9 +42,12 @@ afterEach(() => {
 });
 
 describe('TEST:B8b:21 AC:B8b:21 GUARD:G-R1-C', () => {
-    it('passes the real production tree', () => {
-        expect(run()).toMatchObject({ exitCode: 0 });
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:succession-close' }))(
+        'passes the real production tree',
+        () => {
+            expect(run()).toMatchObject({ exitCode: 0 });
+        }
+    );
     it('passes the minimal registered tree', () => {
         expect(run({ root: tree(), minScannedFiles: 1 })).toMatchObject({ exitCode: 0 });
     });

@@ -27,6 +27,7 @@ import {
     run
 } from '../check-payments-boundary.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LEGACY_CORE = `${LEGACY_PREFIX}-core`;
@@ -316,11 +317,14 @@ describe('G16 cannot pass vacuously', () => {
         expect(result.output).toContain(`expected at least ${MIN_SCANNED_FILES}`);
     });
 
-    it('is green over this repository', () => {
-        const result = run({ root: REPO_ROOT });
-        expect(result.output).toContain('OK:');
-        expect(result.exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:payments-boundary' }))(
+        'is green over this repository',
+        () => {
+            const result = run({ root: REPO_ROOT });
+            expect(result.output).toContain('OK:');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 });
 
 describe('the predicates, unit by unit', () => {

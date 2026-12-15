@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mayHoldWriterSite, run } from '../check-surplus-reconciler';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -42,9 +43,13 @@ function check(files = baseFiles, inventory = [writer], minimum = 1) {
 
 describe('TEST:V6:6 GUARD:G5', () => {
     // Walks the real repository tree: 10s is not enough on a loaded CI runner (HOS-1681).
-    it('accepts the repository tree', { timeout: 30_000 }, () => {
-        expect(run().exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:surplus-reconciler' }))(
+        'accepts the repository tree',
+        { timeout: 30_000 },
+        () => {
+            expect(run().exitCode).toBe(0);
+        }
+    );
     it('accepts a notice-backed turn-off', () => {
         expect(check().exitCode).toBe(0);
     });

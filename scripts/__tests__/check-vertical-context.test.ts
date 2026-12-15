@@ -11,6 +11,7 @@ import {
     UPLOAD_ENTITY_FILE
 } from '../check-vertical-context';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const MIDDLEWARE = 'apps/api/src/middlewares/listing-access.ts';
@@ -77,16 +78,19 @@ function expectFailure(root: string, ...fragments: readonly string[]): string {
 }
 
 describe('TEST:V5:26 - G2 (a) and (b): the vertical context is declared and taken from the resource', () => {
-    it(
-        'accepts the real repository and the unmutated minimal tree',
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:vertical-context' }))(
+        'accepts the real repository',
         () => {
             const real = run();
             expect(real.exitCode).toBe(0);
             expect(real.output).toContain('OK GUARD:G2 (a, b):');
-            expect(runTree(tempTree()).exitCode).toBe(0);
         },
         REAL_REPO_TIMEOUT
     );
+
+    it('accepts the unmutated minimal tree', () => {
+        expect(runTree(tempTree()).exitCode).toBe(0);
+    });
 
     it('(a) fails when the vertical becomes optional in either signature (spec mutation)', () => {
         const config = tempTree();

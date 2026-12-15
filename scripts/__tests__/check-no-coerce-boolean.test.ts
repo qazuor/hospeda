@@ -14,6 +14,7 @@ import {
     MIN_SCANNED_FILES,
     scanRepo
 } from '../check-no-coerce-boolean.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -100,10 +101,13 @@ describe('scanRepo', () => {
 });
 
 describe('the repository', () => {
-    it('has no z.coerce.boolean() outside the allowlist', () => {
-        const result = scanRepo({ root: join(__dirname, '..', '..') });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:no-coerce-boolean' }))(
+        'has no z.coerce.boolean() outside the allowlist',
+        () => {
+            const result = scanRepo({ root: join(__dirname, '..', '..') });
 
-        expect(result.violations).toEqual([]);
-        expect(result.scannedFiles).toBeGreaterThanOrEqual(MIN_SCANNED_FILES);
-    });
+            expect(result.violations).toEqual([]);
+            expect(result.scannedFiles).toBeGreaterThanOrEqual(MIN_SCANNED_FILES);
+        }
+    );
 });
