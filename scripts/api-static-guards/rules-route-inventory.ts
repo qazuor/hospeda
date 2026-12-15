@@ -27,6 +27,7 @@ import {
 // HOS-2475/HOS-2476: +2 (venue|experience/protected/mineStats.ts, owner dashboard aggregate scoped to actor.id, VENUE_EDIT_OWN / EXPERIENCE_EDIT_OWN).
 // Mi cuenta decision 22: +1 (host-trade/protected/mine-tab-counts.ts, the caller's own listing counts, auth-only, no permission).
 // HOS-2184 phase B: +1 (ai-connection/protected/access.ts, scope forced to the session user, no permission).
+// HOS-2707: +2 (venue|experience/protected/reviewReply.ts GET /reviews/received, owner-scoped READ_OWN via listingAccess, no write permission).
 // HOS-2199: +1 (user/protected/received-reviews.ts, scoped in SQL to accommodations.owner_id = actor.id, no write permission).
 // HOS-2495: +3 (accommodation|venue|experience/protected/getPhotoAllowance.ts, owner-scoped READ_OWN via listingAccess, no permission).
 // HOS-2674: +1 (user/protected/ai-usage.ts, the caller's own AI quota balances, READ_OWN, no permission).
@@ -39,7 +40,7 @@ import {
 // HOS-2033: +1 (accommodation/protected/getVideoUpload.ts GET, READ_OWN, no permission).
 // HOS-2639: +1 (newsletter/protected/schedule-optouts.ts GET, the signed-in account's own per-template opt-outs, no permission, no write path).
 // HOS-3066: +2 (venue|experience/protected/getVideoUpload.ts GET, READ_OWN, no permission).
-const EXPECTED_GET_PROTECTED_COUNT = 127;
+const EXPECTED_GET_PROTECTED_COUNT = 129;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

@@ -1,7 +1,7 @@
 /**
  * @file owner-review-replies.ts
  * @description The owner's OWN replies to the reviews `list_reviews` returns
- * (HOS-2926, spec §5.5): the live reply of each accommodation review, in EVERY
+ * (HOS-2926, spec §5.5): the live reply of each review, in EVERY
  * moderation state, so the owner sees their `PENDING` and `REJECTED` replies
  * exactly as the "Reseñas recibidas" panel shows them.
  *
@@ -9,15 +9,38 @@
  * `getPublicRepliesByReviewIds` (`APPROVED` only). The caller has already
  * established that every review is on one of the actor's listings.
  *
- * Only accommodation reviews have an owner reply (D-3); other verticals are
- * never looked up. The model is built lazily: nothing here touches `@repo/db`
+ * Only the replyable verticals have an owner reply (D-3: accommodation, and
+ * since HOS-2707 venue and experience); other verticals are never looked up. A
+ * review id is looked up in ITS vertical's reply table only. The model is built lazily: nothing here touches `@repo/db`
  * at import time.
  */
 
-import { AccommodationReviewReplyModel } from '@repo/db';
+import {
+    AccommodationReviewReplyModel,
+    ExperienceReviewReplyModel,
+    VenueReviewReplyModel
+} from '@repo/db';
+import { VerticalEnum } from '@repo/schemas';
 import type { OwnerReviewModerationState } from './owner-review-reader';
+import type { ReviewReplyVertical } from './review-reply-access';
 
-let replies: AccommodationReviewReplyModel | undefined;
+let accommodationReplies: AccommodationReviewReplyModel | undefined;
+let venueReplies: VenueReviewReplyModel | undefined;
+let experienceReplies: ExperienceReviewReplyModel | undefined;
+
+/** The reply model of a vertical, built on first use. */
+function replyModelFor(vertical: ReviewReplyVertical) {
+    if (vertical === VerticalEnum.VENUE) {
+        venueReplies ??= new VenueReviewReplyModel();
+        return venueReplies;
+    }
+    if (vertical === VerticalEnum.EXPERIENCE) {
+        experienceReplies ??= new ExperienceReviewReplyModel();
+        return experienceReplies;
+    }
+    accommodationReplies ??= new AccommodationReviewReplyModel();
+    return accommodationReplies;
+}
 
 /** The owner's live reply to one review. */
 export interface OwnerReviewReply {
@@ -34,23 +57,25 @@ export interface OwnerReviewReply {
 }
 
 /**
- * Reads the live replies of a set of accommodation reviews, in every
+ * Reads the live replies of a set of reviews of ONE vertical, in every
  * moderation state, keyed by review id. A review without a live reply is
  * absent from the map.
  *
- * @param input.reviewIds - Accommodation review ids, already known to be the actor's
+ * @param input.reviewIds - Review ids of that vertical, already known to be the actor's
+ * @param input.vertical - The vertical of the reviews (accommodation by default)
  * @returns The live reply of each review that has one
  */
 export async function readOwnerReviewReplies({
-    reviewIds
+    reviewIds,
+    vertical = VerticalEnum.ACCOMMODATION
 }: {
     readonly reviewIds: readonly string[];
+    readonly vertical?: ReviewReplyVertical;
 }): Promise<ReadonlyMap<string, OwnerReviewReply>> {
     if (reviewIds.length === 0) {
         return new Map();
     }
-    replies ??= new AccommodationReviewReplyModel();
-    const rows = await replies.findOwnerViewByReviewIds({ reviewIds });
+    const rows = await replyModelFor(vertical).findOwnerViewByReviewIds({ reviewIds });
     return new Map(
         rows.map((row) => [
             row.reviewId,

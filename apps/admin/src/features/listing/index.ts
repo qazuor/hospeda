@@ -21,6 +21,7 @@ export { ListingModerationCard } from './components/ListingModerationCard';
 export type { ListingPurgeOnRequestCardProps } from './components/ListingPurgeOnRequestCard';
 // Administrative action 23: purge at the owner's request (HOS-1493)
 export { ListingPurgeOnRequestCard } from './components/ListingPurgeOnRequestCard';
+export { ListingReviewRepliesSection } from './components/ListingReviewRepliesSection';
 // List config factory
 export { createListingListConfig } from './config/createListingListConfig';
 // HOS-1684
@@ -45,7 +46,6 @@ export type {
     PendingReviewsQueryParams,
     ReviewModerationDecision
 } from './hooks/createListingEntityHooks';
-
 // Hooks factory + related types
 export { createListingEntityHooks } from './hooks/createListingEntityHooks';
 export type {

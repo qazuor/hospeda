@@ -36,7 +36,9 @@
             "ratingDesc": "Mejor valoradas",
             "newest": "Recién agregadas",
             "nameAsc": "Nombre (A-Z)"
-        }
+        },
+        "priceRange": "Precio desde",
+        "includeNoPrice": "Incluir \"Consultar precio\""
     },
     "card": {
         "featured": "Destacada"
@@ -233,5 +235,32 @@
         "error": "No pudimos emitir el certificado. Probá de nuevo en un momento.",
         "downloadError": "No pudimos generar el certificado. Probá de nuevo en un momento.",
         "locked": "Los certificados están disponibles desde el plan Profesional de Experiencias."
+    },
+    "collections": {
+        "names": {
+            "CAR_RENTAL": "Alquiler de autos",
+            "BIKE_RENTAL": "Alquiler de bicicletas",
+            "KAYAK_RENTAL": "Alquiler de kayaks",
+            "QUAD_RENTAL": "Alquiler de cuadriciclos",
+            "TOUR_GUIDE": "Guías turísticos",
+            "GUIDED_VISIT": "Visitas guiadas",
+            "EXCURSION": "Excursiones",
+            "BOAT_TRIP": "Paseos en lancha",
+            "FISHING_CHARTER": "Pesca deportiva",
+            "BIRD_WATCHING": "Avistamiento de aves",
+            "CULTURAL_TOUR": "Tours culturales",
+            "WINE_TASTING": "Degustaciones de vinos",
+            "OUTDOOR_ADVENTURE": "Aventura al aire libre",
+            "OTHER": "Otras experiencias"
+        },
+        "pageTitle": "{{type}} en {{destino}}",
+        "description": "Descubrí {{type}} en {{destino}}: experiencias y servicios turísticos para disfrutar el Litoral.",
+        "heading": "{{type}}",
+        "intro": "Experiencias de este tipo en {{destino}}.",
+        "ogTagline": "{{type}}",
+        "emptyMessage": "Todavía no hay experiencias publicadas de este tipo.",
+        "viewAll": "Ver todas las experiencias",
+        "browseByType": "Explorá por tipo de experiencia",
+        "allExperiences": "Todas las experiencias"
     }
 }

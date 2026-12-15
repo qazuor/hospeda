@@ -52,6 +52,7 @@ import { defineTool, type ToolHandlerResult } from '../tool-definition';
 import { wrapUntrustedText } from '../untrusted-data';
 import { buildListReviewsAgentInput } from './list-reviews-agent-input';
 import { buildListReviewsDescriptions } from './list-reviews-description';
+import { readOwnerRepliesOfRows } from './owner-review-page-replies';
 import {
     type OwnerReviewCountsByState,
     type OwnerReviewModerationState,
@@ -59,7 +60,7 @@ import {
     type OwnerReviewScope,
     readOwnerListingReviews
 } from './owner-review-reader';
-import { type OwnerReviewReply, readOwnerReviewReplies } from './owner-review-replies';
+import type { OwnerReviewReply } from './owner-review-replies';
 import { OWNER_REVIEWS_MAX_WINDOW } from './owner-review-window';
 import { isReplyableVertical } from './review-reply-verticals';
 import { readReviewerDisplayNames } from './reviewer-names';
@@ -128,7 +129,7 @@ export const ListReviewsInputSchema = z
             .boolean()
             .optional()
             .describe(
-                'true: only the reviews the user can still reply to (public accommodation reviews with no reply yet). Only accommodation reviews can be replied to, so venue and experience reviews are left out. Omit for every review.'
+                'true: only the reviews the user can still reply to (public reviews with no reply yet). Omit for every review.'
             ),
         page: z.number().int().min(1).default(1).describe('Page number, starting at 1.'),
         pageSize: z
@@ -464,11 +465,7 @@ export const listReviewsTool = defineTool({
                     row.reviewerId === null ? [] : [row.reviewerId]
                 )
             }),
-            readOwnerReviewReplies({
-                reviewIds: reviews.rows
-                    .filter((row) => isReplyableVertical({ vertical: row.vertical }))
-                    .map((row) => row.id)
-            })
+            readOwnerRepliesOfRows({ rows: reviews.rows })
         ]);
 
         return {

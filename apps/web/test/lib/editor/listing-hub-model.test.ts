@@ -177,15 +177,33 @@ describe('buildListingHubModel: Herramientas', () => {
 
     it('points a venue to its own promotions section and its board', () => {
         const model = venue();
-        expect(ids(model)).toEqual(['qr', 'promotions', 'dashboard']);
-        expect(model.tools[1]?.href).toContain('/mi-cuenta/comercio/venue/abc/editar/promociones');
-        expect(model.tools[2]?.href).toContain('tablero-locales');
+        expect(ids(model)).toEqual(['qr', 'reviews', 'promotions', 'dashboard']);
+        expect(model.tools[2]?.href).toContain('/mi-cuenta/comercio/venue/abc/editar/promociones');
+        expect(model.tools[3]?.href).toContain('tablero-locales');
     });
 
     it('gives an experience no promotions', () => {
         const model = experience();
-        expect(ids(model)).toEqual(['qr', 'dashboard']);
-        expect(model.tools[1]?.href).toContain('tablero-experiencias');
+        expect(ids(model)).toEqual(['qr', 'reviews', 'dashboard']);
+        expect(model.tools[2]?.href).toContain('tablero-experiencias');
+    });
+
+    it.each([
+        ['venue', venue],
+        ['experience', experience]
+    ] as const)('links a %s to its own per-listing reviews page (HOS-2707)', (vertical, build) => {
+        const reviews = build().tools.find((tool) => tool.id === 'reviews');
+        expect(reviews?.href).toContain(`/mi-cuenta/comercio/${vertical}/abc/resenas`);
+        expect(reviews?.labelKey).toBe('account.hub.tool.reviews');
+    });
+
+    it('does not add a reviews tool to an accommodation: it answers in «Reseñas recibidas»', () => {
+        expect(ids(accommodation())).not.toContain('reviews');
+    });
+
+    it('hides the reviews tool from staff editing somebody else listing: the reply routes answer 404 to them', () => {
+        expect(ids(venue({ viewerOwnsListing: false }))).not.toContain('reviews');
+        expect(ids(experience({ viewerOwnsListing: false }))).not.toContain('reviews');
     });
 
     it('drops the tools the person has no permission for, keeping the QR', () => {

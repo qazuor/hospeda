@@ -95,10 +95,6 @@ const ROW_EXCEPTIONS: Readonly<
         checks: ['guest'],
         reason: 'OAuth redirect reached by Google, not by a session; CSRF cookie, public gate (302)'
     },
-    'GET /api/v1/protected/venues/:id/media': {
-        checks: ['guest'],
-        reason: 'CONTRACT FINDING: plain createCRUDRoute with no auth gate; a guest reaches the handler instead of 401'
-    },
     'PATCH /api/v1/admin/conversations/:id/status': {
         checks: ['noPermission'],
         reason: 'CONTRACT FINDING: the permission depends on body.status, so the body is validated (400) before the permission (403)'

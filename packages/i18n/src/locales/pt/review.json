@@ -110,5 +110,9 @@
         "service": "Atendimento",
         "ambiance": "Ambiente",
         "value": "Relação custo-benefício"
+    },
+    "ownerReply": {
+        "label": "Resposta do proprietário",
+        "edited": "alterada"
     }
 }

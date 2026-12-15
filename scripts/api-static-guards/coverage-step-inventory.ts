@@ -132,6 +132,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/publish.ts': { operation: 'PUBLISH' },
     'experience/protected/reactivate.ts': { operation: 'REACTIVATE' },
     'experience/protected/purge.ts': { operation: 'DELETE' },
+    'experience/protected/reviewReply.ts': { operation: 'EDIT' },
     'experience/protected/reportFixed.ts': {
         exempt: 'Aviso del dueño de que corrigió un pedido de arreglo (fila 30, V8a.1b): no es contenido, publicación ni borrado; se autoriza por propiedad.'
     },
@@ -181,6 +182,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/protected/addFaq.ts': { operation: 'EDIT' },
     'venue/protected/addFeaturedMedia.ts': { operation: 'EDIT' },
     'venue/protected/addMedia.ts': { operation: 'EDIT' },
+    'venue/protected/reviewReply.ts': { operation: 'EDIT' },
     'venue/protected/create.ts': { operation: 'CREATE' },
     'venue/protected/createReview.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'

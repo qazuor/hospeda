@@ -13,13 +13,14 @@ import { DISCOVERY_VERTICALS } from '@/lib/listing/discovery-verticals';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { revealStagger } from '@/lib/reveal-stagger';
 import { buildUrl } from '@/lib/urls';
+import TopRatedListings from './TopRatedListings.astro';
 
 interface Props {
     readonly listing: DestinationDiscoveryListing;
 }
 
 const { listing } = Astro.props;
-const { locale, vertical, slug, name, page, basePath, cards, error, total, totalPages, links } = listing;
+const { locale, vertical, slug, name, page, basePath, cards, topRatedItems, error, total, totalPages, links } = listing;
 const { t } = createTranslations(locale);
 const config = DISCOVERY_VERTICALS[vertical];
 const copy = `destinations.discovery.${vertical}` as const;
@@ -41,6 +42,7 @@ const destinationPath = `destinos/${slug}`;
         ]}
     />
     <ListingPageHeader slot="page-header" locale={locale} tagline={t(`${vertical}.listing.subtitle`)} title={heading} />
+    <TopRatedListings vertical={vertical} items={topRatedItems} locale={locale} />
     {error ? <ErrorBanner locale={locale} error={error} entityName={label} /> : cards.length === 0 ? (
         <EmptyState locale={locale} variant="empty" actionUrl={buildUrl({ locale, path: destinationPath })} />
     ) : (

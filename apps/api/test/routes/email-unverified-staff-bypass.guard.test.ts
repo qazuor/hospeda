@@ -56,10 +56,12 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
     // HOS-2033 added one more, `accommodation/protected/getVideoUpload.ts` (49): READ_OWN, listingAccess
     // decides and no PermissionEnum value is read. It lives apart from the POST/DELETE routes of
     // `videoUploads.ts` (which read ACCOMMODATION_UPDATE_*) because this guard scans whole files.
-    // HOS-3066 added two more, `venue|experience/protected/getVideoUpload.ts` (51): the same
+    // HOS-2707 added two more, `venue|experience/protected/reviewReply.ts` (51): the owner's received-reviews
+    // GET declares READ_OWN, listingAccess decides and no PermissionEnum value is read.
+    // HOS-3066 added two more, `venue|experience/protected/getVideoUpload.ts` (53): the same
     // READ_OWN owner read as the accommodation one, kept apart from their `videoUploads.ts`
     // (which read VENUE_EDIT_* / EXPERIENCE_EDIT_*) for the same reason.
-    it('instruments the current 51 declarations and six route-read permissions', () => {
+    it('instruments the current 53 declarations and six route-read permissions', () => {
         const permissions = [
             ...new Set(
                 closedListRows.flatMap(({ text }) =>
@@ -69,7 +71,7 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
                 )
             )
         ].sort();
-        expect(closedListRows).toHaveLength(51);
+        expect(closedListRows).toHaveLength(53);
         expect(closedListRows.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',

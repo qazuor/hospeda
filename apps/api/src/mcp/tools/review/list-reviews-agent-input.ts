@@ -30,7 +30,7 @@ export const ListReviewsAgentSchema = z.object({
         .boolean()
         .optional()
         .describe(
-            'true only when the person asks for the reviews they have not replied to: lists only the reviews the user can still reply to (public accommodation reviews with no reply yet). Leave it out otherwise.'
+            'true only when the person asks for the reviews they have not replied to: lists only the reviews the user can still reply to (public reviews with no reply yet). Leave it out otherwise.'
         ),
     page: z
         .number()

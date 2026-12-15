@@ -53,6 +53,21 @@ export const LISTING_HUB_INBOX_PATH = 'mi-cuenta/consultas-propietario';
 export const LISTING_HUB_REVIEWS_TO_ANSWER_PATH =
     'mi-cuenta/resenas-recibidas?filtro=sin-responder';
 
+/**
+ * Where the reviews of one venue or experience are answered (HOS-2707):
+ * `mi-cuenta/comercio/{vertical}/{id}/resenas`, next to that listing's editor and
+ * QR page. Accommodation answers them in the account-wide «Reseñas recibidas».
+ */
+export function buildListingReviewsPagePath({
+    vertical,
+    listingId
+}: {
+    readonly vertical: Exclude<ListingHubVertical, 'accommodation'>;
+    readonly listingId: string;
+}): string {
+    return `mi-cuenta/comercio/${vertical}/${listingId}/resenas`;
+}
+
 /** How one vertical's hub differs: its inbox, its promotions and its dashboard. */
 interface ListingHubVerticalConfig {
     /** The vertical has an owner inbox. Venue and experience do not (NG-3). */
@@ -258,6 +273,18 @@ export function buildListingHubModel({
             icon: QrCodeIcon
         }
     ];
+    if (viewerOwnsListing && vertical !== 'accommodation') {
+        // Only the owner can answer: the reply routes answer 404 to anyone else.
+        tools.push({
+            id: 'reviews',
+            labelKey: 'account.hub.tool.reviews',
+            href: buildUrl({
+                locale,
+                path: buildListingReviewsPagePath({ vertical, listingId: entityId })
+            }),
+            icon: StarIcon
+        });
+    }
     const promotions = config.promotions;
     if (
         promotions?.kind === 'page' &&
