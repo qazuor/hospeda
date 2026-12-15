@@ -4,8 +4,9 @@
  * `GET /api/v1/protected/venues/:venueId/reviews/received`.
  *
  * Writing needs `EDIT` (a lapsed coverage stops it at step 5) plus the
- * `respond_reviews` capability at step 6. Deleting and reading need no plan
- * (`READ_OWN`). The service re-derives ownership and answers 404 for anything
+ * `respond_reviews` entitlement, which the handlers check AFTER the review's
+ * existence and ownership (404 before the 403 gate, `error-contract.md`).
+ * Deleting and reading need no plan (`READ_OWN`). The service re-derives ownership and answers 404 for anything
  * that is not the caller's. The handlers are shared with the other vertical:
  * see `listing-review-reply/protected-routes.ts`.
  */
@@ -22,7 +23,6 @@ import {
     createListingReplyHandlers,
     DeletedReplySchema,
     RECEIVED_LIST_RATE_LIMIT,
-    RESPOND_REVIEWS_CAPABILITY,
     ReceivedReviewsResponseSchema,
     receivedRequestParams,
     replyRequestParams,
@@ -50,8 +50,7 @@ export const protectedCreateVenueReviewReplyRoute = createProtectedRoute({
     listingAccess: {
         vertical: VerticalEnum.VENUE,
         operation: 'EDIT',
-        idParam: 'venueId',
-        capabilities: [RESPOND_REVIEWS_CAPABILITY]
+        idParam: 'venueId'
     },
     requestParams,
     requestBody: ListingReviewReplyBodySchema,
@@ -72,8 +71,7 @@ export const protectedEditVenueReviewReplyRoute = createProtectedRoute({
     listingAccess: {
         vertical: VerticalEnum.VENUE,
         operation: 'EDIT',
-        idParam: 'venueId',
-        capabilities: [RESPOND_REVIEWS_CAPABILITY]
+        idParam: 'venueId'
     },
     requestParams,
     requestBody: ListingReviewReplyBodySchema,

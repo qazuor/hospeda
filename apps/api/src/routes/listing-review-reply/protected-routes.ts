@@ -33,7 +33,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { createSlidingWindowPerUserRateLimit } from '../../middlewares/rate-limit';
 import { getActorFromContext } from '../../utils/actor';
-import { readEffectiveKeys } from '../../utils/listing-access/user-gate';
+import { enforceUserGate, readEffectiveKeys } from '../../utils/listing-access/user-gate';
 import { resolveReviewerDisplayName } from '../../utils/reviewer-display-name';
 
 /** Entitlement that sells the right to answer reviews. */
@@ -53,9 +53,6 @@ export type ReplyRoutesVertical = typeof VerticalEnum.VENUE | typeof VerticalEnu
 function toOwnerReply(reply: ListingReviewReply): ListingReviewReplyOwner {
     return ListingReviewReplyOwnerSchema.parse({ ...reply, editedAt: reply.editedAt ?? null });
 }
-
-/** Entitlement that sells the right to answer reviews (used by the routes' `capabilities`). */
-export const RESPOND_REVIEWS_CAPABILITY = RESPOND_REVIEWS_KEY;
 
 /** The two verticals served by these routes. */
 export type ListingReplyRoutesVertical = ReplyRoutesVertical;
@@ -105,11 +102,36 @@ export function createListingReplyHandlers(input: {
 }) {
     const { vertical, idParam, service } = input;
 
+    /**
+     * Settles the two steps the error contract puts BEFORE the plan gate: the review
+     * must exist, be public and sit on a listing the caller owns (404 otherwise, with
+     * a body that does not say which), and only then does the caller's plan have to
+     * sell `respond_reviews` (403 ENTITLEMENT_REQUIRED). The route's own listing
+     * access runs first and only checks coverage and the listing (EDIT, no
+     * capability), so the plan gate cannot answer before this one.
+     */
+    const answerableThenEntitled = async (
+        ctx: Context,
+        params: Record<string, unknown>
+    ): Promise<void> => {
+        const actor = getActorFromContext(ctx);
+        const answerable = await service.assertAnswerable({
+            listingId: params[idParam] as string,
+            reviewId: params.reviewId as string,
+            actor
+        });
+        if (answerable.error) {
+            throw new ServiceError(answerable.error.code, answerable.error.message);
+        }
+        await enforceUserGate({ userId: actor.id, vertical, keys: [RESPOND_REVIEWS_KEY] });
+    };
+
     const create = async (
         ctx: Context,
         params: Record<string, unknown>,
         body: Record<string, unknown>
     ) => {
+        await answerableThenEntitled(ctx, params);
         const actor = getActorFromContext(ctx);
         const { content } = body as z.infer<typeof ListingReviewReplyBodySchema>;
         const result = await service.respond({
@@ -127,6 +149,7 @@ export function createListingReplyHandlers(input: {
         params: Record<string, unknown>,
         body: Record<string, unknown>
     ) => {
+        await answerableThenEntitled(ctx, params);
         const actor = getActorFromContext(ctx);
         const { content } = body as z.infer<typeof ListingReviewReplyBodySchema>;
         const result = await service.editReply({

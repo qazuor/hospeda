@@ -29,11 +29,11 @@ describe.each([
         expect(blocks).toHaveLength(4);
     });
 
-    it('declares EDIT (which passes coverage step 5) plus respond_reviews at step 6 on both writes', () => {
+    it('declares EDIT (coverage step 5) on both writes and leaves the respond_reviews gate to the handler, after the 404', () => {
         for (const block of [blocks[0], blocks[1]]) {
             expect(block).toContain("operation: 'EDIT'");
-            expect(block).toContain('capabilities: [RESPOND_REVIEWS_CAPABILITY]');
-            expect(block).not.toContain('READ_OWN_COMMERCIAL');
+            // The plan gate runs in the handler, AFTER existence and ownership (HTTP order test).
+            expect(block).not.toContain('capabilities');
         }
     });
 
@@ -57,7 +57,7 @@ describe('owner reply handlers', () => {
 
     it('pass the URL listing id to the service so a foreign review answers 404', () => {
         expect(shared).toContain("const RESPOND_REVIEWS_KEY = 'respond_reviews'");
-        expect(shared.match(/listingId: params\[idParam\]/g)?.length).toBe(4);
+        expect(shared.match(/listingId: params\[idParam\]/g)?.length).toBe(5);
     });
 });
 
