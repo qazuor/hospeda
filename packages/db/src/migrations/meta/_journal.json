@@ -2066,6 +2066,20 @@
       "when": 1797338828098,
       "tag": "0294_hos2707_venue_experience_review_replies",
       "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1797364193592,
+      "tag": "0297_hos3066_listing_video_asset",
+      "breakpoints": true
+    },
+    {
+      "idx": 298,
+      "version": "7",
+      "when": 1797364194592,
+      "tag": "0298_hos3066_video_upload_catalog",
+      "breakpoints": true
     }
   ]
 }

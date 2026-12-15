@@ -7,7 +7,7 @@
  * `venue-premium`, `experience-pro`, `experience-premium`), so subscribers pinned to an older
  * version receive it too. Publishing a new version instead would leave every live subscriber
  * without the upload. Basico gets it through the `<vertical>-video-upload` add-on
- * (`0295_hos3066_video_upload_catalog.sql`); the trial plans are deliberately absent, as in
+ * (`0298_hos3066_video_upload_catalog.sql`); the trial plans are deliberately absent, as in
  * 0208 for accommodation.
  *
  * The keys are boolean: each entitlement row carries no plan quota and no trial quota.
@@ -15,7 +15,7 @@
  * Uses the bounded additive-grant lane (extras 041, as 0194, 0202, 0208 and 0212 do): only
  * keys new to a version may be inserted, nothing existing is changed. Idempotent: a version
  * that already holds its key is skipped. `contentOnly`: no baseline writes these rows, so a
- * fresh database runs it for real. The keys already exist in `catalog_key` (0295, G3, G18).
+ * fresh database runs it for real. The keys already exist in `catalog_key` (0298, G3, G18).
  */
 import { sql } from '@repo/db';
 import { PRODUCTION_PLAN_LISTING_VIDEO_UPLOAD_GRANTS } from '../catalog/next-version-entitlements.js';
