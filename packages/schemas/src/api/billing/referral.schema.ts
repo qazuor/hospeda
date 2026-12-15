@@ -76,21 +76,44 @@ export const ReferralCodeValueSchema = z
 export type ReferralCodeValue = z.infer<typeof ReferralCodeValueSchema>;
 
 /**
- * The editable values of the program (owner decision D4). Bounds mirror the
- * CHECK constraints of `referral_program`: a hold of 0 days is allowed (it is
- * how the staging smoke shortens the hold), every other value is positive.
+ * Upper bounds of the editable program values. They are validation limits, not
+ * commercial values: the DB CHECKs of `referral_program` only require positive
+ * numbers (and a non-negative hold), so these bounds sit strictly inside them.
  */
-export const ReferralProgramValuesSchema = z.strictObject({
-    rewardMonths: z.number().int().positive(),
-    holdDays: z.number().int().nonnegative(),
-    annualCapMonths: z.number().int().positive(),
-    cookieDays: z.number().int().positive(),
+export const REFERRAL_PROGRAM_BOUNDS = {
+    rewardMonthsMax: 12,
+    holdDaysMax: 365,
+    annualCapMonthsMax: 120,
+    cookieDaysMax: 365
+} as const;
+
+/**
+ * The editable values of the program as a plain object (owner decision D4), kept
+ * apart from the cross-field rule so it can be extended and made partial. Bounds
+ * mirror the CHECK constraints of `referral_program` (a hold of 0 days is allowed:
+ * it is how the staging smoke shortens the hold) plus the upper bounds above.
+ */
+export const ReferralProgramShapeSchema = z.strictObject({
+    rewardMonths: z.number().int().positive().max(REFERRAL_PROGRAM_BOUNDS.rewardMonthsMax),
+    holdDays: z.number().int().nonnegative().max(REFERRAL_PROGRAM_BOUNDS.holdDaysMax),
+    annualCapMonths: z.number().int().positive().max(REFERRAL_PROGRAM_BOUNDS.annualCapMonthsMax),
+    cookieDays: z.number().int().positive().max(REFERRAL_PROGRAM_BOUNDS.cookieDaysMax),
     enabled: z.boolean()
 });
+
+/**
+ * The editable values of the program, with the cross-field rule: the annual cap
+ * can never be below the months one referral earns, or no referral could ever
+ * be rewarded in full.
+ */
+export const ReferralProgramValuesSchema = ReferralProgramShapeSchema.refine(
+    (values) => values.annualCapMonths >= values.rewardMonths,
+    { path: ['annualCapMonths'], message: 'annualCapMonths must be at least rewardMonths' }
+);
 export type ReferralProgramValues = z.infer<typeof ReferralProgramValuesSchema>;
 
 /** The singleton `referral_program` row. */
-export const ReferralProgramSchema = ReferralProgramValuesSchema.extend({
+export const ReferralProgramSchema = ReferralProgramShapeSchema.extend({
     id: z.literal(1),
     updatedAt: z.date(),
     updatedBy: z.uuid().nullable()

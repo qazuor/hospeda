@@ -72,6 +72,7 @@ import { adminBillingPriceRoutes } from './billing-price/admin/index.js';
 import { adminBillingPromoCodeRoutes } from './billing-promo/admin/index.js';
 import { protectedBillingPromoRoutes } from './billing-promo/index.js';
 import { adminBillingReconciliationRoutes } from './billing-reconciliation/admin/index.js';
+import { adminBillingReferralRoutes } from './billing-referral/admin/index.js';
 import { adminBillingRefundRoutes } from './billing-refund/admin/index.js';
 import { adminBillingSubscriptionRoutes } from './billing-subscription/admin/inspect.js';
 import {
@@ -774,6 +775,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/billing-reconciliation', adminBillingReconciliationRoutes);
         app.route('/api/v1/admin/billing-permanent-grants', adminBillingPermanentGrantRoutes);
         app.route('/api/v1/admin/billing-promo-codes', adminBillingPromoCodeRoutes);
+        // HOS-3059: referral program admin (BILLING_MANAGE_REFERRALS)
+        app.route('/api/v1/admin/billing/referrals', adminBillingReferralRoutes);
         app.route('/api/v1/admin/billing-prices', adminBillingPriceRoutes);
         app.route('/api/v1/admin/plan-migrations', adminPlanMigrationRoutes);
         app.route('/api/v1/admin/billing-addon-products', adminBillingAddonProductRoutes);

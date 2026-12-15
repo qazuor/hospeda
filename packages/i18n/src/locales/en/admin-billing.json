@@ -2976,5 +2976,113 @@
         "notSettleable": "This payment cannot take a refund settlement: its status is \"{{status}}\".",
         "settleNoPermission": "You do not have permission to record refunds made outside the system.",
         "settled": "Refund {{refundId}} recorded with status {{status}}."
+    },
+    "referrals": {
+        "title": "Referrals",
+        "description": "Referral list, voids and program values.",
+        "loading": "Loading referrals...",
+        "loadError": "Could not load the referrals.",
+        "retry": "Retry",
+        "empty": "No referrals match these filters.",
+        "pagination": "Pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "cancel": "Cancel",
+        "noReward": "No reward",
+        "total": "Total",
+        "columns": {
+            "referrer": "Referrer",
+            "referee": "Referee",
+            "code": "Code",
+            "status": "Status",
+            "reward": "Reward",
+            "createdAt": "Signed up",
+            "actions": "Actions"
+        },
+        "filters": {
+            "status": "Status",
+            "allStatuses": "All statuses",
+            "referrer": "Referrer ID",
+            "referrerPlaceholder": "User UUID",
+            "clear": "Clear",
+            "referrerInvalid": "Enter a valid UUID: until then the filter is not applied."
+        },
+        "status": {
+            "SIGNED_UP": "Signed up",
+            "QUALIFYING": "Qualifying",
+            "QUALIFIED": "Qualified",
+            "REWARDED": "Rewarded",
+            "VOIDED": "Voided"
+        },
+        "voidReason": {
+            "SELF": "Self-referral",
+            "PRIOR_SUBSCRIBER": "Already a subscriber",
+            "REFUNDED": "Refunded",
+            "CHARGEBACK": "Chargeback",
+            "ADMIN": "Voided by an admin"
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Pending application",
+            "APPLIED": "Applied",
+            "VOIDED": "Voided",
+            "OVER_CAP": "Over cap"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Courtesy month",
+            "TRIAL_EXTENSION": "Trial extension",
+            "BANKED_MONTH": "Banked month"
+        },
+        "months_one": "{{count}} month",
+        "months_other": "{{count}} months",
+        "voidReferral": {
+            "button": "Void referral",
+            "title": "Void referral",
+            "description": "The referral is voided and earns no reward. A pending reward is voided with it.",
+            "reasonLabel": "Reason",
+            "reasonPlaceholder": "Why it is voided",
+            "reasonRequired": "The reason is required.",
+            "confirm": "Void referral"
+        },
+        "voidReward": {
+            "button": "Void reward",
+            "title": "Void reward",
+            "description": "Only a reward that has not been applied yet can be voided.",
+            "reasonLabel": "Reason (optional)",
+            "reasonPlaceholder": "Why it is voided",
+            "confirm": "Void reward"
+        },
+        "toasts": {
+            "referralVoidedTitle": "Referral voided",
+            "referralVoidedMessage": "The referral is voided and earns no reward.",
+            "rewardVoidedTitle": "Reward voided",
+            "rewardVoidedMessage": "The pending reward is voided.",
+            "programSavedTitle": "Program updated",
+            "programSavedMessage": "The program values were saved.",
+            "error": "The action could not be completed."
+        },
+        "rejections": {
+            "REFERRAL_ADMIN_FORBIDDEN": "You do not have permission for this action.",
+            "REFERRAL_NOT_FOUND": "The referral does not exist.",
+            "REFERRAL_REWARD_NOT_FOUND": "The reward does not exist.",
+            "REFERRAL_NOT_VOIDABLE": "This referral can no longer be voided.",
+            "REFERRAL_REWARD_NOT_VOIDABLE": "This reward can no longer be voided.",
+            "REFERRAL_PROGRAM_STALE": "Another admin changed the program values. We loaded the current ones: review them and apply your change again.",
+            "INVALID_REFERRAL_PROGRAM_INPUT": "The program values are not valid."
+        },
+        "program": {
+            "title": "Program values",
+            "description": "These values apply to new referrals and to the reward sweep.",
+            "loading": "Loading values...",
+            "loadError": "Could not load the program values.",
+            "rewardMonths": "Reward months per referral",
+            "holdDays": "Hold days after the first charge",
+            "annualCapMonths": "Months cap per year",
+            "cookieDays": "Cookie lifetime in days",
+            "enabled": "Program enabled",
+            "save": "Save values",
+            "invalid": "Check the values: numbers must be positive integers (the hold may be 0).",
+            "updatedAt": "Last edited: {{date}}",
+            "noChanges": "There are no changes to save."
+        }
     }
 }
