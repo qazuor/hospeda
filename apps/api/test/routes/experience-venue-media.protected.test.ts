@@ -16,6 +16,7 @@ import {
     buildVerticals,
     JSON_CT,
     MEDIA_ID_1,
+    OWNER_ACTOR_ID,
     ownerHeaders,
     PHOTO,
     USER_AGENT
@@ -91,6 +92,25 @@ describe('Experience and venue media routes, protected tier errors', () => {
         it('GET /media answers 401 to a guest without reaching the service (HOS-2969)', async () => {
             const res = await app.request(BASE, { method: 'GET', headers: USER_AGENT });
             expect(res.status).toBe(401);
+            expect(row.helpers.get).not.toHaveBeenCalled();
+        });
+
+        it('GET /media answers a uniform 403 to an actor without edit permission, before any lookup (HOS-2969)', async () => {
+            const noPermission = {
+                ...USER_AGENT,
+                'x-mock-actor-id': OWNER_ACTOR_ID,
+                'x-mock-actor-role': 'USER',
+                'x-mock-actor-permissions': JSON.stringify([])
+            };
+            // Whatever the service would say about the listing (found or missing) must
+            // not be observable: the gate answers first, so the service is never reached.
+            row.helpers.get.mockResolvedValue({
+                data: undefined,
+                error: { code: 'NOT_FOUND', message: 'listing not found' }
+            });
+
+            const res = await app.request(BASE, { method: 'GET', headers: noPermission });
+            expect(res.status).toBe(403);
             expect(row.helpers.get).not.toHaveBeenCalled();
         });
 

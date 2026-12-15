@@ -10,7 +10,7 @@
  * enforced inside `getVenueMedia` via `checkVenueCanEditMedia`. There
  * is no separate public read path for media management.
  */
-import { VenueMediaListOutputSchema, VenueMediaStateSchema } from '@repo/schemas';
+import { PermissionEnum, VenueMediaListOutputSchema, VenueMediaStateSchema } from '@repo/schemas';
 import { getVenueMedia, ServiceError, VenueService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -36,6 +36,9 @@ export const protectedGetVenueMediaRoute = createProtectedRoute({
         'Requires VENUE_EDIT_OWN (listing owner) or VENUE_EDIT_ALL (staff).',
     tags: ['Venue', 'Venue Media'],
     protectedTag: false,
+    // Permission gate BEFORE the listing lookup (error contract: 401, then 403, then 404),
+    // so an actor without edit permission cannot tell an existing listing from a missing one.
+    anyOfPermissions: [[PermissionEnum.VENUE_EDIT_OWN, PermissionEnum.VENUE_EDIT_ALL]],
     requestParams: {
         id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
     },
