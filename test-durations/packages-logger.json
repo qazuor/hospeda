@@ -1,14 +1,14 @@
 {
-    "test/cap-data.test.ts": 50,
-    "test/capture.test.ts": 53,
-    "test/categories.test.ts": 18,
-    "test/config.test.ts": 16,
-    "test/environment.test.ts": 23,
-    "test/format.test.ts": 39,
-    "test/formatter.test.ts": 107,
-    "test/hooks.test.ts": 44,
-    "test/index.test.ts": 84,
-    "test/log-entry.test.ts": 97,
-    "test/redact.error-own-properties.guard.test.ts": 34,
-    "test/redact.test.ts": 2117
+    "test/cap-data.test.ts": 63,
+    "test/capture.test.ts": 52,
+    "test/categories.test.ts": 31,
+    "test/config.test.ts": 13,
+    "test/environment.test.ts": 27,
+    "test/format.test.ts": 25,
+    "test/formatter.test.ts": 68,
+    "test/hooks.test.ts": 42,
+    "test/index.test.ts": 51,
+    "test/log-entry.test.ts": 182,
+    "test/redact.error-own-properties.guard.test.ts": 33,
+    "test/redact.test.ts": 2480
 }
