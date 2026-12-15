@@ -14,6 +14,7 @@ import {
     LEGACY_BILLING_TABLES,
     run
 } from '../check-no-legacy-billing-tables.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const tempDirs: string[] = [];
 
@@ -119,17 +120,20 @@ describe('LEGACY_BILLING_TABLES list', () => {
 });
 
 describe('guard over the real repo', () => {
-    it('reports zero hits and more than zero files scanned', () => {
-        const result = run();
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:no-legacy-billing-tables' }))(
+        'reports zero hits and more than zero files scanned',
+        () => {
+            const result = run();
 
-        expect(result.exitCode).toBe(0);
-        expect(result.output).toContain('OK:');
-        expect(result.output).toMatch(/file\(s\)\./);
-        // Extract the file count from the output
-        const match = result.output.match(/across (\d+) file/);
-        expect(match).not.toBeNull();
-        expect(Number(match![1])).toBeGreaterThan(0);
-    });
+            expect(result.exitCode).toBe(0);
+            expect(result.output).toContain('OK:');
+            expect(result.output).toMatch(/file\(s\)\./);
+            // Extract the file count from the output
+            const match = result.output.match(/across (\d+) file/);
+            expect(match).not.toBeNull();
+            expect(Number(match![1])).toBeGreaterThan(0);
+        }
+    );
 });
 
 describe('zero-files guard', () => {

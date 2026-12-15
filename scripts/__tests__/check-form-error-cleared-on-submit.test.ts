@@ -26,6 +26,7 @@ import {
     scanSources,
     stripComments
 } from '../check-form-error-cleared-on-submit.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 // ---------------------------------------------------------------------------
 // Throwaway trees, so the fixtures cannot be confused with the real repo
@@ -520,15 +521,18 @@ describe('the real repository', () => {
         expect(checkAnchorIntact(REPO_ROOT)).toEqual([]);
     });
 
-    it('has every hand-rolled banner retirable, with headroom over its own floor', () => {
-        const { consumers, violations } = scanBannerSources(
-            REPO_ROOT,
-            collectSourceFiles(REPO_ROOT)
-        );
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:form-error-cleared' }))(
+        'has every hand-rolled banner retirable, with headroom over its own floor',
+        () => {
+            const { consumers, violations } = scanBannerSources(
+                REPO_ROOT,
+                collectSourceFiles(REPO_ROOT)
+            );
 
-        expect(violations).toEqual([]);
-        expect(consumers.length).toBeGreaterThan(MIN_EXPECTED_BANNER_CONSUMERS);
-    });
+            expect(violations).toEqual([]);
+            expect(consumers.length).toBeGreaterThan(MIN_EXPECTED_BANNER_CONSUMERS);
+        }
+    );
 
     it('reaches many differently-named banners, not just the house convention', () => {
         const { consumers } = scanBannerSources(REPO_ROOT, collectSourceFiles(REPO_ROOT));

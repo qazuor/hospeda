@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { findImmutableVerticalWrites, run } from '../check-vertical-immutable';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const tempDirs: string[] = [];
 afterEach(() => {
@@ -35,8 +36,14 @@ describe('TEST:V5:5 GUARD:G2 (c)', () => {
         ]);
     });
 
-    it('accepts the current branch and a listing update without a vertical field', () => {
-        expect(run().exitCode).toBe(0);
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:vertical-immutable' }))(
+        'accepts the current branch',
+        () => {
+            expect(run().exitCode).toBe(0);
+        }
+    );
+
+    it('accepts a listing update without a vertical field', () => {
         const root = makeTree({
             'packages/service-core/src/services/venue/venue.service.ts':
                 'db.update(venues).set({ name: "New name" });\n'

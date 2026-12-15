@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { findPartnerLegacyReferences, main } from '../check-partner-no-tier-and-dates.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 describe('TEST:V6:31 · static partner field guard', () => {
     it('accepts clean partner code', () => {
@@ -194,19 +195,22 @@ describe('TEST:V6:31 · static partner field guard', () => {
         });
     });
 
-    it('runs the real repository scan and reports remaining out-of-scope references', () => {
-        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        try {
-            const exitCode = main();
-            expect(exitCode).toBe(0);
-            expect(log).toHaveBeenCalledWith(expect.stringContaining('OK:'));
-            expect(error).not.toHaveBeenCalled();
-        } finally {
-            log.mockRestore();
-            error.mockRestore();
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:partner-no-tier-and-dates' }))(
+        'runs the real repository scan and reports remaining out-of-scope references',
+        () => {
+            const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+            const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            try {
+                const exitCode = main();
+                expect(exitCode).toBe(0);
+                expect(log).toHaveBeenCalledWith(expect.stringContaining('OK:'));
+                expect(error).not.toHaveBeenCalled();
+            } finally {
+                log.mockRestore();
+                error.mockRestore();
+            }
         }
-    });
+    );
 
     it('catches the specified public detail page mutation', () => {
         const violations = findPartnerLegacyReferences([

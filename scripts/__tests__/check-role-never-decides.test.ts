@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-role-never-decides';
 import { findRoleDecisions, readRoleValues } from '../role-decision-scan';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dirs: string[] = [];
@@ -72,9 +73,13 @@ function exception(
 }
 
 describe('TEST:V5:20 - G6 half (a): an authorization that decides only by role', () => {
-    it('accepts the real tree and the cited exceptions', () => {
-        expect(run().exitCode).toBe(0);
-    }, 30_000);
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:role-never-decides' }))(
+        'accepts the real tree and the cited exceptions',
+        () => {
+            expect(run().exitCode).toBe(0);
+        },
+        30_000
+    );
 
     it('rejects the specification mutation in a protected route', () => {
         const result = check({

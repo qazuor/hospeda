@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HALVES, type HalfRoots, run } from '../check-billing-verticals-boundary.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -86,13 +87,16 @@ function guardOver({
 }
 
 describe('TEST:V1:11 G14 on the branch', () => {
-    it('is green over the repo, with packages/verticals as the verticals half', () => {
-        const { exitCode, output } = run({ root: REPO_ROOT });
-        expect(output).toContain('OK:');
-        expect(output).toContain('verticals half: packages/verticals');
-        expect(output).not.toContain('NOTE: the verticals half has no folder registered yet');
-        expect(exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:billing-verticals-boundary' }))(
+        'is green over the repo, with packages/verticals as the verticals half',
+        () => {
+            const { exitCode, output } = run({ root: REPO_ROOT });
+            expect(output).toContain('OK:');
+            expect(output).toContain('verticals half: packages/verticals');
+            expect(output).not.toContain('NOTE: the verticals half has no folder registered yet');
+            expect(exitCode).toBe(0);
+        }
+    );
 
     it('declares billing as packages/payments, verticals as packages/verticals (V2.1, HOS-1434)', () => {
         expect(HALVES).toEqual({

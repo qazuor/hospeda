@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-no-legacy-billing-package.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const legacyPackage = ['@repo', 'billing'].join('/');
 const contractPackage = ['@repo', 'billing-verticals-contract'].join('/');
@@ -185,14 +186,17 @@ describe('TEST:1626:3 — GUARD:no legacy billing package', () => {
         expect(result.output).toContain('The scan is broken.');
     });
 
-    it('is green over the real branch and reports more than 1000 scanned files', () => {
-        const result = run();
-        const count = result.output.match(/(\d+) code file\(s\) scanned/);
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:no-legacy-billing-package' }))(
+        'is green over the real branch and reports more than 1000 scanned files',
+        () => {
+            const result = run();
+            const count = result.output.match(/(\d+) code file\(s\) scanned/);
 
-        expect(result.exitCode).toBe(0);
-        expect(count).not.toBeNull();
-        expect(Number(count?.[1])).toBeGreaterThan(1000);
-    });
+            expect(result.exitCode).toBe(0);
+            expect(count).not.toBeNull();
+            expect(Number(count?.[1])).toBeGreaterThan(1000);
+        }
+    );
 
     it('is wired as a script, before role-never-decides, and in the guards CI job', () => {
         const root = path.resolve(import.meta.dirname, '../..');

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-integration-outbox-writers.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SERVICE = 'packages/service-core/src/services/integration';
@@ -56,11 +57,14 @@ const guardOver = (overrides: Readonly<Record<string, string>> = {}) =>
     run({ root: makeTree({ files: { ...GREEN, ...overrides } }) });
 
 describe('AC-20 on the branch', () => {
-    it('is green over the repo', () => {
-        const { exitCode, output } = run({ root: REPO_ROOT });
-        expect(output).toContain('OK:');
-        expect(exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:integration-outbox-writers' }))(
+        'is green over the repo',
+        () => {
+            const { exitCode, output } = run({ root: REPO_ROOT });
+            expect(output).toContain('OK:');
+            expect(exitCode).toBe(0);
+        }
+    );
 
     it('is green on an identifier helper naming another table', () => {
         const { exitCode, output } = guardOver({
