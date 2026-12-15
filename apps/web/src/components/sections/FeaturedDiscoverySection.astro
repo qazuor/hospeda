@@ -1,0 +1,55 @@
+---
+/** Homepage discovery section, shown only when the public API returns featured cards. */
+import DiscoveryListingCard from '@/components/shared/cards/DiscoveryListingCard.astro';
+import SectionHeader from '@/components/shared/layout/SectionHeader.astro';
+import GradientButton from '@/components/shared/ui/GradientButton.astro';
+import type { DiscoveryCard } from '@/lib/api/discovery-listings';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { DISCOVERY_VERTICALS, type DiscoveryVertical } from '@/lib/listing/discovery-verticals';
+import { revealStagger } from '@/lib/reveal-stagger';
+import { buildUrl } from '@/lib/urls';
+
+interface Props {
+    readonly locale: SupportedLocale;
+    readonly vertical: DiscoveryVertical;
+    readonly cards: readonly DiscoveryCard[];
+    readonly warm: boolean;
+}
+
+const { locale, vertical, cards, warm } = Astro.props;
+const { t } = createTranslations(locale);
+const copy = `home.featuredDiscovery.${vertical}` as const;
+---
+
+{cards.length > 0 && (
+    <section class:list={['section', 'featured-discovery', { 'section--warm': warm }]}>
+        <div class="section__container">
+            <SectionHeader tagline={t(`${copy}.tagline`)} title={t(`${copy}.title`)} subtitle={t(`${copy}.description`)} alignment="left" />
+            <div class="grid-cards featured-discovery__grid">
+                {cards.map((card, index) => (
+                    <div data-reveal="up" {...revealStagger({ index })}>
+                        <DiscoveryListingCard card={card} locale={locale} />
+                    </div>
+                ))}
+            </div>
+            <div class="featured-discovery__see-all">
+                <GradientButton
+                    href={buildUrl({ locale, path: DISCOVERY_VERTICALS[vertical].segment })}
+                    label={t(`${copy}.seeAll`)}
+                    variant="outline-primary"
+                    size="sm"
+                    icon="true"
+                />
+            </div>
+        </div>
+    </section>
+)}
+
+<style>
+    .featured-discovery__grid > div { height: 100%; }
+    .featured-discovery__see-all { display: flex; justify-content: center; margin-top: var(--space-card-gap); }
+    @media (max-width: 640px) {
+        .featured-discovery__grid > :nth-child(n + 5) { display: none; }
+    }
+</style>

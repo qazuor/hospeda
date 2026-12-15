@@ -28,6 +28,20 @@
     "search": {
         "placeholder": "Where are you going?"
     },
+    "featuredDiscovery": {
+        "venue": {
+            "tagline": "Food and good company",
+            "title": "Featured places to eat and go out",
+            "description": "Find restaurants, bars and other places to enjoy in the Litoral region.",
+            "seeAll": "See all venues"
+        },
+        "experience": {
+            "tagline": "Time to explore",
+            "title": "Featured experiences",
+            "description": "Discover activities and excursions across the Litoral region.",
+            "seeAll": "See all experiences"
+        }
+    },
     "featuredAccommodations": {
         "title": "Featured accommodations",
         "description": "Places to stay, chosen for you along the Uruguay River.",
