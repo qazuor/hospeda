@@ -106,8 +106,12 @@ export async function readReferral(referralId: string): Promise<SelectReferral> 
     return row;
 }
 
-/** Inserts an `EXECUTED` external refund of the payment. */
-export async function executedRefund(paymentId: string, amount: number): Promise<string> {
+/** Inserts an `EXECUTED` external refund of the payment, effective at `executedAt`. */
+export async function executedRefund(
+    paymentId: string,
+    amount: number,
+    executedAt: Date
+): Promise<string> {
     const [refund] = await getServiceTestDb()
         .insert(refunds)
         .values({
@@ -116,7 +120,7 @@ export async function executedRefund(paymentId: string, amount: number): Promise
             reason: 'CUSTOMER_REQUEST',
             status: 'EXECUTED',
             executedVia: 'EXTERNAL',
-            executedAt: new Date()
+            executedAt
         })
         .returning({ id: refunds.id });
     if (!refund) throw new Error('refund missing');
@@ -193,4 +197,52 @@ export async function earlierSubscription(
     await getServiceTestDb()
         .insert(coveredPeriods)
         .values({ ...period, paymentId: payment.id });
+}
+
+/**
+ * A credited provider charge on a NON-first subscription of the fixture's user,
+ * credited at `creditedAt`: an add-on (`COMPLEMENTO`) or a cancelled PRINCIPAL.
+ */
+export async function creditedChargeOn(
+    fixture: Fixture,
+    options: { readonly subscriptionClass: 'COMPLEMENTO' | 'PRINCIPAL'; readonly creditedAt: Date }
+): Promise<void> {
+    const [current] = await getServiceTestDb()
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.id, fixture.started.subscriptionId));
+    if (!current) throw new Error('current subscription missing');
+    const principal = options.subscriptionClass === 'PRINCIPAL';
+    const [other] = await getServiceTestDb()
+        .insert(subscriptions)
+        .values({
+            userId: fixture.user.id,
+            vertical: current.vertical,
+            planVersionId: principal ? current.planVersionId : null,
+            billingOptionId: principal ? current.billingOptionId : null,
+            paymentMethod: 'CARD',
+            status: principal ? 'CANCELLED' : 'ACTIVE',
+            class: options.subscriptionClass
+        })
+        .returning({ id: subscriptions.id });
+    if (!other) throw new Error('other subscription missing');
+    const [payment] = await getServiceTestDb()
+        .insert(payments)
+        .values({
+            subscriptionId: other.id,
+            amount: 5000,
+            currency: 'ARS',
+            status: 'SUCCEEDED',
+            provider: fixture.link.provider,
+            providerFactId: `other-${crypto.randomUUID()}`,
+            factAt: options.creditedAt
+        })
+        .returning({ id: payments.id });
+    if (!payment) throw new Error('other payment missing');
+    await getServiceTestDb().insert(coveredPeriods).values({
+        subscriptionId: other.id,
+        periodStart: options.creditedAt,
+        paymentId: payment.id,
+        creditedAt: options.creditedAt
+    });
 }
