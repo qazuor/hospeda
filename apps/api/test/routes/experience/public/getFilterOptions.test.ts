@@ -48,3 +48,34 @@ describe('GET /api/v1/public/experiences amenity and feature filters', () => {
         expect(res.status).toBe(400);
     });
 });
+
+describe('GET /api/v1/public/experiences price filter (HOS-3052)', () => {
+    let app: AppOpenAPI;
+    beforeAll(() => {
+        app = initApp();
+    });
+
+    it.each([
+        ['minPrice=10000'],
+        ['maxPrice=500000'],
+        ['minPrice=10000&maxPrice=500000'],
+        ['includeNoPrice=false']
+    ])('accepts ?%s', async (qs) => {
+        const res = await app.request(`/api/v1/public/experiences?${qs}`, { headers: HEADERS });
+        expect(res.status).not.toBe(400);
+        expect(res.status).not.toBe(404);
+    });
+
+    it.each([
+        ['minPrice=abc'],
+        ['maxPrice=-1'],
+        ['minPrice=1.5'],
+        ['includeNoPrice=maybe'],
+        ['minPrice=500000&maxPrice=10000']
+    ])('rejects ?%s with 400 VALIDATION_ERROR', async (qs) => {
+        const res = await app.request(`/api/v1/public/experiences?${qs}`, { headers: HEADERS });
+        expect(res.status).toBe(400);
+        const body = (await res.json()) as { error?: { code?: string } };
+        expect(body.error?.code).toBe('VALIDATION_ERROR');
+    });
+});
