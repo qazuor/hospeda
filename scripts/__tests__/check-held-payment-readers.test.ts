@@ -17,6 +17,7 @@ import {
     readersIn,
     run
 } from '../check-held-payment-readers.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -42,15 +43,18 @@ export async function activationPaymentOf(instanceId: string) {
 `;
 
 describe('GUARD:HELD-ROWS over the repo', () => {
-    it('is green on the current tree', () => {
-        const { ok, findings } = run({ root: REPO_ROOT });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:held-payment-readers' }))(
+        'is green on the current tree',
+        () => {
+            const { ok, findings } = run({ root: REPO_ROOT });
 
-        expect(findings.readers.length).toBeGreaterThan(0);
-        expect(findings.unfiltered).toEqual([]);
-        expect(findings.stale).toEqual([]);
-        expect(findings.reasonless).toEqual([]);
-        expect(ok).toBe(true);
-    });
+            expect(findings.readers.length).toBeGreaterThan(0);
+            expect(findings.unfiltered).toEqual([]);
+            expect(findings.stale).toEqual([]);
+            expect(findings.reasonless).toEqual([]);
+            expect(ok).toBe(true);
+        }
+    );
 
     it('reddens when a production reader without the predicate is added', () => {
         // Arrange: a tree with the real allowlist and one new unfiltered reader.

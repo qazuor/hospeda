@@ -7,6 +7,7 @@ import {
     loadRegisteredRoutes,
     scanRepository
 } from '../check-api-calls-registered.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const routes = loadRegisteredRoutes();
 const webFile = 'apps/web/src/lib/api/endpoints-protected.ts';
@@ -87,11 +88,14 @@ describe('TEST:B13a:23 — guard: no client calls a route the API does not regis
         ]);
     });
 
-    it('scans the real repository and finds no new or stale calls', () => {
-        const { files, calls } = scanRepository();
-        expect(files.length).toBeGreaterThan(100);
-        expect(calls.length).toBeGreaterThan(100);
-        expect(findViolations({ calls, routes })).toEqual([]);
-        expect(findStaleExceptions({ calls })).toEqual([]);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:api-calls-registered' }))(
+        'scans the real repository and finds no new or stale calls',
+        () => {
+            const { files, calls } = scanRepository();
+            expect(files.length).toBeGreaterThan(100);
+            expect(calls.length).toBeGreaterThan(100);
+            expect(findViolations({ calls, routes })).toEqual([]);
+            expect(findStaleExceptions({ calls })).toEqual([]);
+        }
+    );
 });

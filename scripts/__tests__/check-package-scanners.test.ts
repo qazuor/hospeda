@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PACKAGE_SCANNER_RULES, run } from '../check-package-scanners.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 import {
     emptied,
     type OverlayEdit,
@@ -75,13 +76,16 @@ const DIRECTORY_SCANS: readonly (readonly [string, string])[] = [
 ];
 
 describe('check:package-scanners over the real tree', () => {
-    it('passes, and prints one OK line per run', () => {
-        const { exitCode, output, results } = run({ cache: SHARED_CACHE });
-        const failing = results.filter((result) => result.violations.length > 0);
-        expect(failing).toEqual([]);
-        expect(exitCode).toBe(0);
-        expect(output).toContain(`OK: ${PACKAGE_SCANNER_RULES.length} rule(s) passed.`);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:package-scanners' }))(
+        'passes, and prints one OK line per run',
+        () => {
+            const { exitCode, output, results } = run({ cache: SHARED_CACHE });
+            const failing = results.filter((result) => result.violations.length > 0);
+            expect(failing).toEqual([]);
+            expect(exitCode).toBe(0);
+            expect(output).toContain(`OK: ${PACKAGE_SCANNER_RULES.length} rule(s) passed.`);
+        }
+    );
 
     it('carries unique ids, and every origin is a package test path', () => {
         const ids = PACKAGE_SCANNER_RULES.map((candidate) => candidate.id);

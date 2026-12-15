@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-analytics-catalog-emitters.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const trees: string[] = [];
 function tree(options: {
@@ -196,7 +197,10 @@ describe('analytics catalog emitter guard (TEST:1878:17)', () => {
         expect(result.exitCode).toBe(1);
         expect(result.output).toContain('missing docs row for addon_activated');
     });
-    it('passes against the real repository tree', () => {
-        expect(run().exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:analytics-catalog-emitters' }))(
+        'passes against the real repository tree',
+        () => {
+            expect(run().exitCode).toBe(0);
+        }
+    );
 });
