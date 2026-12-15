@@ -111,6 +111,7 @@ function makeReviewModel(review: ExperienceReview | null = null) {
                 id: REVIEW_ID,
                 ...data
             })),
+        claimModeration: vi.fn().mockResolvedValue(true),
         softDelete: vi.fn().mockResolvedValue(undefined),
         hardDelete: vi.fn().mockResolvedValue(undefined),
         restore: vi.fn().mockResolvedValue(undefined),

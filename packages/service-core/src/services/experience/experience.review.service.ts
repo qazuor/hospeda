@@ -543,6 +543,27 @@ export class ExperienceReviewService extends BaseCrudService<
         actor: Actor,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ExperienceReview>> {
+        const result = await this.moderateReviewWithOutcome(input, actor, ctx);
+        if (result.error) return { error: result.error };
+        return { data: result.data.review };
+    }
+
+    /**
+     * Same as {@link moderateReview}, and also reports whether THIS call is the one
+     * that moved the review into the decision (HOS-3050). The state change is a
+     * conditional write (`claimModeration`), so of two concurrent identical decisions
+     * exactly one reports `transitioned: true`: side effects such as the owner notice
+     * hang off that flag, never off a read taken before the write.
+     *
+     * @param input - Moderation decision input.
+     * @param actor - The admin actor performing the moderation.
+     * @param ctx - Optional service context for transaction propagation.
+     */
+    public async moderateReviewWithOutcome(
+        input: ExperienceReviewModerateInput,
+        actor: Actor,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ review: ExperienceReview; transitioned: boolean }>> {
         try {
             if (!hasPermission(actor, PermissionEnum.EXPERIENCE_MODERATE_REVIEW)) {
                 return {
@@ -565,6 +586,16 @@ export class ExperienceReviewService extends BaseCrudService<
             }
 
             const experienceId = (review as Record<string, unknown>).experienceId as string;
+
+            const transitioned = await this.model.claimModeration(
+                {
+                    id: input.id,
+                    decision: input.decision,
+                    moderatedById: actor.id,
+                    reason: input.reason
+                },
+                ctx?.tx
+            );
 
             const updated = await this.model.update(
                 { id: input.id },
@@ -589,7 +620,12 @@ export class ExperienceReviewService extends BaseCrudService<
             // Recompute listing rating after every moderation decision.
             await this._recomputeListingRating(experienceId, ctx ?? {});
 
-            return { data: updated as unknown as ExperienceReview }; // TYPE-WORKAROUND: model row narrowed to the Zod ExperienceReview entity type
+            return {
+                data: {
+                    review: updated as unknown as ExperienceReview, // TYPE-WORKAROUND: model row narrowed to the Zod ExperienceReview entity type
+                    transitioned
+                }
+            };
         } catch (err) {
             if (err instanceof ServiceError) {
                 return { error: { code: err.code, message: err.message } };
