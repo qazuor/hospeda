@@ -10,7 +10,7 @@
  * and column factories.
  */
 
-import type { VenueAdmin } from '@repo/schemas';
+import type { VenueAdmin, VenueReview } from '@repo/schemas';
 import { createListingEntityHooks } from '@/features/listing';
 
 // ---------------------------------------------------------------------------
@@ -25,7 +25,7 @@ import { createListingEntityHooks } from '@/features/listing';
  * const { useGetById, useCreate, useUpdate } = venueHooks;
  * ```
  */
-export const venueHooks = createListingEntityHooks<VenueAdmin>({
+export const venueHooks = createListingEntityHooks<VenueAdmin, VenueReview>({
     entityName: 'venues',
     apiEndpoint: '/api/v1/admin/venues'
 });

@@ -71,7 +71,7 @@ export type ModerateReviewInput = {
     readonly reason?: string;
 };
 
-/** Query params for pending reviews. */
+/** Query params shared by review lists. */
 export type PendingReviewsQueryParams = {
     /** Page number (1-based). */
     readonly page?: number;
@@ -111,7 +111,7 @@ export type PendingReviewsQueryParams = {
  * const { data: pendingReviews } = venueHooks.usePendingReviewsQuery({ page: 1 });
  * ```
  */
-export function createListingEntityHooks<TData extends { id: string }>(
+export function createListingEntityHooks<TData extends { id: string }, TReview = unknown>(
     config: ListingEntityHooksConfig
 ) {
     const { entityName, apiEndpoint } = config;
@@ -186,32 +186,29 @@ export function createListingEntityHooks<TData extends { id: string }>(
 
                 return (response.data as { data?: unknown }).data;
             },
-            onSuccess: () => {
-                // Invalidate all queries that involve reviews for this entity
-                queryClient.invalidateQueries({
-                    queryKey: [...queryKeys.all, 'reviews']
-                });
+            onSuccess: async () => {
+                await Promise.all([
+                    queryClient.invalidateQueries({ queryKey: [...queryKeys.all, 'reviews'] }),
+                    queryClient.invalidateQueries({ queryKey: queryKeys.details() }),
+                    queryClient.invalidateQueries({ queryKey: queryKeys.lists() })
+                ]);
             }
         });
     }
 
     /**
-     * Query hook that fetches reviews pending moderation for a listing entity.
-     *
-     * Calls `GET ${apiEndpoint}/reviews?status=PENDING&page=…&pageSize=…`.
-     * Response unwrapped as `response.data.data`.
+     * Fetches reviews, optionally filtered by moderation state and listing ID.
      *
      * @param params - Optional pagination and filter params.
      * @returns A TanStack Query `UseQueryResult`.
      */
-    function usePendingReviewsQuery(params: PendingReviewsQueryParams = {}) {
+    function useReviewsQuery(params: PendingReviewsQueryParams = {}) {
         const { page = 1, pageSize = 20, filters = {} } = params;
 
         return useQuery({
-            queryKey: [...queryKeys.all, 'reviews', 'pending', { page, pageSize, filters }],
+            queryKey: [...queryKeys.all, 'reviews', { page, pageSize, filters }],
             queryFn: async () => {
                 const searchParams = new URLSearchParams();
-                searchParams.set('status', 'PENDING');
                 searchParams.set('page', String(page));
                 searchParams.set('pageSize', String(pageSize));
 
@@ -219,25 +216,22 @@ export function createListingEntityHooks<TData extends { id: string }>(
                     searchParams.set(key, String(value));
                 }
 
-                const response = await fetchApi<unknown>({
-                    path: `${apiEndpoint}/reviews?${searchParams.toString()}`
-                });
-
-                // Response shape: { success, data: { items, pagination } }
-                const body = response.data as {
-                    data?: {
-                        items?: unknown[];
-                        pagination?: { page: number; pageSize: number; total: number };
+                const response = await fetchApi<{
+                    data: {
+                        items: readonly TReview[];
+                        pagination: { page: number; pageSize: number; total: number };
                     };
-                };
+                }>({ path: `${apiEndpoint}/reviews?${searchParams.toString()}` });
 
-                return {
-                    items: body.data?.items ?? [],
-                    pagination: body.data?.pagination ?? { page, pageSize, total: 0 }
-                };
+                return response.data.data;
             },
             staleTime: 2 * 60 * 1000 // 2 minutes — reviews stale faster than entity data
         });
+    }
+
+    /** Fetches the pending subset of the review list. */
+    function usePendingReviewsQuery({ filters, ...params }: PendingReviewsQueryParams = {}) {
+        return useReviewsQuery({ ...params, filters: { status: 'PENDING', ...filters } });
     }
 
     // ------------------------------------------------------------------
@@ -250,6 +244,7 @@ export function createListingEntityHooks<TData extends { id: string }>(
         // Listing-specific hooks
         useAssignOwnerMutation,
         useModerateReviewMutation,
+        useReviewsQuery,
         usePendingReviewsQuery,
 
         // Expose query keys for external invalidation
