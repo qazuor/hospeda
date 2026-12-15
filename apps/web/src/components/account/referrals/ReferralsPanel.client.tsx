@@ -48,6 +48,33 @@ const REFERRAL_STATUS_TONES: Readonly<Record<MyReferralItem['status'], StatusTon
     VOIDED: 'danger'
 };
 
+/** Reward statuses that grant nothing: the row shows the status alone, never the kind. */
+const REWARD_STATUSES_WITHOUT_KIND: ReadonlySet<string> = new Set(['OVER_CAP', 'VOIDED']);
+
+/**
+ * The reward line of one referral: «kind · status» for a reward that was or
+ * will be applied, the status alone for one that grants nothing (`OVER_CAP`,
+ * `VOIDED`), and nothing while no reward exists.
+ *
+ * @param input.referral - The referral
+ * @param input.t - The bound translation function
+ * @returns The line, or `undefined`
+ */
+export function describeReward({
+    referral,
+    t
+}: {
+    readonly referral: MyReferralItem;
+    readonly t: (key: string) => string;
+}): string | undefined {
+    if (!referral.rewardStatus) return undefined;
+    const status = t(`account.referrals.rewardStatus.${referral.rewardStatus}`);
+    if (REWARD_STATUSES_WITHOUT_KIND.has(referral.rewardStatus) || !referral.rewardKind) {
+        return status;
+    }
+    return `${t(`account.referrals.rewardKind.${referral.rewardKind}`)} · ${status}`;
+}
+
 /** Props of {@link ReferralsPanel}. */
 export interface ReferralsPanelProps {
     /** Active locale. */
@@ -236,13 +263,7 @@ function ReferralsReady({
                                 meta={t('account.referrals.signedUpOn', undefined, {
                                     date: formatDate({ date: referral.createdAt, locale })
                                 })}
-                                description={
-                                    referral.rewardKind && referral.rewardStatus
-                                        ? `${t(`account.referrals.rewardKind.${referral.rewardKind}`)} · ${t(
-                                              `account.referrals.rewardStatus.${referral.rewardStatus}`
-                                          )}`
-                                        : undefined
-                                }
+                                description={describeReward({ referral, t })}
                                 trailing={
                                     <StatusPill tone={REFERRAL_STATUS_TONES[referral.status]}>
                                         {t(`account.referrals.status.${referral.status}`)}

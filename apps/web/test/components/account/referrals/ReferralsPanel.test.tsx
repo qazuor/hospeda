@@ -1,8 +1,9 @@
 /**
  * @file ReferralsPanel.test.tsx
  * @description The Mi Cuenta referrals island (HOS-3058, AC-18): loading,
- * error with retry, locked (not eligible), ready with an empty list and ready
- * with referrals. Runs against the real es copy (no i18n mock), so a missing key
+ * error with retry, locked (not eligible), ready with an empty list, ready
+ * with referrals, the reward line of rewards that grant nothing, and the share
+ * button with and without the Web Share API. Runs against the real es copy (no i18n mock), so a missing key
  * fails here.
  */
 
@@ -34,8 +35,25 @@ const eligible = (referrals: readonly Record<string, unknown>[] = []) => ({
 const panel = (container: HTMLElement) =>
     container.querySelector('[data-state]') as HTMLElement | null;
 
+const referral = (overrides: Record<string, unknown>) => ({
+    id: '55555555-5555-4555-8555-555555555555',
+    status: 'REWARDED',
+    createdAt: '2026-12-01T10:00:00.000Z',
+    qualifiedAt: '2026-12-10T10:00:00.000Z',
+    rewardKind: 'COURTESY_MONTH',
+    rewardStatus: 'APPLIED',
+    refereeDisplayName: 'Lucía',
+    ...overrides
+});
+
+/** Installs (or removes, with `undefined`) `navigator.share` for one test. */
+const setShare = (share: ((data: ShareData) => Promise<void>) | undefined) => {
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true, writable: true });
+};
+
 afterEach(() => {
     vi.clearAllMocks();
+    setShare(undefined);
 });
 
 describe('ReferralsPanel (HOS-3058)', () => {
@@ -125,5 +143,53 @@ describe('ReferralsPanel (HOS-3058)', () => {
         expect(screen.getByText('Persona sin nombre')).toBeInTheDocument();
         expect(screen.getByText('Registrado')).toBeInTheDocument();
         expect(screen.queryByText('Todavía no tenés referidos')).toBeNull();
+    });
+
+    it.each([
+        ['OVER_CAP', 'Fuera del tope anual'],
+        ['VOIDED', 'Anulado']
+    ])('shows only the status for a %s reward, never the kind', async (rewardStatus, label) => {
+        mockGetMine.mockResolvedValue(
+            eligible([referral({ status: 'QUALIFIED', rewardKind: 'BANKED_MONTH', rewardStatus })])
+        );
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+        expect(screen.getByText(label)).toBeInTheDocument();
+        expect(screen.queryByText(/Mes guardado|Mes gratis/)).toBeNull();
+    });
+
+    it('shares the link through the Web Share API when the browser has it', async () => {
+        const share = vi.fn(async () => {});
+        setShare(share);
+        mockGetMine.mockResolvedValue(eligible());
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+        fireEvent.click(screen.getByRole('button', { name: 'Compartir' }));
+
+        await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+        expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: LINK }));
+    });
+
+    it('swallows a dismissed share sheet', async () => {
+        setShare(vi.fn(async () => Promise.reject(new DOMException('Abort', 'AbortError'))));
+        mockGetMine.mockResolvedValue(eligible());
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+        fireEvent.click(screen.getByRole('button', { name: 'Compartir' }));
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+    });
+
+    it('without the Web Share API, offers only copy: no share button', async () => {
+        setShare(undefined);
+        mockGetMine.mockResolvedValue(eligible());
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+        expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull();
+        expect(screen.getByDisplayValue(LINK)).toBeInTheDocument();
     });
 });
