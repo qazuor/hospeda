@@ -16,7 +16,7 @@ export async function findOwnedConversationById(input: {
     readonly db: DrizzleClient;
     readonly conversationId: string;
     readonly ownerId: string;
-}): Promise<SelectConversation | null> {
+}): Promise<(SelectConversation & { accommodationId: string }) | null> {
     const { db, conversationId, ownerId } = input;
     const rows = await db
         .select()
@@ -40,5 +40,6 @@ export async function findOwnedConversationById(input: {
             )
         )
         .limit(1);
-    return rows[0] ?? null;
+    const row = rows[0];
+    return row?.accommodationId ? { ...row, accommodationId: row.accommodationId } : null;
 }
