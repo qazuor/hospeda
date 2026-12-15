@@ -259,7 +259,15 @@ describe('catalog pages — edge cacheability (HOS-369 W2-3)', () => {
         // rather than the mere absence of the collection identifier.
         const args = callArgsOf(readPage(path), 'applyCacheHeaders');
         expect(args).toMatch(/tags:\s*\n?\s*\w*Tag\s*!==\s*undefined/);
-        expect(args).toMatch(/\?\s*\[\s*\w*Tag,\s*\.\.\.\w+\s*\]/);
+        if (path === 'destinos/[...path].astro') {
+            // Destination details embed these two collections, including empty previews.
+            // They still must not emit the destination collection tag on the cacheable branch.
+            expect(args).toMatch(
+                /\?\s*\[\s*primaryDestinationTag,\s*\.\.\.extraDestinationTags,\s*CACHE_TAG_COLLECTIONS\.venue,\s*CACHE_TAG_COLLECTIONS\.experience\s*\]/
+            );
+        } else {
+            expect(args).toMatch(/\?\s*\[\s*\w*Tag,\s*\.\.\.\w+\s*\]/);
+        }
     });
 
     it.each(

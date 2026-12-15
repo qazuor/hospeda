@@ -8,12 +8,14 @@ import { buildBreadcrumbListJsonLd, type BreadcrumbInputItem } from '@/lib/navig
 interface Props {
     readonly locale: SupportedLocale;
     readonly items: readonly BreadcrumbInputItem[];
+    /** Current canonical path when the page was reached through a rewrite. */
+    readonly canonicalPath?: string;
     readonly class?: string;
     readonly jsonLd?: boolean;
     readonly includeHome?: boolean;
 }
 
-const { locale, items, class: className, jsonLd = true, includeHome = true } = Astro.props;
+const { locale, items, class: className, jsonLd = true, includeHome = true, canonicalPath = Astro.url.pathname } = Astro.props;
 const t = createT(locale);
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 const homeLabel = t('nav.home');
@@ -24,7 +26,7 @@ const structured = jsonLd
           homeLabel,
           includeHome,
           siteOrigin,
-          currentPath: Astro.url.pathname
+          currentPath: canonicalPath
       })
     : null;
 ---

@@ -20,6 +20,7 @@ import { DestinationViewTracker } from '@/components/analytics/DestinationViewTr
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro';
+import DiscoveryListingCard from '@/components/shared/cards/DiscoveryListingCard.astro';
 import EventCardHorizontal from '@/components/shared/cards/EventCardHorizontal.astro';
 import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
@@ -40,6 +41,8 @@ import DestinationReviewsSection from '@/components/destination/DestinationRevie
 import DestinationRelatedPosts from '@/components/destination/DestinationRelatedPosts.astro';
 import DestinationNearbySection from '@/components/destination/DestinationNearbySection.astro';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
+import { listDestinationDiscovery, toDiscoveryCards } from '@/lib/api/discovery-listings';
+import { destinationDiscoveryPath } from '@/lib/listing/discovery-verticals';
 import {
 	destinationsApi,
 	accommodationsApi,
@@ -71,7 +74,7 @@ import { getDestinationSameAs } from '@/lib/destination-sameas';
 import { Image } from 'astro:assets';
 
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
-import { applyCacheHeaders, markResponseDegraded } from '@/lib/cache/response-cache';
+import { applyCacheHeaders, markResponseDegraded, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
 const locale = Astro.locals.locale as SupportedLocale;
 const { t, tPlural } = createTranslations(locale);
 const { path } = Astro.params;
@@ -129,6 +132,8 @@ const isProvince = dest.destinationType === 'PROVINCE';
 // page is not a listing, and tagging it with the collection would make every
 // destination write evict every other destination's page. The accommodation
 // detail made the same call (W1-6).
+// Include the two preview collections so listing changes can also invalidate
+// previously empty preview strips, even when the write has no destination tag.
 //
 // Known gap, deliberately accepted: this page also renders points of interest,
 // and neither `pointOfInterest` nor `attraction` exists in the tag vocabulary
@@ -153,7 +158,7 @@ applyCacheHeaders({
 	cacheClass: 'detail',
 	tags:
 		primaryDestinationTag !== undefined
-			? [primaryDestinationTag, ...extraDestinationTags]
+			? [primaryDestinationTag, ...extraDestinationTags, CACHE_TAG_COLLECTIONS.venue, CACHE_TAG_COLLECTIONS.experience]
 			: [CACHE_TAG_COLLECTIONS.destination]
 });
 
@@ -263,6 +268,18 @@ const ratingBreakdown = dest.rating as Record<string, number | undefined> | null
 // which is already guarded on the derived `faqSections` being non-empty.
 const faqs = faqsInPageLanguage(toDestinationFaqs(dest.faqs, locale), locale);
 const faqSections = faqs.map((faq) => ({ heading: faq.question, body: faq.answer }));
+
+// --- Venue and experience previews (outside the count/robots load block below) ---
+const discoveryVerticals = ['venue', 'experience'] as const;
+const discoveryPreviewsPromise = Promise.all(discoveryVerticals.map(async (vertical) => {
+	const result = await listDestinationDiscovery({ destinationId: destId, vertical, page: 1, pageSize: 3 });
+	if (!result.ok) {
+		markResponseDegraded({ locals: Astro.locals });
+		return { vertical, cards: [] };
+	}
+	markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
+	return { vertical, cards: toDiscoveryCards({ items: result.data.items, vertical, locale }) };
+}));
 
 // --- Previews (accommodations, events, posts) and counts --------------------
 let accCards: ReturnType<typeof toAccommodationCardProps>[] = [];
@@ -478,6 +495,8 @@ try {
 } catch {
 	// Graceful degradation: counter not shown if fetch fails
 }
+
+const discoveryPreviews = await discoveryPreviewsPromise;
 
 // --- Breadcrumbs ------------------------------------------------------------
 // Resolve URL ancestors through the same API as the detail lookup, preserving
@@ -810,6 +829,25 @@ const isThinContent = resolveDestinationNoindex({
 		</section>
 
 		)}
+		{discoveryPreviews.map(({ vertical, cards }) => cards.length > 0 && (
+			<section class="dest-detail__section">
+				<div class="dest-detail__section-header">
+					<h2 class="dest-detail__section-title">
+						{t(`destinations.discovery.${vertical}.heading`, undefined, { destination: name })}
+					</h2>
+					<a href={buildUrl({ locale, path: destinationDiscoveryPath({ slug, vertical }) })} class="dest-detail__view-all">
+						{t('destinations.detailPage.viewAll')} →
+					</a>
+				</div>
+				<div class="dest-detail__preview-grid">
+					{cards.map((card, index) => (
+						<div data-reveal="up" data-stagger-index={index} data-stagger-step="100">
+							<DiscoveryListingCard card={card} locale={locale} />
+						</div>
+					))}
+				</div>
+			</section>
+		))}
 		<!-- Events preview -->
 		{(!isProvince || eventCards.length > 0) && (
 		<section class="dest-detail__section">
