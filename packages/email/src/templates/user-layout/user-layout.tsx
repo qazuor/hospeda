@@ -18,6 +18,7 @@ import { type ReactElement, type ReactNode, useContext } from 'react';
 import { createEmailTitleSlot, EmailTitleSlotContext } from '../../components/email-title.js';
 import { EmailLayoutContext } from '../email-layout-context.js';
 import { UserFooter } from './user-footer.js';
+import { EMAIL_FOOTER_DEFAULT_LOCALE, type EmailFooterLocale } from './user-footer-copy.js';
 import { USER_FONT_STACK, UserHeader } from './user-header.js';
 import {
     EMAIL_USER_CLASSES,
@@ -31,6 +32,8 @@ export interface UserEmailLayoutProps {
     readonly children: ReactNode;
     /** `'none'` for readers without an account: no preferences or account link. */
     readonly footerLink: 'preferences' | 'none';
+    /** Document language, footer copy and own-site link section. Absent: `es`. */
+    readonly locale?: EmailFooterLocale;
 }
 
 /** Card width Outlook desktop gets through the ghost table. */
@@ -48,14 +51,15 @@ const MSO_CLOSE = '<!--[if mso]></td></tr></table><![endif]-->';
 export function UserEmailLayout({
     previewText,
     children,
-    footerLink
+    footerLink,
+    locale = EMAIL_FOOTER_DEFAULT_LOCALE
 }: UserEmailLayoutProps): ReactElement {
     const { illustration, helpArticleIds, recipientVerticals } = useContext(EmailLayoutContext);
     const titleSlot = createEmailTitleSlot(illustration ? { illustration } : {});
 
     return (
         <Html
-            lang="es"
+            lang={locale}
             dir="ltr"
         >
             <Head>
@@ -104,6 +108,7 @@ export function UserEmailLayout({
                         showAccountLinks={footerLink === 'preferences'}
                         helpArticleIds={helpArticleIds}
                         recipientVerticals={recipientVerticals}
+                        locale={locale}
                     />
                 </Container>
                 <div
