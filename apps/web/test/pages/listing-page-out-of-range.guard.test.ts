@@ -99,6 +99,19 @@ describe('every paginated listing 404s out-of-range pages (HOS-1981)', () => {
         }
         it(`${rel(listing)} answers 404 through the shared predicate`, () => {
             const source = readFileSync(listing, 'utf8');
+            if (source.includes('loadDestinationDiscoveryPage(')) {
+                // The shared loader owns the predicate (it must run BEFORE the
+                // cache headers are applied); the page maps its verdict to a 404.
+                const loader = readFileSync(
+                    join(PAGES_ROOT, '..', '..', 'lib', 'listing', 'destination-discovery-page.ts'),
+                    'utf8'
+                );
+                expect(loader).toMatch(/isPageOutOfRange\([\s\S]{0,120}?kind: 'not-found'/);
+                expect(source).toMatch(
+                    /kind === 'not-found'\) return new Response\(null, \{ status: 404 \}\)/
+                );
+                return;
+            }
             expect(source).toMatch(
                 /(isPageOutOfRange|isAuthorPageOutOfRange)\([\s\S]{0,300}?status: 404/
             );
