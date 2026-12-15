@@ -75,18 +75,6 @@ const FAVORITE4 = 'EVENT,EXPERIENCE,POST,VENUE';
  * full list (that is precisely how `entityView.service.ts` caused HOS-1188).
  */
 const EXCEPTIONS: Readonly<Record<string, ListException>> = {
-    'apps/admin/src/components/dashboards/widgets/ViewsWidget.tsx': {
-        allowed: [`union: ${T3}`, `array: ${T3}`],
-        reason: 'PENDING: dashboard KPI trio reads three of the summary rows by design until the card is redesigned for six types.'
-    },
-    'apps/admin/src/lib/dashboard-sources/admin.ts': {
-        allowed: [`union: ${T3}`, `array: ${T3}`],
-        reason: 'PENDING: same dashboard KPI trio as ViewsWidget.tsx; it ignores the extra summary rows.'
-    },
-    'apps/admin/src/hooks/use-views-batch.ts': {
-        allowed: [`union: ${T3}`],
-        reason: 'PENDING: the 30d views column exists only on the accommodation/post/event admin lists; widening it needs list wiring for the other verticals (follow-up, out of HOS-1188).'
-    },
     'apps/admin/src/features/qr-codes/components/QrCodeListFilters.tsx': {
         allowed: [`array: ${LISTING3}`],
         reason: 'QR subjects (the three listing verticals), a different concept.'
