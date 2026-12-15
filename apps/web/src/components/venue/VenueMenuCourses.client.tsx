@@ -6,17 +6,26 @@
  */
 
 import type { JSX } from 'react';
+import { Button } from '@/components/account/ui/Button';
 import { Field } from '@/components/account/ui/Field';
 import { Repeater } from '@/components/account/ui/Repeater';
 import { TextInput } from '@/components/account/ui/TextInput';
+import { useMyEntitlements } from '@/hooks/useMyEntitlements';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
+import {
+    menuTranslationCandidates,
+    useMenuTranslationProposals
+} from './use-menu-translation-proposals';
 import type { VenueMenuState } from './use-venue-menu';
 import { VenueMenuDishFields } from './VenueMenuDishFields.client';
 import styles from './VenueMenuManager.module.css';
+import { VenueMenuProposalReview } from './VenueMenuProposalReview.client';
+import type { MenuTranslationPatch } from './VenueMenuTranslationFields.client';
 import { VenueMenuTranslationFields } from './VenueMenuTranslationFields.client';
 
 /** Props of {@link VenueMenuCourses}. */
 export interface VenueMenuCoursesProps {
+    readonly listingId: string;
     readonly t: TranslationFn;
     readonly locale: SupportedLocale;
     readonly menu: VenueMenuState;
@@ -32,6 +41,7 @@ export interface VenueMenuCoursesProps {
  * @returns The two-level repeater.
  */
 export function VenueMenuCourses({
+    listingId,
     t,
     locale,
     menu,
@@ -39,6 +49,58 @@ export function VenueMenuCourses({
     translationPlanName
 }: VenueMenuCoursesProps): JSX.Element {
     const busy = menu.state !== 'idle';
+    const { has } = useMyEntitlements({ vertical: 'venue' });
+    const canPropose =
+        !readOnly &&
+        !menu.isTranslationLocked &&
+        has('manage_venue_menu') &&
+        has('multilingual_venue_menu') &&
+        has('ai_translate');
+    const ai = useMenuTranslationProposals({ listingId, sections: menu.sections, locale, t });
+    const menuCandidates = menuTranslationCandidates({ sections: menu.sections });
+    const disabled = ai.busy || busy;
+    function review({
+        row,
+        maxNameLength,
+        onAccept
+    }: {
+        readonly row: (typeof menuCandidates)[number]['row'];
+        readonly maxNameLength: number;
+        readonly onAccept: (patch: MenuTranslationPatch) => void;
+    }) {
+        const proposal = ai.proposalFor({ row });
+        if (!canPropose || !proposal) return null;
+        return (
+            <VenueMenuProposalReview
+                key={JSON.stringify(proposal)}
+                t={t}
+                proposal={proposal}
+                maxNameLength={maxNameLength}
+                disabled={disabled}
+                onAccept={(patch) => {
+                    onAccept(patch);
+                    ai.discard({ row });
+                }}
+                onDiscard={() => ai.discard({ row })}
+            />
+        );
+    }
+    function translateButton(label: string, candidates: typeof menuCandidates) {
+        return (
+            canPropose && (
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={disabled || !candidates.some(({ row }) => row.name.trim())}
+                    onClick={() => {
+                        void ai.request({ candidates });
+                    }}
+                >
+                    {label}
+                </Button>
+            )
+        );
+    }
     const newSection = t('venue.owner.editor.menuManager.newSection', 'Nueva sección');
     const newDish = t('venue.owner.editor.menuManager.newItem', 'Nuevo plato');
 
@@ -47,6 +109,9 @@ export function VenueMenuCourses({
             <h3 className={styles.subheading}>
                 {t('venue.owner.editor.menuManager.sectionsTitle', 'Platos por sección')}
             </h3>
+            {translateButton(t('venueMenuAi.menu'), menuCandidates)}
+            {ai.busy && <p role="status">{t('venueMenuAi.loading')}</p>}
+            {ai.message && <p role="status">{ai.message}</p>}
 
             <Repeater
                 locale={locale}
@@ -98,22 +163,26 @@ export function VenueMenuCourses({
                             />
                         </Field>
 
-                        {/*
-                         * HOS-1043. Name-only: this editor has no field for a
-                         * section's `description`, so there is nothing for
-                         * `hasDescription` to translate here.
-                         */}
                         <VenueMenuTranslationFields
                             nameEn={section.nameEn}
                             namePt={section.namePt}
                             descriptionEn={section.descriptionEn}
                             descriptionPt={section.descriptionPt}
-                            hasDescription={false}
+                            hasDescription={Boolean(section.description)}
                             locked={menu.isTranslationLocked}
                             locale={locale}
                             planName={translationPlanName}
                             onChange={(patch) => menu.patchSection(sectionIndex, patch)}
                         />
+                        {translateButton(
+                            t('venueMenuAi.section'),
+                            menuTranslationCandidates({ sections: [section] })
+                        )}
+                        {review({
+                            row: section,
+                            maxNameLength: 120,
+                            onAccept: (patch) => menu.patchSection(sectionIndex, patch)
+                        })}
 
                         <Repeater
                             locale={locale}
@@ -148,25 +217,40 @@ export function VenueMenuCourses({
                             onAdd={() => menu.addItem(sectionIndex)}
                             addLabel={t('venue.owner.editor.menuManager.addItem', 'Agregar plato')}
                             renderItem={(item, itemIndex) => (
-                                <VenueMenuDishFields
-                                    t={t}
-                                    locale={locale}
-                                    item={item}
-                                    readOnly={readOnly}
-                                    busy={busy}
-                                    isPhotoLocked={menu.isPhotoLocked}
-                                    isTranslationLocked={menu.isTranslationLocked}
-                                    translationPlanName={translationPlanName}
-                                    onPatch={(patch) =>
-                                        menu.patchItem(sectionIndex, itemIndex, patch)
-                                    }
-                                    onUploadPhoto={(file) => {
-                                        void menu.uploadItemPhoto(sectionIndex, itemIndex, file);
-                                    }}
-                                    onRemovePhoto={() =>
-                                        menu.removeItemPhoto(sectionIndex, itemIndex)
-                                    }
-                                />
+                                <>
+                                    <VenueMenuDishFields
+                                        t={t}
+                                        locale={locale}
+                                        item={item}
+                                        readOnly={readOnly}
+                                        busy={busy}
+                                        isPhotoLocked={menu.isPhotoLocked}
+                                        isTranslationLocked={menu.isTranslationLocked}
+                                        translationPlanName={translationPlanName}
+                                        onPatch={(patch) =>
+                                            menu.patchItem(sectionIndex, itemIndex, patch)
+                                        }
+                                        onUploadPhoto={(file) => {
+                                            void menu.uploadItemPhoto(
+                                                sectionIndex,
+                                                itemIndex,
+                                                file
+                                            );
+                                        }}
+                                        onRemovePhoto={() =>
+                                            menu.removeItemPhoto(sectionIndex, itemIndex)
+                                        }
+                                    />
+                                    {translateButton(t('venueMenuAi.dish'), [
+                                        { row: item, kind: 'dish' }
+                                    ])}
+                                    {review({
+                                        row: item,
+                                        maxNameLength: 150,
+                                        onAccept: (patch) =>
+                                            menu.patchItem(sectionIndex, itemIndex, patch)
+                                    })}
+                                </>
                             )}
                         />
                     </>
