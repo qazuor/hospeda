@@ -103,7 +103,7 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
 
             // Assert
             expectSuccess(result);
-            expect(result.data.conversation.id).toBe(CONVERSATION_ID);
+            expect(result.data?.conversation.id).toBe(CONVERSATION_ID);
             expect(messageModel.findByConversationId).toHaveBeenCalled();
         });
 
