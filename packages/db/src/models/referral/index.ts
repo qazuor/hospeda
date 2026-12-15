@@ -1,5 +1,9 @@
 export { ReferralModel, referralModel } from './referral.model.ts';
-export { ReferralCodeModel, referralCodeModel } from './referral-code.model.ts';
+export {
+    ReferralCodeModel,
+    type ReferralCodeOwnerStatus,
+    referralCodeModel
+} from './referral-code.model.ts';
 export {
     REFERRAL_PROGRAM_ROW_ID,
     ReferralProgramModel,

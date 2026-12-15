@@ -208,6 +208,7 @@ import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
 import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
 import { protectedRecommendationsRoutes } from './recommendations';
+import { publicReferralRoutes } from './referral';
 import { revalidationRouter } from './revalidation';
 import { robotsRoute } from './robots';
 import { protectedSearchHistoryRoutes } from './search-history';
@@ -427,6 +428,11 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // uncached — the response both counts a scan and carries an
         // operator-editable target.
         app.route('/api/v1/public/qr', publicQrCodeRoutes);
+
+        // Referral links (HOS-3056): `/r/:code` sets the `hospeda_ref`
+        // attribution cookie (lifetime from `referral_program`) and 302s to the
+        // signup page. Deliberately uncached — the response carries Set-Cookie.
+        app.route('/api/v1/public/referrals', publicReferralRoutes);
 
         // Exchange rates (public read-only — consumed by the web frontend
         // for USD/ARS price conversion).

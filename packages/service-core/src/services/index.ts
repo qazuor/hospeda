@@ -240,6 +240,8 @@ export * from './billing/reconciliation/sweep/terminal-return.js';
 export * from './billing/reconciliation/sweep/unresolved-period-charge.port.js';
 export * from './billing/reconciliation/sweep/zero-call-checks.service.js';
 export * from './billing/reconciliation/sweep/zero-call-ports.js';
+export * from './billing/referral/referral-attribution.service.js';
+export * from './billing/referral/referral-code-generator.js';
 export * from './billing/referral/referral-decisions.js';
 export * from './billing/referral/referral-isolation.js';
 export * from './billing/referral/referral-qualification.service.js';
