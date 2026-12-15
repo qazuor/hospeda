@@ -32,7 +32,7 @@ describe('listing-review-notifications under an @repo/db mock without the listin
             notifyListingReviewApproved({
                 vertical: 'venue' as never,
                 listingId: '11111111-1111-4111-8111-111111111111',
-                previousReview: { moderationState: 'PENDING' },
+                transitioned: true,
                 review: { moderationState: 'APPROVED', lifecycleState: 'ACTIVE', averageRating: 5 }
             })
         ).resolves.toBeUndefined();
