@@ -420,6 +420,7 @@ export abstract class ListingReviewReplyService extends BaseService {
     public async getPublicRepliesByReviewIds(input: {
         readonly reviewIds: readonly string[];
     }): Promise<ReadonlyMap<string, { content: string; createdAt: Date; editedAt: Date | null }>> {
+        if (input.reviewIds.length === 0) return new Map();
         const rows = await this.model.findPublicByReviewIds({ reviewIds: input.reviewIds });
         return new Map(
             rows.map((row) => [

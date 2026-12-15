@@ -352,6 +352,15 @@ describe.each(CASES)('$name review reply service', ({
     });
 
     describe('getPublicRepliesByReviewIds', () => {
+        it('answers an empty map without a query when the page has no reviews', async () => {
+            const { service, model } = buildService();
+            const map = await service.getPublicRepliesByReviewIds({ reviewIds: [] });
+            expect(map.size).toBe(0);
+            expect(
+                (model as unknown as { findPublicByReviewIds: unknown }).findPublicByReviewIds
+            ).not.toHaveBeenCalled();
+        });
+
         it('keys the public replies by review id', async () => {
             const { service } = buildService();
             const map = await service.getPublicRepliesByReviewIds({ reviewIds: [REVIEW_ID] });
