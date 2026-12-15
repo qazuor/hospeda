@@ -13,6 +13,7 @@
  */
 import {
     type ReferralCodeModel,
+    type ReferralCodeOwnerStatus,
     type ReferralModel,
     type ReferralProgramModel,
     referralCodeModel,
@@ -31,11 +32,13 @@ export const REFERRAL_CODE_MINT_ATTEMPTS = 5 as const;
 export interface ReferralAttributionDeps {
     readonly referralCodeModel: Pick<
         ReferralCodeModel,
-        'findByUserId' | 'findByCode' | 'insertIfAbsent'
+        'findByUserId' | 'findByCodeWithOwner' | 'insertIfAbsent'
     >;
     readonly referralModel: Pick<ReferralModel, 'findByRefereeUserId' | 'insertSignedUpIfAbsent'>;
     readonly referralProgramModel: Pick<ReferralProgramModel, 'getProgram'>;
     readonly generateCode: () => { readonly code: string };
+    /** The current instant, for ban expiry. */
+    readonly now: () => Date;
 }
 
 /**
@@ -51,11 +54,53 @@ function defaultDeps(): ReferralAttributionDeps {
         referralCodeModel,
         referralModel,
         referralProgramModel,
-        generateCode: generateReferralCode
+        generateCode: generateReferralCode,
+        now: () => new Date()
     };
 }
 
 const UserIdSchema = z.string().uuid();
+
+/**
+ * Whether a code's owner may still bring referrals: not soft-deleted and not
+ * under a live ban (`banned` with no `banExpires`, or one in the future — an
+ * expired ban is lifted by Better Auth on the next sign-in). The full D2
+ * eligibility (paying or in trial) is checked at reward time (HOS-3060).
+ *
+ * @param input.owner - The owner's account status
+ * @param input.now - The current instant
+ * @returns Whether the owner's code may attribute
+ */
+export function isReferralOwnerActive(input: {
+    readonly owner: ReferralCodeOwnerStatus;
+    readonly now: Date;
+}): boolean {
+    if (input.owner.deletedAt) {
+        return false;
+    }
+    if (input.owner.banned) {
+        const expires = input.owner.banExpires;
+        return expires !== null && expires.getTime() <= input.now.getTime();
+    }
+    return true;
+}
+
+/**
+ * Looks up a code and keeps it only when its owner is active. A code of a
+ * deleted or banned owner reads like an unknown code.
+ */
+async function findActiveReferralCode(input: {
+    readonly code: string;
+    readonly deps: ReferralAttributionDeps;
+}): Promise<{ readonly ownerUserId: string | null }> {
+    const { referralCode, owner } = await input.deps.referralCodeModel.findByCodeWithOwner({
+        code: input.code
+    });
+    if (!referralCode || !owner || !isReferralOwnerActive({ owner, now: input.deps.now() })) {
+        return { ownerUserId: null };
+    }
+    return { ownerUserId: referralCode.userId };
+}
 
 /**
  * Normalises a code typed in a link or read from a cookie: trimmed and
@@ -148,8 +193,8 @@ export type ReferralLinkResolution =
 /**
  * Decides whether a visited referral link earns the attribution cookie.
  *
- * `INVALID` covers a malformed code, an unknown code and a missing or disabled
- * program alike: in every case the visitor is sent on without a cookie.
+ * `INVALID` covers a malformed code, an unknown code, a code whose owner is
+ * deleted or banned, and a missing or disabled program alike: in every case the visitor is sent on without a cookie.
  *
  * @param input.code - The raw code from the link
  * @param input.deps - Optional injected dependencies (tests)
@@ -168,8 +213,8 @@ export async function resolveReferralLink(input: {
     if (cookieDays === null) {
         return { status: 'INVALID' };
     }
-    const { referralCode } = await deps.referralCodeModel.findByCode({ code });
-    if (!referralCode) {
+    const { ownerUserId } = await findActiveReferralCode({ code, deps });
+    if (!ownerUserId) {
         return { status: 'INVALID' };
     }
     return { status: 'VALID', code, cookieDays };
@@ -191,7 +236,8 @@ export type ReferralAttributionOutcome = (typeof REFERRAL_ATTRIBUTION_OUTCOMES)[
  * Records that a new user signed up through a referrer's code (spec §7.2).
  *
  * Writes nothing, and says why, when the program is missing or disabled
- * (`DISABLED`), the code is malformed or nobody owns it (`UNKNOWN_CODE`), the
+ * (`DISABLED`), the code is malformed, nobody owns it, or its owner is deleted
+ * or banned (`UNKNOWN_CODE`), the
  * code is the referee's own (`SELF`), or the referee already has a referral
  * (`ALREADY_ATTRIBUTED`, also the answer when a concurrent signup won the
  * `uq_referral_referee_user_id` race).
@@ -224,11 +270,11 @@ export async function attributeReferral(input: {
         return { outcome: 'DISABLED' };
     }
 
-    const { referralCode } = await deps.referralCodeModel.findByCode({ code });
-    if (!referralCode) {
+    const { ownerUserId } = await findActiveReferralCode({ code, deps });
+    if (!ownerUserId) {
         return { outcome: 'UNKNOWN_CODE' };
     }
-    if (referralCode.userId === refereeUserId) {
+    if (ownerUserId === refereeUserId) {
         return { outcome: 'SELF' };
     }
 
@@ -238,7 +284,7 @@ export async function attributeReferral(input: {
     }
 
     const { referral } = await deps.referralModel.insertSignedUpIfAbsent({
-        referrerUserId: referralCode.userId,
+        referrerUserId: ownerUserId,
         refereeUserId,
         code
     });

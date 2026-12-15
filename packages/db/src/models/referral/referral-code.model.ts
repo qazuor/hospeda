@@ -4,10 +4,19 @@
  * Model for `referral_code` (HOS-3055, spec §8): one opaque code per referrer.
  * There is no soft delete: a code is stable for the life of the account.
  */
+import { eq } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { users } from '../../schemas/user/user.dbschema.ts';
 import type { SelectReferralCode } from '../../schemas/vertical/referral.dbschema.ts';
 import { referralCodes } from '../../schemas/vertical/referral.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+
+/** What a referral decision needs to know about a code's owner (HOS-3056). */
+export interface ReferralCodeOwnerStatus {
+    readonly deletedAt: Date | null;
+    readonly banned: boolean | null;
+    readonly banExpires: Date | null;
+}
 
 /** Model for referral codes. */
 export class ReferralCodeModel extends BaseModelImpl<SelectReferralCode> {
@@ -43,6 +52,42 @@ export class ReferralCodeModel extends BaseModelImpl<SelectReferralCode> {
         readonly referralCode: SelectReferralCode | null;
     }> {
         return { referralCode: await this.findOne({ code: input.code }, input.tx) };
+    }
+
+    /**
+     * Finds the row that owns a code together with the owner's account status
+     * (soft delete and ban), in one query. Match rules as {@link findByCode}.
+     *
+     * @param input.code - The stored code
+     * @param input.tx - Optional transaction client
+     * @returns The code row and its `owner`, or both `null` when nobody owns it
+     */
+    async findByCodeWithOwner(input: {
+        readonly code: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<{
+        readonly referralCode: SelectReferralCode | null;
+        readonly owner: ReferralCodeOwnerStatus | null;
+    }> {
+        const rows = await this.getClient(input.tx)
+            .select({
+                referralCode: referralCodes,
+                deletedAt: users.deletedAt,
+                banned: users.banned,
+                banExpires: users.banExpires
+            })
+            .from(referralCodes)
+            .innerJoin(users, eq(users.id, referralCodes.userId))
+            .where(eq(referralCodes.code, input.code))
+            .limit(1);
+        const row = rows[0];
+        if (!row) {
+            return { referralCode: null, owner: null };
+        }
+        return {
+            referralCode: row.referralCode,
+            owner: { deletedAt: row.deletedAt, banned: row.banned, banExpires: row.banExpires }
+        };
     }
 
     /**
