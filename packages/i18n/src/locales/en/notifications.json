@@ -63,5 +63,23 @@
         "endsAt": "It ends on {{date}}.",
         "closing": "You can see your add-ons and their status from your account.",
         "cta": "See my add-ons"
+    },
+    "referralRewardEarned": {
+        "monthOne": "1 month",
+        "monthOther": "{{months}} months",
+        "appliedSubject": "You earned a free month on Hospeda",
+        "appliedHeading": "You earned a free month",
+        "appliedIntro": "{{referee}} joined Hospeda through your referral and has met the requirements. Your next month is free: we are giving you {{months}} at no charge.",
+        "appliedResume": "Your billing resumes on {{date}}.",
+        "trialSubject": "We added days to your Hospeda trial",
+        "trialHeading": "You earned extra trial days",
+        "trialIntro": "{{referee}} joined Hospeda through your referral and has met the requirements.",
+        "trialDetail": "We added {{days}} days to your trial, so you have more time to set up your listing.",
+        "bankedSubject": "We saved your free month on Hospeda",
+        "bankedHeading": "We saved your free month",
+        "bankedIntro": "{{referee}} joined Hospeda through your referral and has met the requirements.",
+        "bankedDetail": "We saved your free month and will apply it as soon as your subscription can receive it.",
+        "closing": "You can see all your referrals from your account.",
+        "cta": "See my referrals"
     }
 }

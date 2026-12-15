@@ -63,5 +63,23 @@
         "endsAt": "Vence em {{date}}.",
         "closing": "Você pode ver seus complementos e o status deles na sua conta.",
         "cta": "Ver meus complementos"
+    },
+    "referralRewardEarned": {
+        "monthOne": "1 mês",
+        "monthOther": "{{months}} meses",
+        "appliedSubject": "Você ganhou um mês grátis na Hospeda",
+        "appliedHeading": "Você ganhou um mês grátis",
+        "appliedIntro": "{{referee}} entrou na Hospeda pela sua indicação e já cumpriu o necessário. Seu próximo mês é grátis: presenteamos você com {{months}} sem cobrança.",
+        "appliedResume": "Sua cobrança é retomada em {{date}}.",
+        "trialSubject": "Adicionamos dias ao seu teste da Hospeda",
+        "trialHeading": "Você ganhou mais dias de teste",
+        "trialIntro": "{{referee}} entrou na Hospeda pela sua indicação e já cumpriu o necessário.",
+        "trialDetail": "Adicionamos {{days}} dias ao seu teste, para você ter mais tempo de montar sua ficha.",
+        "bankedSubject": "Guardamos seu mês grátis na Hospeda",
+        "bankedHeading": "Guardamos seu mês grátis",
+        "bankedIntro": "{{referee}} entrou na Hospeda pela sua indicação e já cumpriu o necessário.",
+        "bankedDetail": "Guardamos seu mês grátis e vamos aplicá-lo assim que sua assinatura puder recebê-lo.",
+        "closing": "Você pode ver todas as suas indicações na sua conta.",
+        "cta": "Ver minhas indicações"
     }
 }
