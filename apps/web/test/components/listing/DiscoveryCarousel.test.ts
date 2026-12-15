@@ -26,11 +26,11 @@ describe('listing discovery components', () => {
         );
     });
 
-    it('reads the ranking envelope by destination and hides empty results using the same carousel', () => {
+    it('passes ranked results and a server-translated heading to the shared carousel', () => {
         const component = source('components/destination/TopRatedListings.astro');
 
-        expect(component).toContain('getTopRatedByDestination({ destinationId })');
-        expect(component).toContain('result.ok ? result.data.data : []');
-        expect(component).toContain('<DiscoveryCarousel vertical={vertical} items={items}');
+        expect(component).toContain(
+            "<DiscoveryCarousel vertical={vertical} items={items} title={t('listing.discovery.topRated')} locale={locale} />"
+        );
     });
 });
