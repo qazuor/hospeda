@@ -2,7 +2,7 @@
  * Experience create page — allows admins to create a new experience listing.
  *
  * Uses `EntityCreatePageBase` with the experience consolidated config.
- * Supports an optional owner assignment via OwnerSelect (existing users only).
+ * Requires an owner (existing users only), picked in the identity section.
  * Gate-protected by EXPERIENCE_CREATE.
  *
  * Mirrors the venue create page pattern (SPEC-240 T-028).
@@ -31,7 +31,7 @@ export const Route = createFileRoute('/_authed/experiences/new')({
  *
  * The create form includes all listing identity fields, experience-specific
  * fields (type, priceUnit, priceFrom, isPriceOnRequest), and operational fields.
- * An optional owner can be assigned on creation via the ownerId field in the
+ * The owner is required and is assigned on creation via the ownerId field in the
  * identity section (backed by OwnerSelect in the consolidated config).
  */
 function ExperienceCreatePage() {

@@ -228,10 +228,13 @@ export function createListingIdentitySection(
                 }
             },
             {
+                // Required and offered on create (HOS-1385): the admin create schemas
+                // require `ownerId` and the create page validates with them, so a form
+                // that hides the field cannot be submitted. Mirrors accommodation.
                 id: 'ownerId',
                 type: FieldTypeEnum.USER_SELECT,
-                required: false,
-                modes: ['view', 'edit'],
+                required: true,
+                modes: ['view', 'edit', 'create'],
                 label: 'Propietario',
                 description: 'Usuario que administra este comercio (solo admin puede cambiar)',
                 permissions: {
