@@ -27,7 +27,7 @@ import { emitBillingFact } from '../facts/billing-fact-sink';
 import { resolvePlanDisplayName } from '../plan-display-name';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service';
 import {
-    defaultReferralQualification,
+    qualifyReferralIsolated,
     type ReferralQualification
 } from '../referral/referral-qualification.service';
 import { type CreditedAddonCharge, emitAddonChargeCredited } from './addon-charge-facts';
@@ -58,11 +58,7 @@ export interface CreditPaymentPorts {
     readonly billingFacts?: BillingFactSink;
     /** HOS-1883: derives a `LISTING` one-time add-on's vertical for `addon_charge_succeeded`. */
     readonly listing?: AddonFactListing;
-    /**
-     * HOS-3057: the referral step run in this transaction before commit. Unwired, the
-     * production one: a reward must never ride a lossy channel (DEC-ARCH-009), so every
-     * caller of P1 qualifies the payer's referral, not only the roots that remember to wire it.
-     */
+    /** HOS-3057: the referral step (see `qualifyReferralIsolated`); unwired, the production one. */
     readonly referralQualification?: ReferralQualification;
     readonly beforeCommit?: () => Promise<void>;
     readonly markPayments?: import('../reconciliation/reconciliation-mark-payments.port').ReconciliationMarkPayments;
@@ -448,17 +444,14 @@ export async function creditPayment(
                               : {})
                       }
                     : undefined;
-                // HOS-3057 (AC-8, AC-10): under the subscription lock, with `firstPayment` read
-                // before this payment was credited, so two concurrent credits never both qualify.
-                await (ports.referralQualification ?? defaultReferralQualification).qualifyOnCredit(
-                    {
-                        tx,
-                        paymentId: payment.id,
-                        subscription,
-                        isFirstCharge: firstPayment,
-                        creditedAt: ports.clock.now()
-                    }
-                );
+                await qualifyReferralIsolated({
+                    port: ports.referralQualification,
+                    tx,
+                    paymentId: payment.id,
+                    subscription,
+                    isFirstCharge: firstPayment,
+                    creditedAt: ports.clock.now()
+                });
                 await ports.beforeCommit?.();
                 return {
                     result: { outcome: 'CREDITED', coverage },

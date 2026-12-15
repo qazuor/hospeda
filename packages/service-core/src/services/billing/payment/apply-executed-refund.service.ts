@@ -3,7 +3,11 @@ import type { DrizzleClient } from '@repo/db';
 import { and, coveredPeriods, eq, getDb, payments, refunds, sql } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
-import { voidReferralForPayment } from '../referral/referral-qualification.service';
+import { runIsolatedReferralStep } from '../referral/referral-isolation';
+import {
+    defaultReferralPaymentVoid,
+    type ReferralPaymentVoid
+} from '../referral/referral-void.service';
 
 export type ApplyExecutedRefundResult =
     | {
@@ -22,7 +26,12 @@ export type ApplyExecutedRefundResult =
 
 export async function applyExecutedRefund(
     input: { readonly refundId: string },
-    ports: { readonly clock: Clock; readonly tx?: DrizzleClient }
+    ports: {
+        readonly clock: Clock;
+        readonly tx?: DrizzleClient;
+        /** HOS-3057: the referral void; unwired, the production one. Tests may make it fail. */
+        readonly referralVoid?: ReferralPaymentVoid;
+    }
 ): Promise<ApplyExecutedRefundResult> {
     const apply = async (tx: DrizzleClient): Promise<ApplyExecutedRefundResult> => {
         for (let attempt = 0; attempt < 3; attempt++) {
@@ -72,15 +81,24 @@ export async function applyExecutedRefund(
                 .returning({ id: payments.id });
             if (!updated) continue;
 
-            // HOS-3057 (AC-9): an executed refund, partial or full, of a referee's first charge
-            // voids the referral while it is still before its hold. Every executed refund of a
-            // provider payment (RF3, RF4 and the remainder settlement) is applied here, in the
-            // refund's own transaction.
-            await voidReferralForPayment({
-                tx,
-                paymentId: payment.id,
-                reason: 'REFUNDED',
-                at: ports.clock.now()
+            // HOS-3057 (AC-9): an executed refund, partial or full (spec D4, literal), of a
+            // referee's first charge voids the referral while its hold is not met. Every
+            // executed refund of a provider payment (RF3, RF4 and the remainder settlement) is
+            // applied here, in the refund's own transaction. The void runs in a savepoint: its
+            // failure never rolls the refund back (review H1); the HOS-3060 sweep
+            // reconciliation repairs a lost void.
+            const referralVoid = ports.referralVoid ?? defaultReferralPaymentVoid;
+            await runIsolatedReferralStep({
+                db: tx,
+                step: 'VOID_ON_REFUND',
+                context: { paymentId: payment.id, refundId: refund.id },
+                run: (savepoint) =>
+                    referralVoid.voidForPayment({
+                        tx: savepoint,
+                        paymentId: payment.id,
+                        reason: 'REFUNDED',
+                        at: ports.clock.now()
+                    })
             });
 
             let coverageReleased = false;

@@ -1,6 +1,5 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import {
-    type DrizzleClient,
     eq,
     getDb,
     type ReconciliationMarkReason,
@@ -8,7 +7,11 @@ import {
     subscriptions
 } from '@repo/db';
 import { ServiceError } from '../../../../types';
-import { voidReferralForPayment } from '../../referral/referral-qualification.service';
+import { runIsolatedReferralStep } from '../../referral/referral-isolation';
+import {
+    defaultReferralPaymentVoid,
+    type ReferralPaymentVoid
+} from '../../referral/referral-void.service';
 import type {
     S12ChargebackInput,
     S12ChargebackResult
@@ -90,6 +93,8 @@ export function createChargebackDetection(ports: {
     readonly suspension?: ChargebackSuspension;
     readonly serviceEnd?: ChargebackServiceEnd;
     readonly clock?: Clock;
+    /** HOS-3057: the referral void; unwired, the production one. Tests may make it fail. */
+    readonly referralVoid?: ReferralPaymentVoid;
 }): ChargebackDetection {
     return {
         async detect(input) {
@@ -132,57 +137,58 @@ export function createChargebackDetection(ports: {
                 });
             };
             // HOS-3057 (AC-9): a registered chargeback of a referee's first charge voids the
-            // referral while it is before its hold. Idempotent, so an ALREADY_MARKED read
-            // (a replayed notice, the sweep) catches up a mark registered before this step existed.
-            const voidReferral = (tx: DrizzleClient) =>
-                voidReferralForPayment({
-                    tx,
-                    paymentId: payment.id,
-                    reason: 'CHARGEBACK',
-                    at: ports.clock?.now() ?? new Date()
+            // referral while its hold is not met. It runs AFTER S14 (the mark) and S6/S12, in
+            // its own transaction, and its failure is logged and swallowed (review H1): a void
+            // never loses the CONTRACARGO mark nor skips S6/S12. The HOS-3060 sweep
+            // reconciliation repairs a lost void. Idempotent, so an ALREADY_MARKED read (a
+            // replayed notice, the sweep) also catches up a chargeback marked before this step.
+            const referralVoid = ports.referralVoid ?? defaultReferralPaymentVoid;
+            const voidReferral = () =>
+                runIsolatedReferralStep({
+                    db: getDb(),
+                    step: 'VOID_ON_CHARGEBACK',
+                    context: { paymentId: payment.id },
+                    run: (tx) =>
+                        referralVoid.voidForPayment({
+                            tx,
+                            paymentId: payment.id,
+                            reason: 'CHARGEBACK',
+                            at: ports.clock?.now() ?? new Date()
+                        })
                 });
-            // S12 by its second event belongs to HOS-1633 (AC:B8a:7).
-            if (alreadyHung) {
-                await getDb().transaction(voidReferral);
-                return {
+            const alreadyMarked = async (): Promise<ChargebackDetectionResult> => {
+                const result: ChargebackDetectionResult = {
                     outcome: 'ALREADY_MARKED',
                     ...(ports.suspension ? { suspension: await suspend() } : {}),
                     ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(true) } : {})
                 };
-            }
+                await voidReferral();
+                return result;
+            };
+            // S12 by its second event belongs to HOS-1633 (AC:B8a:7).
+            if (alreadyHung) return alreadyMarked();
             try {
-                // The reason-17 mark and the referral void commit together: the chargeback is
-                // registered exactly when its mark is.
-                const opened = await getDb().transaction(async (tx) => {
-                    const mark = await openReconciliationMark(
-                        {
-                            subject: { kind: 'SUBSCRIPTION', subscriptionId },
-                            reason: 'CONTRACARGO' satisfies typeof CHARGEBACK_REASON,
-                            payment: { source: 'PAYMENT', id: payment.id },
-                            actor: { type: input.actor },
-                            correlationId: input.correlationId,
-                            tx
-                        },
-                        { markPayments: ports.markPayments }
-                    );
-                    await voidReferral(tx);
-                    return mark;
-                });
-                return {
+                const opened = await openReconciliationMark(
+                    {
+                        subject: { kind: 'SUBSCRIPTION', subscriptionId },
+                        reason: 'CONTRACARGO' satisfies typeof CHARGEBACK_REASON,
+                        payment: { source: 'PAYMENT', id: payment.id },
+                        actor: { type: input.actor },
+                        correlationId: input.correlationId
+                    },
+                    { markPayments: ports.markPayments }
+                );
+                const result: ChargebackDetectionResult = {
                     outcome: 'MARKED',
                     markId: opened.mark.id,
                     ...(ports.suspension ? { suspension: await suspend() } : {}),
                     ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(false) } : {})
                 };
+                await voidReferral();
+                return result;
             } catch (error) {
-                if (error instanceof ServiceError && error.reason === MARK_PAYMENT_ALREADY_HUNG) {
-                    await getDb().transaction(voidReferral);
-                    return {
-                        outcome: 'ALREADY_MARKED',
-                        ...(ports.suspension ? { suspension: await suspend() } : {}),
-                        ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(true) } : {})
-                    };
-                }
+                if (error instanceof ServiceError && error.reason === MARK_PAYMENT_ALREADY_HUNG)
+                    return alreadyMarked();
                 throw error;
             }
         }

@@ -38,9 +38,14 @@ vi.mock('../../../../src/services/billing/reconciliation/open-reconciliation-mar
     }
 }));
 
-// HOS-3057: the referral void runs in the chargeback's transaction; it is covered by its own tests.
-vi.mock('../../../../src/services/billing/referral/referral-qualification.service', () => ({
-    voidReferralForPayment: async () => ({ decision: { action: 'NONE', reason: 'NO_REFERRAL' } })
+// HOS-3057: the referral void runs after S14/S6/S12; it is covered by its own tests.
+vi.mock('../../../../src/services/billing/referral/referral-void.service', () => ({
+    defaultReferralPaymentVoid: {
+        voidForPayment: async () => ({
+            decision: { action: 'NONE', reason: 'NO_REFERRAL' },
+            referralId: null
+        })
+    }
 }));
 
 import { createChargebackDetection } from '../../../../src/services/billing/reconciliation/chargeback/chargeback-detection';

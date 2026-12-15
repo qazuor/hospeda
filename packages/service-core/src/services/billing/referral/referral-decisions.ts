@@ -19,6 +19,7 @@ export type ReferralQualificationDecision =
     | {
           readonly action: 'NONE';
           readonly reason:
+              | 'NOT_PRINCIPAL'
               | 'NOT_FIRST_CHARGE'
               | 'NO_REFERRAL'
               | 'ALREADY_RECORDED'
@@ -65,23 +66,46 @@ export const VOIDABLE_BY_PAYMENT_STATUSES = [
 /** What a refund or chargeback of a payment does to the referral that payment qualified. */
 export type ReferralVoidDecision =
     | { readonly action: 'VOID' }
-    | { readonly action: 'NONE'; readonly reason: 'NO_REFERRAL' | 'NOT_VOIDABLE' };
+    | {
+          readonly action: 'NONE';
+          readonly reason: 'NO_REFERRAL' | 'NOT_VOIDABLE' | 'HOLD_ALREADY_MET';
+      };
+
+/** One day in milliseconds, to turn `referral_program.hold_days` into an instant. */
+const DAY_MS = 86_400_000;
 
 /**
- * Decides whether a refund or chargeback voids a referral (AC-9).
+ * Decides whether a refund or chargeback voids a referral (AC-9, spec D4).
  *
- * Only a referral still before its hold (`SIGNED_UP` or `QUALIFYING`) is voided.
- * Once it is `QUALIFIED` or `REWARDED` the hold is over and a refund no longer
- * touches it; a `VOIDED` one stays as it was voided first.
+ * The hold is measured by time and charges, not by the referral's status: the
+ * HOS-3060 sweep may not have moved a referral to `QUALIFIED` yet when its hold
+ * is already met. A referral is voided only when it is `SIGNED_UP` or
+ * `QUALIFYING`, the event happens before `first_charge_at + hold_days`, and the
+ * referee has no second credited charge. A `QUALIFIED`, `REWARDED` or `VOIDED`
+ * referral is never touched.
  *
- * @param input.referral - The referral whose first charge is the refunded payment, or `null`
+ * @param input.referral - The referral whose first charge is the event's payment, or `null`
+ * @param input.firstChargeAt - The referral's `first_charge_at`
+ * @param input.holdDays - `referral_program.hold_days`
+ * @param input.eventAt - When the refund took effect or the chargeback was registered
+ * @param input.hasSecondCharge - Whether the referee has another credited charge
  * @returns The action to take
  */
 export function decideReferralVoid(input: {
     readonly referral: ReferralDecisionRow | null;
+    readonly firstChargeAt: Date | null;
+    readonly holdDays: number;
+    readonly eventAt: Date;
+    readonly hasSecondCharge: boolean;
 }): ReferralVoidDecision {
     if (!input.referral) return { action: 'NONE', reason: 'NO_REFERRAL' };
     if (!(VOIDABLE_BY_PAYMENT_STATUSES as readonly string[]).includes(input.referral.status))
         return { action: 'NONE', reason: 'NOT_VOIDABLE' };
+    if (input.hasSecondCharge) return { action: 'NONE', reason: 'HOLD_ALREADY_MET' };
+    if (
+        input.firstChargeAt &&
+        input.eventAt.getTime() >= input.firstChargeAt.getTime() + input.holdDays * DAY_MS
+    )
+        return { action: 'NONE', reason: 'HOLD_ALREADY_MET' };
     return { action: 'VOID' };
 }

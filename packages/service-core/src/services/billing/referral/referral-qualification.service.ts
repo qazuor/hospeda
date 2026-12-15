@@ -1,19 +1,14 @@
-import type { DrizzleClient, SelectReferral } from '@repo/db';
-import { and, coveredPeriods, eq, inArray, ne, referrals, subscriptions } from '@repo/db';
+import type { DrizzleClient } from '@repo/db';
+import { and, coveredPeriods, eq, isNotNull, ne, referrals, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import {
-    type ReferralStatus,
-    type ReferralVoidReason,
-    ReferralVoidReasonSchema
-} from '@repo/schemas';
+import type { ReferralStatus, ReferralVoidReason } from '@repo/schemas';
 import { z } from 'zod';
 import {
     decideReferralQualification,
-    decideReferralVoid,
-    type ReferralQualificationDecision,
-    type ReferralVoidDecision,
-    VOIDABLE_BY_PAYMENT_STATUSES
+    type ReferralQualificationDecision
 } from './referral-decisions';
+import { runIsolatedReferralStep } from './referral-isolation';
+import { lockReferral } from './referral-lock';
 
 const logger = createLogger('referral-qualification');
 
@@ -61,30 +56,13 @@ const qualifyInputSchema = z.object({
 });
 
 /**
- * Locks the referee's referral `FOR UPDATE` in the caller's transaction.
- *
- * @param input.tx - The caller's transaction
- * @param input.where - Which referral to lock
- * @returns The locked referral, or `null`
- */
-async function lockReferral(input: {
-    readonly tx: DrizzleClient;
-    readonly where: ReturnType<typeof eq>;
-}): Promise<{ readonly referral: SelectReferral | null }> {
-    const [referral] = await input.tx
-        .select()
-        .from(referrals)
-        .where(input.where)
-        .limit(1)
-        .for('update');
-    return { referral: referral ?? null };
-}
-
-/**
  * Whether the user had a paid subscription other than the one being charged, in
- * any vertical: a covered period, open or released, on any other of their
- * subscriptions. A checkout abandoned before its first charge leaves no covered
- * period, so it does not make the user a prior subscriber.
+ * any vertical: a covered period, open or released, backed by a provider
+ * payment on any other of their subscriptions. A checkout abandoned before its
+ * first charge leaves no covered period, so it does not make the user a prior
+ * subscriber. A period paid by manual payment (bank transfer) does not count
+ * either: manual payments do not qualify referrals in the MVP, so counting them
+ * would void a legitimate referee who paid another vertical by transfer.
  *
  * @param input.tx - The caller's transaction
  * @param input.userId - The payer
@@ -101,7 +79,11 @@ export async function readHadPriorSubscription(input: {
         .from(coveredPeriods)
         .innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))
         .where(
-            and(eq(subscriptions.userId, input.userId), ne(subscriptions.id, input.subscriptionId))
+            and(
+                eq(subscriptions.userId, input.userId),
+                ne(subscriptions.id, input.subscriptionId),
+                isNotNull(coveredPeriods.paymentId)
+            )
         )
         .limit(1);
     return { hadPriorSubscription: row !== undefined };
@@ -116,7 +98,13 @@ export async function readHadPriorSubscription(input: {
  * `first_charge_payment_id` and `first_charge_at`. When the payer had a paid
  * subscription before this one, it moves to `VOIDED` (`PRIOR_SUBSCRIBER`)
  * instead, still recording the payment. Anything else changes nothing, so a
- * replay is a no-op. The referral row is locked `FOR UPDATE`.
+ * replay is a no-op.
+ *
+ * Concurrency: the referral row is locked `FOR UPDATE` and the UPDATE is
+ * guarded by `status = 'SIGNED_UP'`. That lock, not P1's subscription lock, is
+ * what stops two first charges on two different subscriptions of the same
+ * referee from both qualifying: the second waits for the first and then sees
+ * the referral past `SIGNED_UP`.
  *
  * @param input - See {@link QualifyReferralOnCreditInput}
  * @returns The decision and the referral it was taken on
@@ -127,7 +115,7 @@ export async function qualifyReferralOnCredit(
     qualifyInputSchema.parse(input);
     const { tx, subscription } = input;
     if (subscription?.class !== 'PRINCIPAL' || !subscription.userId)
-        return { decision: { action: 'NONE', reason: 'NOT_FIRST_CHARGE' }, referralId: null };
+        return { decision: { action: 'NONE', reason: 'NOT_PRINCIPAL' }, referralId: null };
     if (!input.isFirstCharge)
         return { decision: { action: 'NONE', reason: 'NOT_FIRST_CHARGE' }, referralId: null };
 
@@ -187,81 +175,33 @@ export const defaultReferralQualification: ReferralQualification = {
     qualifyOnCredit: qualifyReferralOnCredit
 };
 
-/** The void reasons a payment event can carry (spec §7.3). */
-export type PaymentVoidReason = Extract<ReferralVoidReason, 'REFUNDED' | 'CHARGEBACK'>;
-
-/** Input of {@link voidReferralForPayment}. */
-export interface VoidReferralForPaymentInput {
-    /** The refund's or chargeback's transaction. The referral row is locked in it. */
-    readonly tx: DrizzleClient;
-    /** The refunded or charged-back payment. */
-    readonly paymentId: string;
-    /** `REFUNDED` for an executed refund, `CHARGEBACK` for a registered chargeback. */
-    readonly reason: PaymentVoidReason;
-    /** The instant stored as `voided_at`. */
-    readonly at: Date;
-}
-
-/** Result of {@link voidReferralForPayment}. */
-export interface VoidReferralForPaymentResult {
-    readonly decision: ReferralVoidDecision;
-    readonly referralId: string | null;
-}
-
-const voidInputSchema = z.object({
-    paymentId: z.uuid(),
-    reason: ReferralVoidReasonSchema.extract(['REFUNDED', 'CHARGEBACK']),
-    at: z.date()
-});
-
 /**
- * Voids the referral whose first charge is the given payment, when it is still
- * before its hold (AC-9): a `SIGNED_UP` or `QUALIFYING` referral becomes
- * `VOIDED` with `REFUNDED` or `CHARGEBACK`. A `QUALIFIED`, `REWARDED` or already
- * `VOIDED` referral is left alone, and so is a payment that qualified nobody.
- * Idempotent. The referral row is locked `FOR UPDATE` in the caller's transaction.
+ * How `creditPayment` (P1) runs the referral step (HOS-3057, review H1): in a
+ * SAVEPOINT of the credit transaction, so on success it commits atomically with
+ * the credit and on failure only the savepoint is rolled back, the error is
+ * logged, and the credit still commits. A lost qualification is repaired by the
+ * referral reconciliation step of the HOS-3060 sweep.
  *
- * @param input - See {@link VoidReferralForPaymentInput}
- * @returns The decision and the referral it was taken on
+ * Unwired, the port is the production one: a reward must never ride a lossy
+ * channel (DEC-ARCH-009), so every caller of P1 qualifies the payer's referral,
+ * not only the roots that remember to wire it.
+ *
+ * `isFirstCharge` is read by P1 under the subscription lock, before the payment
+ * is credited. Two first charges on DIFFERENT subscriptions of one referee are
+ * serialized by the referral row lock and the `status = 'SIGNED_UP'` guard.
+ *
+ * @param input.port - The injected port, if any
+ * @returns `{ ok }`: whether the step succeeded
  */
-export async function voidReferralForPayment(
-    input: VoidReferralForPaymentInput
-): Promise<VoidReferralForPaymentResult> {
-    voidInputSchema.parse(input);
-    const { tx } = input;
-    const { referral } = await lockReferral({
-        tx,
-        where: eq(referrals.firstChargePaymentId, input.paymentId)
+export async function qualifyReferralIsolated(
+    input: QualifyReferralOnCreditInput & { readonly port?: ReferralQualification }
+): Promise<{ readonly ok: boolean }> {
+    const { port, tx, ...step } = input;
+    const qualification = port ?? defaultReferralQualification;
+    return runIsolatedReferralStep({
+        db: tx,
+        step: 'QUALIFY_ON_CREDIT',
+        context: { paymentId: step.paymentId },
+        run: (savepoint) => qualification.qualifyOnCredit({ ...step, tx: savepoint })
     });
-    const decision = decideReferralVoid({
-        referral: referral
-            ? {
-                  status: referral.status as ReferralStatus,
-                  firstChargePaymentId: referral.firstChargePaymentId
-              }
-            : null
-    });
-    if (!referral || decision.action === 'NONE')
-        return { decision, referralId: referral?.id ?? null };
-
-    await tx
-        .update(referrals)
-        .set({
-            status: 'VOIDED',
-            voidedAt: input.at,
-            voidedReason: input.reason,
-            voidedBy: null,
-            updatedAt: input.at
-        })
-        .where(
-            and(
-                eq(referrals.id, referral.id),
-                inArray(referrals.status, [...VOIDABLE_BY_PAYMENT_STATUSES])
-            )
-        );
-    logger.info(
-        { referralId: referral.id, paymentId: input.paymentId, reason: input.reason },
-        'Referral voided by its first charge'
-    );
-    return { decision, referralId: referral.id };
 }
