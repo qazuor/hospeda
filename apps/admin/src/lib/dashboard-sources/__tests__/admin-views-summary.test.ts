@@ -12,6 +12,7 @@
  * @see SPEC-197 T-015, §3.3
  */
 
+import { TRACKABLE_ENTITY_TYPES } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/api/client', () => ({
@@ -71,7 +72,7 @@ describe('admin.views.summary resolver (SPEC-197 T-015)', () => {
 
     // ── Response shape ────────────────────────────────────────────────────────
 
-    it('returns kpis array with three items (one per entity type)', async () => {
+    it('returns kpis array with one item per trackable entity type', async () => {
         mockFetchApi.mockResolvedValueOnce(
             envelope({
                 success: true,
@@ -86,7 +87,7 @@ describe('admin.views.summary resolver (SPEC-197 T-015)', () => {
         const result = await runSource('admin.views.summary');
         const { kpis } = result as { kpis: unknown[]; window: string };
 
-        expect(kpis).toHaveLength(3);
+        expect(kpis).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
         const accommodationKpi = (
             kpis as Array<{ key: string; value: number; extra: { unique: number } }>
         ).find((k) => k.key === 'ACCOMMODATION');
@@ -95,7 +96,7 @@ describe('admin.views.summary resolver (SPEC-197 T-015)', () => {
         expect(accommodationKpi?.extra.unique).toBe(100);
     });
 
-    it('zero-fills when service returns fewer than 3 entity types', async () => {
+    it('zero-fills when service returns fewer entity types than the trackable list', async () => {
         // Service returns only ACCOMMODATION (missing POST and EVENT)
         mockFetchApi.mockResolvedValueOnce(
             envelope({
@@ -112,9 +113,36 @@ describe('admin.views.summary resolver (SPEC-197 T-015)', () => {
         expect(keys).toContain('ACCOMMODATION');
         expect(keys).toContain('POST');
         expect(keys).toContain('EVENT');
+        expect(keys).toEqual([...TRACKABLE_ENTITY_TYPES]);
 
         const postKpi = kpis.find((k) => k.key === 'POST');
         expect(postKpi?.value).toBe(0);
+    });
+
+    // ── Regression HOS-1188 ───────────────────────────────────────────────────
+
+    it('keeps VENUE, EXPERIENCE and PARTNER rows instead of dropping them (HOS-1188)', async () => {
+        mockFetchApi.mockResolvedValueOnce(
+            envelope({
+                success: true,
+                data: [
+                    { entityType: 'VENUE', unique: 7, total: 19 },
+                    { entityType: 'EXPERIENCE', unique: 3, total: 4 },
+                    { entityType: 'PARTNER', unique: 1, total: 2 }
+                ]
+            })
+        );
+
+        const result = await runSource('admin.views.summary');
+        const { kpis } = result as {
+            kpis: Array<{ key: string; value: number; extra: { unique: number } }>;
+        };
+
+        const venue = kpis.find((k) => k.key === 'VENUE');
+        expect(venue?.value).toBe(19);
+        expect(venue?.extra.unique).toBe(7);
+        expect(kpis.find((k) => k.key === 'EXPERIENCE')?.value).toBe(4);
+        expect(kpis.find((k) => k.key === 'PARTNER')?.value).toBe(2);
     });
 
     // ── Dashboard config: admin-card-views presence / absence ─────────────────

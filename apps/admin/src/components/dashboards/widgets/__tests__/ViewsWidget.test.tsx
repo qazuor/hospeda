@@ -21,6 +21,7 @@
  * - Unavailable state (source not found) renders unavailable body.
  */
 
+import { TRACKABLE_ENTITY_TYPES } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -440,14 +441,15 @@ describe('ViewsWidget — ADMIN summary variant', () => {
         mockResolveForScope.mockReturnValue({ found: true, options: adminFoundOptions });
     });
 
-    it('renders three rows for ACCOMMODATION, POST, EVENT', async () => {
+    it('renders one row per trackable type, including venue, experience and partner (HOS-1188)', async () => {
         mockFetchApi.mockResolvedValueOnce(
             envelope({
                 success: true,
                 data: [
                     { entityType: 'ACCOMMODATION', unique: 100, total: 400 },
                     { entityType: 'POST', unique: 50, total: 200 },
-                    { entityType: 'EVENT', unique: 25, total: 80 }
+                    { entityType: 'EVENT', unique: 25, total: 80 },
+                    { entityType: 'VENUE', unique: 12, total: 34 }
                 ]
             })
         );
@@ -464,7 +466,12 @@ describe('ViewsWidget — ADMIN summary variant', () => {
         });
 
         const rows = screen.getAllByTestId('views-admin-row');
-        expect(rows).toHaveLength(3);
+        expect(rows).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
+        expect(screen.getByText('Comer y salir')).toBeInTheDocument();
+        expect(screen.getByText('Experiencias')).toBeInTheDocument();
+        expect(screen.getByText('Partners')).toBeInTheDocument();
+        expect(screen.getByText('12 únicos')).toBeInTheDocument();
+        expect(screen.getByText('34 totales')).toBeInTheDocument();
 
         expect(screen.getByText('Alojamientos')).toBeInTheDocument();
         expect(screen.getByText('Posts')).toBeInTheDocument();
