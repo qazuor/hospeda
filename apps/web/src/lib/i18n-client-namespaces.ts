@@ -103,6 +103,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'account.provider',
     'account.recommendations',
     'account.receivedReviews',
+    // HOS-3058 — named by `ReferralsPanel.client.tsx`.
+    'account.referrals',
     'account.reviews',
     'account.searchHistory',
     'account.setPassword',

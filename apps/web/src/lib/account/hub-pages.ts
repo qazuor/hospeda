@@ -12,7 +12,11 @@
 
 import type { IconProps } from '@repo/icons';
 import type { ComponentType } from 'react';
-import { ADDONS_NAV_ITEM_ID, AI_ASSISTANTS_NAV_ITEM_ID } from '@/config/navigation';
+import {
+    ADDONS_NAV_ITEM_ID,
+    AI_ASSISTANTS_NAV_ITEM_ID,
+    REFERRALS_NAV_ITEM_ID
+} from '@/config/navigation';
 import type { AccountNavModel } from '@/lib/account-nav-model';
 import { buildAdminPanelItem } from '@/lib/admin-panel-link';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -59,7 +63,8 @@ const DATA_ITEM_IDS = [
     'preferences',
     'newsletter',
     AI_ASSISTANTS_NAV_ITEM_ID,
-    ADDONS_NAV_ITEM_ID
+    ADDONS_NAV_ITEM_ID,
+    REFERRALS_NAV_ITEM_ID
 ] as const;
 
 /** «Ayuda» entries, in display order. */

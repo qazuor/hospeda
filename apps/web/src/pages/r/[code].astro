@@ -1,0 +1,48 @@
+---
+/**
+ * @file r/[code].astro
+ * @description Referral links (HOS-3056, HOS-3054 spec §7.2, AC-4).
+ * `/r/AB3K9X2Q/` 302s to the API, which sets the `hospeda_ref` attribution
+ * cookie for a valid code and 302s on to the localized signup page.
+ *
+ * @route /r/{code}/
+ * @rendering SSR (on-demand), never cached
+ *
+ * Modelled on `go/[slug].astro`:
+ *
+ * - **Language-neutral.** A referral link is shared across languages, so `/r/`
+ *   is in `LANGUAGE_NEUTRAL_PREFIXES`; the signup page it ends on is localized
+ *   by the API from `Accept-Language`.
+ * - **Never cached.** `applyCacheHeaders` demotes the page, and the redirect
+ *   itself is `Cache-Control: no-store`.
+ * - **No API call, no session, no cookie.** The page forwards the code and
+ *   decides nothing; validating it, reading the cookie lifetime from the DB and
+ *   setting the cookie on the shared domain all happen in the API, the one
+ *   place that already owns the DB and Better Auth's cookie domain. The page is
+ *   session-blind by construction.
+ * - **302, built by hand.** `Astro.redirect` would drop the headers written
+ *   onto `Astro.response.headers`; `buildReferralLinkResponse` copies them.
+ */
+
+import { buildReferralLinkResponse } from '@/lib/attribution/referral-link';
+import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { getApiUrl } from '@/lib/env';
+import { CACHE_TAG_ALL } from '@repo/cache-tags';
+
+const code = Astro.params.code ?? '';
+
+// Never cacheable, so the tag list is inert (see `qr/[slug].astro`).
+applyCacheHeaders({
+    locals: Astro.locals,
+    headers: Astro.response.headers,
+    cacheable: false,
+    cacheClass: 'detail',
+    tags: [CACHE_TAG_ALL]
+});
+
+return buildReferralLinkResponse({
+    code,
+    apiUrl: getApiUrl(),
+    baseHeaders: Astro.response.headers
+});
+---

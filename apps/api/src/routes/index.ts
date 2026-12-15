@@ -208,6 +208,7 @@ import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
 import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
 import { protectedRecommendationsRoutes } from './recommendations';
+import { protectedReferralRoutes, publicReferralRoutes } from './referral';
 import { revalidationRouter } from './revalidation';
 import { robotsRoute } from './robots';
 import { protectedSearchHistoryRoutes } from './search-history';
@@ -428,6 +429,11 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // operator-editable target.
         app.route('/api/v1/public/qr', publicQrCodeRoutes);
 
+        // Referral links (HOS-3056): `/r/:code` sets the `hospeda_ref`
+        // attribution cookie (lifetime from `referral_program`) and 302s to the
+        // signup page. Deliberately uncached — the response carries Set-Cookie.
+        app.route('/api/v1/public/referrals', publicReferralRoutes);
+
         // Exchange rates (public read-only — consumed by the web frontend
         // for USD/ARS price conversion).
         app.route('/api/v1/public/exchange-rates', publicExchangeRateRoutes);
@@ -546,6 +552,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/price-alerts', protectedPriceAlertRoutes);
         // Personalized recommendations feed (SPEC-284 — entitlement-gated, binary in v1)
         app.route('/api/v1/protected/recommendations', protectedRecommendationsRoutes);
+        // Referrals (HOS-3058): the referrer's link, referrals and reward summary.
+        app.route('/api/v1/protected/referrals', protectedReferralRoutes);
         // Evict the public accommodation cache after any successful accommodation write
         // in BOTH tiers (HOS-2063). Registered ahead of every accommodation router.
         mountAccommodationCacheInvalidation({ app });
