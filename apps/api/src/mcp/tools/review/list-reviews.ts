@@ -52,6 +52,7 @@ import { defineTool, type ToolHandlerResult } from '../tool-definition';
 import { wrapUntrustedText } from '../untrusted-data';
 import { buildListReviewsAgentInput } from './list-reviews-agent-input';
 import { buildListReviewsDescriptions } from './list-reviews-description';
+import { readOwnerRepliesOfRows } from './owner-review-page-replies';
 import {
     type OwnerReviewCountsByState,
     type OwnerReviewModerationState,
@@ -59,9 +60,8 @@ import {
     type OwnerReviewScope,
     readOwnerListingReviews
 } from './owner-review-reader';
-import { type OwnerReviewReply, readOwnerReviewReplies } from './owner-review-replies';
+import type { OwnerReviewReply } from './owner-review-replies';
 import { OWNER_REVIEWS_MAX_WINDOW } from './owner-review-window';
-import type { ReviewReplyVertical } from './review-reply-access';
 import { isReplyableVertical } from './review-reply-verticals';
 import { readReviewerDisplayNames } from './reviewer-names';
 
@@ -324,29 +324,6 @@ function toSummaries({
     });
 }
 
-/**
- * The owner's live replies of the page, one lookup per replyable vertical (a
- * review id is looked up in its own vertical's reply table only), merged by
- * review id.
- */
-async function readRepliesOfAllVerticals({
-    rows
-}: {
-    readonly rows: readonly OwnerReviewRow[];
-}): Promise<ReadonlyMap<string, OwnerReviewReply>> {
-    const byVertical = new Map<ReviewReplyVertical, string[]>();
-    for (const row of rows) {
-        if (!isReplyableVertical({ vertical: row.vertical })) continue;
-        byVertical.set(row.vertical, [...(byVertical.get(row.vertical) ?? []), row.id]);
-    }
-    const maps = await Promise.all(
-        [...byVertical].map(([vertical, reviewIds]) =>
-            readOwnerReviewReplies({ reviewIds, vertical })
-        )
-    );
-    return new Map(maps.flatMap((map) => [...map]));
-}
-
 /** Projects the owner's live reply, excerpted to `textChars`. */
 function toReplySummary({
     reply,
@@ -488,7 +465,7 @@ export const listReviewsTool = defineTool({
                     row.reviewerId === null ? [] : [row.reviewerId]
                 )
             }),
-            readRepliesOfAllVerticals({ rows: reviews.rows })
+            readOwnerRepliesOfRows({ rows: reviews.rows })
         ]);
 
         return {
