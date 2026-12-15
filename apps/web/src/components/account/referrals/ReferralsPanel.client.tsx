@@ -1,0 +1,258 @@
+/**
+ * The «Referidos» section of Mi Cuenta (HOS-3058, HOS-3054 spec §7.5, AC-18).
+ *
+ * Reads `GET /api/v1/protected/referrals/me` in the browser, so the page that
+ * mounts it stays session-blind. Five states through `AsyncRegion`:
+ * loading (skeleton), error (retry), locked (the user may not refer: D9 «sin
+ * acceso único»), and ready, whose referrals list has its own empty state.
+ *
+ * Every program value in the copy (months per referral, annual cap) comes from
+ * the API, never from code (G7).
+ *
+ * @module components/account/referrals/ReferralsPanel
+ */
+
+import type { MyReferralItem, MyReferralsResponse } from '@repo/schemas';
+import { useCallback, useEffect, useState } from 'react';
+import {
+    AsyncRegion,
+    type AsyncResult,
+    Button,
+    CopyField,
+    DataList,
+    EmptyState,
+    ErrorState,
+    ListRow,
+    LockedState,
+    type LockReason,
+    Section,
+    Skeleton,
+    StatusPill,
+    type StatusTone
+} from '@/components/account/ui';
+import { referralsApi } from '@/lib/api/endpoints-protected-referrals';
+import { formatDate } from '@/lib/format-utils';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
+import styles from './ReferralsPanel.module.css';
+
+/** The eligible payload. */
+type EligibleReferrals = Extract<MyReferralsResponse, { eligible: true }>;
+
+/** Tone of each referral status pill: color is never the only signal, the word is always shown. */
+const REFERRAL_STATUS_TONES: Readonly<Record<MyReferralItem['status'], StatusTone>> = {
+    SIGNED_UP: 'neutral',
+    QUALIFYING: 'info',
+    QUALIFIED: 'info',
+    REWARDED: 'success',
+    VOIDED: 'danger'
+};
+
+/** Props of {@link ReferralsPanel}. */
+export interface ReferralsPanelProps {
+    /** Active locale. */
+    readonly locale: SupportedLocale;
+}
+
+/**
+ * The referrals island.
+ *
+ * @param props - See {@link ReferralsPanelProps}.
+ * @returns The section's content for the current state.
+ */
+export function ReferralsPanel({ locale }: ReferralsPanelProps) {
+    const { t } = createTranslations(locale);
+    const [state, setState] = useState<AsyncResult<EligibleReferrals>>({ status: 'loading' });
+
+    const load = useCallback(async () => {
+        setState({ status: 'loading' });
+        const retry = () => void load();
+        try {
+            const result = await referralsApi.getMine();
+            if (!result.ok) {
+                setState({ status: 'error', retry });
+                return;
+            }
+            if (!result.data.eligible) {
+                const reason: LockReason = {
+                    kind: 'plan',
+                    feature: t('account.referrals.locked.feature'),
+                    description: t('account.referrals.locked.description'),
+                    plans: [],
+                    plansHref: buildUrl({ locale, path: 'planes' })
+                };
+                setState({ status: 'locked', reason });
+                return;
+            }
+            setState({ status: 'ready', data: result.data });
+        } catch {
+            setState({ status: 'error', retry });
+        }
+    }, [locale, t]);
+
+    // biome-ignore lint/correctness/useExhaustiveDependencies: run once on mount; `load` is its own retry
+    useEffect(() => {
+        void load();
+    }, []);
+
+    return (
+        <div
+            className={styles.panel}
+            data-state={state.status}
+        >
+            <AsyncRegion
+                state={state}
+                loading={() => (
+                    <Skeleton
+                        locale={locale}
+                        shape="block"
+                        lines={3}
+                    />
+                )}
+                error={({ retry }) => (
+                    <ErrorState
+                        locale={locale}
+                        onRetry={retry}
+                    />
+                )}
+                // An eligible answer is never "empty": the list below owns that state.
+                empty={() => null}
+                locked={(reason) => (
+                    <LockedState
+                        reason={reason}
+                        locale={locale}
+                    />
+                )}
+                ready={(data) => (
+                    <ReferralsReady
+                        data={data}
+                        locale={locale}
+                    />
+                )}
+            />
+        </div>
+    );
+}
+
+/** The eligible view: link, summary and referrals list. */
+function ReferralsReady({
+    data,
+    locale
+}: {
+    readonly data: EligibleReferrals;
+    readonly locale: SupportedLocale;
+}) {
+    const { t, tPlural } = createTranslations(locale);
+    const months = (count: number) => tPlural('account.referrals.months', count, { count });
+    const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+    const handleShare = async () => {
+        try {
+            await navigator.share({
+                url: data.link,
+                title: t('account.referrals.shareTitle'),
+                text: t('account.referrals.shareText')
+            });
+        } catch {
+            // The person closed the share sheet: nothing to report.
+        }
+    };
+
+    return (
+        <>
+            <Section
+                title={t('account.referrals.linkLabel')}
+                description={
+                    <>
+                        {tPlural('account.referrals.intro', data.program.rewardMonths, {
+                            count: data.program.rewardMonths
+                        })}{' '}
+                        {tPlural('account.referrals.capNote', data.program.annualCapMonths, {
+                            count: data.program.annualCapMonths
+                        })}
+                    </>
+                }
+                helpId="section:account.referrals-link"
+            >
+                <CopyField
+                    label={t('account.referrals.linkLabel')}
+                    value={data.link}
+                    locale={locale}
+                    hint={t('account.referrals.linkHint', undefined, { code: data.code })}
+                />
+                {canShare ? (
+                    <div className={styles.shareRow}>
+                        <Button
+                            variant="secondary"
+                            onClick={() => void handleShare()}
+                        >
+                            {t('account.referrals.share')}
+                        </Button>
+                    </div>
+                ) : null}
+            </Section>
+
+            <Section
+                title={t('account.referrals.summaryTitle')}
+                helpId="section:account.referrals-summary"
+            >
+                <dl className={styles.summary}>
+                    <div className={styles.summaryItem}>
+                        <dt>{t('account.referrals.summary.applied')}</dt>
+                        <dd data-summary="applied">{months(data.summary.monthsApplied)}</dd>
+                    </div>
+                    <div className={styles.summaryItem}>
+                        <dt>{t('account.referrals.summary.banked')}</dt>
+                        <dd data-summary="banked">{months(data.summary.monthsBanked)}</dd>
+                    </div>
+                    <div className={styles.summaryItem}>
+                        <dt>{t('account.referrals.summary.capRemaining')}</dt>
+                        <dd data-summary="capRemaining">
+                            {months(data.summary.capRemainingMonths)}
+                        </dd>
+                    </div>
+                </dl>
+            </Section>
+
+            <Section
+                title={t('account.referrals.listTitle')}
+                helpId="section:account.referrals-list"
+            >
+                {data.referrals.length === 0 ? (
+                    <EmptyState
+                        title={t('account.referrals.empty.title')}
+                        description={t('account.referrals.empty.description')}
+                        variant="compact"
+                    />
+                ) : (
+                    <DataList label={t('account.referrals.listTitle')}>
+                        {data.referrals.map((referral) => (
+                            <ListRow
+                                key={referral.id}
+                                rowId={referral.id}
+                                title={
+                                    referral.refereeDisplayName ?? t('account.referrals.anonymous')
+                                }
+                                meta={t('account.referrals.signedUpOn', undefined, {
+                                    date: formatDate({ date: referral.createdAt, locale })
+                                })}
+                                description={
+                                    referral.rewardKind && referral.rewardStatus
+                                        ? `${t(`account.referrals.rewardKind.${referral.rewardKind}`)} · ${t(
+                                              `account.referrals.rewardStatus.${referral.rewardStatus}`
+                                          )}`
+                                        : undefined
+                                }
+                                trailing={
+                                    <StatusPill tone={REFERRAL_STATUS_TONES[referral.status]}>
+                                        {t(`account.referrals.status.${referral.status}`)}
+                                    </StatusPill>
+                                }
+                            />
+                        ))}
+                    </DataList>
+                )}
+            </Section>
+        </>
+    );
+}
