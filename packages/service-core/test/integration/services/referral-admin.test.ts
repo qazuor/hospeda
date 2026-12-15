@@ -146,7 +146,10 @@ describe('HOS-3059 referral admin service', () => {
                     reason: 'REFERRAL_ADMIN_FORBIDDEN'
                 });
                 await expect(
-                    updateReferralProgram({ actor, values: { enabled: false } }, { clock })
+                    updateReferralProgram(
+                        { actor, values: { enabled: false }, expectedUpdatedAt: new Date() },
+                        { clock }
+                    )
                 ).rejects.toMatchObject({ reason: 'REFERRAL_ADMIN_FORBIDDEN' });
             }
         });
@@ -302,7 +305,11 @@ describe('HOS-3059 referral admin service', () => {
         it('reads, partially updates and records the editor and the clock time', async () => {
             const before = await getReferralProgram({ actor: admin });
             const updated = await updateReferralProgram(
-                { actor: admin, values: { holdDays: 0, enabled: false } },
+                {
+                    actor: admin,
+                    values: { holdDays: 0, enabled: false },
+                    expectedUpdatedAt: new Date(before.updatedAt)
+                },
                 { clock }
             );
             expect(updated).toMatchObject({
@@ -321,9 +328,48 @@ describe('HOS-3059 referral admin service', () => {
         it('rejects invalid merged values and keeps the stored row', async () => {
             const before = await getReferralProgram({ actor: admin });
             await expect(
-                updateReferralProgram({ actor: admin, values: { rewardMonths: 0 } }, { clock })
+                updateReferralProgram(
+                    {
+                        actor: admin,
+                        values: { rewardMonths: 5, annualCapMonths: 3 },
+                        expectedUpdatedAt: new Date(before.updatedAt)
+                    },
+                    { clock }
+                )
             ).rejects.toMatchObject({ reason: 'INVALID_REFERRAL_PROGRAM_INPUT' });
             expect(await getReferralProgram({ actor: admin })).toEqual(before);
+        });
+
+        it('refuses a second update based on the same stale updatedAt and keeps the first', async () => {
+            const before = await getReferralProgram({ actor: admin });
+            const expectedUpdatedAt = new Date(before.updatedAt);
+            await updateReferralProgram(
+                { actor: admin, values: { cookieDays: 11 }, expectedUpdatedAt },
+                { clock }
+            );
+            await expect(
+                updateReferralProgram(
+                    { actor: admin, values: { cookieDays: 22 }, expectedUpdatedAt },
+                    { clock }
+                )
+            ).rejects.toMatchObject({ reason: 'REFERRAL_PROGRAM_STALE' });
+            expect((await getReferralProgram({ actor: admin })).cookieDays).toBe(11);
+        });
+
+        it('lets exactly one of two concurrent updates from the same read win', async () => {
+            const before = await getReferralProgram({ actor: admin });
+            const expectedUpdatedAt = new Date(before.updatedAt);
+            const results = await Promise.allSettled(
+                [31, 32].map((cookieDays) =>
+                    updateReferralProgram(
+                        { actor: admin, values: { cookieDays }, expectedUpdatedAt },
+                        { clock }
+                    )
+                )
+            );
+            expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+            const rejected = results.find((r) => r.status === 'rejected');
+            expect(rejected).toMatchObject({ reason: { reason: 'REFERRAL_PROGRAM_STALE' } });
         });
     });
 });

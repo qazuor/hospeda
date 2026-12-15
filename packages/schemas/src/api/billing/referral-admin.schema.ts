@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    ReferralProgramValuesSchema,
+    ReferralProgramShapeSchema,
     ReferralRewardKindSchema,
     ReferralRewardStatusSchema,
     ReferralStatusSchema,
@@ -27,6 +27,7 @@ export const REFERRAL_ADMIN_REJECTIONS = [
     'REFERRAL_REWARD_NOT_FOUND',
     'REFERRAL_NOT_VOIDABLE',
     'REFERRAL_REWARD_NOT_VOIDABLE',
+    'REFERRAL_PROGRAM_STALE',
     'INVALID_REFERRAL_PROGRAM_INPUT'
 ] as const;
 
@@ -114,15 +115,21 @@ export const AdminReferralRewardVoidResponseSchema = z.object({
 export type AdminReferralRewardVoidResponse = z.infer<typeof AdminReferralRewardVoidResponseSchema>;
 
 /** The program values plus who last edited them. */
-export const AdminReferralProgramSchema = ReferralProgramValuesSchema.extend({
+export const AdminReferralProgramSchema = ReferralProgramShapeSchema.extend({
     updatedAt: z.string().datetime(),
     updatedBy: z.string().uuid().nullable()
 });
 export type AdminReferralProgram = z.infer<typeof AdminReferralProgramSchema>;
 
-/** Partial update of the program values; at least one key is required. */
-export const AdminReferralProgramUpdateSchema = ReferralProgramValuesSchema.partial().refine(
-    (values) => Object.keys(values).length > 0,
-    { message: 'At least one program value is required' }
-);
+/**
+ * Partial update of the program values. `expectedUpdatedAt` is the `updatedAt`
+ * the editor loaded: a write based on a stale one is answered 409. At least one
+ * value is required. The cross-field rule (cap >= reward) needs the stored
+ * values, so the service checks it on the merged object (422).
+ */
+export const AdminReferralProgramUpdateSchema = ReferralProgramShapeSchema.partial()
+    .extend({ expectedUpdatedAt: z.string().datetime() })
+    .refine((body) => Object.keys(body).filter((key) => key !== 'expectedUpdatedAt').length > 0, {
+        message: 'At least one program value is required'
+    });
 export type AdminReferralProgramUpdate = z.infer<typeof AdminReferralProgramUpdateSchema>;

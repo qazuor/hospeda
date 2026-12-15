@@ -1,7 +1,6 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import type {
     AdminReferralListQuery,
-    AdminReferralProgramUpdate,
     ReferralProgram,
     ReferralProgramValues,
     ReferralRewardKind,
@@ -127,7 +126,12 @@ export async function listReferrals(input: {
  * Voids a referral from `SIGNED_UP`, `QUALIFYING` or `QUALIFIED` (voided reason
  * `ADMIN`). A reward still `PENDING_APPLICATION` is voided with it, so the sweep
  * cannot grant it later. A reward already `APPLIED` blocks the void (AC-21).
- * Rows are locked referral first, reward second.
+ *
+ * Lock order is the contract every writer of these rows must follow, HOS-3060's
+ * reward sweep included: `referral` first, `referral_reward` second. The referral
+ * is locked `FOR NO KEY UPDATE` because only non-key columns change, which lets
+ * concurrent inserts of the reward (a `FOR KEY SHARE` on the referral through its
+ * FK) proceed. Voiding a reward alone locks only the reward, so no cycle exists.
  * @param input.actor - Must hold `BILLING_MANAGE_REFERRALS`.
  * @param input.referralId - The referral to void.
  * @param ports.clock - Injected clock.
@@ -149,7 +153,7 @@ export async function voidReferral(
             .from(referrals)
             .where(eq(referrals.id, input.referralId))
             .limit(1)
-            .for('update');
+            .for('no key update');
         if (!referral) {
             throw referralAdminRejection({
                 reason: 'REFERRAL_NOT_FOUND',
@@ -295,10 +299,17 @@ export async function getReferralProgram(input: {
  * `ReferralProgramValuesSchema`.
  * @param input.actor - Must hold `BILLING_MANAGE_REFERRALS`.
  * @param input.values - The values to change.
+ * @param input.expectedUpdatedAt - The `updatedAt` the editor loaded. It is compared
+ *   with the value read under the lock (the `set_updated_at` trigger owns the column),
+ *   so a write based on a stale read is refused with `REFERRAL_PROGRAM_STALE`.
  * @param ports.clock - Injected clock.
  */
 export async function updateReferralProgram(
-    input: { readonly actor?: Actor; readonly values: AdminReferralProgramUpdate },
+    input: {
+        readonly actor?: Actor;
+        readonly values: Partial<ReferralProgramValues>;
+        readonly expectedUpdatedAt: Date;
+    },
     ports: { readonly clock: Clock }
 ): Promise<ReferralProgram> {
     const actor = assertReferralAdminPermitted({ actor: input.actor });
@@ -315,6 +326,12 @@ export async function updateReferralProgram(
                 ServiceErrorCode.INTERNAL_ERROR,
                 'The referral program row is missing'
             );
+        }
+        if (row.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) {
+            throw referralAdminRejection({
+                reason: 'REFERRAL_PROGRAM_STALE',
+                message: 'The referral program changed since it was loaded'
+            });
         }
         const merged = ReferralProgramValuesSchema.safeParse({
             rewardMonths: row.rewardMonths,

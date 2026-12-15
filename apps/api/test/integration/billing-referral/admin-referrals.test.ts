@@ -361,14 +361,24 @@ describe('HOS-3059 admin referral routes', () => {
     });
 
     describe('program', () => {
-        it('reads and patches the values and records the editor', async () => {
-            const read = await app.request(`${BASE}/program`, { headers: adminHeaders });
-            expect(read.status).toBe(200);
-            const before = AdminReferralProgramSchema.parse((await read.json()).data);
-            const patched = await app.request(`${BASE}/program`, {
+        const fetchProgram = async () =>
+            AdminReferralProgramSchema.parse(
+                (await (await app.request(`${BASE}/program`, { headers: adminHeaders })).json())
+                    .data
+            );
+        const patch = (body: unknown) =>
+            app.request(`${BASE}/program`, {
                 method: 'PATCH',
                 headers: adminHeaders,
-                body: JSON.stringify({ holdDays: 0, enabled: !before.enabled })
+                body: JSON.stringify(body)
+            });
+
+        it('reads and patches the values and records the editor', async () => {
+            const before = await fetchProgram();
+            const patched = await patch({
+                holdDays: 0,
+                enabled: !before.enabled,
+                expectedUpdatedAt: before.updatedAt
             });
             expect(patched.status).toBe(200);
             const after = AdminReferralProgramSchema.parse((await patched.json()).data);
@@ -380,22 +390,57 @@ describe('HOS-3059 admin referral routes', () => {
             });
         });
 
-        it('400s invalid, unknown and empty bodies and keeps the stored values', async () => {
-            const fetchProgram = async () =>
-                AdminReferralProgramSchema.parse(
-                    (await (await app.request(`${BASE}/program`, { headers: adminHeaders })).json())
-                        .data
-                );
+        it('400s invalid, overflowing, unknown and empty bodies and keeps the stored values', async () => {
             const read = await fetchProgram();
-            for (const body of [{ rewardMonths: 0 }, { holdDays: -1 }, { bogus: 1 }, {}]) {
-                const response = await app.request(`${BASE}/program`, {
-                    method: 'PATCH',
-                    headers: adminHeaders,
-                    body: JSON.stringify(body)
-                });
+            const expectedUpdatedAt = read.updatedAt;
+            for (const body of [
+                { rewardMonths: 0 },
+                { holdDays: -1 },
+                { holdDays: 2_147_483_648 },
+                { holdDays: 366 },
+                { rewardMonths: 13 },
+                { annualCapMonths: 121 },
+                { cookieDays: 366 },
+                { bogus: 1 },
+                {},
+                { holdDays: 5 }
+            ]) {
+                const response = await patch(
+                    'holdDays' in body && Object.keys(body).length === 1 && body.holdDays === 5
+                        ? body
+                        : { ...body, expectedUpdatedAt }
+                );
                 expect(response.status).toBe(400);
             }
             expect(await fetchProgram()).toEqual(read);
+        });
+
+        it('422s a cap below the reward months and keeps the stored values', async () => {
+            const read = await fetchProgram();
+            const response = await patch({
+                rewardMonths: 5,
+                annualCapMonths: 3,
+                expectedUpdatedAt: read.updatedAt
+            });
+            expect(response.status).toBe(422);
+            expect((await response.json()).error).toMatchObject({
+                code: 'VALIDATION_ERROR',
+                reason: 'INVALID_REFERRAL_PROGRAM_INPUT'
+            });
+            expect(await fetchProgram()).toEqual(read);
+        });
+
+        it('409s the second of two updates based on the same stale updatedAt', async () => {
+            const read = await fetchProgram();
+            const first = await patch({ cookieDays: 41, expectedUpdatedAt: read.updatedAt });
+            expect(first.status).toBe(200);
+            const second = await patch({ cookieDays: 42, expectedUpdatedAt: read.updatedAt });
+            expect(second.status).toBe(409);
+            expect((await second.json()).error).toMatchObject({
+                code: 'ALREADY_EXISTS',
+                reason: 'REFERRAL_PROGRAM_STALE'
+            });
+            expect((await fetchProgram()).cookieDays).toBe(41);
         });
     });
 });
