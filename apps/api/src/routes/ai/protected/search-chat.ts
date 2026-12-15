@@ -64,22 +64,12 @@
  */
 
 import type { AiService } from '@repo/ai-core';
-import {
-    amenities,
-    and,
-    destinations,
-    eq,
-    features,
-    getDb,
-    inArray,
-    isNull,
-    safeIlike,
-    sql
-} from '@repo/db';
+import { amenities, features, getDb, inArray } from '@repo/db';
 import {
     type AiSearchChatFiltersEvent,
     type AiSearchChatRequest,
     AiSearchChatRequestSchema,
+    type AiSearchVertical,
     type AttractionLocationConflict,
     type NearbyDestinationSummary,
     type SearchIntentEntities,
@@ -92,21 +82,21 @@ import { createAiRateLimitMiddlewares } from '../../../middlewares/ai-rate-limit
 
 import { createConfiguredAiService } from '../../../services/ai-service.factory.js';
 import { getActorFromContext } from '../../../utils/actor.js';
-import { meterAiUsage } from '../../../utils/ai-usage-metering.js';
 import { enforceAiQuota } from '../../../utils/listing-access/ai-quota-gate.js';
 import { apiLogger } from '../../../utils/logger.js';
 import {
     createProtectedStreamingRoute,
-    type StreamTextChunk
+    type StreamHandlerResult
 } from '../../../utils/streaming-route-factory.js';
 import { resolveAttractionConstraint } from './attraction-resolver.js';
+import { LISTING_SEARCH_CHAT_RUNNERS } from './listing-search/listing-search-chat.handler.js';
 import { matchPoiTerms } from './poi-allowlist.js';
 import { resolvePoiConstraint } from './poi-resolver.js';
+import { destinationRowExists, resolveDestinationIdFromCity } from './search-chat.destination.js';
 import {
     normalizeSearchModelOutput,
     SearchIntentModelOutputSchema
 } from './search-chat.model-output.js';
-import { persistSearchChatTurn } from './search-chat.persistence.js';
 import {
     buildConversationalSearchPrompt,
     buildSearchReplyMessages,
@@ -115,6 +105,8 @@ import {
     type PoiLocationConflict
 } from './search-chat.prompt.js';
 import { dropStaleAmenitiesOnNewSearch } from './search-chat.stale-carryover.js';
+import { finalizeSearchChatStream } from './search-chat.stream-finalize.js';
+import type { SearchChatRunner } from './search-chat.vertical.js';
 import {
     dropDestinationId,
     dropUnresolvedCatalogSlugs,
@@ -124,9 +116,6 @@ import {
 
 /** Search-radius clamp shared with `search-intent.mapper.ts` (§5.3 clamp rule). */
 const MAX_POI_RADIUS_KM = 500;
-
-/** Best-effort persistence timeout (mirrors the chat route — SPEC-200 T-003). */
-const PERSISTENCE_TIMEOUT_MS = 1500;
 
 // ─── Slug → UUID resolution helpers ──────────────────────────────────────────
 
@@ -234,90 +223,6 @@ async function resolveFeatureIds(slugs: readonly string[]): Promise<ResolvedCata
 }
 
 /**
- * Visibility / lifecycle predicate shared by every destination lookup in this
- * route, so a hidden, draft, or soft-deleted destination is never resolvable —
- * whether it is reached by name (`resolveDestinationIdFromCity`) or by id
- * (`destinationRowExists`).
- *
- * @returns The `and(...)` predicate for public + active, non-deleted destinations.
- */
-function publicActiveDestinationFilter() {
-    return and(
-        isNull(destinations.deletedAt),
-        eq(destinations.visibility, 'PUBLIC'),
-        eq(destinations.lifecycleState, 'ACTIVE')
-    );
-}
-
-/**
- * Verifies a model-emitted `entities.destinationId` against the destinations
- * table (HOS-298).
- *
- * ## Why an id from the model needs verifying at all
- *
- * `entities.destinationId` has NO legitimate source. The extraction prompt
- * gives the model no destination-UUID allowlist — unlike `amenitySlugs` /
- * `featureSlugs`, which are constrained to a per-request list and then
- * re-resolved server-side, and unlike `city`, which gets this same DB
- * round-trip via {@link resolveDestinationIdFromCity}. The only DB-verified
- * destination the handler produces is `resolvedDestinationId`, and that one
- * goes to `params`, never back into `intent`. So every value the model puts in
- * this slot is invented; the nil UUID it emits as a "there is a destination, I
- * just do not know which" placeholder is merely the most reproducible one.
- * `isUsableEntityId` catches blank and nil, but
- * `123e4567-e89b-12d3-a456-426614174000` (the RFC 4122 example UUID) or a
- * v4-shaped `00000000-0000-4000-8000-000000000000` would sail through it with
- * the identical symptom: zero results for a constraint the user never
- * expressed, and a self-reinforcing filter set that keeps re-emitting it.
- *
- * Uses {@link publicActiveDestinationFilter} — the same predicate the city
- * lookup uses — so an id that names a hidden or deleted destination is treated
- * exactly like one that names nothing.
- *
- * Only called when the model actually emitted an id that survived the cheap
- * guard, so the common request pays nothing for it, and it runs inside the
- * handler's existing `Promise.all` alongside the amenity/feature/city lookups
- * rather than adding a serial round-trip.
- *
- * ## Fails CLOSED, never fatal (HOS-298 round 2)
- *
- * A rejection here used to propagate out of that `Promise.all` and out of the
- * handler, turning a transient destinations-table blip into a JSON 500 with no
- * SSE frames at all — on a turn that previously issued zero queries, and AFTER
- * the intent-extraction provider call had already been paid for. Every other
- * resolution step in this handler (nearby expansion, attraction, POI) is
- * explicitly non-fatal, so this one is too: the error is logged and the id is
- * treated as UNVERIFIED (dropped). Fail-closed rather than fail-open, because
- * the whole point of the check is that the slot has no legitimate source —
- * "the DB did not confirm it" and "the DB said no" must lead to the same
- * place, and the dropped-location path already has its own user-visible
- * signal (`locationCarryoverConflict`).
- *
- * @param destinationId - Candidate destination UUID emitted by the model.
- * @returns Whether a public, active destination row carries that id. `false`
- *   when the lookup itself failed.
- */
-async function destinationRowExists(destinationId: string): Promise<boolean> {
-    try {
-        const db = getDb();
-        const rows = await db
-            .select({ id: destinations.id })
-            .from(destinations)
-            .where(and(publicActiveDestinationFilter(), eq(destinations.id, destinationId)));
-        return rows.length > 0;
-    } catch (error) {
-        apiLogger.warn(
-            {
-                destinationId,
-                error: error instanceof Error ? error.message : String(error)
-            },
-            'search-chat: destinationId verification failed (non-fatal, id treated as unverified)'
-        );
-        return false;
-    }
-}
-
-/**
  * Whether an entity set carries any location the user actually expressed.
  *
  * Used to decide whether dropping an unusable `destinationId` LOST a location
@@ -371,82 +276,664 @@ function paramsHaveLocationFilter(params: AiSearchChatFiltersEvent['params']): b
     );
 }
 
-/**
- * Resolves a free-text city name to a known destination UUID (fix for the
- * "city falls back to free-text `q` search" bug).
- *
- * ## Why this exists
- *
- * `entities.city` (e.g. "Colón") previously always fell through to the `q`
- * free-text keyword param, which does an ILIKE against accommodation
- * name/description — almost never matching accommodations that are simply
- * LOCATED in that city. This resolves the city server-side against the
- * `destinations` table (mirrors `resolveAmenityIds` / `resolveFeatureIds`)
- * so the caller can pass a verified `destinationId` to the mapper instead.
- *
- * ## Matching strategy
- *
- * 1. Exact, case-insensitive match on `destinations.name`, scoped to public +
- *    active destinations (never resolves to a hidden/draft/deleted row).
- * 2. If no exact match, a `safeIlike` substring match on `destinations.name`
- *    (handles partial mentions or minor spelling variance) — first match wins.
- *
- * Returns `undefined` when no destination matches, in which case the caller
- * keeps the existing fallback to `q` (mapper priority: `destinationId` > geo
- * > `city`).
- *
- * Like its sibling {@link destinationRowExists}, a DB failure here is
- * NON-FATAL (HOS-298 round 2): both run unwrapped inside the handler's
- * `Promise.all`, so an unhandled rejection would take the whole turn down with
- * a JSON 500 and no SSE at all. Degrading to `undefined` lands on the already
- * documented "city could not be resolved" path instead.
- *
- * @param city - Raw city name extracted by the model (`entities.city`).
- * @returns The matching destination UUID, or `undefined` when no match is found
- *   (or when the lookup itself failed).
- */
-async function resolveDestinationIdFromCity(city: string): Promise<string | undefined> {
-    const trimmedCity = city.trim();
-    if (trimmedCity.length === 0) {
-        return undefined;
-    }
-
-    try {
-        const db = getDb();
-        const publicActiveFilter = publicActiveDestinationFilter();
-
-        // Priority 1: exact case-insensitive match on the destination name.
-        const exactRows = await db
-            .select({ id: destinations.id })
-            .from(destinations)
-            .where(
-                and(publicActiveFilter, sql`LOWER(${destinations.name}) = LOWER(${trimmedCity})`)
-            );
-        if (exactRows[0]) {
-            return exactRows[0].id;
-        }
-
-        // Priority 2: fuzzy substring match (handles partial or slightly varied
-        // city mentions). safeIlike escapes '%', '_', and '\' metacharacters, so
-        // it must always be used here instead of the raw drizzle helper.
-        const fuzzyRows = await db
-            .select({ id: destinations.id })
-            .from(destinations)
-            .where(and(publicActiveFilter, safeIlike(destinations.name, trimmedCity)));
-        return fuzzyRows[0]?.id;
-    } catch (error) {
-        apiLogger.warn(
-            {
-                city: trimmedCity,
-                error: error instanceof Error ? error.message : String(error)
-            },
-            'search-chat: city → destination resolution failed (non-fatal, falling back to keyword search)'
-        );
-        return undefined;
-    }
-}
-
 // ─── Route ────────────────────────────────────────────────────────────────────
+
+/**
+ * Runs one ACCOMMODATION conversational-search turn: the SPEC-212 pipeline
+ * documented on {@link protectedAiSearchChatRoute}, unchanged by HOS-3049 except
+ * that the route-level steps (auth, quota) now run before the vertical dispatch.
+ *
+ * @param input - See {@link SearchChatRunnerInput}.
+ * @returns The `filters` frame, the reply stream and the `done` meta.
+ */
+const runAccommodationSearchChat: SearchChatRunner = async ({ body, actor, handlerStartMs }) => {
+    // Step 1: Parse validated body fields.
+    const { messages, currentFilters, locale, conversationId } = body;
+
+    apiLogger.debug(
+        {
+            messageCount: messages.length,
+            locale,
+            hasCurrentFilters: currentFilters !== undefined,
+            hasConversationId: conversationId != null
+        },
+        'search-chat: handler invoked (T-005)'
+    );
+
+    // Step 2: Derive the new user message and the prior conversation history.
+    // The schema guarantees messages.length >= 1, so the last element exists.
+    // biome-ignore lint/style/noNonNullAssertion: schema enforces min(1)
+    const message = messages[messages.length - 1]!.content;
+    const history = messages.slice(0, -1);
+
+    // Step 3: Build the per-request conversational prompt.
+    //
+    // HOS-298: the client echoes back the previous turn's entities, so a
+    // session that already picked up a placeholder destination before this
+    // fix shipped would keep feeding it into the CURRENT FILTER SET, where
+    // the "carry filters over unchanged" rule tells the model to keep it.
+    // Sanitising the INBOUND filters too means such a session heals on its
+    // next turn instead of staying poisoned until the user starts over.
+    const sanitizedCurrentFilters =
+        currentFilters === undefined ? undefined : sanitizeSearchIntentEntities(currentFilters);
+    const prompt = buildConversationalSearchPrompt({
+        currentFilters: sanitizedCurrentFilters,
+        history,
+        message,
+        locale
+    });
+
+    // Step 4: Extract the full updated filter set via generateObject.
+    //
+    // The model gets the STRICT schema (every field required and nullable,
+    // HOS-2294): strict mode pins the key names, so a renamed key can no
+    // longer be silently dropped by the lenient parse below.
+    //
+    // The cast bypasses a nominal ZodType mismatch: both @repo/schemas and
+    // @repo/ai-core pin zod ^4.0.8, but pnpm may resolve them to slightly
+    // different patch versions. The runtime schemas are identical and the
+    // normalizer below enforces the contract.
+    const aiService = await createConfiguredAiService();
+    type GenerateObjectSchema = Parameters<AiService['generateObject']>[1];
+    const outputSchema = SearchIntentModelOutputSchema as unknown as GenerateObjectSchema; // TYPE-WORKAROUND: pnpm may resolve @repo/schemas and @repo/ai-core to different Zod patch versions (4.3.x vs 4.4.x), causing a nominal ZodType mismatch; the runtime schemas are structurally identical and the normalizer enforces the contract.
+    const result = await aiService.generateObject(
+        { feature: 'search', prompt, locale },
+        outputSchema
+    );
+
+    // HOS-328: remember this call's token usage. A single search-chat
+    // request makes TWO provider calls (this intent extraction, then the
+    // reply stream in step 9); both are aggregated into the one `ai_usage`
+    // row written after the stream drains, so the recorded cost reflects
+    // the full request and not just its second half.
+    const intentUsage = result.usage;
+
+    // Step 5: Normalize the answer (`null` -> absent) and validate every slot.
+    //
+    // `result.object` is typed as `unknown` because the Zod-version cast above
+    // loses the generic type parameter. An invalid slot (out of range, bad
+    // UUID) is dropped on its own; the rest of the filter set survives, and
+    // the search never fails whole on one bad value (HOS-207, HOS-2294).
+    const normalized = normalizeSearchModelOutput({ value: result.object });
+    let validatedEntities: SearchIntentEntities = normalized.entities;
+    if (normalized.droppedFields.length > 0) {
+        apiLogger.warn(
+            { locale, droppedFields: normalized.droppedFields },
+            'search-chat: dropped invalid model-emitted entity slots (kept the rest)'
+        );
+    }
+
+    // HOS-298: drop an unusable destination id before anything downstream
+    // can see it.
+    //
+    // This is the cheap half (blank / nil UUID, no DB round-trip); the
+    // authoritative check against the destinations table runs in the
+    // parallel resolution block below, once we know the id is worth a query.
+    //
+    // The model sometimes answers a refinement turn that has no destination
+    // with the nil UUID, as a "there is a destination, I just do not know
+    // which" stand-in. It survives `SearchIntentEntitiesSchema` because it
+    // is a syntactically valid UUID, and it then filters by a destination
+    // that cannot exist: zero results the user never asked for.
+    //
+    // Scrubbing HERE rather than at each consumer is deliberate — this one
+    // value feeds five separate paths, and the schema itself cannot clean it
+    // (the same object is the `generateObject` output schema, and transforms
+    // cannot be expressed in JSON Schema — the `radius: 0` sentinel hit the
+    // identical wall and was likewise fixed in its consumers):
+    //
+    //   1. the search params via `mapIntentToSearchParams` (the 0 results),
+    //   2. the reply/prompt narrative, which treats the slot as "a
+    //      destination is already pinned" (the city → destination lookup
+    //      used to be skipped for the same reason; round 2 removed that
+    //      coupling — see `cityToResolve` below),
+    //   3. the nearby-expansion anchor, which would query with a junk id,
+    //   4. the attraction/POI destination intersection, where a nil id
+    //      intersects nothing and forces a bogus "no destination combines
+    //      those" conflict on a LATER turn,
+    //   5. the `filters.intent` SSE payload — the load-bearing one. The
+    //      client stores that verbatim and echoes it back as
+    //      `currentFilters` next turn, where it lands in the prompt's
+    //      CURRENT FILTER SET and the "carry filters over unchanged" rule
+    //      makes the model keep re-emitting it. Left in, the bad value
+    //      re-infects every remaining turn of the conversation; a fix that
+    //      only cleaned the query would leave the chip and the empty results
+    //      exactly as reported.
+    //
+    // The "was anything dropped?" test is an explicit before/after
+    // comparison of the slot, NOT `sanitized !== validated`: reference
+    // identity happens to work today only because the helper returns the
+    // same object when it has nothing to do, which is an implementation
+    // detail of the helper, not part of its contract.
+    const sanitizedEntities = sanitizeSearchIntentEntities(validatedEntities);
+    // HOS-2294: the normalizer already removes a malformed destinationId
+    // (`""`, `"colon"`, a non-UUID) per slot, BEFORE this comparison runs, so
+    // the before/after check alone would miss it and the HOS-298
+    // `locationCarryoverConflict` note would never fire. Count it as dropped.
+    const destinationIdRejectedByNormalizer = normalized.droppedFields.includes('destinationId');
+    let destinationIdDropped =
+        destinationIdRejectedByNormalizer ||
+        (validatedEntities.destinationId !== undefined &&
+            sanitizedEntities.destinationId === undefined);
+    if (destinationIdDropped) {
+        apiLogger.warn(
+            { locale, destinationId: validatedEntities.destinationId },
+            'search-chat: dropped an unusable model-emitted destinationId'
+        );
+    }
+    validatedEntities = sanitizedEntities;
+
+    // HOS-551 / H-71: drop boolean-amenity / slug carryover that looks like
+    // it survived unmentioned from the PRIOR turn.
+    //
+    // The trigger is the model's OWN refine-vs-new-search classification,
+    // which it now states in `isNewSearch` rather than leaving implicit in
+    // which fields it omitted. The flag rides in the same `generateObject`
+    // completion as the entities, so it costs no extra provider call. When
+    // it is absent the guard falls back to the destination-change proxy that
+    // shipped before it existed. See the module doc for both triggers.
+    // Passed through verbatim, NOT coerced: `undefined` (the model said
+    // nothing) must stay distinguishable from an explicit `false`, or the
+    // fallback silently disappears.
+    const modelSaysNewSearch = normalized.isNewSearch;
+
+    // Logged unconditionally so the classification is auditable: this is the
+    // one signal that says how often the model gets refine-vs-new right, and
+    // `droppedStaleFields` says how often it contradicted itself by carrying
+    // a filter into a search it had just declared new.
+    const entitiesBeforeGuard = validatedEntities;
+    validatedEntities = dropStaleAmenitiesOnNewSearch(validatedEntities, sanitizedCurrentFilters, {
+        isNewSearch: modelSaysNewSearch
+    });
+    apiLogger.info(
+        {
+            locale,
+            // `undefined` here means the model omitted the field and the
+            // destination-change fallback decided instead — worth seeing in
+            // the logs, because a sustained run of it says the prompt change
+            // is not landing.
+            isNewSearch: modelSaysNewSearch ?? null,
+            hadPriorFilters: sanitizedCurrentFilters !== undefined,
+            droppedStaleFields: entitiesBeforeGuard !== validatedEntities
+        },
+        'search-chat: refine-vs-new classification'
+    );
+
+    // Step 6: Resolve amenity slugs, feature slugs, and city → destinationId
+    // to DB-verified values in parallel.
+    //
+    // Amenity slugs are first deduped against any `true` boolean shortcut
+    // flag (hasPool/hasParking/hasWifi) — see
+    // `dedupeAmenitySlugsAgainstBooleanShortcuts` JSDoc for why: resolving
+    // both would AND-filter on the exact amenity on top of the shortcut's
+    // OR-based variant expansion, silently excluding valid matches.
+    const rawAmenitySlugIds = validatedEntities.amenitySlugs ?? [];
+    const amenitySlugIds = dedupeAmenitySlugsAgainstBooleanShortcuts(
+        rawAmenitySlugIds,
+        validatedEntities
+    );
+    const featureSlugIds = validatedEntities.featureSlugs ?? [];
+
+    // Only attempt city → destination resolution when a city was extracted
+    // AND no explicit geo pair is present. Geo keeps its precedence (mapper
+    // priority 2 beats city, and a resolved city would otherwise jump to
+    // priority 0 and override coordinates the user actually gave), so a
+    // lookup whose result would be discarded is still never paid for.
+    //
+    // HOS-298 (round 2): `entities.destinationId` deliberately does NOT
+    // suppress this lookup any more. It used to, and the read happened
+    // BEFORE `destinationRowExists` had verified the id — so
+    // `{ city: 'Colón', destinationId: <invented> }` skipped the city
+    // lookup, then dropped the id, then fell through to mapper priority 3
+    // and emitted `params.q = 'Colón'`. `q` is an ILIKE on the
+    // accommodation NAME/DESCRIPTION, never a location filter (see
+    // `resolveDestinationIdFromCity`'s "Why this exists"), so turn 2 of
+    // "cabañas en Colón" silently degraded from a real destination filter
+    // to a name-substring search. Resolving unconditionally costs one extra
+    // query ONLY when both slots are populated — the exact path that already
+    // pays for the verification query — and the mapper still gives
+    // `resolvedDestinationId` priority 0 over `entities.destinationId`, so
+    // nothing downstream has to change.
+    const hasGeoLocationSignal =
+        validatedEntities.latitude !== undefined && validatedEntities.longitude !== undefined;
+    const cityToResolve =
+        validatedEntities.city !== undefined && !hasGeoLocationSignal
+            ? validatedEntities.city
+            : undefined;
+
+    // HOS-298: the model-emitted destinationId is verified against the
+    // destinations table in this same parallel block — it is the only
+    // location signal that never gets a DB round-trip otherwise, and it has
+    // no legitimate source at all (see `destinationRowExists`). The query is
+    // only issued when an id actually survived the cheap guard, so a turn
+    // without one costs nothing extra. `true` (not a query) is the "nothing
+    // to verify" value, so the drop below cannot fire on a turn that never
+    // had an id.
+    const destinationIdToVerify = validatedEntities.destinationId;
+
+    const [resolvedAmenityRows, resolvedFeatureRows, resolvedDestinationId, destinationIdIsReal] =
+        await Promise.all([
+            resolveAmenityIds(amenitySlugIds),
+            resolveFeatureIds(featureSlugIds),
+            cityToResolve === undefined ? undefined : resolveDestinationIdFromCity(cityToResolve),
+            destinationIdToVerify === undefined ? true : destinationRowExists(destinationIdToVerify)
+        ]);
+
+    const resolvedAmenityIds = resolvedAmenityRows.map((row) => row.id);
+    const resolvedFeatureIds = resolvedFeatureRows.map((row) => row.id);
+
+    // HOS-3032: a slug the catalog did not resolve filters nothing, so it must
+    // not survive in the intent either. The reply prompt and the echoed
+    // `filters.intent` are built from `validatedEntities`; left in, the
+    // assistant says "buscando ... con <slug>" for a filter that was never
+    // applied, and the next turn carries the dead slug over.
+    const unresolvedAmenitySlugs = amenitySlugIds.filter(
+        (slug) => !resolvedAmenityRows.some((row) => row.slug === slug)
+    );
+    const unresolvedFeatureSlugs = featureSlugIds.filter(
+        (slug) => !resolvedFeatureRows.some((row) => row.slug === slug)
+    );
+    if (unresolvedAmenitySlugs.length > 0 || unresolvedFeatureSlugs.length > 0) {
+        apiLogger.warn(
+            { locale, unresolvedAmenitySlugs, unresolvedFeatureSlugs },
+            'search-chat: dropped model-emitted catalog slugs that resolve to no row'
+        );
+        validatedEntities = dropUnresolvedCatalogSlugs({
+            entities: validatedEntities,
+            amenitySlugs: unresolvedAmenitySlugs,
+            featureSlugs: unresolvedFeatureSlugs
+        });
+    }
+
+    if (destinationIdToVerify !== undefined && !destinationIdIsReal) {
+        apiLogger.warn(
+            { locale, destinationId: destinationIdToVerify },
+            'search-chat: dropped a model-emitted destinationId that matches no destination'
+        );
+        validatedEntities = dropDestinationId(validatedEntities);
+        destinationIdDropped = true;
+    }
+
+    // Step 7: Map validated intent to URL-ready AccommodationSearchHttp params.
+    //
+    // mapIntentToSearchParams returns MappedParams (Record<string, string | string[]>)
+    // which is structurally compatible with AccommodationSearchHttp for the fields it
+    // actually sets. The cast is safe: the returned object carries only valid
+    // AccommodationSearchHttp keys (whitelist-enforced by the mapper). `page` and
+    // `pageSize` are intentionally absent — the UI applies its own defaults when it
+    // constructs the search request. TYPE-WORKAROUND: MappedParams lacks `page`/`pageSize`
+    // which AccommodationSearchHttp requires (they have Zod defaults making them
+    // non-optional in the output type); the client receives a partial param set and
+    // the search endpoint applies pagination defaults independently.
+    const mappedParams = mapIntentToSearchParams(
+        validatedEntities,
+        resolvedAmenityIds,
+        resolvedFeatureIds,
+        resolvedDestinationId
+    );
+    // TYPE-WORKAROUND: mapIntentToSearchParams returns MappedParams
+    // (Record<string, string | string[]>) which omits page/pageSize; the
+    // AccommodationSearchHttp output type marks those required via .default().
+    // The emitted params are the URL-ready query form the frontend forwards
+    // verbatim, so the shape is compatible at runtime.
+    const params = mappedParams as unknown as AiSearchChatFiltersEvent['params'];
+
+    // -----------------------------------------------------------------------
+    // Step 7.5 (HOS-111 T-013): Nearby-destination expansion.
+    //
+    // When the model set `expandToNearby: true` (T-012) AND the mapper
+    // resolved a single anchor destination this turn, resolve the
+    // anchor's ~50 km neighbors (T-011) and widen the search to a
+    // multi-destination query. `params.destinationId` is whatever the
+    // mapper's location-priority chain (resolvedDestinationId > entities.
+    // destinationId > geo > city-as-q) actually picked — reusing it here
+    // (rather than re-deriving priority) guarantees the expansion anchor
+    // always matches what the search itself is actually filtering by.
+    // Never fatal: a nearby-resolution failure just skips expansion and
+    // the turn proceeds as a normal (non-expanded) search.
+    // -----------------------------------------------------------------------
+    let nearbyDestinations: NearbyDestinationSummary[] = [];
+    const nearbyAnchorId =
+        typeof params.destinationId === 'string' ? params.destinationId : undefined;
+
+    if (validatedEntities.expandToNearby === true && nearbyAnchorId !== undefined) {
+        try {
+            const destinationService = new DestinationService({ logger: apiLogger });
+            const nearbyResult = await destinationService.getNearby(actor, {
+                destinationId: nearbyAnchorId
+            });
+
+            if (!nearbyResult.error && nearbyResult.data.nearby.length > 0) {
+                nearbyDestinations = nearbyResult.data.nearby.map((d) => ({
+                    id: d.id,
+                    name: d.name,
+                    slug: d.slug
+                }));
+                // Widen the accommodation search to the anchor + its
+                // neighbors. `destinationIds` (when non-empty) takes
+                // priority over the singular `destinationId` in the
+                // accommodation model's query builder, so leaving
+                // `params.destinationId` in place is harmless.
+                params.destinationIds = [nearbyAnchorId, ...nearbyDestinations.map((d) => d.id)];
+            } else if (nearbyResult.error) {
+                apiLogger.warn(
+                    { destinationId: nearbyAnchorId, error: nearbyResult.error.message },
+                    'search-chat: nearby-destination resolution failed (non-fatal, expansion skipped)'
+                );
+            }
+        } catch (error) {
+            apiLogger.warn(
+                {
+                    destinationId: nearbyAnchorId,
+                    error: error instanceof Error ? error.message : String(error)
+                },
+                'search-chat: nearby-destination resolution threw (non-fatal, expansion skipped)'
+            );
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Step 7.6 (HOS-111 T-016): Attraction-constrained destination search.
+    //
+    // When the model emitted attractionSlugs (T-015), resolve them to the
+    // destinations that have those attractions. Three outcomes (see
+    // `attraction-resolver.ts`):
+    //   - `constrain` → narrow the search to those destination ids.
+    //   - `no-match`  → the requested attraction is incompatible with the
+    //     requested location (empty intersection), OR matched no destination
+    //     at all. Owner decision: return ZERO accommodations + have the
+    //     assistant explain the conflict, NOT a silent substitution.
+    //   - `none`      → no attractionSlugs, or a non-fatal service failure.
+    //
+    // CRITICAL (empty-array gotcha): the accommodation query builder treats
+    // an empty `destinationIds` array as "no location filter" → FULL catalog
+    // (`params.destinationIds && length > 0`). So a no-match must NEVER set
+    // `params.destinationIds = []` to try to force zero results — instead it
+    // emits `attractionLocationConflict` in the filters frame and the web
+    // client (`useSearchChat.ts`) skips the accommodation search entirely,
+    // rendering the empty-results + explanation state. `params` is left
+    // untouched on no-match (the conflict flag is the guarantee).
+    // -----------------------------------------------------------------------
+    const attractionSlugs = validatedEntities.attractionSlugs ?? [];
+    const singularDestinationId =
+        typeof params.destinationId === 'string' ? params.destinationId : undefined;
+    const currentDestinationIdsForAttraction: string[] | undefined =
+        Array.isArray(params.destinationIds) && params.destinationIds.length > 0
+            ? params.destinationIds
+            : singularDestinationId === undefined
+              ? undefined
+              : [singularDestinationId];
+
+    const attractionResolution = await resolveAttractionConstraint({
+        actor,
+        attractionSlugs,
+        currentDestinationIds: currentDestinationIdsForAttraction
+    });
+
+    let attractionLocationConflict: AttractionLocationConflict | undefined;
+    if (attractionResolution.kind === 'constrain') {
+        params.destinationIds = attractionResolution.destinationIds;
+    } else if (attractionResolution.kind === 'no-match') {
+        // Best-effort human location label: the resolved city string when
+        // present (the raw destinationId UUID has no name to hand here).
+        const locationLabel =
+            typeof validatedEntities.city === 'string' && validatedEntities.city.trim() !== ''
+                ? validatedEntities.city
+                : undefined;
+        attractionLocationConflict = {
+            attractionSlugs: [...attractionResolution.attractionSlugs],
+            ...(locationLabel === undefined ? {} : { locationLabel })
+        };
+    }
+
+    // -----------------------------------------------------------------------
+    // Step 7.7 (HOS-113 §6.3): POI-constrained + proximity-centered search.
+    //
+    // When the model emitted poiSlugs (T-040), resolve them to the matched
+    // landmark's destinations + coordinates via resolvePoiConstraint (T-039).
+    // Recomputed from `params` AFTER the attraction step above, so a turn
+    // that carries BOTH an attraction and a POI mention combines all three
+    // constraints (location, attraction, POI) rather than the POI silently
+    // ignoring the attraction's narrowing.
+    //
+    // On `constrain`: narrow params.destinationIds to the (already
+    // intersected) set AND overwrite params.latitude/longitude/radius with
+    // the matched landmark's own coordinates — mirrors the documented
+    // precedence on `poiId`/`poiSlug` (HOS-113 §6.2): a resolved POI's
+    // coordinates take precedence over any explicit latitude/longitude
+    // already present. `radius` honors a model-extracted `entities.radius`
+    // when present (clamped, mirrors the mapper's own clamp rule),
+    // otherwise falls back to the Phase-2 default (5km).
+    //
+    // On `no-match`/`none`: deliberately NOT surfaced as a conflict frame
+    // on the `filters` SSE payload (unlike attractionLocationConflict) —
+    // forcing zero accommodations is out of scope for this phase's tasks
+    // (T-038..T-044). The search simply proceeds without the proximity
+    // constraint; the resolved `poiSlugs` response field stays empty so
+    // the reply never cites an unresolved/hallucinated landmark (R-4).
+    //
+    // HOS-113 review H-1/M-1: that "search proceeds untouched" is exactly
+    // what makes the REPLY narrative risky — `validatedEntities.poiSlugs`
+    // (the model's raw, unresolved mention) would otherwise still reach
+    // buildSearchReplyMessages' `extractedFilters` context, so the reply
+    // could claim a proximity search was applied when it wasn't. When
+    // `poiResolution` is `no-match`, or `none` with a raw mention still
+    // present (e.g. a non-fatal service failure), `poiLocationConflict`
+    // is built below and threaded into Step 8's reply call, which both
+    // scrubs the raw slug out of the filters context and injects a
+    // corrective system note — see `buildSearchReplyMessages` and
+    // `poi-resolver.ts`'s module doc for the full rationale.
+    //
+    // HOS-142 §6.6/G-7 server-side lexical fallback: `POI_ALLOWLIST` now
+    // covers ~661 featured/high-priority POIs, but only a small curated +
+    // featured subset is embedded in the LLM prompt (see
+    // `buildAllowlistLines` in `search-chat.prompt.ts`) to keep prompt
+    // size bounded — so the model may never even see the other POIs'
+    // slugs to emit. `matchPoiTerms` runs the SAME allowlist directly
+    // against the raw user message here, server-side, independent of
+    // what the model extracted — a landmark mention that the model
+    // missed (because its slug wasn't in the embedded subset, or the
+    // model just didn't extract it) is still resolved. The two sources
+    // are deduplicated into a single `poiSlugs` set that flows into
+    // `resolvePoiConstraint` exactly as before; `matchPoiTerms` never
+    // invents a slug outside `POI_ALLOWLIST` (R-4), so this adds recall,
+    // not hallucination risk.
+    // -----------------------------------------------------------------------
+    const rawPoiSlugs = validatedEntities.poiSlugs ?? [];
+    const lexicalPoiSlugs = matchPoiTerms(message, locale);
+    const poiSlugs = Array.from(new Set([...rawPoiSlugs, ...lexicalPoiSlugs]));
+    const singularDestinationIdForPoi =
+        typeof params.destinationId === 'string' ? params.destinationId : undefined;
+    const currentDestinationIdsForPoi: string[] | undefined =
+        Array.isArray(params.destinationIds) && params.destinationIds.length > 0
+            ? params.destinationIds
+            : singularDestinationIdForPoi === undefined
+              ? undefined
+              : [singularDestinationIdForPoi];
+
+    const poiResolution = await resolvePoiConstraint({
+        actor,
+        poiSlugs,
+        currentDestinationIds: currentDestinationIdsForPoi
+    });
+
+    let resolvedPoiSlugs: string[] = [];
+    let poiLocationConflict: PoiLocationConflict | undefined;
+    if (poiResolution.kind === 'constrain') {
+        params.destinationIds = poiResolution.destinationIds;
+        params.latitude = poiResolution.lat;
+        params.longitude = poiResolution.long;
+        // HOS-207: the model emits `radius: 0` to mean "no radius specified"
+        // (0 !== undefined, so the schema keeps it). Treat 0 the same as
+        // absent — fall back to the Phase-2 default rather than letting a
+        // degenerate 0 km search silently override it.
+        const radiusKm =
+            validatedEntities.radius === undefined || validatedEntities.radius === 0
+                ? DEFAULT_POI_PROXIMITY_RADIUS_KM
+                : Math.min(validatedEntities.radius, MAX_POI_RADIUS_KM);
+        params.radius = radiusKm;
+        resolvedPoiSlugs = [...poiResolution.poiSlugs];
+    } else if (poiSlugs.length > 0) {
+        // A raw mention was extracted but did not resolve (no-match) or
+        // degraded non-fatally (none, service error) while still carrying
+        // a real mention — flag it for the reply narrative (see the block
+        // comment above). Mirrors the attraction conflict's best-effort
+        // location label derivation.
+        const locationLabel =
+            typeof validatedEntities.city === 'string' && validatedEntities.city.trim() !== ''
+                ? validatedEntities.city
+                : undefined;
+        poiLocationConflict = {
+            poiSlugs: [...poiSlugs],
+            ...(locationLabel === undefined ? {} : { locationLabel })
+        };
+    }
+
+    // -----------------------------------------------------------------------
+    // Step 7.8 (HOS-298): a dropped destination must not silently WIDEN the
+    // search.
+    //
+    // Turn 1 "cabañas en Colón" resolves a city. Turn 2 "para 6 personas"
+    // carries the location over as a `destinationId` and drops `city` —
+    // the model believes the id captured the location. Scrubbing that id
+    // then leaves the turn with NO location filter at all, so the user sees
+    // accommodations from every destination while the conversation is
+    // plainly about Colón, and nothing says so: no chip (the intent no
+    // longer carries a location), and the reply is built from the sanitised
+    // filters, so it does not mention one either. Before the scrub this was
+    // an obviously-wrong zero-result page; after it, it is a
+    // plausible-looking WRONG page, which is worse.
+    //
+    // Step 7.6's attraction no-match documents the owner's rule for this
+    // shape of problem: explain the conflict, never substitute silently.
+    // Here the owner asked for the signal WITHOUT forcing zero results —
+    // the search itself is legitimate, it is just broader than the
+    // conversation implies — so this rides the same reply-side plumbing as
+    // `poiLocationConflict` (a note on the reply `system` string) rather
+    // than the `filters`-frame plumbing that makes the client skip the
+    // search entirely.
+    //
+    // Fires only when all four hold: a destination id was dropped this
+    // turn, no attraction conflict already owns the reply, nothing else
+    // constrains the query to a location (checked on `params`, AFTER the
+    // attraction/POI steps that can add one), and the previous turn
+    // genuinely had a location to lose.
+    //
+    // HOS-298 round 2 — why `attractionLocationConflict` suppresses this:
+    // an attraction `no-match` leaves `params` untouched, so a turn that
+    // ALSO dropped an id satisfies every condition below and emits both
+    // notes at once. They contradict each other. The attraction note says
+    // "the search returned ZERO accommodations" (true — the web client
+    // skips `fetchAccommodations` entirely and renders the empty state,
+    // see `useSearchChat.ts`), while this one would say "the results may
+    // come from any destination", which is flatly false when there are no
+    // results. The attraction note wins because it describes what the user
+    // actually sees.
+    //
+    // `poiLocationConflict` deliberately does NOT suppress it: a POI
+    // no-match is explicitly NOT a zero-results signal (the accommodation
+    // search still runs — see Step 7.7 and `poi-resolver.ts`), so the two
+    // notes describe different, simultaneously-true facts.
+    // -----------------------------------------------------------------------
+    let locationCarryoverConflict: LocationCarryoverConflict | undefined;
+    if (
+        destinationIdDropped &&
+        attractionLocationConflict === undefined &&
+        !paramsHaveLocationFilter(params) &&
+        hasLocationSignal(sanitizedCurrentFilters)
+    ) {
+        const previousCity = sanitizedCurrentFilters?.city;
+        const locationLabel =
+            typeof previousCity === 'string' && previousCity.trim() !== ''
+                ? previousCity
+                : undefined;
+        locationCarryoverConflict = locationLabel === undefined ? {} : { locationLabel };
+    }
+
+    // -----------------------------------------------------------------------
+    // Step 8 (T-006): Build the reply system prompt + messages, then call
+    // streamText to stream the natural-language acknowledgment.
+    //
+    // The reply system prompt is supplied via the engine's `system` option
+    // (caller-wins) — this OVERRIDES `DEFAULT_PROMPTS['search']` (the JSON
+    // extractor) so the model outputs a friendly conversational text, not
+    // structured JSON. On an attraction/location conflict, the conflict note
+    // is concatenated into that same `system` string so the assistant names
+    // it ("no hay carnaval en Chajarí") instead of emitting a generic
+    // empty-results acknowledgment. On an unresolved POI mention (HOS-113
+    // review H-1/M-1), `poiLocationConflict` is threaded the same way, but
+    // corrects the narrative only — it never claims zero results, since the
+    // search itself still ran.
+    // -----------------------------------------------------------------------
+    const replySystemPrompt = buildSearchReplySystemPrompt({ locale });
+    const { system: replySystem, messages: replyMessages } = buildSearchReplyMessages({
+        systemPrompt: replySystemPrompt,
+        history,
+        message,
+        extractedFilters: validatedEntities,
+        attractionLocationConflict,
+        poiLocationConflict,
+        locationCarryoverConflict
+    });
+
+    const { stream: rawStream, meta: rawMeta } = await aiService.streamText({
+        feature: 'search',
+        system: replySystem,
+        messages: replyMessages,
+        locale
+    });
+
+    // Steps 9-10 (T-006/T-007, HOS-328): see `search-chat.stream-finalize.ts`.
+    const { stream, meta } = finalizeSearchChatStream({
+        rawStream,
+        rawMeta,
+        intentUsage,
+        userId: actor.id,
+        locale,
+        conversationId,
+        // biome-ignore lint/style/noNonNullAssertion: schema enforces min(1)
+        userMessage: messages[messages.length - 1]!.content,
+        handlerStartMs
+    });
+
+    return {
+        filters: {
+            params,
+            intent: validatedEntities,
+            confidence: normalized.confidence,
+            // HOS-111 T-013: only present when this turn actually expanded
+            // to nearby destinations (absent, not empty-array, otherwise —
+            // see AiSearchChatFiltersEventSchema JSDoc).
+            nearbyDestinations: nearbyDestinations.length > 0 ? nearbyDestinations : undefined,
+            // HOS-111 T-016: only present on an attraction/location conflict.
+            // When present the web client MUST skip the accommodation search
+            // and render the empty-results + explanation state (an empty
+            // destinationIds array would return the full catalog).
+            attractionLocationConflict,
+            // HOS-113 T-043: the canonical POI slug(s) resolved this turn
+            // (empty array when no landmark was mentioned, matched nothing,
+            // or conflicted with the location constraint — R-4, never a
+            // hallucinated slug).
+            poiSlugs: resolvedPoiSlugs
+        },
+        stream,
+        meta
+    };
+};
+
+/**
+ * Vertical → runner registry (HOS-3049). Accommodation keeps its own pipeline;
+ * venue and experience share the listing pipeline, each configured by its
+ * entry in `listing-search/listing-search.registry.ts`. Adding a vertical is one
+ * entry here plus one registry definition, never a branch in shared code.
+ */
+const SEARCH_CHAT_RUNNERS: Readonly<Record<AiSearchVertical, SearchChatRunner>> = {
+    accommodation: runAccommodationSearchChat,
+    ...LISTING_SEARCH_CHAT_RUNNERS
+};
+
+/** Vertical served when the request names none (every pre-HOS-3049 client). */
+const DEFAULT_SEARCH_VERTICAL: AiSearchVertical = 'accommodation';
 
 /**
  * Protected SSE route: `POST /api/v1/protected/ai/search-chat`.
@@ -540,12 +1027,9 @@ export const protectedAiSearchChatRoute = createProtectedStreamingRoute({
             ...createAiRateLimitMiddlewares('search')
         ]
     },
-    streamHandler: async ({ c }) => {
+    streamHandler: async ({ c }): Promise<StreamHandlerResult> => {
         const handlerStartMs = Date.now();
         const rawBody = (await c.req.json()) as AiSearchChatRequest;
-
-        // Step 1: Parse validated body fields.
-        const { messages, currentFilters, locale, conversationId } = rawBody;
         const actor = getActorFromContext(c);
         await enforceAiQuota({
             userId: actor.id,
@@ -554,820 +1038,7 @@ export const protectedAiSearchChatRoute = createProtectedStreamingRoute({
             limitKey: 'max_ai_search_per_month'
         });
 
-        apiLogger.debug(
-            {
-                messageCount: messages.length,
-                locale,
-                hasCurrentFilters: currentFilters !== undefined,
-                hasConversationId: conversationId != null
-            },
-            'search-chat: handler invoked (T-005)'
-        );
-
-        // Step 2: Derive the new user message and the prior conversation history.
-        // The schema guarantees messages.length >= 1, so the last element exists.
-        // biome-ignore lint/style/noNonNullAssertion: schema enforces min(1)
-        const message = messages[messages.length - 1]!.content;
-        const history = messages.slice(0, -1);
-
-        // Step 3: Build the per-request conversational prompt.
-        //
-        // HOS-298: the client echoes back the previous turn's entities, so a
-        // session that already picked up a placeholder destination before this
-        // fix shipped would keep feeding it into the CURRENT FILTER SET, where
-        // the "carry filters over unchanged" rule tells the model to keep it.
-        // Sanitising the INBOUND filters too means such a session heals on its
-        // next turn instead of staying poisoned until the user starts over.
-        const sanitizedCurrentFilters =
-            currentFilters === undefined ? undefined : sanitizeSearchIntentEntities(currentFilters);
-        const prompt = buildConversationalSearchPrompt({
-            currentFilters: sanitizedCurrentFilters,
-            history,
-            message,
-            locale
-        });
-
-        // Step 4: Extract the full updated filter set via generateObject.
-        //
-        // The model gets the STRICT schema (every field required and nullable,
-        // HOS-2294): strict mode pins the key names, so a renamed key can no
-        // longer be silently dropped by the lenient parse below.
-        //
-        // The cast bypasses a nominal ZodType mismatch: both @repo/schemas and
-        // @repo/ai-core pin zod ^4.0.8, but pnpm may resolve them to slightly
-        // different patch versions. The runtime schemas are identical and the
-        // normalizer below enforces the contract.
-        const aiService = await createConfiguredAiService();
-        type GenerateObjectSchema = Parameters<AiService['generateObject']>[1];
-        const outputSchema = SearchIntentModelOutputSchema as unknown as GenerateObjectSchema; // TYPE-WORKAROUND: pnpm may resolve @repo/schemas and @repo/ai-core to different Zod patch versions (4.3.x vs 4.4.x), causing a nominal ZodType mismatch; the runtime schemas are structurally identical and the normalizer enforces the contract.
-        const result = await aiService.generateObject(
-            { feature: 'search', prompt, locale },
-            outputSchema
-        );
-
-        // HOS-328: remember this call's token usage. A single search-chat
-        // request makes TWO provider calls (this intent extraction, then the
-        // reply stream in step 9); both are aggregated into the one `ai_usage`
-        // row written after the stream drains, so the recorded cost reflects
-        // the full request and not just its second half.
-        const intentUsage = result.usage;
-
-        // Step 5: Normalize the answer (`null` -> absent) and validate every slot.
-        //
-        // `result.object` is typed as `unknown` because the Zod-version cast above
-        // loses the generic type parameter. An invalid slot (out of range, bad
-        // UUID) is dropped on its own; the rest of the filter set survives, and
-        // the search never fails whole on one bad value (HOS-207, HOS-2294).
-        const normalized = normalizeSearchModelOutput({ value: result.object });
-        let validatedEntities: SearchIntentEntities = normalized.entities;
-        if (normalized.droppedFields.length > 0) {
-            apiLogger.warn(
-                { locale, droppedFields: normalized.droppedFields },
-                'search-chat: dropped invalid model-emitted entity slots (kept the rest)'
-            );
-        }
-
-        // HOS-298: drop an unusable destination id before anything downstream
-        // can see it.
-        //
-        // This is the cheap half (blank / nil UUID, no DB round-trip); the
-        // authoritative check against the destinations table runs in the
-        // parallel resolution block below, once we know the id is worth a query.
-        //
-        // The model sometimes answers a refinement turn that has no destination
-        // with the nil UUID, as a "there is a destination, I just do not know
-        // which" stand-in. It survives `SearchIntentEntitiesSchema` because it
-        // is a syntactically valid UUID, and it then filters by a destination
-        // that cannot exist: zero results the user never asked for.
-        //
-        // Scrubbing HERE rather than at each consumer is deliberate — this one
-        // value feeds five separate paths, and the schema itself cannot clean it
-        // (the same object is the `generateObject` output schema, and transforms
-        // cannot be expressed in JSON Schema — the `radius: 0` sentinel hit the
-        // identical wall and was likewise fixed in its consumers):
-        //
-        //   1. the search params via `mapIntentToSearchParams` (the 0 results),
-        //   2. the reply/prompt narrative, which treats the slot as "a
-        //      destination is already pinned" (the city → destination lookup
-        //      used to be skipped for the same reason; round 2 removed that
-        //      coupling — see `cityToResolve` below),
-        //   3. the nearby-expansion anchor, which would query with a junk id,
-        //   4. the attraction/POI destination intersection, where a nil id
-        //      intersects nothing and forces a bogus "no destination combines
-        //      those" conflict on a LATER turn,
-        //   5. the `filters.intent` SSE payload — the load-bearing one. The
-        //      client stores that verbatim and echoes it back as
-        //      `currentFilters` next turn, where it lands in the prompt's
-        //      CURRENT FILTER SET and the "carry filters over unchanged" rule
-        //      makes the model keep re-emitting it. Left in, the bad value
-        //      re-infects every remaining turn of the conversation; a fix that
-        //      only cleaned the query would leave the chip and the empty results
-        //      exactly as reported.
-        //
-        // The "was anything dropped?" test is an explicit before/after
-        // comparison of the slot, NOT `sanitized !== validated`: reference
-        // identity happens to work today only because the helper returns the
-        // same object when it has nothing to do, which is an implementation
-        // detail of the helper, not part of its contract.
-        const sanitizedEntities = sanitizeSearchIntentEntities(validatedEntities);
-        // HOS-2294: the normalizer already removes a malformed destinationId
-        // (`""`, `"colon"`, a non-UUID) per slot, BEFORE this comparison runs, so
-        // the before/after check alone would miss it and the HOS-298
-        // `locationCarryoverConflict` note would never fire. Count it as dropped.
-        const destinationIdRejectedByNormalizer =
-            normalized.droppedFields.includes('destinationId');
-        let destinationIdDropped =
-            destinationIdRejectedByNormalizer ||
-            (validatedEntities.destinationId !== undefined &&
-                sanitizedEntities.destinationId === undefined);
-        if (destinationIdDropped) {
-            apiLogger.warn(
-                { locale, destinationId: validatedEntities.destinationId },
-                'search-chat: dropped an unusable model-emitted destinationId'
-            );
-        }
-        validatedEntities = sanitizedEntities;
-
-        // HOS-551 / H-71: drop boolean-amenity / slug carryover that looks like
-        // it survived unmentioned from the PRIOR turn.
-        //
-        // The trigger is the model's OWN refine-vs-new-search classification,
-        // which it now states in `isNewSearch` rather than leaving implicit in
-        // which fields it omitted. The flag rides in the same `generateObject`
-        // completion as the entities, so it costs no extra provider call. When
-        // it is absent the guard falls back to the destination-change proxy that
-        // shipped before it existed. See the module doc for both triggers.
-        // Passed through verbatim, NOT coerced: `undefined` (the model said
-        // nothing) must stay distinguishable from an explicit `false`, or the
-        // fallback silently disappears.
-        const modelSaysNewSearch = normalized.isNewSearch;
-
-        // Logged unconditionally so the classification is auditable: this is the
-        // one signal that says how often the model gets refine-vs-new right, and
-        // `droppedStaleFields` says how often it contradicted itself by carrying
-        // a filter into a search it had just declared new.
-        const entitiesBeforeGuard = validatedEntities;
-        validatedEntities = dropStaleAmenitiesOnNewSearch(
-            validatedEntities,
-            sanitizedCurrentFilters,
-            { isNewSearch: modelSaysNewSearch }
-        );
-        apiLogger.info(
-            {
-                locale,
-                // `undefined` here means the model omitted the field and the
-                // destination-change fallback decided instead — worth seeing in
-                // the logs, because a sustained run of it says the prompt change
-                // is not landing.
-                isNewSearch: modelSaysNewSearch ?? null,
-                hadPriorFilters: sanitizedCurrentFilters !== undefined,
-                droppedStaleFields: entitiesBeforeGuard !== validatedEntities
-            },
-            'search-chat: refine-vs-new classification'
-        );
-
-        // Step 6: Resolve amenity slugs, feature slugs, and city → destinationId
-        // to DB-verified values in parallel.
-        //
-        // Amenity slugs are first deduped against any `true` boolean shortcut
-        // flag (hasPool/hasParking/hasWifi) — see
-        // `dedupeAmenitySlugsAgainstBooleanShortcuts` JSDoc for why: resolving
-        // both would AND-filter on the exact amenity on top of the shortcut's
-        // OR-based variant expansion, silently excluding valid matches.
-        const rawAmenitySlugIds = validatedEntities.amenitySlugs ?? [];
-        const amenitySlugIds = dedupeAmenitySlugsAgainstBooleanShortcuts(
-            rawAmenitySlugIds,
-            validatedEntities
-        );
-        const featureSlugIds = validatedEntities.featureSlugs ?? [];
-
-        // Only attempt city → destination resolution when a city was extracted
-        // AND no explicit geo pair is present. Geo keeps its precedence (mapper
-        // priority 2 beats city, and a resolved city would otherwise jump to
-        // priority 0 and override coordinates the user actually gave), so a
-        // lookup whose result would be discarded is still never paid for.
-        //
-        // HOS-298 (round 2): `entities.destinationId` deliberately does NOT
-        // suppress this lookup any more. It used to, and the read happened
-        // BEFORE `destinationRowExists` had verified the id — so
-        // `{ city: 'Colón', destinationId: <invented> }` skipped the city
-        // lookup, then dropped the id, then fell through to mapper priority 3
-        // and emitted `params.q = 'Colón'`. `q` is an ILIKE on the
-        // accommodation NAME/DESCRIPTION, never a location filter (see
-        // `resolveDestinationIdFromCity`'s "Why this exists"), so turn 2 of
-        // "cabañas en Colón" silently degraded from a real destination filter
-        // to a name-substring search. Resolving unconditionally costs one extra
-        // query ONLY when both slots are populated — the exact path that already
-        // pays for the verification query — and the mapper still gives
-        // `resolvedDestinationId` priority 0 over `entities.destinationId`, so
-        // nothing downstream has to change.
-        const hasGeoLocationSignal =
-            validatedEntities.latitude !== undefined && validatedEntities.longitude !== undefined;
-        const cityToResolve =
-            validatedEntities.city !== undefined && !hasGeoLocationSignal
-                ? validatedEntities.city
-                : undefined;
-
-        // HOS-298: the model-emitted destinationId is verified against the
-        // destinations table in this same parallel block — it is the only
-        // location signal that never gets a DB round-trip otherwise, and it has
-        // no legitimate source at all (see `destinationRowExists`). The query is
-        // only issued when an id actually survived the cheap guard, so a turn
-        // without one costs nothing extra. `true` (not a query) is the "nothing
-        // to verify" value, so the drop below cannot fire on a turn that never
-        // had an id.
-        const destinationIdToVerify = validatedEntities.destinationId;
-
-        const [
-            resolvedAmenityRows,
-            resolvedFeatureRows,
-            resolvedDestinationId,
-            destinationIdIsReal
-        ] = await Promise.all([
-            resolveAmenityIds(amenitySlugIds),
-            resolveFeatureIds(featureSlugIds),
-            cityToResolve === undefined ? undefined : resolveDestinationIdFromCity(cityToResolve),
-            destinationIdToVerify === undefined ? true : destinationRowExists(destinationIdToVerify)
-        ]);
-
-        const resolvedAmenityIds = resolvedAmenityRows.map((row) => row.id);
-        const resolvedFeatureIds = resolvedFeatureRows.map((row) => row.id);
-
-        // HOS-3032: a slug the catalog did not resolve filters nothing, so it must
-        // not survive in the intent either. The reply prompt and the echoed
-        // `filters.intent` are built from `validatedEntities`; left in, the
-        // assistant says "buscando ... con <slug>" for a filter that was never
-        // applied, and the next turn carries the dead slug over.
-        const unresolvedAmenitySlugs = amenitySlugIds.filter(
-            (slug) => !resolvedAmenityRows.some((row) => row.slug === slug)
-        );
-        const unresolvedFeatureSlugs = featureSlugIds.filter(
-            (slug) => !resolvedFeatureRows.some((row) => row.slug === slug)
-        );
-        if (unresolvedAmenitySlugs.length > 0 || unresolvedFeatureSlugs.length > 0) {
-            apiLogger.warn(
-                { locale, unresolvedAmenitySlugs, unresolvedFeatureSlugs },
-                'search-chat: dropped model-emitted catalog slugs that resolve to no row'
-            );
-            validatedEntities = dropUnresolvedCatalogSlugs({
-                entities: validatedEntities,
-                amenitySlugs: unresolvedAmenitySlugs,
-                featureSlugs: unresolvedFeatureSlugs
-            });
-        }
-
-        if (destinationIdToVerify !== undefined && !destinationIdIsReal) {
-            apiLogger.warn(
-                { locale, destinationId: destinationIdToVerify },
-                'search-chat: dropped a model-emitted destinationId that matches no destination'
-            );
-            validatedEntities = dropDestinationId(validatedEntities);
-            destinationIdDropped = true;
-        }
-
-        // Step 7: Map validated intent to URL-ready AccommodationSearchHttp params.
-        //
-        // mapIntentToSearchParams returns MappedParams (Record<string, string | string[]>)
-        // which is structurally compatible with AccommodationSearchHttp for the fields it
-        // actually sets. The cast is safe: the returned object carries only valid
-        // AccommodationSearchHttp keys (whitelist-enforced by the mapper). `page` and
-        // `pageSize` are intentionally absent — the UI applies its own defaults when it
-        // constructs the search request. TYPE-WORKAROUND: MappedParams lacks `page`/`pageSize`
-        // which AccommodationSearchHttp requires (they have Zod defaults making them
-        // non-optional in the output type); the client receives a partial param set and
-        // the search endpoint applies pagination defaults independently.
-        const mappedParams = mapIntentToSearchParams(
-            validatedEntities,
-            resolvedAmenityIds,
-            resolvedFeatureIds,
-            resolvedDestinationId
-        );
-        // TYPE-WORKAROUND: mapIntentToSearchParams returns MappedParams
-        // (Record<string, string | string[]>) which omits page/pageSize; the
-        // AccommodationSearchHttp output type marks those required via .default().
-        // The emitted params are the URL-ready query form the frontend forwards
-        // verbatim, so the shape is compatible at runtime.
-        const params = mappedParams as unknown as AiSearchChatFiltersEvent['params'];
-
-        // -----------------------------------------------------------------------
-        // Step 7.5 (HOS-111 T-013): Nearby-destination expansion.
-        //
-        // When the model set `expandToNearby: true` (T-012) AND the mapper
-        // resolved a single anchor destination this turn, resolve the
-        // anchor's ~50 km neighbors (T-011) and widen the search to a
-        // multi-destination query. `params.destinationId` is whatever the
-        // mapper's location-priority chain (resolvedDestinationId > entities.
-        // destinationId > geo > city-as-q) actually picked — reusing it here
-        // (rather than re-deriving priority) guarantees the expansion anchor
-        // always matches what the search itself is actually filtering by.
-        // Never fatal: a nearby-resolution failure just skips expansion and
-        // the turn proceeds as a normal (non-expanded) search.
-        // -----------------------------------------------------------------------
-        let nearbyDestinations: NearbyDestinationSummary[] = [];
-        const nearbyAnchorId =
-            typeof params.destinationId === 'string' ? params.destinationId : undefined;
-
-        if (validatedEntities.expandToNearby === true && nearbyAnchorId !== undefined) {
-            try {
-                const destinationService = new DestinationService({ logger: apiLogger });
-                const nearbyResult = await destinationService.getNearby(actor, {
-                    destinationId: nearbyAnchorId
-                });
-
-                if (!nearbyResult.error && nearbyResult.data.nearby.length > 0) {
-                    nearbyDestinations = nearbyResult.data.nearby.map((d) => ({
-                        id: d.id,
-                        name: d.name,
-                        slug: d.slug
-                    }));
-                    // Widen the accommodation search to the anchor + its
-                    // neighbors. `destinationIds` (when non-empty) takes
-                    // priority over the singular `destinationId` in the
-                    // accommodation model's query builder, so leaving
-                    // `params.destinationId` in place is harmless.
-                    params.destinationIds = [
-                        nearbyAnchorId,
-                        ...nearbyDestinations.map((d) => d.id)
-                    ];
-                } else if (nearbyResult.error) {
-                    apiLogger.warn(
-                        { destinationId: nearbyAnchorId, error: nearbyResult.error.message },
-                        'search-chat: nearby-destination resolution failed (non-fatal, expansion skipped)'
-                    );
-                }
-            } catch (error) {
-                apiLogger.warn(
-                    {
-                        destinationId: nearbyAnchorId,
-                        error: error instanceof Error ? error.message : String(error)
-                    },
-                    'search-chat: nearby-destination resolution threw (non-fatal, expansion skipped)'
-                );
-            }
-        }
-
-        // -----------------------------------------------------------------------
-        // Step 7.6 (HOS-111 T-016): Attraction-constrained destination search.
-        //
-        // When the model emitted attractionSlugs (T-015), resolve them to the
-        // destinations that have those attractions. Three outcomes (see
-        // `attraction-resolver.ts`):
-        //   - `constrain` → narrow the search to those destination ids.
-        //   - `no-match`  → the requested attraction is incompatible with the
-        //     requested location (empty intersection), OR matched no destination
-        //     at all. Owner decision: return ZERO accommodations + have the
-        //     assistant explain the conflict, NOT a silent substitution.
-        //   - `none`      → no attractionSlugs, or a non-fatal service failure.
-        //
-        // CRITICAL (empty-array gotcha): the accommodation query builder treats
-        // an empty `destinationIds` array as "no location filter" → FULL catalog
-        // (`params.destinationIds && length > 0`). So a no-match must NEVER set
-        // `params.destinationIds = []` to try to force zero results — instead it
-        // emits `attractionLocationConflict` in the filters frame and the web
-        // client (`useSearchChat.ts`) skips the accommodation search entirely,
-        // rendering the empty-results + explanation state. `params` is left
-        // untouched on no-match (the conflict flag is the guarantee).
-        // -----------------------------------------------------------------------
-        const attractionSlugs = validatedEntities.attractionSlugs ?? [];
-        const singularDestinationId =
-            typeof params.destinationId === 'string' ? params.destinationId : undefined;
-        const currentDestinationIdsForAttraction: string[] | undefined =
-            Array.isArray(params.destinationIds) && params.destinationIds.length > 0
-                ? params.destinationIds
-                : singularDestinationId === undefined
-                  ? undefined
-                  : [singularDestinationId];
-
-        const attractionResolution = await resolveAttractionConstraint({
-            actor,
-            attractionSlugs,
-            currentDestinationIds: currentDestinationIdsForAttraction
-        });
-
-        let attractionLocationConflict: AttractionLocationConflict | undefined;
-        if (attractionResolution.kind === 'constrain') {
-            params.destinationIds = attractionResolution.destinationIds;
-        } else if (attractionResolution.kind === 'no-match') {
-            // Best-effort human location label: the resolved city string when
-            // present (the raw destinationId UUID has no name to hand here).
-            const locationLabel =
-                typeof validatedEntities.city === 'string' && validatedEntities.city.trim() !== ''
-                    ? validatedEntities.city
-                    : undefined;
-            attractionLocationConflict = {
-                attractionSlugs: [...attractionResolution.attractionSlugs],
-                ...(locationLabel === undefined ? {} : { locationLabel })
-            };
-        }
-
-        // -----------------------------------------------------------------------
-        // Step 7.7 (HOS-113 §6.3): POI-constrained + proximity-centered search.
-        //
-        // When the model emitted poiSlugs (T-040), resolve them to the matched
-        // landmark's destinations + coordinates via resolvePoiConstraint (T-039).
-        // Recomputed from `params` AFTER the attraction step above, so a turn
-        // that carries BOTH an attraction and a POI mention combines all three
-        // constraints (location, attraction, POI) rather than the POI silently
-        // ignoring the attraction's narrowing.
-        //
-        // On `constrain`: narrow params.destinationIds to the (already
-        // intersected) set AND overwrite params.latitude/longitude/radius with
-        // the matched landmark's own coordinates — mirrors the documented
-        // precedence on `poiId`/`poiSlug` (HOS-113 §6.2): a resolved POI's
-        // coordinates take precedence over any explicit latitude/longitude
-        // already present. `radius` honors a model-extracted `entities.radius`
-        // when present (clamped, mirrors the mapper's own clamp rule),
-        // otherwise falls back to the Phase-2 default (5km).
-        //
-        // On `no-match`/`none`: deliberately NOT surfaced as a conflict frame
-        // on the `filters` SSE payload (unlike attractionLocationConflict) —
-        // forcing zero accommodations is out of scope for this phase's tasks
-        // (T-038..T-044). The search simply proceeds without the proximity
-        // constraint; the resolved `poiSlugs` response field stays empty so
-        // the reply never cites an unresolved/hallucinated landmark (R-4).
-        //
-        // HOS-113 review H-1/M-1: that "search proceeds untouched" is exactly
-        // what makes the REPLY narrative risky — `validatedEntities.poiSlugs`
-        // (the model's raw, unresolved mention) would otherwise still reach
-        // buildSearchReplyMessages' `extractedFilters` context, so the reply
-        // could claim a proximity search was applied when it wasn't. When
-        // `poiResolution` is `no-match`, or `none` with a raw mention still
-        // present (e.g. a non-fatal service failure), `poiLocationConflict`
-        // is built below and threaded into Step 8's reply call, which both
-        // scrubs the raw slug out of the filters context and injects a
-        // corrective system note — see `buildSearchReplyMessages` and
-        // `poi-resolver.ts`'s module doc for the full rationale.
-        //
-        // HOS-142 §6.6/G-7 server-side lexical fallback: `POI_ALLOWLIST` now
-        // covers ~661 featured/high-priority POIs, but only a small curated +
-        // featured subset is embedded in the LLM prompt (see
-        // `buildAllowlistLines` in `search-chat.prompt.ts`) to keep prompt
-        // size bounded — so the model may never even see the other POIs'
-        // slugs to emit. `matchPoiTerms` runs the SAME allowlist directly
-        // against the raw user message here, server-side, independent of
-        // what the model extracted — a landmark mention that the model
-        // missed (because its slug wasn't in the embedded subset, or the
-        // model just didn't extract it) is still resolved. The two sources
-        // are deduplicated into a single `poiSlugs` set that flows into
-        // `resolvePoiConstraint` exactly as before; `matchPoiTerms` never
-        // invents a slug outside `POI_ALLOWLIST` (R-4), so this adds recall,
-        // not hallucination risk.
-        // -----------------------------------------------------------------------
-        const rawPoiSlugs = validatedEntities.poiSlugs ?? [];
-        const lexicalPoiSlugs = matchPoiTerms(message, locale);
-        const poiSlugs = Array.from(new Set([...rawPoiSlugs, ...lexicalPoiSlugs]));
-        const singularDestinationIdForPoi =
-            typeof params.destinationId === 'string' ? params.destinationId : undefined;
-        const currentDestinationIdsForPoi: string[] | undefined =
-            Array.isArray(params.destinationIds) && params.destinationIds.length > 0
-                ? params.destinationIds
-                : singularDestinationIdForPoi === undefined
-                  ? undefined
-                  : [singularDestinationIdForPoi];
-
-        const poiResolution = await resolvePoiConstraint({
-            actor,
-            poiSlugs,
-            currentDestinationIds: currentDestinationIdsForPoi
-        });
-
-        let resolvedPoiSlugs: string[] = [];
-        let poiLocationConflict: PoiLocationConflict | undefined;
-        if (poiResolution.kind === 'constrain') {
-            params.destinationIds = poiResolution.destinationIds;
-            params.latitude = poiResolution.lat;
-            params.longitude = poiResolution.long;
-            // HOS-207: the model emits `radius: 0` to mean "no radius specified"
-            // (0 !== undefined, so the schema keeps it). Treat 0 the same as
-            // absent — fall back to the Phase-2 default rather than letting a
-            // degenerate 0 km search silently override it.
-            const radiusKm =
-                validatedEntities.radius === undefined || validatedEntities.radius === 0
-                    ? DEFAULT_POI_PROXIMITY_RADIUS_KM
-                    : Math.min(validatedEntities.radius, MAX_POI_RADIUS_KM);
-            params.radius = radiusKm;
-            resolvedPoiSlugs = [...poiResolution.poiSlugs];
-        } else if (poiSlugs.length > 0) {
-            // A raw mention was extracted but did not resolve (no-match) or
-            // degraded non-fatally (none, service error) while still carrying
-            // a real mention — flag it for the reply narrative (see the block
-            // comment above). Mirrors the attraction conflict's best-effort
-            // location label derivation.
-            const locationLabel =
-                typeof validatedEntities.city === 'string' && validatedEntities.city.trim() !== ''
-                    ? validatedEntities.city
-                    : undefined;
-            poiLocationConflict = {
-                poiSlugs: [...poiSlugs],
-                ...(locationLabel === undefined ? {} : { locationLabel })
-            };
-        }
-
-        // -----------------------------------------------------------------------
-        // Step 7.8 (HOS-298): a dropped destination must not silently WIDEN the
-        // search.
-        //
-        // Turn 1 "cabañas en Colón" resolves a city. Turn 2 "para 6 personas"
-        // carries the location over as a `destinationId` and drops `city` —
-        // the model believes the id captured the location. Scrubbing that id
-        // then leaves the turn with NO location filter at all, so the user sees
-        // accommodations from every destination while the conversation is
-        // plainly about Colón, and nothing says so: no chip (the intent no
-        // longer carries a location), and the reply is built from the sanitised
-        // filters, so it does not mention one either. Before the scrub this was
-        // an obviously-wrong zero-result page; after it, it is a
-        // plausible-looking WRONG page, which is worse.
-        //
-        // Step 7.6's attraction no-match documents the owner's rule for this
-        // shape of problem: explain the conflict, never substitute silently.
-        // Here the owner asked for the signal WITHOUT forcing zero results —
-        // the search itself is legitimate, it is just broader than the
-        // conversation implies — so this rides the same reply-side plumbing as
-        // `poiLocationConflict` (a note on the reply `system` string) rather
-        // than the `filters`-frame plumbing that makes the client skip the
-        // search entirely.
-        //
-        // Fires only when all four hold: a destination id was dropped this
-        // turn, no attraction conflict already owns the reply, nothing else
-        // constrains the query to a location (checked on `params`, AFTER the
-        // attraction/POI steps that can add one), and the previous turn
-        // genuinely had a location to lose.
-        //
-        // HOS-298 round 2 — why `attractionLocationConflict` suppresses this:
-        // an attraction `no-match` leaves `params` untouched, so a turn that
-        // ALSO dropped an id satisfies every condition below and emits both
-        // notes at once. They contradict each other. The attraction note says
-        // "the search returned ZERO accommodations" (true — the web client
-        // skips `fetchAccommodations` entirely and renders the empty state,
-        // see `useSearchChat.ts`), while this one would say "the results may
-        // come from any destination", which is flatly false when there are no
-        // results. The attraction note wins because it describes what the user
-        // actually sees.
-        //
-        // `poiLocationConflict` deliberately does NOT suppress it: a POI
-        // no-match is explicitly NOT a zero-results signal (the accommodation
-        // search still runs — see Step 7.7 and `poi-resolver.ts`), so the two
-        // notes describe different, simultaneously-true facts.
-        // -----------------------------------------------------------------------
-        let locationCarryoverConflict: LocationCarryoverConflict | undefined;
-        if (
-            destinationIdDropped &&
-            attractionLocationConflict === undefined &&
-            !paramsHaveLocationFilter(params) &&
-            hasLocationSignal(sanitizedCurrentFilters)
-        ) {
-            const previousCity = sanitizedCurrentFilters?.city;
-            const locationLabel =
-                typeof previousCity === 'string' && previousCity.trim() !== ''
-                    ? previousCity
-                    : undefined;
-            locationCarryoverConflict = locationLabel === undefined ? {} : { locationLabel };
-        }
-
-        // -----------------------------------------------------------------------
-        // Step 8 (T-006): Build the reply system prompt + messages, then call
-        // streamText to stream the natural-language acknowledgment.
-        //
-        // The reply system prompt is supplied via the engine's `system` option
-        // (caller-wins) — this OVERRIDES `DEFAULT_PROMPTS['search']` (the JSON
-        // extractor) so the model outputs a friendly conversational text, not
-        // structured JSON. On an attraction/location conflict, the conflict note
-        // is concatenated into that same `system` string so the assistant names
-        // it ("no hay carnaval en Chajarí") instead of emitting a generic
-        // empty-results acknowledgment. On an unresolved POI mention (HOS-113
-        // review H-1/M-1), `poiLocationConflict` is threaded the same way, but
-        // corrects the narrative only — it never claims zero results, since the
-        // search itself still ran.
-        // -----------------------------------------------------------------------
-        const replySystemPrompt = buildSearchReplySystemPrompt({ locale });
-        const { system: replySystem, messages: replyMessages } = buildSearchReplyMessages({
-            systemPrompt: replySystemPrompt,
-            history,
-            message,
-            extractedFilters: validatedEntities,
-            attractionLocationConflict,
-            poiLocationConflict,
-            locationCarryoverConflict
-        });
-
-        const { stream: rawStream, meta: rawMeta } = await aiService.streamText({
-            feature: 'search',
-            system: replySystem,
-            messages: replyMessages,
-            locale
-        });
-
-        // -----------------------------------------------------------------------
-        // Step 9 (T-006): Adapt the raw engine stream into `StreamTextChunk`
-        // shape. Accumulate the full reply text as chunks arrive so T-007 can
-        // persist the complete assistant message after drain.
-        // Mirrors the generator in chat.ts (accumulatedAssistantText pattern).
-        // -----------------------------------------------------------------------
-        let accumulatedReplyText = '';
-
-        // HOS-328: the engine forwards the same `meta` promise through its
-        // output-moderation wrapper, which throws AFTER the last token — so
-        // `meta` also resolves on requests where the client received an SSE
-        // `error` frame and no usable reply. Recording those as 'success' would
-        // charge a quota unit for nothing, so track whether the stream actually
-        // completed. A promise rather than a boolean: reading a flag would
-        // depend on microtask ordering between this generator and `meta`, which
-        // is not guaranteed. The factory always drains the stream before
-        // awaiting `meta`, so awaiting this cannot deadlock, and the `finally`
-        // settles it on throw and early-return alike.
-        let markStreamSettled: (drainedCleanly: boolean) => void = () => {};
-        const streamDrainedCleanly = new Promise<boolean>((resolve) => {
-            markStreamSettled = resolve;
-        });
-
-        const stream: AsyncIterable<StreamTextChunk> = (async function* () {
-            let drainedCleanly = false;
-            try {
-                for await (const chunk of rawStream) {
-                    accumulatedReplyText += chunk.delta;
-                    yield chunk;
-                }
-                drainedCleanly = true;
-            } finally {
-                markStreamSettled(drainedCleanly);
-            }
-        })();
-
-        // HOS-328 side-channel for the case where `rawMeta` REJECTS (mid-stream
-        // provider failure). Deliberately a SEPARATE branch off `rawMeta` rather
-        // than a rejection arm on the `meta` chain below: `meta` must keep
-        // rejecting exactly as it did before, or the factory would emit a `done`
-        // frame for a stream that failed. The intent-extraction call already
-        // completed and was billed by then, so its tokens are known and recorded
-        // — this is the one failure path that carries real, quantified spend.
-        rawMeta.catch(() =>
-            meterAiUsage({
-                userId: actor.id,
-                feature: 'search',
-                provider: 'none',
-                model: 'none',
-                promptTokens: intentUsage.promptTokens ?? 0,
-                completionTokens: intentUsage.completionTokens ?? 0,
-                latencyMs: Date.now() - handlerStartMs,
-                status: 'error',
-                logContext: { locale, conversationId: conversationId ?? null }
-            })
-        );
-
-        // -----------------------------------------------------------------------
-        // Step 10 (T-007): Persist the turn after the stream drains and resolve
-        // `meta` for the `done` frame.
-        //
-        // Best-effort contract:
-        //   - Race `persistSearchChatTurn` against a 1500 ms timeout.
-        //   - On success: `done.conversationId` = the persisted id.
-        //   - On timeout: `done.conversationId` = null, warn logged.
-        //   - On rejection: `done.conversationId` = null, error logged.
-        //   - NEVER throws out of this callback — the SSE stream is already
-        //     complete and the `done` frame must always be emitted.
-        // -----------------------------------------------------------------------
-        const meta: Promise<{ readonly conversationId: string | null }> = rawMeta.then(
-            async (resolvedMeta) => {
-                let resolvedConversationId: string | null = null;
-
-                // ---------------------------------------------------------------
-                // Usage metering (HOS-328). See `utils/ai-usage-metering` for why
-                // the row exists at all and why the billing unit is the request.
-                //
-                // The two provider calls this handler makes (intent extraction +
-                // reply) are summed into a SINGLE row, so a request costs the
-                // caller exactly one quota unit. Provider/model are taken from the
-                // reply call: both calls resolve the same `search` feature config,
-                // so they agree except in the rare case where a fallback swapped
-                // providers mid-request — then the intent call's tokens are priced
-                // at the reply call's rate, an accepted approximation.
-                //
-                // Metering runs CONCURRENTLY with persistence below, not before
-                // it. Both are writes on the same connection pool and both are
-                // individually time-bounded (1500 ms each), so chaining them
-                // would double the worst-case latency of the `done` frame — the
-                // exact budget `PERSISTENCE_TIMEOUT_MS` exists to protect.
-                // Running them in parallel keeps that budget at 1500 ms, and
-                // keeps persistence off the metering path's dependency on the
-                // stream having settled.
-                //
-                // NOTE: this callback runs as soon as `rawMeta` resolves — a
-                // `.then` fires eagerly whether or not anyone awaits the derived
-                // promise. So on a post-drain output-moderation throw, where the
-                // factory emits `error` and never awaits `meta`, the row IS still
-                // written (with status 'error', via `streamDrainedCleanly`).
-                //
-                // `rawMeta` can also REJECT: the adapter builds it as
-                // `Promise.all([usage, finishReason])`, so a mid-stream provider
-                // failure rejects rather than hangs. That path is covered by the
-                // side-channel registered next to the stream above, which still
-                // records the already-billed intent call. The remaining unmetered
-                // case is a client disconnecting mid-stream, so `rawMeta` never
-                // settles at all.
-                //
-                // The stated 1500 ms budget assumes `streamDrainedCleanly` has
-                // already settled by the time `rawMeta` resolves, which holds
-                // unless an output-moderation provider is configured — that runs
-                // its own round-trip after the adapter resolves `meta`, and adds
-                // its latency on top.
-                // ---------------------------------------------------------------
-                const meteringTask = streamDrainedCleanly.then((drainedCleanly) =>
-                    meterAiUsage({
-                        userId: actor.id,
-                        feature: 'search',
-                        provider: resolvedMeta.provider,
-                        model: resolvedMeta.model,
-                        promptTokens:
-                            (intentUsage.promptTokens ?? 0) +
-                            (resolvedMeta.usage?.promptTokens ?? 0),
-                        completionTokens:
-                            (intentUsage.completionTokens ?? 0) +
-                            (resolvedMeta.usage?.completionTokens ?? 0),
-                        latencyMs: Date.now() - handlerStartMs,
-                        status: drainedCleanly ? 'success' : 'error',
-                        logContext: { locale, conversationId: conversationId ?? null }
-                    })
-                );
-
-                try {
-                    const persistPromise = persistSearchChatTurn({
-                        userId: actor.id,
-                        conversationId: conversationId ?? null,
-                        // biome-ignore lint/style/noNonNullAssertion: schema enforces min(1)
-                        userMessage: messages[messages.length - 1]!.content,
-                        assistantMessage: accumulatedReplyText,
-                        meta: resolvedMeta
-                    }).then((result) => result.conversationId);
-
-                    const timeoutPromise = new Promise<null>((resolve) => {
-                        setTimeout(() => resolve(null), PERSISTENCE_TIMEOUT_MS);
-                    });
-
-                    resolvedConversationId = await Promise.race([persistPromise, timeoutPromise]);
-
-                    if (resolvedConversationId === null) {
-                        apiLogger.warn(
-                            { timeoutMs: PERSISTENCE_TIMEOUT_MS },
-                            'search-chat: persistence timed out after 1500 ms (non-fatal)'
-                        );
-                    }
-                } catch (error) {
-                    apiLogger.error(
-                        {
-                            error: error instanceof Error ? error.message : String(error)
-                        },
-                        'search-chat: persistence failed (non-fatal)'
-                    );
-                }
-
-                // Started before the persistence race above; awaited here so the
-                // two overlap instead of chaining.
-                //
-                // `.catch` is not redundant with `meterAiUsage`'s own guard: the
-                // argument object is built INSIDE the `.then` callback, i.e.
-                // outside the helper, so a malformed `usage` would reject
-                // `meteringTask` and — since this await sits outside the
-                // persistence try/catch — turn an already-delivered reply into an
-                // SSE `error` frame with no `done` and no conversationId.
-                await meteringTask.catch((meteringError: unknown) => {
-                    apiLogger.warn(
-                        {
-                            locale,
-                            error:
-                                meteringError instanceof Error
-                                    ? meteringError.message
-                                    : String(meteringError)
-                        },
-                        'search-chat: usage metering threw (non-fatal — the reply was already delivered)'
-                    );
-                });
-
-                return { conversationId: resolvedConversationId };
-            }
-        );
-
-        return {
-            filters: {
-                params,
-                intent: validatedEntities,
-                confidence: normalized.confidence,
-                // HOS-111 T-013: only present when this turn actually expanded
-                // to nearby destinations (absent, not empty-array, otherwise —
-                // see AiSearchChatFiltersEventSchema JSDoc).
-                nearbyDestinations: nearbyDestinations.length > 0 ? nearbyDestinations : undefined,
-                // HOS-111 T-016: only present on an attraction/location conflict.
-                // When present the web client MUST skip the accommodation search
-                // and render the empty-results + explanation state (an empty
-                // destinationIds array would return the full catalog).
-                attractionLocationConflict,
-                // HOS-113 T-043: the canonical POI slug(s) resolved this turn
-                // (empty array when no landmark was mentioned, matched nothing,
-                // or conflicted with the location constraint — R-4, never a
-                // hallucinated slug).
-                poiSlugs: resolvedPoiSlugs
-            },
-            stream,
-            meta
-        };
+        const runner = SEARCH_CHAT_RUNNERS[rawBody.vertical ?? DEFAULT_SEARCH_VERTICAL];
+        return runner({ body: rawBody, actor, handlerStartMs });
     }
 });
