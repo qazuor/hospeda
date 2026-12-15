@@ -8,7 +8,10 @@
 import { ExperienceSearchHttpSchema, VenueSearchHttpSchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { ListingCatalog } from '../../../../../src/routes/ai/protected/listing-search/listing-search.catalog';
-import { resolveListingTurn } from '../../../../../src/routes/ai/protected/listing-search/listing-search.mapper';
+import {
+    resolveListingTurn,
+    validateListingParams
+} from '../../../../../src/routes/ai/protected/listing-search/listing-search.mapper';
 import {
     buildListingModelOutputSchema,
     normalizeListingModelOutput
@@ -114,8 +117,9 @@ describe('venue mapping', () => {
         // Arrange / Act
         const turn = run({ vertical: 'venue', entities: { maxPrice: 5000 } });
 
-        // Assert
+        // Assert: neither filtered on nor echoed back as conversation state.
         expect(turn.params).toEqual({});
+        expect(turn.intent).toEqual({});
     });
 });
 
@@ -150,6 +154,20 @@ describe('experience mapping', () => {
 
         // Assert
         expect(turn.params).toEqual({});
+    });
+});
+
+describe('param validation against the real list schema', () => {
+    it('drops params the venue list endpoint does not have or rejects', () => {
+        // Arrange / Act
+        const { params, rejected } = validateListingParams({
+            definition: LISTING_SEARCH_VERTICALS.venue,
+            params: { type: 'BAR', openNow: true, priceRange: 'FREE', amenities: ['not-a-uuid'] }
+        });
+
+        // Assert
+        expect(params).toEqual({ type: 'BAR' });
+        expect(rejected).toEqual(['openNow', 'priceRange', 'amenities']);
     });
 });
 
