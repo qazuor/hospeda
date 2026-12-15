@@ -2,21 +2,115 @@
  * Owner reply to a venue review (HOS-2707): POST/PATCH/DELETE
  * `/api/v1/protected/venues/:venueId/reviews/:reviewId/reply` and the owner's
  * `GET /api/v1/protected/venues/:venueId/reviews/received`.
- * @see ../../listing-review-reply/protected-routes.ts
+ *
+ * Writing needs `EDIT` (a lapsed coverage stops it at step 5) plus the
+ * `respond_reviews` capability at step 6. Deleting and reading need no plan
+ * (`READ_OWN`). The service re-derives ownership and answers 404 for anything
+ * that is not the caller's. The handlers are shared with the other vertical:
+ * see `listing-review-reply/protected-routes.ts`.
  */
-import { VerticalEnum } from '@repo/schemas';
+import {
+    ListingReceivedReviewsQuerySchema,
+    ListingReviewReplyBodySchema,
+    ListingReviewReplyOwnerSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { VenueReviewReplyService } from '@repo/service-core';
 import { apiLogger } from '../../../utils/logger';
-import { createListingReviewReplyRoutes } from '../../listing-review-reply/protected-routes';
+import { createProtectedRoute } from '../../../utils/route-factory';
+import {
+    createListingReplyHandlers,
+    DeletedReplySchema,
+    RECEIVED_LIST_RATE_LIMIT,
+    RESPOND_REVIEWS_CAPABILITY,
+    ReceivedReviewsResponseSchema,
+    receivedRequestParams,
+    replyRequestParams,
+    replyWriteRateLimit
+} from '../../listing-review-reply/protected-routes';
 
-const routes = createListingReviewReplyRoutes({
+const handlers = createListingReplyHandlers({
     vertical: VerticalEnum.VENUE,
     idParam: 'venueId',
-    service: new VenueReviewReplyService({ logger: apiLogger }),
-    tag: 'Venue Reviews'
+    service: new VenueReviewReplyService({ logger: apiLogger })
 });
 
-export const protectedCreateVenueReviewReplyRoute = routes.create;
-export const protectedEditVenueReviewReplyRoute = routes.edit;
-export const protectedDeleteVenueReviewReplyRoute = routes.remove;
-export const protectedListReceivedVenueReviewsRoute = routes.received;
+const requestParams = replyRequestParams('venueId');
+const replyPath = '/{venueId}/reviews/{reviewId}/reply';
+
+/** POST: write the reply. */
+export const protectedCreateVenueReviewReplyRoute = createProtectedRoute({
+    method: 'post',
+    path: replyPath,
+    summary: 'Reply to a review of an own venue',
+    description:
+        'Publishes the owner reply at once; the automatic content filter may hold it as PENDING. One live reply per review. Requires the respond_reviews entitlement.',
+    tags: ['Venue Reviews'],
+    protectedTag: false,
+    listingAccess: {
+        vertical: VerticalEnum.VENUE,
+        operation: 'EDIT',
+        idParam: 'venueId',
+        capabilities: [RESPOND_REVIEWS_CAPABILITY]
+    },
+    requestParams,
+    requestBody: ListingReviewReplyBodySchema,
+    responseSchema: ListingReviewReplyOwnerSchema,
+    handler: handlers.create,
+    options: { middlewares: [replyWriteRateLimit] }
+});
+
+/** PATCH: edit the live reply. */
+export const protectedEditVenueReviewReplyRoute = createProtectedRoute({
+    method: 'patch',
+    path: replyPath,
+    summary: 'Edit the reply to a review of an own venue',
+    description:
+        'Rewrites the live reply, marks it as edited and passes it through the content filter again. Requires the respond_reviews entitlement.',
+    tags: ['Venue Reviews'],
+    protectedTag: false,
+    listingAccess: {
+        vertical: VerticalEnum.VENUE,
+        operation: 'EDIT',
+        idParam: 'venueId',
+        capabilities: [RESPOND_REVIEWS_CAPABILITY]
+    },
+    requestParams,
+    requestBody: ListingReviewReplyBodySchema,
+    responseSchema: ListingReviewReplyOwnerSchema,
+    handler: handlers.edit,
+    options: { middlewares: [replyWriteRateLimit] }
+});
+
+/** DELETE: soft-delete the live reply. Needs no plan: a downgraded owner can still take it down. */
+export const protectedDeleteVenueReviewReplyRoute = createProtectedRoute({
+    method: 'delete',
+    path: replyPath,
+    summary: 'Delete the reply to a review of an own venue',
+    description:
+        'Soft-deletes the live reply. The owner can answer the review again afterwards. Needs no plan entitlement.',
+    tags: ['Venue Reviews'],
+    protectedTag: false,
+    listingAccess: { vertical: VerticalEnum.VENUE, operation: 'READ_OWN', idParam: 'venueId' },
+    requestParams,
+    responseSchema: DeletedReplySchema,
+    handler: handlers.remove,
+    options: { middlewares: [replyWriteRateLimit] }
+});
+
+/** GET: the reviews received on one own venue, each with its live reply in any moderation state. */
+export const protectedListReceivedVenueReviewsRoute = createProtectedRoute({
+    method: 'get',
+    path: '/{venueId}/reviews/received',
+    summary: 'List the reviews received on an own venue',
+    description:
+        'Paginated publicly visible reviews of one listing the caller owns, each with its live reply in any moderation state. Filter with unanswered=true. Needs no plan entitlement: canRespond tells whether the plan sells respond_reviews.',
+    tags: ['Venue Reviews'],
+    protectedTag: false,
+    listingAccess: { vertical: VerticalEnum.VENUE, operation: 'READ_OWN', idParam: 'venueId' },
+    requestParams: receivedRequestParams('venueId'),
+    requestQuery: ListingReceivedReviewsQuerySchema.shape,
+    responseSchema: ReceivedReviewsResponseSchema,
+    handler: handlers.received,
+    options: { customRateLimit: RECEIVED_LIST_RATE_LIMIT }
+});

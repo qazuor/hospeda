@@ -18,7 +18,7 @@ type Row = Record<string, unknown>;
 
 const { tables, venueFindAll, replyRows, venueReplyRows } = vi.hoisted(() => ({
     tables: { accommodation: [] as Record<string, unknown>[] },
-    venueFindAll: vi.fn(async () => ({ items: [], total: 0 })),
+    venueFindAll: vi.fn(async (..._args: unknown[]) => ({ items: [], total: 0 })),
     replyRows: [] as Record<string, unknown>[],
     venueReplyRows: [] as Record<string, unknown>[]
 }));

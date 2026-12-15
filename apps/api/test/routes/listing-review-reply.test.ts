@@ -16,35 +16,48 @@ import type { AppOpenAPI } from '../../src/types.js';
 const read = (relative: string) =>
     readFileSync(resolve(import.meta.dirname, '../../src/routes', relative), 'utf8');
 
-const protectedSource = read('listing-review-reply/protected-routes.ts');
 const adminSource = read('listing-review-reply/admin-routes.ts');
 
-describe('owner reply routes: authorization declaration', () => {
-    const blocks = protectedSource.split('createProtectedRoute(').slice(1);
+describe.each([
+    ['venue', 'venue/protected/reviewReply.ts', 'VENUE', 'venueId'],
+    ['experience', 'experience/protected/reviewReply.ts', 'EXPERIENCE', 'experienceId']
+])('%s owner reply routes: authorization declaration', (_name, file, vertical, idParam) => {
+    const source = read(file);
+    const blocks = source.split('createProtectedRoute(').slice(1);
 
-    it('builds the four routes: create, edit, delete, received', () => {
+    it('declares the four routes: create, edit, delete, received', () => {
         expect(blocks).toHaveLength(4);
     });
 
     it('declares EDIT (which passes coverage step 5) plus respond_reviews at step 6 on both writes', () => {
-        expect(protectedSource).toContain("const RESPOND_REVIEWS_KEY = 'respond_reviews'");
-        expect(protectedSource).toContain("operation: 'EDIT'");
-        expect(protectedSource).toContain('capabilities: [RESPOND_REVIEWS_KEY]');
-        // create and edit share the one `writeAccess` declaration
-        expect(blocks[0]).toContain('listingAccess: writeAccess');
-        expect(blocks[1]).toContain('listingAccess: writeAccess');
+        for (const block of [blocks[0], blocks[1]]) {
+            expect(block).toContain("operation: 'EDIT'");
+            expect(block).toContain('capabilities: [RESPOND_REVIEWS_CAPABILITY]');
+            expect(block).not.toContain('READ_OWN_COMMERCIAL');
+        }
     });
 
     it('delete and the received list need no plan: READ_OWN, no capability', () => {
         for (const block of [blocks[2], blocks[3]]) {
             expect(block).toContain("operation: 'READ_OWN'");
             expect(block).not.toContain('capabilities');
-            expect(block).not.toContain('writeAccess');
         }
     });
 
-    it('passes the URL listing id to the service so a foreign review answers 404', () => {
-        expect(protectedSource.match(/listingId: params\[idParam\]/g)?.length).toBe(4);
+    it('names the vertical and the id param of the folder it lives in on every route', () => {
+        for (const block of blocks) {
+            expect(block).toContain(`vertical: VerticalEnum.${vertical}`);
+            expect(block).toContain(`idParam: '${idParam}'`);
+        }
+    });
+});
+
+describe('owner reply handlers', () => {
+    const shared = read('listing-review-reply/protected-routes.ts');
+
+    it('pass the URL listing id to the service so a foreign review answers 404', () => {
+        expect(shared).toContain("const RESPOND_REVIEWS_KEY = 'respond_reviews'");
+        expect(shared.match(/listingId: params\[idParam\]/g)?.length).toBe(4);
     });
 });
 
