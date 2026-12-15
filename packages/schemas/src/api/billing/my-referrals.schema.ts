@@ -1,0 +1,66 @@
+import { z } from 'zod';
+import {
+    ReferralCodeValueSchema,
+    ReferralRewardKindSchema,
+    ReferralRewardStatusSchema,
+    ReferralStatusSchema
+} from './referral.schema.js';
+
+/**
+ * The referrer's own view of the referral program, served by
+ * `GET /api/v1/protected/referrals/me` (HOS-3058, HOS-3054 spec §7.5).
+ *
+ * The referee is never identified beyond a masked first name: no email, no
+ * surname, no user id.
+ */
+
+/** One referral as its referrer sees it. */
+export const MyReferralItemSchema = z.strictObject({
+    /** The referral id (stable list key; reveals nothing about the referee). */
+    id: z.uuid(),
+    status: ReferralStatusSchema,
+    createdAt: z.iso.datetime(),
+    qualifiedAt: z.iso.datetime().nullable(),
+    /** `null` while no reward exists for the referral. */
+    rewardKind: ReferralRewardKindSchema.nullable(),
+    /** `null` while no reward exists for the referral. */
+    rewardStatus: ReferralRewardStatusSchema.nullable(),
+    /** The referee's first name only, or `null` when the account has none. */
+    refereeDisplayName: z.string().min(1).nullable()
+});
+export type MyReferralItem = z.infer<typeof MyReferralItemSchema>;
+
+/** Month totals of the referrer's rewards. */
+export const MyReferralsSummarySchema = z.strictObject({
+    /** Months already applied (courtesy months and trial extensions). */
+    monthsApplied: z.number().int().nonnegative(),
+    /** Months earned but waiting to be applied (`PENDING_APPLICATION`). */
+    monthsBanked: z.number().int().nonnegative(),
+    /** Months still rewardable within the rolling 365-day cap window. */
+    capRemainingMonths: z.number().int().nonnegative()
+});
+export type MyReferralsSummary = z.infer<typeof MyReferralsSummarySchema>;
+
+/** The program values the screen explains itself with (read from `referral_program`). */
+export const MyReferralsProgramSchema = z.strictObject({
+    rewardMonths: z.number().int().positive(),
+    annualCapMonths: z.number().int().positive()
+});
+export type MyReferralsProgram = z.infer<typeof MyReferralsProgramSchema>;
+
+/**
+ * Response of `GET /api/v1/protected/referrals/me`. An ineligible user gets
+ * `eligible: false` and nothing else: no code is generated for them (AC-19).
+ */
+export const MyReferralsResponseSchema = z.discriminatedUnion('eligible', [
+    z.strictObject({ eligible: z.literal(false) }),
+    z.strictObject({
+        eligible: z.literal(true),
+        code: ReferralCodeValueSchema,
+        link: z.url(),
+        program: MyReferralsProgramSchema,
+        referrals: z.array(MyReferralItemSchema),
+        summary: MyReferralsSummarySchema
+    })
+]);
+export type MyReferralsResponse = z.infer<typeof MyReferralsResponseSchema>;

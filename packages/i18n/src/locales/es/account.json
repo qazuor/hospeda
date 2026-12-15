@@ -312,7 +312,8 @@
         "venueDashboard": "Tablero de locales",
         "experienceDashboard": "Tablero de experiencias",
         "addons": "Complementos",
-        "receivedReviews": "Reseñas recibidas"
+        "receivedReviews": "Reseñas recibidas",
+        "referrals": "Referidos"
     },
     "doors": {
         "sectionLabel": "Descubrí más",
@@ -2943,6 +2944,56 @@
         "draft_missing_publish_data": {
             "label": "Ficha sin terminar",
             "description": "Completá los datos que faltan para publicarla"
+        }
+    },
+    "referrals": {
+        "title": "Referidos",
+        "description": "Invitá a otras personas a Hospeda con tu enlace.",
+        "intro_one": "Ganás {{count}} mes gratis por cada referido que se vuelva cliente.",
+        "intro_other": "Ganás {{count}} meses gratis por cada referido que se vuelva cliente.",
+        "capNote_one": "Podés ganar hasta {{count}} mes por año.",
+        "capNote_other": "Podés ganar hasta {{count}} meses por año.",
+        "linkLabel": "Tu enlace de referido",
+        "linkHint": "Tu código es {{code}}.",
+        "share": "Compartir",
+        "shareTitle": "Sumate a Hospeda",
+        "shareText": "Te invito a Hospeda con mi enlace.",
+        "summaryTitle": "Tus meses",
+        "summary": {
+            "applied": "Meses aplicados",
+            "banked": "Meses por aplicar",
+            "capRemaining": "Disponibles este año"
+        },
+        "months_one": "{{count}} mes",
+        "months_other": "{{count}} meses",
+        "listTitle": "Tus referidos",
+        "anonymous": "Persona sin nombre",
+        "signedUpOn": "Se registró el {{date}}",
+        "status": {
+            "SIGNED_UP": "Registrado",
+            "QUALIFYING": "Primer pago recibido",
+            "QUALIFIED": "Calificado",
+            "REWARDED": "Recompensado",
+            "VOIDED": "Anulado"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Mes gratis",
+            "TRIAL_EXTENSION": "Prueba extendida",
+            "BANKED_MONTH": "Mes guardado"
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Pendiente de aplicar",
+            "APPLIED": "Aplicado",
+            "VOIDED": "Anulado",
+            "OVER_CAP": "Fuera del tope anual"
+        },
+        "empty": {
+            "title": "Todavía no tenés referidos",
+            "description": "Compartí tu enlace: cuando alguien se registre con él, lo vas a ver acá."
+        },
+        "locked": {
+            "feature": "Programa de referidos",
+            "description": "El programa de referidos es para clientes con una suscripción activa o una prueba en curso."
         }
     }
 }
