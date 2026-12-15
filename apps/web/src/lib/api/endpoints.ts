@@ -14,6 +14,7 @@ import type {
     EventPublic,
     EventSummary,
     ExperiencePublicFilterOptions,
+    ExperiencePublicListItem,
     ExternalReputationBlock,
     FeaturePublic,
     NearbyPoi,
@@ -29,11 +30,12 @@ import type {
     QrCodeResolution,
     VenuePromotionPublic,
     VenuePublic,
-    VenuePublicFilterOptions
+    VenuePublicFilterOptions,
+    VenuePublicListItem
 } from '@repo/schemas';
 import { apiClient } from './client';
 import { SSR_PUBLIC_CACHE_TTL_MS } from './ssr-cache';
-import type { ApiResult, PaginatedResponse } from './types';
+import type { ApiResult, PaginatedResponse, PaginationMeta } from './types';
 
 // Re-exported so call sites that opt endpoints into the SSR cache (HOS-103) can
 // import the TTL constant from the same module as the endpoint functions.
@@ -1610,8 +1612,36 @@ export interface VenueReviewPublicItem {
     readonly createdAt?: string | null;
 }
 
+function listingDiscoveryApi<Card>(collection: 'venues' | 'experiences') {
+    return {
+        /** Read similar public cards without forwarding session credentials. */
+        getSimilar({ id, limit }: { readonly id: string; readonly limit?: number }) {
+            return apiClient.get<readonly Card[]>({
+                path: `${BASE}/${collection}/${encodeURIComponent(id)}/similar`,
+                params: limit === undefined ? undefined : { limit }
+            });
+        },
+        /** Read ranked public points of interest near a listing's pin. */
+        getNearbyPois({ slug }: { readonly slug: string }) {
+            return apiClient.get<{ readonly items: readonly NearbyPoi[] }>({
+                path: `${BASE}/${collection}/${encodeURIComponent(slug)}/nearby-pois`
+            });
+        },
+        /** Read a destination's highest rated public cards in rank order. */
+        getTopRatedByDestination({ destinationId }: { readonly destinationId: string }) {
+            return apiClient.get<{
+                readonly data: readonly Card[];
+                readonly pagination: PaginationMeta;
+            }>({
+                path: `${BASE}/${collection}/destination/${encodeURIComponent(destinationId)}/top-rated`
+            });
+        }
+    };
+}
+
 /** Public venue API endpoints (SPEC-239 T-042..T-044). */
 export const venueApi = {
+    ...listingDiscoveryApi<VenuePublicListItem>('venues'),
     /** Read the public current promotions of one venue; does not forward cookies. */
     listPromotions({
         venueId
@@ -1739,6 +1769,7 @@ export interface ExperienceReviewPublicItem {
 
 /** Public experience API endpoints (SPEC-240 T-019). */
 export const experiencesApi = {
+    ...listingDiscoveryApi<ExperiencePublicListItem>('experiences'),
     /**
      * List experience listings with pagination, search, sorting, and filters.
      *

@@ -1,0 +1,25 @@
+---
+/** Renders ranked or similar public cards without changing their server order. */
+import RelatedCarousel from '@/components/accommodation/RelatedCarousel.astro';
+import ExperienceCard from '@/components/experience/ExperienceCard.astro';
+import VenueCard from '@/components/venue/VenueCard.astro';
+import { toExperienceCardProps, toVenueCardProps } from '@/lib/api/transforms';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly vertical: 'venue' | 'experience';
+    readonly items: readonly Record<string, unknown>[];
+    readonly title: string;
+    readonly locale: SupportedLocale;
+}
+
+const { vertical, items, title, locale } = Astro.props;
+---
+
+{items.length > 0 && (
+    <RelatedCarousel title={title} ariaLabel={title} lang={locale} count={items.length}>
+        {items.map((item) => vertical === 'venue'
+            ? <VenueCard data={toVenueCardProps({ item, locale })} locale={locale} />
+            : <ExperienceCard data={toExperienceCardProps({ item, locale })} locale={locale} />)}
+    </RelatedCarousel>
+)}
