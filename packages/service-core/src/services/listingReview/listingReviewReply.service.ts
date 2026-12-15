@@ -1,6 +1,5 @@
 import type {
     ExperienceReviewReplyModel,
-    ListingOwnerReceivedReviewRow,
     ListingReceivedReviewRow,
     VenueReviewReplyModel
 } from '@repo/db';
@@ -20,7 +19,6 @@ import {
     moderateReplyInputSchema,
     type PreparedListingReviewReply,
     REVIEW_NOT_FOUND_MESSAGE,
-    receivedByOwnerInputSchema,
     receivedInputSchema,
     resolveListingReplyModerationState,
     reviewIdInputSchema,
@@ -63,7 +61,7 @@ export abstract class ListingReviewReplyService extends BaseService {
         this.adapter = adapter;
     }
 
-    private get model(): VenueReviewReplyModel | ExperienceReviewReplyModel {
+    protected get model(): VenueReviewReplyModel | ExperienceReviewReplyModel {
         return this.adapter.model;
     }
 
@@ -347,44 +345,6 @@ export abstract class ListingReviewReplyService extends BaseService {
                     ctx?.tx
                 );
             }
-        });
-    }
-
-    /**
-     * Reviews received on ALL of the actor's own listings of this vertical, each
-     * with the listing it is on and its live reply (HOS-3050). Ownership is part of
-     * the query (`owner_id = actor.id`), so an owner with no listing gets an empty
-     * page and a foreign review can never appear.
-     *
-     * @param input.actor - The listings owner.
-     * @param input.page - 1-based page.
-     * @param input.pageSize - Page size.
-     * @param input.unanswered - Keep only reviews with no live reply.
-     */
-    public async listReceivedByOwner(
-        input: {
-            readonly actor: Actor;
-            readonly page?: number;
-            readonly pageSize?: number;
-            readonly unanswered?: boolean;
-        },
-        ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ items: ListingOwnerReceivedReviewRow[]; total: number }>> {
-        return this.runWithLoggingAndValidation({
-            methodName: 'listReceivedByOwner',
-            input,
-            schema: receivedByOwnerInputSchema,
-            ctx,
-            execute: async (validated, actor) =>
-                this.model.findReceivedByOwner(
-                    {
-                        ownerId: actor.id,
-                        unanswered: validated.unanswered,
-                        page: validated.page,
-                        pageSize: validated.pageSize
-                    },
-                    ctx?.tx
-                )
         });
     }
 

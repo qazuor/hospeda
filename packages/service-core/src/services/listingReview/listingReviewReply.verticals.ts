@@ -10,8 +10,8 @@ import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor, ServiceConfig } from '../../types';
 import { ServiceError } from '../../types';
 import { hasPermission } from '../../utils/permission';
+import { ListingReviewReplyOwnerListService } from './listingReviewReply.owner-list';
 import {
-    ListingReviewReplyService,
     toExperienceReviewRecord,
     toListingRecord,
     toVenueReviewRecord
@@ -29,7 +29,7 @@ function requirePermission(actor: Actor, permission: PermissionEnum): void {
 }
 
 /** An owner's reply to a review of their venue (HOS-2707). */
-export class VenueReviewReplyService extends ListingReviewReplyService {
+export class VenueReviewReplyService extends ListingReviewReplyOwnerListService {
     static readonly ENTITY_NAME = 'venueReviewReply';
 
     constructor(
@@ -55,7 +55,7 @@ export class VenueReviewReplyService extends ListingReviewReplyService {
 }
 
 /** An owner's reply to a review of their experience (HOS-2707). */
-export class ExperienceReviewReplyService extends ListingReviewReplyService {
+export class ExperienceReviewReplyService extends ListingReviewReplyOwnerListService {
     static readonly ENTITY_NAME = 'experienceReviewReply';
 
     constructor(
