@@ -4,7 +4,10 @@
  * integration test of `ReferralEligibilityReader`.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { maskFirstName } from '../../../../src/services/billing/referral/mask-first-name.js';
+import {
+    MASKED_FIRST_NAME_MAX_LENGTH,
+    maskFirstName
+} from '../../../../src/services/billing/referral/mask-first-name.js';
 import {
     buildReferralLink,
     getMyReferrals,
@@ -246,6 +249,7 @@ describe('maskFirstName', () => {
         ['  Lucía  ', 'Lucía'],
         ['María José', 'María'],
         ['Juan Pérez', 'Juan'],
+        ['Ana\tMaría', 'Ana'],
         ['ana@example.com', null],
         ['', null],
         ['   ', null],
@@ -253,6 +257,33 @@ describe('maskFirstName', () => {
         [undefined, null]
     ])('masks %j as %j', (firstName, expected) => {
         expect(maskFirstName({ firstName })).toEqual({ displayName: expected });
+    });
+
+    it('treats a value made only of zero-width characters as empty', () => {
+        expect(maskFirstName({ firstName: '\u200B\u200C\u200D\uFEFF' })).toEqual({
+            displayName: null
+        });
+    });
+
+    it('strips invisible characters inside the name and splits on unicode spaces', () => {
+        expect(maskFirstName({ firstName: 'Lu\u200Bcía\u00A0Gómez' })).toEqual({
+            displayName: 'Lucía'
+        });
+    });
+
+    it('cuts a long token at the maximum length', () => {
+        const long = 'A'.repeat(MASKED_FIRST_NAME_MAX_LENGTH + 20);
+        const { displayName } = maskFirstName({ firstName: long });
+        expect(displayName).toBe('A'.repeat(MASKED_FIRST_NAME_MAX_LENGTH));
+    });
+
+    it('returns null when ANY word holds an @, not only the first', () => {
+        expect(maskFirstName({ firstName: 'foo.bar baz@x.com' })).toEqual({ displayName: null });
+    });
+
+    it('keeps accents, and composes a decomposed accent', () => {
+        expect(maskFirstName({ firstName: 'Ñandú Pérez' })).toEqual({ displayName: 'Ñandú' });
+        expect(maskFirstName({ firstName: 'Luci\u0301a' })).toEqual({ displayName: 'Lucía' });
     });
 });
 
