@@ -1757,6 +1757,12 @@ export const experiencesApi = {
         readonly amenities?: string;
         /** Comma-separated feature UUIDs the listing must ALL carry (HOS-2085). */
         readonly features?: string;
+        /** Inclusive lower bound on `priceFrom`, in integer centavos (HOS-3052). */
+        readonly minPrice?: number;
+        /** Inclusive upper bound on `priceFrom`, in integer centavos (HOS-3052). */
+        readonly maxPrice?: number;
+        /** `false` drops experiences without a numeric price (HOS-3052). */
+        readonly includeNoPrice?: boolean;
         readonly sortBy?: string;
         readonly sortOrder?: 'asc' | 'desc';
         readonly includeAmenities?: boolean;
