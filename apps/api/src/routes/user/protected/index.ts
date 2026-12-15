@@ -9,6 +9,7 @@ import { protectedGetUserByIdRoute } from './getById';
 import { newsletterToggleRoute } from './newsletter';
 import { protectedPatchUserRoute } from './patch';
 import { protectedGetMyPendingItemsRoute } from './pending-items';
+import { userReceivedListingReviewsRoute } from './received-listing-reviews';
 import { userReceivedReviewsRoute } from './received-reviews';
 import { userReviewsRoute } from './reviews';
 import { userStatsRoute } from './stats';
@@ -23,6 +24,9 @@ app.route('/', userReviewsRoute);
 
 // GET /me/received-reviews - Reviews received on own accommodations (HOS-2199)
 app.route('/', userReceivedReviewsRoute);
+
+// GET /me/received-listing-reviews - Reviews received on own venues or experiences (HOS-3050)
+app.route('/', userReceivedListingReviewsRoute);
 
 // GET /me/stats - User statistics
 app.route('/', userStatsRoute);

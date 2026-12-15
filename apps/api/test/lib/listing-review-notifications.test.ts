@@ -8,6 +8,7 @@
  * @module test/lib/listing-review-notifications
  */
 
+import { VerticalEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockTrySend, mockLimit, mockLocale, mockSelect } = vi.hoisted(() => ({
@@ -77,8 +78,8 @@ beforeEach(() => {
 
 describe('notifyListingReviewApproved', () => {
     it.each([
-        'venue',
-        'experience'
+        VerticalEnum.VENUE,
+        VerticalEnum.EXPERIENCE
     ] as const)('tells the owner of a %s about a review approved from PENDING', async (vertical) => {
         // Act
         await notifyListingReviewApproved({
@@ -106,7 +107,7 @@ describe('notifyListingReviewApproved', () => {
 
     it('reads the listing of the vertical it was given', async () => {
         await notifyListingReviewApproved({
-            vertical: 'experience',
+            vertical: VerticalEnum.EXPERIENCE,
             listingId: LISTING_ID,
             previousModerationState: 'PENDING',
             review: APPROVED
@@ -119,7 +120,7 @@ describe('notifyListingReviewApproved', () => {
         mockLocale.mockResolvedValue('pt');
 
         await notifyListingReviewApproved({
-            vertical: 'venue',
+            vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
             previousModerationState: 'REJECTED',
             review: APPROVED
@@ -136,7 +137,7 @@ describe('notifyListingReviewApproved', () => {
 
     it('does not send when the review was already approved', async () => {
         await notifyListingReviewApproved({
-            vertical: 'venue',
+            vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
             previousModerationState: 'APPROVED',
             review: APPROVED
@@ -147,7 +148,7 @@ describe('notifyListingReviewApproved', () => {
 
     it.each(['PENDING', 'REJECTED'])('does not send for a review left %s', async (state) => {
         await notifyListingReviewApproved({
-            vertical: 'venue',
+            vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
             previousModerationState: 'PENDING',
             review: { ...APPROVED, moderationState: state }
@@ -158,7 +159,7 @@ describe('notifyListingReviewApproved', () => {
 
     it('does not send for a review that is not ACTIVE', async () => {
         await notifyListingReviewApproved({
-            vertical: 'venue',
+            vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
             previousModerationState: 'PENDING',
             review: { ...APPROVED, lifecycleState: 'INACTIVE' }
@@ -171,7 +172,7 @@ describe('notifyListingReviewApproved', () => {
         mockLimit.mockResolvedValue([{ ...OWNER_ROW, publicationStatus: 'PURGED' }]);
 
         await notifyListingReviewApproved({
-            vertical: 'venue',
+            vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
             previousModerationState: 'PENDING',
             review: APPROVED
@@ -184,7 +185,7 @@ describe('notifyListingReviewApproved', () => {
         mockLimit.mockResolvedValue([]);
 
         await notifyListingReviewApproved({
-            vertical: 'venue',
+            vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
             previousModerationState: 'PENDING',
             review: APPROVED
@@ -198,7 +199,7 @@ describe('notifyListingReviewApproved', () => {
 
         await expect(
             notifyListingReviewApproved({
-                vertical: 'venue',
+                vertical: VerticalEnum.VENUE,
                 listingId: LISTING_ID,
                 previousModerationState: 'PENDING',
                 review: APPROVED
@@ -210,7 +211,11 @@ describe('notifyListingReviewApproved', () => {
 describe('buildListingReviewsPanelUrl', () => {
     it('builds the per-listing panel link without a double slash', () => {
         expect(
-            buildListingReviewsPanelUrl({ vertical: 'venue', listingId: LISTING_ID, locale: 'en' })
+            buildListingReviewsPanelUrl({
+                vertical: VerticalEnum.VENUE,
+                listingId: LISTING_ID,
+                locale: 'en'
+            })
         ).toBe(`https://hospeda.com.ar/en/mi-cuenta/comercio/venue/${LISTING_ID}/resenas/`);
     });
 });
