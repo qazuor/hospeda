@@ -31,8 +31,12 @@ const inputSchema = z.strictObject({
     subscriptionId: z.uuid(),
     months: z.number(),
     grantedBy: z.uuid(),
-    reason: z.string().min(1)
+    reason: z.string().min(1),
+    deadlineAt: z.date().optional()
 });
+
+/** A write the deadline fenced off: nothing was written. */
+const FENCED = 'FENCED' as const;
 
 export type { TemporaryCourtesyRefusalReason } from './temporary-courtesy-preflight.js';
 
@@ -86,13 +90,24 @@ async function markLostRace(input: {
     return { outcome: 'LOST_RACE' };
 }
 
-/** Grants S9 on an active monthly principal or extends its live S34 courtesy. */
+/**
+ * Grants S9 on an active monthly principal or extends its live S34 courtesy.
+ *
+ * `deadlineAt` (optional) fences the call for a caller that holds a lease on
+ * it (the referral engine, HOS-3060): past it, the call neither starts the
+ * provider pause (`NOT_APPLIED`) nor commits. The check runs under the
+ * subscription row lock right before the writes, so a fenced call never writes
+ * after the deadline. A fenced S9 write after MercadoPago already paused is
+ * answered like a lost race (`LOST_RACE` plus a reconciliation mark); a fenced
+ * S34 extension touched no provider and answers `NOT_APPLIED`.
+ */
 export async function grantTemporaryCourtesy(
     input: {
         readonly subscriptionId: string;
         readonly months: number;
         readonly grantedBy: string;
         readonly reason: string;
+        readonly deadlineAt?: Date;
     },
     ports: CourtesyPorts
 ): Promise<GrantTemporaryCourtesyResult> {
@@ -109,6 +124,9 @@ export async function grantTemporaryCourtesy(
     if (!preflight.ok) return { outcome: 'REFUSED', reason: preflight.reason };
     const { target: initial } = preflight;
     const { isS34 } = initial;
+    const pastDeadline = (): boolean =>
+        value.deadlineAt !== undefined && ports.clock.now().getTime() > value.deadlineAt.getTime();
+    if (pastDeadline()) return { outcome: 'NOT_APPLIED' };
     if (isS34) {
         const written = await db.transaction(async (tx) => {
             const [locked] = await tx
@@ -129,6 +147,7 @@ export async function grantTemporaryCourtesy(
                 !locked.vertical
             )
                 return null;
+            if (pastDeadline()) return FENCED;
             if (
                 await hasLivePermanentGrantAnchor({
                     userId: locked.userId,
@@ -181,6 +200,7 @@ export async function grantTemporaryCourtesy(
                 .where(eq(subscriptionPauses.id, pause.id));
             return { courtesyGrantId: grant.id, pauseId: pause.id, endsAt };
         });
+        if (written === FENCED) return { outcome: 'NOT_APPLIED' };
         if (!written) return markLostRace({ subscriptionId: value.subscriptionId });
         await notifyCoverage({
             userId: initial.userId,
@@ -222,6 +242,7 @@ export async function grantTemporaryCourtesy(
             !locked.vertical
         )
             return null;
+        if (pastDeadline()) return FENCED;
         if (!locked.nextChargeAt)
             logger.warn(
                 { subscriptionId: value.subscriptionId },
@@ -287,6 +308,13 @@ export async function grantTemporaryCourtesy(
         if (!pause) throw new Error('Temporary courtesy pause insert returned no row');
         return { courtesyGrantId: grant.id, pauseId: pause.id, endsAt: window.endsAt };
     });
+    if (written === FENCED) {
+        logger.warn(
+            { subscriptionId: value.subscriptionId, deadlineAt: value.deadlineAt },
+            'Courtesy write fenced by its deadline after the provider pause; left unrecorded'
+        );
+        return markLostRace({ subscriptionId: value.subscriptionId });
+    }
     if (!written) return markLostRace({ subscriptionId: value.subscriptionId });
     await notifyCoverage({
         userId: initial.userId,

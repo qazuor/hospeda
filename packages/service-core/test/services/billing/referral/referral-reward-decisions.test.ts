@@ -251,7 +251,7 @@ describe('resolveStaleCourtesyClaim (review H2)', () => {
         });
     });
 
-    it('S34 snapshot whose grant months did not move: nothing applied, retry', () => {
+    it('S34 snapshot whose grant months did not move: no key of ours on the extension, stuck', () => {
         expect(
             resolveStaleCourtesyClaim({
                 ...base,
@@ -260,7 +260,7 @@ describe('resolveStaleCourtesyClaim (review H2)', () => {
                 snapshotGrantMonthsNow: 2,
                 hasOpenPause: true
             })
-        ).toEqual({ action: 'RETRY_SAME_TARGET' });
+        ).toEqual({ action: 'STUCK' });
     });
 
     it('S34 snapshot whose grant months moved: ambiguous, stuck', () => {

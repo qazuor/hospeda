@@ -248,6 +248,16 @@ UPDATE`) and writes conditionally on it, so two sweeps never act twice.
      every claim distinct. A fresh claim (younger than 30 minutes) makes a
      concurrent sweep skip the row, and an admin void is refused with 409
      `REFERRAL_REWARD_IN_FLIGHT` while it is fresh.
+   - The claim is a **fenced lease** (security review). The call is bounded by
+     `REFERRAL_CALL_TIMEOUT_MS` (5 minutes, at most a third of the 30-minute
+     stale window) counted from the claim; the engine stops waiting after it
+     and keeps the claim. `grantTemporaryCourtesy` gets the same instant as
+     `deadlineAt`: past it, it neither starts the MercadoPago pause nor commits
+     (checked under the subscription row lock right before its writes).
+     Invariant: **stale ⇒ the original call has finished or been fenced.** The
+     HTTP pause itself cannot be aborted (`PaymentProvider.pause` takes no
+     signal); a pause MercadoPago applied after the fence stays unrecorded,
+     with a reconciliation mark, and the month stays banked until it resolves.
    - Target, candidates in order (review M3): (1) the first PRINCIPAL the
      courtesy preflight accepts (`preflightTemporaryCourtesy`, the same checks
      `grantTemporaryCourtesy` runs: monthly `ACTIVE` with no open pause, or
@@ -274,8 +284,9 @@ UPDATE`) and writes conditionally on it, so two sweeps never act twice.
      the same key (idempotent). A courtesy claim (review H2) is confirmed from the
      grant whose reason is `referral:<referralId>` if one exists; retried on the
      same subscription when the state proves nothing was applied (an S9 snapshot
-     with no open pause, or an S34 snapshot whose grant months did not move);
-     otherwise it becomes `STUCK_IN_FLIGHT:<claim>`, is never retried, and the
+     with no open pause); otherwise, and always for an S34 snapshot (the
+     extension carries no key of ours, so unchanged months cannot prove a slow
+     call will not still land), it becomes `STUCK_IN_FLIGHT:<claim>`, is never retried, and the
      admin referrals list flags it "needs review". Granting twice is worse than a
      month settled by hand.
    - Rotation (review H1): every list is capped at the batch size and ordered

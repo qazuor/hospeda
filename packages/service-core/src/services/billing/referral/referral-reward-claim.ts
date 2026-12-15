@@ -26,8 +26,34 @@ export const REFERRAL_CLAIM_PREFIX = 'IN_FLIGHT:' as const;
 /** Prefix of a claim the engine could not resolve safely; needs an operator. */
 export const REFERRAL_STUCK_PREFIX = 'STUCK_IN_FLIGHT:' as const;
 
-/** Age after which an in-flight claim is treated as abandoned by a dead sweep. */
+/**
+ * Age after which an in-flight claim is treated as abandoned.
+ *
+ * Invariant (fenced lease): **stale ⇒ the original call has finished or been
+ * fenced.** It holds because {@link REFERRAL_CALL_TIMEOUT_MS} is at most a third
+ * of this window: past the call's deadline `grantTemporaryCourtesy` refuses to
+ * commit (checked under the subscription row lock, right before its writes), so
+ * by the time a claim is stale the old call can no longer write. Lowering this
+ * value, or raising the timeout, breaks the invariant.
+ */
 export const REFERRAL_CLAIM_STALE_MS = 30 * 60 * 1000;
+
+/**
+ * Hard bound on one reward call (the courtesy, with its MercadoPago pause and
+ * read-back, or the trial extension), counted from the claim.
+ *
+ * Invariant (fenced lease): must stay ≤ {@link REFERRAL_CLAIM_STALE_MS} / 3, so
+ * **stale ⇒ the original call has finished or been fenced**. The engine stops
+ * waiting for the call after this long (the claim is kept, as for a thrown
+ * error), and the courtesy gets the same deadline as a fence: it neither starts
+ * the provider pause nor commits after it. The HTTP pause itself cannot be
+ * aborted (`PaymentProvider.pause` takes no signal); a pause MercadoPago
+ * applied after the fence is left unrecorded, flagged with a reconciliation
+ * mark, and re-applied idempotently by the retry on the same subscription.
+ * Five minutes is far above a MercadoPago pause plus read-back (seconds) and
+ * leaves a 25-minute margin between the fence and staleness.
+ */
+export const REFERRAL_CALL_TIMEOUT_MS = 5 * 60 * 1000;
 
 const NO_GRANT = 'none';
 

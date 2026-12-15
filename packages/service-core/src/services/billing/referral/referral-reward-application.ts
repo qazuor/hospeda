@@ -18,10 +18,17 @@
  *    ours: an admin void that landed during the call wins, and the outcome is
  *    logged instead of written.
  *
- * A call that throws keeps its claim: the outcome is unknown (the commit may
- * have landed), so the target is never released for a re-pick. A claim older
- * than {@link REFERRAL_CLAIM_STALE_MS} belongs to a sweep that died or failed
- * mid-call, and it always resumes the target it recorded:
+ * The claim is a fenced lease: the call is bounded by
+ * {@link REFERRAL_CALL_TIMEOUT_MS} from the claim, and the courtesy gets that
+ * instant as its `deadlineAt`, past which it writes nothing. Because the
+ * timeout is at most a third of {@link REFERRAL_CLAIM_STALE_MS}, a stale claim
+ * means the original call has finished or been fenced, never that it can
+ * still commit.
+ *
+ * A call that throws or times out keeps its claim: the outcome is unknown (the
+ * commit may have landed), so the target is never released for a re-pick. A
+ * claim older than {@link REFERRAL_CLAIM_STALE_MS} belongs to a sweep that died
+ * or failed mid-call, and it always resumes the target it recorded:
  *
  * - A trial claim calls `extendTrial` again with the recorded vertical and the
  *   same redemption key, which answers `ACCEPTED` on a replay and applies it
@@ -29,8 +36,9 @@
  * - A courtesy claim is settled from the snapshot it recorded
  *   ({@link resolveStaleCourtesyClaim}): confirmed from this referral's grant,
  *   retried on the same subscription when the state proves nothing was
- *   applied, or marked `STUCK_IN_FLIGHT:` for an operator when it is
- *   ambiguous. Granting twice is worse than a month settled by hand.
+ *   applied (S9 only), or marked `STUCK_IN_FLIGHT:` for an operator when it is
+ *   ambiguous, which includes every S34 extension. Granting twice is worse
+ *   than a month settled by hand.
  *
  * @module referral-reward-application
  */
@@ -50,7 +58,9 @@ import {
     isReferralClaimFresh,
     isReferralRewardStuck,
     parseReferralClaimMarker,
+    REFERRAL_CALL_TIMEOUT_MS,
     REFERRAL_CLAIM_PREFIX,
+    REFERRAL_CLAIM_STALE_MS,
     REFERRAL_STUCK_PREFIX,
     type ReferralRewardClaim
 } from './referral-reward-claim';
@@ -100,6 +110,8 @@ type Reservation =
           readonly step: 'CALL';
           readonly claim: ReferralRewardClaim;
           readonly marker: string;
+          /** When the claim was written; the call's deadline counts from it. */
+          readonly claimedAt: Date;
           readonly reward: SelectReferralReward;
           readonly referral: SelectReferral;
       };
@@ -196,7 +208,7 @@ async function writeClaim(input: {
         .update(referralRewards)
         .set({ lastAttemptAt: now, lastRefusalReason: marker, updatedAt: now })
         .where(eq(referralRewards.id, reward.id));
-    return { step: 'CALL', claim, marker, reward, referral };
+    return { step: 'CALL', claim, marker, claimedAt: now, reward, referral };
 }
 
 /**
@@ -254,39 +266,72 @@ async function resumeStaleClaim(input: {
     return { step: 'DONE', result: { outcome: 'SKIPPED', reason: 'STUCK_IN_FLIGHT' } };
 }
 
-/** Step 2: the provider or verticals call, with no lock held. */
+// Fails at import if the fenced-lease invariant is broken (see the constants).
+if (REFERRAL_CALL_TIMEOUT_MS * 3 > REFERRAL_CLAIM_STALE_MS)
+    throw new Error(
+        'REFERRAL_CALL_TIMEOUT_MS must stay at most a third of REFERRAL_CLAIM_STALE_MS'
+    );
+
+/** Rejects once `ms` of wall time pass, so a hung call cannot hold the sweep. */
+async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        return await Promise.race([
+            work,
+            new Promise<never>((_, reject) => {
+                timer = setTimeout(
+                    () => reject(new Error(`Referral reward call timed out after ${ms} ms`)),
+                    ms
+                );
+            })
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+/** Step 2: the provider or verticals call, with no lock held, bounded and fenced. */
 async function call(input: {
     readonly claim: ReferralRewardClaim;
+    readonly claimedAt: Date;
     readonly referral: SelectReferral;
     readonly reward: SelectReferralReward;
     readonly ports: ReferralRewardPorts;
 }): Promise<ReferralRewardAttemptOutcome | { readonly action: 'CALL_FAILED' }> {
     const { claim, referral, reward, ports } = input;
+    const deadlineAt = new Date(input.claimedAt.getTime() + REFERRAL_CALL_TIMEOUT_MS);
     try {
         if (claim.kind === 'COURTESY') {
             const grant = ports.grantCourtesy ?? grantTemporaryCourtesy;
-            const result = await grant(
-                {
-                    subscriptionId: claim.subscriptionId,
-                    months: reward.months,
-                    grantedBy: SYSTEM_USER_ID,
-                    reason: referralCourtesyReason(referral.id)
-                },
-                {
-                    provider: ports.provider,
-                    clock: ports.clock,
-                    ...(ports.coverageNotices ? { coverageNotices: ports.coverageNotices } : {})
-                }
+            const result = await withTimeout(
+                grant(
+                    {
+                        subscriptionId: claim.subscriptionId,
+                        months: reward.months,
+                        grantedBy: SYSTEM_USER_ID,
+                        reason: referralCourtesyReason(referral.id),
+                        deadlineAt
+                    },
+                    {
+                        provider: ports.provider,
+                        clock: ports.clock,
+                        ...(ports.coverageNotices ? { coverageNotices: ports.coverageNotices } : {})
+                    }
+                ),
+                REFERRAL_CALL_TIMEOUT_MS
             );
             return classifyCourtesyResult(result);
         }
         const days = reward.months * REFERRAL_TRIAL_DAYS_PER_MONTH;
-        const response = await ports.extendTrial({
-            userId: referral.referrerUserId,
-            vertical: VerticalSchema.parse(claim.vertical),
-            days,
-            redemptionKey: referralRedemptionKey(referral.id)
-        });
+        const response = await withTimeout(
+            ports.extendTrial({
+                userId: referral.referrerUserId,
+                vertical: VerticalSchema.parse(claim.vertical),
+                days,
+                redemptionKey: referralRedemptionKey(referral.id)
+            }),
+            REFERRAL_CALL_TIMEOUT_MS
+        );
         return classifyTrialResult({ response, days });
     } catch (error) {
         logger.error(
@@ -319,6 +364,7 @@ export async function applyPendingReferralReward(
     if (reservation.step === 'DONE') return reservation.result;
     const attempt = await call({
         claim: reservation.claim,
+        claimedAt: reservation.claimedAt,
         referral: reservation.referral,
         reward: reservation.reward,
         ports

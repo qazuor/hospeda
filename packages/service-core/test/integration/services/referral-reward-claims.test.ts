@@ -195,8 +195,9 @@ describe('HOS-3060 in-flight claims (reserve → call → confirm)', () => {
         expect(grant).toMatchObject({ id: otherGrantId, months: 1 });
     });
 
-    it('H2 S34: the live grant months did not move → the extension is retried once', async () => {
-        // Arrange
+    it('H2 S34: even with the live grant months unchanged → STUCK_IN_FLIGHT, never extended (security review)', async () => {
+        // Arrange: the S34 extension carries no key of ours, so unchanged months
+        // cannot prove a slow call will not still land.
         const referrer = await seedCourtesyPrincipal();
         const grantId = await otherCourtesy(referrer);
         const { referralId } = await pendingReward(referrer.userId);
@@ -213,10 +214,12 @@ describe('HOS-3060 in-flight claims (reserve → call → confirm)', () => {
         );
 
         // Assert
-        expect(result).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
+        expect(result).toEqual({ outcome: 'SKIPPED', reason: 'STUCK_IN_FLIGHT' });
         const [grant] = await grantsOf(referrer.subscriptionId);
-        expect(grant).toMatchObject({ id: grantId, months: 2 });
-        expect(await rewardOf(referralId)).toMatchObject({ courtesyGrantId: grantId });
+        expect(grant).toMatchObject({ id: grantId, months: 1 });
+        expect((await rewardOf(referralId))?.lastRefusalReason).toBe(
+            `STUCK_IN_FLIGHT:COURTESY:${referrer.subscriptionId}:${grantId}:1:n`
+        );
     });
 
     it('H2 S34: the live grant months moved → STUCK_IN_FLIGHT, never extended again', async () => {

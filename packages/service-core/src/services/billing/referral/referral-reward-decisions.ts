@@ -196,8 +196,10 @@ export type StaleCourtesyResolution =
  *   courtesy pause together, so no grant of ours and no open pause proves
  *   nothing was applied. An open pause without our grant may be an S34
  *   extension the call switched to, so it is stuck.
- * - A live grant at claim time (S34): that grant's months unchanged proves the
- *   extension did not apply; changed months are stuck.
+ * - A live grant at claim time (S34): always stuck (security review). The S34
+ *   extension carries no key of ours (the grant's reason is somebody else's),
+ *   so nothing proves it did not apply; unchanged months only show it has not
+ *   applied YET. The snapshot stays in the claim for the operator.
  *
  * @param input.ownGrantFound - A grant with reason `referral:<id>` exists
  * @param input.snapshotGrantId - The live grant recorded in the claim
@@ -214,11 +216,8 @@ export function resolveStaleCourtesyClaim(input: {
     readonly hasOpenPause: boolean;
 }): StaleCourtesyResolution {
     if (input.ownGrantFound) return { action: 'CONFIRM_GRANT' };
-    if (input.snapshotGrantId === null)
-        return input.hasOpenPause ? { action: 'STUCK' } : { action: 'RETRY_SAME_TARGET' };
-    if (input.snapshotGrantMonthsNow === input.snapshotGrantMonths)
-        return { action: 'RETRY_SAME_TARGET' };
-    return { action: 'STUCK' };
+    if (input.snapshotGrantId !== null) return { action: 'STUCK' };
+    return input.hasOpenPause ? { action: 'STUCK' } : { action: 'RETRY_SAME_TARGET' };
 }
 
 /** What one application attempt ended in, as the confirmation writes it. */
