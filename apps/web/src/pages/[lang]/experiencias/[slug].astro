@@ -38,6 +38,8 @@ import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
 import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
 import WhatsNearbySection from '@/components/accommodation/WhatsNearbySection.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
+import HostedVideoPlayer from '@/components/listing/HostedVideoPlayer.astro';
+import { readHostedVideo } from '@/lib/api/hosted-video';
 import { normalizeListingVideos } from '@/lib/listing/listing-videos';
 import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
 import { buildListingSectionTabs, LISTING_SECTION_IDS } from '@/lib/listing-section-tabs';
@@ -173,6 +175,8 @@ const { images: galleryImages } = buildExperienceGalleryImages({
 const videos = normalizeListingVideos({
     raw: (raw.media as { readonly videos?: unknown } | null)?.videos
 });
+// HOS-3066: the owner's own MP4, sent by the API only while the owner holds the key.
+const hostedVideo = readHostedVideo(raw.hostedVideo);
 
 // --- SSR bookmark status for hero ---
 let bookmarkCount: number | undefined;
@@ -361,7 +365,7 @@ const headerProps = buildExperienceHeader({
          listing-detail-section-order.guard.test.ts. -->
     <div class="exp-detail">
         <!-- Slot 1: gallery and linked videos -->
-        {(galleryImages.length > 0 || videos.length > 0) && (
+        {(galleryImages.length > 0 || hostedVideo || videos.length > 0) && (
             <ListingDetailSlot name="galleryHeader">
                 {galleryImages.length > 0 && (
                     <div id={LISTING_SECTION_IDS.photos} class="exp-detail__gallery">
@@ -375,6 +379,7 @@ const headerProps = buildExperienceHeader({
                         <GalleryTapBridge />
                     </div>
                 )}
+                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="experience" />
                 {videos.length > 0 && (
                     <ListingVideoSection videos={videos} locale={locale} scope="venue" />
                 )}

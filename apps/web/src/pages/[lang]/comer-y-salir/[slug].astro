@@ -19,6 +19,8 @@ import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { ImageGallery } from '@/components/ImageGallery.client';
 import GalleryTapBridge from '@/components/gallery/GalleryTapBridge.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
+import HostedVideoPlayer from '@/components/listing/HostedVideoPlayer.astro';
+import { readHostedVideo } from '@/lib/api/hosted-video';
 import VenueJsonLd from '@/components/seo/VenueJsonLd.astro';
 import ListingBreadcrumbRow from '@/components/listing/header/ListingBreadcrumbRow.astro';
 import ListingHeader from '@/components/listing/header/ListingHeader.astro';
@@ -124,6 +126,8 @@ const raw = result.data as unknown as Record<string, unknown>;
 // public payload carries no publication field to re-check.
 
 const venue = toVenueDetailPageProps({ item: raw, locale });
+// HOS-3066: the owner's own MP4, sent by the API only while the owner holds the key.
+const hostedVideo = readHostedVideo(raw.hostedVideo);
 const dimensionRatings = resolveDimensionAverages({ vertical: 'venue', rating: venue.rating });
 
 // --- Edge cacheability (HOS-369 W2-4) ---
@@ -574,7 +578,9 @@ const headerProps = buildVenueHeader({
         <!-- Slot 1: the gallery (the listing's cover) and the videos (HOS-2258:
              linked videos, lazy facade, already gated by the owner's plan
              `can_embed_video` and moderation-filtered). -->
-        {(galleryImages.length > 0 || (venue.videos && venue.videos.length > 0)) && (
+        {(galleryImages.length > 0 ||
+            hostedVideo ||
+            (venue.videos && venue.videos.length > 0)) && (
             <ListingDetailSlot name="galleryHeader">
                 {galleryImages.length > 0 && (
                     <div id={LISTING_SECTION_IDS.photos} class="venue-detail__gallery">
@@ -588,6 +594,7 @@ const headerProps = buildVenueHeader({
                         <GalleryTapBridge />
                     </div>
                 )}
+                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="venue" />
                 {venue.videos && venue.videos.length > 0 && (
                     <div class="venue-detail__videos">
                         <ListingVideoSection videos={venue.videos} locale={locale} scope="venue" />

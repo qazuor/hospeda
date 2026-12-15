@@ -32,6 +32,32 @@ describe('HostedVideoPlayer', () => {
         );
     });
 
+    it.each([
+        ['pages/[lang]/comer-y-salir/[slug].astro', 'venue'],
+        ['pages/[lang]/experiencias/[slug].astro', 'experience']
+    ])('is mounted on %s with its own wording, before the linked videos (HOS-3066)', (path, scope) => {
+        const page = read(path);
+        expect(page).toContain(
+            `<HostedVideoPlayer video={hostedVideo} locale={locale} scope="${scope}" />`
+        );
+        expect(page).toContain('readHostedVideo(raw.hostedVideo)');
+        expect(page.indexOf('<HostedVideoPlayer')).toBeLessThan(
+            page.indexOf('<ListingVideoSection')
+        );
+    });
+
+    it('names each vertical with its own static keys (no key assembled at runtime)', () => {
+        for (const key of [
+            'accommodations.detail.videos.hostedTitle',
+            'venue.detail.videos.hostedTitle',
+            'venue.detail.videos.hostedPlay',
+            'experience.detail.videos.hostedTitle',
+            'experience.detail.videos.hostedPlay'
+        ]) {
+            expect(source).toContain(`'${key}'`);
+        }
+    });
+
     it('is not read from the session: the page payload is shared-cached', () => {
         expect(source).not.toMatch(/Astro\.locals|Astro\.cookies|getSession/);
     });
