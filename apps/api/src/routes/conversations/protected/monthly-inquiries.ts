@@ -12,10 +12,9 @@
  * @see SPEC-155 HOST card I
  */
 
-import { PermissionEnum, VerticalEnum } from '@repo/schemas';
+import { ConversationVerticalSchema, PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { ConversationService, ServiceError } from '@repo/service-core';
 import { z } from 'zod';
-
 import { getActorFromContext } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
@@ -40,7 +39,9 @@ const HostMonthlyInquiriesSchema = z.object({
 });
 
 const queryParamsSchema = z.object({
-    months: z.coerce.number().int().min(1).max(24).default(6).optional()
+    months: z.coerce.number().int().min(1).max(24).default(6).optional(),
+    vertical: ConversationVerticalSchema.optional(),
+    listingId: z.string().uuid().optional()
 });
 
 /**
@@ -65,14 +66,20 @@ export const hostConversationMonthlyInquiriesRoute = createProtectedRoute({
     responseSchema: HostMonthlyInquiriesSchema,
     handler: async (ctx, _params, _body, query) => {
         const actor = getActorFromContext(ctx);
+        const filters = queryParamsSchema.parse(query ?? {});
         await enforceUserGate({
             userId: actor.id,
-            vertical: VerticalEnum.ACCOMMODATION,
+            vertical: (filters.vertical ?? VerticalEnum.ACCOMMODATION) as VerticalEnum,
             keys: ['view_basic_stats']
         });
-        const months = (query as { months?: number } | undefined)?.months ?? 6;
+        const months = filters.months ?? 6;
 
-        const result = await conversationService.getHostMonthlyInquiries(actor, { months });
+        const result = await conversationService.getHostMonthlyInquiries(actor, {
+            months,
+            ...(filters.vertical || filters.listingId
+                ? { vertical: filters.vertical ?? 'accommodation', listingId: filters.listingId }
+                : {})
+        });
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);

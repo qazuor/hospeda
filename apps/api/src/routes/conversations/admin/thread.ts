@@ -8,15 +8,15 @@
  * Actors with VIEW_ANY bypass the accommodation scope check.
  */
 
-import { AccommodationModel, accommodations, getDb, MessageModel, UserModel } from '@repo/db';
+import { AccommodationModel, MessageModel, readConversationListing, UserModel } from '@repo/db';
 import {
     AdminThreadResponseSchema,
+    conversationListingRef,
     PermissionEnum,
     ServiceErrorCode,
     ThreadQuerySchema
 } from '@repo/schemas';
 import { ConversationService, createSystemActor } from '@repo/service-core';
-import { eq } from 'drizzle-orm';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
@@ -94,20 +94,6 @@ router.get('/:id', async (c) => {
 
         const query = parseResult.data;
 
-        // Resolve ownerAccommodationIds for scope check.
-        // VIEW_ANY actors pass an empty array (bypasses scope check in service).
-        // VIEW_OWN actors pass their own accommodation IDs.
-        let ownerAccommodationIds: string[] = [];
-
-        if (!hasViewAny && hasViewOwn) {
-            const db = getDb();
-            const rows = await db
-                .select({ id: accommodations.id })
-                .from(accommodations)
-                .where(eq(accommodations.ownerId, actor.id));
-            ownerAccommodationIds = rows.map((r) => r.id);
-        }
-
         const conversationSvc = new ConversationService(
             { logger: apiLogger },
             {
@@ -118,14 +104,14 @@ router.get('/:id', async (c) => {
 
         const cursor = query.cursor ? new Date(query.cursor) : undefined;
         const result = await conversationSvc.getThread(
-            SYSTEM_ACTOR,
+            hasViewAny ? SYSTEM_ACTOR : actor,
             {
                 conversationId,
                 actorSide: 'OWNER',
                 cursor,
                 limit: query.limit
             },
-            ownerAccommodationIds
+            hasViewAny ? [] : 'allVerticals'
         );
 
         if (result.error) {
@@ -165,7 +151,8 @@ router.get('/:id', async (c) => {
         };
 
         // Resolve accommodation display name.
-        const accRow = await accommodationModel.findById(convRaw.accommodationId);
+        const accRow = await readConversationListing(convRaw, undefined, accommodationModel);
+        const listingRef = conversationListingRef(convRaw);
         const accommodationName = (accRow as { name?: string | null } | null)?.name ?? null;
 
         // Resolve guest identity: anonymous name from DB column, registered user from
@@ -212,7 +199,7 @@ router.get('/:id', async (c) => {
                 conversation: {
                     ...convRaw,
                     guest: { anonName, name: guestName, email: guestEmail },
-                    accommodation: { id: convRaw.accommodationId, name: accommodationName },
+                    accommodation: listingRef ? { ...listingRef, name: accommodationName } : null,
                     unreadCountByOwner
                 },
                 messages,

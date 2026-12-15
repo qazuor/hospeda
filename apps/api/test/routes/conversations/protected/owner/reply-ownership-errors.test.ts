@@ -20,7 +20,7 @@ vi.mock('@repo/service-core', async () => {
     return {
         ...actual,
         ConversationService: vi.fn().mockImplementation(function () {
-            return { findOwnedConversation: mockFindOwned };
+            return { findOwnedListingConversation: mockFindOwned };
         }),
         MessageService: vi.fn().mockImplementation(function () {
             return { createMessage: mockCreateMessage };

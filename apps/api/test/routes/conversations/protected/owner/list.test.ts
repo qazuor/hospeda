@@ -103,7 +103,7 @@ describe('GET /api/v1/protected/conversations/owner', () => {
             expect.anything(),
             expect.objectContaining({
                 userId: ACTOR_ID,
-                accommodationIds: [ACCOMMODATION_ID],
+                listingScope: 'own',
                 page: 1,
                 pageSize: 20
             })
@@ -135,8 +135,10 @@ describe('GET /api/v1/protected/conversations/owner', () => {
         expect(listForOwner).not.toHaveBeenCalled();
     });
 
-    it('returns an empty page without calling the service when the owner has no accommodations', async () => {
-        const listForOwner = vi.spyOn(ConversationService.prototype, 'listForOwner');
+    it('returns an empty page when the owner has no matching listings', async () => {
+        const listForOwner = vi
+            .spyOn(ConversationService.prototype, 'listForOwner')
+            .mockResolvedValue({ data: { items: [], page: 1, pageSize: 20, total: 0 } });
 
         const res = await get(base);
 
@@ -144,7 +146,10 @@ describe('GET /api/v1/protected/conversations/owner', () => {
         const body = await res.json();
         expect(body.data.items).toEqual([]);
         expect(body.data.pagination.total).toBe(0);
-        expect(listForOwner).not.toHaveBeenCalled();
+        expect(listForOwner).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ listingScope: 'own' })
+        );
     });
 
     it('returns 400 when the service rejects the listing', async () => {

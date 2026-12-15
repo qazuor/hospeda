@@ -324,6 +324,26 @@ const rQrCodeQrCodeTagTableStub = {
 
 export function createDbMock() {
     return {
+        // HOS-2186: owner scope across the three inquiry verticals. Owns nothing
+        // by default; a test that needs listings overrides it per call.
+        listOwnedConversationListingIds: vi.fn(async () => [] as string[]),
+        // Resolves the conversation's listing through the model the route hands
+        // in (its module-level `AccommodationModel`, which tests spy on), so a
+        // route that switched from `accommodationModel.findById` keeps its stubs.
+        readConversationListing: vi.fn(
+            async (
+                fields: {
+                    readonly accommodationId?: string | null;
+                    readonly venueId?: string | null;
+                    readonly experienceId?: string | null;
+                },
+                _tx?: unknown,
+                model?: { findById(id: string): Promise<unknown> }
+            ) => {
+                const id = fields.accommodationId ?? fields.venueId ?? fields.experienceId;
+                return id && model ? model.findById(id) : null;
+            }
+        ),
         // Database client
         getDb: vi.fn(() => ({
             /**
