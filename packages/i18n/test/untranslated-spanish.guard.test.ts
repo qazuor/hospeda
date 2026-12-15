@@ -70,6 +70,8 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // HOS-2688 per-listing QR page: identical spelling in Brazilian Portuguese.
     'Código QR': ['pt'],
     'Código QR de {{name}}': ['pt'],
+    // HOS-3040 experience type landing title: identical spelling in Brazilian Portuguese.
+    'Visitas guiadas': ['pt'],
     // Spelled the same in English / Brazilian Portuguese (HOS-2485 subscription tabs
     // and the add-on purchase steps).
     Plan: ['en'],

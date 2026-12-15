@@ -11,7 +11,13 @@
  */
 
 import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
-import { AccommodationReviewReplyService, type Actor, ServiceError } from '@repo/service-core';
+import {
+    AccommodationReviewReplyService,
+    type Actor,
+    ExperienceReviewReplyService,
+    ServiceError,
+    VenueReviewReplyService
+} from '@repo/service-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { authorize, reviewerNames, invalidate, redisHolder } = vi.hoisted(() => ({
@@ -256,22 +262,6 @@ describe('reply_review', () => {
         });
 
         it.each([
-            'venue',
-            'experience'
-        ])('refuses a %s review honestly, without a link (AC-5)', async (vertical) => {
-            // Act
-            const outcome = await run({ ...base, vertical });
-
-            // Assert
-            expect(outcome.ok).toBe(false);
-            expect(!outcome.ok && outcome.failure.message).toBe(
-                REPLY_REVIEW_REASON_MESSAGES.REPLY_NOT_SUPPORTED_FOR_VERTICAL
-            );
-            expect(!outcome.ok && outcome.failure.action).toBeUndefined();
-            expect(authorize).not.toHaveBeenCalled();
-        });
-
-        it.each([
             ['empty', ''],
             ['whitespace only', '   '],
             ['1001 characters', 'a'.repeat(1001)]
@@ -494,5 +484,125 @@ describe('reply_review', () => {
             );
             expect(respond).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('reply_review on venue and experience reviews (HOS-2707)', () => {
+    const LISTING_ID = 'b1111111-1111-4111-8111-111111111111';
+    const PREPARED_LISTING = {
+        listingName: 'Parrilla Don Juan',
+        review: PREPARED.review
+    };
+    const CASES = [
+        {
+            vertical: 'venue',
+            Service: VenueReviewReplyService,
+            prefix: '/api/v1/public/venues'
+        },
+        {
+            vertical: 'experience',
+            Service: ExperienceReviewReplyService,
+            prefix: '/api/v1/public/experiences'
+        }
+    ] as const;
+
+    beforeEach(() => {
+        redisHolder.redis = makeFakeRedis();
+        authorize.mockResolvedValue(undefined);
+        reviewerNames.mockResolvedValue(new Map([[REVIEWER_ID, 'Lucía']]));
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        authorize.mockReset();
+        reviewerNames.mockReset();
+        invalidate.mockReset();
+    });
+
+    it.each(
+        CASES
+    )('$vertical: previews through ITS service and authorises its own vertical', async ({
+        vertical,
+        Service
+    }) => {
+        const accommodation = vi.spyOn(AccommodationReviewReplyService.prototype, 'prepareReply');
+        const prepare = vi
+            .spyOn(Service.prototype, 'prepareReply')
+            .mockResolvedValue({ data: PREPARED_LISTING } as never);
+
+        const outcome = await run({ ...base, vertical, listingId: LISTING_ID });
+
+        expect(outcome.ok).toBe(true);
+        const data = outcome.ok ? (outcome.data as unknown as Record<string, unknown>) : {};
+        expect(data.status).toBe('confirmation_required');
+        expect(data.accommodationName).toBe('Parrilla Don Juan');
+        expect(authorize).toHaveBeenCalledWith(
+            expect.objectContaining({ vertical, listingId: LISTING_ID })
+        );
+        expect(prepare).toHaveBeenCalledWith(
+            expect.objectContaining({ listingId: LISTING_ID, reviewId: REVIEW_ID })
+        );
+        expect(accommodation).not.toHaveBeenCalled();
+    });
+
+    it.each(
+        CASES
+    )('$vertical: sends only with the token, writes through ITS service and evicts its cache', async ({
+        vertical,
+        Service,
+        prefix
+    }) => {
+        vi.spyOn(Service.prototype, 'prepareReply').mockResolvedValue({
+            data: PREPARED_LISTING
+        } as never);
+        const respond = vi.spyOn(Service.prototype, 'respond').mockResolvedValue({
+            data: {
+                reply: {
+                    id: 'reply-9',
+                    moderationState: ModerationStatusEnum.APPROVED,
+                    createdAt: new Date('2026-12-09T10:00:00.000Z')
+                }
+            }
+        } as never);
+        const accommodation = vi.spyOn(AccommodationReviewReplyService.prototype, 'respond');
+        const input = { ...base, vertical, listingId: LISTING_ID };
+        const token = await previewToken(input);
+
+        const outcome = await run({ ...input, confirmationToken: token });
+
+        expect(outcome.ok).toBe(true);
+        expect(outcome.ok && (outcome.data as { status: string }).status).toBe('sent');
+        expect(respond).toHaveBeenCalledWith(
+            expect.objectContaining({ listingId: LISTING_ID, reviewId: REVIEW_ID, content: TEXT })
+        );
+        expect(accommodation).not.toHaveBeenCalled();
+        expect(invalidate.mock.calls.map((call) => call[0].pathPrefix)).toEqual([prefix]);
+    });
+
+    it.each(CASES)('$vertical: audits the review under its own entity type', ({ vertical }) => {
+        expect(replyReviewTool.auditTarget?.({ input: { ...base, vertical } as never })).toEqual({
+            type: `${vertical}_review`,
+            id: REVIEW_ID
+        });
+    });
+
+    it.each(
+        CASES
+    )('$vertical: a refused review is the uniform not-found, with no link to the accommodation panel', async ({
+        vertical,
+        Service
+    }) => {
+        vi.spyOn(Service.prototype, 'prepareReply').mockResolvedValue({
+            error: {
+                code: ServiceErrorCode.ALREADY_EXISTS,
+                message: 'This review already has a reply'
+            }
+        } as never);
+
+        const outcome = await run({ ...base, vertical, listingId: LISTING_ID });
+
+        expect(outcome.ok).toBe(false);
+        expect(!outcome.ok && outcome.failure.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(!outcome.ok && outcome.failure.action).toBeUndefined();
     });
 });

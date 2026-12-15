@@ -39,7 +39,11 @@ describe('authorizeReviewReply', () => {
         decide.mockResolvedValue({ result: { allowed: true }, subjectId: 'u-1', ports: {} });
 
         // Act
-        const denied = await authorizeReviewReply({ actor, accommodationId: ACC_ID });
+        const denied = await authorizeReviewReply({
+            actor,
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: ACC_ID
+        });
 
         // Assert
         expect(denied).toBeUndefined();
@@ -57,6 +61,32 @@ describe('authorizeReviewReply', () => {
         );
     });
 
+    it.each([
+        [VerticalEnum.VENUE, 'venueId'],
+        [VerticalEnum.EXPERIENCE, 'experienceId']
+    ] as const)('asks for EDIT with respond_reviews on a %s listing, as its reply route does (HOS-2707)', async (vertical, idParam) => {
+        // Arrange
+        decide.mockResolvedValue({ result: { allowed: true }, subjectId: 'u-1', ports: {} });
+
+        // Act
+        const denied = await authorizeReviewReply({ actor, vertical, listingId: ACC_ID });
+
+        // Assert
+        expect(denied).toBeUndefined();
+        expect(decide).toHaveBeenCalledWith(
+            expect.objectContaining({
+                listingId: ACC_ID,
+                ownerOnly: true,
+                config: expect.objectContaining({
+                    vertical,
+                    idParam,
+                    operation: 'EDIT',
+                    capabilities: ['respond_reviews']
+                })
+            })
+        );
+    });
+
     it('answers the not-found for a foreign or missing listing', async () => {
         // Arrange
         decide.mockResolvedValue({
@@ -66,7 +96,11 @@ describe('authorizeReviewReply', () => {
         });
 
         // Act
-        const denied = await authorizeReviewReply({ actor, accommodationId: ACC_ID });
+        const denied = await authorizeReviewReply({
+            actor,
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: ACC_ID
+        });
 
         // Assert
         expect(denied?.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
@@ -78,7 +112,11 @@ describe('authorizeReviewReply', () => {
         decide.mockResolvedValue(null);
 
         // Act
-        const denied = await authorizeReviewReply({ actor, accommodationId: ACC_ID });
+        const denied = await authorizeReviewReply({
+            actor,
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: ACC_ID
+        });
 
         // Assert
         expect(denied?.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
@@ -93,9 +131,13 @@ describe('authorizeReviewReply', () => {
         });
 
         // Act / Assert
-        await expect(authorizeReviewReply({ actor, accommodationId: ACC_ID })).rejects.toThrow(
-            'refusal thrown'
-        );
+        await expect(
+            authorizeReviewReply({
+                actor,
+                vertical: VerticalEnum.ACCOMMODATION,
+                listingId: ACC_ID
+            })
+        ).rejects.toThrow('refusal thrown');
         expect(throwRefusal).toHaveBeenCalledTimes(1);
     });
 });

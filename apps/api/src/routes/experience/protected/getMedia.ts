@@ -10,7 +10,11 @@
  * enforced inside `getExperienceMedia` via `checkExperienceCanEditMedia`. There
  * is no separate public read path for media management.
  */
-import { ExperienceMediaListOutputSchema, ExperienceMediaStateSchema } from '@repo/schemas';
+import {
+    ExperienceMediaListOutputSchema,
+    ExperienceMediaStateSchema,
+    PermissionEnum
+} from '@repo/schemas';
 import { ExperienceService, getExperienceMedia, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -36,6 +40,9 @@ export const protectedGetExperienceMediaRoute = createProtectedRoute({
         'Requires EXPERIENCE_EDIT_OWN (listing owner) or EXPERIENCE_EDIT_ALL (staff).',
     tags: ['Experience', 'Experience Media'],
     protectedTag: false,
+    // Permission gate BEFORE the listing lookup (error contract: 401, then 403, then 404),
+    // so an actor without edit permission cannot tell an existing listing from a missing one.
+    anyOfPermissions: [[PermissionEnum.EXPERIENCE_EDIT_OWN, PermissionEnum.EXPERIENCE_EDIT_ALL]],
     requestParams: {
         id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
     },

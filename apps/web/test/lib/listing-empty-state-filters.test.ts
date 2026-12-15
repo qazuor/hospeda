@@ -119,7 +119,10 @@ describe('hasActiveExperienceListingFilters', () => {
         { destinationId: 'dest-1' },
         { type: 'KAYAK_RENTAL' },
         { isFeatured: true },
-        { minRating: 5 }
+        { minRating: 5 },
+        { minPrice: 0 },
+        { maxPrice: 20000 },
+        { includeNoPrice: false }
     ])('returns true when a real experience filter is active: %o', (filters) => {
         expect(
             hasActiveExperienceListingFilters({
@@ -131,6 +134,21 @@ describe('hasActiveExperienceListingFilters', () => {
                 ...filters
             })
         ).toBe(true);
+    });
+});
+
+describe('hasActiveExperienceListingFilters (price, HOS-3052)', () => {
+    it('does not treat includeNoPrice=true as a narrowing filter', () => {
+        expect(
+            hasActiveExperienceListingFilters({
+                q: undefined,
+                destinationId: undefined,
+                type: undefined,
+                isFeatured: undefined,
+                minRating: undefined,
+                includeNoPrice: true
+            })
+        ).toBe(false);
     });
 });
 

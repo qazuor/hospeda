@@ -288,7 +288,7 @@ export const createVenueConsolidatedConfig = (
     t: ReturnType<typeof useTranslations>['t']
 ): ConsolidatedEntityConfig => ({
     sections: [
-        createListingIdentitySection('venue'),
+        createListingIdentitySection('venue', t),
         createVenueSpecificSection(t),
         createVenueLocationSection(),
         createListingPoliciesSection({ vertical: 'venue', t }).section,

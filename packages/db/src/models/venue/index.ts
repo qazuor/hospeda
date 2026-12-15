@@ -10,3 +10,4 @@ export * from './venueMedia.model.ts';
 export * from './venueMenuItem.model.ts';
 export * from './venueMenuSection.model.ts';
 export * from './venueReview.model.ts';
+export * from './venueReviewReply.model.ts';

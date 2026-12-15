@@ -957,4 +957,82 @@ describe('sitemap-dynamic.xml — GET handler', () => {
             expect(body).toContain('/eventos/categoria/musica/');
         });
     });
+
+    // HOS-3040: an experience type landing enters the sitemap only when the
+    // public experiences list scoped by that type reports at least one result.
+    describe('experience type landings (HOS-3040)', () => {
+        function stubTypeTotals(totals: Readonly<Record<string, number>>) {
+            const fetchMock = vi.fn().mockImplementation((url: string) => {
+                const type = new URL(String(url)).searchParams.get('type');
+                if (type !== null) {
+                    return Promise.resolve(
+                        makeApiResponse(
+                            Array.from({ length: totals[type] ?? 0 }, (_, index) => ({
+                                slug: `experience-${index}`
+                            }))
+                        )
+                    );
+                }
+                return Promise.resolve(makeEmptyApiResponse());
+            });
+            vi.stubGlobal('fetch', fetchMock);
+            return fetchMock;
+        }
+
+        it('emits a populated type for every locale with its hreflang alternates', async () => {
+            stubTypeTotals({ EXCURSION: 1 });
+
+            const body = await (await GET({})).text();
+            const path = '/experiencias/tipo/excursiones/';
+
+            for (const [code, prefix] of [
+                ['es', '/es'],
+                ['en', '/en'],
+                ['pt', '/pt']
+            ] as const) {
+                expect(body).toContain(`<loc>https://hospeda.test${prefix}${path}</loc>`);
+                expect(body).toContain(
+                    `<xhtml:link rel="alternate" hreflang="${code}" href="https://hospeda.test${prefix}${path}"`
+                );
+            }
+            expect(body).toContain(
+                `<xhtml:link rel="alternate" hreflang="x-default" href="https://hospeda.test/es${path}"`
+            );
+        });
+
+        it('emits only the populated type, never an empty one', async () => {
+            stubTypeTotals({ EXCURSION: 2, BOAT_TRIP: 0 });
+
+            const body = await (await GET({})).text();
+
+            expect(body).toContain('/es/experiencias/tipo/excursiones/');
+            expect(body).not.toContain('/experiencias/tipo/paseos-en-lancha/');
+        });
+
+        it('omits every type when none has listings', async () => {
+            stubTypeTotals({});
+
+            const body = await (await GET({})).text();
+
+            expect(body).not.toContain('/experiencias/tipo/');
+        });
+
+        it('keeps the sitemap valid when every type fetch fails', async () => {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn((url: string) =>
+                    new URL(String(url)).searchParams.has('type')
+                        ? Promise.reject(new Error('types down'))
+                        : Promise.resolve(makeEmptyApiResponse())
+                )
+            );
+
+            const response = await GET({});
+            const body = await response.text();
+
+            expect(response.status).toBe(200);
+            expect(body).toContain('</urlset>');
+            expect(body).not.toContain('/experiencias/tipo/');
+        });
+    });
 });

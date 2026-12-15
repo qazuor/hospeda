@@ -22,8 +22,8 @@ describe('RESERVED_LISTING_SLUGS', () => {
         ]);
     });
 
-    it('reserves page and rubro for experiences', () => {
-        expect(RESERVED_LISTING_SLUGS[VerticalEnum.EXPERIENCE]).toEqual(['page', 'rubro']);
+    it('reserves page, rubro and tipo for experiences (HOS-3040)', () => {
+        expect(RESERVED_LISTING_SLUGS[VerticalEnum.EXPERIENCE]).toEqual(['page', 'rubro', 'tipo']);
     });
 
     it('has no reserved slugs for verticals without a listing detail route', () => {
