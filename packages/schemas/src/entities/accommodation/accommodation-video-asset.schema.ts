@@ -97,3 +97,25 @@ export type AccommodationVideoUploadErrorReason = z.infer<
 export type AccommodationVideoModerationBody = z.infer<
     typeof AccommodationVideoModerationBodySchema
 >;
+
+/*
+ * HOS-3066: venue and experience listings take the same own MP4 with the same rules, so the
+ * three verticals share these shapes. The neutral names below are what non-accommodation
+ * code imports; they are the SAME schemas, not copies.
+ */
+
+/** Public projection of an approved, ready hosted video of any listing vertical. */
+export const ListingHostedVideoPublicSchema = AccommodationHostedVideoPublicSchema;
+
+/** Owner view of the hosted video of any listing vertical. */
+export const ListingVideoAssetOwnerSchema = AccommodationVideoAssetOwnerSchema;
+
+/** Response of the owner `GET`/`POST` video routes of any listing vertical. */
+export const ListingVideoUploadStatusSchema = AccommodationVideoUploadStatusSchema;
+
+/** Path id of one hosted video of any listing vertical. */
+export const ListingVideoAssetIdSchema = AccommodationVideoAssetIdSchema;
+
+export type ListingHostedVideoPublic = AccommodationHostedVideoPublic;
+export type ListingVideoAssetOwner = AccommodationVideoAssetOwner;
+export type ListingVideoUploadErrorReason = AccommodationVideoUploadErrorReason;
