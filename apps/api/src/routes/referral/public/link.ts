@@ -1,0 +1,94 @@
+/**
+ * GET /api/v1/public/referrals/r/:code (HOS-3056, HOS-3054 spec §7.2, AC-4)
+ *
+ * The second hop of a referral link. The visitor opens
+ * `https://hospeda.com.ar/r/<code>/`; that web page (session-blind, never
+ * cached) 302s here, and this endpoint 302s on to the localized signup page.
+ *
+ * ## Why the API sets the cookie, and not the web page (spec §11)
+ *
+ * The cookie's `Max-Age` is `referral_program.cookie_days`, a DB value (G7),
+ * and its `Domain` must be the one Better Auth shares between web and API.
+ * Both already live here: the API reads the DB through `@repo/service-core`
+ * and resolves the domain with `resolveCookieDomain`. The web page would need a
+ * new public read of the program row plus a second copy of the cookie-domain
+ * rule (and a new web env var to carry it). Setting it here keeps one source
+ * for each, and the web page stays a static redirect that reads nothing.
+ *
+ * ## Behaviour
+ *
+ * - Valid code, program enabled: `Set-Cookie: hospeda_ref=<CODE>` with
+ *   `Max-Age = cookie_days * 86400`, `HttpOnly`, `SameSite=Lax`, `Secure`
+ *   outside local dev, `Domain` shared with Better Auth. A newer link simply
+ *   overwrites the cookie: last click wins.
+ * - Malformed or unknown code, or the program off: the same redirect, no cookie.
+ * - A failure while resolving never strands the visitor: it is logged and the
+ *   redirect goes out without a cookie.
+ *
+ * The response is `Cache-Control: no-store`: it carries a `Set-Cookie`, and the
+ * route is not in `PUBLIC_CACHE_ENDPOINTS`.
+ */
+
+import { resolveReferralLink } from '@repo/service-core';
+import type { Context } from 'hono';
+import { setCookie } from 'hono/cookie';
+import { buildReferralCookieAttributes, REFERRAL_COOKIE_NAME } from '../../../lib/referral-cookie';
+import { createPerRouteRateLimitMiddleware } from '../../../middlewares/rate-limit';
+import { createRouter } from '../../../utils/create-app';
+import { env } from '../../../utils/env';
+import { apiLogger } from '../../../utils/logger';
+import { resolveReturnUrlLocale } from '../../../utils/return-url-locale';
+
+/** IP rate limiter: 60 link visits per 10 minutes. */
+const ipRateLimiter = createPerRouteRateLimitMiddleware({
+    requests: 60,
+    windowMs: 10 * 60 * 1000
+});
+
+/**
+ * Builds the localized web signup URL the visitor is sent to.
+ *
+ * @param input.locale - A supported locale
+ * @returns The absolute signup URL
+ */
+export function buildReferralSignupUrl(input: { readonly locale: string }): {
+    readonly url: string;
+} {
+    const siteUrl = env.HOSPEDA_SITE_URL.replace(/\/$/, '');
+    return { url: `${siteUrl}/${input.locale}/auth/signup/` };
+}
+
+/**
+ * Handles one referral link visit.
+ *
+ * @param c - Hono context
+ * @returns A 302 to the signup page, with the cookie when the code is valid
+ */
+async function handler(c: Context): Promise<Response> {
+    const { url } = buildReferralSignupUrl({ locale: resolveReturnUrlLocale(c) });
+    c.header('Cache-Control', 'no-store');
+
+    try {
+        const resolution = await resolveReferralLink({ code: c.req.param('code') });
+        if (resolution.status === 'VALID') {
+            setCookie(
+                c,
+                REFERRAL_COOKIE_NAME,
+                resolution.code,
+                buildReferralCookieAttributes({ maxAgeDays: resolution.cookieDays })
+            );
+        }
+    } catch (error) {
+        apiLogger.warn(
+            { error: error instanceof Error ? error.message : String(error) },
+            'Referral link resolution failed; redirecting without the cookie'
+        );
+    }
+
+    return c.redirect(url, 302);
+}
+
+/** Public referral link router, mounted at `/api/v1/public/referrals`. */
+export const publicReferralLinkRoute = createRouter()
+    .use('/r/*', ipRateLimiter)
+    .get('/r/:code', handler);
