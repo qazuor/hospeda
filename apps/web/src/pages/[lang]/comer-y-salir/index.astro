@@ -16,6 +16,7 @@ import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
 import ListingViewToggle from '@/components/shared/layout/ListingViewToggle.astro';
+import ListingAiSearchToolbar from '@/components/ai-search/ListingAiSearchToolbar.astro';
 import { buildListingViewHref } from '@/lib/listing-view-href';
 import VenueCard from '@/components/venue/VenueCard.astro';
 import VenueFilterOptionsDegradation from '@/components/venue/VenueFilterOptionsDegradation.astro';
@@ -356,7 +357,15 @@ const itemListEntries = cards.map((card) => ({
     />
 
     {total > 0 && <ListingViewToggle slot="dock-start" locale={locale} active="list" mapHref={mapHref} variant="dock" />}
-    {total > 0 && <ListingViewToggle locale={locale} active="list" mapHref={mapHref} variant="inline" />}
+    {!hasError && (
+        <ListingAiSearchToolbar
+            locale={locale}
+            vertical="venue"
+            mapHref={mapHref}
+            showViewToggle={total > 0}
+            ariaLabel={t('accommodations.header.ariaLabel', 'Controles de listado')}
+        />
+    )}
 
     <VenueFilterOptionsDegradation failed={!filterOptionsResult.ok || !amenitiesResult.ok || !featuresResult.ok} />
 

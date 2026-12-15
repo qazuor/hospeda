@@ -17,6 +17,7 @@
  */
 
 import { FullscreenIcon, MinimizeIcon, SearchIcon, SparkleIcon } from '@repo/icons';
+import type { AiListingSearchVertical } from '@repo/schemas';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DockPortal } from '@/components/shared/dock/DockPortal';
 import { useDialogHistoryBack } from '@/hooks/useDialogHistoryBack';
@@ -24,10 +25,12 @@ import { useDialogHistoryBack } from '@/hooks/useDialogHistoryBack';
 // This file used to keep a byte-equivalent private copy of the selector +
 // boundary-only Tab cycling, so a fix to the shared trap silently left this
 // one leaking (HOS-350).
+import { LISTING_SEARCH_WEB_VERTICALS } from '@/lib/ai-search/listing-search-verticals';
 import { FOCUSABLE_SELECTORS, trapFocus } from '@/lib/focus-trap';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import styles from './AiSearchEntry.module.css';
+import { ListingSearchChatPanel } from './ListingSearchChatPanel.client';
 import { SearchChatPanel } from './SearchChatPanel.client';
 
 /**
@@ -82,6 +85,11 @@ export interface AiSearchEntryProps {
     readonly currentUrl: string;
     readonly destinations?: Readonly<Record<string, string>>;
     readonly pageType?: string;
+    /**
+     * HOS-3049: search a venue or experience listing instead of accommodation.
+     * Absent = the accommodation search, unchanged.
+     */
+    readonly listingVertical?: AiListingSearchVertical;
 }
 
 /**
@@ -105,9 +113,14 @@ export function AiSearchEntry({
     apiUrl,
     currentUrl,
     destinations,
-    pageType
+    pageType,
+    listingVertical
 }: AiSearchEntryProps) {
     const { t } = createTranslations(locale);
+    const placeholder =
+        listingVertical === undefined
+            ? { key: 'aiSearch.chat.placeholder', fallback: 'Ej.: cabaña con pileta' }
+            : LISTING_SEARCH_WEB_VERTICALS[listingVertical].placeholder;
     const query = new URL(currentUrl, 'https://hospeda.invalid').searchParams.get('q')?.trim();
     const [isOpen, setIsOpen] = useState(false);
     const [isFabVisible, setIsFabVisible] = useState(false);
@@ -221,7 +234,7 @@ export function AiSearchEntry({
                     sr-only text to keep the "search with AI" context. */}
                 <span className="sr-only">{t('aiSearch.triggerLabel', 'Buscá con IA')}. </span>
                 <span className={styles.searchBarPlaceholder}>
-                    {query || t('aiSearch.chat.placeholder', 'Ej.: cabaña con pileta')}
+                    {query || t(placeholder.key, placeholder.fallback)}
                 </span>
                 <span
                     className={styles.searchBarBadge}
@@ -319,13 +332,22 @@ export function AiSearchEntry({
                             </div>
                         </div>
                         <div className={styles.drawerBody}>
-                            <SearchChatPanel
-                                locale={locale}
-                                apiUrl={apiUrl}
-                                currentUrl={currentUrl}
-                                destinations={destinations}
-                                pageType={pageType}
-                            />
+                            {listingVertical === undefined ? (
+                                <SearchChatPanel
+                                    locale={locale}
+                                    apiUrl={apiUrl}
+                                    currentUrl={currentUrl}
+                                    destinations={destinations}
+                                    pageType={pageType}
+                                />
+                            ) : (
+                                <ListingSearchChatPanel
+                                    locale={locale}
+                                    apiUrl={apiUrl}
+                                    currentUrl={currentUrl}
+                                    vertical={listingVertical}
+                                />
+                            )}
                         </div>
                     </section>
                 </div>

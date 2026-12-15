@@ -1,0 +1,225 @@
+/**
+ * @file ListingSearchChatPanel.test.tsx
+ * @description Venue / experience AI search panel over the REAL transport
+ * (HOS-3049). Only `fetch` is mocked: it answers the SSE frames the API emits.
+ * The stream parser, the hook, the web registry and the panel are real.
+ */
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildAuthSnapshot } from '../helpers/auth-session';
+
+const authState = vi.hoisted(() => ({ authenticated: true }));
+const mockGetMine = vi.fn();
+
+vi.mock('@/lib/api/endpoints-protected-ai-usage', () => ({
+    aiUsageApi: { getMine: (...args: unknown[]) => mockGetMine(...args) }
+}));
+vi.mock('@/lib/billing/fetch-plans', () => ({
+    fetchPublicPlans: async () => ({ ok: true, plans: [] })
+}));
+vi.mock('@/lib/auth-cache', () => ({
+    readCachedAuthMe: () => buildAuthSnapshot({ isAuthenticated: authState.authenticated }),
+    fetchAuthMe: () => new Promise(() => undefined),
+    writeCachedAuthMe: () => undefined,
+    resetInFlightAuthMe: () => undefined
+}));
+
+import { AiSearchEntry } from '../../src/components/ai-search/AiSearchEntry.client';
+import { ListingSearchChatPanel } from '../../src/components/ai-search/ListingSearchChatPanel.client';
+
+const DESTINATION_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+
+/** An SSE response carrying the given frames. */
+function sseResponse(frames: ReadonlyArray<{ event: string; data: unknown }>): Response {
+    const text = frames
+        .map((f) => `event: ${f.event}\ndata: ${JSON.stringify(f.data)}\n\n`)
+        .join('');
+    return new Response(text, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+}
+
+/** Types a message in the composer and submits it. */
+async function ask(message: string, label = 'Mensaje'): Promise<void> {
+    const input = await screen.findByLabelText(label);
+    fireEvent.change(input, { target: { value: message } });
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+}
+
+/** Body of the n-th request sent to the API. */
+function sentBody(fetchMock: ReturnType<typeof vi.fn>, index: number): Record<string, unknown> {
+    const init = fetchMock.mock.calls[index]?.[1] as RequestInit;
+    return JSON.parse(init.body as string);
+}
+
+describe('ListingSearchChatPanel', () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        authState.authenticated = true;
+        mockGetMine.mockResolvedValue({ ok: false });
+        fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('venue: sends the vertical and links to the venue listing with the filters', async () => {
+        // Arrange
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { destinationId: DESTINATION_ID, type: 'PARRILLA' },
+                        intent: { city: 'Colón', venueType: 'PARRILLA' },
+                        confidence: 0.9
+                    }
+                },
+                { event: 'token', data: { delta: 'Busco parrillas en Colón.' } },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('una parrilla en Colón');
+
+        // Assert
+        const link = await screen.findByTestId('ai-search-results-link');
+        expect(link.getAttribute('href')).toBe(
+            `/es/comer-y-salir/?destinationId=${DESTINATION_ID}&type=PARRILLA`
+        );
+        expect(link.textContent).toBe('Ver resultados en Comer y salir');
+        expect(sentBody(fetchMock, 0)).toMatchObject({ vertical: 'venue', locale: 'es' });
+        expect(sentBody(fetchMock, 0)).not.toHaveProperty('listingFilters');
+        expect(await screen.findByText('Busco parrillas en Colón.')).toBeTruthy();
+    });
+
+    it('experience: echoes the accumulated slots on the next turn', async () => {
+        // Arrange
+        fetchMock.mockImplementation(async () =>
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'experience',
+                        params: { type: 'BOAT_TRIP', maxPrice: 2000000 },
+                        intent: { experienceType: 'BOAT_TRIP', maxPrice: 20000 },
+                        confidence: 0.8
+                    }
+                },
+                { event: 'token', data: { delta: 'Listo.' } },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="en"
+                apiUrl="http://localhost:3001"
+                currentUrl="/en/experiencias/"
+                vertical="experience"
+            />
+        );
+
+        // Act
+        await ask('boat ride up to 20000 pesos', 'Message');
+        await screen.findByTestId('ai-search-results-link');
+        await ask('and in Colón', 'Message');
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+        // Assert
+        expect(screen.getByTestId('ai-search-results-link').getAttribute('href')).toBe(
+            '/en/experiencias/?type=BOAT_TRIP&maxPrice=20000'
+        );
+        expect(sentBody(fetchMock, 1)).toMatchObject({
+            vertical: 'experience',
+            listingFilters: { experienceType: 'BOAT_TRIP', maxPrice: 20000 }
+        });
+    });
+
+    it('shows the vertical examples before the first turn', () => {
+        // Arrange / Act
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/experiencias/"
+                vertical="experience"
+            />
+        );
+
+        // Assert
+        expect(screen.getByText('Un paseo en lancha por el río')).toBeTruthy();
+        expect(screen.queryByText('Cabaña para 4 personas con pileta')).toBeNull();
+    });
+
+    it('asks an anonymous visitor to log in and never calls the API', () => {
+        // Arrange
+        authState.authenticated = false;
+
+        // Act
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Assert
+        expect(screen.getByText('Iniciá sesión para buscar con IA')).toBeTruthy();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('AiSearchEntry with a listing vertical', () => {
+    it('shows the vertical placeholder and mounts the listing panel', async () => {
+        // Arrange
+        authState.authenticated = true;
+        render(
+            <AiSearchEntry
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                listingVertical="venue"
+            />
+        );
+
+        // Act
+        const entry = screen.getByTestId('ai-search-entry');
+        const placeholder = entry.textContent;
+        fireEvent.click(entry);
+
+        // Assert
+        expect(placeholder).toContain('parrilla en Colón con opciones sin TACC');
+        expect(await screen.findByText('Una parrilla económica en Colón')).toBeTruthy();
+    });
+
+    it('keeps the accommodation panel when no vertical is given', async () => {
+        // Arrange
+        render(
+            <AiSearchEntry
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/alojamientos/"
+            />
+        );
+
+        // Act
+        fireEvent.click(screen.getByTestId('ai-search-entry'));
+
+        // Assert
+        expect(await screen.findByText('Cabaña para 4 personas con pileta')).toBeTruthy();
+    });
+});
