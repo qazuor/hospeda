@@ -425,6 +425,7 @@ export * from './hostTrade/host-trade-usage.service';
 export * from './integration';
 export * from './listing';
 export type { ListingHookState } from './listing/listing.types';
+export * from './listing/listing-discovery.service';
 export * from './listing-traffic-stats';
 export * from './listingEngagement/index.js';
 export * from './mcpActivity/index.js';
