@@ -18,11 +18,13 @@ import {
     AccommodationReviewModel,
     accommodationReviewUnansweredConditions,
     ExperienceReviewModel,
+    listingReviewUnansweredConditions,
     VenueReviewModel
 } from '@repo/db';
 import { LifecycleStatusEnum, ModerationStatusEnum, VerticalEnum } from '@repo/schemas';
 import type { ListingToolVertical } from '../listing/listing-services';
 import { OWNER_REVIEWS_MAX_WINDOW } from './owner-review-window';
+import { isReplyableVertical } from './review-reply-verticals';
 
 /** Foreign-key column of each vertical's review table. */
 const LISTING_COLUMN = {
@@ -98,10 +100,11 @@ export interface OwnerReviewFilters {
     /** Only reviews in this moderation state. */
     readonly moderationState?: OwnerReviewModerationState;
     /**
-     * Only reviews the owner can still answer (HOS-2926): accommodation reviews
-     * that are `APPROVED` and carry no LIVE reply, on a listing that is not
-     * purged. The same set the panel counts with `countUnansweredReceived`.
-     * Other verticals have no owner reply, so their scopes read nothing.
+     * Only reviews the owner can still answer (HOS-2926, HOS-2707): reviews of a
+     * replyable vertical that are `APPROVED` and carry no LIVE reply, on a
+     * listing that is not purged. For accommodation this is the same set the
+     * panel counts with `countUnansweredReceived`. Other verticals have no owner
+     * reply, so their scopes read nothing.
      */
     readonly unanswered?: boolean;
 }
@@ -169,11 +172,20 @@ function ownerWhere({
     };
 }
 
+/** The "no live reply, listing not purged" conditions of one replyable vertical. */
+function unansweredConditions(vertical: ListingToolVertical) {
+    if (vertical === VerticalEnum.VENUE || vertical === VerticalEnum.EXPERIENCE) {
+        return listingReviewUnansweredConditions({ vertical });
+    }
+    return accommodationReviewUnansweredConditions();
+}
+
 /**
- * Reads the newest UNANSWERED accommodation reviews (HOS-2926): `APPROVED` with
- * no live reply. Every row is `APPROVED`, so the other two counts are zero.
+ * Reads the newest UNANSWERED reviews of one replyable vertical (HOS-2926,
+ * HOS-2707): `APPROVED` with no live reply. Every row is `APPROVED`, so the
+ * other two counts are zero.
  */
-async function readUnansweredAccommodation({
+async function readUnanswered({
     scope,
     filters,
     window
@@ -192,7 +204,7 @@ async function readUnansweredAccommodation({
     const page = await model.findAll(
         { ...ownerWhere({ scope, filters }), moderationState: ModerationStatusEnum.APPROVED },
         { page: 1, pageSize: window, sortBy: 'createdAt', sortOrder: 'desc', thenSortBy: 'id' },
-        [...accommodationReviewUnansweredConditions()]
+        [...unansweredConditions(scope.vertical)]
     );
     return {
         rows: toOwnerRows({ scope, items: page.items as readonly RawReviewRow[] }),
@@ -295,10 +307,12 @@ export async function readOwnerListingReviews({
     const reads = await Promise.all(
         scopes
             .filter((scope) => scope.listingIds.length > 0)
-            .filter((scope) => !filters.unanswered || scope.vertical === VerticalEnum.ACCOMMODATION)
+            .filter(
+                (scope) => !filters.unanswered || isReplyableVertical({ vertical: scope.vertical })
+            )
             .map((scope) =>
                 filters.unanswered
-                    ? readUnansweredAccommodation({ scope, filters, window })
+                    ? readUnanswered({ scope, filters, window })
                     : readVertical({ scope, filters, window })
             )
     );

@@ -6,8 +6,12 @@
  * moderationState=APPROVED so that PENDING / REJECTED reviews never surface here
  * (mirrors the SPEC-166 accommodation review pattern).
  */
-import { ExperienceReviewSchema } from '@repo/schemas';
-import { ExperienceReviewService, ServiceError } from '@repo/service-core';
+import { ExperienceReviewSchema, ListingReviewReplyPublicSchema } from '@repo/schemas';
+import {
+    ExperienceReviewReplyService,
+    ExperienceReviewService,
+    ServiceError
+} from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
@@ -16,6 +20,7 @@ import { getPaginationResponse } from '../../../utils/pagination';
 import { createPublicListRoute } from '../../../utils/route-factory';
 
 const reviewService = new ExperienceReviewService({ logger: apiLogger });
+const replyService = new ExperienceReviewReplyService({ logger: apiLogger });
 
 /**
  * Safe public review projection — strips admin-only and moderation fields
@@ -33,6 +38,9 @@ const ExperienceReviewPublicSchema = ExperienceReviewSchema.pick({
     reviewerName: true,
     createdAt: true,
     updatedAt: true
+}).extend({
+    /** The owner's live reply, only when publicly visible (APPROVED) (HOS-2707). */
+    reply: ListingReviewReplyPublicSchema.nullish()
 });
 
 /**
@@ -68,8 +76,17 @@ export const publicListExperienceReviewsRoute = createPublicListRoute({
         const page = Number((query as Record<string, unknown>)?.page ?? 1);
         const pageSize = Math.min(Number((query as Record<string, unknown>)?.pageSize ?? 20), 100);
 
+        // HOS-2707: the owner's live reply, only when publicly visible (APPROVED).
+        const repliesByReviewId = await replyService.getPublicRepliesByReviewIds({
+            reviewIds: reviews.map((review) => review.id)
+        });
+        const items = reviews.map((review) => ({
+            ...review,
+            reply: repliesByReviewId.get(review.id) ?? null
+        }));
+
         return {
-            items: reviews,
+            items,
             pagination: getPaginationResponse(total, { page, pageSize })
         };
     },

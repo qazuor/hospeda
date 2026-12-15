@@ -73,6 +73,7 @@
 {"anchor":"page:mi-cuenta/comercio","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"listing-states"},
 {"anchor":"page:mi-cuenta/comercio/[vertical]/[id]/codigo-qr","kind":"pending-content","reason":"HOS-2688: the per-listing QR page; covered by the planned brochure/QR article (docs/catalog.md).","plannedArticle":"listing-brochure-qr"},
 {"anchor":"page:mi-cuenta/comercio/[vertical]/[id]/editar","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"listing-editor"},
+{"anchor":"page:mi-cuenta/comercio/[vertical]/[id]/resenas","kind":"out-of-scope","reason":"HOS-2707: the per-listing reviews page of a venue or experience. The article `reviews` describes it (section \"Reseñas de un local o una experiencia\"), but a per-listing route has no portal link destination, so it cannot be an entryFor."},
 {"anchor":"page:mi-cuenta/comercio/nuevo","kind":"no-user-surface","reason":"301 to /mi-cuenta/publica/ (inventory part A, catalog §4.1; HOS-2602)."},
 {"anchor":"page:mi-cuenta/comercio/nuevo/[vertical]","kind":"no-user-surface","reason":"301 to /publicar/<vertical>/ (inventory part A, catalog §4.1)."},
 {"anchor":"page:mi-cuenta/comercio/promociones","kind":"no-user-surface","reason":"HOS-2770: redirect-only entry of «Mis promociones» in «Comer y salir»; it sends to the venue editor promos section or the venue list."},

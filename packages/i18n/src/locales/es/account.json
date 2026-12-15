@@ -50,7 +50,8 @@
             "promotions": "Promociones",
             "hostPanel": "Panel del anfitrión",
             "venueBoard": "Tablero de locales",
-            "experienceBoard": "Tablero de experiencias"
+            "experienceBoard": "Tablero de experiencias",
+            "reviews": "Reseñas"
         }
     },
     "editorHub": {
@@ -2944,5 +2945,17 @@
             "label": "Ficha sin terminar",
             "description": "Completá los datos que faltan para publicarla"
         }
+    },
+    "listingReviews": {
+        "title": "Reseñas de {{name}}",
+        "description": "Mirá y respondé las reseñas que recibió esta ficha en Hospeda.",
+        "breadcrumb": "Reseñas",
+        "sectionTitle": "Reseñas recibidas",
+        "anonymous": "Cliente",
+        "empty": "Cuando alguien reseñe esta ficha, la vas a ver acá para poder responderle.",
+        "viewListing": "Ver ficha pública",
+        "errorTitle": "No pudimos cargar las reseñas",
+        "errorDescription": "Probá de nuevo en unos segundos.",
+        "retry": "Reintentar"
     }
 }

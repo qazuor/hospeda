@@ -315,6 +315,45 @@ export function ExperienceReviews({
                                         {review.content}
                                     </p>
                                 )}
+                                {review.reply?.content && (
+                                    <div
+                                        data-review-reply
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: '4px',
+                                            marginTop: '12px',
+                                            paddingInlineStart: '12px',
+                                            borderInlineStart: '3px solid var(--border)'
+                                        }}
+                                    >
+                                        <span
+                                            style={{
+                                                fontFamily: 'var(--font-sans)',
+                                                fontSize: '0.78rem',
+                                                fontWeight: 600,
+                                                color: 'var(--core-muted-foreground)'
+                                            }}
+                                        >
+                                            {t('review.ownerReply.label')}
+                                            {review.reply.editedAt
+                                                ? ` · ${t('review.ownerReply.edited')}`
+                                                : ''}
+                                        </span>
+                                        <p
+                                            style={{
+                                                margin: 0,
+                                                fontFamily: 'var(--font-sans)',
+                                                fontSize: '0.88rem',
+                                                lineHeight: 1.45,
+                                                color: 'var(--core-foreground)',
+                                                overflowWrap: 'anywhere'
+                                            }}
+                                        >
+                                            {review.reply.content}
+                                        </p>
+                                    </div>
+                                )}
                             </li>
                         );
                     })}

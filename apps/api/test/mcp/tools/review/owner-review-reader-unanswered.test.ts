@@ -16,13 +16,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Row = Record<string, unknown>;
 
-const { tables, venueFindAll, replyRows } = vi.hoisted(() => ({
+const { tables, venueFindAll, replyRows, venueReplyRows } = vi.hoisted(() => ({
     tables: { accommodation: [] as Record<string, unknown>[] },
-    venueFindAll: vi.fn(async () => ({ items: [], total: 0 })),
-    replyRows: [] as Record<string, unknown>[]
+    venueFindAll: vi.fn(async (..._args: unknown[]) => ({ items: [], total: 0 })),
+    replyRows: [] as Record<string, unknown>[],
+    venueReplyRows: [] as Record<string, unknown>[]
 }));
 
 const UNANSWERED_MARKER = { marker: 'unanswered' } as const;
+const VENUE_UNANSWERED_MARKER = { marker: 'venue-unanswered' } as const;
 
 function matches(row: Row, where: Row): boolean {
     return Object.entries(where).every(([key, expected]) => {
@@ -35,6 +37,7 @@ function matches(row: Row, where: Row): boolean {
 
 vi.mock('@repo/db', () => ({
     accommodationReviewUnansweredConditions: () => [UNANSWERED_MARKER],
+    listingReviewUnansweredConditions: () => [VENUE_UNANSWERED_MARKER],
     AccommodationReviewModel: class {
         async findAll(where: Row, _options: unknown, conditions: unknown[] = []) {
             const items = tables.accommodation.filter(
@@ -55,6 +58,16 @@ vi.mock('@repo/db', () => ({
     ExperienceReviewModel: class {
         findAll = vi.fn(async () => ({ items: [], total: 0 }));
         count = vi.fn(async () => 0);
+    },
+    VenueReviewReplyModel: class {
+        async findOwnerViewByReviewIds({ reviewIds }: { reviewIds: string[] }) {
+            return venueReplyRows.filter((row) => reviewIds.includes(String(row.reviewId)));
+        }
+    },
+    ExperienceReviewReplyModel: class {
+        async findOwnerViewByReviewIds() {
+            return [];
+        }
     },
     AccommodationReviewReplyModel: class {
         async findOwnerViewByReviewIds({ reviewIds }: { reviewIds: string[] }) {
@@ -91,6 +104,7 @@ const scopes = [
 beforeEach(() => {
     tables.accommodation = [];
     replyRows.length = 0;
+    venueReplyRows.length = 0;
     venueFindAll.mockClear();
 });
 
@@ -117,7 +131,7 @@ describe('readOwnerListingReviews with unanswered (HOS-2926)', () => {
         expect(result.countsByState).toEqual({ APPROVED: 1, PENDING: 0, REJECTED: 0 });
     });
 
-    it('never reads a vertical without an owner reply', async () => {
+    it('reads a venue with the listing unanswered conditions, APPROVED only (HOS-2707)', async () => {
         // Act
         await readOwnerListingReviews({
             scopes,
@@ -127,7 +141,10 @@ describe('readOwnerListingReviews with unanswered (HOS-2926)', () => {
         });
 
         // Assert
-        expect(venueFindAll).not.toHaveBeenCalled();
+        expect(venueFindAll).toHaveBeenCalledTimes(1);
+        const [where, , conditions] = venueFindAll.mock.calls[0] ?? [];
+        expect(where).toMatchObject({ moderationState: 'APPROVED', venueId: [VEN] });
+        expect(conditions).toEqual([VENUE_UNANSWERED_MARKER]);
     });
 
     it('answers nothing when combined with a non-public moderation state', async () => {
@@ -184,5 +201,36 @@ describe('readOwnerReviewReplies (HOS-2926)', () => {
 
         // Assert
         expect(replies.size).toBe(0);
+    });
+});
+
+describe('readOwnerReviewReplies by vertical (HOS-2707)', () => {
+    it('looks a venue review up in the venue reply table, never the accommodation one', async () => {
+        // Arrange
+        replyRows.push({
+            id: 'acc-reply',
+            reviewId: 'r-v',
+            content: 'de alojamiento',
+            moderationState: 'APPROVED',
+            createdAt: new Date('2026-11-11T00:00:00.000Z'),
+            editedAt: null
+        });
+        venueReplyRows.push({
+            id: 'venue-reply',
+            reviewId: 'r-v',
+            content: 'de local',
+            moderationState: 'PENDING',
+            createdAt: new Date('2026-11-12T00:00:00.000Z'),
+            editedAt: null
+        });
+
+        // Act
+        const replies = await readOwnerReviewReplies({
+            reviewIds: ['r-v'],
+            vertical: VerticalEnum.VENUE
+        });
+
+        // Assert
+        expect(replies.get('r-v')).toMatchObject({ id: 'venue-reply', moderationState: 'PENDING' });
     });
 });

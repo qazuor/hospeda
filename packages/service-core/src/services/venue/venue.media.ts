@@ -51,6 +51,7 @@ import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { liveParentOrNull } from '../../utils/live-parent';
+import { runForeignAsNotFound } from '../listing/listing.permissions';
 import { recordListingSubEntityEdit } from '../listing/listing-owner-act';
 import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation.js';
 import { assertSupportEditContentOnly } from '../listing/listing-support-edit';
@@ -499,7 +500,12 @@ export async function getVenueMedia(
         const validated = parseResult.data;
 
         const venue = await requireVenue(model, validated.venueId, ctx?.tx, true);
-        checkVenueCanEditMedia(actor, venue);
+        runForeignAsNotFound({
+            run: () => checkVenueCanEditMedia(actor, venue),
+            actor,
+            vertical: 'venue',
+            notFoundMessage: 'venue listing not found'
+        });
 
         const mediaModel = new VenueMediaModel();
         const { items } = await mediaModel.findByVenue({

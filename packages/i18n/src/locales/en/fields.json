@@ -210,6 +210,12 @@
         "description": "User who owns this accommodation",
         "placeholder": "Search users..."
     },
+    "listingOwnerId": {
+        "title": "Owner",
+        "label": "Owner",
+        "description": "User who manages this listing (only an admin can change it)",
+        "placeholder": "Search users..."
+    },
     "accommodation": {
         "sections": {
             "basicInfo": {

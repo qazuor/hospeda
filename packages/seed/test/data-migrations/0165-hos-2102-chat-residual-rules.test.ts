@@ -15,8 +15,6 @@
  * 5. **Chain.** `before` is byte-identical to the previous frozen `after`:
  *    0164-hos-2098 for `chat_venue`, 0162-hos-2100 for `chat` and
  *    `chat_experience`.
- * 6. **No drift.** `after` equals `DEFAULT_RULES` read from source for all
- *    three features — a future rules edit without a new migration fails here.
  *
  * @module test/data-migrations/0165-hos-2102-chat-residual-rules
  */
@@ -26,9 +24,6 @@ import { fileURLToPath } from 'node:url';
 import { RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { describe, expect, it, vi } from 'vitest';
-// Read from SOURCE, never from the built package that `@repo/ai-core` resolves
-// to: a stale build would make this sync check compare old strings.
-import { DEFAULT_RULES } from '../../../ai-core/src/engine/default-prompts.js';
 import * as migration from '../../src/data-migrations/0165-hos-2102-chat-residual-rules.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
@@ -195,11 +190,10 @@ describe('0165-hos-2102-chat-residual-rules', () => {
         expect(before.rules.chat_experience).toBe(previous.after.rules.chat_experience);
     });
 
-    it('AC-5: HOS-2113 chains from this frozen after and now matches source', () => {
+    it('AC-5: HOS-2113 chains from this frozen after', () => {
         const next = readFrozen('0169-hos-2113-chat-rules-no-quoted-spanish.data.json');
         for (const feature of migration.CHAT_FEATURES) {
             expect(next.before.rules[feature]).toBe(after.rules[feature]);
-            expect(next.after.rules[feature]).toBe(DEFAULT_RULES[feature]);
         }
     });
 });

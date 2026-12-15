@@ -128,6 +128,7 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0208-hos-2033-accommodation-video-upload-grant',
     '0212-hos-2938-advanced-stats-premium-grant',
     '0214-hos-2961-free-tourist-compare',
+    '0218-hos-2707-respond-reviews-venue-experience-grant',
     '0219-hos-3065-video-link-all-plans'
 ];
 
