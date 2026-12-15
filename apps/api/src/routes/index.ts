@@ -72,6 +72,7 @@ import { adminBillingPriceRoutes } from './billing-price/admin/index.js';
 import { adminBillingPromoCodeRoutes } from './billing-promo/admin/index.js';
 import { protectedBillingPromoRoutes } from './billing-promo/index.js';
 import { adminBillingReconciliationRoutes } from './billing-reconciliation/admin/index.js';
+import { adminBillingReferralRoutes } from './billing-referral/admin/index.js';
 import { adminBillingRefundRoutes } from './billing-refund/admin/index.js';
 import { adminBillingSubscriptionRoutes } from './billing-subscription/admin/inspect.js';
 import {
@@ -208,7 +209,7 @@ import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
 import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
 import { protectedRecommendationsRoutes } from './recommendations';
-import { publicReferralRoutes } from './referral';
+import { protectedReferralRoutes, publicReferralRoutes } from './referral';
 import { revalidationRouter } from './revalidation';
 import { robotsRoute } from './robots';
 import { protectedSearchHistoryRoutes } from './search-history';
@@ -552,6 +553,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/price-alerts', protectedPriceAlertRoutes);
         // Personalized recommendations feed (SPEC-284 — entitlement-gated, binary in v1)
         app.route('/api/v1/protected/recommendations', protectedRecommendationsRoutes);
+        // Referrals (HOS-3058): the referrer's link, referrals and reward summary.
+        app.route('/api/v1/protected/referrals', protectedReferralRoutes);
         // Evict the public accommodation cache after any successful accommodation write
         // in BOTH tiers (HOS-2063). Registered ahead of every accommodation router.
         mountAccommodationCacheInvalidation({ app });
@@ -780,6 +783,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/billing-reconciliation', adminBillingReconciliationRoutes);
         app.route('/api/v1/admin/billing-permanent-grants', adminBillingPermanentGrantRoutes);
         app.route('/api/v1/admin/billing-promo-codes', adminBillingPromoCodeRoutes);
+        // HOS-3059: referral program admin (BILLING_MANAGE_REFERRALS)
+        app.route('/api/v1/admin/billing/referrals', adminBillingReferralRoutes);
         app.route('/api/v1/admin/billing-prices', adminBillingPriceRoutes);
         app.route('/api/v1/admin/plan-migrations', adminPlanMigrationRoutes);
         app.route('/api/v1/admin/billing-addon-products', adminBillingAddonProductRoutes);

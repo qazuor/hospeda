@@ -402,6 +402,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.BILLING_MIGRATE_PLAN,
         PermissionEnum.BILLING_PAUSE_SUBSCRIPTION,
         PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN,
+        // HOS-3059: referral program admin (list, void, program values) — SUPER_ADMIN-only.
+        PermissionEnum.BILLING_MANAGE_REFERRALS,
         PermissionEnum.BILLING_VIEW_OWN,
         PermissionEnum.USER_UPDATE_SELF,
 

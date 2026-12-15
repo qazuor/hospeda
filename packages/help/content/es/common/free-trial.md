@@ -44,6 +44,7 @@ related:
   - change-plan
   - pause-resume
   - featured-listing
+  - referrals
 covers:
   - "entitlement:activate_trial"
   - "activation:accommodation"
