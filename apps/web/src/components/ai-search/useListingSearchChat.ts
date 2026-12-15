@@ -13,7 +13,11 @@
  */
 
 import { AnalyticsEvents } from '@repo/analytics';
-import type { AiListingSearchIntent, AiListingSearchVertical } from '@repo/schemas';
+import {
+    AI_CHAT_MAX_MESSAGES,
+    type AiListingSearchIntent,
+    type AiListingSearchVertical
+} from '@repo/schemas';
 import { useCallback, useRef, useState } from 'react';
 import { LISTING_SEARCH_WEB_VERTICALS } from '@/lib/ai-search/listing-search-verticals';
 import { trackEvent } from '@/lib/analytics/umami-client';
@@ -64,6 +68,27 @@ const INITIAL_STATE: State = {
     errorCode: null,
     errorStatus: null
 };
+
+/**
+ * The history slice sent to the API on one turn.
+ *
+ * The request schema accepts at most `AI_CHAT_MAX_MESSAGES` messages, so a long
+ * conversation is trimmed to its most recent turns. The accumulated filters
+ * travel separately (`listingFilters`), so nothing the search applies is lost.
+ * The slice always starts on a user message (an odd count ending on the new
+ * one) and always ends on the new message.
+ *
+ * @param input.messages - The whole thread, the new user message last.
+ * @returns The messages to send.
+ */
+export function trimSentHistory(input: {
+    readonly messages: ReadonlyArray<SearchChatHistoryMessage>;
+}): ReadonlyArray<SearchChatHistoryMessage> {
+    const { messages } = input;
+    if (messages.length <= AI_CHAT_MAX_MESSAGES) return messages;
+    const keep = AI_CHAT_MAX_MESSAGES % 2 === 0 ? AI_CHAT_MAX_MESSAGES - 1 : AI_CHAT_MAX_MESSAGES;
+    return messages.slice(-keep);
+}
 
 /**
  * Applies one SSE event to the state.
@@ -174,7 +199,7 @@ export function useListingSearchChat(
 
             void streamSearchChat({
                 apiUrl,
-                messages,
+                messages: trimSentHistory({ messages }),
                 locale,
                 vertical,
                 conversationId: current.conversationId,

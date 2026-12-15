@@ -5,6 +5,7 @@
  * The stream parser, the hook, the web registry and the panel are real.
  */
 
+import { AI_CHAT_MAX_MESSAGES, AiSearchChatRequestSchema } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAuthSnapshot } from '../helpers/auth-session';
@@ -145,6 +146,51 @@ describe('ListingSearchChatPanel', () => {
             vertical: 'experience',
             listingFilters: { experienceType: 'BOAT_TRIP', maxPrice: 20000 }
         });
+    });
+
+    it('keeps every request inside the schema history cap on a long conversation', async () => {
+        // Arrange: every turn answers with filters + a reply, so the thread grows by 2.
+        fetchMock.mockImplementation(async () =>
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { type: 'BAR' },
+                        intent: { venueType: 'BAR' },
+                        confidence: 0.9
+                    }
+                },
+                { event: 'token', data: { delta: 'Ok.' } },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Act: eleven turns (the 11th would carry 21 messages untrimmed).
+        for (let turn = 1; turn <= 11; turn += 1) {
+            await ask(`pregunta ${turn}`);
+            await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(turn));
+            await waitFor(() =>
+                expect(screen.getAllByTestId('ai-search-reply')).toHaveLength(turn)
+            );
+        }
+
+        // Assert
+        const last = sentBody(fetchMock, 10);
+        const sent = last.messages as Array<{ role: string; content: string }>;
+        expect(sent.length).toBeLessThanOrEqual(AI_CHAT_MAX_MESSAGES);
+        expect(sent[0]?.role).toBe('user');
+        expect(sent.at(-1)).toEqual({ role: 'user', content: 'pregunta 11' });
+        expect(last.listingFilters).toEqual({ venueType: 'BAR' });
+        expect(AiSearchChatRequestSchema.safeParse(last).success).toBe(true);
     });
 
     it('shows the vertical examples before the first turn', () => {
