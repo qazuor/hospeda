@@ -31,6 +31,7 @@
 import {
     AmenityModel,
     buildExperienceCatalogConditions,
+    buildExperiencePriceConditions,
     buildSearchCondition,
     type ExperienceMediaModel,
     type ExperienceModel,
@@ -469,6 +470,9 @@ export class ExperienceService extends BaseListingService<
      * `additionalConditions` built by `@repo/db`'s `buildExperienceCatalogConditions`
      * (HOS-2085), with intersection semantics (the listing must carry ALL of them).
      *
+     * `minPrice` / `maxPrice` / `includeNoPrice` (HOS-3052) are applied by
+     * `buildExperiencePriceConditions` against `price_from` (centavos).
+     *
      * NOTE: `minRating` / `maxRating` are stripped here and NOT applied — they
      * read a derived aggregate the current model query does not expose.
      *
@@ -493,6 +497,9 @@ export class ExperienceService extends BaseListingService<
             features,
             minRating: _minRating,
             maxRating: _maxRating,
+            minPrice,
+            maxPrice,
+            includeNoPrice,
             includeAmenities: _includeAmenities,
             includeFeatures: _includeFeatures,
             ...scalarFilters
@@ -510,7 +517,14 @@ export class ExperienceService extends BaseListingService<
         // (mirroring EventService/AccommodationService), otherwise findAllWithRelations
         // builds no ORDER BY and the public listing's sort dropdown is a silent no-op
         // (BETA-119).
-        const additionalConditions = this.buildPublicSearchConditions({ amenities, features, q });
+        const additionalConditions = this.buildPublicSearchConditions({
+            amenities,
+            features,
+            q,
+            minPrice,
+            maxPrice,
+            includeNoPrice
+        });
         const result = await this.model.findAllWithRelations(
             { destination: true, owner: true },
             {
@@ -555,6 +569,9 @@ export class ExperienceService extends BaseListingService<
             features,
             minRating: _minRating,
             maxRating: _maxRating,
+            minPrice,
+            maxPrice,
+            includeNoPrice,
             includeAmenities: _includeAmenities,
             includeFeatures: _includeFeatures,
             ...scalarFilters
@@ -562,7 +579,14 @@ export class ExperienceService extends BaseListingService<
 
         // Keep catalog and text filters identical to the page query: the total
         // must describe the same intersection as its items.
-        const additionalConditions = this.buildPublicSearchConditions({ amenities, features, q });
+        const additionalConditions = this.buildPublicSearchConditions({
+            amenities,
+            features,
+            q,
+            minPrice,
+            maxPrice,
+            includeNoPrice
+        });
 
         // Mirror _executeSearch: count only publicly-visible (active-subscription)
         // listings so pagination totals match the filtered result set (AC-6.2).
@@ -583,9 +607,18 @@ export class ExperienceService extends BaseListingService<
     private buildPublicSearchConditions({
         amenities,
         features,
-        q
-    }: Pick<ExperienceSearch, 'amenities' | 'features' | 'q'>): SQL[] {
-        const conditions = buildExperienceCatalogConditions({ amenities, features });
+        q,
+        minPrice,
+        maxPrice,
+        includeNoPrice
+    }: Pick<
+        ExperienceSearch,
+        'amenities' | 'features' | 'q' | 'minPrice' | 'maxPrice' | 'includeNoPrice'
+    >): SQL[] {
+        const conditions = [
+            ...buildExperienceCatalogConditions({ amenities, features }),
+            ...buildExperiencePriceConditions({ minPrice, maxPrice, includeNoPrice })
+        ];
         if (q && q.trim().length > 0) {
             const searchCondition = buildSearchCondition(
                 q,
