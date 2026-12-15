@@ -124,6 +124,7 @@ describe.each(CASES)('$name review reply service', ({
             async () => options.adminModeratedDeleted ?? false
         );
         extra.findReceivedByListing = vi.fn(async () => ({ items: [], total: 0 }));
+        extra.findReceivedByOwner = vi.fn(async () => ({ items: [], total: 0 }));
         extra.findPublicByReviewIds = vi.fn(async () => [
             { reviewId: REVIEW_ID, content: 'Hola', createdAt: new Date(), editedAt: null }
         ]);
@@ -393,6 +394,53 @@ describe.each(CASES)('$name review reply service', ({
             expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
             const finder = (model as unknown as Record<string, unknown>).findReceivedByListing;
             expect(finder).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('listReceivedByOwner (HOS-3050)', () => {
+        it('scopes the query to the ACTOR as owner, never to a caller-supplied id', async () => {
+            const { service, model } = buildService();
+
+            const result = await service.listReceivedByOwner({
+                actor: strangerActor(),
+                page: 2,
+                pageSize: 5,
+                unanswered: true
+            });
+
+            expect(result.error).toBeUndefined();
+            const finder = (model as unknown as Record<string, unknown>).findReceivedByOwner;
+            expect(arg(finder)).toEqual({
+                ownerId: STRANGER_ID,
+                unanswered: true,
+                page: 2,
+                pageSize: 5
+            });
+        });
+
+        it('defaults to page 1 of 10, all reviews', async () => {
+            const { service, model } = buildService();
+
+            await service.listReceivedByOwner({ actor: ownerActor() });
+
+            const finder = (model as unknown as Record<string, unknown>).findReceivedByOwner;
+            expect(arg(finder)).toEqual({
+                ownerId: OWNER_ID,
+                unanswered: false,
+                page: 1,
+                pageSize: 10
+            });
+        });
+
+        it('returns what the model found', async () => {
+            const { service, model } = buildService();
+            const row = { id: REVIEW_ID, listingId: LISTING_ID, listingName: 'Lugar' };
+            (model as unknown as Record<string, ReturnType<typeof vi.fn>>).findReceivedByOwner =
+                vi.fn(async () => ({ items: [row], total: 1 }));
+
+            const result = await service.listReceivedByOwner({ actor: ownerActor() });
+
+            expect(result.data).toEqual({ items: [row], total: 1 });
         });
     });
 
