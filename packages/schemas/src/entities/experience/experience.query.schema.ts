@@ -84,6 +84,18 @@ export const ExperienceSearchSchema = BaseSearchSchema.extend({
     minRating: z.number().min(0).max(5).optional(),
     /** Maximum average rating (0–5). */
     maxRating: z.number().min(0).max(5).optional(),
+    /**
+     * Minimum starting price, in integer centavos (same unit as `priceFrom`).
+     * Experiences "a consultar" (NULL `priceFrom`) never satisfy a price bound.
+     */
+    minPrice: z.number().int().min(0).optional(),
+    /** Maximum starting price, in integer centavos. */
+    maxPrice: z.number().int().min(0).optional(),
+    /**
+     * Only an explicit `false` filters: it drops the experiences "a consultar"
+     * (no numeric price). Absent or `true` keeps them (HOS-3052).
+     */
+    includeNoPrice: z.boolean().optional(),
     /** Created after this date. */
     createdAfter: z.date().optional(),
     /** Created before this date. */

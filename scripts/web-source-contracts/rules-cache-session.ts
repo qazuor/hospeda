@@ -139,6 +139,7 @@ const MUST_BE_GUARDED: readonly string[] = [
     '[lang]/experiencias/index.astro',
     '[lang]/comer-y-salir/index.astro',
     '[lang]/comer-y-salir/rubro/[rubro]/index.astro',
+    '[lang]/experiencias/tipo/[type]/index.astro',
     '[lang]/publicaciones/index.astro',
     '[lang]/publicaciones/[slug].astro'
 ];

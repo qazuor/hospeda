@@ -19,6 +19,11 @@ const source = (path: string) => readFileSync(resolve(__dirname, '../../src', pa
 describe.each(cases)('destination $vertical discovery', ({ vertical, segment, resource }) => {
     const slug = 'colon';
     const id = '00000000-0000-4000-8000-000000000001';
+    const rankingPath = `/api/v1/public/${resource}/destination/${id}/top-rated`;
+    const rankedResponse = (data: readonly { readonly slug: string }[]) => ({
+        data,
+        pagination: { page: 1, pageSize: 10, total: data.length, totalPages: data.length ? 1 : 0 }
+    });
     const load = ({
         locale = 'es',
         search = ''
@@ -38,7 +43,10 @@ describe.each(cases)('destination $vertical discovery', ({ vertical, segment, re
 
     beforeEach(() => {
         vi.resetAllMocks();
-        vi.mocked(apiClient.get).mockResolvedValue({ ok: true, data: { id, name: 'Colón' } });
+        vi.mocked(apiClient.get).mockImplementation(async ({ path }) => ({
+            ok: true,
+            data: path === rankingPath ? rankedResponse([]) : { id, name: 'Colón' }
+        }));
         vi.mocked(apiClient.getList).mockResolvedValue({
             ok: true,
             data: {
@@ -72,6 +80,7 @@ describe.each(cases)('destination $vertical discovery', ({ vertical, segment, re
             path: `/api/v1/public/${resource}/destination/${id}`,
             params: { page: 2, pageSize: 20 }
         });
+        expect(apiClient.get).not.toHaveBeenCalledWith({ path: rankingPath });
         expect(headers.get('Cache-Control')).toContain('s-maxage=');
         expect([...locals.cacheTags]).toEqual(
             expect.arrayContaining([
@@ -79,6 +88,45 @@ describe.each(cases)('destination $vertical discovery', ({ vertical, segment, re
                 expect.stringContaining('dest-colon')
             ])
         );
+    });
+
+    it('loads ranked cards by destination on the first page without changing their API order', async () => {
+        const ranked = [{ slug: 'highest-rated' }, { slug: 'next-highest-rated' }];
+        vi.mocked(apiClient.get)
+            .mockResolvedValueOnce({ ok: true, data: { id, name: 'Colón' } })
+            .mockResolvedValueOnce({ ok: true, data: rankedResponse(ranked) });
+
+        const { listing } = load();
+
+        await expect(listing).resolves.toMatchObject({ kind: 'listing', topRatedItems: ranked });
+        expect(apiClient.get).toHaveBeenNthCalledWith(2, { path: rankingPath });
+    });
+
+    it('keeps a successful empty ranking cacheable', async () => {
+        const { listing, headers, locals } = load();
+
+        await expect(listing).resolves.toMatchObject({ kind: 'listing', topRatedItems: [] });
+        expect(headers.get('Cache-Control')).toContain('s-maxage=');
+        expect(isResponseDegraded({ locals })).toBe(false);
+    });
+
+    it('omits an unavailable ranking without losing the grid or caching the partial response', async () => {
+        vi.mocked(apiClient.get)
+            .mockResolvedValueOnce({ ok: true, data: { id, name: 'Colón' } })
+            .mockResolvedValueOnce({
+                ok: false,
+                error: { code: 'INTERNAL_ERROR', message: 'Unavailable' }
+            });
+
+        const { listing, locals } = load();
+
+        await expect(listing).resolves.toMatchObject({
+            kind: 'listing',
+            topRatedItems: [],
+            cards: [{ data: { name: 'Listing' } }],
+            error: null
+        });
+        expect(isResponseDegraded({ locals })).toBe(true);
     });
 
     it('404s beyond the last page without declaring shared cache', async () => {
@@ -97,6 +145,7 @@ describe.each(cases)('destination $vertical discovery', ({ vertical, segment, re
 
         await expect(listing).resolves.toEqual({ kind: 'not-found' });
         expect(apiClient.getList).not.toHaveBeenCalled();
+        expect(apiClient.get).toHaveBeenCalledTimes(1);
     });
 
     it('distinguishes an empty first page from an unavailable API', async () => {
@@ -160,6 +209,16 @@ describe.each(cases)('destination $vertical discovery', ({ vertical, segment, re
         expect(resolvePaginationRoute({ pageParam: '02', basePath, search: '' })).toEqual({
             kind: 'not-found'
         });
+    });
+
+    it('mounts the ranking above the grid in the destination listing', () => {
+        const page = source(`pages/[lang]/destinos/[slug]/${segment}/index.astro`);
+        const view = source('components/destination/DestinationDiscoveryListing.astro');
+
+        expect(page).toContain('<DestinationDiscoveryListing listing={listing} />');
+        expect(view).toMatch(
+            /<ListingPageHeader[^>]*\/>\s*<TopRatedListings vertical=\{vertical\} items=\{topRatedItems\} locale=\{locale\} \/>[\s\S]*?<div class="discovery-listing__grid">/
+        );
     });
 });
 

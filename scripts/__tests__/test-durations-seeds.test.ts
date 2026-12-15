@@ -2,7 +2,7 @@
  * Plans the committed `test-durations/` seeds the way the CI shards do (HOS-2884,
  * HOS-2799 T-9.2 / AC-F9-5).
  *
- * The suites CI shards by duration: every unit package across 5 shards, and the api and
+ * The suites CI shards by duration: every unit package across 8 shards, and the api and
  * service-core integration suites across their legs (`ci.yml`, `test-integration`).
  * For each, every seeded file must land in exactly one shard and the planned spread
  * ((max - min) / max of the shard weights) must stay at or under 25%.
@@ -23,10 +23,10 @@ const MAX_PLANNED_SPREAD = 0.25;
 
 /** The suites CI shards by duration, with their shard counts. */
 const SHARDED = [
-    { seed: 'test-durations/apps-api.json', count: 5 },
-    { seed: 'test-durations/apps-web.json', count: 5 },
-    { seed: 'test-durations/apps-admin.json', count: 5 },
-    { seed: 'test-durations/packages-service-core.json', count: 5 },
+    { seed: 'test-durations/apps-api.json', count: 8 },
+    { seed: 'test-durations/apps-web.json', count: 8 },
+    { seed: 'test-durations/apps-admin.json', count: 8 },
+    { seed: 'test-durations/packages-service-core.json', count: 8 },
     { seed: 'test-durations/integration/apps-api.json', count: 4 },
     { seed: 'test-durations/integration/packages-service-core.json', count: 2 }
 ] as const;

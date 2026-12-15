@@ -26,6 +26,20 @@ export const ExperienceSearchHttpSchema = BaseHttpSearchSchema.extend({
     minRating: z.coerce.number().min(0).max(5).optional(),
     /** Maximum average rating (0–5, coerced from query string). */
     maxRating: z.coerce.number().min(0).max(5).optional(),
+    /**
+     * Minimum starting price in integer centavos (same unit as `priceFrom`),
+     * coerced from the query string. Negative or fractional values answer 400.
+     */
+    minPrice: z.coerce.number().int().min(0).optional(),
+    /** Maximum starting price in integer centavos, coerced from the query string. */
+    maxPrice: z.coerce.number().int().min(0).optional(),
+    /**
+     * Listing sidebar toggle (HOS-3052). Absent or `true` keeps experiences "a
+     * consultar"; `false` drops them.
+     */
+    includeNoPrice: createBooleanQueryParam(
+        'Include experiences without a numeric price (false excludes them)'
+    ),
     /** Filter by owner UUID. */
     ownerId: z.string().uuid().optional(),
     /**
@@ -201,6 +215,9 @@ export const httpToDomainExperienceSearch = (
     ownerId: httpParams.ownerId,
     minRating: httpParams.minRating,
     maxRating: httpParams.maxRating,
+    minPrice: httpParams.minPrice,
+    maxPrice: httpParams.maxPrice,
+    includeNoPrice: httpParams.includeNoPrice,
     includeAmenities: httpParams.includeAmenities,
     includeFeatures: httpParams.includeFeatures,
     // Catalog-membership filters (HOS-2085): intersection semantics, applied

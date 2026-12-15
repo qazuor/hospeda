@@ -36,7 +36,9 @@
             "ratingDesc": "Best rated",
             "newest": "Recently added",
             "nameAsc": "Name (A-Z)"
-        }
+        },
+        "priceRange": "Price from",
+        "includeNoPrice": "Include \"Price on request\""
     },
     "card": {
         "featured": "Featured"
@@ -229,5 +231,32 @@
         "error": "We couldn't issue the certificate. Please try again in a moment.",
         "downloadError": "We couldn't generate the certificate. Please try again in a moment.",
         "locked": "Certificates are available from the Experiences Professional plan upwards."
+    },
+    "collections": {
+        "names": {
+            "CAR_RENTAL": "Car rental",
+            "BIKE_RENTAL": "Bike rental",
+            "KAYAK_RENTAL": "Kayak rental",
+            "QUAD_RENTAL": "Quad bike rental",
+            "TOUR_GUIDE": "Tour guides",
+            "GUIDED_VISIT": "Guided visits",
+            "EXCURSION": "Excursions",
+            "BOAT_TRIP": "Boat trips",
+            "FISHING_CHARTER": "Sport fishing",
+            "BIRD_WATCHING": "Bird watching",
+            "CULTURAL_TOUR": "Cultural tours",
+            "WINE_TASTING": "Wine tastings",
+            "OUTDOOR_ADVENTURE": "Outdoor adventure",
+            "OTHER": "Other experiences"
+        },
+        "pageTitle": "{{type}} in {{destino}}",
+        "description": "Discover {{type}} in {{destino}}: tourist experiences and services to enjoy the Litoral region.",
+        "heading": "{{type}}",
+        "intro": "Experiences of this kind in {{destino}}.",
+        "ogTagline": "{{type}}",
+        "emptyMessage": "There are no published experiences of this type yet.",
+        "viewAll": "See all experiences",
+        "browseByType": "Browse by experience type",
+        "allExperiences": "All experiences"
     }
 }

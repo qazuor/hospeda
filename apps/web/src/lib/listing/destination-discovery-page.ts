@@ -1,8 +1,12 @@
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { listDestinationDiscovery, toDiscoveryCards } from '@/lib/api/discovery-listings';
-import { destinationsApi } from '@/lib/api/endpoints';
+import { destinationsApi, experiencesApi, venueApi } from '@/lib/api/endpoints';
 import { hasOnlyPaginationParams } from '@/lib/cache/listing-cache';
-import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import {
+    applyCacheHeaders,
+    markResponseDegraded,
+    markResponseDegradedFromApi
+} from '@/lib/cache/response-cache';
 import { buildUrl } from '@/lib/urls';
 import { type DiscoveryVertical, destinationDiscoveryPath } from './discovery-verticals';
 import { buildPaginationLinks, isPageOutOfRange, parsePageParam } from './listing-pagination';
@@ -28,12 +32,11 @@ export async function loadDestinationDiscoveryPage({
     const destination = await destinationsApi.getBySlug({ slug });
     if (!destination.ok) return { kind: 'not-found' } as const;
     const { id, name } = destination.data;
-    const result = await listDestinationDiscovery({
-        destinationId: id,
-        vertical,
-        page,
-        pageSize: 20
-    });
+    const api = vertical === 'venue' ? venueApi : experiencesApi;
+    const [result, ranking] = await Promise.all([
+        listDestinationDiscovery({ destinationId: id, vertical, page, pageSize: 20 }),
+        page === 1 ? api.getTopRatedByDestination({ destinationId: id }) : null
+    ]);
     const totalPages = result.ok ? result.data.pagination.totalPages : null;
     if (isPageOutOfRange({ page, totalPages })) return { kind: 'not-found' } as const;
 
@@ -48,6 +51,7 @@ export async function loadDestinationDiscoveryPage({
         ]
     });
     markResponseDegradedFromApi({ locals, results: [destination, result] });
+    if (ranking && (!ranking.ok || ranking.degraded)) markResponseDegraded({ locals });
 
     const locale = locals.locale;
     const basePath = buildUrl({ locale, path: destinationDiscoveryPath({ slug, vertical }) });
@@ -61,6 +65,7 @@ export async function loadDestinationDiscoveryPage({
         page,
         basePath,
         cards,
+        topRatedItems: ranking?.ok ? ranking.data.data : [],
         total: result.ok ? result.data.pagination.total : 0,
         totalPages: totalPages ?? 0,
         links: buildPaginationLinks({ basePath, page, totalPages: totalPages ?? 0 }),

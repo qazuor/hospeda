@@ -1,0 +1,25 @@
+---
+/**
+ * @file [page].astro
+ * @description Pagination shim for an experience type landing. Validates the
+ * TYPE first (an unknown one answers 404 directly), then delegates the page
+ * param to the shared helper: page 1 redirects to the canonical landing URL and
+ * page N is rewritten to the landing with `?page=N`.
+ *
+ * The type must be validated here and not left to the landing: the shared
+ * helper answers `/page/1/` with a 301 before the landing renders, so an
+ * unknown type would be redirected instead of answering 404.
+ */
+import { resolveExperienceTypePaginationBasePath } from '@/lib/experience/experience-type-collection';
+import { handlePaginationRoute } from '@/lib/listing/listing-pagination';
+
+const basePath = resolveExperienceTypePaginationBasePath({
+	lang: Astro.params.lang,
+	typeParam: Astro.params.type,
+});
+if (basePath === null) {
+	return new Response(null, { status: 404 });
+}
+
+return handlePaginationRoute({ astro: Astro, basePath });
+---
