@@ -83,7 +83,8 @@ export type ListingEditorSection =
     // HOS-1787 leaf 5.1 — venue only: the night-out info section the catalog
     // adds after faqs. Named here so the route parity guard can address it.
     | 'de-noche'
-    | 'traducciones';
+    | 'traducciones'
+    | 'seo';
 
 /**
  * Builds the URL of one listing editor section.

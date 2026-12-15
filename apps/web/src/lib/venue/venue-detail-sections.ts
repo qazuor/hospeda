@@ -56,7 +56,8 @@ export const VENUE_DETAIL_SECTION_BODY = {
     promotions: true,
     faqs: true,
     nightInfo: true,
-    translations: false
+    translations: false,
+    seo: false
 } satisfies Record<ListingSectionId<'venue'>, boolean>;
 
 /** The catalog section ids the body actually paints (the `true` entries). */

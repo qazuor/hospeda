@@ -1,5 +1,5 @@
 {
-  "contentHash": "4911fce35fc52692632c1716b06d801bb70f018842d38596c4af5b6084b7540a",
+  "contentHash": "63dd3c2bff8ae531a8be1ad13a3e90b583d57e8eed2b7d27de46c9b092e046af",
   "locales": {
     "es": [
       {
@@ -1318,12 +1318,13 @@
         "related": [
           "accommodation-basic-info",
           "opening-hours",
-          "photos"
+          "photos",
+          "seo-google"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-15",
         "sections": {
           "canDo": "Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio en {{link:section:venue:datos|Información básica del comercio}} o de tu experiencia en {{link:section:experience:datos|Información básica de la experiencia}}.",
-          "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos).\n- Los «Rubros» existen solo en los comercios.",
+          "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos).\n- Los «Rubros» existen solo en los comercios.\n- Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.",
           "howTo": {
             "after": "",
             "steps": [
@@ -2052,6 +2053,79 @@
         },
         "summary": "Cómo ver las reseñas que recibieron tus alojamientos y cómo responderlas desde tu cuenta.",
         "title": "Ver las reseñas de mis publicaciones",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "file:apps/web/src/components/host/editor/SeoSection.client.tsx"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Buscadores (Google) del alojamiento",
+            "section": "seo",
+            "vertical": "accommodation"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Buscadores (Google) del local",
+            "section": "seo",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Buscadores (Google) de la experiencia",
+            "section": "seo",
+            "vertical": "experience"
+          }
+        ],
+        "entryFor": [
+          "section:accommodation.seo",
+          "section:experience.seo",
+          "section:venue.seo"
+        ],
+        "folder": "common",
+        "id": "seo-google",
+        "keywords": [
+          "seo",
+          "google",
+          "buscadores",
+          "titulo para google",
+          "descripcion para google"
+        ],
+        "locale": "es",
+        "public": true,
+        "related": [
+          "listing-basic-info",
+          "accommodation-basic-info"
+        ],
+        "reviewedAt": "2026-12-15",
+        "sections": {
+          "canDo": "Elegir el título y la descripción que Hospeda le entrega a Google para tu ficha. Esto no cambia su nombre ni su descripción visible dentro de Hospeda.",
+          "expect": "- Los campos son opcionales e independientes. Si dejás uno vacío, el editor muestra su texto predeterminado: el nombre para el título y el resumen para la descripción, cuando estén disponibles.\n- En alojamientos, el texto personalizado solo se usa en la ficha en español. En locales y experiencias, se usa el mismo texto personalizado en todos los idiomas.\n- Para cambiar el nombre o el resumen de un local o experiencia, usá {{article:listing-basic-info|Información básica}}.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Abrí «Buscadores (Google)» en el editor de tu {{link:section:accommodation:seo|alojamiento}}, {{link:section:venue:seo|local}} o {{link:section:experience:seo|experiencia}}.",
+              "Si querés un título propio, escribí entre 30 y 60 caracteres. Para la descripción, escribí entre 70 y 160 caracteres.",
+              "Tocá «Guardar cambios»."
+            ]
+          },
+          "notExpect": "- Un cambio inmediato en Google ni una posición garantizada. Google decide cuándo actualizar el resultado y qué texto mostrar.",
+          "troubleshooting": "### Quiero volver al texto predeterminado {#texto-predeterminado}\n\nBorrá el título o la descripción personalizada y guardá. No hace falta volver a escribir el nombre ni el resumen."
+        },
+        "summary": "Cómo editar el título y la descripción para buscadores de un alojamiento, un local o una experiencia.",
+        "title": "Cómo aparece tu ficha en Google",
         "translation": null,
         "verticals": [
           "accommodation",
