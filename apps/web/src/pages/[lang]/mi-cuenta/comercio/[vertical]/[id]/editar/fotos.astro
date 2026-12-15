@@ -14,8 +14,7 @@
  * ## Videos (HOS-2258)
  *
  * Below the photos, a video widget appears ONLY while the catalog's `videos`
- * trait of this section is `available` (it never compares the vertical: an
- * experience section has no such trait, so nothing renders for it). A `locked`
+ * trait of this section is `available` for the owner. A `locked`
  * trait shows an upsell naming the cheapest plan that grants it, and nothing at
  * all while no plan does, so the feature stays invisible until one is sold.
  *
@@ -30,7 +29,8 @@ import { readListingMedia } from '@/lib/listing/listing-editor-detail';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
 import { createTranslations } from '@/lib/i18n';
 import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
-import { resolveVenueUpsellPlans } from '@/lib/venue/section-upsell-plan';
+import { resolveUnlockingPlanName } from '@/lib/venue/section-upsell-plan';
+import { EntitlementKeyEnum } from '@repo/schemas';
 
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
 
@@ -52,7 +52,11 @@ const media = readListingMedia({ detail });
 const videosState = sectionId ? sectionStates[sectionId]?.traits?.videos : undefined;
 const videosUpsellPlan =
 	videosState === 'locked'
-		? resolveVenueUpsellPlans({ plans: await fetchAudiencePlans({ audience: 'venue' }), t }).videos
+		? resolveUnlockingPlanName({
+				plans: await fetchAudiencePlans({ audience: vertical }),
+				entitlementKey: EntitlementKeyEnum.CAN_EMBED_VIDEO,
+				t
+			})
 		: null;
 ---
 
@@ -88,7 +92,7 @@ const videosUpsellPlan =
 		<p class="videos-locked" role="note" data-testid="listing-videos-locked">
 			{t(
 				'listing.owner.editor.video.locked',
-				'Los videos de tu local se incluyen en el plan {{plan}}.',
+				'Los videos se incluyen en el plan {{plan}}.',
 				{ plan: videosUpsellPlan }
 			)}
 		</p>

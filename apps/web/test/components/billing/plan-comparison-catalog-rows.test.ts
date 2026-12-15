@@ -72,8 +72,12 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
     });
 
     it('generates the experience rows from the catalog entitlement keys', () => {
+        // HOS-3039: the `media.videos` trait (can_embed_video) is now part of the
+        // experience catalog, so it generates a row after the meeting-point one
+        // (hidden in the table until a plan grants the key).
         expect(entitlementKeys(experienceGroup.rows)).toEqual([
-            EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS
+            EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS,
+            EntitlementKeyEnum.CAN_EMBED_VIDEO
         ]);
     });
 
@@ -350,5 +354,40 @@ describe('HOS-2258 — the venue videos row stays hidden until a plan grants it'
             expect(billing.comparison.row.venueVideos, locale).toBeTruthy();
             expect(billing.comparison.rowDesc.venueVideos, locale).toBeTruthy();
         }
+    });
+});
+
+describe('HOS-3039 — the experience videos row stays hidden until a plan grants it', () => {
+    const videosRow = findRow(experienceGroup.rows, 'experienceVideos');
+    const experiencePlan = (entitlements: string[]) =>
+        ({
+            id: 'p',
+            vertical: 'experience',
+            slug: 'experience-pro',
+            entitlements,
+            limits: {}
+        }) as never;
+
+    it('is flagged hideUntilGranted on the can_embed_video entitlement', () => {
+        expect(videosRow.cell).toEqual({
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.CAN_EMBED_VIDEO
+        });
+        expect(videosRow.hideUntilGranted).toBe(true);
+        expect(videosRow.icon).toBe(COMPARISON_ROW_ICONS.experienceVideos);
+    });
+
+    it('is omitted while no plan grants it and appears once one does', () => {
+        const hidden = getVisibleRows({
+            rows: experienceGroup.rows,
+            plans: [experiencePlan([])]
+        });
+        const shown = getVisibleRows({
+            rows: experienceGroup.rows,
+            plans: [experiencePlan([EntitlementKeyEnum.CAN_EMBED_VIDEO])]
+        });
+
+        expect(hidden.map((row) => row.id)).not.toContain('experienceVideos');
+        expect(shown.map((row) => row.id)).toContain('experienceVideos');
     });
 });

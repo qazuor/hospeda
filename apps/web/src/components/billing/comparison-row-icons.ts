@@ -103,6 +103,7 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     publishExperience: HomeIcon,
     editExperienceInfo: EditIcon,
     experienceDirections: CompassIcon,
+    experienceVideos: VideoIcon,
     experienceCertificate: CheckCircleIcon,
     // Shared by both venue and experience verticals
     listingPdf: FileTextIcon,

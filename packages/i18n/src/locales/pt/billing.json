@@ -758,6 +758,7 @@
             "publishExperience": "Publicar sua experiência",
             "editExperienceInfo": "Editar as informações da experiência",
             "experienceDirections": "Como chegar ao ponto de encontro",
+            "experienceVideos": "Vídeos na ficha",
             "experienceCertificate": "Certificado para quem participou",
             "listingPdf": "Ficha para baixar em PDF",
             "aiChatListing": "Consultas por chat com IA por mês"
@@ -806,6 +807,7 @@
             "publishExperience": "Publique sua experiência para que os visitantes a encontrem na Hospeda.",
             "editExperienceInfo": "Atualize os dados e detalhes da sua experiência quando quiser.",
             "experienceDirections": "Indique como chegar ao ponto de encontro para que ninguém se perca.",
+            "experienceVideos": "Adicione vídeos do YouTube, Vimeo ou Dailymotion à página da sua experiência.",
             "experienceCertificate": "Emita um certificado para quem participou da sua experiência.",
             "listingPdf": "Baixe a ficha da sua publicação em PDF para compartilhar ou imprimir.",
             "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário."

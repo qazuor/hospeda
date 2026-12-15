@@ -170,7 +170,19 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
     openingHours: {},
     price: {},
     amenities: {},
-    media: {},
+    media: {
+        traits: {
+            videos: {
+                rowId: 'experienceVideos',
+                labelKey: 'billing.comparison.row.experienceVideos',
+                descKey: 'billing.comparison.rowDesc.experienceVideos',
+                icon: COMPARISON_ROW_ICONS.experienceVideos,
+                // HOS-3039: no experience plan grants `can_embed_video` yet, so
+                // the row stays out of the table until one does (as for venues).
+                hideUntilGranted: true
+            }
+        }
+    },
     contact: {},
     faqs: {},
     translations: {}
