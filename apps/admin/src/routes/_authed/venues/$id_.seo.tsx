@@ -50,7 +50,18 @@ function VenueSeoPage() {
                                 ? updateVenue.error.message
                                 : undefined
                         }
-                        onSave={(seo) => updateVenue.mutateAsync({ id, data: { seo } })}
+                        onSave={(seo) =>
+                            updateVenue.mutateAsync({
+                                id,
+                                // SEO merges per field; an empty input must explicitly clear it.
+                                data: {
+                                    seo: seo && {
+                                        title: seo.title ?? '',
+                                        description: seo.description ?? ''
+                                    }
+                                }
+                            })
+                        }
                     />
                 )}
             </div>
