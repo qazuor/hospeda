@@ -42,6 +42,7 @@ import type { Context } from 'hono';
 
 import type { ListingAccessWithSections } from '../../../middlewares/listing-access';
 import { getActorFromContext } from '../../../utils/actor';
+import { experienceOwnerEditSectionTraits } from '../../../utils/listing-access/owner-edit-listing-access';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
@@ -111,7 +112,15 @@ export async function handleCreateExperienceListing(ctx: Context, body: Record<s
  * declaration object: {@link EXPERIENCE_OWNER_CREATE_LISTING_ACCESS}.
  */
 export const EXPERIENCE_OWNER_CREATE_ROUTE_ACCESS = {
-    listingAccess: { vertical: VerticalEnum.EXPERIENCE, operation: 'CREATE' }
+    listingAccess: {
+        vertical: VerticalEnum.EXPERIENCE,
+        operation: 'CREATE',
+        listingSection: (args) =>
+            experienceOwnerEditSectionTraits(args).includes('videos')
+                ? [{ id: 'media', intent: 'write' }]
+                : [],
+        sectionTraits: experienceOwnerEditSectionTraits
+    }
 } as const satisfies { readonly listingAccess: ListingAccessWithSections };
 
 /** The experience owner-create listing-access declaration, shared with `create_listing`. */
