@@ -8,7 +8,10 @@
  * ## Why the API sets the cookie, and not the web page (spec §11)
  *
  * The cookie's `Max-Age` is `referral_program.cookie_days`, a DB value (G7),
- * and its `Domain` must be the one Better Auth shares between web and API.
+ * its `Domain` must be the one Better Auth shares between web and API, and its
+ * name is per deployment (`getReferralCookieName`: `hospeda_ref` in production
+ * and dev, `hospeda-staging_ref` on staging) because staging and production
+ * share that domain (see `lib/referral-cookie.ts`, the HOS-955 lesson).
  * Both already live here: the API reads the DB through `@repo/service-core`
  * and resolves the domain with `resolveCookieDomain`. The web page would need a
  * new public read of the program row plus a second copy of the cookie-domain
@@ -17,11 +20,13 @@
  *
  * ## Behaviour
  *
- * - Valid code, program enabled: `Set-Cookie: hospeda_ref=<CODE>` with
+ * - Valid code, program enabled: `Set-Cookie: <name>=<CODE>` with
  *   `Max-Age = cookie_days * 86400`, `HttpOnly`, `SameSite=Lax`, `Secure`
  *   outside local dev, `Domain` shared with Better Auth. A newer link simply
  *   overwrites the cookie: last click wins.
- * - Malformed or unknown code, or the program off: the same redirect, no cookie.
+ * - Malformed or unknown code, a code whose owner is deleted or banned, or the
+ *   program off: the same redirect, no cookie.
+ * - Rate limit: one bucket per IP across every code (`REFERRAL_LINK_RATE_LIMIT`).
  * - A failure while resolving never strands the visitor: it is logged and the
  *   redirect goes out without a cookie.
  *
@@ -32,17 +37,22 @@
 import { resolveReferralLink } from '@repo/service-core';
 import type { Context } from 'hono';
 import { setCookie } from 'hono/cookie';
-import { buildReferralCookieAttributes, REFERRAL_COOKIE_NAME } from '../../../lib/referral-cookie';
+import { buildReferralCookieAttributes, getReferralCookieName } from '../../../lib/referral-cookie';
 import { createPerRouteRateLimitMiddleware } from '../../../middlewares/rate-limit';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
 import { resolveReturnUrlLocale } from '../../../utils/return-url-locale';
 
-/** IP rate limiter: 60 link visits per 10 minutes. */
+/**
+ * IP rate limiter: 60 link visits per 10 minutes per IP, across ALL codes.
+ * The fixed `bucketKey` stops a caller from getting a fresh bucket per code.
+ */
+export const REFERRAL_LINK_RATE_LIMIT = { requests: 60, windowMs: 10 * 60 * 1000 } as const;
+
 const ipRateLimiter = createPerRouteRateLimitMiddleware({
-    requests: 60,
-    windowMs: 10 * 60 * 1000
+    ...REFERRAL_LINK_RATE_LIMIT,
+    bucketKey: '/api/v1/public/referrals/r/:code'
 });
 
 /**
@@ -73,7 +83,7 @@ async function handler(c: Context): Promise<Response> {
         if (resolution.status === 'VALID') {
             setCookie(
                 c,
-                REFERRAL_COOKIE_NAME,
+                getReferralCookieName().name,
                 resolution.code,
                 buildReferralCookieAttributes({ maxAgeDays: resolution.cookieDays })
             );

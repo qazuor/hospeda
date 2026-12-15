@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     attributeReferral,
     getOrCreateReferralCode,
+    isReferralOwnerActive,
     normalizeReferralCode,
     REFERRAL_CODE_MINT_ATTEMPTS,
     type ReferralAttributionDeps,
@@ -21,6 +22,9 @@ import {
 
 const REFERRER = '11111111-1111-4111-8111-111111111111';
 const REFEREE = '22222222-2222-4222-8222-222222222222';
+const NOW = new Date('2026-12-15T12:00:00.000Z');
+const PAST = new Date('2026-12-01T00:00:00.000Z');
+const FUTURE = new Date('2027-01-01T00:00:00.000Z');
 
 type Program = { enabled: boolean; cookieDays: number } | null;
 
@@ -35,6 +39,7 @@ function makeDeps(
         codes?: string[];
         insertResults?: Array<string | null>;
         racedReads?: Array<string | null>;
+        owner?: { deletedAt: Date | null; banned: boolean | null; banExpires: Date | null };
     } = {}
 ) {
     const program: Program =
@@ -57,9 +62,13 @@ function makeDeps(
         const next = insertResults.length > 0 ? insertResults.shift() : code;
         return { referralCode: next ? { code: next } : null };
     });
-    const findByCode = vi.fn(async ({ code }: { code: string }) => {
-        const owner = overrides.codeOwner === undefined ? REFERRER : overrides.codeOwner;
-        return { referralCode: owner ? { userId: owner, code } : null };
+    const findByCodeWithOwner = vi.fn(async ({ code }: { code: string }) => {
+        const ownerId = overrides.codeOwner === undefined ? REFERRER : overrides.codeOwner;
+        if (!ownerId) return { referralCode: null, owner: null };
+        return {
+            referralCode: { userId: ownerId, code },
+            owner: overrides.owner ?? { deletedAt: null, banned: false, banExpires: null }
+        };
     });
     const findByRefereeUserId = vi.fn(async () => ({
         referral: overrides.existingReferral ? { id: 'existing' } : null
@@ -71,17 +80,18 @@ function makeDeps(
     const generateCode = vi.fn(() => ({ code: codes.shift() ?? 'ZZZZZZZZ' }));
 
     const deps = {
-        referralCodeModel: { findByUserId, insertIfAbsent, findByCode },
+        referralCodeModel: { findByUserId, insertIfAbsent, findByCodeWithOwner },
         referralModel: { findByRefereeUserId, insertSignedUpIfAbsent },
         referralProgramModel: { getProgram },
-        generateCode
+        generateCode,
+        now: () => NOW
     } as unknown as ReferralAttributionDeps;
 
     return {
         deps,
         findByUserId,
         insertIfAbsent,
-        findByCode,
+        findByCode: findByCodeWithOwner,
         findByRefereeUserId,
         insertSignedUpIfAbsent,
         getProgram,
@@ -322,5 +332,52 @@ describe('attributeReferral', () => {
         await expect(
             attributeReferral({ refereeUserId: 'nope', code: 'AB3K9X2Q', deps: t.deps })
         ).rejects.toThrow(/Invalid referee user id/);
+    });
+});
+
+describe('referrer eligibility at attribution time', () => {
+    const inactiveOwners = [
+        ['soft-deleted', { deletedAt: PAST, banned: false, banExpires: null }],
+        ['banned for good', { deletedAt: null, banned: true, banExpires: null }],
+        ['banned until later', { deletedAt: null, banned: true, banExpires: FUTURE }]
+    ] as const;
+
+    it.each(inactiveOwners)('a %s owner makes the link INVALID (no cookie)', async (_l, owner) => {
+        const t = makeDeps({ owner: { ...owner } });
+        expect(await resolveReferralLink({ code: 'AB3K9X2Q', deps: t.deps })).toEqual({
+            status: 'INVALID'
+        });
+    });
+
+    it.each(
+        inactiveOwners
+    )('a %s owner answers UNKNOWN_CODE and records nothing', async (_l, owner) => {
+        const t = makeDeps({ owner: { ...owner } });
+        const result = await attributeReferral({
+            refereeUserId: REFEREE,
+            code: 'AB3K9X2Q',
+            deps: t.deps
+        });
+        expect(result).toEqual({ outcome: 'UNKNOWN_CODE' });
+        expect(t.insertSignedUpIfAbsent).not.toHaveBeenCalled();
+    });
+
+    it('an expired ban no longer blocks the owner', async () => {
+        const t = makeDeps({ owner: { deletedAt: null, banned: true, banExpires: PAST } });
+        const result = await attributeReferral({
+            refereeUserId: REFEREE,
+            code: 'AB3K9X2Q',
+            deps: t.deps
+        });
+        expect(result.outcome).toBe('ATTRIBUTED');
+    });
+
+    it('isReferralOwnerActive treats a null banned flag as not banned', () => {
+        expect(
+            isReferralOwnerActive({
+                owner: { deletedAt: null, banned: null, banExpires: null },
+                now: NOW
+            })
+        ).toBe(true);
     });
 });

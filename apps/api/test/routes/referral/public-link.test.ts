@@ -15,6 +15,7 @@ vi.mock('../../../src/utils/env', async (importOriginal) => {
         env: {
             ...actual.env,
             NODE_ENV: 'production',
+            HOSPEDA_DEPLOY_ENV: 'prod',
             HOSPEDA_TESTING_RATE_LIMIT: false,
             HOSPEDA_DEV_COOKIE_DOMAIN: undefined,
             HOSPEDA_SITE_URL: 'https://hospeda.com.ar/'
@@ -38,6 +39,7 @@ const { mockResolveReferralLink } = vi.hoisted(() => ({ mockResolveReferralLink:
 vi.mock('@repo/service-core', () => ({ resolveReferralLink: mockResolveReferralLink }));
 
 import { publicReferralRoutes } from '../../../src/routes/referral';
+import { env } from '../../../src/utils/env';
 
 function buildApp(): Hono {
     const app = new Hono({ strict: false });
@@ -77,6 +79,27 @@ describe('GET /api/v1/public/referrals/r/:code', () => {
         expect(cookie).toContain('HttpOnly');
         expect(cookie).toContain('Secure');
         expect(cookie).toContain('SameSite=Lax');
+    });
+
+    it('on staging writes the staging-scoped name on the same domain (HOS-955 lesson)', async () => {
+        const mutableEnv = env as { HOSPEDA_DEPLOY_ENV?: string };
+        const previous = mutableEnv.HOSPEDA_DEPLOY_ENV;
+        mutableEnv.HOSPEDA_DEPLOY_ENV = 'preview';
+        try {
+            mockResolveReferralLink.mockResolvedValue({
+                status: 'VALID',
+                code: 'AB3K9X2Q',
+                cookieDays: 30
+            });
+
+            const res = await app.request('/api/v1/public/referrals/r/AB3K9X2Q');
+
+            const cookie = res.headers.get('set-cookie') ?? '';
+            expect(cookie).toMatch(/^hospeda-staging_ref=AB3K9X2Q;/);
+            expect(cookie).toContain('Domain=hospeda.com.ar');
+        } finally {
+            mutableEnv.HOSPEDA_DEPLOY_ENV = previous;
+        }
     });
 
     it('follows the cookie lifetime the program row holds', async () => {

@@ -105,3 +105,34 @@ describe('HOS-3056 ReferralModel.insertSignedUpIfAbsent', () => {
         });
     });
 });
+
+describe('HOS-3056 ReferralCodeModel.findByCodeWithOwner', () => {
+    it('reports the owner soft delete and ban as stored', async () => {
+        await withUsers(1, async ([userId]) => {
+            const model = new ReferralCodeModel();
+            const tx = getTestDb();
+            const code = uniqueCode();
+            await model.insertIfAbsent({ userId: userId as string, code, tx });
+            const banExpires = new Date('2030-01-01T00:00:00.000Z');
+            await getTestPool().query(
+                'UPDATE users SET deleted_at = now(), banned = true, ban_expires = $2 WHERE id = $1',
+                [userId, banExpires]
+            );
+
+            const result = await model.findByCodeWithOwner({ code, tx });
+
+            expect(result.referralCode?.userId).toBe(userId);
+            expect(result.owner?.deletedAt).toBeInstanceOf(Date);
+            expect(result.owner?.banned).toBe(true);
+            expect(result.owner?.banExpires?.toISOString()).toBe(banExpires.toISOString());
+        });
+    });
+
+    it('returns nulls for a code nobody owns', async () => {
+        const result = await new ReferralCodeModel().findByCodeWithOwner({
+            code: uniqueCode(),
+            tx: getTestDb()
+        });
+        expect(result).toEqual({ referralCode: null, owner: null });
+    });
+});

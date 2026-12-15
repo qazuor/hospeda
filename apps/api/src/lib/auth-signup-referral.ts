@@ -19,7 +19,7 @@ import { NO_VISITOR_HEADER } from '../utils/visitor-context';
 import type { SignupContextLike } from './auth-signup-analytics';
 import {
     buildReferralCookieAttributes,
-    REFERRAL_COOKIE_NAME,
+    getReferralCookieName,
     type ReferralCookieAttributes,
     readReferralCookie
 } from './referral-cookie';
@@ -114,7 +114,7 @@ function clearReferralCookie(input: {
     try {
         setCookieFn.call(
             input.context,
-            REFERRAL_COOKIE_NAME,
+            getReferralCookieName().name,
             '',
             buildReferralCookieAttributes({ maxAgeDays: 0 })
         );

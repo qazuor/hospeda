@@ -128,4 +128,41 @@ describe('HOS-3056 referral inserts', () => {
             expect(result).toEqual({ referral: null });
         });
     });
+
+    describe('ReferralCodeModel.findByCodeWithOwner', () => {
+        function joinReturning(rows: readonly unknown[]) {
+            const limit = vi.fn().mockResolvedValue(rows);
+            const where = vi.fn().mockReturnValue({ limit });
+            const innerJoin = vi.fn().mockReturnValue({ where });
+            const from = vi.fn().mockReturnValue({ innerJoin });
+            const select = vi.fn().mockReturnValue({ from });
+            return { client: { select }, innerJoin, limit };
+        }
+
+        it('returns the code with its owner status', async () => {
+            const code = { id: 'c1', userId: 'u1', code: 'AB3K9X2Q', createdAt: new Date() };
+            const deletedAt = new Date();
+            const stub = joinReturning([
+                { referralCode: code, deletedAt, banned: true, banExpires: null }
+            ]);
+            getDb.mockReturnValue(stub.client);
+
+            const result = await new ReferralCodeModel().findByCodeWithOwner({ code: 'AB3K9X2Q' });
+
+            expect(result).toEqual({
+                referralCode: code,
+                owner: { deletedAt, banned: true, banExpires: null }
+            });
+            expect(stub.innerJoin).toHaveBeenCalledTimes(1);
+            expect(stub.limit).toHaveBeenCalledWith(1);
+        });
+
+        it('returns nulls for an unknown code', async () => {
+            getDb.mockReturnValue(joinReturning([]).client);
+
+            const result = await new ReferralCodeModel().findByCodeWithOwner({ code: 'ZZZZ9999' });
+
+            expect(result).toEqual({ referralCode: null, owner: null });
+        });
+    });
 });
