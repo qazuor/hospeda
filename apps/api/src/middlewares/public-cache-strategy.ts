@@ -120,7 +120,12 @@ export interface PublicCacheWriteRule {
 export const PUBLIC_CACHE_WRITE_RULES: readonly PublicCacheWriteRule[] = [
     {
         writeMountPaths: ['/api/v1/admin/destinations', '/api/v1/protected/destinations'],
-        evictPrefixes: ['/api/v1/public/destinations', '/api/v1/public/accommodations'],
+        evictPrefixes: [
+            '/api/v1/public/destinations',
+            '/api/v1/public/accommodations',
+            '/api/v1/public/venues',
+            '/api/v1/public/experiences'
+        ],
         readOnlyPaths: ['/api/v1/admin/destinations/batch']
     },
     {
@@ -130,8 +135,22 @@ export const PUBLIC_CACHE_WRITE_RULES: readonly PublicCacheWriteRule[] = [
     },
     {
         writeMountPaths: ['/api/v1/admin/points-of-interest', '/api/v1/admin/poi-categories'],
-        evictPrefixes: ['/api/v1/public/destinations'],
+        evictPrefixes: [
+            '/api/v1/public/destinations',
+            '/api/v1/public/venues',
+            '/api/v1/public/experiences'
+        ],
         readOnlyPaths: ['/api/v1/admin/points-of-interest/batch']
+    },
+    {
+        writeMountPaths: ['/api/v1/admin/venues', '/api/v1/protected/venues'],
+        evictPrefixes: ['/api/v1/public/venues'],
+        readOnlyPaths: ['/api/v1/admin/venues/batch']
+    },
+    {
+        writeMountPaths: ['/api/v1/admin/experiences', '/api/v1/protected/experiences'],
+        evictPrefixes: ['/api/v1/public/experiences'],
+        readOnlyPaths: ['/api/v1/admin/experiences/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/events', '/api/v1/protected/events'],
