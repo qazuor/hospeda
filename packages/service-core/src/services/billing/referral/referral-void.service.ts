@@ -1,7 +1,9 @@
 import type { DrizzleClient } from '@repo/db';
 import {
     and,
+    coveredPeriods,
     eq,
+    gt,
     inArray,
     ne,
     payments,
@@ -33,7 +35,8 @@ const REFERRAL_PROGRAM_ID = 1;
 /**
  * The payment states that count as a second credited charge for the hold. A
  * second charge refunded in full does not prove a paying customer, so it does
- * not meet the hold.
+ * not meet the hold. A chargeback leaves the payment in one of these states, but
+ * it voids the referral on its own path before the hold is met.
  */
 const SECOND_CHARGE_STATUSES = ['SUCCEEDED', 'PARTIALLY_REFUNDED'];
 
@@ -48,7 +51,13 @@ export interface VoidReferralForPaymentInput {
     readonly paymentId: string;
     /** `REFUNDED` for an executed refund, `CHARGEBACK` for a registered chargeback. */
     readonly reason: PaymentVoidReason;
-    /** When the refund took effect or the chargeback was registered; stored as `voided_at`. */
+    /**
+     * When the refund took effect (`refund.executed_at`) or the chargeback was registered
+     * (the payment's earliest hang on a CONTRACARGO mark). The hold is judged at this
+     * instant, never at processing time, so a late notice or a sweep catch-up still voids.
+     */
+    readonly eventAt: Date;
+    /** Processing instant, stored as `voided_at`. */
     readonly at: Date;
 }
 
@@ -69,6 +78,7 @@ export interface ReferralPaymentVoid {
 const voidInputSchema = z.object({
     paymentId: z.uuid(),
     reason: ReferralVoidReasonSchema.extract(['REFUNDED', 'CHARGEBACK']),
+    eventAt: z.date(),
     at: z.date()
 });
 
@@ -98,28 +108,41 @@ async function readHoldDays(input: {
 }
 
 /**
- * Whether the referee has a credited charge other than their first one, in any
- * of their subscriptions: the "second credited charge" that meets the hold.
+ * Whether the referee has a second credited charge that meets the hold: a
+ * provider payment on a PRINCIPAL subscription of the referee (any vertical),
+ * still credited, whose covered period was credited strictly after the
+ * referral's `first_charge_at`. Both instants are P1's credit time
+ * (`covered_period.credited_at` and `first_charge_at` are the same
+ * `clock.now()` of their credit), so the comparison is consistent.
+ *
+ * Not counted: add-on charges (one-time instances have no subscription, a
+ * COMPLEMENTO is not PRINCIPAL), so a cheap add-on cannot meet the hold; and
+ * any charge credited before or with the first one.
  *
  * @param input.tx - The caller's transaction
  * @param input.refereeUserId - The referee
  * @param input.firstChargePaymentId - The referral's first charge
+ * @param input.firstChargeAt - The referral's `first_charge_at`
  * @returns `{ hasSecondCharge }`
  */
 export async function readHasSecondCharge(input: {
     readonly tx: DrizzleClient;
     readonly refereeUserId: string;
     readonly firstChargePaymentId: string;
+    readonly firstChargeAt: Date;
 }): Promise<{ readonly hasSecondCharge: boolean }> {
     const [row] = await input.tx
         .select({ id: payments.id })
         .from(payments)
         .innerJoin(subscriptions, eq(subscriptions.id, payments.subscriptionId))
+        .innerJoin(coveredPeriods, eq(coveredPeriods.paymentId, payments.id))
         .where(
             and(
                 eq(subscriptions.userId, input.refereeUserId),
+                eq(subscriptions.class, 'PRINCIPAL'),
                 ne(payments.id, input.firstChargePaymentId),
-                inArray(payments.status, SECOND_CHARGE_STATUSES)
+                inArray(payments.status, SECOND_CHARGE_STATUSES),
+                gt(coveredPeriods.creditedAt, input.firstChargeAt)
             )
         )
         .limit(1);
@@ -129,7 +152,7 @@ export async function readHasSecondCharge(input: {
 /**
  * Voids the referral whose first charge is the given payment, when the refund
  * or chargeback happens before the hold is met (AC-9, spec D4): the referral is
- * `SIGNED_UP` or `QUALIFYING`, the event is before `first_charge_at +
+ * `SIGNED_UP` or `QUALIFYING`, the event (`eventAt`) is before `first_charge_at +
  * hold_days`, and the referee has no second credited charge. It then becomes
  * `VOIDED` with `REFUNDED` or `CHARGEBACK`. A hold already met by time or by a
  * second charge is `HOLD_ALREADY_MET` even when the sweep has not yet moved the
@@ -153,11 +176,12 @@ export async function voidReferralForPayment(
         (VOIDABLE_BY_PAYMENT_STATUSES as readonly string[]).includes(referral.status);
     const { holdDays } = voidable ? await readHoldDays({ tx }) : { holdDays: 0 };
     const { hasSecondCharge } =
-        voidable && referral
+        voidable && referral?.firstChargeAt
             ? await readHasSecondCharge({
                   tx,
                   refereeUserId: referral.refereeUserId,
-                  firstChargePaymentId: input.paymentId
+                  firstChargePaymentId: input.paymentId,
+                  firstChargeAt: referral.firstChargeAt
               })
             : { hasSecondCharge: false };
     const decision = decideReferralVoid({
@@ -169,7 +193,7 @@ export async function voidReferralForPayment(
             : null,
         firstChargeAt: referral?.firstChargeAt ?? null,
         holdDays,
-        eventAt: input.at,
+        eventAt: input.eventAt,
         hasSecondCharge
     });
     if (!referral || decision.action === 'NONE')

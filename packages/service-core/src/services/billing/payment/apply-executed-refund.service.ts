@@ -97,6 +97,8 @@ export async function applyExecutedRefund(
                         tx: savepoint,
                         paymentId: payment.id,
                         reason: 'REFUNDED',
+                        // The hold is judged when the refund took effect, not when it is applied.
+                        eventAt: refund.executedAt ?? ports.clock.now(),
                         at: ports.clock.now()
                     })
             });
