@@ -106,5 +106,24 @@
     },
     "nearbyDestinations": {
         "label": "Incluyendo destinos cercanos:"
+    },
+    "listing": {
+        "resultsHint": "We'll take you to the listing with these filters applied.",
+        "venue": {
+            "placeholder": "E.g.: a steakhouse in Colón with gluten-free options",
+            "emptyState": "Tell me what you feel like eating or where you want to go out and I'll help you find it.",
+            "example1": "An affordable steakhouse in Colón",
+            "example2": "A bar for a drink at night",
+            "example3": "Where to eat gluten-free",
+            "seeResults": "See results in Food & nightlife"
+        },
+        "experience": {
+            "placeholder": "E.g.: a boat ride for up to 20,000 pesos",
+            "emptyState": "Tell me what you'd like to do and I'll help you find the right experience.",
+            "example1": "A boat ride on the river",
+            "example2": "Kayak rental in Colón",
+            "example3": "Tours under 20,000 pesos",
+            "seeResults": "See results in Experiences"
+        }
     }
 }

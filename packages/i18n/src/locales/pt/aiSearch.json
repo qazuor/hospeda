@@ -106,5 +106,24 @@
     },
     "nearbyDestinations": {
         "label": "Incluyendo destinos cercanos:"
+    },
+    "listing": {
+        "resultsHint": "Levamos você à listagem com estes filtros aplicados.",
+        "venue": {
+            "placeholder": "Ex.: churrascaria em Colón com opções sem glúten",
+            "emptyState": "Conte o que você está com vontade de comer ou onde quer sair e eu ajudo a encontrar.",
+            "example1": "Uma churrascaria econômica em Colón",
+            "example2": "Um bar para tomar algo à noite",
+            "example3": "Onde comer sem glúten",
+            "seeResults": "Ver resultados em Comer e sair"
+        },
+        "experience": {
+            "placeholder": "Ex.: passeio de lancha por até 20 mil pesos",
+            "emptyState": "Conte o que você quer fazer e eu ajudo a encontrar a experiência ideal.",
+            "example1": "Um passeio de lancha pelo rio",
+            "example2": "Aluguel de caiaque em Colón",
+            "example3": "Excursões por menos de 20 mil pesos",
+            "seeResults": "Ver resultados em Experiências"
+        }
     }
 }
