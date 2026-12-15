@@ -203,3 +203,31 @@ describe('createVenueConsolidatedConfig — business lines (HOS-1873)', () => {
         expect(field?.permissions?.edit).toEqual([PermissionEnum.VENUE_EDIT_ALL]);
     });
 });
+
+describe('createVenueConsolidatedConfig — owner field (HOS-1385)', () => {
+    it('ownerId is required and offered in create mode, so the create form can be submitted', () => {
+        const config = createVenueConsolidatedConfig(t);
+        const ownerField = config.sections
+            .find((s) => s.id === 'listing-identity')
+            ?.fields.find((f) => f.id === 'ownerId');
+        expect(ownerField?.required).toBe(true);
+        expect(ownerField?.modes).toEqual(expect.arrayContaining(['view', 'edit', 'create']));
+    });
+
+    it('ownerId copy comes from i18n keys, not hardcoded text, so create mode is localized', () => {
+        const config = createVenueConsolidatedConfig(t);
+        const ownerField = config.sections
+            .find((s) => s.id === 'listing-identity')
+            ?.fields.find((f) => f.id === 'ownerId');
+        expect(ownerField?.label).toBe('fields.listingOwnerId.label');
+        expect(ownerField?.description).toBe('fields.listingOwnerId.description');
+        expect(ownerField?.placeholder).toBe('fields.listingOwnerId.placeholder');
+    });
+
+    it('the create-mode form renders the ownerId field', () => {
+        const config = createVenueConsolidatedConfig(t);
+        const createSections = filterSectionsByMode(config.sections, 'create');
+        const ids = createSections.flatMap((s) => s.fields.map((f) => f.id));
+        expect(ids).toContain('ownerId');
+    });
+});

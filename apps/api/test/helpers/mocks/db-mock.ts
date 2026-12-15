@@ -1875,6 +1875,12 @@ export function createDbMock() {
         venues: VENUE_TABLE_COLUMNS,
         experiences: EXPERIENCE_TABLE_COLUMNS,
         venueReviewModel: new GenericMockModel(),
+        // HOS-2707: the owner-reply services build these CLASSES in their
+        // constructors (venue and experience halves), so initApp() needs them.
+        VenueReviewModel: GenericMockModel,
+        VenueReviewReplyModel: GenericMockModel,
+        ExperienceReviewModel: GenericMockModel,
+        ExperienceReviewReplyModel: GenericMockModel,
         rVenueAmenityModel: new GenericMockModel(),
         rVenueFeatureModel: new GenericMockModel(),
 

@@ -24,7 +24,8 @@
  *
  * There is no `example` JSON fixture folder for experiences (unlike
  * venues) — the 5 listings below are hardcoded inline, so no dedicated
- * child-table fixtures (FAQs/reviews) exist for this entity yet.
+ * child-table fixtures (FAQs) exist for this entity yet. Their demo reviews
+ * live in `experienceReviews.seed.ts` (HOS-3053).
  *
  * Seeded listings:
  *  1. EXCURSION       — Concepción del Uruguay, per_person, PUBLISHED+hasActiveSub=true

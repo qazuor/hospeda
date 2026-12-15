@@ -418,7 +418,8 @@
     "venueFaqs": ["001-venueFaq-la-parrilla-del-puerto.json", "002-venueFaq-cafe-del-palacio.json"],
     "venueReviews": [
         "001-venueReview-la-parrilla-del-puerto.json",
-        "002-venueReview-cafe-del-palacio.json"
+        "002-venueReview-cafe-del-palacio.json",
+        "003-venueReview-cerveceria-del-rio.json"
     ],
     "hostTrades": [
         "001-hostTrade-uruguay-cerrajeria.json",

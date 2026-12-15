@@ -79,6 +79,15 @@ const { t, tPlural } = createTranslations(locale);
                     {review.content && (
                         <p class="venue-detail__review-content">{review.content}</p>
                     )}
+                    {review.reply?.content && (
+                        <div class="venue-detail__review-reply" data-review-reply>
+                            <span class="venue-detail__review-reply-label">
+                                {t('review.ownerReply.label')}
+                                {review.reply.editedAt && ` · ${t('review.ownerReply.edited')}`}
+                            </span>
+                            <p class="venue-detail__review-reply-text">{review.reply.content}</p>
+                        </div>
+                    )}
                 </li>
             ))}
             {totalReviews > 3 && (
@@ -144,6 +153,31 @@ const { t, tPlural } = createTranslations(locale);
         line-height: 1.5;
         color: var(--core-muted-foreground);
         margin: 6px 0 0;
+    }
+
+    .venue-detail__review-reply {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1, 4px);
+        margin-top: var(--space-3, 12px);
+        padding-inline-start: var(--space-3, 12px);
+        border-inline-start: 3px solid var(--border);
+    }
+
+    .venue-detail__review-reply-label {
+        font-family: var(--font-sans);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--core-muted-foreground);
+    }
+
+    .venue-detail__review-reply-text {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 0.88rem;
+        line-height: 1.45;
+        color: var(--core-foreground);
+        overflow-wrap: anywhere;
     }
 
     .venue-detail__reviews-more {

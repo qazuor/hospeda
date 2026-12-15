@@ -1,0 +1,79 @@
+---
+/**
+ * @file mi-cuenta/comercio/[vertical]/[id]/resenas.astro
+ * @description One venue's or experience's received reviews, where the owner
+ * answers them (HOS-2707): the list with the filter «Sin responder» and the
+ * controls to write, edit and delete the reply. The accommodation equivalent is
+ * `mi-cuenta/resenas-recibidas` (HOS-2199); this page is per listing.
+ *
+ * Gate: a non-comercio vertical → 404 (`guardVenueOrExperienceArea`); signed-out
+ * → login with this URL as the return path; a missing listing or somebody
+ * else's → the in-layout 404, identical for both. It reuses the QR page's
+ * front door (`resolveComercioQrPage`), which applies the editor's own owner
+ * rule and staff bypass: "whose listing is this" has ONE answer across a
+ * listing's pages. The island fetches the reviews in the browser, so nothing
+ * here depends on the session beyond the gate.
+ *
+ * @route /{lang}/mi-cuenta/comercio/{vertical}/{id}/resenas/
+ * @rendering SSR (prerender = false — authenticated, owner-scoped data)
+ */
+
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import { Alert, PageHeader } from '@/components/account/ui';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { ListingReviewsPanel } from '@/components/account/ListingReviewsPanel.client';
+import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
+import { getAccountSectionLabel } from '@/lib/account-nav-model';
+import { createTranslations } from '@/lib/i18n';
+import { ownerListPath, ownerListSectionKey } from '@/lib/listing/owner-list-vertical';
+import { resolveComercioQrPage } from '@/lib/listing/resolve-listing-qr-page';
+
+import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
+
+export const prerender = false;
+const denied = guardVenueOrExperienceArea({ astro: Astro });
+if (denied) return denied;
+
+const resolution = await resolveComercioQrPage({ astro: Astro });
+if (resolution.response) return resolution.response;
+
+if (resolution.unavailable) {
+	// A failed read (5xx, network), not a missing listing: answer 503 and an
+	// in-layout error with a retry, never the not-found page.
+	Astro.response.status = 503;
+	Astro.response.headers.set('cache-control', 'no-store');
+}
+const { locale, listing, vertical } = resolution;
+const { t } = createTranslations(locale);
+const accountSection = ownerListSectionKey({ vertical });
+const sectionCrumb = { label: getAccountSectionLabel({ t, section: accountSection }), path: ownerListPath({ vertical }) };
+const editorPath = listing ? `mi-cuenta/comercio/${vertical}/${listing.id}/editar` : null;
+const title = listing
+	? t('account.listingReviews.title', undefined, { name: listing.name })
+	: t('account.listingReviews.errorTitle');
+const description = listing ? t('account.listingReviews.description') : undefined;
+const breadcrumbParents = listing && editorPath
+	? [sectionCrumb, { label: listing.name, path: editorPath }]
+	: [sectionCrumb];
+const retryHref = Astro.url.pathname + Astro.url.search;
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>
+	<PageHeader title={title} description={description} breadcrumbs={buildAccountBreadcrumbs({ t, parents: breadcrumbParents, current: t('account.listingReviews.breadcrumb') })} locale={locale}>
+		<PageHelpLink slot="help" locale={locale} />
+	</PageHeader>
+
+	{listing ? (
+		<ListingReviewsPanel
+			client:load
+			vertical={listing.vertical}
+			listingId={listing.id}
+			locale={locale}
+		/>
+	) : (
+		<Alert locale={locale} tone="danger" title={t('account.listingReviews.errorTitle')}>
+			<p>{t('account.listingReviews.errorDescription')}</p>
+			<p><a href={retryHref} data-testid="listing-reviews-page-retry">{t('account.listingReviews.retry')}</a></p>
+		</Alert>
+	)}
+</AccountLayout>

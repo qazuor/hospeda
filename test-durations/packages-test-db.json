@@ -1,13 +1,13 @@
 {
-    "test/cli.test.ts": 75,
-    "test/db-package-migrator.test.ts": 35,
-    "test/migration-hash.test.ts": 102,
-    "test/names.test.ts": 83,
+    "test/cli.test.ts": 50,
+    "test/db-package-migrator.test.ts": 34,
+    "test/migration-hash.test.ts": 2545,
+    "test/names.test.ts": 60,
     "test/real-postgres.smoke.test.ts": 0,
-    "test/redis.test.ts": 21,
-    "test/suite-setup.test.ts": 144,
-    "test/template-default-recipe.test.ts": 47,
-    "test/template.test.ts": 159,
-    "test/worker-db.test.ts": 117,
-    "test/worker-setup.test.ts": 63
+    "test/redis.test.ts": 49,
+    "test/suite-setup.test.ts": 306,
+    "test/template-default-recipe.test.ts": 23,
+    "test/template.test.ts": 150,
+    "test/worker-db.test.ts": 99,
+    "test/worker-setup.test.ts": 34
 }

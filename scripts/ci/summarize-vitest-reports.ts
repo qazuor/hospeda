@@ -25,6 +25,15 @@
  * The table is appended to `$GITHUB_STEP_SUMMARY` when set, otherwise printed.
  * `durations.csv` is written to `<rootDir>/.vitest-report/durations.csv`, which
  * the artifact upload step already covers.
+ *
+ * ## Two durations per file (HOS-2884)
+ *
+ * - `durationMs` is the JSON report's `endTime - startTime`: the tests only.
+ * - `totalMs` is the file's full cost (prepare, environment, setup files, collection,
+ *   run), read from `file-costs.json`, which `scripts/ci/vitest-file-cost-reporter.ts`
+ *   writes next to the JSON report. It is empty when that file is absent or does not
+ *   name the file. The duration-balanced shards weigh files by `totalMs`
+ *   (`scripts/ci/build-test-durations.ts`); `durationMs` stays for the table.
  */
 
 import {
@@ -35,13 +44,17 @@ import {
     readFileSync,
     writeFileSync
 } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { FILE_COSTS_NAME } from './vitest-file-cost-reporter.js';
 
 /** One test file's measured result. */
 export interface FileDuration {
     readonly package: string;
     readonly file: string;
+    /** Tests only: the JSON report's `endTime - startTime`. */
     readonly durationMs: number;
+    /** Full cost from `file-costs.json`; `undefined` when not measured. */
+    readonly totalMs?: number;
     readonly tests: number;
     readonly status: string;
 }
@@ -71,14 +84,17 @@ const CSV_NAME = 'durations.csv';
  *
  * @param input.packageName - Workspace-relative package path (`apps/api`) or a label
  * @param input.json - Raw report text
+ * @param input.costs - Full cost per absolute file path (`file-costs.json`), if any
  * @returns The package and one row per test file; unparseable input yields no files
  */
 export function parseReport({
     packageName,
-    json
+    json,
+    costs = {}
 }: {
     readonly packageName: string;
     readonly json: string;
+    readonly costs?: Readonly<Record<string, number>>;
 }): ParsedReport {
     let raw: RawReport;
     try {
@@ -92,10 +108,14 @@ export function parseReport({
         const durationMs = Math.max(0, (result.endTime ?? 0) - (result.startTime ?? 0));
         const marker = `${packageName}/`;
         const at = result.name.lastIndexOf(marker);
+        const cost = costs[result.name];
         files.push({
             package: packageName,
             file: at >= 0 ? result.name.slice(at + marker.length) : result.name,
             durationMs: Math.round(durationMs),
+            ...(typeof cost === 'number' && Number.isFinite(cost) && cost >= 0
+                ? { totalMs: Math.round(cost) }
+                : {}),
             tests: result.assertionResults?.length ?? 0,
             status: result.status ?? 'unknown'
         });
@@ -118,7 +138,7 @@ export function findReports({
     const jsonIn = (dir: string): string[] =>
         existsSync(dir)
             ? readdirSync(dir)
-                  .filter((f) => f.endsWith('.json'))
+                  .filter((f) => f.endsWith('.json') && f !== FILE_COSTS_NAME)
                   .sort()
             : [];
 
@@ -163,16 +183,49 @@ function csvCell(value: string | number): string {
 }
 
 /**
- * Renders `package,file,durationMs,tests,status` rows, header included.
+ * Renders `package,file,durationMs,tests,status,totalMs` rows, header included.
+ * `totalMs` is last so readers that pick columns by name keep working, and empty when
+ * the file's full cost was not measured.
  *
  * @param input.rows - Rows to render, in the given order
  */
 export function toCsv({ rows }: { readonly rows: readonly FileDuration[] }): string {
-    const lines = ['package,file,durationMs,tests,status'];
+    const lines = ['package,file,durationMs,tests,status,totalMs'];
     for (const r of rows) {
-        lines.push([r.package, r.file, r.durationMs, r.tests, r.status].map(csvCell).join(','));
+        lines.push(
+            [r.package, r.file, r.durationMs, r.tests, r.status, r.totalMs ?? '']
+                .map(csvCell)
+                .join(',')
+        );
     }
     return `${lines.join('\n')}\n`;
+}
+
+/**
+ * Reads the `file-costs.json` next to a report. Absent or malformed yields `{}`: the
+ * summary is observability and must never fail on it.
+ *
+ * @param input.reportPath - Path of a JSON report
+ * @returns Full cost per absolute file path
+ */
+export function readFileCosts({
+    reportPath
+}: {
+    readonly reportPath: string;
+}): Readonly<Record<string, number>> {
+    const path = join(dirname(reportPath), FILE_COSTS_NAME);
+    if (!existsSync(path)) return {};
+    try {
+        const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+        return Object.fromEntries(
+            Object.entries(parsed).filter(
+                (entry): entry is [string, number] => typeof entry[1] === 'number'
+            )
+        );
+    } catch {
+        return {};
+    }
 }
 
 /**
@@ -242,7 +295,8 @@ export function summarize({
     for (const report of findReports({ rootDir })) {
         const parsed = parseReport({
             packageName: report.package,
-            json: readFileSync(report.path, 'utf8')
+            json: readFileSync(report.path, 'utf8'),
+            costs: readFileCosts({ reportPath: report.path })
         });
         if (parsed.files.length === 0) emptyReports += 1;
         rows.push(...parsed.files);

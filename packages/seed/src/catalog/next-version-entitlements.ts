@@ -375,6 +375,24 @@ export const PRODUCTION_PLAN_ADVANCED_STATS_GRANTS = [
 ] as const;
 
 /**
+ * HOS-2707 (owner decision, 2026-11-29): answering reviews (`respond_reviews`) extends from
+ * accommodation to Comer y salir and Experiencias, "en los tres planes". Accommodation
+ * carries the key in the 0144 baseline; this list adds the Basico, Pro and Premium plans of
+ * venue and experience. Read by data-migration 0218, which grants the key to EVERY version
+ * of these plans through the bounded additive-grant lane, so live subscribers (pinned to
+ * their version) receive it too. Deliberately absent: the `trial` and `floor` plans, like
+ * the accommodation trial plan, which never carried the key.
+ */
+export const PRODUCTION_PLAN_RESPOND_REVIEWS_GRANTS = [
+    { vertical: 'venue', slug: 'venue-basico' },
+    { vertical: 'venue', slug: 'venue-pro' },
+    { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'experience', slug: 'experience-basico' },
+    { vertical: 'experience', slug: 'experience-pro' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;
+
+/**
  * HOS-2961 (owner decision, 2026-12-10): the free tourist («Turista Gratis», the
  * tourist `floor` plan) compares accommodations, up to two at a time; Tourist VIP
  * keeps five. Read by data-migration 0214, which publishes a new floor version that
