@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ALLOWLIST, parseEnumMembers, run } from '../check-catalog-key-usage.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const tempDirs: string[] = [];
 
@@ -70,12 +71,15 @@ function guardOver({
 }
 
 describe('TEST:V1:4 TEST:1626:4 — GUARD:G3', () => {
-    it('is green over the branch', () => {
-        const result = run();
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:catalog-key-usage' }))(
+        'is green over the branch',
+        () => {
+            const result = run();
 
-        expect(result.output).toContain('use only catalog keys');
-        expect(result.exitCode).toBe(0);
-    });
+            expect(result.output).toContain('use only catalog keys');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 
     it('is green over a tree that uses only catalog keys', () => {
         expect(guardOver().exitCode).toBe(0);

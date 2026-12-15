@@ -22,6 +22,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createSourceTree, createTreeCache } from '../api-static-guards/core';
 import { API_STATIC_RULES, run } from '../check-api-static-guards';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const CACHE = createTreeCache();
@@ -303,14 +304,17 @@ describe('check-api-static-guards', () => {
         expect(Object.keys(FAILING).sort()).toEqual([...ruleById.keys()].sort());
     });
 
-    it('passes over the real repository (every rule clean)', () => {
-        const { exitCode, results, output } = run({ root: ROOT, cache: CACHE });
-        expect(
-            results.filter((result) => result.violations.length > 0),
-            output
-        ).toEqual([]);
-        expect(exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:api-static-guards' }))(
+        'passes over the real repository (every rule clean)',
+        () => {
+            const { exitCode, results, output } = run({ root: ROOT, cache: CACHE });
+            expect(
+                results.filter((result) => result.violations.length > 0),
+                output
+            ).toEqual([]);
+            expect(exitCode).toBe(0);
+        }
+    );
 
     it.each(Object.entries(FAILING))('%s fails on its fixture and names itself', (id, mutation) => {
         const rule = ruleById.get(id);

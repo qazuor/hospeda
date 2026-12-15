@@ -12,6 +12,7 @@ import {
     S15_FILE
 } from '../check-reconciliation-mark-discipline.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const parseCounter = vi.hoisted(() => ({ calls: 0 }));
 vi.mock('typescript', async (importOriginal) => {
@@ -92,13 +93,17 @@ function check(overrides: Record<string, string> = {}) {
 }
 
 describe('TEST:B3:27 GUARD:G-R1-F', () => {
-    it('is green over the real tree', () => {
-        const result = run();
-        expect(result.exitCode).toBe(0);
-        // AC:B13a:9 (HOS-1620) declared the actionable listing, so (c) is evaluated on the real tree.
-        expect(result.output).toMatch(/\(c\) [1-9]\d* listings? checked/);
-        expect(result.output).toContain('mark consumers registered');
-    }, 30000);
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:reconciliation-mark-discipline' }))(
+        'is green over the real tree',
+        () => {
+            const result = run();
+            expect(result.exitCode).toBe(0);
+            // AC:B13a:9 (HOS-1620) declared the actionable listing, so (c) is evaluated on the real tree.
+            expect(result.output).toMatch(/\(c\) [1-9]\d* listings? checked/);
+            expect(result.output).toContain('mark consumers registered');
+        },
+        30000
+    );
     it('parses each production file exactly once per run (HOS-1910)', () => {
         const root = tree();
         parseCounter.calls = 0;

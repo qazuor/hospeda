@@ -9,6 +9,7 @@ import {
     type ListingOldColumnExclusions,
     main
 } from '../check-listing-old-columns.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const NO_EXCLUSIONS: ListingOldColumnExclusions = {
@@ -222,18 +223,21 @@ describe('TEST:V6:18 AC:V6:32 no file reads the six old listing columns', () => 
         });
     });
 
-    it('(iv) the real tree has zero violations', () => {
-        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        try {
-            expect(main()).toEqual({ exitCode: 0 });
-            expect(log).toHaveBeenCalledWith(expect.stringContaining('OK:'));
-            expect(error).not.toHaveBeenCalled();
-        } finally {
-            log.mockRestore();
-            error.mockRestore();
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:listing-old-columns' }))(
+        '(iv) the real tree has zero violations',
+        () => {
+            const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+            const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            try {
+                expect(main()).toEqual({ exitCode: 0 });
+                expect(log).toHaveBeenCalledWith(expect.stringContaining('OK:'));
+                expect(error).not.toHaveBeenCalled();
+            } finally {
+                log.mockRestore();
+                error.mockRestore();
+            }
         }
-    });
+    );
 
     it('(v) is wired into check:guards and the guards CI job', () => {
         const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {

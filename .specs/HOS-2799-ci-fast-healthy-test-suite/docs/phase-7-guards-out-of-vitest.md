@@ -557,6 +557,97 @@ that started in that window, push 49120007770, was a full cache hit.
   - HOS-3010: the web dialog padding guard never fails (its regex lets `padding: 0;`
     through).
 
+#### HOS-3013: real-tree cases skipped in CI (2026-12-15)
+
+**Rule (owner decision, 2026-12-15).** In CI only, a "green over the real tree" case is
+skipped when the guard it runs already has its own Guards step. Locally every case still
+runs. The work is removed, not moved: the guard's own step already gives the same verdict
+over the same tree in the same workflow run.
+
+**Mechanism.** One helper, `skipInCiWhenGuardHasOwnStep({ guard: 'check:x' })` in
+`scripts/__tests__/helpers/guard-own-ci-step.ts`, used as `it.skipIf(...)`. It returns true
+only when both hold:
+
+- `GITHUB_ACTIONS === 'true'`. `CI` alone is not read, because agents set `CI=true`
+  locally so pnpm does not prompt. `vitest.shared.config.ts` reads the same variable.
+- `ci.yml`, parsed now with `yaml`, has a step in a `guards`/`guards-<n>` job, with no
+  `if:` of its own, whose command is the guard. Commands compare through
+  `resolveCommand` from `check:ci-guard-wiring`, so `pnpm check:x` and the command it runs
+  are the same guard.
+
+A step that is deleted, changed to another command, or put behind an `if:` turns the helper
+false, and the case runs in CI again without any edit. An unknown guard name throws, also
+locally.
+
+`scripts/__tests__/guard-own-ci-step.test.ts` proves the mapping. It reads every call from
+the test sources (literal guard only, floor of 47 calls). Each call must name a guard with
+its own step, and its file must name that guard's script. Mutations:
+
+- a workflow copy without the steps: every call is reported and the helper turns false;
+- one step deleted: exactly the 2 G-R1-F calls are reported;
+- a step behind `if:`: does not count;
+- an unknown or a wrong guard is reported.
+
+By hand, deleting the G-R1-F step from the real `ci.yml` made the test fail on 2 cases, and
+`reconciliation-mark-listing-and-inventory.test.ts` then ran 11 of 11 with
+`GITHUB_ACTIONS=true`. Pointing `check-succession-close.test.ts` at `check:no-such-guard`,
+then at `check:succession-retention`, made it fail too.
+
+**Skipped cases** (47 cases in 46 files, local seconds, one file per run, `CI=true`):
+
+| Guard | Case(s) | Local s |
+|---|---|---|
+| G-R1-F `check:reconciliation-mark-discipline` | its real-tree case, plus `reconciliation-mark-listing-and-inventory` (the same half, same inventories) | 10.23 + 6.68 |
+| G6 `check:role-never-decides` | real tree and cited exceptions | 8.84 |
+| `check:partner-no-tier-and-dates` | its real-tree case, plus `v7-readers-read-the-key` (split from its synthetic checks) | 6.38 + 6.66 |
+| G-R1-E `check:live-term-inventories` | real tree | 5.87 |
+| `check:listing-old-columns` | (iv) real tree | 5.85 |
+| G2 a/b `check:vertical-context`, G-R3-C `check:step5-declared` | real repository (each split from its minimal-tree case) | 4.44, 4.38 |
+| G20 `check:analytics-catalog-emitters` | real tree | 4.34 |
+| `check:no-legacy-billing-tables` | zero hits | 4.26 |
+| `check:api-static-guards` | every rule clean | 3.58 |
+| `check:integration-capture-flag-local`, G17 `check:decision-rereads-by-id` | green over the repo | 3.38, 3.28 |
+| G2 c `check:vertical-immutable` | current branch (split) | 3.23 |
+| G16 `check:payments-boundary`, `check:package-scanners`, G12 `check:sdk-outside-adapter` | green over the repo | 3.06, 2.78, 2.58 |
+| G19 `check:system-actor-factory`, G5 `check:surplus-reconciler`, G10 `check:approval-url-sanitized` | green over the repo | 2.48, 2.34, 2.20 |
+| `check:web-retired-surfaces`, `check:no-legacy-billing-package`, G15 `check:fake-lies` | green over the repo | 2.04, 1.83, 1.78 |
+| `check:integration-outbox-writers`, G3 `check:catalog-key-usage`, `check:user-event-delay` | green over the repo | 1.74, 1.71, 1.54 |
+| G9 `check:reason-is-copy`, `check:promo-redemption-end`, `check:listing-delete-doors` | green over the repo | 1.52, 1.50, 1.42 |
+| `check:mergeable-contact-info`, G11 `check:no-provider-trial` | green over the repo | 1.33, 1.31 |
+| G-FAC-09 `check:business-lines-single-validator`, G14 `check:billing-verticals-boundary` (twice: its file and G-FAC-07 in the G-FAC-09 file) | passes the repository (split from fixtures) | 1.28, 1.28 + 0.69 |
+| G-R1-A, G-R1-B, G1, `check:no-native-dialogs`, G-R1-D | green over the repo | 1.13, 1.09, 1.06, 1.03, 0.93 |
+| `check:api-calls-registered`, HELD-ROWS, G-R1-C, `check:form-error-cleared`, `check:no-coerce-boolean`, `check:permissive-status-asserts`, `check:one-test-location` | green over the repo | 0.85, 0.49, 0.49, 0.48, 0.46, 0.44, 0.44 |
+| **Total** | 47 cases | **126.7** |
+
+**Saving.** Summed test time of the 46 files, before against with `GITHUB_ACTIONS=true`:
+147.7 → 22.9 s (−124.8 s). Two files keep part of it: `check-api-static-guards` and
+`check-web-retired-surfaces` now warm their shared cache in the next case (6.66 → 4.01 s,
+5.12 → 3.83 s). `test:scripts` runs on 3 workers, so the expected CI saving is about
+40 s of wall: `Test scripts/ tooling and guards` from 109–138 s to about 70–95 s, and
+Guards (2/2) from 228–306 s to about 190–265 s. Local runs lose nothing (147.7 → 144.9 s,
+noise). G-R1-F measured 10.5 s in CI and 10.2–11.3 s here, so local seconds are a fair
+proxy. G-12 still needs CI runs to be called met.
+
+**Not skipped, on purpose.**
+
+- `check-bootstrap-answers-never-in-production` (2.64 s): the case runs with
+  `HOSPEDA_PRODUCTION_BUILD=1`; the CI step sets `1` only for `main`, so the case checks a
+  mode the step does not check on `staging`.
+- `script-entry-guard` (12 s in CI, the slowest file): it runs guard CLIs through a
+  symlinked path with a space, which no Guards step does (HOS-3009).
+- `check-venue-retired-word` "derives the real history list" (3.73 s),
+  `check-mergeable-contact-info` "one owning model per table", `check-no-native-dialogs`
+  "more files than its floor", `check-listing-clock` (facts beyond the exit code),
+  `check-held-payment-readers` "reddens when…" (a mutation): they assert more than the
+  guard's verdict.
+- G-FAC-03 (`check-business-line-decisions`): left to HOS-2932.
+- Real-tree cases under 0.4 s each (not counted): too cheap to matter. The rule allows
+  them; add the helper when one grows.
+
+**What the skip costs.** Some skipped cases assert more than the exit code, such as an
+`OK` line, a scanned-file count or a door count. In CI those extra assertions no longer
+run; locally they still do.
+
 **Pre-commit (AC-F7-1), owner's machine** (Ryzen 7 7435HS, 16 threads, warm, 3 runs each).
 The worktree was on `a7eaa66a45`. Each run appended a line to the file, staged it, ran
 `sh -e .husky/pre-commit` as husky does, then `git reset` and restore. No commit was made.

@@ -10,6 +10,7 @@ import {
     INVENTORY_PATH,
     run as runSingleValidator
 } from '../check-business-lines-single-validator.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 describe('TEST:2.4:3 G-FAC-09', () => {
     it('is wired into check:guards and the guards CI job', () => {
@@ -31,8 +32,14 @@ describe('TEST:2.4:3 G-FAC-09', () => {
         expect(ci).toContain('run: pnpm check:business-lines-single-validator');
     });
 
-    it('passes the repository and detects an unlisted validator caller', () => {
-        expect(runSingleValidator().exitCode).toBe(0);
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:business-lines-single-validator' }))(
+        'passes the repository',
+        () => {
+            expect(runSingleValidator().exitCode).toBe(0);
+        }
+    );
+
+    it('detects an unlisted validator caller', () => {
         const inventory = {
             validateBusinessLines: [],
             resolveBusinessLineOptions: []
@@ -88,8 +95,14 @@ describe('TEST:2.4:3 G-FAC-09', () => {
 });
 
 describe('G-FAC-07 billing business-line boundary', () => {
-    it('passes the repository and rejects rubro imports or fields in billing surfaces', () => {
-        expect(runBillingBoundary().exitCode).toBe(0);
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:billing-verticals-boundary' }))(
+        'passes the repository',
+        () => {
+            expect(runBillingBoundary().exitCode).toBe(0);
+        }
+    );
+
+    it('rejects rubro imports or fields in billing surfaces', () => {
         expect(
             findBusinessLineViolations({
                 files: {

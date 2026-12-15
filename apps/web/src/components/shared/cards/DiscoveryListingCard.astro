@@ -1,0 +1,18 @@
+---
+/** Render a venue or experience using the corresponding existing public card. */
+import ExperienceCard from '@/components/experience/ExperienceCard.astro';
+import VenueCard from '@/components/venue/VenueCard.astro';
+import type { DiscoveryCard } from '@/lib/api/discovery-listings';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly card: DiscoveryCard;
+    readonly locale: SupportedLocale;
+}
+
+const { card, locale } = Astro.props;
+---
+
+{card.vertical === 'venue'
+    ? <VenueCard data={card.data} locale={locale} />
+    : <ExperienceCard data={card.data} locale={locale} />}
