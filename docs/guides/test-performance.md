@@ -310,7 +310,7 @@ passed and failed. This is the **only** sanctioned way to repeat a suite (rule L
 | `retry` | `vitest --retry` per attempt. Keep 0 to see every flake | 0 |
 | `shuffle` | `--sequence.shuffle` with a per-attempt seed, printed in the log | false |
 | `with_postgres` | Start the Postgres and Redis services of CI's integration job | false |
-| `shard` | Reproduce one CI shard, `N/M` (`2/5`, `3/4`), exported as `VITEST_SHARD` like `ci.yml`. Not together with `files` | none (the whole suite) |
+| `shard` | Reproduce one CI shard, `N/M` (`2/8`, `3/4`), exported as `VITEST_SHARD` like `ci.yml`. Not together with `files` | none (the whole suite) |
 
 Each run has these jobs:
 
@@ -367,7 +367,7 @@ Find the shard from the name of the failing CI job:
 
 | Failing CI job | Hunt with |
 |---|---|
-| `Unit Tests (shard 2/5)` | `package=<the package whose test failed> shard=2/5` |
+| `Unit Tests (shard 2/8)` | `package=<the package whose test failed> shard=2/8` |
 | `Integration Tests (api 3/4)` | `package=hospeda-api task=test:integration with_postgres=true shard=3/4` |
 | `Integration Tests (service-core 1/2)` | `package=@repo/service-core task=test:integration with_postgres=true shard=1/2` |
 | `Integration Tests (packages)` | `package=<the package> task=test:integration with_postgres=true` (that leg is not sharded) |
@@ -395,8 +395,8 @@ order from timing: it surfaces tests that depend on what ran before them, which 
 fixed order hides. Replay a failing order with the seed printed in the attempt log.
 
 ```sh
-# Web unit shard 2/5, 30 attempts, CI order
-scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-web shard=2/5 repeat=30
+# Web unit shard 2/8, 30 attempts, CI order
+scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-web shard=2/8 repeat=30
 
 # API integration leg 3/4, 30 attempts
 scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-api task=test:integration \
@@ -593,7 +593,7 @@ Over 10 green `staging` pushes:
 
 | Job group | Median | p90 | Note |
 |---|---|---|---|
-| Unit shards (5) | 1.1 to 1.3 min | 5.0 to 7.9 min | cache misses reach 25 min |
+| Unit shards (5, before HOS-2810) | 1.1 to 1.3 min | 5.0 to 7.9 min | cache misses reach 25 min |
 | API integration legs (4) | 21.5 to 24.1 min | | |
 | Run wall time | 46.6 min | | |
 | Runner minutes per run | 144.6 | | |
@@ -602,7 +602,7 @@ Over 10 PR runs:
 
 | Job group | Median |
 |---|---|
-| Unit shards (5) | 7.0 to 12.1 min |
+| Unit shards (5, before HOS-2810) | 7.0 to 12.1 min |
 
-The unit matrix has 5 shards (`shard: [1, 2, 3, 4, 5]` in `ci.yml`). The old table
+The unit matrix has 8 shards (`shard: [1, 2, 3, 4, 5, 6, 7, 8]` in `ci.yml`; it had 5 until HOS-2810, owner decision 2026-12-15, target of 15 min or less per shard, fall back to 7 if queue waits get frequent). The 5-shard measurements above predate the change. The old table
 that listed shards 1/4 to 4/4 predates that and was never filled.
