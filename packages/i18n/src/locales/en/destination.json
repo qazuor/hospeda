@@ -270,6 +270,16 @@
             "title": "Rating by dimension"
         }
     },
+    "discovery": {
+        "venue": {
+            "heading": "Where to eat and go out in {{destination}}",
+            "description": "Discover restaurants, bars and other places to eat and go out in {{destination}}."
+        },
+        "experience": {
+            "heading": "Experiences in {{destination}}",
+            "description": "Find activities, excursions and experiences to enjoy in {{destination}}."
+        }
+    },
     "detailPage": {
         "seoDescription": "Discover {name} in {province}. Complete guide with accommodations, events, attractions and how to get there.",
         "home": "Home",
