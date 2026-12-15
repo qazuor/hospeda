@@ -17,6 +17,16 @@ export interface ListingReceivedReviewRow {
     readonly replyEditedAt: Date | null;
 }
 
+/**
+ * A received review plus the listing it is on, for the owner-wide list that spans
+ * every venue or experience the owner has (HOS-3050).
+ */
+export interface ListingOwnerReceivedReviewRow extends ListingReceivedReviewRow {
+    readonly listingId: string;
+    readonly listingName: string;
+    readonly listingSlug: string;
+}
+
 /** An owner reply as the admin moderation queue reads it, joined with its review. */
 export interface ListingAdminReplyRow {
     readonly id: string;
