@@ -5003,6 +5003,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/referrals/r/:code"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/session-recording"
         },
         {
