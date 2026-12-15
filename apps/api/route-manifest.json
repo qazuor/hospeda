@@ -4779,7 +4779,19 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/experiences/:id/similar"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/:slug/nearby-pois"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/experiences/destination/:destinationId"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/destination/:destinationId/top-rated"
         },
         {
             "method": "GET",
@@ -5023,6 +5035,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/venues/:id/similar"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:slug/nearby-pois"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/venues/:venueId/faqs"
         },
         {
@@ -5036,6 +5056,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/destination/:destinationId"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/destination/:destinationId/top-rated"
         },
         {
             "method": "GET",
