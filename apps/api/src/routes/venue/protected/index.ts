@@ -60,6 +60,12 @@ import { protectedRemoveVenueMediaRoute } from './removeMedia';
 import { protectedReorderVenueFaqsRoute } from './reorderFaqs';
 import { protectedReorderVenueMediaRoute } from './reorderMedia';
 import { protectedVenueReportFixedRoute } from './reportFixed';
+import {
+    protectedCreateVenueReviewReplyRoute,
+    protectedDeleteVenueReviewReplyRoute,
+    protectedEditVenueReviewReplyRoute,
+    protectedListReceivedVenueReviewsRoute
+} from './reviewReply';
 import { protectedGetVenueSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedVenueMediaRoute } from './setFeaturedMedia';
 import { protectedGetVenueStatsRoute } from './stats';
@@ -225,6 +231,13 @@ app.route('/', protectedRemoveVenueFaqRoute);
 
 // POST /{venueId}/reviews — Tourist creates a review.
 app.route('/', protectedCreateVenueReviewRoute);
+
+// GET /{id}/reviews/received and POST|PATCH|DELETE /{id}/reviews/{reviewId}/reply
+// — the owner's reply to a review (HOS-2707).
+app.route('/', protectedListReceivedVenueReviewsRoute);
+app.route('/', protectedCreateVenueReviewReplyRoute);
+app.route('/', protectedEditVenueReviewReplyRoute);
+app.route('/', protectedDeleteVenueReviewReplyRoute);
 
 // Media management (HOS-372) — gated on VENUE_EDIT_OWN/VENUE_EDIT_ALL
 // inside the service layer via checkVenueCanEditMedia.
