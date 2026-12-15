@@ -9,7 +9,7 @@
  * right, and the reviewer name is composed.
  */
 
-import { getTableConfig } from 'drizzle-orm/pg-core';
+import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dbUtils from '../../src/client';
 import { ExperienceReviewReplyModel } from '../../src/models/experience/experienceReviewReply.model';
@@ -185,5 +185,64 @@ describe.each(CASES)('$name review reply model', ({ name, create, table }) => {
             expect(await model.findOwnerViewByReviewIds({ reviewIds: [] })).toEqual([]);
             expect(getDb).not.toHaveBeenCalled();
         });
+    });
+});
+
+/** A db double for a single `select().from().where()` read; records the WHERE it was given. */
+function createWhereOnlyDouble(rows: unknown[]) {
+    const wheres: unknown[] = [];
+    const db = {
+        select: vi.fn(() => ({
+            from: vi.fn(() => ({
+                where: vi.fn(async (clause: unknown) => {
+                    wheres.push(clause);
+                    return rows;
+                })
+            }))
+        }))
+    };
+    return { db, wheres };
+}
+
+const renderWhere = (clause: unknown) =>
+    new PgDialect().sqlToQuery(clause as Parameters<PgDialect['sqlToQuery']>[0]);
+
+describe.each(CASES)('$name reply visibility filters', ({ create }) => {
+    let getDb: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        getDb = vi.spyOn(dbUtils, 'getDb') as ReturnType<typeof vi.fn>;
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('the PUBLIC read asks for APPROVED, live replies only (no PENDING, REJECTED or deleted)', async () => {
+        const { db, wheres } = createWhereOnlyDouble([]);
+        getDb.mockReturnValue(db);
+
+        await create().findPublicByReviewIds({ reviewIds: ['review-1'] });
+
+        const { sql, params } = renderWhere(wheres[0]);
+        expect(params).toContain('APPROVED');
+        expect(params).not.toContain('PENDING');
+        expect(params).not.toContain('REJECTED');
+        expect(sql).toContain('"moderation_state" =');
+        expect(sql.toLowerCase()).toContain('"deleted_at" is null');
+        expect(params).toContain('review-1');
+    });
+
+    it('the OWNER read keeps every moderation state but still hides deleted replies', async () => {
+        const { db, wheres } = createWhereOnlyDouble([]);
+        getDb.mockReturnValue(db);
+
+        await create().findOwnerViewByReviewIds({ reviewIds: ['review-1'] });
+
+        const { sql, params } = renderWhere(wheres[0]);
+        expect(sql).not.toContain('moderation_state');
+        expect(params).not.toContain('APPROVED');
+        expect(sql.toLowerCase()).toContain('"deleted_at" is null');
     });
 });
