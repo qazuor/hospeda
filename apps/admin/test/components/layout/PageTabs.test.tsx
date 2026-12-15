@@ -319,14 +319,19 @@ describe('PageTabs', () => {
 
         it('should export venueTabs', () => {
             expect(venueTabs).toBeDefined();
-            expect(venueTabs).toHaveLength(3);
-            expect(venueTabs.map((t) => t.id)).toEqual(['overview', 'gallery', 'seo']);
+            expect(venueTabs).toHaveLength(4);
+            expect(venueTabs.map((t) => t.id)).toEqual(['overview', 'gallery', 'seo', 'reviews']);
         });
 
         it('should export experienceTabs', () => {
             expect(experienceTabs).toBeDefined();
-            expect(experienceTabs).toHaveLength(3);
-            expect(experienceTabs.map((t) => t.id)).toEqual(['overview', 'gallery', 'seo']);
+            expect(experienceTabs).toHaveLength(4);
+            expect(experienceTabs.map((t) => t.id)).toEqual([
+                'overview',
+                'gallery',
+                'seo',
+                'reviews'
+            ]);
         });
     });
 
