@@ -78,6 +78,12 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Recibos: ['pt'],
     Anual: ['pt'],
     Trimestral: ['pt'],
+    // HOS-3058 Mi Cuenta referrals: identical spelling in Brazilian Portuguese.
+    '{{count}} meses': ['pt'],
+    Aplicado: ['pt'],
+    Anulado: ['pt'],
+    Recompensado: ['pt'],
+    'Meses aplicados': ['pt'],
     Semestral: ['pt'],
     // HOS-2756 listing hub: «Publicada» (publication state) and «Para atender»
     // (the hub's pending block) are correct Brazilian Portuguese as they stand.
@@ -237,19 +243,12 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // HOS-3059 referral admin: same spelling in Brazilian Portuguese.
     // Column header «Código» (the referral code).
     Código: ['pt'],
-    // Plural of «mês» in a counted label; Portuguese and Spanish both write «meses».
-    '{{count}} meses': ['pt'],
-    // Reward / referral status words, all standard Portuguese too (applied, voided, rewarded, refunded).
-    Aplicado: ['pt'],
-    Anulado: ['pt'],
+    // Reward / referral status words that are standard Portuguese too (rewarded, refunded).
+    // «Aplicado», «Anulado» and «{{count}} meses» are allowlisted by HOS-3058 above.
     Premiado: ['pt'],
     Reembolsado: ['pt'],
     // Optional-reason field label; «Motivo (opcional)» is idiomatic Portuguese.
-    'Motivo (opcional)': ['pt'],
-    // HOS-3058 Mi Cuenta referrals (merged here from the stack): both are correct Portuguese as written
-    // («recompensado» = rewarded, «meses aplicados» = applied months).
-    Recompensado: ['pt'],
-    'Meses aplicados': ['pt']
+    'Motivo (opcional)': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */
