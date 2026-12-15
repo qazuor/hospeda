@@ -31,7 +31,7 @@ export const meta = {
 const GRANTED_KEY = 'respond_reviews';
 
 /**
- * Grants `view_advanced_stats` to every version of venue and experience Premium.
+ * Grants `respond_reviews` to every version of the venue and experience Basico, Pro and Premium plans.
  *
  * @param ctx - Transaction-scoped migration context.
  * @returns How many entitlement rows were inserted.
@@ -69,7 +69,7 @@ export async function up({ db }: SeedMigrationCtx): Promise<SeedMigrationResult>
     const counts = (result as unknown as { rows?: Array<Record<string, number>> }).rows?.[0] ?? {};
     const entitlementsInserted = Number(counts.entitlements_inserted ?? 0);
     return {
-        summary: `HOS-2707: granted ${GRANTED_KEY} to ${entitlementsInserted} venue and experience Premium plan versions.`,
+        summary: `HOS-2707: granted ${GRANTED_KEY} to ${entitlementsInserted} venue and experience plan versions.`,
         counts: { entitlementsInserted }
     };
 }
