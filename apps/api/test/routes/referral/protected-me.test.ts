@@ -8,18 +8,23 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockGetMyReferrals } = vi.hoisted(() => ({ mockGetMyReferrals: vi.fn() }));
-
-vi.mock('@repo/service-core', async (importOriginal) => ({
-    ...(await importOriginal<Record<string, unknown>>()),
-    getMyReferrals: mockGetMyReferrals
+const { mockGetMyReferrals, realService } = vi.hoisted(() => ({
+    mockGetMyReferrals: vi.fn(),
+    realService: { getMyReferrals: undefined as unknown }
 }));
+
+vi.mock('@repo/service-core', async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    realService.getMyReferrals = actual.getMyReferrals;
+    return { ...actual, getMyReferrals: mockGetMyReferrals };
+});
 
 vi.mock('../../../src/utils/logger', () => ({
     apiLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }));
 
-import { RoleEnum } from '@repo/schemas';
+import { MyReferralsResponseSchema, RoleEnum } from '@repo/schemas';
+import type { getMyReferrals, MyReferralsDeps } from '@repo/service-core';
 import { Hono } from 'hono';
 import { protectedReferralRoutes } from '../../../src/routes/referral';
 import type { AppBindings } from '../../../src/types';
@@ -105,5 +110,57 @@ describe('GET /api/v1/protected/referrals/me', () => {
         const body = (await res.json()) as { data: Record<string, unknown> };
         expect(body.data).toEqual({ eligible: false });
         expect(body.data).not.toHaveProperty('code');
+    });
+
+    it('serves the REAL service output in a shape MyReferralsResponseSchema accepts', async () => {
+        // Arrange: the real getMyReferrals, over injected persistence only.
+        const deps = {
+            referralProgramModel: {
+                getProgram: async () => ({
+                    program: { enabled: true, rewardMonths: 1, annualCapMonths: 6 }
+                })
+            },
+            eligibilityReader: {
+                readFacts: async () => ({ hasPayingSubscription: false, hasRunningTrial: true })
+            },
+            getOrCreateCode: async () => ({ code: 'AB3K9X2Q' }),
+            referralModel: {
+                listForReferrer: async () => ({
+                    rows: [
+                        {
+                            id: '33333333-3333-4333-8333-333333333333',
+                            status: 'REWARDED',
+                            createdAt: new Date('2026-12-01T10:00:00.000Z'),
+                            qualifiedAt: new Date('2026-12-10T10:00:00.000Z'),
+                            refereeFirstName: 'Lucía Gómez',
+                            rewardKind: 'COURTESY_MONTH',
+                            rewardStatus: 'APPLIED',
+                            rewardMonths: 1,
+                            rewardCreatedAt: new Date('2026-12-11T10:00:00.000Z')
+                        }
+                    ]
+                })
+            }
+        } as unknown as MyReferralsDeps;
+        const real = realService.getMyReferrals as typeof getMyReferrals;
+        mockGetMyReferrals.mockImplementation((input: Parameters<typeof getMyReferrals>[0]) =>
+            real({ ...input, deps })
+        );
+        const app = buildApp(userActor);
+
+        // Act
+        const res = await app.request('/api/v1/protected/referrals/me');
+
+        // Assert
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { data: unknown };
+        const parsed = MyReferralsResponseSchema.safeParse(body.data);
+        expect(parsed.success).toBe(true);
+        expect(parsed.data).toMatchObject({
+            eligible: true,
+            link: expect.stringMatching(/\/r\/AB3K9X2Q\/$/),
+            referrals: [{ refereeDisplayName: 'Lucía', rewardStatus: 'APPLIED' }],
+            summary: { monthsApplied: 1, monthsBanked: 0, capRemainingMonths: 5 }
+        });
     });
 });
