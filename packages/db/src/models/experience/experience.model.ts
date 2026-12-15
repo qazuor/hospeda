@@ -83,7 +83,11 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
      * this table) are deliberately NOT added here — that is a separate decision
      * left to the table owner.
      */
-    protected override readonly mergeableJsonbColumns = ['contactInfo', 'socialNetworks'] as const;
+    protected override readonly mergeableJsonbColumns = [
+        'contactInfo',
+        'socialNetworks',
+        'seo'
+    ] as const;
 
     /**
      * `priceFrom` is NULL for an experience "a consultar" (HOS-1943). That

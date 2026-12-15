@@ -85,14 +85,16 @@ export class VenueModel extends BaseModelImpl<Venue> {
      * column: the editor sends a diff, so a PATCH that changed only the number
      * must not drop the street. A field is cleared with `''`, as there.
      *
-     * `openingHours`, `videos`, `seo`, `rating` and `adminInfo` (also JSONB on
+     * `seo` likewise keeps the override not touched by the owner PATCH.
+     * `openingHours`, `videos`, `rating` and `adminInfo` (also JSONB on
      * this table) are deliberately NOT added here — that is a separate decision
      * left to the table owner.
      */
     protected override readonly mergeableJsonbColumns = [
         'contactInfo',
         'socialNetworks',
-        'location'
+        'location',
+        'seo'
     ] as const;
 
     protected getTableName(): string {
