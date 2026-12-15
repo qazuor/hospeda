@@ -6,6 +6,7 @@ import {
     venueVideoAssets
 } from '../../schemas/venue/venue_video_asset.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import type { VideoModerationDecision } from '../accommodation/accommodationVideoAsset.model.ts';
 
 /**
  * Row of an own-MP4 asset of a venue or an experience (HOS-3066). Both tables share their
@@ -154,6 +155,60 @@ function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
                     )
                 )
                 .limit(1);
+            return rows[0] ?? null;
+        },
+
+        /** Lists the ready, live assets still waiting for a review, oldest first. */
+        async listPendingReview(input: {
+            readonly limit: number;
+            readonly offset: number;
+        }): Promise<readonly ListingVideoAssetRow[]> {
+            return getDb()
+                .select()
+                .from(videoAssetTable)
+                .where(
+                    and(
+                        eq(videoAssetTable.moderationState, 'PENDING'),
+                        eq(videoAssetTable.processingState, 'READY'),
+                        isNull(videoAssetTable.deletedAt)
+                    )
+                )
+                .orderBy(asc(videoAssetTable.createdAt))
+                .limit(input.limit)
+                .offset(input.offset);
+        },
+
+        /**
+         * Records a review decision. Applies only to a live, ready asset of that listing: an
+         * in-flight delete wins the race and the decision is a no-op (`null`).
+         */
+        async recordModeration(input: {
+            readonly id: string;
+            readonly listingId: string;
+            readonly decision: VideoModerationDecision;
+            readonly reviewerId: string;
+            readonly rejectionReason: string | null;
+            readonly tx?: DrizzleClient;
+        }): Promise<ListingVideoAssetRow | null> {
+            const now = new Date();
+            const rows = await (input.tx ?? getDb())
+                .update(videoAssetTable)
+                .set({
+                    moderationState: input.decision,
+                    reviewedById: input.reviewerId,
+                    reviewedAt: now,
+                    rejectionReason: input.decision === 'REJECTED' ? input.rejectionReason : null,
+                    updatedAt: now
+                })
+                .where(
+                    and(
+                        eq(videoAssetTable.id, input.id),
+                        eq(videoAssetTable.listingId, input.listingId),
+                        eq(videoAssetTable.processingState, 'READY'),
+                        isNull(videoAssetTable.deletedAt)
+                    )
+                )
+                .returning();
             return rows[0] ?? null;
         },
 

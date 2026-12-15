@@ -9,6 +9,7 @@
  *   1. Two concurrent reservations on the same listing: exactly one gets the row.
  *   2. Only a READY and APPROVED live asset is a public candidate; a delete frees the slot.
  *   3. A purge hides the live video and queues it for provider removal.
+ *   4. A review decision: pending queue → approve → public; scoped to the listing; reject hides.
  */
 import type { Experience, Venue } from '@repo/schemas';
 import { eq, sql } from 'drizzle-orm';
@@ -162,6 +163,51 @@ describe.each(CASES)('$vertical hosted video model (HOS-3066)', ({
                 tx
             });
             expect(next).not.toBeNull();
+        });
+    });
+
+    it('a review approves into public, is scoped to the listing, and a rejection hides it', async () => {
+        await withTestTransaction(async (tx) => {
+            const { owner, listing } = await seedListing(tx, vertical);
+            const reserved = await model.reserveSlot({
+                listingId: listing.id,
+                providerPublicId: `hospeda/test/${listing.id}/video/review`,
+                tx
+            });
+            if (!reserved) throw new Error('setup');
+            await model.markReady({
+                id: reserved.id,
+                bytes: 10,
+                durationMs: 30_000,
+                width: 1280,
+                height: 720,
+                tx
+            });
+            const candidate = () => model.findPublicCandidate({ listingId: listing.id, tx });
+            const decide = (input: { listingId: string; decision: 'APPROVED' | 'REJECTED' }) =>
+                model.recordModeration({
+                    id: reserved.id,
+                    listingId: input.listingId,
+                    decision: input.decision,
+                    reviewerId: owner.id,
+                    rejectionReason: input.decision === 'REJECTED' ? 'Not the listing' : null,
+                    tx
+                });
+
+            expect(await candidate()).toBeNull();
+            expect(
+                await decide({ listingId: crypto.randomUUID(), decision: 'APPROVED' })
+            ).toBeNull();
+            expect(await candidate()).toBeNull();
+
+            const approved = await decide({ listingId: listing.id, decision: 'APPROVED' });
+            expect(approved?.moderationState).toBe('APPROVED');
+            expect(approved?.reviewedById).toBe(owner.id);
+            expect((await candidate())?.id).toBe(reserved.id);
+
+            const rejected = await decide({ listingId: listing.id, decision: 'REJECTED' });
+            expect(rejected?.rejectionReason).toBe('Not the listing');
+            expect(await candidate()).toBeNull();
         });
     });
 
