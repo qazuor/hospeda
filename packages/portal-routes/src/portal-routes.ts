@@ -188,6 +188,7 @@ export const PORTAL_PAGE_LABELS = {
     accountNewsletter: 'Administrar el boletín',
     accountAllies: 'Ver mis aliados',
     accountReceipts: 'Ver mis recibos',
+    referrals: 'Ver mis referidos',
     checkout: 'Ir al pago',
     subscriberPlans: 'Ver los planes de suscriptores',
     joinPartner: 'Sumarte como partner',
