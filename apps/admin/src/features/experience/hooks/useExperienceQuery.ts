@@ -10,7 +10,7 @@
  * and column factories.
  */
 
-import type { ExperienceAdmin } from '@repo/schemas';
+import type { ExperienceAdmin, ExperienceReview } from '@repo/schemas';
 import { createListingEntityHooks } from '@/features/listing';
 
 // ---------------------------------------------------------------------------
@@ -25,7 +25,7 @@ import { createListingEntityHooks } from '@/features/listing';
  * const { useGetById, useCreate, useUpdate } = experienceHooks;
  * ```
  */
-export const experienceHooks = createListingEntityHooks<ExperienceAdmin>({
+export const experienceHooks = createListingEntityHooks<ExperienceAdmin, ExperienceReview>({
     entityName: 'experiences',
     apiEndpoint: '/api/v1/admin/experiences'
 });
