@@ -1113,6 +1113,24 @@ The exhaustive `Record` lives in `src/routes/billing-promo/admin/rejections.ts`.
 attempt for a closed code returns the existing `PROMO_CODE_NOT_AVAILABLE` response documented
 under [Promo code redemption](#promo-code-redemption); closing a code adds no redemption reason.
 
+### Referral program admin (HOS-3059)
+
+`GET /api/v1/admin/billing/referrals`, `POST .../{id}/void`, `POST .../rewards/{id}/void` and
+`GET|PATCH .../program` require `BILLING_MANAGE_REFERRALS` in the route factory, so the order is
+401 → 403 → 400 → 404 → business, and the 403 is decided before any lookup. Voiding a referral
+requires a `reason` note (400 without it); the note goes to the audit log, not to a column.
+
+| `reason` | Status | `error.code` |
+|---|---:|---|
+| `REFERRAL_ADMIN_FORBIDDEN` | 403 | `FORBIDDEN` |
+| `REFERRAL_NOT_FOUND` | 404 | `NOT_FOUND` |
+| `REFERRAL_REWARD_NOT_FOUND` | 404 | `NOT_FOUND` |
+| `REFERRAL_NOT_VOIDABLE` (status is not `SIGNED_UP`/`QUALIFYING`/`QUALIFIED`, or its reward is `APPLIED`) | 409 | `ALREADY_EXISTS` |
+| `REFERRAL_REWARD_NOT_VOIDABLE` (status is not `PENDING_APPLICATION`; an `APPLIED` reward never voids, AC-21) | 409 | `ALREADY_EXISTS` |
+| `INVALID_REFERRAL_PROGRAM_INPUT` | 422 | `VALIDATION_ERROR` |
+
+The exhaustive `Record` lives in `src/routes/billing-referral/admin/rejections.ts`.
+
 ### Administrative plan change (ACC:10, HOS-1580)
 
 `GET /api/v1/admin/billing-subscription/{subscriptionId}/plan-change-options`
