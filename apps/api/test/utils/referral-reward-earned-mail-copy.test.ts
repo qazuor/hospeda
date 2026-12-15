@@ -196,6 +196,20 @@ describe('HOS-3061 referral reward earned mail copy', () => {
         );
     });
 
+    it('uses the singular day when the trial gains one day', () => {
+        // Arrange
+        // Act
+        const copy = resolveReferralRewardEarnedMailCopy({
+            ...base,
+            rewardKind: 'TRIAL_EXTENSION',
+            trialDays: 1
+        });
+        // Assert
+        expect(copy.paragraphs[1]).toBe(
+            'Le sumamos 1 día a tu prueba, así tenés más tiempo para armar tu ficha.'
+        );
+    });
+
     it('says the banked month is saved until the subscription can receive it', () => {
         // Arrange
         // Act

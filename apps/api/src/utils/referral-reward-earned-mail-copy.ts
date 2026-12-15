@@ -1,4 +1,4 @@
-import { formatDate, type Locale, trans } from '@repo/i18n';
+import { formatDate, type Locale, pluralize, trans } from '@repo/i18n';
 import type {
     ReferralRewardEarnedMailCopy,
     ReferralRewardEarnedMailCopyInput,
@@ -12,10 +12,14 @@ function readCopy(locale: Locale, key: string): string {
 }
 
 function interpolate(value: string, replacements: Readonly<Record<string, string>>): string {
-    return value.replace(/\{\{(referee|months|days|date)\}\}/g, (placeholder, name: string) => {
+    return value.replace(/\{\{(referee|count|date)\}\}/g, (placeholder, name: string) => {
         const replacement = replacements[name];
         return replacement === undefined ? placeholder : replacement;
     });
+}
+
+function stringify(params: Record<string, unknown> | undefined): Record<string, string> {
+    return Object.fromEntries(Object.entries(params ?? {}).map(([k, v]) => [k, String(v)]));
 }
 
 /** The resume date as a market-local calendar date in the mail's locale. */
@@ -47,13 +51,12 @@ export const resolveReferralRewardEarnedMailCopy: ReferralRewardEarnedMailCopyRe
     const { locale } = input;
     const replacements = {
         referee: input.refereeDisplayName,
-        months: interpolate(readCopy(locale, input.months === 1 ? 'monthOne' : 'monthOther'), {
-            months: String(input.months)
-        }),
-        days: String(input.trialDays ?? ''),
         date: input.resumeOn === null ? '' : resolveDate({ resumeOn: input.resumeOn, locale })
     };
-    const line = (key: string) => interpolate(readCopy(locale, key), replacements);
+    const t = (key: string, params?: Record<string, unknown>) =>
+        interpolate(readCopy(locale, key), { ...replacements, ...stringify(params) });
+    const line = (key: string) => t(key);
+    const plural = (key: string, count: number) => pluralize({ t, key, count });
     const variant =
         input.rewardKind === 'COURTESY_MONTH'
             ? 'applied'
@@ -66,12 +69,10 @@ export const resolveReferralRewardEarnedMailCopy: ReferralRewardEarnedMailCopyRe
                 ? []
                 : [line('appliedResume')]
             : variant === 'trial'
-              ? [line('trialDetail')]
+              ? [plural('trialDetail', input.trialDays ?? 0)]
               : [line('bankedDetail')];
     const intro =
-        variant === 'applied'
-            ? line(input.months === 1 ? 'appliedIntroOne' : 'appliedIntroOther')
-            : line(`${variant}Intro`);
+        variant === 'applied' ? plural('appliedIntro', input.months) : line(`${variant}Intro`);
     const heading = line(`${variant}Heading`);
     return {
         subject: line(`${variant}Subject`),
