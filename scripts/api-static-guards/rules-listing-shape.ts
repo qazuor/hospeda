@@ -385,8 +385,8 @@ const coverageStepCoverage: ApiStaticRule = {
                 actual
             })
         );
-        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 147)
-            violations.push('the frozen inventory must hold 147 routes');
+        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 148)
+            violations.push('the frozen inventory must hold 148 routes');
         if (
             ACCESS_OPERATION.exec(tree.read(`${ROUTES}/accommodation/admin/addFaq.ts`))?.[1] !==
             'EDIT'
