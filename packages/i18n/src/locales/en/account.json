@@ -50,7 +50,8 @@
             "promotions": "Promotions",
             "hostPanel": "Host panel",
             "venueBoard": "Venues board",
-            "experienceBoard": "Experiences board"
+            "experienceBoard": "Experiences board",
+            "reviews": "Reviews"
         }
     },
     "editorHub": {
@@ -2944,5 +2945,17 @@
             "label": "Unfinished listing",
             "description": "Fill in the missing details to publish it"
         }
+    },
+    "listingReviews": {
+        "title": "Reviews of {{name}}",
+        "description": "See and answer the reviews this listing received on Hospeda.",
+        "breadcrumb": "Reviews",
+        "sectionTitle": "Received reviews",
+        "anonymous": "Customer",
+        "empty": "When someone reviews this listing, you will see it here so you can answer.",
+        "viewListing": "View public page",
+        "errorTitle": "We could not load the reviews",
+        "errorDescription": "Try again in a few seconds.",
+        "retry": "Retry"
     }
 }
