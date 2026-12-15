@@ -69,6 +69,8 @@ export const PORTAL_ROUTE_TEMPLATES = {
     subscription: 'mi-cuenta/suscripcion',
     /** The owner's add-ons. */
     addons: 'mi-cuenta/complementos',
+    /** The referrer's link, referrals and reward summary (HOS-3058). */
+    referrals: 'mi-cuenta/referidos',
     /** The owner's inquiry inbox. */
     inquiryInbox: 'mi-cuenta/consultas-propietario',
     /** One inquiry thread. */
