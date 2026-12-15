@@ -21,18 +21,21 @@ import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
 import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import { listingBounds } from '@/lib/maps/listing-bounds';
+import { LISTING_MAP_DISPLAY_CAP, selectViewportItems } from '@/lib/maps/listing-map-viewport';
 import { buildImageEndpointUrl, isCloudinaryDeliveryUrl } from '@/lib/media';
 
 import layoutStyles from './AccommodationsListingMap.module.css';
+import type { AccommodationListingItem, ListingBBox } from './ListingMap.client';
 import { ListingMap } from './ListingMap.client';
-import type { MapSidebarAmenity } from './MapCardsSidebar.client';
+import type { MapSidebarAmenity, MapSidebarCardData } from './MapCardsSidebar.client';
 import { MapCardsSidebar } from './MapCardsSidebar.client';
 
 /** Mirrors the AccommodationCard.astro constant. */
 const MAX_AMENITIES = 4;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-interface SidebarI18n {
+/** Serialized translations for the listing map's cards and mobile sheet. */
+export interface SidebarI18n {
     readonly resultsHeading: string;
     /** Pluralised count templates with `{{count}}` placeholder — page resolves. */
     readonly resultsCountOne: string;
@@ -65,7 +68,9 @@ interface SidebarI18n {
 interface AccommodationsListingMapProps {
     /** Total located inventory matching the listing filters, independent of viewport and card cap. */
     readonly filteredLocatedCount?: number;
-    readonly initialItems: ReadonlyArray<AccommodationCardData>;
+    readonly initialItems?: ReadonlyArray<AccommodationCardData>;
+    /** Prepared public catalog for verticals whose list API does not accept a bounding box. */
+    readonly catalogItems?: readonly (AccommodationListingItem & MapSidebarCardData)[];
     readonly initialCenter: [number, number];
     readonly initialZoom?: number;
     readonly ariaLabel: string;
@@ -138,9 +143,12 @@ interface AccommodationsListingMapProps {
     readonly upgrades?: readonly CompareUpgrade[];
 }
 
-/** Coordinates the accommodation map, viewport results and cards. */
+const EMPTY_ACCOMMODATIONS: readonly AccommodationCardData[] = [];
+
+/** Coordinates the listing map, viewport results and cards. */
 export function AccommodationsListingMap({
-    initialItems,
+    initialItems = EMPTY_ACCOMMODATIONS,
+    catalogItems,
     initialCenter,
     initialZoom,
     ariaLabel,
@@ -168,12 +176,18 @@ export function AccommodationsListingMap({
     gatePlanNames = [],
     upgrades
 }: AccommodationsListingMapProps) {
-    const { items, isFetching, onBoundsChange } = useViewportSearch({
+    const {
+        items,
+        isFetching,
+        onBoundsChange: searchBounds
+    } = useViewportSearch({
         initialItems,
         pageSize: 100,
         extraParams: extraSearchParams,
         locale
     });
+    const [viewport, setViewport] = useState<ListingBBox | null>(null);
+    const onBoundsChange = catalogItems ? setViewport : searchBounds;
 
     const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
@@ -201,8 +215,11 @@ export function AccommodationsListingMap({
      * is driven by the user, not by refetches.
      */
     const { bounds: initialBounds } = useMemo(
-        () => listingBounds({ points: initialItems.map((item) => item.approximateLocation) }),
-        [initialItems]
+        () =>
+            listingBounds({
+                points: (catalogItems ?? initialItems).map((item) => item.approximateLocation)
+            }),
+        [initialItems, catalogItems]
     );
 
     const mapItems = useMemo(
@@ -293,7 +310,7 @@ export function AccommodationsListingMap({
         ]
     );
 
-    const itemsWithLabels = useMemo(
+    const accommodationItems = useMemo(
         () =>
             mapItems.map((it) => ({
                 ...it,
@@ -301,19 +318,30 @@ export function AccommodationsListingMap({
             })),
         [mapItems, reviewsLabelById]
     );
+    const itemsWithLabels = useMemo(
+        () =>
+            catalogItems
+                ? selectViewportItems({
+                      items: catalogItems,
+                      viewport,
+                      limit: LISTING_MAP_DISPLAY_CAP
+                  })
+                : accommodationItems,
+        [catalogItems, viewport, accommodationItems]
+    );
 
     const onMarkerClick = useCallback((id: string) => setHoveredItemId(id), []);
 
     const handleCardSelect = useCallback(
         (id: string) => {
-            const match = mapItems.find((it) => it.id === id);
+            const match = itemsWithLabels.find((it) => it.id === id);
             if (!match) return;
             setSelectedCoord({
                 lat: match.approximateLocation.lat,
                 lng: match.approximateLocation.lng
             });
         },
-        [mapItems]
+        [itemsWithLabels]
     );
 
     const sidebarCountFn = useCallback(

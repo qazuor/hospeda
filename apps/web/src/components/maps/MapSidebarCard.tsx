@@ -172,7 +172,7 @@ export function MapSidebarCard({
                     >
                         <FavoriteButton
                             entityId={item.id}
-                            entityType="ACCOMMODATION"
+                            entityType={item.entityType ?? 'ACCOMMODATION'}
                             count={item.bookmarkCount}
                             variant="standalone"
                             showCount={true}
@@ -304,15 +304,17 @@ export function MapSidebarCard({
                         button's own `handleClick` already stops event
                         propagation, so it won't trigger the card's
                         hover-select/navigation handlers. */}
-                    <CompareButton
-                        accommodationId={item.id}
-                        accommodationName={item.name}
-                        accommodationThumbnailUrl={item.thumbnailUrl}
-                        variant="contextual"
-                        locale={locale}
-                        gatePlanNames={gatePlanNames}
-                        upgrades={upgrades}
-                    />
+                    {(!item.entityType || item.entityType === 'ACCOMMODATION') && (
+                        <CompareButton
+                            accommodationId={item.id}
+                            accommodationName={item.name}
+                            accommodationThumbnailUrl={item.thumbnailUrl}
+                            variant="contextual"
+                            locale={locale}
+                            gatePlanNames={gatePlanNames}
+                            upgrades={upgrades}
+                        />
+                    )}
 
                     {/* Price + CTA */}
                     <div className={styles.cardPriceRow}>

@@ -55,6 +55,8 @@ export interface AccommodationListingItem {
     readonly reviewsLabel?: string;
     readonly detailHref?: string;
     readonly approximateLocation: { lat: number; lng: number; radiusMeters: number };
+    /** Defaults to accommodation for the original listing map. */
+    readonly entityType?: 'ACCOMMODATION' | 'VENUE' | 'EXPERIENCE';
     /**
      * SPEC-098 T-044: Whether the current user has already favorited this item.
      * Undefined for guests or when the bulk-check was not performed — the

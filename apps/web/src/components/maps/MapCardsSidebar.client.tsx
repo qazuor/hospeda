@@ -37,6 +37,7 @@ export interface MapSidebarAmenity {
 
 /** Preprocessed accommodation details for one map sidebar card. */
 export interface MapSidebarCardData {
+    readonly entityType?: 'ACCOMMODATION' | 'VENUE' | 'EXPERIENCE';
     readonly id: string;
     readonly slug: string;
     readonly name: string;

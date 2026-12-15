@@ -145,7 +145,9 @@ vi.mock('@repo/icons', () => ({
             data-testid="favorite-icon"
             data-size={size}
         />
-    )
+    ),
+    // The sign-in popover opened by a guest tap renders these.
+    UserIcon: () => null
 }));
 
 // Stub toast store to avoid side effects.
@@ -181,6 +183,51 @@ const baseItem = {
 };
 
 describe('ListingMap — FavoriteButton in popup (T-044)', () => {
+    it.each([
+        ['VENUE', '/en/comer-y-salir/listing/'],
+        ['EXPERIENCE', '/en/experiencias/listing/']
+    ] as const)('opens an exact %s marker and links to its own listing', async (entityType, detailHref) => {
+        render(
+            <ListingMap
+                mode="accommodation-list"
+                initialCenter={[-30, -58]}
+                items={[
+                    {
+                        ...baseItem,
+                        entityType,
+                        detailHref,
+                        approximateLocation: { lat: -30, lng: -58, radiusMeters: 0 }
+                    }
+                ]}
+                ariaLabel="map"
+                i18nStrings={{
+                    ...i18n,
+                    approximateDisclaimer: '',
+                    consultAvailability: 'View listing'
+                }}
+                locale="en"
+            />
+        );
+
+        fireEvent.click(await screen.findByTestId('marker'));
+
+        expect(await screen.findByRole('link', { name: /View listing/ })).toHaveAttribute(
+            'href',
+            detailHref
+        );
+        expect(screen.queryByTestId('circle')).not.toBeInTheDocument();
+        expect(screen.queryByText(i18n.approximateDisclaimer)).not.toBeInTheDocument();
+        sessionStorage.clear();
+        // A guest tap stores the pending favorite, which carries the heart's entity type.
+        const heart = await screen.findByRole('button', { pressed: false });
+        await waitFor(() => {
+            fireEvent.click(heart);
+            expect(
+                JSON.parse(sessionStorage.getItem('hospeda:pendingAction') ?? '{}').action
+            ).toMatchObject({ entityType, entityId: baseItem.id });
+        });
+    });
+
     it('shows localized price explanation and availability CTA when the item has no price', async () => {
         render(
             <ListingMap
