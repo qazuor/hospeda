@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { aiPromptVersions, and, eq } from '@repo/db';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
+/** Runner metadata: a required, non-destructive update of the chat `rules` column. */
 export const meta = {
     name: '0217-hos-2181-chat-voseo-subjunctive',
     group: 'required',
