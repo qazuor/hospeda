@@ -233,7 +233,19 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Alertas: ['pt'],
     '{{shown}} de {{total}}': ['pt'],
     // Same word in Brazilian Portuguese (HOS-2413 account kit field hint).
-    '(opcional)': ['pt']
+    '(opcional)': ['pt'],
+    // HOS-3059 referral admin: same spelling in Brazilian Portuguese.
+    // Column header «Código» (the referral code).
+    Código: ['pt'],
+    // Plural of «mês» in a counted label; Portuguese and Spanish both write «meses».
+    '{{count}} meses': ['pt'],
+    // Reward / referral status words, all standard Portuguese too (applied, voided, rewarded, refunded).
+    Aplicado: ['pt'],
+    Anulado: ['pt'],
+    Premiado: ['pt'],
+    Reembolsado: ['pt'],
+    // Optional-reason field label; «Motivo (opcional)» is idiomatic Portuguese.
+    'Motivo (opcional)': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */
