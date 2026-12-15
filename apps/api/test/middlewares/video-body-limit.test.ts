@@ -20,8 +20,8 @@ import { bodyLimitMiddleware } from '../../src/middlewares/body-limit';
 const MB = 1024 * 1024;
 
 /** An MP4-shaped body (`ftyp` box at offset 4) of an exact byte length. */
-const mp4Body = (bytes: number): Uint8Array => {
-    const data = new Uint8Array(bytes);
+const mp4Body = (bytes: number): Uint8Array<ArrayBuffer> => {
+    const data = new Uint8Array(new ArrayBuffer(bytes));
     data.set([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d], 0);
     return data;
 };
