@@ -1,0 +1,13 @@
+---
+/** Pagination shim for the destination venue listing. */
+import { destinationDiscoveryPath } from '@/lib/listing/discovery-verticals';
+import { handlePaginationRoute } from '@/lib/listing/listing-pagination';
+import { buildUrl } from '@/lib/urls';
+
+const { slug } = Astro.params;
+if (!slug) return new Response(null, { status: 404 });
+return handlePaginationRoute({
+    astro: Astro,
+    basePath: buildUrl({ locale: Astro.locals.locale, path: destinationDiscoveryPath({ slug, vertical: 'venue' }) })
+});
+---
