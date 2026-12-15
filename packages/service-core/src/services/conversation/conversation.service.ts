@@ -30,6 +30,8 @@ import {
     AccommodationModel,
     and,
     ConversationModel,
+    conversationListingColumns,
+    conversationOwnerScope,
     conversations,
     eq,
     findOwnedConversationById,
@@ -38,11 +40,16 @@ import {
     isNull,
     MessageModel,
     messages,
-    notInArray
+    notInArray,
+    readConversationListing,
+    readOwnedListingConversation
 } from '@repo/db';
 import type { HostConversationResponseRate } from '@repo/schemas';
 import {
+    ConversationListingFields,
     ConversationStatusEnum,
+    ConversationVerticalSchema,
+    conversationListingRef,
     InquiryBookingFieldsShape,
     MessageSenderTypeEnum,
     NotificationRecipientSideEnum,
@@ -150,7 +157,7 @@ const withoutNul = (schema: z.ZodString) =>
 
 const InitiateAnonymousInputSchema = z
     .object({
-        accommodationId: z.string().uuid(),
+        ...ConversationListingFields,
         guestName: withoutNul(z.string().min(1).max(100)),
         guestEmail: z.string().email().max(255),
         guestPhone: withoutNul(z.string().max(50)).optional(),
@@ -162,7 +169,7 @@ const InitiateAnonymousInputSchema = z
 
 const InitiateAuthenticatedInputSchema = z
     .object({
-        accommodationId: z.string().uuid(),
+        ...ConversationListingFields,
         message: z.string().min(1).max(5000),
         locale: z.string().max(10).optional(),
         urlLang: z.string().max(10).optional(),
@@ -189,6 +196,7 @@ const ListForGuestInputSchema = z.object({
 const ListForOwnerInputSchema = z.object({
     userId: z.string().uuid(),
     accommodationIds: z.array(z.string().uuid()),
+    listingScope: z.enum(['own', 'all']).optional(),
     page: z.number().int().min(1).default(1),
     pageSize: z.number().int().min(1).max(100).default(DEFAULT_INBOX_PAGE_SIZE),
     status: z.string().optional(),
@@ -215,6 +223,7 @@ const SoftDeleteInputSchema = z.object({
 const GetUnreadCountInputSchema = z.object({
     actorId: z.string().uuid(),
     actorSide: z.enum(['GUEST', 'OWNER']),
+    allVerticals: z.boolean().optional(),
     accommodationIds: z.array(z.string().uuid()).optional()
 });
 
@@ -500,7 +509,9 @@ export class ConversationService extends BaseService {
     public async initiateAnonymous(
         actor: Actor,
         input: {
-            accommodationId: string;
+            accommodationId?: string | null;
+            venueId?: string | null;
+            experienceId?: string | null;
             guestName: string;
             guestEmail: string;
             guestPhone?: string;
@@ -521,8 +532,16 @@ export class ConversationService extends BaseService {
                 const normalizedEmail = validated.guestEmail.toLowerCase();
                 const locale = validated.locale ?? 'es';
 
-                const accommodation = await this.accommodationModel.findById(
-                    validated.accommodationId
+                const ref = conversationListingRef(validated);
+                if (!ref)
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        'Exactly one listing ID is required'
+                    );
+                const accommodation = await readConversationListing(
+                    validated,
+                    ctx?.tx,
+                    this.accommodationModel
                 );
                 if (
                     !accommodation ||
@@ -535,7 +554,7 @@ export class ConversationService extends BaseService {
                 ) {
                     throw new ServiceError(
                         ServiceErrorCode.NOT_FOUND,
-                        `Accommodation not found: ${validated.accommodationId}`,
+                        'Listing not found',
                         undefined,
                         'ACCOMMODATION_DELETED'
                     );
@@ -545,7 +564,9 @@ export class ConversationService extends BaseService {
                 const verifiedDuplicate =
                     await this.conversationModel.findByAnonymousEmailAndAccommodationId(
                         normalizedEmail,
-                        validated.accommodationId
+                        ref.id,
+                        ctx?.tx,
+                        ref.vertical
                     );
                 if (verifiedDuplicate) {
                     throw new ServiceError(
@@ -565,7 +586,7 @@ export class ConversationService extends BaseService {
                     .where(
                         and(
                             eq(conversations.anonymousEmail, normalizedEmail),
-                            eq(conversations.accommodationId, validated.accommodationId),
+                            eq(conversationListingColumns[ref.vertical], ref.id),
                             eq(conversations.status, 'PENDING_VERIFICATION' as const),
                             isNull(conversations.deletedAt)
                         )
@@ -618,6 +639,8 @@ export class ConversationService extends BaseService {
                     .insert(conversations)
                     .values({
                         accommodationId: validated.accommodationId,
+                        venueId: validated.venueId,
+                        experienceId: validated.experienceId,
                         anonymousName: validated.guestName,
                         anonymousEmail: normalizedEmail,
                         anonymousPhone: validated.guestPhone,
@@ -687,7 +710,9 @@ export class ConversationService extends BaseService {
     public async initiateAuthenticated(
         actor: Actor,
         input: {
-            accommodationId: string;
+            accommodationId?: string | null;
+            venueId?: string | null;
+            experienceId?: string | null;
             message: string;
             locale?: string;
             urlLang?: string;
@@ -703,8 +728,16 @@ export class ConversationService extends BaseService {
             schema: InitiateAuthenticatedInputSchema,
             ctx,
             execute: async (validated, validatedActor) => {
-                const accommodation = await this.accommodationModel.findById(
-                    validated.accommodationId
+                const ref = conversationListingRef(validated);
+                if (!ref)
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        'Exactly one listing ID is required'
+                    );
+                const accommodation = await readConversationListing(
+                    validated,
+                    ctx?.tx,
+                    this.accommodationModel
                 );
                 if (
                     !accommodation ||
@@ -717,7 +750,7 @@ export class ConversationService extends BaseService {
                 ) {
                     throw new ServiceError(
                         ServiceErrorCode.NOT_FOUND,
-                        `Accommodation not found: ${validated.accommodationId}`,
+                        'Listing not found',
                         undefined,
                         'ACCOMMODATION_DELETED'
                     );
@@ -726,7 +759,9 @@ export class ConversationService extends BaseService {
                 // Resume existing conversation — append the new message
                 const existing = await this.conversationModel.findByUserIdAndAccommodationId(
                     validatedActor.id,
-                    validated.accommodationId
+                    ref.id,
+                    ctx?.tx,
+                    ref.vertical
                 );
                 if (existing) {
                     const systemActor = this._buildSystemActor();
@@ -761,6 +796,8 @@ export class ConversationService extends BaseService {
                             .insert(conversations)
                             .values({
                                 accommodationId: validated.accommodationId,
+                                venueId: validated.venueId,
+                                experienceId: validated.experienceId,
                                 userId: validatedActor.id,
                                 status: 'PENDING_OWNER' as const,
                                 locale,
@@ -871,7 +908,7 @@ export class ConversationService extends BaseService {
             limit?: number;
             markAsRead?: boolean;
         },
-        ownerAccommodationIds: readonly string[],
+        ownerAccommodationIds: readonly string[] | 'allVerticals',
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ConversationThreadResult>> {
         return this.runWithLoggingAndValidation({
@@ -892,7 +929,25 @@ export class ConversationService extends BaseService {
                     );
                 }
 
-                checkCanViewConversation(validatedActor, conversation, ownerAccommodationIds);
+                if (ownerAccommodationIds === 'allVerticals') {
+                    const listing = await readConversationListing(
+                        conversation,
+                        ctx?.tx,
+                        this.accommodationModel
+                    );
+                    if (
+                        !validatedActor.permissions.includes(
+                            PermissionEnum.CONVERSATION_VIEW_OWN
+                        ) ||
+                        listing?.ownerId !== validatedActor.id ||
+                        conversation.deletedAt ||
+                        conversation.status === ConversationStatusEnum.PENDING_VERIFICATION
+                    ) {
+                        throw entityNotFoundError({ entityName: 'conversation' });
+                    }
+                } else {
+                    checkCanViewConversation(validatedActor, conversation, ownerAccommodationIds);
+                }
 
                 const effectiveLimit = Math.min(
                     validated.limit ?? DEFAULT_THREAD_LIMIT,
@@ -1091,6 +1146,7 @@ export class ConversationService extends BaseService {
         input: {
             userId: string;
             accommodationIds: string[];
+            listingScope?: 'own' | 'all';
             page?: number;
             pageSize?: number;
             status?: string;
@@ -1104,14 +1160,23 @@ export class ConversationService extends BaseService {
             input: { actor, ...input },
             schema: ListForOwnerInputSchema,
             ctx,
-            execute: async (validated) => {
+            execute: async (validated, validatedActor) => {
+                if (
+                    validated.listingScope &&
+                    !validatedActor.permissions.includes(
+                        validated.listingScope === 'all'
+                            ? PermissionEnum.CONVERSATION_VIEW_ALL
+                            : PermissionEnum.CONVERSATION_VIEW_OWN
+                    )
+                )
+                    throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Insufficient permissions');
                 const scopedIds =
                     validated.accommodationId === undefined
                         ? validated.accommodationIds
                         : validated.accommodationIds.filter(
                               (id) => id === validated.accommodationId
                           );
-                if (scopedIds.length === 0) {
+                if (!validated.listingScope && scopedIds.length === 0) {
                     return {
                         items: [],
                         total: 0,
@@ -1121,7 +1186,15 @@ export class ConversationService extends BaseService {
                 }
 
                 const { items, total } = await this.conversationModel.listByAccommodationIds(
-                    scopedIds,
+                    validated.listingScope === 'all'
+                        ? undefined
+                        : validated.listingScope === 'own'
+                          ? conversationOwnerScope({
+                                ownerId: validatedActor.id,
+                                includeDeleted: true,
+                                db: ctx?.tx
+                            })
+                          : scopedIds,
                     {
                         page: validated.page,
                         pageSize: validated.pageSize,
@@ -1165,7 +1238,7 @@ export class ConversationService extends BaseService {
         actor: Actor,
         input: { readonly conversationId: string },
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<SelectConversation | null>> {
+    ): Promise<ServiceOutput<(SelectConversation & { accommodationId: string }) | null>> {
         return this.runWithLoggingAndValidation({
             methodName: 'findOwnedConversation',
             input: { actor, ...input },
@@ -1185,6 +1258,28 @@ export class ConversationService extends BaseService {
     // -------------------------------------------------------------------------
     // Public API — lifecycle
     // -------------------------------------------------------------------------
+
+    /** Check owner reply scope across all listings without reading messages. */
+    public async findOwnedListingConversation(
+        actor: Actor,
+        input: { readonly conversationId: string }
+    ): Promise<ServiceOutput<SelectConversation | null>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'findOwnedListingConversation',
+            input: { actor, ...input },
+            schema: z.object({ conversationId: z.string().uuid() }),
+            execute: async ({ conversationId }, validatedActor) => {
+                if (!validatedActor.permissions.includes(PermissionEnum.CONVERSATION_REPLY_OWN)) {
+                    throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Insufficient permissions');
+                }
+                const row = await readOwnedListingConversation({
+                    conversationId,
+                    ownerId: validatedActor.id
+                });
+                return row?.status === ConversationStatusEnum.PENDING_VERIFICATION ? null : row;
+            }
+        });
+    }
 
     /**
      * Transitions a conversation to a new status, enforcing the state machine.
@@ -1565,6 +1660,7 @@ export class ConversationService extends BaseService {
             actorId: string;
             actorSide: 'GUEST' | 'OWNER';
             accommodationIds?: string[];
+            allVerticals?: boolean;
         },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<{ count: number }>> {
@@ -1598,7 +1694,7 @@ export class ConversationService extends BaseService {
                 }
 
                 // Owner side
-                if (!validated.accommodationIds || validated.accommodationIds.length === 0) {
+                if (!validated.allVerticals && !validated.accommodationIds?.length) {
                     return { count: 0 };
                 }
 
@@ -1607,7 +1703,16 @@ export class ConversationService extends BaseService {
                     .from(conversations)
                     .where(
                         and(
-                            inArray(conversations.accommodationId, validated.accommodationIds),
+                            validated.allVerticals
+                                ? conversationOwnerScope({
+                                      db,
+                                      ownerId: actor.id,
+                                      includeDeleted: true
+                                  })
+                                : inArray(
+                                      conversations.accommodationId,
+                                      validated.accommodationIds ?? []
+                                  ),
                             isNull(conversations.deletedAt),
                             // HOS-2615: unverified anonymous inquiries are invisible to owners.
                             ne(conversations.status, 'PENDING_VERIFICATION' as const),
@@ -1698,7 +1803,11 @@ export class ConversationService extends BaseService {
             // Fetch accommodation name for personalisation (best-effort)
             let accommodationName = 'Alojamiento';
             try {
-                const accommodation = await this.accommodationModel.findById(row.accommodationId);
+                const accommodation = await readConversationListing(
+                    row,
+                    undefined,
+                    this.accommodationModel
+                );
                 if (accommodation?.name) {
                     accommodationName = accommodation.name;
                 }
@@ -2091,14 +2200,21 @@ export class ConversationService extends BaseService {
      */
     public async getHostResponseRate(
         actor: Actor,
-        ctx?: ServiceContext
+        ctx?: ServiceContext,
+        scope?: {
+            readonly vertical?: z.infer<typeof ConversationVerticalSchema>;
+            readonly listingId?: string;
+        }
     ): Promise<ServiceOutput<HostConversationResponseRate>> {
         return this.runWithLoggingAndValidation({
             methodName: 'getHostResponseRate',
-            input: { actor },
-            schema: z.object({}),
+            input: { actor, ...scope },
+            schema: z.object({
+                vertical: ConversationVerticalSchema.optional(),
+                listingId: z.string().uuid().optional()
+            }),
             ctx,
-            execute: async (_validated, validatedActor, execCtx) => {
+            execute: async (validated, validatedActor, execCtx) => {
                 if (!validatedActor.permissions.includes(PermissionEnum.CONVERSATION_VIEW_OWN)) {
                     throw new ServiceError(
                         ServiceErrorCode.FORBIDDEN,
@@ -2108,10 +2224,16 @@ export class ConversationService extends BaseService {
 
                 // Resolve the host's accommodation IDs (may be empty for a
                 // brand-new host who has not yet created any accommodations).
-                const ownerAccommodationIds = await this.accommodationModel.findIdsByOwnerId(
-                    validatedActor.id,
-                    execCtx?.tx
-                );
+                const ownerAccommodationIds = scope
+                    ? conversationOwnerScope({
+                          ...validated,
+                          db: execCtx?.tx,
+                          ownerId: validatedActor.id
+                      })
+                    : await this.accommodationModel.findIdsByOwnerId(
+                          validatedActor.id,
+                          execCtx?.tx
+                      );
 
                 return this.conversationModel.getResponseRateByOwnerId(
                     ownerAccommodationIds,
@@ -2185,14 +2307,22 @@ export class ConversationService extends BaseService {
      */
     public async getHostMonthlyInquiries(
         actor: Actor,
-        input: { readonly months?: number },
+        input: {
+            readonly months?: number;
+            readonly allVerticals?: boolean;
+            readonly vertical?: z.infer<typeof ConversationVerticalSchema>;
+            readonly listingId?: string;
+        },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ReadonlyArray<{ readonly month: string; readonly count: number }>>> {
         return this.runWithLoggingAndValidation({
             methodName: 'getHostMonthlyInquiries',
             input: { actor, ...input },
             schema: z.object({
-                months: z.number().int().min(1).max(24).optional()
+                months: z.number().int().min(1).max(24).optional(),
+                allVerticals: z.boolean().optional(),
+                vertical: ConversationVerticalSchema.optional(),
+                listingId: z.string().uuid().optional()
             }),
             ctx,
             execute: async (validated, validatedActor, execCtx) => {
@@ -2204,10 +2334,17 @@ export class ConversationService extends BaseService {
                 }
 
                 const months = validated.months ?? 6;
-                const ownerAccommodationIds = await this.accommodationModel.findIdsByOwnerId(
-                    validatedActor.id,
-                    execCtx?.tx
-                );
+                const ownerAccommodationIds =
+                    validated.allVerticals || validated.vertical
+                        ? conversationOwnerScope({
+                              ...validated,
+                              db: execCtx?.tx,
+                              ownerId: validatedActor.id
+                          })
+                        : await this.accommodationModel.findIdsByOwnerId(
+                              validatedActor.id,
+                              execCtx?.tx
+                          );
 
                 const raw = await this.conversationModel.getMonthlyInquiriesByOwnerId(
                     ownerAccommodationIds,

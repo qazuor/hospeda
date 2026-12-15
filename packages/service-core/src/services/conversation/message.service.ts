@@ -1,6 +1,11 @@
 import { moderateText } from '@repo/content-moderation';
 import type { SelectMessage } from '@repo/db';
-import { AccommodationModel, ConversationModel, MessageModel } from '@repo/db';
+import {
+    AccommodationModel,
+    ConversationModel,
+    MessageModel,
+    readConversationListing
+} from '@repo/db';
 import {
     ConversationStatusEnum,
     MessageSenderTypeEnum,
@@ -373,10 +378,10 @@ export class MessageService extends BaseService {
                     }
 
                     // ---- Step 2: Check accommodation soft-delete ---------------------------------
-                    const accommodation = await this.accommodationModel.findById(
-                        conversation.accommodationId,
-                        // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
-                        txCtx.tx!
+                    const accommodation = await readConversationListing(
+                        conversation,
+                        txCtx.tx,
+                        this.accommodationModel
                     );
                     // Even a soft-deleted accommodation returns its row from findById because
                     // AccommodationModel.findById queries WITHOUT filtering deletedAt.

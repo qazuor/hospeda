@@ -68,7 +68,10 @@ describe('ConversationService.findOwnedConversation', () => {
 
     it('returns the conversation when it belongs to one of the actor accommodations', async () => {
         // Arrange
-        const row = { id: CONVERSATION_ID } as SelectConversation;
+        const row = {
+            id: CONVERSATION_ID,
+            accommodationId: crypto.randomUUID()
+        } as SelectConversation;
         mockGetDb.mockReturnValue(makeSelectChain([row]));
 
         // Act
@@ -79,6 +82,26 @@ describe('ConversationService.findOwnedConversation', () => {
         // Assert
         expectSuccess(result);
         expect(result.data).toEqual(row);
+    });
+
+    it('stays accommodation-only: a venue or experience conversation answers null (HOS-2186)', async () => {
+        // Arrange — the MCP inquiry tools read through this method and are
+        // deliberately scoped to accommodations.
+        const row = {
+            id: CONVERSATION_ID,
+            accommodationId: null,
+            venueId: crypto.randomUUID()
+        } as SelectConversation;
+        mockGetDb.mockReturnValue(makeSelectChain([row]));
+
+        // Act
+        const result = await service.findOwnedConversation(OWNER, {
+            conversationId: CONVERSATION_ID
+        });
+
+        // Assert
+        expectSuccess(result);
+        expect(result.data).toBeNull();
     });
 
     it('returns null for a conversation of another owner', async () => {

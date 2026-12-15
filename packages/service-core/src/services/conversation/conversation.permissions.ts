@@ -10,7 +10,7 @@
  */
 
 import type { SelectConversation } from '@repo/db';
-import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import { conversationListingRef, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 
@@ -30,8 +30,8 @@ function _isGuestParticipant(actor: Actor, conversation: SelectConversation): bo
 }
 
 /**
- * Returns true when the actor (owner side) owns at least one accommodation
- * that matches the conversation's accommodation.
+ * Returns true when the actor (owner side) owns the conversation's listing:
+ * its accommodation, venue or experience id is in `ownerListingIds` (HOS-2186).
  *
  * An anonymous inquiry still in `PENDING_VERIFICATION` is not reachable by the
  * owner (HOS-2615): the visitor has not confirmed their email, so it is
@@ -39,10 +39,11 @@ function _isGuestParticipant(actor: Actor, conversation: SelectConversation): bo
  */
 function _isOwnerParticipant(
     conversation: SelectConversation,
-    ownerAccommodationIds: readonly string[]
+    ownerListingIds: readonly string[]
 ): boolean {
     if (conversation.status === 'PENDING_VERIFICATION') return false;
-    return ownerAccommodationIds.includes(conversation.accommodationId);
+    const ref = conversationListingRef(conversation);
+    return ref !== undefined && ownerListingIds.includes(ref.id);
 }
 
 // ---------------------------------------------------------------------------

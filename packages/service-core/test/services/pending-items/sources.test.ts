@@ -45,8 +45,7 @@ describe('guest_unread_messages source', () => {
 describe('owner_unread_messages source', () => {
     it('applies only with the CONVERSATION_VIEW_OWN permission', () => {
         const source = createOwnerUnreadMessagesSource({
-            conversations: { getUnreadCount: vi.fn() },
-            accommodations: { findInboxAccommodationIds: vi.fn() }
+            conversations: { getUnreadCount: vi.fn() }
         });
 
         expect(
@@ -57,31 +56,25 @@ describe('owner_unread_messages source', () => {
         expect(source.appliesTo({ actor: createActor({ permissions: [] }) })).toBe(false);
     });
 
-    it('answers 0 without querying conversations when the actor owns no accommodation', async () => {
-        const getUnreadCount = vi.fn(ok(9));
-        const source = createOwnerUnreadMessagesSource({
-            conversations: { getUnreadCount },
-            accommodations: { findInboxAccommodationIds: vi.fn(async () => []) }
-        });
-
-        await expect(source.count({ actor: createActor() })).resolves.toEqual({ count: 0 });
-        expect(getUnreadCount).not.toHaveBeenCalled();
-    });
-
-    it('counts the OWNER side scoped to the owned accommodations', async () => {
+    it('counts the OWNER side across every vertical the actor owns (HOS-2186)', async () => {
         const getUnreadCount = vi.fn(ok(2));
-        const source = createOwnerUnreadMessagesSource({
-            conversations: { getUnreadCount },
-            accommodations: { findInboxAccommodationIds: vi.fn(async () => ['a-1', 'a-2']) }
-        });
+        const source = createOwnerUnreadMessagesSource({ conversations: { getUnreadCount } });
         const actor = createActor();
 
         await expect(source.count({ actor })).resolves.toEqual({ count: 2 });
         expect(getUnreadCount).toHaveBeenCalledWith({
             actorId: actor.id,
             actorSide: 'OWNER',
-            accommodationIds: ['a-1', 'a-2']
+            allVerticals: true
         });
+    });
+
+    it('throws when the service answers an error, so the response turns partial', async () => {
+        const source = createOwnerUnreadMessagesSource({
+            conversations: { getUnreadCount: vi.fn(fail) }
+        });
+
+        await expect(source.count({ actor: createActor() })).rejects.toThrow('boom');
     });
 });
 
