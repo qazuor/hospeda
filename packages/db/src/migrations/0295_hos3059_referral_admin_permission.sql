@@ -1,0 +1,1 @@
+ALTER TYPE "public"."permission_enum" ADD VALUE 'billing.manageReferrals' BEFORE 'user.update.self';
