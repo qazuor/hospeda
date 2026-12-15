@@ -1,8 +1,11 @@
 /**
  * @file ListingReviewsPanel.client.tsx
- * @description React island of `/mi-cuenta/comercio/{vertical}/{id}/resenas/`
- * (HOS-2707): the reviews received on ONE venue or experience of the owner, with
- * the filter «Sin responder» and the controls to answer them.
+ * @description React island of the received-reviews pages of venues and
+ * experiences, with the filter «Sin responder» and the controls to answer them:
+ * `/mi-cuenta/comercio/{vertical}/{id}/resenas/` (HOS-2707) lists the reviews of
+ * ONE listing, and `/mi-cuenta/comercio/{vertical}/resenas/` (HOS-3050) those of
+ * ALL the owner's listings of the vertical, each naming the listing it is on.
+ * Omitting `listingId` selects the second.
  *
  * Same behaviour as the accommodation panel (`ReceivedReviewsPanel`): a review
  * holds ONE reply; write it, edit it (it is marked «editada» and passes the
@@ -10,8 +13,7 @@
  * filter held it (PENDING) or an admin hid it (REJECTED) the owner sees a
  * notice, because the public page does not show it. It shares that panel's
  * strings (`account.receivedReviews.*`) and stylesheet; only the data source is
- * different (one listing, `listingReviewRepliesApi`), so the accommodation flow
- * is untouched. The cross-vertical panel is HOS-3050.
+ * different (`listingReviewRepliesApi`), so the accommodation flow is untouched.
  *
  * The plan gate is `canRespond`: without `respond_reviews` the reply controls
  * are replaced by an upsell. The write routes enforce it too.
@@ -33,19 +35,27 @@ import {
     Section,
     Skeleton
 } from '@/components/account/ui';
-import type {
-    ListingReceivedReviewsPage,
-    ListingReplyVertical
-} from '@/lib/api/endpoints-protected-review-replies';
+import type { ListingReplyVertical } from '@/lib/api/endpoints-protected-review-replies';
 import { listingReviewRepliesApi } from '@/lib/api/endpoints-protected-review-replies';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createT, createTranslations } from '@/lib/i18n';
-import { ListingReviewCard, type ListingReviewReplyItem } from './ListingReviewCard.client';
+import {
+    ListingReviewCard,
+    type ListingReviewItem,
+    type ListingReviewReplyItem
+} from './ListingReviewCard.client';
 
 const PAGE_SIZE = 10;
 /** Same help article as the accommodation panel: it explains how replying works. */
 const HELP_ID = 'section:reviews.received' as const;
 type Filter = 'all' | 'unanswered';
+
+/** What the panel renders: one page of reviews, with or without the listing each is on. */
+interface ReviewsPage {
+    readonly items: readonly ListingReviewItem[];
+    readonly total: number;
+    readonly canRespond: boolean;
+}
 
 /** Props of {@link ListingReviewsPanel}. */
 export interface ListingReviewsPanelProps {
@@ -53,28 +63,52 @@ export interface ListingReviewsPanelProps {
     readonly locale: SupportedLocale;
     /** `venue` or `experience`. */
     readonly vertical: ListingReplyVertical;
-    /** The owner's listing whose reviews are shown. */
-    readonly listingId: string;
+    /**
+     * The owner's listing whose reviews are shown. Absent: the panel lists the
+     * reviews of ALL the owner's listings of the vertical (HOS-3050), each review
+     * naming the listing it is on.
+     */
+    readonly listingId?: string;
 }
 
-/** Received reviews of one venue or experience, with the reply controls. */
+/**
+ * Reads one page of reviews: one listing's when `listingId` is given, else every
+ * listing of the vertical the owner has (HOS-3050).
+ */
+function fetchReviewsPage({
+    vertical,
+    listingId,
+    page,
+    unanswered
+}: {
+    readonly vertical: ListingReplyVertical;
+    readonly listingId: string | undefined;
+    readonly page: number;
+    readonly unanswered: boolean;
+}) {
+    const query = { vertical, page, pageSize: PAGE_SIZE, unanswered };
+    return listingId
+        ? listingReviewRepliesApi.listReceived({ ...query, listingId })
+        : listingReviewRepliesApi.listReceivedByOwner(query);
+}
+
+/** Received reviews of one venue or experience (or of all of them), with the reply controls. */
 export function ListingReviewsPanel({ locale, vertical, listingId }: ListingReviewsPanelProps) {
     const t = createT(locale);
     const { tPlural } = createTranslations(locale);
     const [filter, setFilter] = useState<Filter>('all');
     const [page, setPage] = useState(1);
-    const [state, setState] = useState<AsyncResult<ListingReceivedReviewsPage>>({
+    const [state, setState] = useState<AsyncResult<ReviewsPage>>({
         status: 'loading'
     });
     const [publishedNotice, setPublishedNotice] = useState(false);
 
     const load = useCallback(async () => {
         setState({ status: 'loading' });
-        const result = await listingReviewRepliesApi.listReceived({
+        const result = await fetchReviewsPage({
             vertical,
             listingId,
             page,
-            pageSize: PAGE_SIZE,
             unanswered: filter === 'unanswered'
         });
         if (!result.ok) {
@@ -200,7 +234,9 @@ export function ListingReviewsPanel({ locale, vertical, listingId }: ListingRevi
                         description={t(
                             filter === 'unanswered'
                                 ? 'account.receivedReviews.emptyUnanswered'
-                                : 'account.listingReviews.empty'
+                                : listingId
+                                  ? 'account.listingReviews.empty'
+                                  : 'account.listingReviews.emptyAll'
                         )}
                     />
                 )}
@@ -216,7 +252,7 @@ export function ListingReviewsPanel({ locale, vertical, listingId }: ListingRevi
                                         review={review}
                                         locale={locale}
                                         vertical={vertical}
-                                        listingId={listingId}
+                                        listingId={review.listingId ?? listingId ?? ''}
                                         canRespond={data.canRespond}
                                         onReplyChange={setReply}
                                     />

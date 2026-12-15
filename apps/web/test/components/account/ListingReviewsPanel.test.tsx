@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
     listReceived: vi.fn(),
+    listReceivedByOwner: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn()
@@ -229,5 +230,91 @@ describe('ListingReviewsPanel', () => {
         api.listReceived.mockResolvedValue(page([]));
         renderPanel();
         expect(await screen.findByText('Todavía no recibiste reseñas')).toBeInTheDocument();
+    });
+});
+
+describe.each([
+    'venue',
+    'experience'
+] as const)('ListingReviewsPanel across all listings (%s, HOS-3050)', (vertical) => {
+    const OTHER_LISTING_ID = '44444444-4444-4444-8444-444444444444';
+    const OWNER_REVIEW = {
+        ...REVIEW,
+        listingId: OTHER_LISTING_ID,
+        listingName: 'Parrilla Don José',
+        listingSlug: 'parrilla-don-jose'
+    };
+    const renderAll = () =>
+        render(
+            <ListingReviewsPanel
+                locale="es"
+                vertical={vertical}
+            />
+        );
+
+    it('reads the owner-wide endpoint, never the per-listing one', async () => {
+        api.listReceivedByOwner.mockResolvedValue(page([OWNER_REVIEW]));
+
+        renderAll();
+
+        expect(await screen.findByText('Se come muy bien.')).toBeInTheDocument();
+        expect(api.listReceivedByOwner).toHaveBeenCalledWith(
+            expect.objectContaining({ vertical, unanswered: false, page: 1 })
+        );
+        expect(api.listReceived).not.toHaveBeenCalled();
+    });
+
+    it('names the listing each review is on and links to its public page', async () => {
+        api.listReceivedByOwner.mockResolvedValue(page([OWNER_REVIEW]));
+
+        renderAll();
+
+        const link = await screen.findByRole('link', { name: 'Parrilla Don José' });
+        expect(link.getAttribute('href')).toContain('parrilla-don-jose');
+    });
+
+    it('answers a review through the listing that review belongs to', async () => {
+        api.listReceivedByOwner.mockResolvedValue(page([OWNER_REVIEW]));
+        api.create.mockResolvedValue({ ok: true, data: REPLY });
+        renderAll();
+        await screen.findByText('Se come muy bien.');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Responder' }));
+        fireEvent.change(screen.getByLabelText('Tu respuesta'), {
+            target: { value: 'Gracias por tu visita' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Publicar respuesta' }));
+
+        await waitFor(() =>
+            expect(api.create).toHaveBeenCalledWith({
+                vertical,
+                listingId: OTHER_LISTING_ID,
+                reviewId: REVIEW.id,
+                content: 'Gracias por tu visita'
+            })
+        );
+    });
+
+    it('keeps the unanswered filter on the owner-wide endpoint', async () => {
+        api.listReceivedByOwner.mockResolvedValue(page([OWNER_REVIEW]));
+        renderAll();
+        await screen.findByText('Se come muy bien.');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sin responder' }));
+
+        await waitFor(() =>
+            expect(api.listReceivedByOwner).toHaveBeenLastCalledWith(
+                expect.objectContaining({ unanswered: true, page: 1 })
+            )
+        );
+    });
+
+    it('does not show the listing line on a single listing page', async () => {
+        api.listReceived.mockResolvedValue(page([REVIEW]));
+
+        renderPanel(vertical);
+
+        await screen.findByText('Se come muy bien.');
+        expect(screen.queryByRole('link', { name: 'Parrilla Don José' })).toBeNull();
     });
 });
