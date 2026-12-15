@@ -93,6 +93,10 @@
         "whatsappMessage": "Hi, I'm interested in more information about {{name}}",
         "policies": {
             "title": "Before you go"
+        },
+        "videos": {
+            "hostedTitle": "Experience video",
+            "hostedPlay": "Play the experience video"
         }
     },
     "type": {
