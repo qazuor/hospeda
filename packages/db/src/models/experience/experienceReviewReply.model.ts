@@ -39,15 +39,15 @@ export class ExperienceReviewReplyModel extends BaseModelImpl<ExperienceReviewRe
      * reply in any moderation state (the owner's view). The caller must already
      * have established that the actor owns the experience.
      *
-     * @param input.experienceId - The experience.
+     * @param input.listingId - The experience.
      * @param input.unanswered - Keep only reviews with no live reply.
      * @param input.page - 1-based page.
      * @param input.pageSize - Page size.
      * @param tx - Optional transaction client.
      */
-    async findReceivedByExperience(
+    async findReceivedByListing(
         input: {
-            readonly experienceId: string;
+            readonly listingId: string;
             readonly unanswered: boolean;
             readonly page: number;
             readonly pageSize: number;
@@ -56,7 +56,7 @@ export class ExperienceReviewReplyModel extends BaseModelImpl<ExperienceReviewRe
     ): Promise<{ items: ListingReceivedReviewRow[]; total: number }> {
         const db = this.getClient(tx);
         const conditions: SQL[] = [
-            eq(experienceReviews.experienceId, input.experienceId),
+            eq(experienceReviews.experienceId, input.listingId),
             isNull(experienceReviews.deletedAt),
             eq(experienceReviews.lifecycleState, 'ACTIVE'),
             eq(experienceReviews.moderationState, 'APPROVED')
@@ -100,7 +100,7 @@ export class ExperienceReviewReplyModel extends BaseModelImpl<ExperienceReviewRe
             };
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
-            throw new DbError(this.entityName, 'findReceivedByExperience', input, err.message, err);
+            throw new DbError(this.entityName, 'findReceivedByListing', input, err.message, err);
         }
     }
 

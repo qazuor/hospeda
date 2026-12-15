@@ -39,15 +39,15 @@ export class VenueReviewReplyModel extends BaseModelImpl<VenueReviewReply> {
      * reply in any moderation state (the owner's view). The caller must already
      * have established that the actor owns the venue.
      *
-     * @param input.venueId - The venue.
+     * @param input.listingId - The venue.
      * @param input.unanswered - Keep only reviews with no live reply.
      * @param input.page - 1-based page.
      * @param input.pageSize - Page size.
      * @param tx - Optional transaction client.
      */
-    async findReceivedByVenue(
+    async findReceivedByListing(
         input: {
-            readonly venueId: string;
+            readonly listingId: string;
             readonly unanswered: boolean;
             readonly page: number;
             readonly pageSize: number;
@@ -56,7 +56,7 @@ export class VenueReviewReplyModel extends BaseModelImpl<VenueReviewReply> {
     ): Promise<{ items: ListingReceivedReviewRow[]; total: number }> {
         const db = this.getClient(tx);
         const conditions: SQL[] = [
-            eq(venueReviews.venueId, input.venueId),
+            eq(venueReviews.venueId, input.listingId),
             isNull(venueReviews.deletedAt),
             eq(venueReviews.lifecycleState, 'ACTIVE'),
             eq(venueReviews.moderationState, 'APPROVED')
@@ -100,7 +100,7 @@ export class VenueReviewReplyModel extends BaseModelImpl<VenueReviewReply> {
             };
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
-            throw new DbError(this.entityName, 'findReceivedByVenue', input, err.message, err);
+            throw new DbError(this.entityName, 'findReceivedByListing', input, err.message, err);
         }
     }
 

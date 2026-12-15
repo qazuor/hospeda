@@ -163,20 +163,16 @@ describe.each(CASES)('$name review reply model', ({ name, create, table }) => {
         });
     });
 
-    describe('findReceivedByVenue / findReceivedByExperience', () => {
+    describe('findReceivedByListing', () => {
         it('shares ONE condition between the page and its count', async () => {
             const { db, recorded } = createDbDouble([], 0);
             getDb.mockReturnValue(db);
-            const input = { unanswered: true, page: 2, pageSize: 5 };
-            await (name === 'venue'
-                ? (model as VenueReviewReplyModel).findReceivedByVenue({
-                      venueId: 'l-1',
-                      ...input
-                  })
-                : (model as ExperienceReviewReplyModel).findReceivedByExperience({
-                      experienceId: 'l-1',
-                      ...input
-                  }));
+            await model.findReceivedByListing({
+                listingId: 'l-1',
+                unanswered: true,
+                page: 2,
+                pageSize: 5
+            });
             expect(recorded.countWhere[0]).toBe(recorded.pageWhere[0]);
             expect(recorded.limit[0]).toBe(5);
             expect(recorded.offset[0]).toBe(5);
