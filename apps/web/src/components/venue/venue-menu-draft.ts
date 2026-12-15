@@ -58,6 +58,26 @@ export interface MenuSectionDraft {
     readonly items: readonly MenuItemDraft[];
 }
 
+const sectionSources = new WeakMap<MenuSectionDraft, MenuSectionDraft>();
+
+/** Identify a section's own text independently of edits to its dishes. */
+export function menuTranslationSource({ row }: { readonly row: MenuSectionDraft | MenuItemDraft }) {
+    return 'items' in row ? (sectionSources.get(row) ?? row) : row;
+}
+
+/** Replace a section's dishes without invalidating the section's text proposal. */
+export function withMenuSectionItems({
+    section,
+    items
+}: {
+    readonly section: MenuSectionDraft;
+    readonly items: readonly MenuItemDraft[];
+}): MenuSectionDraft {
+    const next = { ...section, items };
+    sectionSources.set(next, sectionSources.get(section) ?? section);
+    return next;
+}
+
 /** One stored dish, as `GET .../menu` returns it. */
 interface MenuItemRow {
     readonly name: string;

@@ -14,7 +14,7 @@
  * the table has no price rows and the prose points to the pricing page instead. The tiers are
  * called "planes" in the copy (owner decision 2026-10-31, same word on the three vertical pages), never "escalones" or "niveles".
  *
- * FIVE CLAIMS ARE AHEAD OF THE CODE. OWNER DECISION (2026-09-05): the page goes first and the
+ * FOUR CLAIMS ARE AHEAD OF THE CODE. OWNER DECISION (2026-09-05): the page goes first and the
  * issues follow. They are written in the present tense, without hedging, ON PURPOSE — do NOT
  * "correct" any of them back to today's behaviour. Shipping the issue is what closes the gap:
  *  1. THE 30-DAY TRIAL — masthead factsheet, step 03, closing paragraph. Listing has no trial
@@ -22,19 +22,18 @@
  *     charge lands on day 1. A REGRESSION, not a missing feature — HOS-590 gave venue/experience the trial,
  *     HOS-1012 removed it when it rebuilt the local trial for accommodation only. HOS-1184. Public
  *     marketing already promises the 30 days, so the page agrees with the site, not with the code.
- *  2. AI TRANSLATION TO ENGLISH AND PORTUGUESE — "Qué podés mostrar". Venue and experience listings have the
- *     FOUR multilang columns but no AI path; the owner types every locale by hand. HOS-1192.
- *  3. THE PHOTO LADDER 15 / 30 / 50 — the tier table. Today all three tiers get a flat 30
+ *  2. THE PHOTO LADDER 15 / 30 / 50 — the tier table. Today all three tiers get a flat 30
  *     (`MAX_PHOTOS_PER_EXPERIENCE`); HOS-1108, numbers fixed by the owner in a comment on it on
  *     2026-09-05. Note that 50 also implies raising the per-entity ceiling from 30.
- *  4. THAT YOU CAN MOVE DOWN A PLAN — the tier table's closing line. The plan-change route
+ *  3. THAT YOU CAN MOVE DOWN A PLAN — the tier table's closing line. The plan-change route
  *     answers 422 on a downgrade today (HOS-1122); the change is about to land.
- *  5. ANNUAL PRICING ("pagás diez meses y tenés doce") — the paragraph above the tier table.
+ *  4. ANNUAL PRICING ("pagás diez meses y tenés doce") — the paragraph above the tier table.
  *     **MOSTLY SHIPPED by HOS-1285.** The catalogue carries an annual figure per tier, the seed
  *     writes the `'year'` `billing_prices` row, and the checkout accepts
  *     `billingInterval: 'annual'` and resolves that row. What is NOT shipped is the
  *     owner-facing PICKER: the old picker was retired with the old billing flow, so
  *     nothing in the web app sends the field yet. True about the price, still ahead about the gesture.
+ * EN/PT AI translation of experience listing fields is implemented in HOS-2658.
  *
  * Listing view copy is limited to 7- and 30-day totals until HOS-1193 ships;
  * restore the daily views copy once the owner dashboard shows the series.
