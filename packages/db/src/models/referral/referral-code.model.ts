@@ -44,6 +44,31 @@ export class ReferralCodeModel extends BaseModelImpl<SelectReferralCode> {
     }> {
         return { referralCode: await this.findOne({ code: input.code }, input.tx) };
     }
+
+    /**
+     * Inserts a code for a user unless it would break a unique rule
+     * (`uq_referral_code_user_id` or `uq_referral_code_code`). The insert is a
+     * single `ON CONFLICT DO NOTHING`, so two concurrent callers never raise:
+     * the loser gets `null` and tells the two cases apart by re-reading the
+     * user's code (HOS-3056).
+     *
+     * @param input.userId - The referrer
+     * @param input.code - The already-normalised code to store
+     * @param input.tx - Optional transaction client
+     * @returns The inserted row, or `null` when a unique rule refused it
+     */
+    async insertIfAbsent(input: {
+        readonly userId: string;
+        readonly code: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<{ readonly referralCode: SelectReferralCode | null }> {
+        const rows = await this.getClient(input.tx)
+            .insert(referralCodes)
+            .values({ userId: input.userId, code: input.code })
+            .onConflictDoNothing()
+            .returning();
+        return { referralCode: rows[0] ?? null };
+    }
 }
 
 /** Shared instance. */
