@@ -64,6 +64,36 @@ export function ownerListPath({ vertical }: { readonly vertical: VenueOrExperien
 }
 
 /**
+ * Path (under the locale) of one vertical's account-wide received reviews
+ * (HOS-3050): the reviews of ALL the owner's listings of the vertical, where they
+ * are answered. The per-listing view is `listing-hub-model`'s
+ * `buildListingReviewsPagePath`.
+ *
+ * @param input - Options object.
+ * @param input.vertical - The list's vertical.
+ * @returns E.g. `mi-cuenta/comercio/venue/resenas`.
+ */
+export function ownerReviewsPath({ vertical }: { readonly vertical: VenueOrExperience }): string {
+    return `${OWNER_LIST_BASE_PATH}/${vertical}/resenas`;
+}
+
+/**
+ * The `activeSection` key of one vertical's account-wide received reviews
+ * (HOS-3050). Distinct from {@link ownerListSectionKey} so the sidebar marks
+ * «Reseñas recibidas», not «Mis locales», while the page is open.
+ *
+ * @param input - Options object.
+ * @param input.vertical - The list's vertical.
+ */
+export function ownerReviewsSectionKey({
+    vertical
+}: {
+    readonly vertical: VenueOrExperience;
+}): string {
+    return `${ownerListSectionKey({ vertical })}-resenas`;
+}
+
+/**
  * The `activeSection` key of one vertical's list. The list page and every
  * editor page of that vertical pass it to `AccountLayout`.
  *

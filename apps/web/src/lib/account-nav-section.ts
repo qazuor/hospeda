@@ -13,6 +13,8 @@ import {
     OWNER_LIST_VERTICALS,
     ownerListPath,
     ownerListSectionKey,
+    ownerReviewsPath,
+    ownerReviewsSectionKey,
     parseOwnerListVertical
 } from '@/lib/listing/owner-list-vertical';
 
@@ -69,7 +71,11 @@ export function getActiveSectionKey({
                 ? new URLSearchParams(search ?? hrefSearch).get(OWNER_LIST_VERTICAL_PARAM)
                 : (segments[2] ?? null);
         const vertical = parseOwnerListVertical({ value });
-        if (vertical) return ownerListSectionKey({ vertical });
+        if (vertical) {
+            return normalized === ownerReviewsPath({ vertical })
+                ? ownerReviewsSectionKey({ vertical })
+                : ownerListSectionKey({ vertical });
+        }
     }
 
     return ACTIVE_SECTION_OVERRIDES[parentPath] ?? segments[1] ?? 'mi-cuenta';
