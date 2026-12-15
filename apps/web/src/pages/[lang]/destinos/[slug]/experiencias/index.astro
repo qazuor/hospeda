@@ -1,0 +1,16 @@
+---
+/** Public experience listing for one destination. */
+import DestinationDiscoveryListing from '@/components/destination/DestinationDiscoveryListing.astro';
+import { loadDestinationDiscoveryPage } from '@/lib/listing/destination-discovery-page';
+
+const listing = await loadDestinationDiscoveryPage({
+    slug: Astro.params.slug,
+    vertical: 'experience',
+    locals: Astro.locals,
+    headers: Astro.response.headers,
+    url: Astro.url
+});
+if (listing.kind === 'not-found') return new Response(null, { status: 404 });
+---
+
+<DestinationDiscoveryListing listing={listing} />

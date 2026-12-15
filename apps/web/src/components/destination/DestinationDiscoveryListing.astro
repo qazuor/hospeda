@@ -1,0 +1,62 @@
+---
+/** Shared public listing of venues or experiences in one destination. */
+import DiscoveryListingCard from '@/components/shared/cards/DiscoveryListingCard.astro';
+import EmptyState from '@/components/shared/feedback/EmptyState.astro';
+import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
+import Pagination from '@/components/shared/feedback/Pagination.astro';
+import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import ListingLayout from '@/layouts/ListingLayout.astro';
+import { createTranslations } from '@/lib/i18n';
+import type { DestinationDiscoveryListing } from '@/lib/listing/destination-discovery-page';
+import { DISCOVERY_VERTICALS } from '@/lib/listing/discovery-verticals';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
+import { revealStagger } from '@/lib/reveal-stagger';
+import { buildUrl } from '@/lib/urls';
+
+interface Props {
+    readonly listing: DestinationDiscoveryListing;
+}
+
+const { listing } = Astro.props;
+const { locale, vertical, slug, name, page, basePath, cards, error, total, totalPages, links } = listing;
+const { t } = createTranslations(locale);
+const config = DISCOVERY_VERTICALS[vertical];
+const copy = `destinations.discovery.${vertical}` as const;
+const heading = t(`${copy}.heading`, undefined, { destination: name });
+const description = t(`${copy}.description`, undefined, { destination: name });
+const label = breadcrumbLabel({ t, key: config.crumb });
+const destinationPath = `destinos/${slug}`;
+---
+
+<ListingLayout locale={locale} title={heading} description={description} {...links} totalCount={total} resultKind={config.resultKind}>
+    <Breadcrumbs
+        slot="breadcrumbs"
+        locale={locale}
+        canonicalPath={links.canonicalPath}
+        items={[
+            { label: breadcrumbLabel({ t, key: 'destinations' }), path: 'destinos' },
+            { label: name, path: destinationPath },
+            { label }
+        ]}
+    />
+    <ListingPageHeader slot="page-header" locale={locale} tagline={t(`${vertical}.listing.subtitle`)} title={heading} />
+    {error ? <ErrorBanner locale={locale} error={error} entityName={label} /> : cards.length === 0 ? (
+        <EmptyState locale={locale} variant="empty" actionUrl={buildUrl({ locale, path: destinationPath })} />
+    ) : (
+        <div class="discovery-listing__grid">
+            {cards.map((card, index) => (
+                <div data-reveal="up" {...revealStagger({ index })}>
+                    <DiscoveryListingCard card={card} locale={locale} />
+                </div>
+            ))}
+        </div>
+    )}
+    {totalPages > 1 && <Pagination slot="pagination" currentPage={page} totalPages={totalPages} baseUrl={basePath.slice(0, -1)} locale={locale} />}
+</ListingLayout>
+
+<style>
+    .discovery-listing__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-card-gap); }
+    @media (max-width: 1024px) { .discovery-listing__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .discovery-listing__grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
