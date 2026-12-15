@@ -6,6 +6,9 @@ import { getPaymentProvider } from '../../utils/payment-provider.js';
 import { getTrialMachinePorts } from '../../utils/trial/trial-machine-ports.js';
 import type { CronJobDefinition } from '../types.js';
 
+/** Margin before the runner's deadline below which no new item is started. */
+const REFERRAL_SWEEP_DEADLINE_MARGIN_MS = 30_000;
+
 /**
  * The referral reward engine (HOS-3060, spec §7.4): repairs lost qualifications
  * and voids, moves `QUALIFYING` referrals past the hold, creates the rewards of
@@ -25,7 +28,7 @@ export const referralQualificationSweepJob: CronJobDefinition = {
     enabled: true,
     timeoutMs: 240_000,
     handler: async (ctx) => {
-        const { logger, startedAt, dryRun } = ctx;
+        const { logger, startedAt, dryRun, signal, deadlineAt } = ctx;
         const clock = getClock().clock;
         if (dryRun) {
             logger.info('Dry run mode - skipping the referral sweep');
@@ -41,7 +44,15 @@ export const referralQualificationSweepJob: CronJobDefinition = {
         try {
             const trialPorts = getTrialMachinePorts();
             const summary = await sweepReferrals(
-                { limit: REFERRAL_SWEEP_DEFAULT_LIMIT },
+                {
+                    limit: REFERRAL_SWEEP_DEFAULT_LIMIT,
+                    // Stop starting new items when cancelled or close to the runner's
+                    // deadline; an item in flight finishes, the rest wait for the next run.
+                    shouldStop: () =>
+                        signal?.aborted === true ||
+                        (deadlineAt !== undefined &&
+                            deadlineAt.getTime() - Date.now() < REFERRAL_SWEEP_DEADLINE_MARGIN_MS)
+                },
                 {
                     clock,
                     provider: getPaymentProvider(),
@@ -63,6 +74,8 @@ export const referralQualificationSweepJob: CronJobDefinition = {
                 summary.overCap +
                 summary.applied +
                 summary.banked;
+            if (summary.stoppedEarly)
+                logger.warn('Referral sweep stopped early; the next run continues', { ...summary });
             return {
                 success: summary.failed === 0,
                 message: `Referral sweep: ${summary.qualified} qualified, ${summary.rewardsCreated} rewarded, ${summary.applied} applied, ${summary.banked} banked`,

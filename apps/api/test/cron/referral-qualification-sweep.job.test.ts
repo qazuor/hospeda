@@ -31,13 +31,23 @@ import { referralQualificationSweepJob } from '../../src/cron/jobs/referral-qual
 import { cronJobs } from '../../src/cron/registry.js';
 import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest.js';
 
-const context = (dryRun = false): CronJobContext => ({
+const context = (
+    dryRun = false,
+    extra: Partial<Pick<CronJobContext, 'signal' | 'deadlineAt'>> = {}
+): CronJobContext => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
     startedAt: new Date('2026-12-15T13:43:00.000Z'),
     runId: 'run-hos-3060',
     correlationId: '00000000-0000-4000-8000-000000003060',
-    dryRun
+    dryRun,
+    ...extra
 });
+
+/** The `shouldStop` the job handed to the sweep. */
+function shouldStopOfLastCall(): () => boolean {
+    const [input] = mockSweep.mock.calls.at(-1) ?? [];
+    return (input as { shouldStop: () => boolean }).shouldStop;
+}
 
 function summary(overrides: Record<string, number> = {}) {
     return {
@@ -95,7 +105,7 @@ describe('HOS-3060 referral-qualification-sweep cron', () => {
 
         // Assert
         expect(mockSweep).toHaveBeenCalledWith(
-            { limit: 200 },
+            { limit: 200, shouldStop: expect.any(Function) },
             expect.objectContaining({
                 clock: mockClock,
                 provider: mockProvider,
@@ -113,6 +123,33 @@ describe('HOS-3060 referral-qualification-sweep cron', () => {
             errors: 0,
             details: expect.objectContaining({ waiting: 3, overCap: 1 })
         });
+    });
+
+    it('stops starting new items on the signal or close to the deadline (review L1)', async () => {
+        // Arrange
+        const controller = new AbortController();
+        const far = new Date(Date.now() + 10 * 60_000);
+        const near = new Date(Date.now() + 5_000);
+
+        // Act
+        await referralQualificationSweepJob.handler(context(false));
+        const noBudget = shouldStopOfLastCall();
+        await referralQualificationSweepJob.handler(context(false, { deadlineAt: far }));
+        const farDeadline = shouldStopOfLastCall();
+        await referralQualificationSweepJob.handler(context(false, { deadlineAt: near }));
+        const nearDeadline = shouldStopOfLastCall();
+        await referralQualificationSweepJob.handler(
+            context(false, { signal: controller.signal, deadlineAt: far })
+        );
+        const cancellable = shouldStopOfLastCall();
+
+        // Assert
+        expect(noBudget()).toBe(false);
+        expect(farDeadline()).toBe(false);
+        expect(nearDeadline()).toBe(true);
+        expect(cancellable()).toBe(false);
+        controller.abort();
+        expect(cancellable()).toBe(true);
     });
 
     it('reports item failures without throwing', async () => {
