@@ -10,6 +10,7 @@ import {
     run
 } from '../check-succession-predecessor.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const rootRepo = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -32,9 +33,12 @@ function tree(files: Record<string, string>): string {
 }
 const base = (w = writer, g = gate()) => ({ 'apps/api/src/write.ts': w, [GATE_FILE]: g });
 describe('TEST:B3:24 GUARD:G-R1-A', () => {
-    it('is green over the real tree (zero writers)', () => {
-        expect(run().exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:succession-predecessor' }))(
+        'is green over the real tree (zero writers)',
+        () => {
+            expect(run().exitCode).toBe(0);
+        }
+    );
     it('is green with the canonical gate and derived writer', () => {
         expect(run({ root: tree(base()), minScannedFiles: 1 }).exitCode).toBe(0);
     });

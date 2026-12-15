@@ -270,6 +270,16 @@
             "title": "Avaliação por dimensão"
         }
     },
+    "discovery": {
+        "venue": {
+            "heading": "Onde comer e sair em {{destination}}",
+            "description": "Descubra restaurantes, bares e outros lugares para comer e sair em {{destination}}."
+        },
+        "experience": {
+            "heading": "Experiências em {{destination}}",
+            "description": "Encontre atividades, passeios e experiências para aproveitar em {{destination}}."
+        }
+    },
     "detailPage": {
         "seoDescription": "Descubra {name} em {province}. Guia completo com hospedagens, eventos, atrações e como chegar.",
         "home": "Início",

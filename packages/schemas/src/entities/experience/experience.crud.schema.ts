@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DestinationIdSchema, UserIdSchema } from '../../common/id.schema.js';
+import { ListingVideosInputSchema } from '../../common/listing-video-input.schema.js';
 import { SeoSchema } from '../../common/seo.schema.js';
 import { stripShapeDefaults } from '../../utils/utils.js';
 import { AmenityRelationAttributesListSchema } from '../amenity/amenity.schema.js';
@@ -335,8 +336,7 @@ export const ExperienceOwnerUpdateInputSchema = z
                 socialNetworks: true,
                 // HOS-372: `media` is not writable — the `media` JSONB column was dropped.
                 // Photos are written through the relational `experience_media` endpoints and
-                // videos through this top-level column.
-                videos: true,
+                // linked videos through the dedicated input below.
                 isPriceOnRequest: true,
                 priceFrom: true,
                 priceUnit: true,
@@ -401,7 +401,9 @@ export const ExperienceOwnerUpdateInputSchema = z
          */
         amenityAttributes: AmenityRelationAttributesListSchema.optional(),
         /** Published rename opt-in (HOS-784 stage 2). */
-        refreshSlugFromName: z.boolean().optional()
+        refreshSlugFromName: z.boolean().optional(),
+        /** Linked videos, validated and stamped by the server just as for venues. */
+        videos: ListingVideosInputSchema.nullish()
     });
 
 /** TypeScript type for {@link ExperienceOwnerUpdateInputSchema}. */
@@ -479,6 +481,7 @@ export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
     media: true,
     meetingPointDirections: true
 }).extend({
+    videos: ListingVideosInputSchema.nullish(),
     description: ExperienceSchema.shape.description.optional(),
     priceFrom: ExperienceSchema.shape.priceFrom.optional(),
     businessLines: z

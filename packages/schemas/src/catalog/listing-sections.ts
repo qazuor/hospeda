@@ -263,6 +263,7 @@ export const LISTING_SECTIONS = {
             vertical: 'experience',
             common: true,
             fields: ['videos'],
+            traits: [{ id: 'videos', entitlementKey: K.CAN_EMBED_VIDEO, fields: ['videos'] }],
             order: 7,
             group: 'content'
         },

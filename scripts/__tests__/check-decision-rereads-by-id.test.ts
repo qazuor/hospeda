@@ -27,6 +27,7 @@ import {
     run
 } from '../check-decision-rereads-by-id.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const RECEIVER = 'apps/api/src/routes/payments/notices.ts';
@@ -361,11 +362,15 @@ describe('G17 cannot pass vacuously', () => {
         expect(result.output).toContain('not a clean tree');
     });
 
-    it('is green over this repository', { timeout: 60_000 }, () => {
-        const result = run({ root: REPO_ROOT });
-        expect(result.output).toContain('OK:');
-        expect(result.exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:decision-rereads-by-id' }))(
+        'is green over this repository',
+        { timeout: 60_000 },
+        () => {
+            const result = run({ root: REPO_ROOT });
+            expect(result.output).toContain('OK:');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 });
 
 describe('G17 wiring', () => {

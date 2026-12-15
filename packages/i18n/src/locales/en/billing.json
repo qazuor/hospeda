@@ -758,6 +758,7 @@
             "publishExperience": "Publish your experience",
             "editExperienceInfo": "Edit the experience's information",
             "experienceDirections": "How to reach the meeting point",
+            "experienceVideos": "Videos on the listing",
             "experienceCertificate": "Certificate for whoever took it",
             "listingPdf": "Downloadable PDF listing",
             "aiChatListing": "AI chat queries per month"
@@ -806,6 +807,7 @@
             "publishExperience": "Publish your experience so visitors can find it on Hospeda.",
             "editExperienceInfo": "Update your experience's details and information whenever you like.",
             "experienceDirections": "Explain how to reach the meeting point so nobody gets lost.",
+            "experienceVideos": "Add YouTube, Vimeo or Dailymotion videos to your experience page.",
             "experienceCertificate": "Issue a certificate to those who took part in your experience.",
             "listingPdf": "Download your listing as a PDF to share or print.",
             "aiChatListing": "Number of AI queries available for your listing, per calendar month."
