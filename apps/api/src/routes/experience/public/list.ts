@@ -14,9 +14,11 @@ import {
     ExperiencePublicListItemSchema,
     type ExperienceSearchHttp,
     ExperienceSearchHttpSchema,
-    httpToDomainExperienceSearch
+    httpToDomainExperienceSearch,
+    ServiceErrorCode
 } from '@repo/schemas';
-import { ExperienceService, ServiceError } from '@repo/service-core';
+import { ExperienceService } from '@repo/service-core';
+import { ServiceError } from '@repo/service-core/types';
 import { withPublicIsFeaturedList } from '../../../utils/accommodation-featured';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
@@ -33,7 +35,8 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  * All filter params from ExperienceSearchHttpSchema are converted to the domain
  * search input via httpToDomainExperienceSearch and forwarded to
  * experienceService.search(), which force-filters deletedAt=null and applies
- * scalar filters (type, destinationId, isFeatured, ownerId, minRating, maxRating).
+ * scalar filters (type, destinationId, isFeatured, ownerId, minRating, maxRating)
+ * and the price filter (minPrice / maxPrice in centavos, includeNoPrice; HOS-3052).
  */
 export const publicListExperiencesRoute = createPublicListRoute({
     method: 'get',
@@ -44,11 +47,27 @@ export const publicListExperiencesRoute = createPublicListRoute({
     requestQuery: ExperienceSearchHttpSchema.shape,
     responseSchema: ExperiencePublicListItemSchema,
     handler: async (ctx, _params, _body, query) => {
-        const actor = getActorFromContext(ctx);
-        const { page, pageSize } = extractPaginationParams(query || {});
-
         const httpQuery = (query ?? {}) as ExperienceSearchHttp;
         const domainParams = httpToDomainExperienceSearch(httpQuery);
+
+        // HOS-3052: an inverted price range is a malformed query (400), not an
+        // empty result. Per-field shape (integer, >= 0) is already enforced by
+        // `ExperienceSearchHttpSchema`.
+        if (
+            domainParams.minPrice !== undefined &&
+            domainParams.maxPrice !== undefined &&
+            domainParams.minPrice > domainParams.maxPrice
+        ) {
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'minPrice must be less than or equal to maxPrice',
+                { field: 'minPrice' },
+                'INVALID_PRICE_RANGE'
+            );
+        }
+
+        const actor = getActorFromContext(ctx);
+        const { page, pageSize } = extractPaginationParams(query || {});
 
         const result = await experienceService.search(actor, {
             ...domainParams,
