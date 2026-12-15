@@ -42,6 +42,10 @@
             "seeAll": "Ver todas las experiencias"
         }
     },
+    "discoveryFallback": {
+        "topRated": "Mejor puntuados",
+        "newest": "Nuevos en Hospeda"
+    },
     "featuredAccommodations": {
         "title": "Alojamientos destacados",
         "description": "Lugares para hospedarte, elegidos para vos en la costa del río Uruguay.",

@@ -42,6 +42,10 @@
             "seeAll": "See all experiences"
         }
     },
+    "discoveryFallback": {
+        "topRated": "Top rated",
+        "newest": "New on Hospeda"
+    },
     "featuredAccommodations": {
         "title": "Featured accommodations",
         "description": "Places to stay, chosen for you along the Uruguay River.",

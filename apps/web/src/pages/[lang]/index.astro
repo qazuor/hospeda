@@ -23,7 +23,7 @@ import CtaOwnersSection from "@/components/sections/CtaOwnersSection.astro";
 import DestinationsSection from "@/components/sections/DestinationsSection.astro";
 import FeaturedAccommodationsSection from "@/components/sections/FeaturedAccommodationsSection.astro";
 import FeaturedDiscoverySection from "@/components/sections/FeaturedDiscoverySection.astro";
-import { listFeaturedDiscovery, toDiscoveryCards } from "@/lib/api/discovery-listings";
+import { listHomeDiscovery } from "@/lib/api/discovery-listings";
 import { HOME_FEATURED_ACCOMMODATIONS_LIMIT } from "@/lib/sections/featured-accommodations";
 import HeroSection from "@/components/sections/HeroSection.astro";
 import { HERO_IMAGE_SIZES, HERO_RAW_SLIDES, buildHeroVariants } from "@/components/sections/hero-images";
@@ -99,11 +99,11 @@ const [destinationsResult, partnersResult, statsResult, venuesResult, experience
     partnerApi.list({ pageSize: 20 }),
     // Fetch platform stats for the stats section (SSG — fetched at build time)
     statsApi.getPlatformStats(),
-    listFeaturedDiscovery({ vertical: 'venue', pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
-    listFeaturedDiscovery({ vertical: 'experience', pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
+    listHomeDiscovery({ vertical: 'venue', locale, pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
+    listHomeDiscovery({ vertical: 'experience', locale, pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
 ]);
 
-// Any of the three failing means the home renders with a section silently
+// Any of these failing means the home renders with a section silently
 // missing — no banner, no error text, just absence — and the `cacheable: true`
 // above would hand that hollow page to the edge for an hour fresh plus an hour
 // of stale-while-revalidate (HOS-1154 review finding).
@@ -121,12 +121,8 @@ if (!destinationsResult.ok || !partnersResult.ok || !statsResult.ok || !venuesRe
     markResponseDegraded({ locals: Astro.locals });
 }
 markResponseDegradedFromApi({ locals: Astro.locals, results: [venuesResult, experiencesResult] });
-const featuredVenues = venuesResult.ok
-    ? toDiscoveryCards({ items: venuesResult.data.items, vertical: 'venue', locale })
-    : [];
-const featuredExperiences = experiencesResult.ok
-    ? toDiscoveryCards({ items: experiencesResult.data.items, vertical: 'experience', locale })
-    : [];
+const venueDiscovery = venuesResult.ok ? venuesResult.data : undefined;
+const experienceDiscovery = experiencesResult.ok ? experiencesResult.data : undefined;
 
 const destinations = destinationsResult.ok
     ? destinationsResult.data.items.map((d) => ({
@@ -280,8 +276,8 @@ const categoryTiles = [
 
     <!-- 2. Featured Accommodations -->
     <FeaturedAccommodationsSection locale={locale} />
-    <FeaturedDiscoverySection locale={locale} vertical="venue" cards={featuredVenues} warm={true} />
-    <FeaturedDiscoverySection locale={locale} vertical="experience" cards={featuredExperiences} warm={featuredVenues.length === 0} />
+    {venueDiscovery && <FeaturedDiscoverySection locale={locale} vertical="venue" selection={venueDiscovery} warm={true} />}
+    {experienceDiscovery && <FeaturedDiscoverySection locale={locale} vertical="experience" selection={experienceDiscovery} warm={!venueDiscovery} />}
 
     <!-- 3. Category Tiles -->
     <CategoryTiles
