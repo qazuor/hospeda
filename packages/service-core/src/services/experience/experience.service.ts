@@ -30,9 +30,6 @@
 
 import {
     AmenityModel,
-    buildExperienceCatalogConditions,
-    buildExperiencePriceConditions,
-    buildSearchCondition,
     type ExperienceMediaModel,
     type ExperienceModel,
     experienceMediaModel,
@@ -58,7 +55,6 @@ import {
     PublicationStatusEnum,
     ServiceErrorCode
 } from '@repo/schemas';
-import type { SQL } from 'drizzle-orm';
 import type { CrudNormalizersFromSchemas } from '../../base/base.crud.types';
 import type {
     Actor,
@@ -93,6 +89,7 @@ import {
 } from './experience.permissions';
 import { resolveOnRequestPricePatch } from './experience.price-on-request';
 import { projectExperienceOwnerAvatar, projectExperiencePublic } from './experience.projections';
+import { resolveExperiencePublicSearch } from './experience.public-search';
 import type { ExperienceHookState } from './experience.types';
 
 /**
@@ -486,24 +483,12 @@ export class ExperienceService extends BaseListingService<
         _actor: Actor,
         ctx: ServiceContext
     ): Promise<PaginatedListOutput<Experience>> {
-        const {
-            page: _page,
-            pageSize: _pageSize,
-            sortBy: _sortBy,
-            sortOrder: _sortOrder,
-            featuredFirst,
-            q,
-            amenities,
-            features,
-            minRating: _minRating,
-            maxRating: _maxRating,
-            minPrice,
-            maxPrice,
-            includeNoPrice,
-            includeAmenities: _includeAmenities,
-            includeFeatures: _includeFeatures,
-            ...scalarFilters
-        } = params;
+        const { scalarFilters, featuredFirst, additionalConditions } =
+            resolveExperiencePublicSearch({
+                params,
+                searchableColumns: this.getSearchableColumns(),
+                table: this.model.getTable()
+            });
 
         // Public search MUST only surface listings with an active subscription
         // (AC-6.2 / AC-4.3): force publicationStatus=PUBLISHED AFTER
@@ -517,14 +502,6 @@ export class ExperienceService extends BaseListingService<
         // (mirroring EventService/AccommodationService), otherwise findAllWithRelations
         // builds no ORDER BY and the public listing's sort dropdown is a silent no-op
         // (BETA-119).
-        const additionalConditions = this.buildPublicSearchConditions({
-            amenities,
-            features,
-            q,
-            minPrice,
-            maxPrice,
-            includeNoPrice
-        });
         const result = await this.model.findAllWithRelations(
             { destination: true, owner: true },
             {
@@ -558,35 +535,14 @@ export class ExperienceService extends BaseListingService<
         _actor: Actor,
         ctx: ServiceContext
     ): Promise<CountResponse> {
-        const {
-            page: _p,
-            pageSize: _ps,
-            sortBy: _sortBy,
-            sortOrder: _sortOrder,
-            featuredFirst: _featuredFirst,
-            q,
-            amenities,
-            features,
-            minRating: _minRating,
-            maxRating: _maxRating,
-            minPrice,
-            maxPrice,
-            includeNoPrice,
-            includeAmenities: _includeAmenities,
-            includeFeatures: _includeFeatures,
-            ...scalarFilters
-        } = params;
-
-        // Keep catalog and text filters identical to the page query: the total
-        // must describe the same intersection as its items.
-        const additionalConditions = this.buildPublicSearchConditions({
-            amenities,
-            features,
-            q,
-            minPrice,
-            maxPrice,
-            includeNoPrice
+        const { scalarFilters, additionalConditions } = resolveExperiencePublicSearch({
+            params,
+            searchableColumns: this.getSearchableColumns(),
+            table: this.model.getTable()
         });
+
+        // Same resolution as `_executeSearch`: the total must describe the same
+        // intersection as its items.
 
         // Mirror _executeSearch: count only publicly-visible (active-subscription)
         // listings so pagination totals match the filtered result set (AC-6.2).
@@ -601,33 +557,6 @@ export class ExperienceService extends BaseListingService<
                 : { tx: ctx?.tx }
         );
         return { count };
-    }
-
-    /** Builds the shared public experience search conditions for page and count. */
-    private buildPublicSearchConditions({
-        amenities,
-        features,
-        q,
-        minPrice,
-        maxPrice,
-        includeNoPrice
-    }: Pick<
-        ExperienceSearch,
-        'amenities' | 'features' | 'q' | 'minPrice' | 'maxPrice' | 'includeNoPrice'
-    >): SQL[] {
-        const conditions = [
-            ...buildExperienceCatalogConditions({ amenities, features }),
-            ...buildExperiencePriceConditions({ minPrice, maxPrice, includeNoPrice })
-        ];
-        if (q && q.trim().length > 0) {
-            const searchCondition = buildSearchCondition(
-                q,
-                this.getSearchableColumns(),
-                this.model.getTable()
-            );
-            if (searchCondition) conditions.push(searchCondition);
-        }
-        return conditions;
     }
 
     /**

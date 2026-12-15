@@ -216,4 +216,23 @@ describe('ExperienceService public search: price filter (HOS-3052)', () => {
         const withTrue = asMock(mockModel.findAllWithRelations).mock.calls[0] as unknown[];
         expect(withTrue[3]).toBeUndefined();
     });
+
+    it('applies the same price conditions to the count query', async () => {
+        await service.count(guestActor, {
+            page: 1,
+            pageSize: 10,
+            minPrice: 100000,
+            maxPrice: 900000
+        });
+
+        const call = asMock(mockModel.count).mock.calls[0] as unknown[];
+        const where = call[0] as Record<string, unknown>;
+        const options = call[1] as { additionalConditions: unknown[] };
+        const params = options.additionalConditions.flatMap((c) => compiled(c).params);
+
+        for (const key of ['minPrice', 'maxPrice', 'includeNoPrice']) {
+            expect(where).not.toHaveProperty(key);
+        }
+        expect(params).toEqual(expect.arrayContaining([100000, 900000]));
+    });
 });
