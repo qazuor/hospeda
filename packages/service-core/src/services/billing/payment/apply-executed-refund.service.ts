@@ -3,6 +3,7 @@ import type { DrizzleClient } from '@repo/db';
 import { and, coveredPeriods, eq, getDb, payments, refunds, sql } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { voidReferralForPayment } from '../referral/referral-qualification.service';
 
 export type ApplyExecutedRefundResult =
     | {
@@ -70,6 +71,17 @@ export async function applyExecutedRefund(
                 .where(and(eq(payments.id, payment.id), eq(payments.version, payment.version)))
                 .returning({ id: payments.id });
             if (!updated) continue;
+
+            // HOS-3057 (AC-9): an executed refund, partial or full, of a referee's first charge
+            // voids the referral while it is still before its hold. Every executed refund of a
+            // provider payment (RF3, RF4 and the remainder settlement) is applied here, in the
+            // refund's own transaction.
+            await voidReferralForPayment({
+                tx,
+                paymentId: payment.id,
+                reason: 'REFUNDED',
+                at: ports.clock.now()
+            });
 
             let coverageReleased = false;
             if (status === 'REFUNDED') {

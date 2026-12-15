@@ -21,7 +21,10 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
     return {
         ...real,
-        getDb: () => ({ select: () => query }),
+        getDb: () => ({
+            select: () => query,
+            transaction: async (run: (tx: unknown) => Promise<unknown>) => run({})
+        }),
         reconciliationMarkModel: {
             ...real.reconciliationMarkModel,
             hasPaymentHungOnReason: async () => mock.alreadyHung
@@ -33,6 +36,11 @@ vi.mock('../../../../src/services/billing/reconciliation/open-reconciliation-mar
         mock.mark();
         return { mark: { id: 'mark-id' } };
     }
+}));
+
+// HOS-3057: the referral void runs in the chargeback's transaction; it is covered by its own tests.
+vi.mock('../../../../src/services/billing/referral/referral-qualification.service', () => ({
+    voidReferralForPayment: async () => ({ decision: { action: 'NONE', reason: 'NO_REFERRAL' } })
 }));
 
 import { createChargebackDetection } from '../../../../src/services/billing/reconciliation/chargeback/chargeback-detection';

@@ -1,5 +1,6 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import {
+    type DrizzleClient,
     eq,
     getDb,
     type ReconciliationMarkReason,
@@ -7,6 +8,7 @@ import {
     subscriptions
 } from '@repo/db';
 import { ServiceError } from '../../../../types';
+import { voidReferralForPayment } from '../../referral/referral-qualification.service';
 import type {
     S12ChargebackInput,
     S12ChargebackResult
@@ -129,24 +131,43 @@ export function createChargebackDetection(ports: {
                     now: ports.clock?.now() ?? new Date()
                 });
             };
+            // HOS-3057 (AC-9): a registered chargeback of a referee's first charge voids the
+            // referral while it is before its hold. Idempotent, so an ALREADY_MARKED read
+            // (a replayed notice, the sweep) catches up a mark registered before this step existed.
+            const voidReferral = (tx: DrizzleClient) =>
+                voidReferralForPayment({
+                    tx,
+                    paymentId: payment.id,
+                    reason: 'CHARGEBACK',
+                    at: ports.clock?.now() ?? new Date()
+                });
             // S12 by its second event belongs to HOS-1633 (AC:B8a:7).
-            if (alreadyHung)
+            if (alreadyHung) {
+                await getDb().transaction(voidReferral);
                 return {
                     outcome: 'ALREADY_MARKED',
                     ...(ports.suspension ? { suspension: await suspend() } : {}),
                     ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(true) } : {})
                 };
+            }
             try {
-                const opened = await openReconciliationMark(
-                    {
-                        subject: { kind: 'SUBSCRIPTION', subscriptionId },
-                        reason: 'CONTRACARGO' satisfies typeof CHARGEBACK_REASON,
-                        payment: { source: 'PAYMENT', id: payment.id },
-                        actor: { type: input.actor },
-                        correlationId: input.correlationId
-                    },
-                    { markPayments: ports.markPayments }
-                );
+                // The reason-17 mark and the referral void commit together: the chargeback is
+                // registered exactly when its mark is.
+                const opened = await getDb().transaction(async (tx) => {
+                    const mark = await openReconciliationMark(
+                        {
+                            subject: { kind: 'SUBSCRIPTION', subscriptionId },
+                            reason: 'CONTRACARGO' satisfies typeof CHARGEBACK_REASON,
+                            payment: { source: 'PAYMENT', id: payment.id },
+                            actor: { type: input.actor },
+                            correlationId: input.correlationId,
+                            tx
+                        },
+                        { markPayments: ports.markPayments }
+                    );
+                    await voidReferral(tx);
+                    return mark;
+                });
                 return {
                     outcome: 'MARKED',
                     markId: opened.mark.id,
@@ -154,12 +175,14 @@ export function createChargebackDetection(ports: {
                     ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(false) } : {})
                 };
             } catch (error) {
-                if (error instanceof ServiceError && error.reason === MARK_PAYMENT_ALREADY_HUNG)
+                if (error instanceof ServiceError && error.reason === MARK_PAYMENT_ALREADY_HUNG) {
+                    await getDb().transaction(voidReferral);
                     return {
                         outcome: 'ALREADY_MARKED',
                         ...(ports.suspension ? { suspension: await suspend() } : {}),
                         ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(true) } : {})
                     };
+                }
                 throw error;
             }
         }
