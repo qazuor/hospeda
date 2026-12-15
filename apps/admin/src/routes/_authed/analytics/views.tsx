@@ -4,12 +4,13 @@
  * Three independent sections, each with its own loading skeleton so none
  * blocks the others (AC-38):
  *
- * 1. Summary tiles — WindowToggle (7d / 30d, default 30d) above three KPI
- *    Cards (ACCOMMODATION / POST / EVENT) showing unique + total counts.
+ * 1. Summary tiles — WindowToggle (7d / 30d, default 30d) above one KPI
+ *    Card per trackable entity type (`TRACKABLE_ENTITY_TYPES` from
+ *    `@repo/schemas`) showing unique + total counts.
  * 2. Top-10 ranked tables (fixed 30d) — entity name resolved via individual
  *    admin GET calls (no batch-by-ids endpoint exists on the backend).
  *    Falls back to entityId when resolution fails (AC-35).
- * 3. 30-day daily time-series LineChart (recharts) — three lines, zero-filled
+ * 3. 30-day daily time-series LineChart (recharts) — one line per type, zero-filled
  *    by the API (AC-37).
  *
  * Permission guard: `requireAnalyticsViewAccess` (beforeLoad, same pattern as
@@ -19,7 +20,7 @@
  * @module analytics/views
  */
 
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, type TrackableEntityType } from '@repo/schemas';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -28,6 +29,14 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { type TimeWindow, WindowToggle } from '@/components/views/WindowToggle';
 import { useTranslations } from '@/hooks/use-translations';
+import {
+    createZeroedViewCounts,
+    VIEW_ENTITY_ADMIN_SEGMENTS,
+    VIEW_ENTITY_CHART_COLORS,
+    VIEW_ENTITY_CHART_LABEL_KEYS,
+    VIEW_ENTITY_LABEL_KEYS,
+    VIEW_ENTITY_TYPES
+} from '@/lib/analytics/views-entity-types';
 import { fetchApi } from '@/lib/api/client';
 import type { AuthState } from '@/lib/auth-session';
 
@@ -67,7 +76,7 @@ export const Route = createFileRoute('/_authed/analytics/views')({
 
 /** Single row from GET /admin/views/summary */
 interface ViewsSummaryRow {
-    readonly entityType: 'ACCOMMODATION' | 'POST' | 'EVENT';
+    readonly entityType: TrackableEntityType;
     readonly unique: number;
     readonly total: number;
 }
@@ -82,17 +91,12 @@ interface ViewsTopRow {
 /** Single row from GET /admin/views/daily-series */
 interface ViewsDailyRow {
     readonly date: string;
-    readonly entityType: 'ACCOMMODATION' | 'POST' | 'EVENT';
+    readonly entityType: TrackableEntityType;
     readonly total: number;
 }
 
 /** Pivoted shape for recharts — one entry per calendar day */
-interface ChartDay {
-    readonly date: string;
-    readonly ACCOMMODATION: number;
-    readonly POST: number;
-    readonly EVENT: number;
-}
+type ChartDay = { readonly date: string } & Readonly<Record<TrackableEntityType, number>>;
 
 /** Name shape from admin accommodation/post/event getById */
 interface EntityNameData {
@@ -125,9 +129,7 @@ async function fetchViewsSummary(window: TimeWindow): Promise<readonly ViewsSumm
  * @param entityType - `'ACCOMMODATION'`, `'POST'`, or `'EVENT'`
  * @returns Array of {@link ViewsTopRow} ordered by total DESC.
  */
-async function fetchViewsTop(
-    entityType: 'ACCOMMODATION' | 'POST' | 'EVENT'
-): Promise<readonly ViewsTopRow[]> {
+async function fetchViewsTop(entityType: TrackableEntityType): Promise<readonly ViewsTopRow[]> {
     const result = await fetchApi<{ success: boolean; data: ViewsTopRow[] }>({
         path: `/api/v1/admin/views/top?entityType=${entityType}&window=30d&limit=10`
     });
@@ -157,14 +159,10 @@ async function fetchViewsDailySeries(): Promise<readonly ViewsDailyRow[]> {
  * @returns The entity name/title, or `null` on failure.
  */
 async function resolveEntityName(
-    entityType: 'ACCOMMODATION' | 'POST' | 'EVENT',
+    entityType: TrackableEntityType,
     entityId: string
 ): Promise<string | null> {
-    const segmentMap: Record<'ACCOMMODATION' | 'POST' | 'EVENT', string> = {
-        ACCOMMODATION: 'accommodations',
-        POST: 'posts',
-        EVENT: 'events'
-    };
+    const segmentMap = VIEW_ENTITY_ADMIN_SEGMENTS;
     try {
         const result = await fetchApi<{ success: boolean; data?: EntityNameData | null }>({
             path: `/api/v1/admin/${segmentMap[entityType]}/${entityId}`
@@ -192,11 +190,9 @@ function pivotDailySeries(rows: readonly ViewsDailyRow[]): ChartDay[] {
     const byDate = new Map<string, ChartDay>();
 
     for (const row of rows) {
-        const existing = byDate.get(row.date) ?? {
+        const existing: ChartDay = byDate.get(row.date) ?? {
             date: row.date,
-            ACCOMMODATION: 0,
-            POST: 0,
-            EVENT: 0
+            ...createZeroedViewCounts()
         };
         byDate.set(row.date, { ...existing, [row.entityType]: row.total });
     }
@@ -249,7 +245,7 @@ interface SummaryTilesSectionProps {
 }
 
 /**
- * Renders three KPI tiles (ACCOMMODATION / POST / EVENT) driven by
+ * Renders one KPI tile per trackable entity type driven by
  * `GET /admin/views/summary?window=<window>`.
  *
  * The WindowToggle is local to this section so it doesn't affect the other
@@ -264,17 +260,7 @@ function SummaryTilesSection({ window, onWindowChange }: SummaryTilesSectionProp
         staleTime: STALE_5_MIN
     });
 
-    const entityOrder: Array<'ACCOMMODATION' | 'POST' | 'EVENT'> = [
-        'ACCOMMODATION',
-        'POST',
-        'EVENT'
-    ];
-
-    const labelMap: Record<'ACCOMMODATION' | 'POST' | 'EVENT', string> = {
-        ACCOMMODATION: t('admin-pages.analytics.views.labelAccommodation'),
-        POST: t('admin-pages.analytics.views.labelPost'),
-        EVENT: t('admin-pages.analytics.views.labelEvent')
-    };
+    const entityOrder = VIEW_ENTITY_TYPES;
 
     return (
         <section aria-labelledby="summary-section-heading">
@@ -293,7 +279,7 @@ function SummaryTilesSection({ window, onWindowChange }: SummaryTilesSectionProp
             </div>
 
             {isLoading ? (
-                <CardSkeleton count={3} />
+                <CardSkeleton count={VIEW_ENTITY_TYPES.length} />
             ) : (
                 <div className="grid gap-4 md:grid-cols-3">
                     {entityOrder.map((entityType) => {
@@ -303,7 +289,7 @@ function SummaryTilesSection({ window, onWindowChange }: SummaryTilesSectionProp
                             <Card key={entityType}>
                                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                     <CardTitle className="font-medium text-sm">
-                                        {labelMap[entityType]}
+                                        {t(VIEW_ENTITY_LABEL_KEYS[entityType])}
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
@@ -341,11 +327,7 @@ function SummaryTilesSection({ window, onWindowChange }: SummaryTilesSectionProp
  * Names are fetched individually via Promise.all once the top-ID list is
  * available (enabled: `!!topRows.length`). Falls back to entityId (AC-35).
  */
-function TopEntityTable({
-    entityType
-}: {
-    readonly entityType: 'ACCOMMODATION' | 'POST' | 'EVENT';
-}) {
+function TopEntityTable({ entityType }: { readonly entityType: TrackableEntityType }) {
     const { t } = useTranslations();
 
     const { data: topRows, isLoading: isLoadingTop } = useQuery({
@@ -366,11 +348,7 @@ function TopEntityTable({
         }))
     });
 
-    const labelMap: Record<'ACCOMMODATION' | 'POST' | 'EVENT', string> = {
-        ACCOMMODATION: t('admin-pages.analytics.views.labelAccommodation'),
-        POST: t('admin-pages.analytics.views.labelPost'),
-        EVENT: t('admin-pages.analytics.views.labelEvent')
-    };
+    const entityLabel = t(VIEW_ENTITY_LABEL_KEYS[entityType]);
 
     if (isLoadingTop) {
         return (
@@ -395,7 +373,7 @@ function TopEntityTable({
 
     return (
         <div>
-            <h4 className="mb-3 font-semibold text-sm">{labelMap[entityType]}</h4>
+            <h4 className="mb-3 font-semibold text-sm">{entityLabel}</h4>
             <div className="overflow-auto">
                 <table className="w-full text-sm">
                     <thead>
@@ -403,7 +381,7 @@ function TopEntityTable({
                             <th className="pr-3 pb-2 font-medium">
                                 {t('admin-pages.analytics.views.colRank')}
                             </th>
-                            <th className="pr-3 pb-2 font-medium">{labelMap[entityType]}</th>
+                            <th className="pr-3 pb-2 font-medium">{entityLabel}</th>
                             <th className="pr-3 pb-2 font-medium">
                                 {t('admin-pages.analytics.views.colUnique')}
                             </th>
@@ -445,15 +423,11 @@ function TopEntityTable({
 }
 
 /**
- * Renders three side-by-side Top-10 tables, one per entity type.
+ * Renders one Top-10 table per trackable entity type.
  */
 function Top10Section() {
     const { t } = useTranslations();
-    const entityTypes: Array<'ACCOMMODATION' | 'POST' | 'EVENT'> = [
-        'ACCOMMODATION',
-        'POST',
-        'EVENT'
-    ];
+    const entityTypes = VIEW_ENTITY_TYPES;
 
     return (
         <section aria-labelledby="top10-section-heading">
@@ -463,7 +437,7 @@ function Top10Section() {
             >
                 {t('admin-pages.analytics.views.top10Title')}
             </h3>
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {entityTypes.map((entityType) => (
                     <Card key={entityType}>
                         <CardContent className="pt-4">
@@ -481,8 +455,8 @@ function Top10Section() {
 // ============================================================================
 
 /**
- * Renders a recharts LineChart with three lines (ACCOMMODATION / POST / EVENT)
- * pivoted from the 90-row daily series response.
+ * Renders a recharts LineChart with one line per trackable entity type,
+ * pivoted from the (30 days x types) daily series response.
  *
  * The chart has its own loading skeleton so it never blocks sections 1 or 2
  * (AC-38). Zero-valued days render as 0, not gaps (AC-37).
@@ -499,6 +473,12 @@ function DailySeriesChartSection() {
         queryFn: fetchViewsDailySeries,
         staleTime: STALE_5_MIN
     });
+
+    /** Localized label for a series name (the entity type), falling back to the raw name. */
+    const chartLabel = (name: string): string =>
+        name in VIEW_ENTITY_CHART_LABEL_KEYS
+            ? t(VIEW_ENTITY_CHART_LABEL_KEYS[name as TrackableEntityType])
+            : name;
 
     if (isLoading) {
         return (
@@ -556,11 +536,7 @@ function DailySeriesChartSection() {
                                 <Tooltip
                                     formatter={(value, name) => [
                                         typeof value === 'number' ? value : Number(value ?? 0),
-                                        name === 'ACCOMMODATION'
-                                            ? t('admin-pages.analytics.views.chart.accommodation')
-                                            : name === 'POST'
-                                              ? t('admin-pages.analytics.views.chart.post')
-                                              : t('admin-pages.analytics.views.chart.event')
+                                        chartLabel(String(name))
                                     ]}
                                     labelFormatter={(label) =>
                                         typeof label === 'string'
@@ -568,42 +544,19 @@ function DailySeriesChartSection() {
                                             : String(label ?? '')
                                     }
                                 />
-                                <Legend
-                                    formatter={(value: string) =>
-                                        value === 'ACCOMMODATION'
-                                            ? t('admin-pages.analytics.views.chart.accommodation')
-                                            : value === 'POST'
-                                              ? t('admin-pages.analytics.views.chart.post')
-                                              : t('admin-pages.analytics.views.chart.event')
-                                    }
-                                />
-                                <Line
-                                    type="monotone"
-                                    dataKey="ACCOMMODATION"
-                                    stroke="#2563eb"
-                                    strokeWidth={2}
-                                    dot={false}
-                                    connectNulls={false}
-                                    name="ACCOMMODATION"
-                                />
-                                <Line
-                                    type="monotone"
-                                    dataKey="POST"
-                                    stroke="#16a34a"
-                                    strokeWidth={2}
-                                    dot={false}
-                                    connectNulls={false}
-                                    name="POST"
-                                />
-                                <Line
-                                    type="monotone"
-                                    dataKey="EVENT"
-                                    stroke="#d97706"
-                                    strokeWidth={2}
-                                    dot={false}
-                                    connectNulls={false}
-                                    name="EVENT"
-                                />
+                                <Legend formatter={(value: string) => chartLabel(value)} />
+                                {VIEW_ENTITY_TYPES.map((entityType) => (
+                                    <Line
+                                        key={entityType}
+                                        type="monotone"
+                                        dataKey={entityType}
+                                        stroke={VIEW_ENTITY_CHART_COLORS[entityType]}
+                                        strokeWidth={2}
+                                        dot={false}
+                                        connectNulls={false}
+                                        name={entityType}
+                                    />
+                                ))}
                             </LineChart>
                         </ResponsiveContainer>
                     </CardContent>
