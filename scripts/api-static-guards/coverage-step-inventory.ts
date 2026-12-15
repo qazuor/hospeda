@@ -121,6 +121,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/admin/update.ts': { operation: 'EDIT' },
     'experience/admin/updateFaq.ts': { operation: 'EDIT' },
     'experience/admin/updateMedia.ts': { operation: 'EDIT' },
+    'experience/admin/videoModeration.ts': {
+        exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
+    },
     'experience/protected/addFaq.ts': { operation: 'EDIT' },
     'experience/protected/addFeaturedMedia.ts': { operation: 'EDIT' },
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
@@ -179,6 +182,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/admin/update.ts': { operation: 'EDIT' },
     'venue/admin/updateFaq.ts': { operation: 'EDIT' },
     'venue/admin/updateMedia.ts': { operation: 'EDIT' },
+    'venue/admin/videoModeration.ts': {
+        exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
+    },
     'venue/protected/addFaq.ts': { operation: 'EDIT' },
     'venue/protected/addFeaturedMedia.ts': { operation: 'EDIT' },
     'venue/protected/addMedia.ts': { operation: 'EDIT' },
