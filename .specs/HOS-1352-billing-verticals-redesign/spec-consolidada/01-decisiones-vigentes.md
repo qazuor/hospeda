@@ -14534,3 +14534,15 @@ Origen: HOS-2966 (decisiones del owner, 2026-12-10; `.specs/HOS-2966-admin-reope
 - **Elegida**: una transición nueva de la máquina de trial, sólo administrativa: `T9`, `TRIAL_EXPIRED` → `TRIAL_ACTIVE` (OD-1)
 - **Recomendada**: —
 - **En una línea**: **`T9` es una excepción explícita y auditada al §10.2 («un trial consumido no se devuelve»), que sigue intacto para todo otro actor.** Entra sólo por la acción administrativa 11 en el paso 3 (`ACC_11`, permiso `TRIAL_EXTEND`, sin permiso nuevo: OD-4), con motivo obligatorio y su propio evento de auditoría `trial.reopened` (OD-3). La fecha de fin pasa a ser el instante del acto más N días, con N entre 1 y 365 como cota de entrada y sin techo de negocio (OD-2). Retira la campaña de recuperación, agenda la previa y emite el cambio de cobertura después del commit, así que `PB3` restituye las fichas. En el panel es un solo botón «Dar días» que extiende un trial activo o reabre uno vencido (OD-5). Rechazado: modelarlo como una fuente de cobertura nueva sin suscripción. Corrige las tres frases de `04-catalogos.md` que decían que ese camino no existía ([`TRANS:V:T9`](04-catalogos.md#trans-v-t9))
+
+#### El premio de referidos se otorga solo: excepción a `DEC-GRANT-002` (HOS-3060, 2026-12-15)
+
+<a id="own-hos-3060-premio-referidos-automatico"></a>
+**Letra HOS-3054 D3**
+
+Origen: HOS-3054 (decisiones del owner; `.specs/HOS-3054-referidos/spec.md` D1, D3, §7.4); implementado en HOS-3060
+
+- **Pregunta**: quién firma el mes gratis que gana un cliente por traer a otro, si `DEC-GRANT-002` reserva toda concesión gratuita a `SUPER_ADMIN`
+- **Elegida**: nadie a mano: el premio es automático (D3)
+- **Recomendada**: —
+- **En una línea**: **el cron `referral-qualification-sweep` otorga la cortesía temporal de 1 mes (`grantTemporaryCourtesy`) con `grantedBy` = el usuario de sistema (`SYSTEM_USER_ID`) y motivo `referral:<id>`, sin `SUPER_ADMIN`. Es una excepción explícita y acotada a `DEC-GRANT-002`, que sigue intacta para toda otra cortesía.** Lo acotan cuatro cosas: el valor sale de `referral_program` (`reward_months`, nunca del código, G7); el tope anual (`annual_cap_months`, ventana de 365 días que no cuenta `VOIDED` ni `OVER_CAP`) deja el excedente `OVER_CAP` sin otorgar; la retención (D4) tiene que cumplirse antes; y un admin con `BILLING_MANAGE_REFERRALS` puede anular el referido o el premio mientras no esté `APPLIED`. Cuando la cortesía no se puede aplicar (plan anual, pausa del cliente, grant permanente vivo, sin suscripción) el mes queda guardado (`BANKED_MONTH`, `PENDING_APPLICATION`) y se reintenta en cada corrida; a quien está en trial se le suman 30 días con `extendTrial` (D2), no una cortesía
