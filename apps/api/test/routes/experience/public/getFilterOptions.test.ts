@@ -49,21 +49,10 @@ describe('GET /api/v1/public/experiences amenity and feature filters', () => {
     });
 });
 
-describe('GET /api/v1/public/experiences price filter (HOS-3052)', () => {
+describe('GET /api/v1/public/experiences price filter rejections (HOS-3052; the 200 path is in list-price-filter.test.ts)', () => {
     let app: AppOpenAPI;
     beforeAll(() => {
         app = initApp();
-    });
-
-    it.each([
-        ['minPrice=10000'],
-        ['maxPrice=500000'],
-        ['minPrice=10000&maxPrice=500000'],
-        ['includeNoPrice=false']
-    ])('accepts ?%s', async (qs) => {
-        const res = await app.request(`/api/v1/public/experiences?${qs}`, { headers: HEADERS });
-        expect(res.status).not.toBe(400);
-        expect(res.status).not.toBe(404);
     });
 
     it.each([
