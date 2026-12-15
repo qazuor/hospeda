@@ -2609,6 +2609,20 @@
             "unknown": "Sin datos"
         }
     },
+    "experienceQualityScore": {
+        "type": "Tipo de actividad definido",
+        "price": "Información de precio definida",
+        "meetingPoint": "Punto de encuentro indicado",
+        "duration": "Duración indicada"
+    },
+    "listingReviews": {
+        "filter": "Estado de la reseña",
+        "empty": "No hay reseñas para este filtro.",
+        "loadError": "No se pudieron cargar las reseñas.",
+        "moderateError": "No se pudo guardar la decisión sobre la reseña.",
+        "approve": "Aprobar reseña",
+        "reject": "Rechazar reseña"
+    },
     "listingReviewReplies": {
         "title": "Respuestas del propietario",
         "help": "Revisa y modera las respuestas que el propietario publicó en las reseñas de esta ficha.",
