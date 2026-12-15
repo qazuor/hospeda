@@ -107,9 +107,17 @@ describe('every paginated listing 404s out-of-range pages (HOS-1981)', () => {
                     'utf8'
                 );
                 expect(loader).toMatch(/isPageOutOfRange\([\s\S]{0,120}?kind: 'not-found'/);
-                expect(source).toMatch(
-                    /kind === 'not-found'\) return new Response\(null, \{ status: 404 \}\)/
+                // Wiring: the loader receives the REAL request URL (so `?page=N`
+                // reaches it) and the 404 is driven by THAT call's result.
+                const call = source.match(
+                    /const (\w+) = await loadDestinationDiscoveryPage\(\{[^}]*?\burl: Astro\.url\b[^}]*?\}\);/
                 );
+                expect(call).not.toBeNull();
+                const result = call?.[1] ?? '';
+                expect(source).toContain(
+                    `if (${result}.kind === 'not-found') return new Response(null, { status: 404 });`
+                );
+                expect(loader).toMatch(/url\.searchParams\.get\('page'\)/);
                 return;
             }
             expect(source).toMatch(
