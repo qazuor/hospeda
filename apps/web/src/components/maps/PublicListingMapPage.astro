@@ -1,0 +1,125 @@
+---
+import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
+import { ExperienceTypeEnum } from '@repo/schemas';
+import ListingLayout from '@/layouts/ListingLayout.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import ListingViewToggle from '@/components/shared/layout/ListingViewToggle.astro';
+import { FilterSidebar } from '@/components/shared/filters/FilterSidebar.client';
+import EmptyState from '@/components/shared/feedback/EmptyState.astro';
+import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
+import VenueFilterOptionsDegradation from '@/components/venue/VenueFilterOptionsDegradation.astro';
+import MapPlaceholder from '@/components/MapPlaceholder.astro';
+import { AccommodationsListingMap } from '@/components/maps/AccommodationsListingMap.client';
+import ListingMapFrame from '@/components/maps/ListingMapFrame.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
+import { amenitiesApi, destinationsApi, experiencesApi, featuresApi, SSR_PUBLIC_CACHE_TTL_MS, venueApi } from '@/lib/api/endpoints';
+import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import { hasOnlyPaginationParams } from '@/lib/cache/listing-cache';
+import { buildVenueFilterGroups, narrowVenueFilterCatalog } from '@/lib/venue/venue-listing-filters';
+import { buildExperienceCatalogFilterGroups, narrowExperienceCatalog } from '@/lib/experience/experience-listing-filters';
+import { createTranslations } from '@/lib/i18n';
+import { buildListingViewHref } from '@/lib/listing-view-href';
+import { loadPublicListingMap, PUBLIC_MAP_CONFIG, readPublicMapFilters } from '@/lib/maps/public-listing-map';
+import type { PublicMapVertical } from '@/lib/maps/public-listing-map';
+import { buildUrl } from '@/lib/urls';
+
+interface Props {
+    readonly vertical: PublicMapVertical;
+}
+
+const { vertical } = Astro.props;
+const locale = Astro.locals.locale;
+const { t, tPlural } = createTranslations(locale);
+const { path, crumb, kind } = PUBLIC_MAP_CONFIG[vertical];
+const { searchParams } = Astro.url;
+const { initialParams, sortKeys } = readPublicMapFilters({ searchParams });
+const baseUrl = buildUrl({ locale, path });
+const listHref = buildListingViewHref({ base: baseUrl, searchParams }).href;
+const title = t(`${vertical}.listing.title`);
+const description = t(`${vertical}.listing.subtitle`);
+
+applyCacheHeaders({
+    locals: Astro.locals,
+    headers: Astro.response.headers,
+    cacheable: hasOnlyPaginationParams({ searchParams }),
+    cacheClass: 'catalog',
+    tags: [CACHE_TAG_COLLECTIONS[vertical]]
+});
+
+const catalogQuery = { applicableVertical: vertical, pageSize: 100, cacheTtlMs: SSR_PUBLIC_CACHE_TTL_MS } as const;
+const filterOptionsReaders = {
+    venue: async () => ({ venue: await venueApi.getFilterOptions() }),
+    experience: async () => ({ experience: await experiencesApi.getFilterOptions() })
+};
+const [result, destinationsResult, amenitiesResult, featuresResult, optionsResult] = await Promise.all([
+    loadPublicListingMap({ vertical, locale, searchParams }),
+    destinationsApi.list({ destinationType: 'CITY', pageSize: 100, cacheTtlMs: SSR_PUBLIC_CACHE_TTL_MS }),
+    amenitiesApi.list(catalogQuery),
+    featuresApi.list(catalogQuery),
+    filterOptionsReaders[vertical]()
+]);
+const venueOptions = 'venue' in optionsResult ? optionsResult.venue : undefined;
+const experienceOptions = 'experience' in optionsResult ? optionsResult.experience : undefined;
+markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
+const catalogFailed = !destinationsResult.ok || !amenitiesResult.ok || !featuresResult.ok || !(venueOptions ?? experienceOptions)?.ok;
+
+const destinations = destinationsResult.ok ? destinationsResult.data.items : [];
+const splitIds = (value: string | undefined) => value?.split(',').map((id) => id.trim()).filter(Boolean) ?? [];
+const catalog = {
+    amenities: amenitiesResult.ok ? amenitiesResult.data.items : [],
+    features: featuresResult.ok ? featuresResult.data.items : [],
+    active: { type: initialParams.type, amenityIds: splitIds(initialParams.amenities), featureIds: splitIds(initialParams.features) }
+};
+const filterGroupBuilders = {
+    venue: () => buildVenueFilterGroups({ t, destinations, ...narrowVenueFilterCatalog({
+        ...catalog,
+        filterOptions: venueOptions?.ok ? venueOptions.data : null
+    }) }),
+    experience: () => [
+        { id: 'q', type: 'search' as const, label: t('experience.listing.search'), placeholder: t('experience.listing.searchPlaceholder') },
+        { id: 'destinationId', type: 'select-search' as const, label: t('experience.listing.destination'), options: destinations.map((d) => ({ value: d.id, label: d.name, featured: Boolean(d.isFeatured) })), maxVisible: 8 },
+        { id: 'type', type: 'checkbox' as const, label: t('experience.listing.type'), options: Object.values(ExperienceTypeEnum).map((value) => ({ value, label: t(`experience.type.${value}`, value) })) },
+        { id: 'isFeatured', type: 'toggle' as const, label: t('experience.listing.featured') },
+        ...buildExperienceCatalogFilterGroups({ t, ...narrowExperienceCatalog({ ...catalog, filterOptions: experienceOptions?.ok ? experienceOptions.data : null }) }),
+        { id: 'minRating', type: 'stars' as const, label: t('experience.listing.minRating') }
+    ]
+};
+const { items, locatedCount, unlocatedCount } = result.ok ? result.data : { items: [], locatedCount: 0, unlocatedCount: 0 };
+const first = items[0]?.approximateLocation;
+const initialCenter: [number, number] = first ? [first.lat, first.lng] : [-31.8, -58.5];
+const cta = t({ venue: 'common.card.viewVenue', experience: 'common.card.viewExperience' }[vertical]);
+---
+
+<ListingLayout locale={locale} title={`${title} — ${t('accommodations.viewToggle.map')}`} description={description}
+    showFilters={true} filterPosition="left" noindex={true} totalCount={locatedCount} resultKind={kind}>
+    <Breadcrumbs slot="breadcrumbs" locale={locale} jsonLd={false}
+        items={[{ label: breadcrumbLabel({ t, key: crumb }), path }, { label: breadcrumbLabel({ t, key: 'map' }) }]} />
+    <ListingPageHeader slot="page-header" locale={locale} title={title} tagline={description} />
+    <FilterSidebar slot="filters" client:load locale={locale} filters={filterGroupBuilders[vertical]()}
+        initialParams={{ sortBy: 'featured', ...initialParams }}
+        sortOptions={sortKeys.map((value) => ({ value, label: t(`${vertical}.listing.sort.${value}`) }))} />
+    <VenueFilterOptionsDegradation failed={catalogFailed} />
+    {result.ok && <ListingViewToggle slot="dock-start" locale={locale} active="map" listHref={listHref} variant="dock" />}
+    {result.ok && <ListingViewToggle locale={locale} active="map" listHref={listHref} variant="inline" />}
+    {!result.ok && <ErrorBanner locale={locale} error={result.error} entityName={title} />}
+    {unlocatedCount > 0 && <p>{tPlural('ui.listing.unlocated', unlocatedCount)} · <a href={listHref}>{t('ui.listing.viewList')}</a></p>}
+    {result.ok && locatedCount === 0 && <EmptyState locale={locale} variant="no-results" actionUrl={baseUrl} />}
+    {locatedCount > 0 && (
+        <ListingMapFrame>
+            <AccommodationsListingMap client:only="react" catalogItems={items} filteredLocatedCount={locatedCount}
+                initialCenter={initialCenter} initialZoom={8} locale={locale} showSidebar={true}
+                ariaLabel={`${title} — ${t('accommodations.viewToggle.map')}`}
+                i18nStrings={{ attribution: t('maps.attribution'), approximateDisclaimer: '', viewDetails: cta,
+                    priceConsult: { venue: '', experience: t('experience.priceOnRequest') }[vertical], consultAvailability: cta }}
+                sidebarI18n={{ resultsHeading: t('maps.sidebar.resultsHeading'),
+                    resultsCountOne: t('maps.sidebar.openSheetCountShort_one'), resultsCountOther: t('maps.sidebar.openSheetCountShort_other'),
+                    emptyState: t(`${vertical}.listing.emptyState`), openSheet: t('maps.sidebar.openSheet'),
+                    openSheetCountOne: t('maps.sidebar.openSheetCount_one'), openSheetCountOther: t('maps.sidebar.openSheetCount_other'),
+                    openSheetCountShortOne: t('maps.sidebar.openSheetCountShort_one'), openSheetCountShortOther: t('maps.sidebar.openSheetCountShort_other'),
+                    closeSheet: t('maps.sidebar.closeSheet'), loading: t('maps.sidebar.loading') }}>
+                <MapPlaceholder slot="fallback" locale={locale} address={t('maps.region')} title={t('maps.loadingTitle')} />
+            </AccommodationsListingMap>
+        </ListingMapFrame>
+    )}
+</ListingLayout>

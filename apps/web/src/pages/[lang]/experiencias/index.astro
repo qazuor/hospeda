@@ -15,6 +15,8 @@ import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import ListingViewToggle from '@/components/shared/layout/ListingViewToggle.astro';
+import { buildListingViewHref } from '@/lib/listing-view-href';
 import ExperienceCard from '@/components/experience/ExperienceCard.astro';
 import ExperienceGrid from '@/components/experience/ExperienceGrid.astro';
 import VenueFilterOptionsDegradation from '@/components/venue/VenueFilterOptionsDegradation.astro';
@@ -305,6 +307,7 @@ initialParams.sortBy = sortKey;
  */
 
 const baseUrl = buildUrl({ locale, path: 'experiencias' });
+const mapHref = buildListingViewHref({ base: buildUrl({ locale, path: 'experiencias/mapa' }), searchParams: url.searchParams }).href;
 const { canonicalPath, prevPath, nextPath } = buildPaginationLinks({
 	basePath: baseUrl,
 	page,
@@ -402,6 +405,9 @@ const itemListEntries = cards.map((card) => ({
     ))}
 
     <VenueFilterOptionsDegradation failed={!filterOptionsResult.ok || !amenitiesResult.ok || !featuresResult.ok} />
+
+    {total > 0 && <ListingViewToggle slot="dock-start" locale={locale} active="list" mapHref={mapHref} variant="dock" />}
+    {total > 0 && <ListingViewToggle locale={locale} active="list" mapHref={mapHref} variant="inline" />}
 
     {hasError && !result.ok && (
         <ErrorBanner

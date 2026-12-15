@@ -15,6 +15,8 @@ import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import ListingViewToggle from '@/components/shared/layout/ListingViewToggle.astro';
+import { buildListingViewHref } from '@/lib/listing-view-href';
 import VenueCard from '@/components/venue/VenueCard.astro';
 import VenueFilterOptionsDegradation from '@/components/venue/VenueFilterOptionsDegradation.astro';
 import EmptyState from '@/components/shared/feedback/EmptyState.astro';
@@ -269,6 +271,7 @@ initialParams.sortBy = sortKey;
  */
 
 const baseUrl = buildUrl({ locale, path: 'comer-y-salir' });
+const mapHref = buildListingViewHref({ base: buildUrl({ locale, path: 'comer-y-salir/mapa' }), searchParams: url.searchParams }).href;
 const { canonicalPath, prevPath, nextPath } = buildPaginationLinks({
 	basePath: baseUrl,
 	page,
@@ -351,6 +354,9 @@ const itemListEntries = cards.map((card) => ({
         prevLabel={t('common.prev', 'Anterior')}
         nextLabel={t('common.next', 'Siguiente')}
     />
+
+    {total > 0 && <ListingViewToggle slot="dock-start" locale={locale} active="list" mapHref={mapHref} variant="dock" />}
+    {total > 0 && <ListingViewToggle locale={locale} active="list" mapHref={mapHref} variant="inline" />}
 
     <VenueFilterOptionsDegradation failed={!filterOptionsResult.ok || !amenitiesResult.ok || !featuresResult.ok} />
 
