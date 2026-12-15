@@ -69,7 +69,8 @@
         "monthOther": "{{months}} months",
         "appliedSubject": "You earned a free month on Hospeda",
         "appliedHeading": "You earned a free month",
-        "appliedIntro": "{{referee}} joined Hospeda through your referral and has met the requirements. Your next month is free: we are giving you {{months}} at no charge.",
+        "appliedIntroOne": "{{referee}} joined Hospeda through your referral and has met the requirements. Your next month is free: you will not be charged.",
+        "appliedIntroOther": "{{referee}} joined Hospeda through your referral and has met the requirements. We are giving you {{months}} at no charge: you will not be billed during that period.",
         "appliedResume": "Your billing resumes on {{date}}.",
         "trialSubject": "We added days to your Hospeda trial",
         "trialHeading": "You earned extra trial days",
@@ -78,7 +79,7 @@
         "bankedSubject": "We saved your free month on Hospeda",
         "bankedHeading": "We saved your free month",
         "bankedIntro": "{{referee}} joined Hospeda through your referral and has met the requirements.",
-        "bankedDetail": "We saved your free month and will apply it as soon as your subscription can receive it.",
+        "bankedDetail": "We saved your free month: it applies on its own as soon as your subscription can receive it. You will see it in My Account, under Referrals.",
         "closing": "You can see all your referrals from your account.",
         "cta": "See my referrals"
     }

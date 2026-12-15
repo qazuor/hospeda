@@ -34,8 +34,9 @@ export function ReferralRewardEarned({
     return (
         <EmailLayout previewText={preview}>
             <Heading>{heading}</Heading>
-            {paragraphs.map((paragraph) => (
-                <Text key={paragraph}>{paragraph}</Text>
+            {paragraphs.map((paragraph, index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the paragraphs are a fixed ordered list
+                <Text key={index}>{paragraph}</Text>
             ))}
             <Button href={`${baseUrl}/${locale}/${REFERRAL_ACCOUNT_PATH}/`}>{cta}</Button>
         </EmailLayout>

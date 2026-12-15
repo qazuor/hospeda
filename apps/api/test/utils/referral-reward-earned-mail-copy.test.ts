@@ -1,6 +1,10 @@
 import type { EmailOutboxRow } from '@repo/db';
-import { ReferralRewardEarnedPayloadSchema } from '@repo/notifications';
+import {
+    REFERRAL_REWARD_EARNED_KINDS,
+    ReferralRewardEarnedPayloadSchema
+} from '@repo/notifications';
 import { REFERRAL_REWARD_KIND_VALUES } from '@repo/schemas';
+import type { ReferralRewardEarnedPayload } from '@repo/service-core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import enNotifications from '../../../../packages/i18n/src/locales/en/notifications.json';
@@ -131,9 +135,45 @@ describe('HOS-3061 referral reward earned mail copy', () => {
         const copy = resolveReferralRewardEarnedMailCopy({ ...base, rewardKind: 'COURTESY_MONTH' });
         // Assert
         expect(copy.paragraphs).toEqual([
-            'Mariana se sumó a Hospeda con tu recomendación y ya cumplió lo necesario. Tu próximo mes es gratis: te regalamos 1 mes sin cargo.',
+            'Mariana se sumó a Hospeda con tu recomendación y ya cumplió lo necesario. Tu próximo mes es gratis: no se te cobra.',
             esNotifications.referralRewardEarned.closing
         ]);
+    });
+
+    it('does not say "next month" when more than one month is given', () => {
+        // Arrange
+        // Act
+        const copy = resolveReferralRewardEarnedMailCopy({
+            ...base,
+            rewardKind: 'COURTESY_MONTH',
+            months: 2
+        });
+        // Assert
+        expect(copy.paragraphs[0]).toContain('Te regalamos 2 meses sin cargo');
+        expect(copy.paragraphs[0]).not.toContain('próximo mes');
+    });
+
+    it('keeps the payload kinds equal to the shared vocabulary in both directions', () => {
+        expect([...REFERRAL_REWARD_EARNED_KINDS]).toEqual([...REFERRAL_REWARD_KIND_VALUES]);
+    });
+
+    it.each([
+        { rewardKind: 'COURTESY_MONTH', resumeOn: '2026-03-20' },
+        { rewardKind: 'TRIAL_EXTENSION', trialDays: 30 },
+        { rewardKind: 'BANKED_MONTH' }
+    ] as const)('parses a service-core payload of kind $rewardKind with the renderer schema', (extra) => {
+        // Arrange
+        const payload: ReferralRewardEarnedPayload = {
+            referralId: 'referral-1',
+            locale: 'es',
+            months: 1,
+            refereeDisplayName: 'Mariana',
+            ...extra
+        };
+        // Act
+        const result = ReferralRewardEarnedPayloadSchema.safeParse(payload);
+        // Assert
+        expect(result.success).toBe(true);
     });
 
     it('pluralizes the months and names the days of a trial extension', () => {
@@ -162,7 +202,7 @@ describe('HOS-3061 referral reward earned mail copy', () => {
         const copy = resolveReferralRewardEarnedMailCopy({ ...base, rewardKind: 'BANKED_MONTH' });
         // Assert
         expect(copy.paragraphs[1]).toBe(
-            'Guardamos tu mes gratis y lo aplicamos apenas tu suscripción pueda recibirlo.'
+            'Guardamos tu mes gratis: se aplica solo apenas tu suscripción pueda recibirlo. Lo vas a ver en Mi Cuenta, en Referidos.'
         );
     });
 

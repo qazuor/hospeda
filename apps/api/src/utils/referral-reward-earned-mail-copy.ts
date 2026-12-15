@@ -21,6 +21,7 @@ function interpolate(value: string, replacements: Readonly<Record<string, string
 /** The resume date as a market-local calendar date in the mail's locale. */
 function resolveDate(input: { readonly resumeOn: string; readonly locale: Locale }): string {
     return formatDate({
+        // Noon UTC, not midnight: Buenos Aires is UTC-3, so `T00:00Z` would render the previous day.
         date: new Date(`${input.resumeOn}T12:00:00.000Z`),
         locale: input.locale,
         options: {
@@ -67,12 +68,16 @@ export const resolveReferralRewardEarnedMailCopy: ReferralRewardEarnedMailCopyRe
             : variant === 'trial'
               ? [line('trialDetail')]
               : [line('bankedDetail')];
+    const intro =
+        variant === 'applied'
+            ? line(input.months === 1 ? 'appliedIntroOne' : 'appliedIntroOther')
+            : line(`${variant}Intro`);
     const heading = line(`${variant}Heading`);
     return {
         subject: line(`${variant}Subject`),
         preview: heading,
         heading,
-        paragraphs: [line(`${variant}Intro`), ...detail, line('closing')],
+        paragraphs: [intro, ...detail, line('closing')],
         cta: line('cta')
     };
 };
