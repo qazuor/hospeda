@@ -127,7 +127,8 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0207-hos-2783-whatsapp-trial-limit',
     '0208-hos-2033-accommodation-video-upload-grant',
     '0212-hos-2938-advanced-stats-premium-grant',
-    '0214-hos-2961-free-tourist-compare'
+    '0214-hos-2961-free-tourist-compare',
+    '0220-hos-3066-listing-video-upload-grant'
 ];
 
 /**
