@@ -35,10 +35,14 @@ import { trySendNotification } from '../utils/notification-helper';
 /** The verticals whose reviews are moderated before they are public. */
 export type ReviewNoticeVertical = typeof VerticalEnum.VENUE | typeof VerticalEnum.EXPERIENCE;
 
-/** The listing table of each vertical. */
+/**
+ * The listing table of each vertical. Resolved lazily: the moderate routes import
+ * this module at load time, and a table read at module scope would break every
+ * suite that mocks `@repo/db` without these two exports.
+ */
 const LISTING_TABLES = {
-    [VerticalEnum.VENUE]: venues,
-    [VerticalEnum.EXPERIENCE]: experiences
+    [VerticalEnum.VENUE]: () => venues,
+    [VerticalEnum.EXPERIENCE]: () => experiences
 } as const;
 
 /**
@@ -82,7 +86,7 @@ export async function notifyListingReviewApproved(input: {
     if (review.lifecycleState !== LifecycleStatusEnum.ACTIVE) return;
 
     try {
-        const table = LISTING_TABLES[vertical];
+        const table = LISTING_TABLES[vertical]();
         const [row] = await getDb()
             .select({
                 listingName: table.name,
