@@ -7,11 +7,13 @@ import { describe, expect, it } from 'vitest';
 import {
     buildExperienceTypeCollectionPath,
     buildExperienceTypeCollectionSitemapPath,
+    buildExperienceTypeLinks,
     EXPERIENCE_TYPE_SLUG_BY_ENUM,
     isExperienceTypeCollectionEmpty,
     listExperienceTypeCollections,
     resolveExperienceTypeCollection,
-    resolveExperienceTypeCollectionCopy
+    resolveExperienceTypeCollectionCopy,
+    resolveExperienceTypePaginationBasePath
 } from '../../../src/lib/experience/experience-type-collection';
 
 describe('experience type slugs', () => {
@@ -91,5 +93,42 @@ describe('isExperienceTypeCollectionEmpty', () => {
         expect(isExperienceTypeCollectionEmpty({ fetchOk: true, total: 0 })).toBe(true);
         expect(isExperienceTypeCollectionEmpty({ fetchOk: true, total: 3 })).toBe(false);
         expect(isExperienceTypeCollectionEmpty({ fetchOk: false, total: 0 })).toBe(false);
+    });
+});
+
+describe('resolveExperienceTypePaginationBasePath', () => {
+    it('is null for an unknown type, canonical base path otherwise', () => {
+        expect(
+            resolveExperienceTypePaginationBasePath({ lang: 'es', typeParam: 'nope' })
+        ).toBeNull();
+        expect(
+            resolveExperienceTypePaginationBasePath({ lang: 'en', typeParam: 'excursiones' })
+        ).toBe('/en/experiencias/tipo/excursiones/');
+    });
+});
+
+describe('buildExperienceTypeLinks', () => {
+    const t = ((key: string) => key) as never;
+
+    it('emits one crawlable path link per type, flagging only the active one', () => {
+        const links = buildExperienceTypeLinks({
+            locale: 'es',
+            t,
+            activeType: ExperienceTypeEnum.BOAT_TRIP,
+            iconFor: ({ type }) => type
+        });
+
+        expect(links).toHaveLength(Object.values(ExperienceTypeEnum).length);
+        expect(links.map((l) => l.href)).toContain('/es/experiencias/tipo/paseos-en-lancha/');
+        for (const link of links) expect(link.href).not.toContain('?');
+        expect(links.filter((l) => l.active).map((l) => l.icon)).toEqual([
+            ExperienceTypeEnum.BOAT_TRIP
+        ]);
+    });
+
+    it('flags nothing without an active type', () => {
+        const links = buildExperienceTypeLinks({ locale: 'es', t, iconFor: () => null });
+
+        expect(links.some((l) => l.active)).toBe(false);
     });
 });

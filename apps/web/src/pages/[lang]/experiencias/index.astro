@@ -43,10 +43,7 @@ import {
     parseExperiencePriceFilter,
     toExperiencePriceApiParams
 } from '@/lib/experience/experience-price-filter';
-import {
-    buildExperienceTypeCollectionPath,
-    listExperienceTypeCollections
-} from '@/lib/experience/experience-type-collection';
+import { buildExperienceTypeLinks } from '@/lib/experience/experience-type-collection';
 import { narrowExperienceCatalog } from '@/lib/experience/experience-listing-filters';
 
 import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
@@ -327,12 +324,12 @@ for (const value of EXPERIENCE_TYPES) {
  * place (`?type=`, noindex facets); these are plain path links so the indexable
  * `/experiencias/tipo/<slug>/` pages are reachable from the listing.
  */
-const typeLandingChips = listExperienceTypeCollections().map(({ type }) => ({
-    label: t(`experience.type.${type}`, type),
-    href: buildExperienceTypeCollectionPath({ locale, type }),
-    active: false,
-    icon: getExperienceTypeIcon({ type })
-}));
+const typeLandingChips = buildExperienceTypeLinks({
+    locale,
+    t,
+    iconFor: getExperienceTypeIcon
+});
+
 
 const itemListEntries = cards.map((card) => ({
     url: new URL(buildUrl({ locale, path: `experiencias/${card.slug}` }), Astro.site ?? Astro.url.origin)

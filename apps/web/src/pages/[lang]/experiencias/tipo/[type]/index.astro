@@ -55,8 +55,8 @@ import {
 } from '@/lib/experience/experience-price-filter';
 import {
     buildExperienceTypeCollectionPath,
+    buildExperienceTypeLinks,
     isExperienceTypeCollectionEmpty,
-    listExperienceTypeCollections,
     resolveExperienceTypeCollection,
     resolveExperienceTypeCollectionCopy
 } from '@/lib/experience/experience-type-collection';
@@ -249,12 +249,13 @@ const { canonicalPath, prevPath, nextPath } = buildPaginationLinks({
 
 // Sibling type landings: chips are PATH links (not `?type=`), so every landing
 // is reachable from every other one.
-const typeChips = listExperienceTypeCollections().map(({ type }) => ({
-    label: t(`experience.type.${type}`, type),
-    href: buildExperienceTypeCollectionPath({ locale, type }),
-    active: type === collection.type,
-    icon: getExperienceTypeIcon({ type })
-}));
+const typeChips = buildExperienceTypeLinks({
+    locale,
+    t,
+    activeType: collection.type,
+    iconFor: getExperienceTypeIcon
+});
+
 
 // --- Structured data ---
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;

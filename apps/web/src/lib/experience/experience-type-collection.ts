@@ -173,3 +173,63 @@ export function isExperienceTypeCollectionEmpty({
 }): boolean {
     return fetchOk && total === 0;
 }
+
+/**
+ * Resolves the canonical base path a type pagination shim paginates under.
+ *
+ * The shim must validate the type BEFORE delegating to the shared pagination
+ * helper: that helper answers `/page/1/` with a 301 before the landing ever
+ * runs, so an unknown type would be redirected instead of answering 404.
+ *
+ * @param input.lang - The `[lang]` route param.
+ * @param input.typeParam - The raw `[type]` route param.
+ * @returns `/{lang}/experiencias/tipo/{canonical-slug}/`, or `null` for an unknown type.
+ */
+export function resolveExperienceTypePaginationBasePath({
+    lang,
+    typeParam
+}: {
+    readonly lang: string | undefined;
+    readonly typeParam: string | undefined;
+}): string | null {
+    const collection = resolveExperienceTypeCollection({ urlSlug: typeParam });
+    if (!collection) return null;
+    return `/${lang}/experiencias/tipo/${collection.urlSlug}/`;
+}
+
+/** One link to a type landing. */
+export interface ExperienceTypeLink<TIcon> {
+    readonly label: string;
+    readonly href: string;
+    readonly active: boolean;
+    readonly icon: TIcon;
+}
+
+/**
+ * Builds one crawlable PATH link per type landing (not a `?type=` facet), for
+ * the index "browse by type" block and the sibling chips on each landing.
+ *
+ * @param input.locale - Active locale.
+ * @param input.t - Translation function.
+ * @param input.activeType - Type to flag as active (a landing's own type).
+ * @param input.iconFor - Resolves the chip icon for a type.
+ * @returns One link per `ExperienceTypeEnum` value, in enum order.
+ */
+export function buildExperienceTypeLinks<TIcon>({
+    locale,
+    t,
+    activeType,
+    iconFor
+}: {
+    readonly locale: SupportedLocale;
+    readonly t: TranslationFn;
+    readonly activeType?: ExperienceTypeEnum;
+    readonly iconFor: (input: { readonly type: ExperienceTypeEnum }) => TIcon;
+}): readonly ExperienceTypeLink<TIcon>[] {
+    return listExperienceTypeCollections().map(({ type }) => ({
+        label: t(`experience.type.${type}`, type),
+        href: buildExperienceTypeCollectionPath({ locale, type }),
+        active: type === activeType,
+        icon: iconFor({ type })
+    }));
+}
