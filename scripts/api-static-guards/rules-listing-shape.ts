@@ -385,8 +385,9 @@ const coverageStepCoverage: ApiStaticRule = {
                 actual
             })
         );
-        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 147)
-            violations.push('the frozen inventory must hold 147 routes');
+        // HOS-3066: +2 (venue|experience/protected/videoUploads.ts, EDIT).
+        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 149)
+            violations.push('the frozen inventory must hold 149 routes');
         if (
             ACCESS_OPERATION.exec(tree.read(`${ROUTES}/accommodation/admin/addFaq.ts`))?.[1] !==
             'EDIT'

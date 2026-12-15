@@ -285,8 +285,9 @@ const emailUnverifiedDeclarations: ApiStaticRule = {
             violations.push(`expected 3 REACTIVATE routes, found ${count('REACTIVATE', false)}`);
         if (count('DELETE', false) !== 3)
             violations.push(`expected 3 DELETE routes, found ${count('DELETE', false)}`);
-        if (count('READ_OWN', true) !== 20)
-            violations.push(`expected 20 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
+        // HOS-3066: +2 (venue|experience/protected/getVideoUpload.ts).
+        if (count('READ_OWN', true) !== 22)
+            violations.push(`expected 22 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
         const readOwn = rows
             .filter(({ text }) => isGet(text) && access(text) === 'READ_OWN')
             .map(({ file }) => file);

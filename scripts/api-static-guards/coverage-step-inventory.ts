@@ -144,6 +144,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/setFeaturedMedia.ts': { operation: 'EDIT' },
     'experience/protected/updateFaq.ts': { operation: 'EDIT' },
     'experience/protected/updateMedia.ts': { operation: 'EDIT' },
+    'experience/protected/videoUploads.ts': { operation: 'EDIT' },
     'experience/reviews/admin/delete.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },
@@ -208,6 +209,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/protected/updateFaq.ts': { operation: 'EDIT' },
     'venue/protected/updateMedia.ts': { operation: 'EDIT' },
     'venue/protected/uploadMenuFile.ts': { operation: 'EDIT' },
+    'venue/protected/videoUploads.ts': { operation: 'EDIT' },
     'venue/protected/uploadMenuItemPhoto.ts': { operation: 'EDIT' },
     'venue/reviews/admin/delete.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'

@@ -3719,6 +3719,18 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/videos/uploads"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/videos/uploads"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/videos/uploads/:assetId"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/experiences/:id/whatsapp"
         },
         {
@@ -4432,6 +4444,18 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/unpublish"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/videos/uploads"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/videos/uploads"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/videos/uploads/:assetId"
         },
         {
             "method": "GET",

@@ -35,6 +35,7 @@ import { protectedExperienceEngagementStatsRoute } from './engagementStats';
 import { protectedGetExperienceByIdRoute } from './getById';
 import { protectedGetExperienceMediaRoute } from './getMedia';
 import { protectedGetExperiencePhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetExperienceVideoRoute } from './getVideoUpload';
 import { protectedGetExperienceWhatsappRoute } from './getWhatsapp';
 import { protectedListMyExperienceRoute } from './listMine';
 import { protectedExperienceMineStatsRoute } from './mineStats';
@@ -56,6 +57,10 @@ import { protectedExperienceSupportEditsRoute } from './supportEdits';
 import { protectedUnpublishExperienceRoute } from './unpublish';
 import { protectedUpdateExperienceFaqRoute } from './updateFaq';
 import { protectedUpdateExperienceMediaRoute } from './updateMedia';
+import {
+    protectedDeleteExperienceVideoRoute,
+    protectedUploadExperienceVideoRoute
+} from './videoUploads';
 import { protectedExperienceViewStatsRoute } from './viewStats';
 import { protectedExperienceViewStatsDailySeriesRoute } from './viewStatsDailySeries';
 
@@ -90,6 +95,11 @@ app.route('/', protectedExperienceEngagementStatsRoute);
 app.route('/', protectedGetExperienceBrochureRoute);
 app.route('/', protectedGetExperienceSectionStatesRoute);
 app.route('/', protectedGetExperiencePhotoAllowanceRoute);
+// Own MP4 (HOS-3066): GET status, POST upload, DELETE. Static segments, registered before
+// /{id} for the same DEFENSIVE reason as the entries above.
+app.route('/', protectedGetExperienceVideoRoute);
+app.route('/', protectedUploadExperienceVideoRoute);
+app.route('/', protectedDeleteExperienceVideoRoute);
 
 // GET /{id}/qr-sheet — Printable QR sheet for the door (HOS-982). A third,
 // distinct code for the same experience: `purpose: LISTING`, alongside the
