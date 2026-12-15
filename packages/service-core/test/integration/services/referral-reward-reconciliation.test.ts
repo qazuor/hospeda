@@ -11,6 +11,7 @@ import { closeServiceTestPool } from './helpers.js';
 import { paymentFixture } from './support/payment-fixtures.js';
 import {
     credit,
+    creditedChargeOn,
     DAY_MS,
     earlierSubscription,
     executedRefund,
@@ -157,6 +158,23 @@ describe('HOS-3060 hold by a second charge: only money that stayed counts (secur
         const summary = await sweepReferrals({}, enginePorts({ clock: fixture.clock }));
 
         // Assert
+        expect(summary.waiting).toBe(1);
+        expect((await referralRow(referralId)).status).toBe('QUALIFYING');
+    });
+
+    it('a charge on ANOTHER PRINCIPAL subscription does not meet the hold early (M4)', async () => {
+        // Arrange: only a renewal of the first charge's subscription meets the hold.
+        const { fixture, referralId } = await qualifying();
+        await creditedChargeOn(fixture, {
+            subscriptionClass: 'PRINCIPAL',
+            creditedAt: new Date(fixture.clock.now().getTime() + DAY_MS)
+        });
+        fixture.clock.advance({ ms: 2 * DAY_MS });
+
+        // Act
+        const summary = await sweepReferrals({}, enginePorts({ clock: fixture.clock }));
+
+        // Assert: it waits for the hold days instead.
         expect(summary.waiting).toBe(1);
         expect((await referralRow(referralId)).status).toBe('QUALIFYING');
     });

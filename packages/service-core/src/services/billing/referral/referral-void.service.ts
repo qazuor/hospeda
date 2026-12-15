@@ -112,9 +112,11 @@ async function readHoldDays(input: {
 
 /**
  * Whether the referee has a second credited charge that meets the hold: a
- * provider payment on a PRINCIPAL subscription of the referee (any vertical),
- * still credited, whose covered period was credited strictly after the
- * referral's `first_charge_at`. Both instants are P1's credit time
+ * RENEWAL OF THE SAME SUBSCRIPTION as the first charge (same
+ * `subscription_id`, HOS-3060 review decision M4), still credited, whose
+ * covered period was credited strictly after the referral's `first_charge_at`.
+ * A charge on another subscription, even another PRINCIPAL of the referee, no
+ * longer meets the hold early: the referral waits for the hold days instead. Both instants are P1's credit time
  * (`covered_period.credited_at` and `first_charge_at` are the same
  * `clock.now()` of their credit), so the comparison is consistent.
  *
@@ -143,6 +145,12 @@ export async function readHasSecondCharge(input: {
     readonly firstChargePaymentId: string;
     readonly firstChargeAt: Date;
 }): Promise<{ readonly hasSecondCharge: boolean }> {
+    const [first] = await input.tx
+        .select({ subscriptionId: payments.subscriptionId })
+        .from(payments)
+        .where(eq(payments.id, input.firstChargePaymentId))
+        .limit(1);
+    if (!first?.subscriptionId) return { hasSecondCharge: false };
     const [row] = await input.tx
         .select({ id: payments.id })
         .from(payments)
@@ -150,6 +158,7 @@ export async function readHasSecondCharge(input: {
         .innerJoin(coveredPeriods, eq(coveredPeriods.paymentId, payments.id))
         .where(
             and(
+                eq(payments.subscriptionId, first.subscriptionId),
                 eq(subscriptions.userId, input.refereeUserId),
                 eq(subscriptions.class, 'PRINCIPAL'),
                 ne(payments.id, input.firstChargePaymentId),

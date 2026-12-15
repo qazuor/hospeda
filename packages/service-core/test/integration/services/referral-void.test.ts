@@ -417,10 +417,9 @@ describe('HOS-3057 security review: the hold is judged at the event, by the righ
         });
     });
 
-    it('a PRINCIPAL charge credited after the first charge meets the hold', async () => {
-        // Arrange
+    it('a PRINCIPAL charge on ANOTHER subscription does not meet the hold (HOS-3060 M4)', async () => {
+        // Arrange: only a renewal of the first charge's own subscription counts.
         const { fixture, referralId, paymentId } = await qualifiedReferee();
-        const before = await readReferral(referralId);
         await creditedChargeOn(fixture, {
             subscriptionClass: 'PRINCIPAL',
             creditedAt: new Date(fixture.clock.now().getTime() + DAY_MS)
@@ -434,6 +433,9 @@ describe('HOS-3057 security review: the hold is judged at the event, by the righ
         );
 
         // Assert
-        expect(await readReferral(referralId)).toEqual(before);
+        expect(await readReferral(referralId)).toMatchObject({
+            status: 'VOIDED',
+            voidedReason: 'REFUNDED'
+        });
     });
 });
