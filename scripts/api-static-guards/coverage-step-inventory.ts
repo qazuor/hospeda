@@ -208,6 +208,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/protected/putDailySpecials.ts': { operation: 'EDIT' },
     'venue/protected/putEvents.ts': { operation: 'EDIT' },
     'venue/protected/putMenu.ts': { operation: 'EDIT' },
+    'venue/protected/proposeMenuTranslation.ts': { operation: 'EDIT' },
     'venue/protected/putPromotion.ts': { operation: 'EDIT' },
     'venue/protected/removeFaq.ts': { operation: 'EDIT' },
     'venue/protected/removeMedia.ts': { operation: 'EDIT' },

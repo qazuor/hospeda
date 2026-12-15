@@ -9,7 +9,7 @@
  *
  * Rate limit: 20 requests / 10 minutes (IP-based; loose because users may reload).
  */
-import { AccommodationModel, UserModel } from '@repo/db';
+import { AccommodationModel, readConversationListing, UserModel } from '@repo/db';
 import { GuestThreadResponseSchema, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import {
     AccessTokenService,
@@ -163,11 +163,11 @@ async function handler(c: Context): Promise<Response> {
         // route (apps/api/src/routes/conversations/protected/thread.ts) so the
         // web guest thread page can render the accommodation name and owner name
         // without a separate round trip.
-        const accommodation = (conversation as { accommodationId: string }).accommodationId
-            ? await accommodationModel.findById(
-                  (conversation as { accommodationId: string }).accommodationId
-              )
-            : null;
+        const accommodation = await readConversationListing(
+            conversation,
+            undefined,
+            accommodationModel
+        );
         const owner =
             accommodation && (accommodation as { ownerId?: string }).ownerId
                 ? await userModel.findById((accommodation as { ownerId: string }).ownerId)

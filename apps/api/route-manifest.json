@@ -4418,6 +4418,10 @@
             "path": "/api/v1/protected/venues/:id/menu-qr/scans"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/menu/translations/ai"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/venues/:id/photo-allowance"
         },

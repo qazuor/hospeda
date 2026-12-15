@@ -38,6 +38,8 @@ export interface ConversationNewMessageAnonProps {
      * (HOS-2769). Its origin is also the base of the sign-up link.
      */
     ctaUrl: string;
+    /** Public listing URL, when available. */
+    listingUrl?: string;
     /** Email locale. Copy stays Spanish; the locale only selects the sign-up page. */
     locale: 'es' | 'en' | 'pt';
 }
@@ -58,6 +60,7 @@ export function ConversationNewMessageAnon({
     guestIdentity,
     messages,
     ctaUrl,
+    listingUrl,
     locale
 }: ConversationNewMessageAnonProps) {
     const signupUrl = `${new URL(ctaUrl).origin}/${locale}/auth/signup/`;
@@ -78,7 +81,10 @@ export function ConversationNewMessageAnon({
 
             <Text style={styles.paragraph}>
                 <strong>{guestIdentity}</strong> respondió sobre{' '}
-                <strong>{accommodationName}</strong>.
+                <strong>
+                    {listingUrl ? <a href={listingUrl}>{accommodationName}</a> : accommodationName}
+                </strong>
+                .
             </Text>
 
             {visibleMessages.map((msg) => (

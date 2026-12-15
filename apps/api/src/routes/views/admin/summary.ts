@@ -1,16 +1,16 @@
 /**
  * GET /api/v1/admin/views/summary
  *
- * Returns platform-wide view-count totals per entity type (ACCOMMODATION, POST,
- * EVENT) over a rolling window (7d or 30d). Missing entity types are zero-filled
- * by the service so the response always contains exactly three items.
+ * Returns platform-wide view-count totals per trackable entity type over a
+ * rolling window (7d or 30d). Missing entity types are zero-filled by the
+ * service so the response always contains one row per type.
  *
  * **Query params:**
  *   - `window` — rolling window: '7d' or '30d' (default '30d').
  *
  * **Permission:** `ANALYTICS_VIEW`.
  *
- * **Response shape:** `{ data: AdminViewSummaryItem[] }` — exactly three items.
+ * **Response shape:** `{ data: AdminViewSummaryItem[] }` — one item per trackable entity type.
  *
  * @module routes/views/admin/summary
  * @see SPEC-197 T-008
@@ -38,8 +38,9 @@ export const adminViewSummaryRoute = createAdminRoute({
     summary: 'Get platform-wide view count summary',
     description:
         'Returns view-count totals (unique + total) for each trackable entity type ' +
-        '(ACCOMMODATION, POST, EVENT) over a rolling 7-day or 30-day window. ' +
-        'Missing entity types are zero-filled; always returns exactly three items. ' +
+        '(every trackable type: accommodation, post, event, venue, experience, partner) ' +
+        'over a rolling 7-day or 30-day window. ' +
+        'Missing entity types are zero-filled; always returns one item per type. ' +
         'Requires ANALYTICS_VIEW permission.',
     tags: ['Views'],
     requiredPermissions: [PermissionEnum.ANALYTICS_VIEW],

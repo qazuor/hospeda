@@ -12,9 +12,14 @@
  * @see SPEC-155 T-006
  */
 
-import { HostConversationResponseRateSchema, PermissionEnum, VerticalEnum } from '@repo/schemas';
+import {
+    ConversationVerticalSchema,
+    HostConversationResponseRateSchema,
+    PermissionEnum,
+    VerticalEnum
+} from '@repo/schemas';
 import { ConversationService, ServiceError } from '@repo/service-core';
-
+import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
@@ -51,16 +56,33 @@ export const hostConversationResponseRateRoute = createProtectedRoute({
         "host's own accommodations. Requires CONVERSATION_VIEW_OWN permission.",
     tags: ['Conversations'],
     requiredPermissions: [PermissionEnum.CONVERSATION_VIEW_OWN],
+    requestQuery: {
+        vertical: ConversationVerticalSchema.optional(),
+        listingId: z.string().uuid().optional()
+    },
     responseSchema: HostConversationResponseRateSchema,
-    handler: async (ctx) => {
+    handler: async (ctx, _params, _body, query) => {
         const actor = getActorFromContext(ctx);
+        const filters = z
+            .object({
+                vertical: ConversationVerticalSchema.optional(),
+                listingId: z.string().uuid().optional()
+            })
+            .parse(query ?? {});
+        const vertical = (filters.vertical ?? VerticalEnum.ACCOMMODATION) as VerticalEnum;
         await enforceUserGate({
             userId: actor.id,
-            vertical: VerticalEnum.ACCOMMODATION,
+            vertical,
             keys: ['view_basic_stats']
         });
 
-        const result = await conversationService.getHostResponseRate(actor);
+        const result =
+            filters.vertical || filters.listingId
+                ? await conversationService.getHostResponseRate(actor, undefined, {
+                      vertical: filters.vertical ?? 'accommodation',
+                      listingId: filters.listingId
+                  })
+                : await conversationService.getHostResponseRate(actor);
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);

@@ -32,19 +32,19 @@ covers:
   - "tool:reply_inquiry"
 entryFor:
   - "page:mi-cuenta/consultas-propietario"
-reviewedAt: "2026-12-05"
+reviewedAt: "2026-12-15"
 ---
 
 ## Qué podés hacer
 
-Leer y responder las conversaciones de tus alojamientos en {{link:inquiries|Mensajes de huéspedes}}.
+Leer y responder en {{link:inquiries|Mensajes de huéspedes}} las conversaciones de tus alojamientos, locales y experiencias.
 
 ## Cómo se hace
 
-1. Entrá a «Mensajes de huéspedes». Ahí están las conversaciones de tus alojamientos, con una marca en las que tienen mensajes sin leer.
+1. Entrá a «Mensajes de huéspedes». Cada conversación indica la ficha a la que corresponde. Las que tienen mensajes sin leer llevan una marca.
 2. Abrí la conversación que querés responder.
 3. Escribí tu respuesta en el cuadro (hasta 5000 caracteres) y tocá «Enviar».
-4. También podés pedirle a este asistente que liste tus consultas y redacte una respuesta: te muestra el texto antes de enviarlo y solo se envía si lo confirmás.
+4. Para las consultas de alojamiento, también podés pedirle al asistente que las liste y redacte una respuesta: te muestra el texto antes de enviarlo y solo se envía si lo confirmás.
 
 ## Qué esperar
 
@@ -53,7 +53,7 @@ Leer y responder las conversaciones de tus alojamientos en {{link:inquiries|Mens
 
 ## Qué NO esperar
 
-- Mensajes de huéspedes en comercios o experiencias.
+- Consultas de locales o experiencias en el asistente: respondelas desde la bandeja del portal.
 - Responder reseñas desde esta bandeja: mirá {{article:reviews|las reseñas}}.
 
 ## Problemas comunes

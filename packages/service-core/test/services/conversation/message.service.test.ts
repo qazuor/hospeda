@@ -138,6 +138,8 @@ function makeConversation(overrides: Partial<SelectConversation> = {}): SelectCo
     return {
         id: CONVERSATION_ID,
         accommodationId: ACCOMMODATION_ID,
+        venueId: null,
+        experienceId: null,
         userId: null,
         anonymousName: null,
         anonymousEmail: null,

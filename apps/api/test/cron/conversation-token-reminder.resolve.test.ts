@@ -27,6 +27,11 @@ const { conversationsTableRef } = vi.hoisted(() => ({
 }));
 
 vi.mock('@repo/db', () => ({
+    readConversationListing: (
+        fields: { accommodationId?: string },
+        _tx: unknown,
+        model: { findById: (id?: string) => unknown }
+    ) => model.findById(fields.accommodationId),
     conversations: conversationsTableRef
 }));
 

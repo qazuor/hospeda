@@ -43,7 +43,12 @@ const { conversationsTableRef, messagesTableRef } = vi.hoisted(() => ({
 
 vi.mock('@repo/db', () => ({
     conversations: conversationsTableRef,
-    messages: messagesTableRef
+    messages: messagesTableRef,
+    readConversationListing: (
+        fields: { accommodationId?: string; venueId?: string; experienceId?: string },
+        _tx: unknown,
+        model: { findById: (id?: string) => unknown }
+    ) => model.findById(fields.accommodationId ?? fields.venueId ?? fields.experienceId)
 }));
 
 vi.mock('drizzle-orm', () => ({
@@ -316,6 +321,43 @@ describe('resolveNotification', () => {
     });
 
     describe('happy paths', () => {
+        it.each([
+            { fields: { venueId: ACCOMMODATION_ID }, path: 'comer-y-salir' },
+            { fields: { experienceId: ACCOMMODATION_ID }, path: 'experiencias' }
+        ])('links the public $path listing while keeping the owner thread CTA', async ({
+            fields,
+            path
+        }) => {
+            const db = createFakeDb({
+                conversationRow: { id: CONVERSATION_ID, ...fields, locale: 'es' }
+            });
+            accommodationModel.findById.mockResolvedValue({
+                name: 'La Ribera',
+                slug: 'la-ribera',
+                ownerId: 'owner-1',
+                publicationStatus: 'PUBLISHED'
+            });
+            userModel.findById.mockResolvedValue({ email: 'owner@example.org' });
+
+            const notification = await resolveNotification({
+                schedule: makeSchedule({ recipientSide: NotificationRecipientSideEnum.OWNER }),
+                db: db as never,
+                accommodationModel: accommodationModel as never,
+                userModel: userModel as never,
+                logger: logger as never
+            });
+
+            expect(notification).not.toBeNull();
+            expect(ConversationNewMessage).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    accommodationName: 'La Ribera',
+                    listingUrl: `https://hospeda.test/es/${path}/la-ribera/`,
+                    ctaUrl: expect.stringContaining(
+                        `/mi-cuenta/consultas-propietario/${CONVERSATION_ID}`
+                    )
+                })
+            );
+        });
         it('resolves an authenticated guest recipient (renders ConversationNewMessage)', async () => {
             const db = createFakeDb({
                 conversationRow: {

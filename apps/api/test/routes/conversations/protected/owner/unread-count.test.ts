@@ -77,7 +77,7 @@ describe('GET /api/v1/protected/conversations/owner/unread-count', () => {
         expect(getUnreadCount).toHaveBeenCalledWith(expect.anything(), {
             actorId: ACTOR_ID,
             actorSide: 'OWNER',
-            accommodationIds: [ACCOMMODATION_ID]
+            allVerticals: true
         });
     });
 

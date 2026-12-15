@@ -519,12 +519,15 @@
         },
         "views": {
             "title": "Visualizações de Entidades",
-            "subtitle": "Estatísticas de visualizações por acomodação, publicação e evento",
+            "subtitle": "Estatísticas de visualizações por tipo de entidade",
             "summaryTitle": "Resumo de Visualizações",
             "top10Title": "Top 10 por Tipo",
             "labelAccommodation": "Acomodações",
             "labelPost": "Publicações",
             "labelEvent": "Eventos",
+            "labelVenue": "Comer e sair",
+            "labelExperience": "Experiências",
+            "labelPartner": "Partners",
             "labelUnique": "Únicos",
             "labelTotal": "Totais",
             "colRank": "#",
@@ -535,7 +538,10 @@
                 "title": "Série diária (últimos 30 dias)",
                 "accommodation": "Acomodações",
                 "post": "Publicações",
-                "event": "Eventos"
+                "event": "Eventos",
+                "venue": "Comer e sair",
+                "experience": "Experiências",
+                "partner": "Partners"
             }
         }
     },
@@ -2608,6 +2614,20 @@
             "alert": "Em alerta",
             "unknown": "Sem dados"
         }
+    },
+    "experienceQualityScore": {
+        "type": "Tipo de atividade definido",
+        "price": "Informações de preço definidas",
+        "meetingPoint": "Ponto de encontro informado",
+        "duration": "Duração informada"
+    },
+    "listingReviews": {
+        "filter": "Status da avaliação",
+        "empty": "Nenhuma avaliação corresponde a este filtro.",
+        "loadError": "Não foi possível carregar as avaliações.",
+        "moderateError": "Não foi possível salvar a decisão sobre a avaliação.",
+        "approve": "Aprovar avaliação",
+        "reject": "Rejeitar avaliação"
     },
     "listingReviewReplies": {
         "title": "Respostas do proprietário",

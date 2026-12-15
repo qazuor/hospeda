@@ -16,6 +16,7 @@ import {
 } from '@repo/schemas';
 import { ConversationService, MessageService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
+import { z } from 'zod';
 import { getActorFromContext } from '../../../../utils/actor';
 import { createRouter } from '../../../../utils/create-app';
 import { env } from '../../../../utils/env';
@@ -28,7 +29,6 @@ import {
 import { SYSTEM_ACTOR } from './system-actor';
 
 const router = createRouter();
-
 const conversationSvc = new ConversationService(
     { logger: apiLogger },
     {
@@ -63,6 +63,13 @@ router.post('/:id/messages', async (c) => {
         const rawBody = await c.req.json().catch(() => null);
         const parseResult = CreateMessageSchema.safeParse(rawBody);
 
+        if (!z.string().uuid().safeParse(conversationId).success) {
+            return createErrorResponse(
+                { code: ServiceErrorCode.VALIDATION_ERROR, message: 'Invalid conversation ID' },
+                c,
+                400
+            );
+        }
         if (!parseResult.success) {
             return createErrorResponse(
                 {
@@ -82,21 +89,17 @@ router.post('/:id/messages', async (c) => {
 
         // Lightweight ownership check (no getThread side effects): the
         // conversation must exist AND belong to one of the owner's accommodations.
-        const ownership = await conversationSvc.findOwnedConversation(actor, { conversationId });
-
-        // Only "not yours / not there" answers 404. Any other service failure keeps
-        // its own status (error-contract.md: a 5xx is never masked as 404).
+        const ownership = await conversationSvc.findOwnedListingConversation(actor, {
+            conversationId
+        });
         if (
             ownership.error &&
             ownership.error.code !== ServiceErrorCode.NOT_FOUND &&
             ownership.error.code !== ServiceErrorCode.FORBIDDEN
         ) {
-            // Keep the service's own code and status. `handleRouteError` masks the
-            // message of anything that resolves to a 5xx (HOS-2296).
             throw new ServiceError(ownership.error.code, ownership.error.message);
         }
-
-        if (ownership.error || !ownership.data) {
+        if (!ownership.data) {
             return createErrorResponse(
                 {
                     code: ServiceErrorCode.NOT_FOUND,

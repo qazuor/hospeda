@@ -51,7 +51,7 @@ export function createConversationColumns() {
             id: 'accommodation',
             header: 'conversations.inbox.accommodation',
             enableSorting: false,
-            cell: ({ getValue }) => <span className="text-sm">{getValue().name}</span>
+            cell: ({ getValue }) => <span className="text-sm">{getValue()?.name}</span>
         }),
         columnHelper.accessor('status', {
             id: 'status',

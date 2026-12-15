@@ -228,7 +228,7 @@ const contactChannels = hasContactBlock
     ? buildExperienceChannels({ contactInfo: experience.contactInfo })
     : [];
 // One predicate for every contact entry point (summary, bar, panel, assistant).
-const hasContactAction = contactChannels.length > 0 || experienceWhatsApp !== null;
+const hasContactAction = true;
 const contactPrice = buildExperienceContactPrice({
     priceFrom: experience.priceFrom,
     priceUnit: experience.priceUnit,
@@ -601,6 +601,7 @@ const headerProps = buildExperienceHeader({
     />
     {hasContactAction && (
         <ListingChannelsPanel
+            inquiryEnabled
             client:idle
             panelId={panelId}
             listingId={experience.id}

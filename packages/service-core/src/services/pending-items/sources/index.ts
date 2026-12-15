@@ -10,7 +10,6 @@ import {
 } from './guest-unread-messages.source';
 import {
     createOwnerUnreadMessagesSource,
-    type OwnedAccommodationIdsPort,
     type OwnerUnreadPort
 } from './owner-unread-messages.source';
 import { createPlanPaymentOverdueSource } from './plan-payment-overdue.source';
@@ -23,7 +22,6 @@ import {
 /** Everything the registered sources read from. Supplied by the API composition root. */
 export interface PendingSourceDeps {
     readonly conversations: GuestUnreadPort & OwnerUnreadPort;
-    readonly accommodations: OwnedAccommodationIdsPort;
     readonly benefitUsages: PendingBenefitUsagesPort;
     readonly reviews: UnansweredReviewsPort;
     readonly canRespondToReviews: CanRespondToReviews;
@@ -43,10 +41,7 @@ export interface PendingSourceDeps {
  */
 export function createPendingSources(deps: PendingSourceDeps): readonly PendingSource[] {
     return [
-        createOwnerUnreadMessagesSource({
-            conversations: deps.conversations,
-            accommodations: deps.accommodations
-        }),
+        createOwnerUnreadMessagesSource({ conversations: deps.conversations }),
         createBenefitUsagesToConfirmSource({ usages: deps.benefitUsages }),
         createGuestUnreadMessagesSource({ conversations: deps.conversations }),
         createReviewsToAnswerSource({

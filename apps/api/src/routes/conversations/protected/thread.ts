@@ -8,7 +8,12 @@
  * different user to avoid ID enumeration attacks.
  */
 
-import { AccommodationModel, ConversationModel, UserModel } from '@repo/db';
+import {
+    AccommodationModel,
+    ConversationModel,
+    readConversationListing,
+    UserModel
+} from '@repo/db';
 import {
     PermissionEnum,
     ProtectedThreadResponseSchema,
@@ -166,11 +171,11 @@ router.get('/:id', async (c) => {
         // them in the header ("Conversación con {ownerName}", breadcrumb to
         // the accommodation), and surfacing them here keeps that page free
         // of an extra round trip.
-        const accommodation = (conversation as { accommodationId: string }).accommodationId
-            ? await accommodationModel.findById(
-                  (conversation as { accommodationId: string }).accommodationId
-              )
-            : null;
+        const accommodation = await readConversationListing(
+            conversation,
+            undefined,
+            accommodationModel
+        );
         const owner =
             accommodation && (accommodation as { ownerId?: string }).ownerId
                 ? await userModel.findById((accommodation as { ownerId: string }).ownerId)

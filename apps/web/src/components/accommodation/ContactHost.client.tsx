@@ -12,7 +12,11 @@
  */
 
 import type { CreateConversationAnon } from '@repo/schemas';
-import { CreateConversationAnonObjectSchema } from '@repo/schemas';
+import {
+    CONVERSATION_LISTING_KEYS,
+    type ConversationVertical,
+    CreateConversationAnonObjectSchema
+} from '@repo/schemas';
 import { useContext, useId, useState } from 'react';
 import { Spinner } from '@/components/shared/feedback/Spinner';
 import { FieldError, fieldErrorId } from '@/components/ui/FieldError';
@@ -77,6 +81,7 @@ export interface ContactHostInquiry {
 
 interface ContactHostProps {
     readonly accommodation: ContactHostAccommodation;
+    readonly vertical?: ConversationVertical;
     readonly locale: SupportedLocale;
     /**
      * Optional pre-filled text for the message textarea. Used when the visitor
@@ -113,6 +118,8 @@ const MAX_MESSAGE_LENGTH = 5000;
  */
 const ContactHostAnonFieldsSchema = CreateConversationAnonObjectSchema.omit({
     accommodationId: true,
+    venueId: true,
+    experienceId: true,
     locale: true,
     checkIn: true,
     checkOut: true,
@@ -176,6 +183,7 @@ function resolveInitiateFailureMessage({
  */
 export function ContactHost({
     accommodation,
+    vertical = 'accommodation',
     locale,
     initialMessage,
     initialMessageInvalid,
@@ -199,7 +207,8 @@ export function ContactHost({
     // protected `initiate` route is idempotent, so a send from this state
     // returns the existing conversation rather than creating a second one.
     const { conversationId: existingConversationId } = useAccommodationConversation({
-        accommodationId: accommodation.id
+        accommodationId: accommodation.id,
+        enabled: vertical === 'accommodation'
     });
 
     // Only render for non-deleted accommodations (the page itself is PUBLISHED-only)
@@ -232,6 +241,7 @@ export function ContactHost({
     return (
         <ContactForm
             accommodation={accommodation}
+            vertical={vertical}
             currentUser={user}
             locale={locale}
             t={t}
@@ -257,6 +267,7 @@ interface ContactFormProps extends ContactHostProps {
 
 function ContactForm({
     accommodation,
+    vertical = 'accommodation',
     currentUser,
     locale,
     t,
@@ -349,7 +360,11 @@ function ContactForm({
                 message: message.trim()
             });
             if (!parsed.success) return;
-            anonPayload = { accommodationId: accommodation.id, ...parsed.data, ...inquiryFields };
+            anonPayload = {
+                [CONVERSATION_LISTING_KEYS[vertical]]: accommodation.id,
+                ...parsed.data,
+                ...inquiryFields
+            };
         }
 
         const resetSubmittedDraft = panelDraft?.captureDraftReset();
@@ -378,7 +393,7 @@ function ContactForm({
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
                     body: JSON.stringify({
-                        accommodationId: accommodation.id,
+                        [CONVERSATION_LISTING_KEYS[vertical]]: accommodation.id,
                         message: message.trim(),
                         ...inquiryFields
                     })
