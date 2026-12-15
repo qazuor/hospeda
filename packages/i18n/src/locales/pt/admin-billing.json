@@ -3021,6 +3021,10 @@
             "CHARGEBACK": "Estorno",
             "ADMIN": "Anulado por um admin"
         },
+        "needsReview": {
+            "label": "Requer revisão",
+            "hint": "O sistema não conseguiu determinar se o benefício foi aplicado. Verifique as cortesias do indicador e anule ou resolva o prêmio manualmente."
+        },
         "rewardStatus": {
             "PENDING_APPLICATION": "Pendente de aplicação",
             "APPLIED": "Aplicado",
@@ -3066,6 +3070,7 @@
             "REFERRAL_REWARD_NOT_FOUND": "O prêmio não existe.",
             "REFERRAL_NOT_VOIDABLE": "Esta indicação não pode mais ser anulada.",
             "REFERRAL_REWARD_NOT_VOIDABLE": "Este prêmio não pode mais ser anulado.",
+            "REFERRAL_REWARD_IN_FLIGHT": "O prêmio está sendo aplicado neste momento. Tente novamente em alguns minutos.",
             "REFERRAL_PROGRAM_STALE": "Outro admin alterou os valores do programa. Carregamos os valores atuais: revise e aplique sua alteração novamente.",
             "INVALID_REFERRAL_PROGRAM_INPUT": "Os valores do programa não são válidos."
         },
