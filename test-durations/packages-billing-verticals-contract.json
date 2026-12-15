@@ -1,6 +1,5 @@
 {
-    "test/case-sets.test.ts": 42,
-    "test/package-shape.test.ts": 6764,
-    "test/schemas.test.ts": 77,
-    "test/testing-never-in-production.test.ts": 830
+    "test/case-sets.test.ts": 70,
+    "test/package-shape.test.ts": 7222,
+    "test/schemas.test.ts": 41
 }
