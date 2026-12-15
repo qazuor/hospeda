@@ -102,6 +102,26 @@ export const ListingReceivedReviewSchema = z.object({
 });
 export type ListingReceivedReview = z.infer<typeof ListingReceivedReviewSchema>;
 
+/** The two verticals whose owners get the owner-wide received-reviews list (HOS-3050). */
+export const ListingOwnerReviewsVerticalSchema = z.enum(['venue', 'experience']);
+export type ListingOwnerReviewsVertical = z.infer<typeof ListingOwnerReviewsVerticalSchema>;
+
+/** Query of the owner-wide received-reviews list: every listing of one vertical. */
+export const ListingOwnerReceivedReviewsQuerySchema = ListingReceivedReviewsQuerySchema.extend({
+    vertical: ListingOwnerReviewsVerticalSchema
+});
+export type ListingOwnerReceivedReviewsQuery = z.infer<
+    typeof ListingOwnerReceivedReviewsQuerySchema
+>;
+
+/** One received review plus the listing it is on (owner-wide list). */
+export const ListingOwnerReceivedReviewSchema = ListingReceivedReviewSchema.extend({
+    listingId: z.string().uuid(),
+    listingName: z.string(),
+    listingSlug: z.string()
+});
+export type ListingOwnerReceivedReview = z.infer<typeof ListingOwnerReceivedReviewSchema>;
+
 /** Query of the admin moderation queue for owner replies. */
 export const ListingReviewReplyAdminListQuerySchema = z.object({
     page: z.coerce.number().int().min(1).default(1),
