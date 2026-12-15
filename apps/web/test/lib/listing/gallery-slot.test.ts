@@ -2,6 +2,15 @@
  * HOS-3066: the gallery slot of the venue and experience detail pages opens for the owner's
  * own MP4 alone. A listing with no photos and no linked videos but an approved own MP4 must
  * still render the player.
+ *
+ * `.astro` files cannot be rendered under Vitest in this repo (`experimental_AstroContainer`
+ * fails to transform them; see `PartnerMentionsSection.test.ts`), so the rendered outcome is
+ * proven as a chain whose every link is pinned:
+ *   1. `resolveGallerySlot` opens the slot and hands back the video (evaluated here);
+ *   2. the page opens the slot on that decision alone;
+ *   3. inside the slot the player is mounted UNCONDITIONALLY (brace depth 0 relative to the
+ *      slot: no `{cond && …}` or ternary around it) and receives the helper's video;
+ *   4. the player's markup is gated on `video` and nothing else.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,6 +24,27 @@ const HOSTED_VIDEO = {
     height: 720,
     playbackUrl: 'https://res.cloudinary.com/demo/video/authenticated/s--x--/v1/clip.mp4',
     posterUrl: 'https://res.cloudinary.com/demo/video/authenticated/s--x--/v1/clip.jpg'
+};
+
+const PLAYER = resolve(__dirname, '../../../src/components/listing/HostedVideoPlayer.astro');
+
+/** The body of the page's gallery slot, from its opening tag to its closing tag. */
+const gallerySlotBody = (page: string): string => {
+    const open = page.indexOf('<ListingDetailSlot name="galleryHeader">');
+    const close = page.indexOf('</ListingDetailSlot>', open);
+    expect(open).toBeGreaterThan(-1);
+    expect(close).toBeGreaterThan(open);
+    return page.slice(open, close);
+};
+
+/** JSX expression depth (`{` minus `}`) of `source` up to `index`. */
+const braceDepthAt = (source: string, index: number): number => {
+    let depth = 0;
+    for (const char of source.slice(0, index)) {
+        if (char === '{') depth += 1;
+        else if (char === '}') depth -= 1;
+    }
+    return depth;
 };
 
 const PAGES = [
@@ -70,5 +100,36 @@ describe('resolveGallerySlot (HOS-3066)', () => {
         const slotOpen = page.indexOf('<ListingDetailSlot name="galleryHeader">');
         const condition = page.slice(page.lastIndexOf('{', slotOpen), slotOpen);
         expect(condition.replace(/\s+/g, ' ').trim()).toBe('{showGallerySlot && (');
+    });
+
+    it.each(
+        PAGES
+    )('%s, MP4 as the only media: the slot opens AND renders the player inside it', (vertical, path) => {
+        // Arrange
+        const page = readFileSync(resolve(__dirname, '../../../src', path), 'utf8');
+        const player = readFileSync(PLAYER, 'utf8');
+        const markup = player.slice(player.indexOf('---', 3) + 3);
+
+        // Act: what the page computes for a listing whose only media is its own MP4.
+        const slot = resolveGallerySlot({
+            rawHostedVideo: HOSTED_VIDEO,
+            imageCount: 0,
+            linkedVideoCount: 0
+        });
+
+        // Assert 1: the slot opens with the video.
+        expect(slot.show).toBe(true);
+        expect(slot.hostedVideo).toBeDefined();
+
+        // Assert 2 + 3: inside that slot the player is mounted with no condition around it.
+        const body = gallerySlotBody(page);
+        const mount = body.indexOf(
+            `<HostedVideoPlayer video={hostedVideo} locale={locale} scope="${vertical}" />`
+        );
+        expect(mount).toBeGreaterThan(-1);
+        expect(braceDepthAt(body, mount)).toBe(0);
+
+        // Assert 4: the player renders whenever it receives a video, and only that gates it.
+        expect(markup.trim().startsWith('{video && (')).toBe(true);
     });
 });
