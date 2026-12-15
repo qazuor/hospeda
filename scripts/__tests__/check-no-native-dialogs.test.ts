@@ -30,6 +30,7 @@ import {
     scanRepo,
     scanRoots
 } from '../check-no-native-dialogs.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 // ---------------------------------------------------------------------------
 // Throwaway trees, so fixtures cannot be confused with the real repo
@@ -321,9 +322,12 @@ describe('EXEMPTIONS', () => {
 // ---------------------------------------------------------------------------
 
 describe('the repository itself', () => {
-    it('passes the guard', () => {
-        expect(run(REPO_ROOT)).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:no-native-dialogs' }))(
+        'passes the guard',
+        () => {
+            expect(run(REPO_ROOT)).toBe(0);
+        }
+    );
 
     it('scans meaningfully more files than its own floor', () => {
         expect(scanRepo(REPO_ROOT).scanned).toBeGreaterThan(MIN_SCANNED_FILES);

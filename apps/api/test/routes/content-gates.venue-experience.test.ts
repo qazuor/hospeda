@@ -1,4 +1,5 @@
 import {
+    ExperienceTypeEnum,
     PermissionEnum,
     PublicationStatusEnum,
     RoleEnum,
@@ -18,6 +19,7 @@ import {
     protectedIssueExperienceCertificateRoute,
     protectedListExperienceCertificatesRoute
 } from '../../src/routes/experience/protected/certificates';
+import { protectedCreateExperienceListingRoute } from '../../src/routes/experience/protected/create';
 import { protectedPatchExperienceRoute } from '../../src/routes/experience/protected/patch';
 import { protectedRemoveExperienceFaqRoute } from '../../src/routes/experience/protected/removeFaq';
 import { protectedRemoveExperienceMediaRoute } from '../../src/routes/experience/protected/removeMedia';
@@ -65,6 +67,7 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
     ExperienceService: class {
         getById = mocks.service;
         updateOwn = mocks.service;
+        createForOwner = mocks.service;
         addMedia = mocks.service;
         addFeaturedMedia = mocks.service;
     },
@@ -634,19 +637,19 @@ describe('TEST:V5:31 venue and experience content gates', () => {
         const plain = await request(row);
         expect((await plain.json()).error?.code).not.toBe(ServiceErrorCode.ENTITLEMENT_REQUIRED);
     });
-    describe('venue PATCH videos trait (HOS-2258)', () => {
+    describe.each(['venue/patch', 'experience/patch'] as const)('%s videos trait', (file) => {
         const youtube = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
-        const venuePatch = () => {
-            const row = cases.find((item) => item.file === 'venue/patch');
-            if (!row) throw new Error('Venue patch route missing');
-            return row;
-        };
+        const row = cases.find((item) => item.file === file);
+        if (!row) throw new Error(`Missing route: ${file}`);
+        const response =
+            file === 'venue/patch'
+                ? validVenueResponse
+                : { ...validVenueResponse, type: ExperienceTypeEnum.TOUR_GUIDE, priceFrom: null };
 
         it('answers 403 can_embed_video for a non-empty videos array without the key (AC-2)', async () => {
-            configureSet(OWNER_A, ['edit_venue_info']);
-            mocks.service.mockResolvedValue({ data: validVenueResponse });
+            configureSet(OWNER_A, [row.key], row.vertical);
 
-            const res = await request(venuePatch(), OWNER_A, LISTING, {
+            const res = await request(row, OWNER_A, LISTING, {
                 videos: [{ url: youtube }]
             });
 
@@ -659,30 +662,30 @@ describe('TEST:V5:31 venue and experience content gates', () => {
         });
 
         it('counts an empty videos array as touched (AC-2)', async () => {
-            configureSet(OWNER_A, ['edit_venue_info']);
+            configureSet(OWNER_A, [row.key], row.vertical);
 
-            const res = await request(venuePatch(), OWNER_A, LISTING, { videos: [] });
+            const res = await request(row, OWNER_A, LISTING, { videos: [] });
 
             expect(res.status).toBe(403);
             expect(mocks.service).not.toHaveBeenCalled();
         });
 
         it('does not ask for the key when the body has no videos or videos is null', async () => {
-            configureSet(OWNER_A, ['edit_venue_info']);
-            mocks.service.mockResolvedValue({ data: validVenueResponse });
+            configureSet(OWNER_A, [row.key], row.vertical);
+            mocks.service.mockResolvedValue({ data: response });
 
-            const without = await request(venuePatch());
-            const nulled = await request(venuePatch(), OWNER_A, LISTING, { videos: null });
+            const without = await request(row);
+            const nulled = await request(row, OWNER_A, LISTING, { videos: null });
 
             expect(without.status).toBe(200);
             expect(nulled.status).toBe(200);
         });
 
         it('passes the videos with a server-stamped APPROVED state when the key is held (AC-6)', async () => {
-            configureSet(OWNER_A, ['edit_venue_info', 'can_embed_video']);
-            mocks.service.mockResolvedValue({ data: validVenueResponse });
+            configureSet(OWNER_A, [row.key, 'can_embed_video'], row.vertical);
+            mocks.service.mockResolvedValue({ data: response });
 
-            const res = await request(venuePatch(), OWNER_A, LISTING, {
+            const res = await request(row, OWNER_A, LISTING, {
                 videos: [{ url: youtube, moderationState: 'REJECTED' }]
             });
 
@@ -696,10 +699,20 @@ describe('TEST:V5:31 venue and experience content gates', () => {
             );
         });
 
-        it('rejects more than six videos with a validation error (AC-7)', async () => {
-            configureSet(OWNER_A, ['edit_venue_info', 'can_embed_video']);
+        it('passes an empty array to clear the videos when the key is held', async () => {
+            configureSet(OWNER_A, [row.key, 'can_embed_video'], row.vertical);
+            mocks.service.mockResolvedValue({ data: response });
 
-            const res = await request(venuePatch(), OWNER_A, LISTING, {
+            const res = await request(row, OWNER_A, LISTING, { videos: [] });
+
+            expect(res.status).toBe(200);
+            expect(mocks.service).toHaveBeenCalledWith(LISTING, { videos: [] }, expect.anything());
+        });
+
+        it('rejects more than six videos with a validation error (AC-7)', async () => {
+            configureSet(OWNER_A, [row.key, 'can_embed_video'], row.vertical);
+
+            const res = await request(row, OWNER_A, LISTING, {
                 videos: Array.from({ length: 7 }, () => ({ url: youtube }))
             });
 
@@ -743,7 +756,12 @@ describe('TEST:V5:31 venue and experience content gates', () => {
             'manage_venue_menu'
         );
     });
-    it('gates videos on venue CREATE like the PATCH does (HOS-2258)', async () => {
+    it.each([
+        VerticalEnum.VENUE,
+        VerticalEnum.EXPERIENCE
+    ])('gates videos on %s CREATE', async (vertical) => {
+        const venue = vertical === VerticalEnum.VENUE;
+        const type = venue ? VenueTypeEnum.CAFE : ExperienceTypeEnum.TOUR_GUIDE;
         const app = new Hono<AppBindings>();
         app.use((ctx, next) => {
             ctx.set('actor', {
@@ -754,7 +772,10 @@ describe('TEST:V5:31 venue and experience content gates', () => {
             });
             return next();
         });
-        app.route('/case', protectedCreateVenueListingRoute);
+        app.route(
+            '/case',
+            venue ? protectedCreateVenueListingRoute : protectedCreateExperienceListingRoute
+        );
         const post = (videos: unknown) =>
             app.request('/case', {
                 method: 'POST',
@@ -764,13 +785,13 @@ describe('TEST:V5:31 venue and experience content gates', () => {
                     summary: 'A good local venue summary.',
                     description: 'A detailed description of this local venue for visitors.',
                     destinationId: '00000000-0000-4000-a000-000000000002',
-                    type: VenueTypeEnum.CAFE,
+                    type,
                     videos
                 })
             });
         const video = { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' };
 
-        configureSet(OWNER_A, [], VerticalEnum.VENUE);
+        configureSet(OWNER_A, [], vertical);
         const denied = await post([{ ...video, moderationState: 'APPROVED' }]);
         expect(denied.status).toBe(403);
         expect((await denied.json()).error).toMatchObject({
@@ -779,12 +800,12 @@ describe('TEST:V5:31 venue and experience content gates', () => {
         });
         expect(mocks.service).not.toHaveBeenCalled();
 
-        configureSet(OWNER_A, ['can_embed_video'], VerticalEnum.VENUE);
+        configureSet(OWNER_A, ['can_embed_video'], vertical);
         const tooMany = await post(Array.from({ length: 7 }, () => video));
         expect(tooMany.status).toBe(400);
         expect(mocks.service).not.toHaveBeenCalled();
 
-        mocks.service.mockResolvedValue({ data: validVenueResponse });
+        mocks.service.mockResolvedValue({ data: { ...validVenueResponse, type, priceFrom: null } });
         const ok = await post([{ ...video, moderationState: 'REJECTED' }]);
         expect(ok.status).toBeLessThan(300);
         expect(mocks.service).toHaveBeenCalledWith(

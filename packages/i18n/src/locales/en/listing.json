@@ -431,7 +431,7 @@
             },
             "video": {
                 "sectionTitle": "Videos",
-                "sectionDescription": "Add links to YouTube, Vimeo or Dailymotion videos that show your venue.",
+                "sectionDescription": "Add links to YouTube, Vimeo or Dailymotion videos.",
                 "empty": "You haven't added any videos yet.",
                 "urlLabel": "Video link",
                 "urlPlaceholder": "https://youtu.be/...",
@@ -449,7 +449,7 @@
                 "noChanges": "There are no changes to save",
                 "saving": "Saving...",
                 "unsavedChanges": "You have unsaved changes. If you leave now they will be lost. Leave anyway?",
-                "locked": "Videos for your venue are included in the {{plan}} plan."
+                "locked": "Videos are included in the {{plan}} plan."
             }
         },
         "checklist": {

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { inspectFile, run } from '../check-live-term-inventories.js';
 import type { InventoryEntry, InventoryKey } from '../live-term-inventory.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const rootRepo = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -41,9 +42,12 @@ const runTree = (files: Record<string, string>, inventories = empty) =>
 const noLive = 'db.select().from(subscriptions).where(isNotNull(subscriptions.succeedsId));';
 
 describe('TEST:B3:26 GUARD:G-R1-E', () => {
-    it('is green over the real tree', () => {
-        expect(run().exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:live-term-inventories' }))(
+        'is green over the real tree',
+        () => {
+            expect(run().exitCode).toBe(0);
+        }
+    );
     it('mutation 1: succeedsId without live status is red (NO_LIVENESS)', () => {
         const result = runTree({ 'apps/api/src/x.ts': noLive });
         expect(result.exitCode).toBe(1);

@@ -24,6 +24,7 @@ import {
     run
 } from '../check-approval-url-sanitized.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ROUTE = 'apps/api/src/routes/subscription/protected/start.ts';
@@ -174,11 +175,15 @@ describe('G10 cannot pass vacuously', () => {
         expect(result.output).toContain('not a clean tree');
     });
 
-    it('is green over this repository', { timeout: 30_000 }, () => {
-        const result = run({ root: REPO_ROOT });
-        expect(result.output).toContain('OK:');
-        expect(result.exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:approval-url-sanitized' }))(
+        'is green over this repository',
+        { timeout: 30_000 },
+        () => {
+            const result = run({ root: REPO_ROOT });
+            expect(result.output).toContain('OK:');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 
     it('the sanitizer it points to is exported by @repo/payments', () => {
         const index = readFileSync(path.join(REPO_ROOT, 'packages/payments/src/index.ts'), 'utf8');

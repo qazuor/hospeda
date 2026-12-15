@@ -25,6 +25,7 @@ import {
     run
 } from '../check-fake-lies.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FAKE = 'packages/payments/src/fake/fake-provider.ts';
@@ -340,11 +341,15 @@ describe('G15 cannot pass vacuously', () => {
         expect(result.output).toContain('list missing');
     });
 
-    it('is green over this repository', { timeout: 30_000 }, () => {
-        const result = run({ root: REPO_ROOT });
-        expect(result.output).toContain('OK:');
-        expect(result.exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:fake-lies' }))(
+        'is green over this repository',
+        { timeout: 30_000 },
+        () => {
+            const result = run({ root: REPO_ROOT });
+            expect(result.output).toContain('OK:');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 });
 
 describe('G15 wiring', () => {

@@ -23,6 +23,7 @@ import {
     run
 } from '../check-sdk-outside-adapter.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SERVICE = 'apps/api/src/services/subscription-checkout.ts';
@@ -178,11 +179,15 @@ describe('G12 cannot pass vacuously', () => {
         expect(result.output).toContain('not a clean tree');
     });
 
-    it('is green over this repository', { timeout: 60_000 }, () => {
-        const result = run({ root: REPO_ROOT });
-        expect(result.output).toContain('OK:');
-        expect(result.exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:sdk-outside-adapter' }))(
+        'is green over this repository',
+        { timeout: 60_000 },
+        () => {
+            const result = run({ root: REPO_ROOT });
+            expect(result.output).toContain('OK:');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 });
 
 describe('G12 wiring', () => {

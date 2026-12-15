@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HELPER_FILE, run } from '../check-promo-redemption-end.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const WRITER = 'packages/service-core/src/services/billing/subscription/queue.ts';
@@ -55,11 +56,14 @@ const guardOver = (overrides: Readonly<Record<string, string | null>> = {}) => {
 };
 
 describe('HOS-2352 promo end guard on the branch', () => {
-    it('is green over the repo', () => {
-        const { exitCode, output } = run({ root: REPO_ROOT });
-        expect(output).toContain('OK:');
-        expect(exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:promo-redemption-end' }))(
+        'is green over the repo',
+        () => {
+            const { exitCode, output } = run({ root: REPO_ROOT });
+            expect(output).toContain('OK:');
+            expect(exitCode).toBe(0);
+        }
+    );
 
     it('is green over a tree where only the helper zeroes', () => {
         expect(guardOver().exitCode).toBe(0);

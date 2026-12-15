@@ -46,6 +46,7 @@ import {
     stripComments,
     tableFloorViolation
 } from '../check-mergeable-contact-info.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 // ---------------------------------------------------------------------------
 // Throwaway trees, so the fixtures cannot be confused with the real repo
@@ -1053,9 +1054,12 @@ describe('discovery is deduplicated per TABLE, not per file', () => {
 // ---------------------------------------------------------------------------
 
 describe('the repository itself', () => {
-    it('has every contact_info column declared mergeable by its model', () => {
-        expect(runQuiet(REPO_ROOT).code).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:mergeable-contact-info' }))(
+        'has every contact_info column declared mergeable by its model',
+        () => {
+            expect(runQuiet(REPO_ROOT).code).toBe(0);
+        }
+    );
 
     it('finds the known guarded columns, by SHAPE as well as by name', () => {
         expect(
