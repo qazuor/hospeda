@@ -26,6 +26,7 @@ export * from './external-refund-settlement.schema.js';
 export * from './link-preapproval.schema.js';
 export * from './listing-purge-preview.schema.js';
 export * from './manual-payment.schema.js';
+export * from './my-referrals.schema.js';
 export * from './orphan-payment-queue.schema.js';
 export * from './own-manual-installments.schema.js';
 export * from './own-receipt.schema.js';
