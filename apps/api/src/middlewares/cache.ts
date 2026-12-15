@@ -17,7 +17,8 @@ import { apiLogger } from '../utils/logger';
 import {
     NO_CACHE_ENDPOINTS,
     PRIVATE_CACHE_ENDPOINTS,
-    PUBLIC_CACHE_ENDPOINTS
+    PUBLIC_CACHE_ENDPOINTS,
+    PUBLIC_LISTING_DISCOVERY_PATH
 } from './cache.constants';
 
 /** Cached response entry stored in the in-memory cache */
@@ -377,7 +378,9 @@ export function generateCacheKey({
     // collide on a single cache slot and the first response wins.
     const suffix = queryString.length > 0 ? `?${queryString}` : '';
 
-    const isPublic = publicEndpoints.some((endpoint) => path.startsWith(endpoint));
+    const isPublic =
+        publicEndpoints.some((endpoint) => path.startsWith(endpoint)) ||
+        PUBLIC_LISTING_DISCOVERY_PATH.test(path);
     if (isPublic) return `public:${path}${suffix}`;
 
     const isPrivate = privateEndpoints.some((endpoint) => path.startsWith(endpoint));
@@ -482,7 +485,11 @@ export const createCacheMiddleware = (): MiddlewareHandler<AppBindings> => {
 
         // Only cache successful/cacheable responses
         const status = c.res.status;
-        if (!CACHEABLE_STATUS_CODES.has(status)) {
+        if (
+            !CACHEABLE_STATUS_CODES.has(status) ||
+            (PUBLIC_LISTING_DISCOVERY_PATH.test(path) &&
+                /\bno-store\b/i.test(c.res.headers.get('Cache-Control') ?? ''))
+        ) {
             c.header('X-Cache', 'MISS');
             return;
         }

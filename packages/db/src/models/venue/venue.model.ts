@@ -11,6 +11,10 @@ import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import { warnUnknownRelationKeys } from '../../utils/relations-validator.ts';
 import { withListingBirthColumns } from '../listing/listing-birth.ts';
+import {
+    buildListingDiscoveryQuery,
+    type ListingDiscoveryQuery
+} from '../listing/listing-discovery.ts';
 import { LISTING_FAQS_RELATION } from '../listing/listing-faqs-relation.ts';
 import { buildVenueBusinessLineCondition } from './venue-business-line-filter.ts';
 
@@ -39,6 +43,13 @@ export class VenueModel extends BaseModelImpl<Venue> {
     protected table = venues;
     public entityName = 'venues';
     protected override readonly featuredFirstColumn = 'featuredByEntitlement';
+
+    /** Reads public venue cards in discovery order with their destination. */
+    public async findForDiscovery(query: ListingDiscoveryQuery, tx?: DrizzleClient) {
+        return this.getClient(tx).query.venues.findMany(
+            buildListingDiscoveryQuery({ columns: venues, query })
+        );
+    }
 
     /** Creates a venue with its initial publication clock. */
     override async create(data: Partial<Venue>, tx?: DrizzleClient): Promise<Venue> {
