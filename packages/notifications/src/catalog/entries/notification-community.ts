@@ -17,6 +17,7 @@ import {
     type HostTradeUsageConfirmedPayload,
     type HostTradeUsageRejectedPayload,
     type ListingLocationExceptionDecisionPayload,
+    type ListingReviewReceivedPayload,
     NotificationType,
     type PartnerMentionsLoggedPayload,
     type PartnerRevokedPayload,
@@ -309,6 +310,55 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
                     partnerName: 'Comercio de Ejemplo',
                     mentionedAtLabel: '15 de febrero de 2026',
                     mentions: [{ channelLabel: 'WhatsApp', url: null }]
+                }
+            }
+        ]
+    }),
+    defineNotificationEntry<ListingReviewReceivedPayload>({
+        type: NotificationType.LISTING_REVIEW_RECEIVED,
+        name: 'Reseña recibida en un local o experiencia',
+        domain: 'listing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es',
+                label: 'Español',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.LISTING_REVIEW_RECEIVED,
+                    locale: 'es',
+                    reviewSubject: 'Recibiste una reseña en Parrilla Don José (ejemplo)',
+                    listingName: 'Parrilla Don José (ejemplo)',
+                    averageRating: 4.5,
+                    panelUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/comercio/venue/ejemplo/resenas/`
+                }
+            },
+            {
+                id: 'en',
+                locale: 'en',
+                label: 'Inglés',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.LISTING_REVIEW_RECEIVED,
+                    locale: 'en',
+                    reviewSubject: 'You received a review on Parrilla Don José (example)',
+                    listingName: 'Parrilla Don José (ejemplo)',
+                    averageRating: 4.5,
+                    panelUrl: `${SAMPLE_SITE_URL}/en/mi-cuenta/comercio/venue/ejemplo/resenas/`
+                }
+            },
+            {
+                id: 'pt',
+                locale: 'pt',
+                label: 'Portugués',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.LISTING_REVIEW_RECEIVED,
+                    locale: 'pt',
+                    reviewSubject: 'Você recebeu uma avaliação em Parrilla Don José (exemplo)',
+                    listingName: 'Parrilla Don José (ejemplo)',
+                    averageRating: 4.5,
+                    panelUrl: `${SAMPLE_SITE_URL}/pt/mi-cuenta/comercio/venue/ejemplo/resenas/`
                 }
             }
         ]

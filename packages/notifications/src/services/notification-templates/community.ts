@@ -17,6 +17,7 @@ import {
     AllianceLeadDecision,
     HostTradeRevoked,
     ListingLocationExceptionDecision,
+    ListingReviewReceived,
     PartnerMentionsLogged,
     PartnerRevoked,
     ReplyModerated,
@@ -41,6 +42,7 @@ import type {
     HostTradeUsageConfirmedPayload,
     HostTradeUsageRejectedPayload,
     ListingLocationExceptionDecisionPayload,
+    ListingReviewReceivedPayload,
     PartnerMentionsLoggedPayload,
     PartnerRevokedPayload,
     VipPromotionsPausedPayload,
@@ -180,6 +182,17 @@ export const COMMUNITY_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
             listingName: p.listingName,
             decisionReason: p.decisionReason,
             editorUrl: p.editorUrl
+        });
+    },
+    listing_review_received: ({ payload }) => {
+        const { recipientName } = payload;
+        const p = payload as ListingReviewReceivedPayload;
+        return ListingReviewReceived({
+            recipientName,
+            locale: p.locale,
+            listingName: p.listingName,
+            averageRating: p.averageRating,
+            panelUrl: p.panelUrl
         });
     },
     accommodation_calendar_feed_broken: ({ payload }) => {
