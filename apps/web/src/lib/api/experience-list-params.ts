@@ -6,7 +6,7 @@
  */
 
 /** Params accepted by `experiencesApi.list`. */
-export interface ExperienceListParams {
+export type ExperienceListParams = {
     readonly page?: number;
     readonly pageSize?: number;
     readonly q?: string;
@@ -29,4 +29,4 @@ export interface ExperienceListParams {
     readonly sortOrder?: 'asc' | 'desc';
     readonly includeAmenities?: boolean;
     readonly includeFeatures?: boolean;
-}
+};
