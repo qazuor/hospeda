@@ -19,6 +19,8 @@ describe('public map routes', () => {
         const page = readFileSync('src/components/maps/PublicListingMapPage.astro', 'utf8');
 
         expect(page).toContain('noindex={true}');
+        expect(page).toContain('displayCap: LISTING_MAP_DISPLAY_CAP');
+        expect(page).toContain('catalogSource={{ vertical,');
         expect(page).toContain('tags: [CACHE_TAG_COLLECTIONS[vertical]]');
         expect(page).toMatch(
             /<ListingMapFrame>[\s\S]*client:only="react"[\s\S]*<MapPlaceholder slot="fallback"/

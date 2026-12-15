@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { selectViewportItems } from '@/lib/maps/listing-map-viewport';
+import { LISTING_MAP_DISPLAY_CAP, selectViewportItems } from '@/lib/maps/listing-map-viewport';
 import { loadPublicListingMap } from '@/lib/maps/public-listing-map';
 
 const { venueList, experienceList } = vi.hoisted(() => ({
@@ -82,6 +82,31 @@ describe.each(sources)('$vertical map results', ({
         });
     });
 
+    it('caps the cards at the accommodation display cap while counting every located row', async () => {
+        const rows = Array.from({ length: LISTING_MAP_DISPLAY_CAP + 5 }, (_, index) => ({
+            ...listing,
+            id: `row-${index}`,
+            ...coordinates
+        }));
+        list.mockResolvedValueOnce({
+            ok: true,
+            data: { items: rows, pagination: { totalPages: 1 } }
+        });
+
+        const result = await loadPublicListingMap({
+            vertical,
+            locale: 'es',
+            searchParams: new URLSearchParams(),
+            displayCap: LISTING_MAP_DISPLAY_CAP
+        });
+
+        expect(result).toMatchObject({
+            ok: true,
+            data: { locatedCount: LISTING_MAP_DISPLAY_CAP + 5 }
+        });
+        expect(result.ok && result.data.items).toHaveLength(LISTING_MAP_DISPLAY_CAP);
+    });
+
     it('preserves a public list failure instead of returning an empty map', async () => {
         const failure = {
             ok: false,
@@ -111,4 +136,8 @@ it('allows panning to a point beyond the initial display cap', () => {
     });
 
     expect(visible).toEqual([far]);
+});
+
+it('keeps the display cap at the accommodation value of 100', () => {
+    expect(LISTING_MAP_DISPLAY_CAP).toBe(100);
 });

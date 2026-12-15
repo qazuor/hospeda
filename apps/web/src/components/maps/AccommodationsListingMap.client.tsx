@@ -13,7 +13,7 @@
  * client side.
  */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { resolveAmenityIcon } from '@/components/shared/cards/accommodation-card-icons';
 import type { AccommodationCardData } from '@/data/types';
 import { useViewportSearch } from '@/hooks/useViewportSearch';
@@ -22,6 +22,7 @@ import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import { listingBounds } from '@/lib/maps/listing-bounds';
 import { LISTING_MAP_DISPLAY_CAP, selectViewportItems } from '@/lib/maps/listing-map-viewport';
+import type { PublicMapVertical } from '@/lib/maps/public-listing-map';
 import { buildImageEndpointUrl, isCloudinaryDeliveryUrl } from '@/lib/media';
 
 import layoutStyles from './AccommodationsListingMap.module.css';
@@ -71,6 +72,15 @@ interface AccommodationsListingMapProps {
     readonly initialItems?: ReadonlyArray<AccommodationCardData>;
     /** Prepared public catalog for verticals whose list API does not accept a bounding box. */
     readonly catalogItems?: readonly (AccommodationListingItem & MapSidebarCardData)[];
+    /**
+     * Where the rest of the catalog comes from. `catalogItems` is only the capped SSR page;
+     * the first viewport change loads every located listing, like the bbox refetch does for
+     * accommodations.
+     */
+    readonly catalogSource?: {
+        readonly vertical: PublicMapVertical;
+        readonly searchParams: string;
+    };
     readonly initialCenter: [number, number];
     readonly initialZoom?: number;
     readonly ariaLabel: string;
@@ -149,6 +159,7 @@ const EMPTY_ACCOMMODATIONS: readonly AccommodationCardData[] = [];
 export function AccommodationsListingMap({
     initialItems = EMPTY_ACCOMMODATIONS,
     catalogItems,
+    catalogSource,
     initialCenter,
     initialZoom,
     ariaLabel,
@@ -187,7 +198,31 @@ export function AccommodationsListingMap({
         locale
     });
     const [viewport, setViewport] = useState<ListingBBox | null>(null);
-    const onBoundsChange = catalogItems ? setViewport : searchBounds;
+    const [fullCatalog, setFullCatalog] = useState<typeof catalogItems>(undefined);
+    const catalogRequested = useRef(false);
+    const onCatalogBounds = useCallback(
+        (bounds: ListingBBox) => {
+            setViewport(bounds);
+            if (!catalogSource || catalogRequested.current) return;
+            catalogRequested.current = true;
+            void (async () => {
+                try {
+                    const { loadPublicListingMap } = await import('@/lib/maps/public-listing-map');
+                    const result = await loadPublicListingMap({
+                        vertical: catalogSource.vertical,
+                        locale,
+                        searchParams: new URLSearchParams(catalogSource.searchParams)
+                    });
+                    if (result.ok) setFullCatalog(result.data.items);
+                    else catalogRequested.current = false;
+                } catch {
+                    catalogRequested.current = false;
+                }
+            })();
+        },
+        [catalogSource, locale]
+    );
+    const onBoundsChange = catalogItems ? onCatalogBounds : searchBounds;
 
     const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
@@ -322,12 +357,12 @@ export function AccommodationsListingMap({
         () =>
             catalogItems
                 ? selectViewportItems({
-                      items: catalogItems,
+                      items: fullCatalog ?? catalogItems,
                       viewport,
                       limit: LISTING_MAP_DISPLAY_CAP
                   })
                 : accommodationItems,
-        [catalogItems, viewport, accommodationItems]
+        [catalogItems, fullCatalog, viewport, accommodationItems]
     );
 
     const onMarkerClick = useCallback((id: string) => setHoveredItemId(id), []);

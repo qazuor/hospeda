@@ -21,6 +21,7 @@ import { buildExperienceCatalogFilterGroups, narrowExperienceCatalog } from '@/l
 import { createTranslations } from '@/lib/i18n';
 import { buildListingViewHref } from '@/lib/listing-view-href';
 import { loadPublicListingMap, PUBLIC_MAP_CONFIG, readPublicMapFilters } from '@/lib/maps/public-listing-map';
+import { LISTING_MAP_DISPLAY_CAP } from '@/lib/maps/listing-map-viewport';
 import type { PublicMapVertical } from '@/lib/maps/public-listing-map';
 import { buildUrl } from '@/lib/urls';
 
@@ -53,7 +54,7 @@ const filterOptionsReaders = {
     experience: async () => ({ experience: await experiencesApi.getFilterOptions() })
 };
 const [result, destinationsResult, amenitiesResult, featuresResult, optionsResult] = await Promise.all([
-    loadPublicListingMap({ vertical, locale, searchParams }),
+    loadPublicListingMap({ vertical, locale, searchParams, displayCap: LISTING_MAP_DISPLAY_CAP }),
     destinationsApi.list({ destinationType: 'CITY', pageSize: 100, cacheTtlMs: SSR_PUBLIC_CACHE_TTL_MS }),
     amenitiesApi.list(catalogQuery),
     featuresApi.list(catalogQuery),
@@ -107,7 +108,7 @@ const cta = t({ venue: 'common.card.viewVenue', experience: 'common.card.viewExp
     {result.ok && locatedCount === 0 && <EmptyState locale={locale} variant="no-results" actionUrl={baseUrl} />}
     {locatedCount > 0 && (
         <ListingMapFrame>
-            <AccommodationsListingMap client:only="react" catalogItems={items} filteredLocatedCount={locatedCount}
+            <AccommodationsListingMap client:only="react" catalogItems={items} catalogSource={{ vertical, searchParams: searchParams.toString() }} filteredLocatedCount={locatedCount}
                 initialCenter={initialCenter} initialZoom={8} locale={locale} showSidebar={true}
                 ariaLabel={`${title} — ${t('accommodations.viewToggle.map')}`}
                 i18nStrings={{ attribution: t('maps.attribution'), approximateDisclaimer: '', viewDetails: cta,

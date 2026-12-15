@@ -134,17 +134,21 @@ function toMapCard({
 export function loadPublicListingMap({
     vertical,
     locale,
-    searchParams
+    searchParams,
+    displayCap
 }: {
     readonly vertical: PublicMapVertical;
     readonly locale: SupportedLocale;
     readonly searchParams: URLSearchParams;
+    /** Maximum rows returned as cards; counts still cover every located row. */
+    readonly displayCap?: number;
 }) {
     const { filters, priceRange } = readPublicMapFilters({ searchParams });
     const { t } = createTranslations(locale);
     const loaders = {
         venue: () =>
             loadListingMapResults({
+                displayCap,
                 list: (pagination) => venueApi.list({ ...filters, priceRange, ...pagination }),
                 project: (item: VenuePublic) => {
                     const point = resolveVenuePinCoordinates({ location: item.location });
@@ -168,6 +172,7 @@ export function loadPublicListingMap({
             }),
         experience: () =>
             loadListingMapResults({
+                displayCap,
                 list: (pagination) => experiencesApi.list({ ...filters, ...pagination }),
                 project: (item: Record<string, unknown>) => {
                     const card = toExperienceCardProps({ item, locale });
