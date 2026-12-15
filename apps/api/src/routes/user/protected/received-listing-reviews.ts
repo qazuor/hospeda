@@ -52,6 +52,13 @@ const ReceivedListingReviewsResponseSchema = z.object({
     canRespond: z.boolean()
 });
 
+/**
+ * `GET /api/v1/protected/users/me/received-listing-reviews`: one page of the reviews
+ * received on ALL the caller's venues or experiences (`vertical` query), each with the
+ * listing it is on and its live reply, plus `canRespond` from the plan's
+ * `respond_reviews`. The owner is the session user; a caller with no listing of the
+ * vertical gets an empty page.
+ */
 export const userReceivedListingReviewsRoute = createProtectedRoute({
     method: 'get',
     path: '/me/received-listing-reviews',
