@@ -137,6 +137,7 @@ describe('HOS-3059 ReferralsScreen', () => {
                 expect.objectContaining({ path: expect.stringContaining('status=QUALIFIED') })
             )
         );
+        expect(screen.getByTestId('referral-filter-referrer-hint')).toBeInTheDocument();
         const lastList = fetchApi.mock.calls
             .map(([arg]) => arg.path as string)
             .filter((path) => !path.includes('/program'))
@@ -145,6 +146,7 @@ describe('HOS-3059 ReferralsScreen', () => {
         fireEvent.change(screen.getByTestId('referral-filter-referrer'), {
             target: { value: base.referrerUserId }
         });
+        expect(screen.queryByTestId('referral-filter-referrer-hint')).not.toBeInTheDocument();
         await waitFor(() =>
             expect(fetchApi).toHaveBeenCalledWith(
                 expect.objectContaining({

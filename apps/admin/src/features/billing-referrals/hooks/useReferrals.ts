@@ -110,18 +110,21 @@ export function useReferralProgram() {
     });
 }
 
-/** Saves the program values and refreshes them. */
+/**
+ * Saves the changed program values with the `updatedAt` the editor loaded. A stale
+ * `expectedUpdatedAt` is answered 409, so the caller decides how to reload.
+ */
 export function useUpdateReferralProgramMutation() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (values: AdminReferralProgramUpdate): Promise<AdminReferralProgram> => {
+        mutationFn: async (body: AdminReferralProgramUpdate): Promise<AdminReferralProgram> => {
             const response = await fetchApi<{ data: AdminReferralProgram }>({
                 path: `${BASE}/program`,
                 method: 'PATCH',
-                body: values
+                body
             });
             return response.data.data;
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: programQueryKey })
+        onSettled: () => queryClient.invalidateQueries({ queryKey: programQueryKey })
     });
 }

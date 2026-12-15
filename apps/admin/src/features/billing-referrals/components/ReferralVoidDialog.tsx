@@ -74,13 +74,10 @@ export function ReferralVoidDialog({
                 } else {
                     await voidReward.mutateAsync({ rewardId: target.id, reason });
                 }
+                const toastKey = target.kind === 'referral' ? 'referralVoided' : 'rewardVoided';
                 addToast({
-                    title: key(
-                        `admin-billing.referrals.toasts.${target.kind === 'referral' ? 'referralVoided' : 'rewardVoided'}`
-                    ),
-                    message: key(
-                        `admin-billing.referrals.toasts.${target.kind === 'referral' ? 'referralVoided' : 'rewardVoided'}`
-                    ),
+                    title: key(`admin-billing.referrals.toasts.${toastKey}Title`),
+                    message: key(`admin-billing.referrals.toasts.${toastKey}Message`),
                     variant: 'success'
                 });
                 form.reset();

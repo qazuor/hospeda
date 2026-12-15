@@ -3004,7 +3004,8 @@
             "allStatuses": "Todos los estados",
             "referrer": "ID de quien refiere",
             "referrerPlaceholder": "UUID del usuario",
-            "clear": "Limpiar"
+            "clear": "Limpiar",
+            "referrerInvalid": "Ingresá un UUID válido: mientras tanto el filtro no se aplica."
         },
         "status": {
             "SIGNED_UP": "Registrado",
@@ -3051,9 +3052,12 @@
             "confirm": "Anular premio"
         },
         "toasts": {
-            "referralVoided": "Referido anulado.",
-            "rewardVoided": "Premio anulado.",
-            "programSaved": "Valores del programa guardados.",
+            "referralVoidedTitle": "Referido anulado",
+            "referralVoidedMessage": "El referido quedó anulado y no genera premio.",
+            "rewardVoidedTitle": "Premio anulado",
+            "rewardVoidedMessage": "El premio pendiente quedó anulado.",
+            "programSavedTitle": "Programa actualizado",
+            "programSavedMessage": "Los valores del programa se guardaron.",
             "error": "No se pudo completar la acción."
         },
         "rejections": {
@@ -3062,6 +3066,7 @@
             "REFERRAL_REWARD_NOT_FOUND": "El premio no existe.",
             "REFERRAL_NOT_VOIDABLE": "Este referido ya no se puede anular.",
             "REFERRAL_REWARD_NOT_VOIDABLE": "Este premio ya no se puede anular.",
+            "REFERRAL_PROGRAM_STALE": "Otro admin cambió los valores del programa. Cargamos los valores actuales: revisá y volvé a aplicar tu cambio.",
             "INVALID_REFERRAL_PROGRAM_INPUT": "Los valores del programa no son válidos."
         },
         "program": {
@@ -3076,7 +3081,8 @@
             "enabled": "Programa habilitado",
             "save": "Guardar valores",
             "invalid": "Revisá los valores: los números deben ser enteros positivos (la espera puede ser 0).",
-            "updatedAt": "Última edición: {{date}}"
+            "updatedAt": "Última edición: {{date}}",
+            "noChanges": "No hay cambios para guardar."
         }
     }
 }

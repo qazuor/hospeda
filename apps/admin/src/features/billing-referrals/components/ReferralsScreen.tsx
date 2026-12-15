@@ -61,6 +61,7 @@ function ReferralsBody() {
     const referrerUserId = UUID_PATTERN.test(referrerInput.trim())
         ? referrerInput.trim()
         : undefined;
+    const referrerInvalid = referrerInput.trim() !== '' && referrerUserId === undefined;
     const query = useReferrals({
         page,
         pageSize: PAGE_SIZE,
@@ -113,7 +114,20 @@ function ReferralsBody() {
                                 setReferrerInput(event.target.value);
                                 setPage(1);
                             }}
+                            aria-invalid={referrerInvalid}
+                            aria-describedby={
+                                referrerInvalid ? 'referral-filter-referrer-hint' : undefined
+                            }
                         />
+                        {referrerInvalid ? (
+                            <p
+                                id="referral-filter-referrer-hint"
+                                data-testid="referral-filter-referrer-hint"
+                                className="text-destructive text-xs"
+                            >
+                                {key('admin-billing.referrals.filters.referrerInvalid')}
+                            </p>
+                        ) : null}
                     </div>
                 </div>
                 {query.isLoading ? <p>{key('admin-billing.referrals.loading')}</p> : null}

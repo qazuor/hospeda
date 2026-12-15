@@ -1,7 +1,11 @@
 import type { TranslationKey } from '@repo/i18n';
-import { type AdminReferralProgram, ReferralProgramValuesSchema } from '@repo/schemas';
+import {
+    type AdminReferralProgram,
+    type AdminReferralProgramUpdate,
+    ReferralProgramValuesSchema
+} from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -43,13 +47,23 @@ export function ReferralProgramCard() {
                 ) : null}
                 {query.data ? (
                     <ReferralProgramForm
-                        key={query.data.updatedAt}
                         program={query.data}
+                        reload={async () => (await query.refetch()).data}
                     />
                 ) : null}
             </CardContent>
         </Card>
     );
+}
+
+function valuesToNumbers(program: AdminReferralProgram) {
+    return {
+        rewardMonths: program.rewardMonths,
+        holdDays: program.holdDays,
+        annualCapMonths: program.annualCapMonths,
+        cookieDays: program.cookieDays,
+        enabled: program.enabled
+    };
 }
 
 type ProgramFormValues = {
@@ -60,39 +74,79 @@ type ProgramFormValues = {
     enabled: boolean;
 };
 
-function ReferralProgramForm({ program }: { readonly program: AdminReferralProgram }) {
+function valuesOf(program: AdminReferralProgram): ProgramFormValues {
+    return {
+        rewardMonths: String(program.rewardMonths),
+        holdDays: String(program.holdDays),
+        annualCapMonths: String(program.annualCapMonths),
+        cookieDays: String(program.cookieDays),
+        enabled: program.enabled
+    };
+}
+
+/**
+ * The editable form. `baseline` is the program the editor started from, and its
+ * `updatedAt` is what a save sends as `expectedUpdatedAt`. A background refetch
+ * only replaces the baseline while the form is pristine, so it never discards
+ * typed values and never hides a concurrent edit (the save answers 409 instead).
+ */
+function ReferralProgramForm({
+    program,
+    reload
+}: {
+    readonly program: AdminReferralProgram;
+    readonly reload: () => Promise<AdminReferralProgram | undefined>;
+}) {
     const { t, locale } = useTranslations();
     const { addToast } = useToast();
     const mutation = useUpdateReferralProgramMutation();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [baseline, setBaseline] = useState(program);
     const key = (value: string) => t(value as TranslationKey);
 
     const form = useForm<ProgramFormValues>({
-        defaultValues: {
-            rewardMonths: String(program.rewardMonths),
-            holdDays: String(program.holdDays),
-            annualCapMonths: String(program.annualCapMonths),
-            cookieDays: String(program.cookieDays),
-            enabled: program.enabled
-        },
+        defaultValues: valuesOf(program),
         onSubmit: async ({ value }) => {
             setErrorMessage(null);
-            const parsed = ReferralProgramValuesSchema.safeParse({
+            if (NUMBER_FIELDS.some((name) => value[name].trim() === '')) {
+                setErrorMessage(key('admin-billing.referrals.program.invalid'));
+                return;
+            }
+            const current = {
                 rewardMonths: Number(value.rewardMonths),
                 holdDays: Number(value.holdDays),
                 annualCapMonths: Number(value.annualCapMonths),
                 cookieDays: Number(value.cookieDays),
                 enabled: value.enabled
+            };
+            const changed = Object.fromEntries(
+                Object.entries(current).filter(
+                    ([name, next]) => baseline[name as keyof typeof current] !== next
+                )
+            );
+            if (Object.keys(changed).length === 0) {
+                setErrorMessage(key('admin-billing.referrals.program.noChanges'));
+                return;
+            }
+            const merged = ReferralProgramValuesSchema.safeParse({
+                ...valuesToNumbers(baseline),
+                ...changed
             });
-            if (!parsed.success || NUMBER_FIELDS.some((name) => value[name].trim() === '')) {
+            if (!merged.success) {
                 setErrorMessage(key('admin-billing.referrals.program.invalid'));
                 return;
             }
+            const body: AdminReferralProgramUpdate = {
+                ...changed,
+                expectedUpdatedAt: baseline.updatedAt
+            };
             try {
-                await mutation.mutateAsync(parsed.data);
+                const saved = await mutation.mutateAsync(body);
+                setBaseline(saved);
+                form.reset(valuesOf(saved));
                 addToast({
-                    title: key('admin-billing.referrals.toasts.programSaved'),
-                    message: key('admin-billing.referrals.toasts.programSaved'),
+                    title: key('admin-billing.referrals.toasts.programSavedTitle'),
+                    message: key('admin-billing.referrals.toasts.programSavedMessage'),
                     variant: 'success'
                 });
             } catch (error) {
@@ -101,9 +155,23 @@ function ReferralProgramForm({ program }: { readonly program: AdminReferralProgr
                     ? (error.body as { error?: { reason?: unknown } } | undefined)?.error?.reason
                     : undefined;
                 setErrorMessage(referralRejectionLabel({ reason, t: key }));
+                if (reason === 'REFERRAL_PROGRAM_STALE') {
+                    const fresh = await reload();
+                    if (fresh) {
+                        setBaseline(fresh);
+                        form.reset(valuesOf(fresh));
+                    }
+                }
             }
         }
     });
+
+    useEffect(() => {
+        if (program.updatedAt !== baseline.updatedAt && !form.state.isDirty) {
+            setBaseline(program);
+            form.reset(valuesOf(program));
+        }
+    }, [program, baseline, form]);
 
     return (
         <form
@@ -153,13 +221,12 @@ function ReferralProgramForm({ program }: { readonly program: AdminReferralProgr
             </form.Field>
             {errorMessage ? <p role="alert">{errorMessage}</p> : null}
             <p className="text-muted-foreground text-xs">
-                {key('admin-billing.referrals.program.updatedAt').replace(
-                    '{{date}}',
-                    new Intl.DateTimeFormat(locale, {
+                {t('admin-billing.referrals.program.updatedAt' as TranslationKey, {
+                    date: new Intl.DateTimeFormat(locale, {
                         dateStyle: 'medium',
                         timeStyle: 'short'
-                    }).format(new Date(program.updatedAt))
-                )}
+                    }).format(new Date(baseline.updatedAt))
+                })}
             </p>
             <Button
                 type="submit"

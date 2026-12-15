@@ -3004,7 +3004,8 @@
             "allStatuses": "All statuses",
             "referrer": "Referrer ID",
             "referrerPlaceholder": "User UUID",
-            "clear": "Clear"
+            "clear": "Clear",
+            "referrerInvalid": "Enter a valid UUID: until then the filter is not applied."
         },
         "status": {
             "SIGNED_UP": "Signed up",
@@ -3051,9 +3052,12 @@
             "confirm": "Void reward"
         },
         "toasts": {
-            "referralVoided": "Referral voided.",
-            "rewardVoided": "Reward voided.",
-            "programSaved": "Program values saved.",
+            "referralVoidedTitle": "Referral voided",
+            "referralVoidedMessage": "The referral is voided and earns no reward.",
+            "rewardVoidedTitle": "Reward voided",
+            "rewardVoidedMessage": "The pending reward is voided.",
+            "programSavedTitle": "Program updated",
+            "programSavedMessage": "The program values were saved.",
             "error": "The action could not be completed."
         },
         "rejections": {
@@ -3062,6 +3066,7 @@
             "REFERRAL_REWARD_NOT_FOUND": "The reward does not exist.",
             "REFERRAL_NOT_VOIDABLE": "This referral can no longer be voided.",
             "REFERRAL_REWARD_NOT_VOIDABLE": "This reward can no longer be voided.",
+            "REFERRAL_PROGRAM_STALE": "Another admin changed the program values. We loaded the current ones: review them and apply your change again.",
             "INVALID_REFERRAL_PROGRAM_INPUT": "The program values are not valid."
         },
         "program": {
@@ -3076,7 +3081,8 @@
             "enabled": "Program enabled",
             "save": "Save values",
             "invalid": "Check the values: numbers must be positive integers (the hold may be 0).",
-            "updatedAt": "Last edited: {{date}}"
+            "updatedAt": "Last edited: {{date}}",
+            "noChanges": "There are no changes to save."
         }
     }
 }
