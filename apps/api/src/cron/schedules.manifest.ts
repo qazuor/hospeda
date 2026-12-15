@@ -87,6 +87,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Remove deleted, failed and abandoned accommodation videos from the media provider, retrying until it acknowledges.'
     },
     {
+        name: 'listing-video-cleanup',
+        displayName: 'Limpieza de videos propios de locales y experiencias',
+        category: 'system',
+        schedule: '25 * * * *',
+        description:
+            'Remove deleted, failed and abandoned venue and experience videos from the media provider, retrying until it acknowledges.'
+    },
+    {
         name: 'listing-retention-pass',
         displayName: 'Avisos de retención y borrado del día 180',
         category: 'system',
