@@ -75,6 +75,8 @@ export interface ConversationNewMessageProps {
     messages: MessageExcerpt[];
     /** URL for the primary CTA button (conversation thread) */
     ctaUrl: string;
+    /** Public listing URL, when available. */
+    listingUrl?: string;
     /** Dates and guests the guest asked about; omitted when the inquiry carried none */
     inquiry?: ConversationInquiryDetails;
     /** Email locale — does not alter copy but included for caller parity */
@@ -94,6 +96,7 @@ export function ConversationNewMessage({
     guestIdentity,
     messages,
     ctaUrl,
+    listingUrl,
     inquiry
 }: ConversationNewMessageProps) {
     const inquirySummary = formatInquiryDetails(inquiry);
@@ -111,7 +114,10 @@ export function ConversationNewMessage({
 
             <Text style={styles.paragraph}>
                 <strong>{guestIdentity}</strong> te escribió sobre{' '}
-                <strong>{accommodationName}</strong>.
+                <strong>
+                    {listingUrl ? <a href={listingUrl}>{accommodationName}</a> : accommodationName}
+                </strong>
+                .
             </Text>
 
             {inquirySummary && (

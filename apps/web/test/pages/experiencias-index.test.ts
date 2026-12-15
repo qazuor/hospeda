@@ -6,7 +6,9 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ExperienceTypeEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
+import { buildExperienceListingFilterGroups } from '../../src/lib/experience/experience-listing-filter-groups';
 
 const src = readFileSync(
     resolve(__dirname, '../../src/pages/[lang]/experiencias/index.astro'),
@@ -109,28 +111,48 @@ describe('experiencias/index.astro', () => {
     });
 
     describe('filter groups', () => {
+        // The index no longer declares groups inline: it mounts the shared
+        // builder (also used by the type landings), which owns the group set.
+        const groups = buildExperienceListingFilterGroups({
+            t: ((_key: string, fallback?: string) => fallback ?? _key) as never,
+            destinations: [],
+            amenities: [],
+            features: [],
+            includeTypeGroup: true
+        });
+        const group = (id: string) => groups.find((g) => g.id === id);
+
+        it('mounts the shared builder with the type control, and feeds it to the sidebar', () => {
+            expect(src).toContain('buildExperienceListingFilterGroups({');
+            expect(src).toContain('includeTypeGroup: true');
+            expect(src).toContain('filters={filterGroups}');
+        });
+
         it('includes a search (q) filter group', () => {
-            expect(src).toContain("id: 'q'");
+            expect(group('q')).toMatchObject({ type: 'search' });
         });
 
         it('includes a destinationId select-search filter', () => {
-            expect(src).toContain("id: 'destinationId'");
-            expect(src).toContain("type: 'select-search'");
+            expect(group('destinationId')).toMatchObject({ type: 'select-search' });
         });
 
-        it('includes a type checkbox filter', () => {
-            expect(src).toContain("id: 'type'");
-            expect(src).toContain("type: 'checkbox'");
+        it('includes a type checkbox filter with every experience type', () => {
+            const type = group('type') as { type: string; options: { value: string }[] };
+
+            expect(type.type).toBe('checkbox');
+            expect(type.options.map((o) => o.value)).toEqual(Object.values(ExperienceTypeEnum));
         });
 
         it('includes a toggle for isFeatured', () => {
-            expect(src).toContain("id: 'isFeatured'");
-            expect(src).toContain("type: 'toggle'");
+            expect(group('isFeatured')).toMatchObject({ type: 'toggle' });
         });
 
         it('includes a stars filter for minRating', () => {
-            expect(src).toContain("id: 'minRating'");
-            expect(src).toContain("type: 'stars'");
+            expect(group('minRating')).toMatchObject({ type: 'stars' });
+        });
+
+        it('includes the price dual-range (HOS-3052)', () => {
+            expect(group('price')).toMatchObject({ type: 'dual-range' });
         });
     });
 

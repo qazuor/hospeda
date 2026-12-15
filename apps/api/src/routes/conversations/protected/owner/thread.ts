@@ -7,7 +7,7 @@
  * Updates `lastReadAtByOwner` and cancels pending notification schedules.
  */
 
-import { AccommodationModel, accommodations, getDb, UserModel } from '@repo/db';
+import { readConversationListing, UserModel } from '@repo/db';
 import {
     OwnerThreadResponseSchema,
     PermissionEnum,
@@ -15,7 +15,6 @@ import {
     ThreadQuerySchema
 } from '@repo/schemas';
 import { ConversationService, resolveConversationListingAvailability } from '@repo/service-core';
-import { eq } from 'drizzle-orm';
 import { getActorFromContext } from '../../../../utils/actor';
 import { createRouter } from '../../../../utils/create-app';
 import { env } from '../../../../utils/env';
@@ -26,7 +25,6 @@ import {
     handleRouteError
 } from '../../../../utils/response-helpers';
 
-const accommodationModel = new AccommodationModel();
 const userModel = new UserModel();
 
 const router = createRouter();
@@ -75,14 +73,6 @@ router.get('/:id', async (c) => {
 
         const query = parseResult.data;
 
-        // Resolve owner accommodation IDs for ownership check
-        const db = getDb();
-        const accRows = await db
-            .select({ id: accommodations.id })
-            .from(accommodations)
-            .where(eq(accommodations.ownerId, actor.id));
-        const ownerAccommodationIds = accRows.map((r) => r.id);
-
         const conversationSvc = new ConversationService(
             { logger: apiLogger },
             {
@@ -109,7 +99,7 @@ router.get('/:id', async (c) => {
                 cursor,
                 limit: query.limit
             },
-            ownerAccommodationIds
+            'allVerticals'
         );
 
         if (result.error) {
@@ -143,20 +133,6 @@ router.get('/:id', async (c) => {
 
         const { conversation, messages, hasMore } = result.data;
 
-        // Ownership check: conversation must be in owner's accommodations (anti-enumeration)
-        const convAccommodationId = (conversation as { accommodationId: string }).accommodationId;
-        if (!ownerAccommodationIds.includes(convAccommodationId)) {
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.NOT_FOUND,
-                    message: 'Conversation not found',
-                    reason: 'CONVERSATION_NOT_FOUND'
-                },
-                c,
-                404
-            );
-        }
-
         // Build nextCursor from the oldest message's createdAt when there are older pages
         const nextCursor =
             hasMore && messages.length > 0 ? (messages[0]?.createdAt?.toISOString() ?? null) : null;
@@ -174,7 +150,7 @@ router.get('/:id', async (c) => {
         // Enrich with human-readable accommodation name and guest display name
         // so the thread header can render "Conversación con <name>" and the
         // accommodation subtitle without extra round trips from the client.
-        const accRow = await accommodationModel.findById(convRaw.accommodationId);
+        const accRow = await readConversationListing(convRaw);
         const accommodationName = (accRow as { name?: string } | null)?.name ?? null;
 
         let guestName = convRaw.anonymousName?.trim() ?? null;

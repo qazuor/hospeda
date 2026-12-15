@@ -1,9 +1,9 @@
 ---
-/** Homepage discovery section, shown only when the public API returns featured cards. */
+/** Homepage discovery grid for either paid featured cards or an organic selection. */
 import DiscoveryListingCard from '@/components/shared/cards/DiscoveryListingCard.astro';
 import SectionHeader from '@/components/shared/layout/SectionHeader.astro';
 import GradientButton from '@/components/shared/ui/GradientButton.astro';
-import type { DiscoveryCard } from '@/lib/api/discovery-listings';
+import type { HomeDiscoverySelection } from '@/lib/api/discovery-listings';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { DISCOVERY_VERTICALS, type DiscoveryVertical } from '@/lib/listing/discovery-verticals';
@@ -13,19 +13,20 @@ import { buildUrl } from '@/lib/urls';
 interface Props {
     readonly locale: SupportedLocale;
     readonly vertical: DiscoveryVertical;
-    readonly cards: readonly DiscoveryCard[];
+    readonly selection: HomeDiscoverySelection;
     readonly warm: boolean;
 }
 
-const { locale, vertical, cards, warm } = Astro.props;
+const { locale, vertical, selection: { mode, cards }, warm } = Astro.props;
 const { t } = createTranslations(locale);
 const copy = `home.featuredDiscovery.${vertical}` as const;
+const title = mode === 'featured' ? t(`${copy}.title`) : t(`home.discoveryFallback.${mode}`);
 ---
 
 {cards.length > 0 && (
     <section class:list={['section', 'featured-discovery', { 'section--warm': warm }]}>
         <div class="section__container">
-            <SectionHeader tagline={t(`${copy}.tagline`)} title={t(`${copy}.title`)} subtitle={t(`${copy}.description`)} alignment="left" />
+            <SectionHeader tagline={t(`${copy}.tagline`)} title={title} subtitle={t(`${copy}.description`)} alignment="left" />
             <div class="grid-cards featured-discovery__grid">
                 {cards.map((card, index) => (
                     <div data-reveal="up" {...revealStagger({ index })}>

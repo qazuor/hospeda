@@ -1197,15 +1197,16 @@ jobs:
         run: pnpm turbo run typecheck --concurrency=3
 
   # ------------------------------------------------------------------
-  # Unit tests with coverage. Sharded 5-way using vitest --shard=N/M.
+  # Unit tests with coverage. Sharded 8-way using vitest --shard=N/M.
   # Each shard runs all packages but processes only its slice of test
   # files, then uploads coverage as a per-shard artifact. The
   # coverage-check job downloads all shards and merges them per package
   # before enforcing thresholds. Depends on build for any package that
-  # consumes built artifacts. ~5 min per shard (was ~21 min single).
+  # consumes built artifacts. 8 shards since HOS-2810 (owner decision 2026-12-15),
+  # target <= 15 min per shard; fall back to 7 if queue waits get frequent.
   # ------------------------------------------------------------------
   test-unit:
-    name: Unit Tests (shard ${{ matrix.shard }}/5)
+    name: Unit Tests (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     # SPEC-103 T-032 landed: shards now download build-outputs artifact
     # instead of rebuilding. Originally calibrated at 13-15 min/shard (PR
@@ -1254,7 +1255,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -1292,7 +1293,7 @@ jobs:
       # the step) tees its log, and a following step warns when any `#build` task
       # missed the cache (scripts/ci/warn-turbo-build-miss.sh), so a regression of
       # this fix shows up instead of just a slower job.
-      - name: Run tests with coverage (shard ${{ matrix.shard }}/5)
+      - name: Run tests with coverage (shard ${{ matrix.shard }}/8)
         # HOS-613: also runs on any PR targeting `main` — i.e. the
         # promotion PR. The gate exists to protect `main`, so measuring it
         # only on the push *after* the merge meant every promotion since
@@ -1301,7 +1302,7 @@ jobs:
         # so the day-to-day PR stays as fast as it is today.
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         env:
-          VITEST_SHARD: ${{ matrix.shard }}/5
+          VITEST_SHARD: ${{ matrix.shard }}/8
           VITEST_ARGS: >-
             --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --reporter=../../scripts/ci/vitest-file-cost-reporter.ts --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0 --coverage.thresholds.statements=0
         # --passWithNoTests is NOT injected from CI here — every package's
@@ -1318,10 +1319,10 @@ jobs:
         shell: bash
         run: |
           pnpm turbo run test:coverage --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
-      - name: Run tests without coverage (shard ${{ matrix.shard }}/5)
+      - name: Run tests without coverage (shard ${{ matrix.shard }}/8)
         if: "!((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))"
         env:
-          VITEST_SHARD: ${{ matrix.shard }}/5
+          VITEST_SHARD: ${{ matrix.shard }}/8
           VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --reporter=../../scripts/ci/vitest-file-cost-reporter.ts
         # Cheaper run for PRs targeting staging and pushes to staging. No
         # coverage artifact produced, so coverage-check is skipped (and
@@ -1336,7 +1337,7 @@ jobs:
         run: |
           pnpm turbo run test --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
       # HOS-2802 T-1.2: reads the turbo log the test step tees (whichever of the two ran).
-      - name: Warn when a build task missed the turbo cache (unit shard ${{ matrix.shard }}/5)
+      - name: Warn when a build task missed the turbo cache (unit shard ${{ matrix.shard }}/8)
         if: always()
         run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
@@ -1355,9 +1356,9 @@ jobs:
       # file's full cost (import, setup, environment, run) next to the JSON report; it is
       # the `totalMs` column the duration-balanced shards are weighed by. The path is
       # relative to the package directory turbo runs vitest in (`apps/*`, `packages/*`).
-      - name: Summarize vitest durations (unit shard ${{ matrix.shard }}/5)
+      - name: Summarize vitest durations (unit shard ${{ matrix.shard }}/8)
         if: always()
-        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (unit shard ${{ matrix.shard }}/5)"
+        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (unit shard ${{ matrix.shard }}/8)"
       - name: Upload vitest reports (unit shard ${{ matrix.shard }})
         if: always()
         uses: actions/upload-artifact@v7

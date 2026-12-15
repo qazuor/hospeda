@@ -17,7 +17,9 @@ import { ConversationStatusEnum } from '../../enums/conversation-status.enum.js'
  */
 export const ConversationSchema = z.object({
     id: z.string().uuid(),
-    accommodationId: z.string().uuid(),
+    accommodationId: z.string().uuid().nullable(),
+    venueId: z.string().uuid().nullish(),
+    experienceId: z.string().uuid().nullish(),
     userId: z.string().uuid().nullable(),
     anonymousName: z.string().max(100).nullable(),
     anonymousEmail: z.string().email().max(255).nullable(),

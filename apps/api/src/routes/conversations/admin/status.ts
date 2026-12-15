@@ -11,7 +11,7 @@
  * Actors with _ANY permissions bypass the accommodation scope check.
  */
 
-import { accommodations, getDb } from '@repo/db';
+import { listOwnedConversationListingIds } from '@repo/db';
 import {
     ConversationSchema,
     ConversationStatusEnum,
@@ -20,7 +20,6 @@ import {
     UpdateConversationStatusSchema
 } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
-import { eq } from 'drizzle-orm';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
@@ -110,12 +109,8 @@ router.patch('/:id/status', async (c) => {
 
         const hasAnyPermission = hasUpdateAny || hasBlockAny;
         if (!hasAnyPermission) {
-            const db = getDb();
-            const rows = await db
-                .select({ id: accommodations.id })
-                .from(accommodations)
-                .where(eq(accommodations.ownerId, actor.id));
-            ownerAccommodationIds = rows.map((r) => r.id);
+            // HOS-2186: every vertical's listings, not only accommodations.
+            ownerAccommodationIds = await listOwnedConversationListingIds({ ownerId: actor.id });
         }
 
         const conversationSvc = new ConversationService(

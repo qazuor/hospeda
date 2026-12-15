@@ -8,7 +8,7 @@
  * returning so the UI can render inbox rows without additional round trips.
  */
 
-import { AccommodationModel, accommodations, getDb, MessageModel, UserModel } from '@repo/db';
+import { MessageModel, readConversationListing, UserModel } from '@repo/db';
 import {
     ConversationStatusEnum,
     OwnerConversationListItemSchema,
@@ -16,7 +16,6 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
-import { eq } from 'drizzle-orm';
 import { getActorFromContext } from '../../../../utils/actor';
 import { createRouter } from '../../../../utils/create-app';
 import { env } from '../../../../utils/env';
@@ -27,9 +26,7 @@ import {
     createPaginatedResponse,
     handleRouteError
 } from '../../../../utils/response-helpers';
-import { SYSTEM_ACTOR } from './system-actor';
 
-const accommodationModel = new AccommodationModel();
 const messageModel = new MessageModel();
 const userModel = new UserModel();
 
@@ -81,25 +78,6 @@ router.get('/', async (c) => {
             );
         }
 
-        // Resolve accommodation IDs for this owner (inline DB query)
-        const db = getDb();
-        const rows = await db
-            .select({ id: accommodations.id })
-            .from(accommodations)
-            .where(eq(accommodations.ownerId, actor.id));
-        const accommodationIds = rows.map((r) => r.id);
-
-        // Empty accommodations → return empty result immediately
-        if (accommodationIds.length === 0) {
-            return createPaginatedResponse(
-                [],
-                calculatePagination({ page, pageSize, total: 0 }),
-                c,
-                200,
-                OwnerConversationListItemSchema
-            );
-        }
-
         const conversationSvc = new ConversationService(
             { logger: apiLogger },
             {
@@ -108,9 +86,10 @@ router.get('/', async (c) => {
             }
         );
 
-        const result = await conversationSvc.listForOwner(SYSTEM_ACTOR, {
+        const result = await conversationSvc.listForOwner(actor, {
             userId: actor.id,
-            accommodationIds,
+            accommodationIds: [],
+            listingScope: 'own',
             page,
             pageSize,
             status,
@@ -147,16 +126,6 @@ router.get('/', async (c) => {
         }>;
 
         // Batch-resolve accommodation names (dedup'd, single findById per unique ID).
-        const uniqueAccommodationIds = [
-            ...new Set(itemsRaw.map((item) => item.accommodationId).filter(Boolean))
-        ];
-        const accommodationsById = new Map<string, { name?: string }>();
-        for (const id of uniqueAccommodationIds) {
-            const row = await accommodationModel.findById(id);
-            if (row) {
-                accommodationsById.set(id, { name: (row as { name?: string }).name });
-            }
-        }
 
         // Batch-resolve registered user display names (single findByIds call).
         const registeredUserIds = [
@@ -190,24 +159,26 @@ router.get('/', async (c) => {
             messageModel.countUnreadForOwnerByConversation(conversationIds)
         ]);
 
-        const items = itemsRaw.map((item) => {
-            const acc = accommodationsById.get(item.accommodationId);
-            const rawExcerpt = lastMessagePreviews.get(item.id) ?? '';
-            // Resolve a display name; leave null when neither an anonymous name
-            // nor a registered user name is available — the UI applies a
-            // localized fallback label (never a hardcoded server-side string).
-            const guestName =
-                item.anonymousName?.trim() ||
-                (item.userId ? (usersById.get(item.userId) ?? null) : null) ||
-                null;
-            return {
-                ...item,
-                accommodationName: acc?.name ?? null,
-                guestName,
-                lastMessageExcerpt: rawExcerpt.slice(0, 200) || null,
-                unreadCount: unreadCountMap.get(item.id) ?? 0
-            };
-        });
+        const items = await Promise.all(
+            itemsRaw.map(async (item) => {
+                const acc = await readConversationListing(item);
+                const rawExcerpt = lastMessagePreviews.get(item.id) ?? '';
+                // Resolve a display name; leave null when neither an anonymous name
+                // nor a registered user name is available — the UI applies a
+                // localized fallback label (never a hardcoded server-side string).
+                const guestName =
+                    item.anonymousName?.trim() ||
+                    (item.userId ? (usersById.get(item.userId) ?? null) : null) ||
+                    null;
+                return {
+                    ...item,
+                    accommodationName: acc?.name ?? null,
+                    guestName,
+                    lastMessageExcerpt: rawExcerpt.slice(0, 200) || null,
+                    unreadCount: unreadCountMap.get(item.id) ?? 0
+                };
+            })
+        );
 
         return createPaginatedResponse(
             items as unknown[],

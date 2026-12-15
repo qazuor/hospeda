@@ -6,6 +6,17 @@
  */
 
 import { AccommodationModel, getDb } from '@repo/db';
+
+vi.mock('@repo/db', async (_importOriginal) => {
+    const { createDbMock } = await import('../../../../helpers/mocks/db-mock.js');
+    const mock = createDbMock();
+    return {
+        ...mock,
+        readConversationListing: (fields: { accommodationId: string }) =>
+            new mock.AccommodationModel().findById(fields.accommodationId)
+    };
+});
+
 import { ConversationService } from '@repo/service-core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../../src/app.js';
@@ -22,7 +33,7 @@ import {
 describe('GET /api/v1/protected/conversations/owner/:id', () => {
     let app: AppOpenAPI;
     const url = `/api/v1/protected/conversations/owner/${CONVERSATION_ID}`;
-    const OTHER_ACCOMMODATION_ID = '88888888-8888-4888-8888-888888888888';
+    const _OTHER_ACCOMMODATION_ID = '88888888-8888-4888-8888-888888888888';
 
     const ownerHeaders = actorHeaders({
         role: 'HOST',
@@ -111,7 +122,7 @@ describe('GET /api/v1/protected/conversations/owner/:id', () => {
                 actorSide: 'OWNER',
                 limit: 50
             }),
-            [ACCOMMODATION_ID]
+            'allVerticals'
         );
     });
 
@@ -141,18 +152,6 @@ describe('GET /api/v1/protected/conversations/owner/:id', () => {
         expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
     });
 
-    it('returns 404 for a conversation that is not in the owner accommodations', async () => {
-        ownerHasAccommodation();
-        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(
-            threadOf({ accommodationId: OTHER_ACCOMMODATION_ID }) as never
-        );
-
-        const res = await get(url);
-
-        expect(res.status).toBe(404);
-        expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
-    });
-
     it('forwards a valid limit query param', async () => {
         ownerHasAccommodation();
         const getThread = vi
@@ -165,7 +164,7 @@ describe('GET /api/v1/protected/conversations/owner/:id', () => {
         expect(getThread).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({ limit: 10 }),
-            [ACCOMMODATION_ID]
+            'allVerticals'
         );
     });
 

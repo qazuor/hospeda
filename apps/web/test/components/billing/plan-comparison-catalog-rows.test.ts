@@ -27,7 +27,10 @@ import {
     getComparisonGroups,
     getVisibleRows
 } from '@/components/billing/plan-comparison-table.helpers';
-import { PRODUCTION_PLAN_CATALOG } from '../../../../../scripts/production-catalog/catalog.js';
+import {
+    PRODUCTION_PLAN_CATALOG,
+    PRODUCTION_PLAN_VIDEO_LINK_GRANTS
+} from '../../../../../scripts/production-catalog/catalog.js';
 
 const venueGroup = buildCatalogComparisonGroup({ vertical: 'venue' });
 const experienceGroup = buildCatalogComparisonGroup({ vertical: 'experience' });
@@ -73,8 +76,7 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
 
     it('generates the experience rows from the catalog entitlement keys', () => {
         // HOS-3039: the `media.videos` trait (can_embed_video) is now part of the
-        // experience catalog, so it generates a row after the meeting-point one
-        // (hidden in the table until a plan grants the key).
+        // experience catalog, so it generates a row after the meeting-point one.
         expect(entitlementKeys(experienceGroup.rows)).toEqual([
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS,
             EntitlementKeyEnum.CAN_EMBED_VIDEO
@@ -97,6 +99,41 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.FEATURED_LISTING
         ]);
         expect(group.rows).toHaveLength(2);
+    });
+});
+
+describe('HOS-3065 — the published catalog includes video links on every tier', () => {
+    it.each([
+        { vertical: 'venue', rowId: 'venueVideos' },
+        { vertical: 'experience', rowId: 'experienceVideos' }
+    ] as const)('shows the video row as included on all $vertical plans', ({ vertical, rowId }) => {
+        const plans = PRODUCTION_PLAN_CATALOG.filter(
+            (plan) => plan.vertical === vertical && plan.version.sellable
+        ).map(({ slug, version }) => ({
+            slug,
+            limits: {},
+            entitlements: [
+                ...version.entitlements.map(({ key }) => key),
+                ...PRODUCTION_PLAN_VIDEO_LINK_GRANTS.filter(
+                    (grant) => grant.vertical === vertical && grant.slug === slug
+                ).map(({ key }) => key)
+            ]
+        }));
+        const groups = getComparisonGroups(vertical);
+        const rows = groups.flatMap((group) => group.rows);
+
+        const videoRow = findRow(getVisibleRows({ rows, plans }), rowId);
+
+        expect(plans.map(({ slug }) => slug).sort()).toEqual([
+            `${vertical}-basico`,
+            `${vertical}-premium`,
+            `${vertical}-pro`
+        ]);
+        expect(plans.map((plan) => resolveCell({ cell: videoRow.cell, plan }))).toEqual([
+            'yes',
+            'yes',
+            'yes'
+        ]);
     });
 });
 

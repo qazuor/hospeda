@@ -152,7 +152,10 @@ export const listInquiriesTool = defineTool({
         if (result.error) {
             return { error: result.error };
         }
-        const { items, total } = result.data;
+        const { total } = result.data;
+        const items = result.data.items.flatMap((item) =>
+            item.accommodationId ? [{ ...item, accommodationId: item.accommodationId }] : []
+        );
 
         const context = await readInquiryListContext({ conversations: items });
         const inquiries = items.map((item): InquirySummary => {

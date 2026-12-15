@@ -99,6 +99,7 @@ describe('GET /api/v1/admin/conversations/:id', () => {
         expect(body.data.conversation.id).toBe(CONVERSATION_ID);
         expect(body.data.conversation.accommodation).toEqual({
             id: ACCOMMODATION_ID,
+            vertical: 'accommodation',
             name: 'Casa Azul'
         });
         expect(body.data.messages).toEqual([]);

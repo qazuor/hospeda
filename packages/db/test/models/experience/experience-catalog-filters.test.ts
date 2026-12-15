@@ -25,7 +25,8 @@ import { describe, expect, it } from 'vitest';
 import {
     buildExperienceAmenityIntersectionClause,
     buildExperienceCatalogConditions,
-    buildExperienceFeatureIntersectionClause
+    buildExperienceFeatureIntersectionClause,
+    buildExperiencePriceConditions
 } from '../../../src/models/experience/experience-catalog-filters';
 
 const dialect = new PgDialect();
@@ -114,5 +115,42 @@ describe('buildExperienceCatalogConditions', () => {
 
         expect(compile(first as never).sql).toContain('"r_experience_amenity"');
         expect(compile(second as never).sql).toContain('"r_experience_feature"');
+    });
+});
+
+describe('buildExperiencePriceConditions (HOS-3052)', () => {
+    it('returns no condition when nothing is set or includeNoPrice is true', () => {
+        expect(buildExperiencePriceConditions({})).toEqual([]);
+        expect(buildExperiencePriceConditions({ includeNoPrice: true })).toEqual([]);
+    });
+
+    it('compiles inclusive bounds on price_from with bound parameters', () => {
+        const compiled = buildExperiencePriceConditions({ minPrice: 1000, maxPrice: 9000 }).map(
+            (c) => compile(c)
+        );
+        const min = compiled.find((c) => c.sql.includes('>= $'));
+        const max = compiled.find((c) => c.sql.includes('<= $'));
+
+        expect(min?.params).toEqual([1000]);
+        expect(max?.params).toEqual([9000]);
+    });
+
+    it('never lets an unpriced experience match a bound (on-request flag and legacy 0)', () => {
+        const [priced] = buildExperiencePriceConditions({ maxPrice: 9000 });
+
+        const { sql } = compile(priced as never);
+        expect(sql).toContain('"is_price_on_request" = false');
+        expect(sql).toContain('"price_from" > 0');
+    });
+
+    it('drops unpriced experiences on an explicit includeNoPrice=false, without bounds', () => {
+        const conditions = buildExperiencePriceConditions({ includeNoPrice: false });
+
+        expect(conditions).toHaveLength(1);
+        expect(compile(conditions[0] as never).sql).toContain('"price_from" > 0');
+    });
+
+    it('keeps a zero lower bound (0 is a bound, not "unset")', () => {
+        expect(buildExperiencePriceConditions({ minPrice: 0 }).length).toBeGreaterThan(0);
     });
 });

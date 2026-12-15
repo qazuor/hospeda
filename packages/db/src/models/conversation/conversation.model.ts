@@ -1,4 +1,4 @@
-import type { HostConversationResponseRate } from '@repo/schemas';
+import type { ConversationVertical, HostConversationResponseRate } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
@@ -13,6 +13,7 @@ import { safeIlike } from '../../utils/drizzle-helpers.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import { countCreatedSinceQuery } from './conversation-counts.query.ts';
+import { conversationListingColumns } from './conversation-listing.query.ts';
 
 /**
  * ConversationModel provides data-access methods for the `conversations` table.
@@ -72,7 +73,8 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
     async findByUserIdAndAccommodationId(
         userId: string,
         accommodationId: string,
-        tx?: DrizzleClient
+        tx?: DrizzleClient,
+        vertical: ConversationVertical = 'accommodation'
     ): Promise<SelectConversation | null> {
         const db = this.getClient(tx);
         const ctx = { userId, accommodationId };
@@ -83,7 +85,7 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
                 .where(
                     and(
                         eq(conversations.userId, userId),
-                        eq(conversations.accommodationId, accommodationId),
+                        eq(conversationListingColumns[vertical], accommodationId),
                         isNull(conversations.deletedAt)
                     )
                 )
@@ -111,7 +113,8 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
     async findByAnonymousEmailAndAccommodationId(
         email: string,
         accommodationId: string,
-        tx?: DrizzleClient
+        tx?: DrizzleClient,
+        vertical: ConversationVertical = 'accommodation'
     ): Promise<SelectConversation | null> {
         const db = this.getClient(tx);
         const ctx = { email, accommodationId };
@@ -122,7 +125,7 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
                 .where(
                     and(
                         eq(conversations.anonymousEmail, email),
-                        eq(conversations.accommodationId, accommodationId),
+                        eq(conversationListingColumns[vertical], accommodationId),
                         eq(conversations.anonymousEmailVerified, true),
                         isNull(conversations.deletedAt)
                     )
@@ -225,7 +228,7 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
      * @returns Paginated list and total count
      */
     async listByAccommodationIds(
-        accommodationIds: string[],
+        accommodationIds: string[] | SQL | undefined,
         options: { page: number; pageSize: number; status?: string; search?: string },
         tx?: DrizzleClient
     ): Promise<{ items: SelectConversation[]; total: number }> {
@@ -235,10 +238,15 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
 
         try {
             const conditions: SQL<unknown>[] = [
-                inArray(conversations.accommodationId, accommodationIds),
                 isNull(conversations.deletedAt),
                 ne(conversations.status, 'PENDING_VERIFICATION' as const)
             ];
+            if (accommodationIds)
+                conditions.push(
+                    Array.isArray(accommodationIds)
+                        ? inArray(conversations.accommodationId, accommodationIds)
+                        : accommodationIds
+                );
             if (status) {
                 conditions.push(
                     eq(conversations.status, status as typeof conversations.status._.data)
@@ -360,10 +368,10 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
      * @returns Aggregated KPIs shaped as {@link HostConversationResponseRate}.
      */
     async getResponseRateByOwnerId(
-        ownerAccommodationIds: readonly string[],
+        ownerAccommodationIds: string[] | SQL,
         tx?: DrizzleClient
     ): Promise<HostConversationResponseRate> {
-        if (ownerAccommodationIds.length === 0) {
+        if (Array.isArray(ownerAccommodationIds) && ownerAccommodationIds.length === 0) {
             return { responseRatePct: 0, avgResponseTimeMinutes: null };
         }
 
@@ -372,7 +380,9 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
 
         try {
             const baseWhere = and(
-                inArray(conversations.accommodationId, ownerAccommodationIds as string[]),
+                Array.isArray(ownerAccommodationIds)
+                    ? inArray(conversations.accommodationId, ownerAccommodationIds)
+                    : ownerAccommodationIds,
                 isNull(conversations.deletedAt),
                 ne(conversations.status, 'PENDING_VERIFICATION' as const)
             );
@@ -457,11 +467,11 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
      * @param tx - Optional Drizzle transaction client.
      */
     async getMonthlyInquiriesByOwnerId(
-        ownerAccommodationIds: readonly string[],
+        ownerAccommodationIds: string[] | SQL,
         months: number,
         tx?: DrizzleClient
     ): Promise<ReadonlyArray<{ readonly month: string; readonly count: number }>> {
-        if (ownerAccommodationIds.length === 0) {
+        if (Array.isArray(ownerAccommodationIds) && ownerAccommodationIds.length === 0) {
             return [];
         }
 
@@ -482,7 +492,9 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
                 .from(conversations)
                 .where(
                     and(
-                        inArray(conversations.accommodationId, ownerAccommodationIds as string[]),
+                        Array.isArray(ownerAccommodationIds)
+                            ? inArray(conversations.accommodationId, ownerAccommodationIds)
+                            : ownerAccommodationIds,
                         isNull(conversations.deletedAt),
                         ne(conversations.status, 'PENDING_VERIFICATION' as const),
                         gte(conversations.createdAt, since)

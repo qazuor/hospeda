@@ -98,3 +98,46 @@ export function buildExperienceCatalogConditions({
     }
     return conditions;
 }
+
+/**
+ * Build the WHERE conditions for the public price filter (HOS-3052).
+ *
+ * Bounds are inclusive and compare the `price_from` column, stored in integer
+ * centavos. "Has a numeric price" mirrors `resolveExperiencePriceDisplay` on the
+ * web (the card shows "Consultar precio" for these): `is_price_on_request` is
+ * false AND `price_from` is a positive number. NULL (HOS-1943) and the legacy
+ * `0` therefore never satisfy a `minPrice` / `maxPrice` bound, so an unpriced
+ * card can never match a "up to $X" filter. That is the same behaviour as the
+ * accommodation price filter, where a listing with no base price drops out once a
+ * bound is active. `includeNoPrice` only filters when it is an explicit `false`:
+ * it then also drops the unpriced experiences when no bound is set.
+ *
+ * @param params.minPrice - Inclusive lower bound in centavos.
+ * @param params.maxPrice - Inclusive upper bound in centavos.
+ * @param params.includeNoPrice - `false` excludes experiences without a numeric price.
+ * @returns Zero or more SQL conditions, ANDed by the caller.
+ */
+export function buildExperiencePriceConditions({
+    minPrice,
+    maxPrice,
+    includeNoPrice
+}: {
+    readonly minPrice?: number;
+    readonly maxPrice?: number;
+    readonly includeNoPrice?: boolean;
+}): SQL[] {
+    const conditions: SQL[] = [];
+    const hasBound = minPrice !== undefined || maxPrice !== undefined;
+    if (hasBound || includeNoPrice === false) {
+        conditions.push(
+            sql<unknown>`(${experiences.isPriceOnRequest} = false AND ${experiences.priceFrom} > 0)`
+        );
+    }
+    if (minPrice !== undefined) {
+        conditions.push(sql<unknown>`${experiences.priceFrom} >= ${minPrice}`);
+    }
+    if (maxPrice !== undefined) {
+        conditions.push(sql<unknown>`${experiences.priceFrom} <= ${maxPrice}`);
+    }
+    return conditions;
+}
