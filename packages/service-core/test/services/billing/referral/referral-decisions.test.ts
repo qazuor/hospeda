@@ -84,10 +84,19 @@ describe('decideReferralQualification (HOS-3057 AC-8, AC-10)', () => {
     });
 });
 
-describe('decideReferralVoid (HOS-3057 AC-9)', () => {
-    it.each(['SIGNED_UP', 'QUALIFYING'] as const)('voids a %s referral', (status) => {
+describe('decideReferralVoid (HOS-3057 AC-9, spec D4)', () => {
+    const firstChargeAt = new Date('2026-10-01T03:00:00.000Z');
+    const holdDays = 30;
+    const holdEndsAt = new Date(firstChargeAt.getTime() + holdDays * 86_400_000);
+    const beforeHold = new Date(holdEndsAt.getTime() - 1);
+    const base = { firstChargeAt, holdDays, eventAt: beforeHold, hasSecondCharge: false };
+
+    it.each([
+        'SIGNED_UP',
+        'QUALIFYING'
+    ] as const)('voids a %s referral before the hold', (status) => {
         expect(
-            decideReferralVoid({ referral: { status, firstChargePaymentId: paymentId } })
+            decideReferralVoid({ ...base, referral: { status, firstChargePaymentId: paymentId } })
         ).toEqual({ action: 'VOID' });
     });
 
@@ -97,14 +106,34 @@ describe('decideReferralVoid (HOS-3057 AC-9)', () => {
         'VOIDED'
     ] as const)('leaves a %s referral alone: past the hold, or already voided', (status) => {
         expect(
-            decideReferralVoid({ referral: { status, firstChargePaymentId: paymentId } })
+            decideReferralVoid({ ...base, referral: { status, firstChargePaymentId: paymentId } })
         ).toEqual({ action: 'NONE', reason: 'NOT_VOIDABLE' });
     });
 
     it('does nothing when the payment qualified nobody', () => {
-        expect(decideReferralVoid({ referral: null })).toEqual({
+        expect(decideReferralVoid({ ...base, referral: null })).toEqual({
             action: 'NONE',
             reason: 'NO_REFERRAL'
         });
+    });
+
+    it('treats the hold as met at exactly first_charge_at + hold_days, even while QUALIFYING', () => {
+        expect(
+            decideReferralVoid({
+                ...base,
+                eventAt: holdEndsAt,
+                referral: { status: 'QUALIFYING', firstChargePaymentId: paymentId }
+            })
+        ).toEqual({ action: 'NONE', reason: 'HOLD_ALREADY_MET' });
+    });
+
+    it('treats the hold as met by a second credited charge, even before the time', () => {
+        expect(
+            decideReferralVoid({
+                ...base,
+                hasSecondCharge: true,
+                referral: { status: 'QUALIFYING', firstChargePaymentId: paymentId }
+            })
+        ).toEqual({ action: 'NONE', reason: 'HOLD_ALREADY_MET' });
     });
 });
