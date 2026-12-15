@@ -60,7 +60,7 @@ export const protectedUploadVenueVideoRoute = createProtectedRoute({
             ctx,
             vertical: VerticalEnum.VENUE,
             listingId: params.id as string,
-            listingAccess: UPLOAD_LISTING_ACCESS.listingAccess
+            uploadAccess: UPLOAD_LISTING_ACCESS.listingAccess
         }),
     options: {
         middlewares: [

@@ -82,7 +82,7 @@ const readOwnerId = async (input: {
  * @param input.ctx - Request context.
  * @param input.vertical - Venue or experience.
  * @param input.listingId - Path id.
- * @param input.listingAccess - The route's declared `EDIT` listing access (kept in the route
+ * @param input.uploadAccess - The route's declared `EDIT` listing access (kept in the route
  *   file, where the coverage-step inventory reads it).
  * @returns The owner view, or an error response.
  */
@@ -90,7 +90,7 @@ export async function handleListingVideoUpload(input: {
     readonly ctx: Context;
     readonly vertical: ListingVideoStoreVertical;
     readonly listingId: string;
-    readonly listingAccess: ListingAccessWithSections;
+    readonly uploadAccess: ListingAccessWithSections;
 }): Promise<Response | { readonly video: ReturnType<typeof toOwnerView> }> {
     const { ctx, vertical, listingId } = input;
     ctx.header('Cache-Control', 'no-store');
@@ -137,7 +137,7 @@ export async function handleListingVideoUpload(input: {
         await enforceListingAccess({
             ctx,
             params: { id: listingId },
-            config: input.listingAccess,
+            config: input.uploadAccess,
             tier: 'protected'
         });
     } catch (error) {
