@@ -525,6 +525,9 @@
             "labelAccommodation": "Accommodations",
             "labelPost": "Posts",
             "labelEvent": "Events",
+            "labelVenue": "Food & nightlife",
+            "labelExperience": "Experiences",
+            "labelPartner": "Partners",
             "labelUnique": "Unique",
             "labelTotal": "Total",
             "colRank": "#",
@@ -535,7 +538,10 @@
                 "title": "Daily series (last 30 days)",
                 "accommodation": "Accommodations",
                 "post": "Posts",
-                "event": "Events"
+                "event": "Events",
+                "venue": "Food & nightlife",
+                "experience": "Experiences",
+                "partner": "Partners"
             }
         }
     },

@@ -525,6 +525,9 @@
             "labelAccommodation": "Alojamientos",
             "labelPost": "Publicaciones",
             "labelEvent": "Eventos",
+            "labelVenue": "Comer y salir",
+            "labelExperience": "Experiencias",
+            "labelPartner": "Partners",
             "labelUnique": "Únicos",
             "labelTotal": "Totales",
             "colRank": "#",
@@ -535,7 +538,10 @@
                 "title": "Serie diaria (últimos 30 días)",
                 "accommodation": "Alojamientos",
                 "post": "Publicaciones",
-                "event": "Eventos"
+                "event": "Eventos",
+                "venue": "Comer y salir",
+                "experience": "Experiencias",
+                "partner": "Partners"
             }
         }
     },
