@@ -243,6 +243,43 @@ export function checkCanEditOwn(
 }
 
 /**
+ * Runs a read-side ownership gate and makes a FOREIGN listing look like a
+ * missing one (HOS-2969).
+ *
+ * `apps/api/docs/error-contract.md`: a resource owned by somebody else answers
+ * 404, never 403, because a 403 confirms the id exists. When `run` throws
+ * FORBIDDEN and the actor DOES hold the vertical's `editOwn` permission, the
+ * only thing it can have failed on is ownership, so the error becomes the same
+ * NOT_FOUND (same message) the caller raises for an absent row. An actor with
+ * no edit permission at all keeps the FORBIDDEN.
+ *
+ * @param params.run - The gate to execute (throws {@link ServiceError} on denial).
+ * @param params.actor - The actor performing the read.
+ * @param params.vertical - The vertical whose `editOwn` permission is checked.
+ * @param params.notFoundMessage - Message identical to the absent-row NOT_FOUND.
+ * @throws {ServiceError} NOT_FOUND for a foreign listing, otherwise the gate's own error.
+ */
+export function runForeignAsNotFound(params: {
+    readonly run: () => void;
+    readonly actor: Actor;
+    readonly vertical: VenueOrExperience;
+    readonly notFoundMessage: string;
+}): void {
+    try {
+        params.run();
+    } catch (err) {
+        if (
+            err instanceof ServiceError &&
+            err.code === ServiceErrorCode.FORBIDDEN &&
+            hasListingPermission(params.actor, 'editOwn', params.vertical)
+        ) {
+            throw new ServiceError(ServiceErrorCode.NOT_FOUND, params.notFoundMessage);
+        }
+        throw err;
+    }
+}
+
+/**
  * Verifies the actor may update a listing through the base update pipeline
  * (`_canUpdate`). Accepts staff (the applicable vertical EDIT_ALL permission), an action-15 write explicitly
  * authorized for this listing's owner by a route's listing-access chain (ACC:15, HOS-1493), OR the listing's owner holding
