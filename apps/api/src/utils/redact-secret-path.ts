@@ -98,10 +98,15 @@ const encodeControlCharacters = (value: string): string =>
  * Query parameters whose VALUE is a credential (HOS-3019). Meta's webhook
  * handshake sends `hub.verify_token` in the query string of
  * `GET /api/v1/webhooks/whatsapp`; the value is the shared secret we configured.
+ * Meta also repeats every `hub.*` param as `hub_*` in the same URL (observed in
+ * production, 2026-12-15), so the token arrives twice and both copies are listed.
  * (`hub.challenge` is an echoed nonce, not a credential.) Names are matched
  * case-insensitively, as a whole name, and only right after `?` or `&`.
  */
-export const SECRET_QUERY_PARAMS: readonly string[] = ['hub.verify_token'] as const;
+export const SECRET_QUERY_PARAMS: readonly string[] = [
+    'hub.verify_token',
+    'hub_verify_token'
+] as const;
 
 const SECRET_QUERY_PATTERN = new RegExp(
     `([?&](?:${SECRET_QUERY_PARAMS.map(escapeRegExp).join('|')})=)[^&#\\s"'\`<>]*`,

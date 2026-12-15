@@ -143,6 +143,19 @@ describe('redactSecretPaths secret query params (HOS-3019)', () => {
         expect(upper).not.toContain(VERIFY_TOKEN);
     });
 
+    it('redacts the underscore copy Meta sends alongside the dotted one', () => {
+        // Shape of Meta's real handshake, observed in production on 2026-12-15:
+        // every hub.* param also arrives as hub_*, so the token is in the URL twice.
+        const result = redactSecretPaths({
+            value: `GET http://api.hospeda.com.ar${WA}?v=2&hub.mode=subscribe&hub.challenge=42&hub.verify_token=${VERIFY_TOKEN}&hub_mode=subscribe&hub_challenge=42&hub_verify_token=${VERIFY_TOKEN} 200 5ms`
+        });
+
+        expect(result).not.toContain(VERIFY_TOKEN);
+        expect(result).toBe(
+            `GET http://api.hospeda.com.ar${WA}?v=2&hub.mode=subscribe&hub.challenge=42&hub.verify_token=[redacted]&hub_mode=subscribe&hub_challenge=42&hub_verify_token=[redacted] 200 5ms`
+        );
+    });
+
     it('leaves a URL without the param untouched', () => {
         const value = `${WA}?hub.mode=subscribe&hub.challenge=42`;
 
