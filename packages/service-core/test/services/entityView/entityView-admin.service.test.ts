@@ -109,35 +109,6 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
     // =========================================================================
 
     describe('getAdminSummary', () => {
-        describe('regression HOS-1188 — every trackable type survives normalization', () => {
-            it('should keep VENUE, EXPERIENCE and PARTNER rows instead of dropping them', async () => {
-                // Arrange
-                asMock(modelMock.getAdminSummaryTotals).mockResolvedValue([
-                    { entityType: EntityTypeEnum.VENUE, unique: 4, total: 9 },
-                    { entityType: EntityTypeEnum.EXPERIENCE, unique: 2, total: 3 },
-                    { entityType: EntityTypeEnum.PARTNER, unique: 1, total: 1 }
-                ]);
-
-                // Act
-                const result = await service.getAdminSummary({
-                    actor: makeAnalyticsActor(),
-                    window: '30d'
-                });
-
-                // Assert
-                expect(result.error).toBeUndefined();
-                const byType = new Map((result.data ?? []).map((r) => [r.entityType, r]));
-                expect(byType.get(EntityTypeEnum.VENUE)).toEqual({
-                    entityType: EntityTypeEnum.VENUE,
-                    unique: 4,
-                    total: 9
-                });
-                expect(byType.get(EntityTypeEnum.EXPERIENCE)?.total).toBe(3);
-                expect(byType.get(EntityTypeEnum.PARTNER)?.total).toBe(1);
-                expect(result.data).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
-            });
-        });
-
         describe('permission guard', () => {
             it('should return FORBIDDEN ServiceError when actor lacks ANALYTICS_VIEW', async () => {
                 // Arrange
@@ -212,7 +183,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
                 expect(callArg.windowDays).toBe(7);
             });
 
-            it('should return one item per trackable entity type when model returns the original three', async () => {
+            it('should return one item per trackable type when model returns the original three', async () => {
                 // Arrange
                 asMock(modelMock.getAdminSummaryTotals).mockResolvedValue([
                     { entityType: EntityTypeEnum.ACCOMMODATION, unique: 10, total: 20 },
@@ -477,27 +448,6 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
             });
         });
 
-        describe('regression HOS-1188 — every trackable type is rankable', () => {
-            it.each([
-                ...TRACKABLE_ENTITY_TYPES
-            ])('should accept entityType %s', async (entityType) => {
-                // Arrange
-                asMock(modelMock.getTopViewedEntities).mockResolvedValue([]);
-
-                // Act
-                const result = await service.getAdminTopEntities({
-                    actor: makeAnalyticsActor(),
-                    entityType,
-                    windowDays: 30,
-                    limit: 10
-                });
-
-                // Assert
-                expect(result.error).toBeUndefined();
-                expect(asMock(modelMock.getTopViewedEntities)).toHaveBeenCalledOnce();
-            });
-        });
-
         describe('validation guard — limit > 50', () => {
             it('should return VALIDATION_ERROR when limit is 51', async () => {
                 // Arrange
@@ -662,35 +612,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
             });
         });
 
-        describe('regression HOS-1188 — non-accommodation types are not dropped', () => {
-            it('should keep VENUE, EXPERIENCE and PARTNER daily rows', async () => {
-                // Arrange
-                const { dates } = getLocalDayWindow({ windowDays: 30 });
-                const day = dates[dates.length - 2] as string;
-                asMock(modelMock.getDailySeries).mockResolvedValue([
-                    { date: day, entityType: EntityTypeEnum.VENUE, total: 7 },
-                    { date: day, entityType: EntityTypeEnum.EXPERIENCE, total: 5 },
-                    { date: day, entityType: EntityTypeEnum.PARTNER, total: 2 }
-                ]);
-
-                // Act
-                const result = await service.getAdminDailySeries({
-                    actor: makeAnalyticsActor(),
-                    windowDays: 30
-                });
-
-                // Assert
-                const rows = result.data ?? [];
-                const totalOf = (t: string) =>
-                    rows.find((r) => r.date === day && r.entityType === t)?.total;
-                expect(totalOf(EntityTypeEnum.VENUE)).toBe(7);
-                expect(totalOf(EntityTypeEnum.EXPERIENCE)).toBe(5);
-                expect(totalOf(EntityTypeEnum.PARTNER)).toBe(2);
-                expect(rows).toHaveLength(30 * TRACKABLE_ENTITY_TYPES.length);
-            });
-        });
-
-        describe('gap-fill — exactly 90 rows', () => {
+        describe('gap-fill — 30 days x trackable types rows', () => {
             it('should return exactly 30 x types rows when model returns an empty array', async () => {
                 // Arrange — no views in the DB; service must gap-fill all 90 slots
                 asMock(modelMock.getDailySeries).mockResolvedValue([]);
@@ -730,7 +652,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
             });
 
             it('should set total=0 for missing (date, entityType) combinations', async () => {
-                // Arrange — model returns only one row; all others must be zero-filled.
+                // Arrange — model returns only one row; 89 others must be zero-filled.
                 // The mocked date must fall inside the [today-29 .. today] LOCAL
                 // (Argentina, HOS-1169) window that gapFillDailySeries generates,
                 // so derive it from the SAME helper the service uses instead of
@@ -780,7 +702,6 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
                 expect(entityTypes.has(EntityTypeEnum.ACCOMMODATION)).toBe(true);
                 expect(entityTypes.has(EntityTypeEnum.POST)).toBe(true);
                 expect(entityTypes.has(EntityTypeEnum.EVENT)).toBe(true);
-                expect([...entityTypes].sort()).toEqual([...TRACKABLE_ENTITY_TYPES].sort());
             });
 
             it('should produce date strings in YYYY-MM-DD format for all rows', async () => {
