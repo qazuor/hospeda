@@ -32,6 +32,7 @@ import type {
     VenuePublicFilterOptions
 } from '@repo/schemas';
 import { apiClient } from './client';
+import type { ExperienceListParams } from './experience-list-params';
 import { SSR_PUBLIC_CACHE_TTL_MS } from './ssr-cache';
 import type { ApiResult, PaginatedResponse } from './types';
 
@@ -1744,30 +1745,9 @@ export const experiencesApi = {
      *
      * GET /api/v1/public/experiences
      */
-    list(params?: {
-        readonly page?: number;
-        readonly pageSize?: number;
-        readonly q?: string;
-        readonly destinationId?: string;
-        readonly type?: string;
-        readonly isFeatured?: boolean;
-        readonly minRating?: number;
-        readonly maxRating?: number;
-        /** Comma-separated amenity UUIDs the listing must ALL carry (HOS-2085). */
-        readonly amenities?: string;
-        /** Comma-separated feature UUIDs the listing must ALL carry (HOS-2085). */
-        readonly features?: string;
-        /** Inclusive lower bound on `priceFrom`, in integer centavos (HOS-3052). */
-        readonly minPrice?: number;
-        /** Inclusive upper bound on `priceFrom`, in integer centavos (HOS-3052). */
-        readonly maxPrice?: number;
-        /** `false` drops experiences without a numeric price (HOS-3052). */
-        readonly includeNoPrice?: boolean;
-        readonly sortBy?: string;
-        readonly sortOrder?: 'asc' | 'desc';
-        readonly includeAmenities?: boolean;
-        readonly includeFeatures?: boolean;
-    }): Promise<ApiResult<PaginatedResponse<Record<string, unknown>>>> {
+    list(
+        params?: ExperienceListParams
+    ): Promise<ApiResult<PaginatedResponse<Record<string, unknown>>>> {
         return apiClient.getList({ path: `${BASE}/experiences`, params });
     },
 
