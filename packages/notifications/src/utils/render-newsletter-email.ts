@@ -8,6 +8,30 @@ import {
 } from '../templates/newsletter/dynamic-block-cards.js';
 import { renderTiptapEmailContent } from './tiptap-email-renderer.js';
 
+const cardPresentation = new Map([
+    ['VENUE', { linkName: true }],
+    ['EXPERIENCE', { linkName: true }]
+]);
+
+function getCardPresentation({ node }: { readonly node: TiptapNode }) {
+    const config = node.attrs?.config;
+    if (typeof config !== 'string') return undefined;
+    try {
+        const parsed: unknown = JSON.parse(config);
+        if (
+            parsed &&
+            typeof parsed === 'object' &&
+            'entityType' in parsed &&
+            typeof parsed.entityType === 'string'
+        ) {
+            return cardPresentation.get(parsed.entityType);
+        }
+    } catch {
+        // Legacy documents without a readable config retain the original presentation.
+    }
+    return undefined;
+}
+
 /** Document and JSON-safe frozen content; resolution belongs to the caller. */
 export interface RenderNewsletterEmailInput {
     readonly doc: TiptapDocument | null | undefined;
@@ -61,7 +85,9 @@ export async function renderNewsletterEmail({
             continue;
         }
         if (block.hidden || block.itemIds.length === 0) continue;
-        const html = await render(createElement(DynamicBlockCards, { block, locale }));
+        const html = await render(
+            createElement(DynamicBlockCards, { block, locale, ...getCardPresentation({ node }) })
+        );
         // React Email adds a document doctype even when rendering a body fragment.
         segments.push(html.replace(/^<!DOCTYPE[^>]*>/i, ''));
     }

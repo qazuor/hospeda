@@ -34,6 +34,8 @@ export interface NewsletterResolvedBlock {
 export interface DynamicBlockCardsProps {
     readonly block: NewsletterResolvedBlock;
     readonly locale: NewsletterCardLocale;
+    /** Link the listing name instead of using the legacy accommodation CTA. */
+    readonly linkName?: boolean;
 }
 
 const CTA = {
@@ -167,7 +169,11 @@ export function groupCardIds({
  * the name, a shortened summary and a text link on the right. Table cells only,
  * so the layout holds in Outlook and on mobile without media queries.
  */
-export function DynamicBlockCards({ block, locale }: DynamicBlockCardsProps): ReactElement | null {
+export function DynamicBlockCards({
+    block,
+    locale,
+    linkName = false
+}: DynamicBlockCardsProps): ReactElement | null {
     if (block.hidden || block.itemIds.length === 0) return null;
     const { ids, headings } = groupCardIds({ block, locale });
 
@@ -241,7 +247,19 @@ export function DynamicBlockCards({ block, locale }: DynamicBlockCardsProps): Re
                                                         valign="top"
                                                         style={textCellStyle}
                                                     >
-                                                        <h3 style={nameStyle}>{name}</h3>
+                                                        <h3 style={nameStyle}>
+                                                            {linkName && hasLink ? (
+                                                                <a
+                                                                    href={card.url}
+                                                                    style={linkStyle}
+                                                                    data-utm-content="dynamic-card"
+                                                                >
+                                                                    {name}
+                                                                </a>
+                                                            ) : (
+                                                                name
+                                                            )}
+                                                        </h3>
                                                         {card.bodyHtml ? (
                                                             <div
                                                                 style={summaryStyle}
@@ -255,10 +273,14 @@ export function DynamicBlockCards({ block, locale }: DynamicBlockCardsProps): Re
                                                             />
                                                         ) : (
                                                             <p style={summaryStyle}>
-                                                                {truncateSummary({ text: summary })}
+                                                                {linkName
+                                                                    ? summary
+                                                                    : truncateSummary({
+                                                                          text: summary
+                                                                      })}
                                                             </p>
                                                         )}
-                                                        {hasLink && (
+                                                        {hasLink && !linkName && (
                                                             <a
                                                                 href={card.url}
                                                                 style={linkStyle}
