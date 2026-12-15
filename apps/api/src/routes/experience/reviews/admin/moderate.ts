@@ -8,10 +8,16 @@
  * @module routes/experience/reviews/admin/moderate
  * @see SPEC-240 T-021
  */
-import { ExperienceReviewSchema, PermissionEnum, ReviewModerateInputSchema } from '@repo/schemas';
+import {
+    ExperienceReviewSchema,
+    PermissionEnum,
+    ReviewModerateInputSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { ExperienceReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { notifyListingReviewApproved } from '../../../../lib/listing-review-notifications';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
@@ -56,6 +62,11 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
         const id = params.id as string;
         const { decision, reason } = ReviewModerateInputSchema.parse(body);
 
+        // The state BEFORE the decision: the owner notice fires only on the
+        // transition into APPROVED, never on a repeated approval (HOS-3050).
+        const previous = await experienceReviewService.getById(actor, id);
+        const previousModerationState = previous.data?.moderationState;
+
         const result = await experienceReviewService.moderateReview(
             { id, decision, reason },
             actor
@@ -64,6 +75,13 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
+
+        await notifyListingReviewApproved({
+            vertical: VerticalEnum.EXPERIENCE,
+            listingId: result.data.experienceId,
+            previousModerationState,
+            review: result.data
+        });
 
         return result.data;
     }

@@ -8,10 +8,16 @@
  * @module routes/venue/reviews/admin/moderate
  * @see SPEC-239 T-046
  */
-import { PermissionEnum, ReviewModerateInputSchema, VenueReviewSchema } from '@repo/schemas';
+import {
+    PermissionEnum,
+    ReviewModerateInputSchema,
+    VenueReviewSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { ServiceError, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { notifyListingReviewApproved } from '../../../../lib/listing-review-notifications';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
@@ -56,11 +62,23 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
         const id = params.id as string;
         const { decision, reason } = ReviewModerateInputSchema.parse(body);
 
+        // The state BEFORE the decision: the owner notice fires only on the
+        // transition into APPROVED, never on a repeated approval (HOS-3050).
+        const previous = await venueReviewService.getById(actor, id);
+        const previousModerationState = previous.data?.moderationState;
+
         const result = await venueReviewService.moderateReview({ id, decision, reason }, actor);
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
+
+        await notifyListingReviewApproved({
+            vertical: VerticalEnum.VENUE,
+            listingId: result.data.venueId,
+            previousModerationState,
+            review: result.data
+        });
 
         return result.data;
     }
