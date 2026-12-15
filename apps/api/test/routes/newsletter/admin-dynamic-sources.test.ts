@@ -25,7 +25,10 @@ function buildApp(input: { allowed: boolean }) {
 }
 
 describe('GET /dynamic-sources', () => {
-    it('publishes all six types and the four accommodation sources with availability', async () => {
+    it('publishes listing sources with per-type availability', async () => {
+        const featuredListingSources = ['most_viewed', 'newest', 'top_rated', 'featured'].map(
+            (source) => ({ source, enabled: true })
+        );
         const response = await buildApp({ allowed: true }).request(
             '/api/v1/admin/newsletter/dynamic-sources'
         );
@@ -42,11 +45,11 @@ describe('GET /dynamic-sources', () => {
                         { source: 'featured', enabled: false }
                     ]
                 },
-                ...['VENUE', 'POST', 'EVENT', 'EXPERIENCE', 'PARTNER'].map((entityType) => ({
-                    entityType,
-                    enabled: false,
-                    sources: []
-                })),
+                { entityType: 'VENUE', enabled: true, sources: featuredListingSources },
+                { entityType: 'POST', enabled: false, sources: [] },
+                { entityType: 'EVENT', enabled: false, sources: [] },
+                { entityType: 'EXPERIENCE', enabled: true, sources: featuredListingSources },
+                { entityType: 'PARTNER', enabled: false, sources: [] },
                 {
                     entityType: 'WHATS_NEW',
                     enabled: true,
