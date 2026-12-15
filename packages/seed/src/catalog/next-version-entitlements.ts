@@ -22,6 +22,20 @@ export const PRODUCTION_PLAN_NEXT_VERSION_ENTITLEMENTS = [
 export type NextVersionEntitlement = (typeof PRODUCTION_PLAN_NEXT_VERSION_ENTITLEMENTS)[number];
 
 /**
+ * HOS-3065: video links are included in every version of Básico, Pro and Premium
+ * for venues and experiences. Applied by 0219 on existing and fresh databases;
+ * kept out of the frozen SQL catalog load (G18), like the HOS-2037 declaration.
+ */
+export const PRODUCTION_PLAN_VIDEO_LINK_GRANTS = [
+    { vertical: 'venue', slug: 'venue-basico', key: 'can_embed_video' },
+    { vertical: 'venue', slug: 'venue-pro', key: 'can_embed_video' },
+    { vertical: 'venue', slug: 'venue-premium', key: 'can_embed_video' },
+    { vertical: 'experience', slug: 'experience-basico', key: 'can_embed_video' },
+    { vertical: 'experience', slug: 'experience-pro', key: 'can_embed_video' },
+    { vertical: 'experience', slug: 'experience-premium', key: 'can_embed_video' }
+] as const;
+
+/**
  * HOS-2077 (owner decision, 2026-11-08): AI chat on the venue and experience
  * Basic (20/month) and Pro (100/month) plans. Read by migration 0156.
  *
