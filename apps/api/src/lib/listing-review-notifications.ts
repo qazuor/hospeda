@@ -66,14 +66,15 @@ export function buildListingReviewsPanelUrl(input: {
  *
  * @param input.vertical - `venue` or `experience`.
  * @param input.listingId - The reviewed listing.
- * @param input.previousReview - The review as it was BEFORE the decision (absent when it
- *   could not be read: then it counts as not yet approved).
+ * @param input.transitioned - Whether THIS decision is the one that moved the review into
+ *   APPROVED (the confirmed outcome of a conditional write, never a prior read), so two
+ *   concurrent approvals notify once.
  * @param input.review - The review as it is after the decision.
  */
 export async function notifyListingReviewApproved(input: {
     readonly vertical: ReviewNoticeVertical;
     readonly listingId: string;
-    readonly previousReview?: { readonly moderationState?: string | null } | null;
+    readonly transitioned: boolean;
     readonly review: {
         readonly moderationState: string;
         readonly lifecycleState: string;
@@ -82,7 +83,7 @@ export async function notifyListingReviewApproved(input: {
 }): Promise<void> {
     const { vertical, listingId, review } = input;
     if (review.moderationState !== ModerationStatusEnum.APPROVED) return;
-    if (input.previousReview?.moderationState === ModerationStatusEnum.APPROVED) return;
+    if (!input.transitioned) return;
     if (review.lifecycleState !== LifecycleStatusEnum.ACTIVE) return;
 
     try {

@@ -2,7 +2,7 @@
  * Admin moderate experience review endpoint — T-021.
  *
  * Approves or rejects a single experience review. Delegates the state
- * transition to `ExperienceReviewService.moderateReview()`, which gates the
+ * transition to `ExperienceReviewService.moderateReviewWithOutcome()`, which gates the
  * action on {@link PermissionEnum.EXPERIENCE_MODERATE_REVIEW}.
  *
  * @module routes/experience/reviews/admin/moderate
@@ -62,11 +62,7 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
         const id = params.id as string;
         const { decision, reason } = ReviewModerateInputSchema.parse(body);
 
-        // The state BEFORE the decision: the owner notice fires only on the
-        // transition into APPROVED, never on a repeated approval (HOS-3050).
-        const previous = await experienceReviewService.getById(actor, id);
-
-        const result = await experienceReviewService.moderateReview(
+        const result = await experienceReviewService.moderateReviewWithOutcome(
             { id, decision, reason },
             actor
         );
@@ -77,11 +73,11 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
 
         await notifyListingReviewApproved({
             vertical: VerticalEnum.EXPERIENCE,
-            listingId: result.data.experienceId,
-            previousReview: previous.data,
-            review: result.data
+            listingId: result.data.review.experienceId,
+            transitioned: result.data.transitioned,
+            review: result.data.review
         });
 
-        return result.data;
+        return result.data.review;
     }
 });

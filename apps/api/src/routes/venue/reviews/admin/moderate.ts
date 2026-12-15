@@ -2,7 +2,7 @@
  * Admin moderate venue review endpoint — T-046.
  *
  * Approves or rejects a single venue review. Delegates the state
- * transition to `VenueReviewService.moderateReview()`, which gates the
+ * transition to `VenueReviewService.moderateReviewWithOutcome()`, which gates the
  * action on {@link PermissionEnum.VENUE_MODERATE_REVIEW}.
  *
  * @module routes/venue/reviews/admin/moderate
@@ -62,11 +62,10 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
         const id = params.id as string;
         const { decision, reason } = ReviewModerateInputSchema.parse(body);
 
-        // The state BEFORE the decision: the owner notice fires only on the
-        // transition into APPROVED, never on a repeated approval (HOS-3050).
-        const previous = await venueReviewService.getById(actor, id);
-
-        const result = await venueReviewService.moderateReview({ id, decision, reason }, actor);
+        const result = await venueReviewService.moderateReviewWithOutcome(
+            { id, decision, reason },
+            actor
+        );
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
@@ -74,11 +73,11 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
 
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
-            listingId: result.data.venueId,
-            previousReview: previous.data,
-            review: result.data
+            listingId: result.data.review.venueId,
+            transitioned: result.data.transitioned,
+            review: result.data.review
         });
 
-        return result.data;
+        return result.data.review;
     }
 });

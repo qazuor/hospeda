@@ -9,9 +9,8 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { handlers, mockGetById, mockModerate, mockNotify } = vi.hoisted(() => ({
+const { handlers, mockModerate, mockNotify } = vi.hoisted(() => ({
     handlers: new Map<string, (ctx: unknown, params: unknown, body: unknown) => Promise<unknown>>(),
-    mockGetById: vi.fn(),
     mockModerate: vi.fn(),
     mockNotify: vi.fn()
 }));
@@ -37,7 +36,7 @@ vi.mock('../../../src/utils/logger', () => ({
 }));
 vi.mock('@repo/service-core', () => {
     const service = function () {
-        return { getById: mockGetById, moderateReview: mockModerate };
+        return { moderateReviewWithOutcome: mockModerate };
     };
     return {
         VenueReviewService: vi.fn(service),
@@ -81,12 +80,13 @@ describe.each(CASES)('admin moderate $vertical review', ({ vertical, tag, idFiel
 
     beforeEach(() => {
         vi.clearAllMocks();
-        mockGetById.mockResolvedValue({ data: { moderationState: 'PENDING' } });
     });
 
-    it('notifies the owner with the state the review had BEFORE the decision', async () => {
+    it('hands the owner notice the outcome of the conditional write, not a prior read', async () => {
         // Arrange
-        mockModerate.mockResolvedValue({ data: updated('APPROVED') });
+        mockModerate.mockResolvedValue({
+            data: { review: updated('APPROVED'), transitioned: true }
+        });
 
         // Act
         await run('APPROVED');
@@ -96,13 +96,15 @@ describe.each(CASES)('admin moderate $vertical review', ({ vertical, tag, idFiel
         expect(mockNotify).toHaveBeenCalledWith({
             vertical,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'PENDING' },
+            transitioned: true,
             review: expect.objectContaining({ moderationState: 'APPROVED' })
         });
     });
 
     it('passes the post-decision state so a rejection is never announced', async () => {
-        mockModerate.mockResolvedValue({ data: updated('REJECTED') });
+        mockModerate.mockResolvedValue({
+            data: { review: updated('REJECTED'), transitioned: true }
+        });
 
         await run('REJECTED');
 
@@ -111,6 +113,16 @@ describe.each(CASES)('admin moderate $vertical review', ({ vertical, tag, idFiel
                 review: expect.objectContaining({ moderationState: 'REJECTED' })
             })
         );
+    });
+
+    it('passes transitioned=false through when another decision already won the write', async () => {
+        mockModerate.mockResolvedValue({
+            data: { review: updated('APPROVED'), transitioned: false }
+        });
+
+        await run('APPROVED');
+
+        expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ transitioned: false }));
     });
 
     it('does not notify when the moderation itself fails', async () => {

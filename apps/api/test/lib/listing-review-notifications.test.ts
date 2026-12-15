@@ -85,7 +85,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'PENDING' },
+            transitioned: true,
             review: APPROVED
         });
 
@@ -109,7 +109,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.EXPERIENCE,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'PENDING' },
+            transitioned: true,
             review: APPROVED
         });
 
@@ -122,7 +122,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'REJECTED' },
+            transitioned: true,
             review: APPROVED
         });
 
@@ -135,11 +135,11 @@ describe('notifyListingReviewApproved', () => {
         );
     });
 
-    it('does not send when the review was already approved', async () => {
+    it('does not send when this decision did not change the state (another one already did)', async () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'APPROVED' },
+            transitioned: false,
             review: APPROVED
         });
 
@@ -150,7 +150,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'PENDING' },
+            transitioned: true,
             review: { ...APPROVED, moderationState: state }
         });
 
@@ -161,7 +161,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'PENDING' },
+            transitioned: true,
             review: { ...APPROVED, lifecycleState: 'INACTIVE' }
         });
 
@@ -174,7 +174,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'PENDING' },
+            transitioned: true,
             review: APPROVED
         });
 
@@ -187,7 +187,7 @@ describe('notifyListingReviewApproved', () => {
         await notifyListingReviewApproved({
             vertical: VerticalEnum.VENUE,
             listingId: LISTING_ID,
-            previousReview: { moderationState: 'PENDING' },
+            transitioned: true,
             review: APPROVED
         });
 
@@ -201,10 +201,35 @@ describe('notifyListingReviewApproved', () => {
             notifyListingReviewApproved({
                 vertical: VerticalEnum.VENUE,
                 listingId: LISTING_ID,
-                previousReview: { moderationState: 'PENDING' },
+                transitioned: true,
                 review: APPROVED
             })
         ).resolves.toBeUndefined();
+    });
+});
+
+describe('two concurrent approvals of the same review', () => {
+    it('send exactly one notice: only the call that won the conditional write notifies', async () => {
+        // Arrange: the conditional write answers true to the first caller only
+        let claimed = false;
+        const claim = () => {
+            const won = !claimed;
+            claimed = true;
+            return won;
+        };
+        const approve = () =>
+            notifyListingReviewApproved({
+                vertical: VerticalEnum.VENUE,
+                listingId: LISTING_ID,
+                transitioned: claim(),
+                review: APPROVED
+            });
+
+        // Act
+        await Promise.all([approve(), approve()]);
+
+        // Assert
+        expect(mockTrySend).toHaveBeenCalledTimes(1);
     });
 });
 
