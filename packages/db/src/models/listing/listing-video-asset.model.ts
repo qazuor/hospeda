@@ -284,5 +284,6 @@ export const venueVideoAssetModel: ListingVideoAssetModel =
  * table type: the columns are the same builders (see {@link ListingVideoAssetTable}).
  */
 export const experienceVideoAssetModel: ListingVideoAssetModel = createListingVideoAssetModel(
+    // DRIZZLE-LIMITATION: pgTable types carry the table name, so two tables built from the same column builders are distinct types.
     experienceVideoAssets as unknown as ListingVideoAssetTable
 );
