@@ -107,7 +107,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads seventeen add-ons, sixteen of them sellable, and leaves the properties pack out', () => {
+    it('loads nineteen add-ons, sixteen of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -124,16 +124,20 @@ describe('production catalog add-ons', () => {
             'visibility-boost-experience-30d',
             'whatsapp-assistant',
             'accommodation-video-upload',
+            'venue-video-upload',
+            'experience-video-upload',
             'advanced-stats-accommodation',
             'advanced-stats-venue',
             'advanced-stats-experience'
         ]);
         expect(addon.rows.some((row) => row[1] === 'extra-properties-5')).toBe(false);
-        expect(version.rows).toHaveLength(17);
+        expect(version.rows).toHaveLength(19);
         expect(entitlement.rows.map((row) => row[2])).toEqual([
             ...Array(6).fill('featured_listing'),
             'whatsapp_assistant_access',
             'can_upload_accommodation_video',
+            'can_upload_venue_video',
+            'can_upload_experience_video',
             ...Array(3).fill('view_advanced_stats')
         ]);
         expect(limit.rows.map((row) => `${row[2]}+${row[3]}`)).toEqual([
@@ -248,6 +252,33 @@ describe('production catalog add-ons', () => {
         expect(version.rows.some((row) => row[1] === addonId)).toBe(true);
     });
 
+    it.each([
+        'venue',
+        'experience'
+    ])('ships the %s own-video upload add-on listing-scoped and WITHOUT a product (HOS-3066)', (vertical) => {
+        // Arrange
+        const slug = `${vertical}-video-upload`;
+        const [addon, version, entitlement, , product] = buildAddonLoads();
+        const definition = PRODUCTION_ADDON_CATALOG.find((candidate) => candidate.slug === slug);
+        const addonId = addon.rows.find((row) => row[1] === slug)?.[0];
+        const versionId = version.rows.find((row) => row[1] === addonId)?.[0];
+
+        // Assert
+        expect(definition?.version).toEqual({
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'LISTING',
+            entitlements: [`can_upload_${vertical}_video`],
+            limits: []
+        });
+        // No price until the owner sets one (the accommodation add-on shipped the same way).
+        expect(definition?.product).toBeNull();
+        expect(product.rows.some((row) => row[1] === addonId)).toBe(false);
+        expect(entitlement.rows.filter((row) => row[1] === versionId).map((row) => row[2])).toEqual(
+            [`can_upload_${vertical}_video`]
+        );
+    });
+
     it('a periodic product never sells a fixed-days version (extras 046)', () => {
         const [, version, , , product] = buildAddonLoads();
         const validity = new Map(version.rows.map((row) => [row[0], row[2]]));
@@ -268,6 +299,8 @@ describe('migration 0176 and GUARD:G18', () => {
                 slug !== 'extra-photos-experience-20' &&
                 slug !== 'whatsapp-assistant' &&
                 slug !== 'accommodation-video-upload' &&
+                slug !== 'venue-video-upload' &&
+                slug !== 'experience-video-upload' &&
                 !slug.startsWith('advanced-stats-')
         );
         const loads = [buildBillingOptionLoad(), ...buildAddonLoads({ addons: originalAddons })];

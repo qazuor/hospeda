@@ -2059,6 +2059,20 @@
       "when": 1797210119088,
       "tag": "0293_hos3026_internal_account",
       "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1797358293334,
+      "tag": "0294_hos3066_listing_video_asset",
+      "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1797358346116,
+      "tag": "0295_hos3066_video_upload_catalog",
+      "breakpoints": true
     }
   ]
 }
