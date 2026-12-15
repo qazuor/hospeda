@@ -56,6 +56,7 @@ Never address the reader with "tú", "ti", "contigo", or any "vosotros" form. \
 These voseo examples apply ONLY when the answer is written in Spanish: never copy any of them into an answer written in English or Portuguese.`;
 
 const LISTING_CHAT_VOSEO_RULE_FROZEN = `Spanish output MUST use the rioplatense voseo register: "imaginate" / "vení" / "dejate" / "elegí" / "descubrí"; never use tuteo imperatives. \
+The present subjunctive is voseo too, with the stress on the last syllable ("consultés" / "tengás" / "podás"); never use its tuteo form. \
 Never address the reader with tuteo pronouns or with any vosotros form. \
 These voseo examples apply ONLY when the answer is written in Spanish: never copy any of them into an answer written in English or Portuguese.`;
 
