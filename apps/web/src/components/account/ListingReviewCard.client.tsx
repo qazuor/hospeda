@@ -13,6 +13,7 @@ import {
     Button,
     LinkButton,
     RatingStars,
+    StatusPill,
     Textarea,
     useConfirm
 } from '@/components/account/ui';
@@ -190,6 +191,11 @@ export function ListingReviewCard({
                         <time dateTime={new Date(review.createdAt).toISOString()}>
                             {formatDate(review.createdAt, locale)}
                         </time>
+                        {/* The list only holds approved, active reviews: the one status is «Publicada». */}
+                        <span aria-hidden="true"> · </span>
+                        <StatusPill tone="success">
+                            {t('account.listingReviews.statusPublished')}
+                        </StatusPill>
                     </span>
                 </div>
                 <RatingStars

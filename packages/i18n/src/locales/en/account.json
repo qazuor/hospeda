@@ -2955,6 +2955,7 @@
         "empty": "When someone reviews this listing, you will see it here so you can answer.",
         "allDescription": "See and answer the reviews all your listings have received on Hospeda.",
         "emptyAll": "When someone reviews one of your listings, you will see it here so you can reply.",
+        "statusPublished": "Published",
         "viewListing": "View public page",
         "errorTitle": "We could not load the reviews",
         "errorDescription": "Try again in a few seconds.",

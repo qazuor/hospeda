@@ -98,6 +98,33 @@ describe.each(['venue', 'experience'] as const)('ListingReviewsPanel (%s)', (ver
     });
 });
 
+describe('ListingReviewsPanel review status', () => {
+    it('labels each listed review as published, apart from its reply status', async () => {
+        api.listReceived.mockResolvedValue(page([REVIEW]));
+
+        renderPanel();
+
+        expect(await screen.findByText('Publicada')).toBeInTheDocument();
+    });
+
+    it.each([
+        ['en', 'Published'],
+        ['pt', 'Publicada']
+    ] as const)('says it in %s', async (locale, word) => {
+        api.listReceived.mockResolvedValue(page([REVIEW]));
+
+        render(
+            <ListingReviewsPanel
+                locale={locale}
+                vertical="venue"
+                listingId={LISTING_ID}
+            />
+        );
+
+        expect(await screen.findByText(word)).toBeInTheDocument();
+    });
+});
+
 describe('ListingReviewsPanel', () => {
     it('asks only for unanswered reviews when the filter is chosen', async () => {
         api.listReceived.mockResolvedValue(page([REVIEW]));
