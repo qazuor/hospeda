@@ -12,6 +12,7 @@ import {
     retiredPrimitiveImport
 } from '../web-source-contracts/rules-retired-files.js';
 import { stripPublishComments } from '../web-source-contracts/rules-retired-urls.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 import {
     emptied,
     type OverlayEdit,
@@ -64,12 +65,15 @@ const MUTATIONS: Readonly<Record<string, readonly OverlayEdit[]>> = {
 };
 
 describe('check:web-retired-surfaces over the real tree', () => {
-    it('passes', () => {
-        const { exitCode, results, output } = run({ cache: SHARED_CACHE });
-        expect(results.filter((result) => result.violations.length > 0)).toEqual([]);
-        expect(exitCode).toBe(0);
-        expect(output).toContain(`OK: ${WEB_RETIRED_SURFACE_RULES.length} rule(s) passed.`);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:web-retired-surfaces' }))(
+        'passes',
+        () => {
+            const { exitCode, results, output } = run({ cache: SHARED_CACHE });
+            expect(results.filter((result) => result.violations.length > 0)).toEqual([]);
+            expect(exitCode).toBe(0);
+            expect(output).toContain(`OK: ${WEB_RETIRED_SURFACE_RULES.length} rule(s) passed.`);
+        }
+    );
 
     it('carries unique ids, each origin an apps/web test path', () => {
         const ids = WEB_RETIRED_SURFACE_RULES.map((rule) => rule.id);

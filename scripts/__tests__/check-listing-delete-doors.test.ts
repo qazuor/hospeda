@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DOORS_INVENTORY_PATH, run } from '../check-listing-delete-doors';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const REAL_INVENTORY = readFileSync(path.join(REPO_ROOT, DOORS_INVENTORY_PATH), 'utf8');
@@ -109,14 +110,17 @@ describe('AC:V6:25 listing delete doors guard', () => {
         });
     });
 
-    it('accepts the repository tree', () => {
-        const result = run();
-        expect(result.exitCode).toBe(0);
-        expect(result.output).toMatch(/^OK AC:V6:25: \d+ route files scanned, /);
-        expect(result.output).toContain(
-            '13 retired doors absent, 6 kept doors (PB12 x3, ACC:23 x3)'
-        );
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:listing-delete-doors' }))(
+        'accepts the repository tree',
+        () => {
+            const result = run();
+            expect(result.exitCode).toBe(0);
+            expect(result.output).toMatch(/^OK AC:V6:25: \d+ route files scanned, /);
+            expect(result.output).toContain(
+                '13 retired doors absent, 6 kept doors (PB12 x3, ACC:23 x3)'
+            );
+        }
+    );
 
     it('(p1) rejects a retired door file that exists again', () => {
         const file = 'apps/api/src/routes/venue/admin/restore.ts';

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ENUMERATION_FILE, RESOLVER_FILE, run } from '../check-step5-declared';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const UPDATE_ROUTE = 'apps/api/src/routes/accommodation/protected/update.ts';
@@ -49,18 +50,21 @@ function runTree(root: string): { readonly exitCode: number; readonly output: st
 }
 
 describe('TEST:V5:25 - G-R3-C: a domain operation that does not declare step 5', () => {
-    it(
-        'accepts the real repository and the unmutated minimal tree',
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:step5-declared' }))(
+        'accepts the real repository',
         () => {
             const real = run();
             expect(real.exitCode).toBe(0);
             expect(real.output).toContain('OK GUARD:G-R3-C: 11 domain operations');
-            const tree = runTree(tempTree());
-            expect(tree.exitCode).toBe(0);
-            expect(tree.output).toContain('(5 pass, 6 do not)');
         },
         REAL_REPO_TIMEOUT
     );
+
+    it('accepts the unmutated minimal tree', () => {
+        const tree = runTree(tempTree());
+        expect(tree.exitCode).toBe(0);
+        expect(tree.output).toContain('(5 pass, 6 do not)');
+    });
 
     it('fails when TRANSFER joins the enumeration without its step-5 declaration (spec mutation)', () => {
         const root = tempTree();

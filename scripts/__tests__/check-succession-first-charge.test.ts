@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-succession-first-charge.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const rootRepo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dirs: string[] = [];
@@ -26,7 +27,10 @@ const write = (
 ) =>
     `async function create(read, authorizationWindowEndsAt) { ${comparison} return db.insert({ succeedsId: admitted.row.id, firstChargeAt: read.firstChargeAt }); }`;
 describe('TEST:B3:25 GUARD:G-R1-B', () => {
-    it('is green over the real tree', () => expect(run().exitCode).toBe(0));
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:succession-first-charge' }))(
+        'is green over the real tree',
+        () => expect(run().exitCode).toBe(0)
+    );
     it('accepts provider date and strict ordering', () =>
         expect(run({ root: tree(write()), minScannedFiles: 1 }).exitCode).toBe(0));
     it('mutation: equal boundary with >= charge-left is red (c)', () => {

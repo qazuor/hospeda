@@ -106,7 +106,7 @@ const LISTING_COPY: VideoSectionCopy = {
     sectionTitle: { key: 'listing.owner.editor.video.sectionTitle', fallback: 'Videos' },
     sectionDescription: {
         key: 'listing.owner.editor.video.sectionDescription',
-        fallback: 'Agregá enlaces a videos de YouTube, Vimeo o Dailymotion que muestren tu local.'
+        fallback: 'Agregá enlaces a videos de YouTube, Vimeo o Dailymotion.'
     },
     empty: {
         key: 'listing.owner.editor.video.empty',

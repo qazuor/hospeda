@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type InventoryKey, loadInventories } from '../live-term-inventory.js';
 import { inspect, run } from '../reconciliation-mark-listing-and-inventory.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const repo = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -31,7 +32,9 @@ function check(files: Record<string, string>, inventories = emptyInventories) {
 }
 
 describe('TEST:B3:27 G-R1-F listing and inventories', () => {
-    it(
+    // scripts/check-reconciliation-mark-discipline.ts runs this half, with the same
+    // inventories, over the real tree in its own Guards step (HOS-3013).
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:reconciliation-mark-discipline' }))(
         'is green on the real tree',
         () =>
             expect(

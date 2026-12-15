@@ -35,6 +35,8 @@ import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import ListingHouseRules from '@/components/listing/ListingHouseRules.astro';
 import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
+import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
+import { normalizeListingVideos } from '@/lib/listing/listing-videos';
 import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
 import { buildListingSectionTabs, LISTING_SECTION_IDS } from '@/lib/listing-section-tabs';
 import { buildLoginRedirect } from '@/lib/auth-redirect';
@@ -152,6 +154,10 @@ const { images: galleryImages } = buildExperienceGalleryImages({
     media: raw.media,
     name: experience.name,
     featuredImage: experience.featuredImage
+});
+// As for venues, the public API empties media.videos without can_embed_video.
+const videos = normalizeListingVideos({
+    raw: (raw.media as { readonly videos?: unknown } | null)?.videos
 });
 
 // --- SSR bookmark status for hero ---
@@ -340,19 +346,24 @@ const headerProps = buildExperienceHeader({
          §6.1). The source order of the ListingDetailSlot wrappers is guarded by
          listing-detail-section-order.guard.test.ts. -->
     <div class="exp-detail">
-        <!-- Slot 1: gallery -->
-        {galleryImages.length > 0 && (
+        <!-- Slot 1: gallery and linked videos -->
+        {(galleryImages.length > 0 || videos.length > 0) && (
             <ListingDetailSlot name="galleryHeader">
-                <div id={LISTING_SECTION_IDS.photos} class="exp-detail__gallery">
-                    <ImageGallery
-                        client:load
-                        images={galleryImages}
-                        locale={locale}
-                        variant="detail"
-                        mobileTrack
-                    />
-                    <GalleryTapBridge />
-                </div>
+                {galleryImages.length > 0 && (
+                    <div id={LISTING_SECTION_IDS.photos} class="exp-detail__gallery">
+                        <ImageGallery
+                            client:load
+                            images={galleryImages}
+                            locale={locale}
+                            variant="detail"
+                            mobileTrack
+                        />
+                        <GalleryTapBridge />
+                    </div>
+                )}
+                {videos.length > 0 && (
+                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
+                )}
             </ListingDetailSlot>
         )}
 

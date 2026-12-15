@@ -426,7 +426,7 @@
             },
             "video": {
                 "sectionTitle": "Vídeos",
-                "sectionDescription": "Adicione links de vídeos do YouTube, Vimeo ou Dailymotion que mostrem o seu local.",
+                "sectionDescription": "Adicione links de vídeos do YouTube, Vimeo ou Dailymotion.",
                 "empty": "Você ainda não adicionou nenhum vídeo.",
                 "urlLabel": "Link do vídeo",
                 "urlPlaceholder": "https://youtu.be/...",
@@ -444,7 +444,7 @@
                 "noChanges": "Não há alterações para salvar",
                 "saving": "Salvando...",
                 "unsavedChanges": "Você tem alterações não salvas. Se sair agora, elas serão perdidas. Sair mesmo assim?",
-                "locked": "Os vídeos do seu local estão incluídos no plano {{plan}}."
+                "locked": "Os vídeos estão incluídos no plano {{plan}}."
             }
         },
         "checklist": {

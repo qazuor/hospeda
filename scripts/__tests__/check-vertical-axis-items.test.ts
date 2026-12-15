@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { VERTICAL_ACTIVATION_EVENT_BY_VERTICAL } from '../../packages/schemas/src/catalog/vertical-activation-event.js';
 import { findBinaryVerticalTernaries, RULE_MESSAGES, run } from '../check-vertical-axis-items.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -63,12 +64,15 @@ function guardOver({
 }
 
 describe('TEST:V1:8 — GUARD:G1', () => {
-    it('is green over the branch', () => {
-        const result = run();
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:vertical-axis-items' }))(
+        'is green over the branch',
+        () => {
+            const result = run();
 
-        expect(result.output).toContain('OK: every vertical declares its activation event');
-        expect(result.exitCode).toBe(0);
-    });
+            expect(result.output).toContain('OK: every vertical declares its activation event');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 
     it('is green over a tree with an exhaustive switch', () => {
         expect(guardOver().exitCode).toBe(0);

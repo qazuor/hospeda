@@ -69,4 +69,19 @@ describe('TEST:3.5:2 experience section states', () => {
         expect(loadFacts).toHaveBeenCalledTimes(2);
         expect(allowed.data.sections.meetingPoint.traits.directions).toBe('available');
     });
+
+    it.each([
+        { grantsVideos: false, state: 'locked' },
+        { grantsVideos: true, state: 'available' }
+    ])('reports videos as $state without locking photos', async ({ grantsVideos, state }) => {
+        if (grantsVideos) keys = [...keys, 'can_embed_video'];
+
+        const response = await app().request(`/${EXPERIENCE}/sections`);
+
+        expect(response.status).toBe(200);
+        expect((await response.json()).data.sections.media).toEqual({
+            state: 'available',
+            traits: { videos: state }
+        });
+    });
 });
