@@ -47,6 +47,7 @@ export * from './receipt-access-token.schema.js';
 export * from './receipt-snapshot.schema.js';
 export * from './reconciliation-mark-vocabulary.js';
 export * from './reconciliation-marks.schema.js';
+export * from './referral.schema.js';
 export * from './refund-confirmation.schema.js';
 export * from './refund-decline.schema.js';
 export * from './refund-proposals.schema.js';
