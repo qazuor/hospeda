@@ -214,6 +214,16 @@ describe('createVenueConsolidatedConfig — owner field (HOS-1385)', () => {
         expect(ownerField?.modes).toEqual(expect.arrayContaining(['view', 'edit', 'create']));
     });
 
+    it('ownerId copy comes from i18n keys, not hardcoded text, so create mode is localized', () => {
+        const config = createVenueConsolidatedConfig(t);
+        const ownerField = config.sections
+            .find((s) => s.id === 'listing-identity')
+            ?.fields.find((f) => f.id === 'ownerId');
+        expect(ownerField?.label).toBe('fields.listingOwnerId.label');
+        expect(ownerField?.description).toBe('fields.listingOwnerId.description');
+        expect(ownerField?.placeholder).toBe('fields.listingOwnerId.placeholder');
+    });
+
     it('the create-mode form renders the ownerId field', () => {
         const config = createVenueConsolidatedConfig(t);
         const createSections = filterSectionsByMode(config.sections, 'create');

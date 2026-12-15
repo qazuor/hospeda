@@ -210,6 +210,12 @@
         "description": "Usuario propietario de este alojamiento",
         "placeholder": "Buscar usuarios..."
     },
+    "listingOwnerId": {
+        "title": "Propietario",
+        "label": "Propietario",
+        "description": "Usuario que administra este listado (solo admin puede cambiar)",
+        "placeholder": "Buscar usuarios..."
+    },
     "accommodation": {
         "sections": {
             "basicInfo": {
