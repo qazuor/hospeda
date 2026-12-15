@@ -1,5 +1,5 @@
 /**
- * Integration test: `claimModeration` of the venue and experience review models
+ * Integration test: `applyModeration` of the venue and experience review models
  * (HOS-3050). Of N concurrent identical decisions exactly one may report the state
  * change: that is what keeps two concurrent approvals from both notifying the owner.
  */
@@ -38,7 +38,7 @@ const CASES = [
     }
 ] as const;
 
-describe.each(CASES)('$name review claimModeration (HOS-3050)', (fixture) => {
+describe.each(CASES)('$name review applyModeration (HOS-3050)', (fixture) => {
     async function seedReview(
         tx: Parameters<Parameters<typeof withTestTransaction>[0]>[0],
         extra: Record<string, unknown> = {}
@@ -80,16 +80,26 @@ describe.each(CASES)('$name review claimModeration (HOS-3050)', (fixture) => {
         return { reviewId: row.id, adminId: admin.id };
     }
 
-    const claim = (
+    const claim = async (
         tx: Parameters<Parameters<typeof withTestTransaction>[0]>[0],
-        input: { reviewId: string; adminId: string; decision: 'APPROVED' | 'REJECTED' }
+        input: {
+            reviewId: string;
+            adminId: string;
+            decision: 'APPROVED' | 'REJECTED';
+            reason?: string;
+        }
     ) =>
-        fixture
-            .reviewModel()
-            .claimModeration(
-                { id: input.reviewId, decision: input.decision, moderatedById: input.adminId },
+        (
+            await fixture.reviewModel().applyModeration(
+                {
+                    id: input.reviewId,
+                    decision: input.decision,
+                    moderatedById: input.adminId,
+                    reason: input.reason
+                },
                 tx
-            );
+            )
+        )?.changed ?? null;
 
     it('lets exactly one of two simultaneous approvals win', async () => {
         await withTestTransaction(async (tx) => {
@@ -115,11 +125,33 @@ describe.each(CASES)('$name review claimModeration (HOS-3050)', (fixture) => {
         });
     });
 
-    it('never claims a soft-deleted review', async () => {
+    it('finds nothing for a soft-deleted review', async () => {
         await withTestTransaction(async (tx) => {
             const { reviewId, adminId } = await seedReview(tx, { deletedAt: new Date() });
 
-            expect(await claim(tx, { reviewId, adminId, decision: 'APPROVED' })).toBe(false);
+            expect(await claim(tx, { reviewId, adminId, decision: 'APPROVED' })).toBeNull();
+        });
+    });
+
+    it('a no-op decision leaves the stored moderator and reason untouched', async () => {
+        await withTestTransaction(async (tx) => {
+            const { reviewId, adminId } = await seedReview(tx);
+            await claim(tx, { reviewId, adminId, decision: 'APPROVED', reason: 'first' });
+
+            const again = await fixture.reviewModel().applyModeration(
+                {
+                    id: reviewId,
+                    decision: 'APPROVED',
+                    moderatedById: adminId,
+                    reason: 'second'
+                },
+                tx
+            );
+
+            expect(again?.changed).toBe(false);
+            expect((again?.row as { moderationReason?: string | null }).moderationReason).toBe(
+                'first'
+            );
         });
     });
 });

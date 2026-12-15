@@ -28,20 +28,22 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
     }
 
     /**
-     * Atomically moves a review into a moderation decision and reports whether THIS
-     * call changed its state (HOS-3050). The write is conditioned on the state
-     * differing from the decision, so of N concurrent identical decisions exactly one
-     * gets `true`: the caller that owns the transition owns its side effects (the
-     * owner notice). A review that is deleted or already in that state yields `false`.
+     * Moves a review into a moderation decision with ONE conditional write and reports
+     * whether THIS call changed its state (HOS-3050). The UPDATE (state, moderator,
+     * date and reason together) only matches while the state differs from the decision,
+     * so of N concurrent decisions on a review each state change is made by exactly one
+     * caller, and no caller ever rewrites a state another decision has already set: when
+     * the write matches nothing the review is only READ back.
      *
      * @param input.id - The review.
      * @param input.decision - The moderation state to move into.
      * @param input.moderatedById - The moderating admin.
      * @param input.reason - Optional reason.
      * @param tx - Optional transaction client.
-     * @returns `true` only for the call that performed the state change.
+     * @returns The review as it is now and whether this call changed it; `null` for a
+     *   review that does not exist or is soft-deleted.
      */
-    async claimModeration(
+    async applyModeration(
         input: {
             readonly id: string;
             readonly decision: 'APPROVED' | 'REJECTED';
@@ -49,8 +51,9 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
             readonly reason?: string | null;
         },
         tx?: DrizzleClient
-    ): Promise<boolean> {
-        const rows = await this.getClient(tx)
+    ): Promise<{ row: ExperienceReview; changed: boolean } | null> {
+        const db = this.getClient(tx);
+        const [updated] = await db
             .update(experienceReviews)
             .set({
                 moderationState: input.decision,
@@ -65,8 +68,14 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
                     ne(experienceReviews.moderationState, input.decision)
                 )
             )
-            .returning({ id: experienceReviews.id });
-        return rows.length > 0;
+            .returning();
+        if (updated) return { row: updated as unknown as ExperienceReview, changed: true };
+        const [current] = await db
+            .select()
+            .from(experienceReviews)
+            .where(and(eq(experienceReviews.id, input.id), isNull(experienceReviews.deletedAt)))
+            .limit(1);
+        return current ? { row: current as unknown as ExperienceReview, changed: false } : null;
     }
 }
 
