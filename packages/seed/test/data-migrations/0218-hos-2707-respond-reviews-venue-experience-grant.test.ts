@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PRODUCTION_PLAN_RESPOND_REVIEWS_GRANTS } from '../../src/catalog/next-version-entitlements.js';
-import * as migration from '../../src/data-migrations/0217-hos-2707-respond-reviews-venue-experience-grant.js';
+import * as migration from '../../src/data-migrations/0218-hos-2707-respond-reviews-venue-experience-grant.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 function flatten(node: unknown, depth = 0): string {
@@ -27,7 +27,7 @@ function makeCtx(inserted: number) {
     return { ctx, statements };
 }
 
-describe('0217-hos-2707-respond-reviews-venue-experience-grant', () => {
+describe('0218-hos-2707-respond-reviews-venue-experience-grant', () => {
     it('grants the three sellable tiers of venue and experience, never a trial or floor plan', () => {
         // Arrange
         const pairs = PRODUCTION_PLAN_RESPOND_REVIEWS_GRANTS.map(

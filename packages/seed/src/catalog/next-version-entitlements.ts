@@ -378,7 +378,7 @@ export const PRODUCTION_PLAN_ADVANCED_STATS_GRANTS = [
  * HOS-2707 (owner decision, 2026-11-29): answering reviews (`respond_reviews`) extends from
  * accommodation to Comer y salir and Experiencias, "en los tres planes". Accommodation
  * carries the key in the 0144 baseline; this list adds the Basico, Pro and Premium plans of
- * venue and experience. Read by data-migration 0217, which grants the key to EVERY version
+ * venue and experience. Read by data-migration 0218, which grants the key to EVERY version
  * of these plans through the bounded additive-grant lane, so live subscribers (pinned to
  * their version) receive it too. Deliberately absent: the `trial` and `floor` plans, like
  * the accommodation trial plan, which never carried the key.
