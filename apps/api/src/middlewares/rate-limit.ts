@@ -492,15 +492,23 @@ export function resolveClientIp({ c }: { readonly c: Context }): {
  * This runs as a route-level middleware, AFTER the global rate limiter,
  * applying stricter per-route limits on top of the global tier limits.
  *
+ * By default the bucket is keyed on the request path, so `/r/A` and `/r/B`
+ * count separately. A route whose path carries a caller-chosen value (a code,
+ * a slug) passes `bucketKey` to share ONE bucket per method and IP across
+ * every value (HOS-3056); otherwise cycling the value defeats the limit.
+ *
  * @param params - Custom rate limit configuration
+ * @param params.bucketKey - Optional fixed key replacing the path in the bucket
  * @returns Hono middleware handler
  */
 export const createPerRouteRateLimitMiddleware = ({
     requests,
-    windowMs
+    windowMs,
+    bucketKey
 }: {
     requests: number;
     windowMs: number;
+    bucketKey?: string;
 }): ((c: Context, next: Next) => Promise<undefined | Response>) => {
     return async (c: Context, next: Next) => {
         // Skip in test environment unless explicitly testing
@@ -513,7 +521,7 @@ export const createPerRouteRateLimitMiddleware = ({
         const clientIp = getClientIp({ c });
         // HOS-2754: the path is part of the store key (a Redis key name); a webhook
         // secret in it must not be stored. Every token shares one bucket per IP.
-        const path = redactSecretPaths({ value: c.req.path });
+        const path = bucketKey ?? redactSecretPaths({ value: c.req.path });
         const method = c.req.method.toUpperCase();
         const store = getStore();
         const now = Date.now();
