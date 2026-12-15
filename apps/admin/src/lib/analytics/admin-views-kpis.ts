@@ -10,8 +10,9 @@
  * three-type copy and so hid venues, experiences and partners.
  */
 
+import { trans } from '@repo/i18n';
 import type { TrackableEntityType } from '@repo/schemas';
-import { VIEW_ENTITY_TYPES } from './views-entity-types';
+import { VIEW_ENTITY_LABEL_KEYS, VIEW_ENTITY_TYPES } from './views-entity-types';
 
 /** One summary row as returned by the API. */
 export interface AdminViewsSummaryRow {
@@ -31,44 +32,30 @@ export interface AdminViewsKpi {
 }
 
 interface KpiPresentation {
-    readonly label: { readonly es: string; readonly en: string; readonly pt: string };
     readonly accent: string;
     readonly icon: string;
 }
 
-/** Presentation per type; `Record<TrackableEntityType, ...>` forces a new schema type to be added here. */
+/**
+ * Non-textual presentation per type; `Record<TrackableEntityType, ...>` forces a
+ * new schema type to be added here. Visible copy is NOT held here: labels come
+ * from `@repo/i18n` through {@link VIEW_ENTITY_LABEL_KEYS}, shared with the
+ * `/analytics/views` page.
+ */
 const KPI_PRESENTATION = {
-    ACCOMMODATION: {
-        label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Acomodações' },
-        accent: 'river',
-        icon: 'buildings'
-    },
-    POST: {
-        label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
-        accent: 'success',
-        icon: 'article'
-    },
-    EVENT: {
-        label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
-        accent: 'warning',
-        icon: 'calendar'
-    },
-    VENUE: {
-        label: { es: 'Comer y salir', en: 'Food & nightlife', pt: 'Comer e sair' },
-        accent: 'terracotta',
-        icon: 'buildings'
-    },
-    EXPERIENCE: {
-        label: { es: 'Experiencias', en: 'Experiences', pt: 'Experiências' },
-        accent: 'forest',
-        icon: 'calendar'
-    },
-    PARTNER: {
-        label: { es: 'Partners', en: 'Partners', pt: 'Partners' },
-        accent: 'accent',
-        icon: 'buildings'
-    }
+    ACCOMMODATION: { accent: 'river', icon: 'buildings' },
+    POST: { accent: 'success', icon: 'article' },
+    EVENT: { accent: 'warning', icon: 'calendar' },
+    VENUE: { accent: 'terracotta', icon: 'buildings' },
+    EXPERIENCE: { accent: 'forest', icon: 'calendar' },
+    PARTNER: { accent: 'accent', icon: 'buildings' }
 } as const satisfies Record<TrackableEntityType, KpiPresentation>;
+
+/** Translated label of one entity type in the three supported locales. */
+function buildKpiLabel(entityType: TrackableEntityType): AdminViewsKpi['label'] {
+    const key = VIEW_ENTITY_LABEL_KEYS[entityType] as keyof typeof trans.es;
+    return { es: trans.es[key], en: trans.en[key], pt: trans.pt[key] };
+}
 
 /**
  * Maps summary rows to one KPI per trackable entity type, zero-filling gaps.
@@ -88,20 +75,11 @@ export function buildAdminViewKpis({
         const presentation = KPI_PRESENTATION[entityType];
         return {
             key: entityType,
-            label: presentation.label,
+            label: buildKpiLabel(entityType),
             value: stat?.total ?? 0,
             accent: presentation.accent,
             icon: presentation.icon,
             extra: { unique: stat?.unique ?? 0 }
         };
     });
-}
-
-/**
- * Spanish label for a KPI key, falling back to the raw key.
- *
- * @param key - Entity type key of a KPI.
- */
-export function getAdminViewKpiLabelEs({ key }: { readonly key: string }): string {
-    return key in KPI_PRESENTATION ? KPI_PRESENTATION[key as TrackableEntityType].label.es : key;
 }

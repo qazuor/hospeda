@@ -56,7 +56,8 @@ import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTranslations } from '@/hooks/use-translations';
-import { buildAdminViewKpis, getAdminViewKpiLabelEs } from '@/lib/analytics/admin-views-kpis';
+import { buildAdminViewKpis } from '@/lib/analytics/admin-views-kpis';
+import { VIEW_ENTITY_LABEL_KEYS } from '@/lib/analytics/views-entity-types';
 import { fetchApi } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
 import { type TimeWindow, WindowToggle } from '../../views/WindowToggle';
@@ -278,6 +279,9 @@ function EditorViewsList({ items }: { readonly items: ReadonlyArray<ViewsEntityR
  * One row per trackable entity type, each showing unique + total.
  */
 function AdminViewsSummary({ kpis }: { readonly kpis: ReadonlyArray<AdminViewKpi> }) {
+    const { t } = useTranslations();
+    const uniqueLabel = t('admin-pages.analytics.views.labelUnique').toLowerCase();
+    const totalLabel = t('admin-pages.analytics.views.labelTotal').toLowerCase();
     return (
         <ul
             className="divide-y divide-border"
@@ -290,11 +294,15 @@ function AdminViewsSummary({ kpis }: { readonly kpis: ReadonlyArray<AdminViewKpi
                     data-testid="views-admin-row"
                 >
                     <p className="font-medium text-foreground text-sm">
-                        {getAdminViewKpiLabelEs({ key: kpi.key })}
+                        {t(VIEW_ENTITY_LABEL_KEYS[kpi.key as TrackableEntityType])}
                     </p>
                     <div className="flex shrink-0 items-center gap-3 text-muted-foreground text-xs tabular-nums">
-                        <span data-testid="views-unique">{kpi.extra.unique} únicos</span>
-                        <span data-testid="views-total">{kpi.value} totales</span>
+                        <span data-testid="views-unique">
+                            {kpi.extra.unique} {uniqueLabel}
+                        </span>
+                        <span data-testid="views-total">
+                            {kpi.value} {totalLabel}
+                        </span>
                     </div>
                 </li>
             ))}

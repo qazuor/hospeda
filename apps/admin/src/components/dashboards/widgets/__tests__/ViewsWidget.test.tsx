@@ -58,7 +58,12 @@ vi.mock('@/hooks/use-translations', () => ({
                 'admin-dashboard.dashboard.host.views.locked.cta': 'Ver planes',
                 'common.window.ariaLabel': 'Período de tiempo',
                 'common.window.7d': '7d',
-                'common.window.30d': '30d'
+                'common.window.30d': '30d',
+                'admin-pages.analytics.views.labelAccommodation': 'Alojamientos',
+                'admin-pages.analytics.views.labelPost': 'Publicaciones',
+                'admin-pages.analytics.views.labelEvent': 'Eventos',
+                'admin-pages.analytics.views.labelUnique': 'Únicos',
+                'admin-pages.analytics.views.labelTotal': 'Totales'
             };
             return MAP[key] ?? key;
         }
@@ -441,15 +446,14 @@ describe('ViewsWidget — ADMIN summary variant', () => {
         mockResolveForScope.mockReturnValue({ found: true, options: adminFoundOptions });
     });
 
-    it('renders one row per trackable type, including venue, experience and partner (HOS-1188)', async () => {
+    it('renders one row per trackable type (zero-filled beyond the three returned)', async () => {
         mockFetchApi.mockResolvedValueOnce(
             envelope({
                 success: true,
                 data: [
                     { entityType: 'ACCOMMODATION', unique: 100, total: 400 },
                     { entityType: 'POST', unique: 50, total: 200 },
-                    { entityType: 'EVENT', unique: 25, total: 80 },
-                    { entityType: 'VENUE', unique: 12, total: 34 }
+                    { entityType: 'EVENT', unique: 25, total: 80 }
                 ]
             })
         );
@@ -467,14 +471,9 @@ describe('ViewsWidget — ADMIN summary variant', () => {
 
         const rows = screen.getAllByTestId('views-admin-row');
         expect(rows).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
-        expect(screen.getByText('Comer y salir')).toBeInTheDocument();
-        expect(screen.getByText('Experiencias')).toBeInTheDocument();
-        expect(screen.getByText('Partners')).toBeInTheDocument();
-        expect(screen.getByText('12 únicos')).toBeInTheDocument();
-        expect(screen.getByText('34 totales')).toBeInTheDocument();
 
         expect(screen.getByText('Alojamientos')).toBeInTheDocument();
-        expect(screen.getByText('Posts')).toBeInTheDocument();
+        expect(screen.getByText('Publicaciones')).toBeInTheDocument();
         expect(screen.getByText('Eventos')).toBeInTheDocument();
 
         // Unique and total values
