@@ -274,6 +274,42 @@ describe.each(CASES)('$name review reply service', ({
         });
     });
 
+    describe('assertAnswerable', () => {
+        const ids = (actor = ownerActor()) => ({
+            listingId: LISTING_ID,
+            reviewId: REVIEW_ID,
+            actor
+        });
+
+        it('accepts an own, public review, even when it already has a reply', async () => {
+            const { service, model } = buildService({ liveReply: { id: REPLY_ID } });
+            const result = await service.assertAnswerable(ids());
+            expect(result.data).toEqual({ answerable: true });
+            expect(model.create).not.toHaveBeenCalled();
+        });
+
+        it('answers NOT_FOUND for a foreign listing, a missing review and a non-public one', async () => {
+            expect(
+                (await buildService().service.assertAnswerable(ids(strangerActor()))).error?.code
+            ).toBe(ServiceErrorCode.NOT_FOUND);
+            expect(
+                (await buildService({ review: null }).service.assertAnswerable(ids())).error?.code
+            ).toBe(ServiceErrorCode.NOT_FOUND);
+            const pending = buildService({
+                review: {
+                    id: REVIEW_ID,
+                    [listingKey]: LISTING_ID,
+                    lifecycleState: 'ACTIVE',
+                    moderationState: ModerationStatusEnum.PENDING,
+                    deletedAt: null
+                }
+            });
+            expect((await pending.service.assertAnswerable(ids())).error?.code).toBe(
+                ServiceErrorCode.NOT_FOUND
+            );
+        });
+    });
+
     describe('editReply', () => {
         it('rewrites the live reply, marks it edited and re-runs the filter', async () => {
             const { service, model } = buildService({
@@ -293,6 +329,15 @@ describe.each(CASES)('$name review reply service', ({
             });
             await service.editReply(input());
             expect(arg(model.update, 0, 1).moderationState).toBe(ModerationStatusEnum.REJECTED);
+        });
+
+        it('answers NOT_FOUND (never FORBIDDEN) when the live reply vanishes under the update', async () => {
+            const { service, model } = buildService({
+                liveReply: { id: REPLY_ID, moderationState: ModerationStatusEnum.APPROVED }
+            });
+            model.update = vi.fn(async () => null);
+            const result = await service.editReply(input());
+            expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
         });
 
         it('answers NOT_FOUND when there is no live reply', async () => {

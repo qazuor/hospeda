@@ -1,19 +1,19 @@
 import type {
-    ExperienceModel,
-    ExperienceReviewModel,
     ExperienceReviewReplyModel,
     ListingReceivedReviewRow,
-    VenueModel,
-    VenueReviewModel,
     VenueReviewReplyModel
 } from '@repo/db';
-import { createLogger } from '@repo/logger';
 import type { ListingReviewReply } from '@repo/schemas';
 import { LifecycleStatusEnum, ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { BaseService } from '../../base/base.service';
-import { getRevalidationService } from '../../revalidation/revalidation-init.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import {
+    type ListingReplyAdapter,
+    type ReplyListingRecord,
+    type ReplyReviewRecord,
+    scheduleListingRevalidation
+} from './listingReviewReply.adapter';
 import {
     isUniqueViolation,
     moderateReplyInputSchema,
@@ -25,105 +25,18 @@ import {
     writeReplyInputSchema
 } from './listingReviewReply.shared';
 
+export type {
+    ListingReplyAdapter,
+    ListingReplyVertical,
+    ReplyListingRecord,
+    ReplyReviewRecord
+} from './listingReviewReply.adapter';
+export {
+    toExperienceReviewRecord,
+    toListingRecord,
+    toVenueReviewRecord
+} from './listingReviewReply.adapter';
 export type { PreparedListingReviewReply } from './listingReviewReply.shared';
-
-const logger = createLogger('listing-review-reply');
-
-/** The two verticals whose owners reply to reviews through this service. */
-export type ListingReplyVertical = 'venue' | 'experience';
-
-/** A review as the reply service reads it, whichever vertical it belongs to. */
-export interface ReplyReviewRecord {
-    readonly id: string;
-    readonly listingId: string;
-    readonly userId: string | null;
-    readonly title: string | null;
-    readonly content: string | null;
-    readonly averageRating: number;
-    readonly createdAt: Date;
-    readonly deletedAt?: Date | null;
-    readonly lifecycleState: string;
-    readonly moderationState: string;
-}
-
-/** A listing as the reply service reads it. */
-export interface ReplyListingRecord {
-    readonly id: string;
-    readonly name: string;
-    readonly slug: string;
-    readonly ownerId: string;
-    readonly deletedAt?: Date | null;
-}
-
-/** Everything that differs between the venue and the experience reply service. */
-export interface ListingReplyAdapter {
-    readonly vertical: ListingReplyVertical;
-    readonly model: VenueReviewReplyModel | ExperienceReviewReplyModel;
-    /** Reads one review, normalised to `ReplyReviewRecord`. */
-    readonly findReview: (args: {
-        readonly id: string;
-        readonly tx?: ServiceContext['tx'];
-    }) => Promise<ReplyReviewRecord | null>;
-    /** Reads one listing, normalised to `ReplyListingRecord`. */
-    readonly findListing: (args: {
-        readonly id: string;
-        readonly tx?: ServiceContext['tx'];
-    }) => Promise<ReplyListingRecord | null>;
-    /** Throws FORBIDDEN unless the actor may moderate replies of this vertical. */
-    readonly checkCanModerate: (actor: Actor) => void;
-}
-
-/** Narrows the review models' rows to `ReplyReviewRecord`. */
-export function toVenueReviewRecord(
-    row: Awaited<ReturnType<VenueReviewModel['findById']>>
-): ReplyReviewRecord | null {
-    if (!row) return null;
-    return {
-        id: row.id,
-        listingId: row.venueId,
-        userId: row.userId ?? null,
-        title: row.title ?? null,
-        content: row.content ?? null,
-        averageRating: Number(row.averageRating),
-        createdAt: new Date(row.createdAt),
-        deletedAt: row.deletedAt ?? null,
-        lifecycleState: row.lifecycleState,
-        moderationState: row.moderationState
-    };
-}
-
-/** Narrows an experience review row to `ReplyReviewRecord`. */
-export function toExperienceReviewRecord(
-    row: Awaited<ReturnType<ExperienceReviewModel['findById']>>
-): ReplyReviewRecord | null {
-    if (!row) return null;
-    return {
-        id: row.id,
-        listingId: row.experienceId,
-        userId: row.userId ?? null,
-        title: row.title ?? null,
-        content: row.content ?? null,
-        averageRating: Number(row.averageRating),
-        createdAt: new Date(row.createdAt),
-        deletedAt: row.deletedAt ?? null,
-        lifecycleState: row.lifecycleState,
-        moderationState: row.moderationState
-    };
-}
-
-/** Narrows a venue or experience row to `ReplyListingRecord`. */
-export function toListingRecord(
-    row: Awaited<ReturnType<VenueModel['findById'] | ExperienceModel['findById']>>
-): ReplyListingRecord | null {
-    if (!row) return null;
-    return {
-        id: row.id,
-        name: row.name,
-        slug: row.slug,
-        ownerId: row.ownerId,
-        deletedAt: row.deletedAt ?? null
-    };
-}
 
 /**
  * Service for an owner's reply to a review of their venue or experience
@@ -184,8 +97,7 @@ export abstract class ListingReviewReplyService extends BaseService {
                 });
                 await this.assertNoLiveReply({ reviewId: validated.reviewId, ctx });
                 const filtered = await resolveListingReplyModerationState(validated.content);
-                // An admin decision must survive delete-and-repost: a review whose
-                // deleted reply an admin moderated gets its new reply held for a human.
+                // An admin decision survives delete-and-repost: hold for a human.
                 const moderationState = (await this.model.hasAdminModeratedDeletedReply(
                     { reviewId: validated.reviewId },
                     ctx?.tx
@@ -205,11 +117,10 @@ export abstract class ListingReviewReplyService extends BaseService {
                         } as unknown as Partial<ListingReviewReply>,
                         ctx?.tx
                     );
-                    this.scheduleRevalidation(listing);
+                    scheduleListingRevalidation({ vertical: this.adapter.vertical, listing });
                     return { reply };
                 } catch (error) {
-                    // The unique index is the real guarantee; this turns the race
-                    // loser's violation into the same 409 the guard above gives.
+                    // Race loser of the unique index: same 409 as the guard above.
                     if (isUniqueViolation(error)) {
                         throw new ServiceError(
                             ServiceErrorCode.ALREADY_EXISTS,
@@ -218,6 +129,32 @@ export abstract class ListingReviewReplyService extends BaseService {
                     }
                     throw error;
                 }
+            }
+        });
+    }
+
+    /**
+     * Writes nothing: NOT_FOUND unless the actor may answer this review (public, on
+     * the URL's listing, which the actor owns). Lets a route settle existence and
+     * ownership BEFORE its plan gate (error contract: 404 before the 403 gate).
+     * Unlike {@link prepareReply} it accepts a review that already has a reply.
+     *
+     * @param input.listingId - The listing from the URL.
+     * @param input.reviewId - The review from the URL.
+     * @param input.actor - The caller.
+     */
+    public async assertAnswerable(
+        input: { readonly listingId: string; readonly reviewId: string; readonly actor: Actor },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ answerable: true }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'assertAnswerable',
+            input,
+            schema: reviewIdInputSchema,
+            ctx,
+            execute: async (validated, actor) => {
+                await this.requireAnswerableReview({ ...validated, actor, ctx });
+                return { answerable: true as const };
             }
         });
     }
@@ -330,7 +267,7 @@ export abstract class ListingReviewReplyService extends BaseService {
                 if (!updated) {
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, REVIEW_NOT_FOUND_MESSAGE);
                 }
-                this.scheduleRevalidation(listing);
+                scheduleListingRevalidation({ vertical: this.adapter.vertical, listing });
                 return { reply: updated };
             }
         });
@@ -364,7 +301,7 @@ export abstract class ListingReviewReplyService extends BaseService {
                 });
                 const live = await this.requireLiveReply({ reviewId: validated.reviewId, ctx });
                 await this.model.softDelete({ id: live.id }, actor.id, ctx?.tx);
-                this.scheduleRevalidation(listing);
+                scheduleListingRevalidation({ vertical: this.adapter.vertical, listing });
                 return { deleted: true as const };
             }
         });
@@ -478,7 +415,8 @@ export abstract class ListingReviewReplyService extends BaseService {
                 });
                 if (review) {
                     const listing = await this.adapter.findListing({ id: review.listingId });
-                    if (listing) this.scheduleRevalidation(listing);
+                    if (listing)
+                        scheduleListingRevalidation({ vertical: this.adapter.vertical, listing });
                 }
                 return { reply: updated };
             }
@@ -558,21 +496,5 @@ export abstract class ListingReviewReplyService extends BaseService {
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, REVIEW_NOT_FOUND_MESSAGE);
         }
         return live;
-    }
-
-    /** Refreshes the public listing page. Best-effort: never undoes the write. */
-    private scheduleRevalidation(listing: ReplyListingRecord): void {
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: this.adapter.vertical,
-                slug: listing.slug,
-                id: listing.id
-            });
-        } catch (error) {
-            logger.warn(
-                { error, listingId: listing.id },
-                'Reply revalidation failed (non-blocking)'
-            );
-        }
     }
 }
