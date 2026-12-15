@@ -23,6 +23,8 @@ describe('EmailLayout locale', () => {
         expect(html).toContain('lang="es"');
         expect(html).toContain('Elegí qué correos recibís');
         expect(html).toContain('/es/mi-cuenta/preferencias/');
+        expect(html).toContain('tagline@2x.png');
+        expect(html).toContain('alt="Descubrí el Litoral"');
         expect(html).toBe(render('es'));
     });
 
@@ -38,6 +40,9 @@ describe('EmailLayout locale', () => {
         expect(html).toContain(`/${locale}/mi-cuenta/preferencias/`);
         expect(html).toContain(`/${locale}/contacto/`);
         expect(html).not.toContain('Elegí qué correos recibís');
+        // The tagline image only exists in Spanish: no Spanish header in en/pt.
+        expect(html).not.toContain('tagline@2x.png');
+        expect(html).not.toContain('Descubrí el Litoral');
         expect(html).not.toMatch(/hospeda\.com\.ar\/es\//);
     });
 });

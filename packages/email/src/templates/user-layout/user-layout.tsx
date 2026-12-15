@@ -91,7 +91,7 @@ export function UserEmailLayout({
                     className={EMAIL_USER_CLASSES.card}
                     style={containerStyle}
                 >
-                    <UserHeader />
+                    <UserHeader locale={locale} />
                     <Row>
                         <Column
                             className={`${EMAIL_USER_CLASSES.padded} ${EMAIL_USER_CLASSES.surface}`}

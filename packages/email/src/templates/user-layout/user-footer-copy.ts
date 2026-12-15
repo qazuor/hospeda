@@ -22,6 +22,8 @@ export const EMAIL_FOOTER_DEFAULT_LOCALE: EmailFooterLocale = 'es';
 
 /** Every string the footer shows, for one locale. */
 export interface EmailFooterCopy {
+    /** Alt text of the header tagline image; `null` hides it (the image is Spanish only). */
+    readonly taglineAlt: string | null;
     readonly helpHeading: string;
     readonly helpCenter: string;
     readonly publicFaq: string;
@@ -51,6 +53,7 @@ export interface EmailFooterCopy {
 /** The footer copy of each locale. `es` is the pre-HOS-3050 text, byte for byte. */
 export const EMAIL_FOOTER_COPY: Readonly<Record<EmailFooterLocale, EmailFooterCopy>> = {
     es: {
+        taglineAlt: 'Descubrí el Litoral',
         helpHeading: '¿Necesitás ayuda?',
         helpCenter: 'Centro de ayuda',
         publicFaq: 'Preguntas frecuentes',
@@ -76,6 +79,7 @@ export const EMAIL_FOOTER_COPY: Readonly<Record<EmailFooterLocale, EmailFooterCo
         accountLinks: { publications: 'Gestioná tus publicaciones', account: 'Gestioná tu cuenta' }
     },
     en: {
+        taglineAlt: null,
         helpHeading: 'Need help?',
         helpCenter: 'Help center',
         publicFaq: 'Frequently asked questions',
@@ -101,6 +105,7 @@ export const EMAIL_FOOTER_COPY: Readonly<Record<EmailFooterLocale, EmailFooterCo
         accountLinks: { publications: 'Manage your listings', account: 'Manage your account' }
     },
     pt: {
+        taglineAlt: null,
         helpHeading: 'Precisa de ajuda?',
         helpCenter: 'Central de ajuda',
         publicFaq: 'Perguntas frequentes',

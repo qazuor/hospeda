@@ -108,6 +108,11 @@ export {
     EMAIL_USER_PREFERENCES_LABEL
 } from './templates/user-layout/user-footer.js';
 export {
+    EMAIL_FOOTER_COPY,
+    type EmailFooterLocale,
+    localizeEmailSiteUrl
+} from './templates/user-layout/user-footer-copy.js';
+export {
     EMAIL_TINTED_BOX_CLASS,
     EMAIL_USER_DARK_STYLE_BLOCK,
     EMAIL_USER_STYLE_BLOCK

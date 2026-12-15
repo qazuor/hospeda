@@ -44,6 +44,8 @@ describe('ListingReviewReceived full-document localization (HOS-3050)', () => {
 
         expect(html).not.toContain('Elegí qué correos recibís');
         expect(html).not.toContain('Nuestros canales');
+        expect(html).not.toContain('Descubrí el Litoral');
+        expect(html).not.toContain('tagline@2x.png');
         expect(html).not.toContain('Recibís este correo');
         expect(html).not.toMatch(/hospeda\.com\.ar\/es\//);
         expect(html).toContain(`/${locale}/mi-cuenta/preferencias/`);

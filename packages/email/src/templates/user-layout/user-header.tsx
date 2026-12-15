@@ -10,6 +10,11 @@ import { emailPalette } from '@repo/design-tokens';
 import type { ReactElement } from 'react';
 import { resolveEmailAssetUrl, resolveEmailIsotipoUrl } from '../../email-assets.js';
 import { EMAIL_USER_ASSET_PATHS } from './user-assets.js';
+import {
+    EMAIL_FOOTER_COPY,
+    EMAIL_FOOTER_DEFAULT_LOCALE,
+    type EmailFooterLocale
+} from './user-footer-copy.js';
 import { EMAIL_USER_CLASSES } from './user-styles.js';
 
 /** Rendered isotipo size next to the wordmark (the asset is 89x96). */
@@ -26,9 +31,18 @@ export const USER_FONT_STACK = 'Arial, Helvetica, sans-serif';
  * The wordmark stays live text so the dark-mode block can turn it white; it is
  * never an image.
  *
+ * The tagline image only exists in Spanish: for `en` and `pt` its row is left out
+ * rather than showing a Spanish promise in a mail written in another language.
+ *
+ * @param props.locale - Mail language; absent: Spanish, as before HOS-3050.
  * @returns The header rows.
  */
-export function UserHeader(): ReactElement {
+export function UserHeader({
+    locale = EMAIL_FOOTER_DEFAULT_LOCALE
+}: {
+    readonly locale?: EmailFooterLocale;
+} = {}): ReactElement {
+    const { taglineAlt } = EMAIL_FOOTER_COPY[locale];
     return (
         <>
             <Row data-skip-in-text="true">
@@ -78,20 +92,22 @@ export function UserHeader(): ReactElement {
                     </table>
                 </Column>
             </Row>
-            <Row data-skip-in-text="true">
-                <Column
-                    align="center"
-                    style={taglineCellStyle}
-                >
-                    <img
-                        src={resolveEmailAssetUrl({ path: EMAIL_USER_ASSET_PATHS.tagline })}
-                        width={220}
-                        height={44}
-                        alt="Descubrí el Litoral"
-                        style={{ ...blockImageStyle, margin: '0 auto' }}
-                    />
-                </Column>
-            </Row>
+            {taglineAlt ? (
+                <Row data-skip-in-text="true">
+                    <Column
+                        align="center"
+                        style={taglineCellStyle}
+                    >
+                        <img
+                            src={resolveEmailAssetUrl({ path: EMAIL_USER_ASSET_PATHS.tagline })}
+                            width={220}
+                            height={44}
+                            alt={taglineAlt}
+                            style={{ ...blockImageStyle, margin: '0 auto' }}
+                        />
+                    </Column>
+                </Row>
+            ) : null}
         </>
     );
 }
