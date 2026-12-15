@@ -70,6 +70,22 @@ async function creditLosingQualification(fixture: Fixture): Promise<string> {
     return paymentId;
 }
 
+/** Credits a second PRINCIPAL charge on the referee's subscription, a day later. */
+async function secondCharge(fixture: Fixture): Promise<string> {
+    const paymentId = await pendingPayment(fixture);
+    await credit(fixture, paymentId);
+    return paymentId;
+}
+
+/** The referee's first charge credited; the referral is QUALIFYING. */
+async function qualifying() {
+    const { fixture, referralId } = await referredFixture();
+    const paymentId = await pendingPayment(fixture);
+    await credit(fixture, paymentId);
+    expect((await referralRow(referralId)).status).toBe('QUALIFYING');
+    return { fixture, referralId, paymentId };
+}
+
 describe('HOS-3060 reconciliation: lost qualifications (HOS-3057 H1)', () => {
     it('qualifies a SIGNED_UP referral whose referee already has a credited first charge', async () => {
         // Arrange
@@ -112,15 +128,82 @@ describe('HOS-3060 reconciliation: lost qualifications (HOS-3057 H1)', () => {
     });
 });
 
-describe('HOS-3060 reconciliation: lost voids (HOS-3057 H1)', () => {
-    async function qualifying() {
-        const { fixture, referralId } = await referredFixture();
-        const paymentId = await pendingPayment(fixture);
-        await credit(fixture, paymentId);
-        expect((await referralRow(referralId)).status).toBe('QUALIFYING');
-        return { fixture, referralId, paymentId };
-    }
+describe('HOS-3060 hold by a second charge: only money that stayed counts (security review)', () => {
+    it('a clean second charge meets the hold before the hold time', async () => {
+        // Arrange
+        const { fixture, referralId } = await qualifying();
+        fixture.clock.advance({ ms: DAY_MS });
+        await secondCharge(fixture);
 
+        // Act
+        const summary = await sweepReferrals({}, enginePorts({ clock: fixture.clock }));
+
+        // Assert
+        expect(summary.qualified).toBe(1);
+        expect((await referralRow(referralId)).status).toBe('QUALIFIED');
+    });
+
+    it('a refunded second charge does not meet the hold', async () => {
+        // Arrange
+        const { fixture, referralId } = await qualifying();
+        fixture.clock.advance({ ms: DAY_MS });
+        const second = await secondCharge(fixture);
+        await applyExecutedRefund(
+            { refundId: await executedRefund(second, 1000, fixture.clock.now()) },
+            { clock: fixture.clock }
+        );
+
+        // Act
+        const summary = await sweepReferrals({}, enginePorts({ clock: fixture.clock }));
+
+        // Assert
+        expect(summary.waiting).toBe(1);
+        expect((await referralRow(referralId)).status).toBe('QUALIFYING');
+    });
+
+    it('an executed refund of the second charge whose ledger step was lost still takes it out', async () => {
+        // Arrange: the refund row is EXECUTED but P4 never moved the payment.
+        const { fixture, referralId } = await qualifying();
+        fixture.clock.advance({ ms: DAY_MS });
+        const second = await secondCharge(fixture);
+        await executedRefund(second, 1000, fixture.clock.now());
+
+        // Act
+        const summary = await sweepReferrals({}, enginePorts({ clock: fixture.clock }));
+
+        // Assert
+        expect(summary.waiting).toBe(1);
+        expect((await referralRow(referralId)).status).toBe('QUALIFYING');
+    });
+
+    it('a charged-back second charge does not meet the hold', async () => {
+        // Arrange
+        const { fixture, referralId } = await qualifying();
+        fixture.clock.advance({ ms: DAY_MS });
+        const second = await secondCharge(fixture);
+        await createChargebackDetection({
+            markPayments: createPaymentReconciliationMarkPayments(fixture.clock),
+            clock: fixture.clock
+        }).detect({
+            payment: {
+                id: second,
+                subscriptionId: fixture.started.subscriptionId,
+                status: 'SUCCEEDED'
+            },
+            actor: 'job',
+            correlationId: crypto.randomUUID()
+        });
+
+        // Act
+        const summary = await sweepReferrals({}, enginePorts({ clock: fixture.clock }));
+
+        // Assert
+        expect(summary.waiting).toBe(1);
+        expect((await referralRow(referralId)).status).toBe('QUALIFYING');
+    });
+});
+
+describe('HOS-3060 reconciliation: lost voids (HOS-3057 H1)', () => {
     it('voids REFUNDED a referral whose refund inside the hold lost its void, even after the hold', async () => {
         // Arrange
         const { fixture, referralId, paymentId } = await qualifying();
@@ -170,6 +253,35 @@ describe('HOS-3060 reconciliation: lost voids (HOS-3057 H1)', () => {
         expect(await referralRow(referralId)).toMatchObject({
             status: 'VOIDED',
             voidedReason: 'CHARGEBACK'
+        });
+    });
+
+    it('voids a referral whose first and second charges were both refunded inside the hold', async () => {
+        // Arrange: the first refund lands while the second charge is clean (the
+        // real-time path keeps it); the second is refunded afterwards.
+        const { fixture, referralId, paymentId } = await qualifying();
+        fixture.clock.advance({ ms: DAY_MS });
+        const second = await secondCharge(fixture);
+        const firstRefundAt = fixture.clock.now();
+        await applyExecutedRefund(
+            { refundId: await executedRefund(paymentId, 1000, firstRefundAt) },
+            { clock: fixture.clock }
+        );
+        expect((await referralRow(referralId)).status).toBe('QUALIFYING');
+        fixture.clock.advance({ ms: DAY_MS });
+        await applyExecutedRefund(
+            { refundId: await executedRefund(second, 1000, fixture.clock.now()) },
+            { clock: fixture.clock }
+        );
+
+        // Act
+        const summary = await sweepReferrals({}, enginePorts({ clock: fixture.clock }));
+
+        // Assert
+        expect(summary.voidedByRepair).toBe(1);
+        expect(await referralRow(referralId)).toMatchObject({
+            status: 'VOIDED',
+            voidedReason: 'REFUNDED'
         });
     });
 
