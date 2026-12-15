@@ -90,7 +90,10 @@ export function ListingReviewReceived({
 }: ListingReviewReceivedProps) {
     const copy = COPY[locale];
     return (
-        <EmailLayout previewText={copy.subject(listingName)}>
+        <EmailLayout
+            previewText={copy.subject(listingName)}
+            locale={locale}
+        >
             <Heading>{copy.heading}</Heading>
             <Text style={styles.paragraph}>{copy.greeting(recipientName)}</Text>
             <Text style={styles.paragraph}>

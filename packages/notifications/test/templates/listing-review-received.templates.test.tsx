@@ -28,6 +28,41 @@ const base: ListingReviewReceivedProps = {
     panelUrl: 'https://hospeda.test/es/mi-cuenta/comercio/venue/1/resenas/'
 };
 
+describe('ListingReviewReceived full-document localization (HOS-3050)', () => {
+    const render = (locale: ListingReviewReceivedLocale) =>
+        renderToStaticMarkup(ListingReviewReceived({ ...base, locale }));
+
+    it.each(LOCALES)('declares lang="%s" on the document', (locale) => {
+        expect(render(locale)).toContain(`lang="${locale}"`);
+    });
+
+    it.each([
+        'en',
+        'pt'
+    ] as const)('has no Spanish footer and no /es/ own-site link in %s', (locale) => {
+        const html = render(locale);
+
+        expect(html).not.toContain('Elegí qué correos recibís');
+        expect(html).not.toContain('Nuestros canales');
+        expect(html).not.toContain('Recibís este correo');
+        expect(html).not.toMatch(/hospeda\.com\.ar\/es\//);
+        expect(html).toContain(`/${locale}/mi-cuenta/preferencias/`);
+        expect(html).toContain(`/${locale}/contacto/`);
+    });
+
+    it('keeps the Spanish footer and /es/ links for es', () => {
+        const html = render('es');
+
+        expect(html).toContain('Elegí qué correos recibís');
+        expect(html).toContain('/es/mi-cuenta/preferencias/');
+    });
+
+    it('localizes the footer words themselves', () => {
+        expect(render('en')).toContain('Choose which emails you receive');
+        expect(render('pt')).toContain('Escolha quais e-mails você recebe');
+    });
+});
+
 describe('ListingReviewReceived', () => {
     it('names the listing, the rating and links to the panel', () => {
         // Arrange / Act
