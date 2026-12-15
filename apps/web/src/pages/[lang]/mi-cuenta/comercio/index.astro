@@ -38,6 +38,7 @@ import { ListingViewsWidget } from '@/components/listing/ListingViewsWidget.clie
 import { TourController } from '@/components/account/TourController.client';
 import { VenueMenuQrWidget } from '@/components/venue/VenueMenuQrWidget.client';
 import { ListingEngagementPanel } from '@/components/listing/engagement/ListingEngagementPanel.client';
+import { ListingInquiryStats } from '@/components/host/ListingInquiryStats.client';
 import { VenueListingStatsPanel } from '@/components/venue/VenueListingStatsPanel.client';
 import { listingAnalyticsApi, publishApi } from '@/lib/api/endpoints-protected';
 import {
@@ -394,6 +395,10 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
         from the shared reader (`1d` included). A client island, so this page stays session-blind. The
         plan gate is the API's (`view_advanced_stats`): without it the panel
         shows its own locked notice. */}
+    {hasEngagementListings && (
+        <ListingInquiryStats client:visible locale={locale} vertical={listVertical}
+            listings={listings.filter((listing) => !isPurged(listing)).map(({ id, name }) => ({ id, name }))} />
+    )}
     {hasEngagementListings && (
         <ListingEngagementPanel
             client:visible
