@@ -4,9 +4,11 @@ import {
     classifyTrialResult,
     decideReferralHold,
     decideReferralReward,
+    isDurableBankReason,
     pickReferralRewardTarget,
     REFERRAL_TRIAL_DAYS_PER_MONTH,
-    type ReferrerRewardFacts
+    type ReferrerRewardFacts,
+    resolveStaleCourtesyClaim
 } from '../../../../src/services/billing/referral/referral-reward-decisions';
 import type { TemporaryCourtesyRefusalReason } from '../../../../src/services/billing/subscription/grant-temporary-courtesy.service';
 
@@ -145,34 +147,52 @@ describe('decideReferralReward (HOS-3060 D2, D4 cap)', () => {
     });
 });
 
-describe('pickReferralRewardTarget (spec §7.4 step 3)', () => {
-    const subscriptionId = 'b9f4f1f2-6a55-4c1f-8b0e-1d7e2a4c9f00';
+describe('pickReferralRewardTarget (spec §7.4 step 3, review M3)', () => {
+    const courtesy = {
+        subscriptionId: 'b9f4f1f2-6a55-4c1f-8b0e-1d7e2a4c9f00',
+        liveGrantId: null,
+        liveGrantMonths: 0
+    };
 
-    it('aims at the courtesy when the referrer has a PRINCIPAL, even with a trial', () => {
+    it('aims at the accepted PRINCIPAL, even with a trial', () => {
         expect(
             pickReferralRewardTarget({
                 active: true,
-                courtesySubscriptionId: subscriptionId,
+                courtesy,
+                courtesyRefusal: null,
                 trialVertical: 'venue'
             })
-        ).toEqual({ kind: 'COURTESY', subscriptionId });
+        ).toEqual({ kind: 'COURTESY', ...courtesy });
     });
 
-    it('extends the trial of a trial-only referrer', () => {
+    it('falls back to the trial when every PRINCIPAL was refused (grace + trial)', () => {
         expect(
             pickReferralRewardTarget({
                 active: true,
-                courtesySubscriptionId: null,
+                courtesy: null,
+                courtesyRefusal: 'NOT_ELIGIBLE',
                 trialVertical: 'venue'
             })
         ).toEqual({ kind: 'TRIAL', vertical: 'venue' });
+    });
+
+    it('banks with the first refusal when PRINCIPALs were refused and there is no trial', () => {
+        expect(
+            pickReferralRewardTarget({
+                active: true,
+                courtesy: null,
+                courtesyRefusal: 'NOT_MONTHLY',
+                trialVertical: null
+            })
+        ).toEqual({ kind: 'NONE', reason: 'COURTESY_REFUSED:NOT_MONTHLY' });
     });
 
     it('banks for a referrer with neither', () => {
         expect(
             pickReferralRewardTarget({
                 active: true,
-                courtesySubscriptionId: null,
+                courtesy: null,
+                courtesyRefusal: null,
                 trialVertical: null
             })
         ).toEqual({ kind: 'NONE', reason: 'NO_SUBSCRIPTION' });
@@ -182,10 +202,77 @@ describe('pickReferralRewardTarget (spec §7.4 step 3)', () => {
         expect(
             pickReferralRewardTarget({
                 active: false,
-                courtesySubscriptionId: subscriptionId,
+                courtesy,
+                courtesyRefusal: null,
                 trialVertical: 'venue'
             })
         ).toEqual({ kind: 'NONE', reason: 'REFERRER_INACTIVE' });
+    });
+});
+
+describe('isDurableBankReason (review L2)', () => {
+    it.each(['COURTESY_NOT_APPLIED', 'COURTESY_LOST_RACE'])('%s is transient', (reason) => {
+        expect(isDurableBankReason(reason)).toBe(false);
+    });
+
+    it.each([
+        'COURTESY_REFUSED:NOT_MONTHLY',
+        'TRIAL_REJECTED:TRIAL_NOT_ACTIVE',
+        'NO_SUBSCRIPTION'
+    ])('%s is durable', (reason) => {
+        expect(isDurableBankReason(reason)).toBe(true);
+    });
+});
+
+describe('resolveStaleCourtesyClaim (review H2)', () => {
+    const base = {
+        ownGrantFound: false,
+        snapshotGrantId: null,
+        snapshotGrantMonths: 0,
+        snapshotGrantMonthsNow: null,
+        hasOpenPause: false
+    };
+
+    it('confirms from the grant carrying the referral reason', () => {
+        expect(
+            resolveStaleCourtesyClaim({ ...base, ownGrantFound: true, hasOpenPause: true })
+        ).toEqual({
+            action: 'CONFIRM_GRANT'
+        });
+    });
+
+    it('S9 snapshot, no grant of ours and no open pause: nothing applied, retry', () => {
+        expect(resolveStaleCourtesyClaim(base)).toEqual({ action: 'RETRY_SAME_TARGET' });
+    });
+
+    it('S9 snapshot with an open pause but no grant of ours: ambiguous, stuck', () => {
+        expect(resolveStaleCourtesyClaim({ ...base, hasOpenPause: true })).toEqual({
+            action: 'STUCK'
+        });
+    });
+
+    it('S34 snapshot whose grant months did not move: nothing applied, retry', () => {
+        expect(
+            resolveStaleCourtesyClaim({
+                ...base,
+                snapshotGrantId: 'g',
+                snapshotGrantMonths: 2,
+                snapshotGrantMonthsNow: 2,
+                hasOpenPause: true
+            })
+        ).toEqual({ action: 'RETRY_SAME_TARGET' });
+    });
+
+    it('S34 snapshot whose grant months moved: ambiguous, stuck', () => {
+        expect(
+            resolveStaleCourtesyClaim({
+                ...base,
+                snapshotGrantId: 'g',
+                snapshotGrantMonths: 2,
+                snapshotGrantMonthsNow: 3,
+                hasOpenPause: true
+            })
+        ).toEqual({ action: 'STUCK' });
     });
 });
 

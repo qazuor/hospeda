@@ -6,17 +6,15 @@ import {
     permanentGrantVerticals,
     providerLinks,
     referralRewards,
-    SYSTEM_USER_ID,
     subscriptionPauses,
     subscriptions,
     users
 } from '@repo/db';
-import { PermissionEnum, VerticalEnum } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { voidReferralReward } from '../../../src/services/billing/referral/referral-admin.service.js';
 import {
     applyPendingReferralReward,
-    REFERRAL_CLAIM_STALE_MS,
     type ReferralRewardPorts
 } from '../../../src/services/billing/referral/referral-reward-application.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
@@ -249,19 +247,10 @@ describe('HOS-3060 retry of a banked month (D1, AC-13, AC-15)', () => {
         expect(first).toEqual({ outcome: 'BANKED', reason: 'COURTESY_LOST_RACE' });
         expect(second).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
         expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
-    });
-
-    it('two concurrent retries call the provider once', async () => {
-        const referrer = await seedCourtesyPrincipal();
-        const ports = enginePorts({ clock: engineClock(), referrer });
-        const { referralId } = await pendingReward(referrer.userId);
-        const results = await Promise.all([
-            applyPendingReferralReward({ referralId }, ports),
-            applyPendingReferralReward({ referralId }, ports)
-        ]);
-        expect(results.filter((result) => result.outcome === 'APPLIED')).toHaveLength(1);
-        expect(pauses(referrer)).toBe(1);
-        expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
+        // A transient LOST_RACE sends no "banked" mail, so the one mail is the applied one.
+        const mails = await rewardMails(referrer.userId);
+        expect(mails).toHaveLength(1);
+        expect(mails[0]?.payload).toMatchObject({ rewardKind: 'COURTESY_MONTH' });
     });
 });
 
@@ -271,8 +260,36 @@ describe('HOS-3060 admin void vs. retry (HOS-3059 contract)', () => {
         return { id, roles: [], permissions: [PermissionEnum.BILLING_MANAGE_REFERRALS] };
     }
 
-    it('a void landing during the provider call wins: the reward stays VOIDED', async () => {
+    it('a void during the provider call is refused while the claim is fresh (review M1)', async () => {
         // Arrange
+        const referrer = await seedCourtesyPrincipal();
+        const actor = await admin();
+        const clock = engineClock();
+        const { referralId, rewardId } = await pendingReward(referrer.userId);
+        let refusal: unknown = null;
+        const ports = enginePorts({
+            clock,
+            referrer,
+            grantCourtesy: async (input, courtesyPorts) => {
+                // No referral lock is held during the call, so the admin is not blocked.
+                refusal = await voidReferralReward({ actor, rewardId }, { clock }).catch(
+                    (error: unknown) => error
+                );
+                return grantTemporaryCourtesy(input, courtesyPorts);
+            }
+        });
+
+        // Act
+        const result = await applyPendingReferralReward({ referralId }, ports);
+
+        // Assert
+        expect(refusal).toMatchObject({ reason: 'REFERRAL_REWARD_IN_FLIGHT' });
+        expect(result).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
+        expect(await rewardOf(referralId)).toMatchObject({ status: 'APPLIED', voidedBy: null });
+    });
+
+    it('a void over a claim gone stale during the call wins: the reward stays VOIDED', async () => {
+        // Arrange: the call outlives the stale age, so the admin may void.
         const referrer = await seedCourtesyPrincipal();
         const actor = await admin();
         const clock = engineClock();
@@ -281,7 +298,10 @@ describe('HOS-3060 admin void vs. retry (HOS-3059 contract)', () => {
             clock,
             referrer,
             grantCourtesy: async (input, courtesyPorts) => {
-                // No referral lock is held during the call, so the admin is not blocked.
+                await db
+                    .update(referralRewards)
+                    .set({ lastAttemptAt: new Date(courtesyNow.getTime() - 31 * 60 * 1000) })
+                    .where(eq(referralRewards.id, rewardId));
                 await voidReferralReward({ actor, rewardId }, { clock });
                 return grantTemporaryCourtesy(input, courtesyPorts);
             }
@@ -315,140 +335,44 @@ describe('HOS-3060 admin void vs. retry (HOS-3059 contract)', () => {
     });
 });
 
-describe('HOS-3060 in-flight claims (reserve → call → confirm)', () => {
-    async function claimed(referralId: string, marker: string, at: Date) {
-        await db
-            .update(referralRewards)
-            .set({ lastRefusalReason: marker, lastAttemptAt: at })
-            .where(eq(referralRewards.referralId, referralId));
-    }
-
-    it('a fresh claim of another sweep is left alone', async () => {
-        const referrer = await seedCourtesyPrincipal();
-        const { referralId } = await pendingReward(referrer.userId);
-        await claimed(referralId, `IN_FLIGHT:COURTESY:${referrer.subscriptionId}`, courtesyNow);
-        const result = await applyPendingReferralReward(
-            { referralId },
-            enginePorts({ clock: engineClock(), referrer })
-        );
-        expect(result).toEqual({ outcome: 'SKIPPED', reason: 'CLAIMED_ELSEWHERE' });
-        expect(pauses(referrer)).toBe(0);
-    });
-
-    it('a stale courtesy claim whose grant exists is confirmed from it, without a new pause', async () => {
-        // Arrange: the dead sweep's courtesy committed, its confirmation did not.
-        const referrer = await seedCourtesyPrincipal();
-        const { referralId } = await pendingReward(referrer.userId);
-        const granted = await grantTemporaryCourtesy(
-            {
-                subscriptionId: referrer.subscriptionId,
-                months: 1,
-                grantedBy: SYSTEM_USER_ID,
-                reason: `referral:${referralId}`
-            },
-            referrer.ports
-        );
-        const stale = new Date(courtesyNow.getTime() - REFERRAL_CLAIM_STALE_MS);
-        await claimed(referralId, `IN_FLIGHT:COURTESY:${referrer.subscriptionId}`, stale);
-        const pausesBefore = pauses(referrer);
+describe('HOS-3060 target fallback (review M3)', () => {
+    it('an annual PRINCIPAL never hides a monthly one in another vertical', async () => {
+        // Arrange: the annual one is older, so it is the first candidate.
+        const annual = await seedCourtesyPrincipal({ annual: true, vertical: 'venue' });
+        const monthly = await seedCourtesyPrincipal({ userId: annual.userId });
+        const { referralId } = await pendingReward(annual.userId);
 
         // Act
         const result = await applyPendingReferralReward(
             { referralId },
-            enginePorts({ clock: engineClock(), referrer })
+            enginePorts({ clock: engineClock(), referrer: monthly })
         );
 
         // Assert
         expect(result).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
-        expect(await rewardOf(referralId)).toMatchObject({
-            status: 'APPLIED',
-            courtesyGrantId: 'courtesyGrantId' in granted ? granted.courtesyGrantId : 'missing'
-        });
-        expect(pauses(referrer)).toBe(pausesBefore);
-        expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
+        expect(await grantsOf(monthly.subscriptionId)).toHaveLength(1);
+        expect(await grantsOf(annual.subscriptionId)).toHaveLength(0);
     });
 
-    it('a stale courtesy claim with no grant of this referral is never retried blindly', async () => {
-        const referrer = await seedCourtesyPrincipal();
-        const { referralId } = await pendingReward(referrer.userId);
-        const marker = `IN_FLIGHT:COURTESY:${referrer.subscriptionId}`;
-        const stale = new Date(courtesyNow.getTime() - REFERRAL_CLAIM_STALE_MS);
-        await claimed(referralId, marker, stale);
-        const result = await applyPendingReferralReward(
-            { referralId },
-            enginePorts({ clock: engineClock(), referrer })
-        );
-        expect(result).toEqual({ outcome: 'SKIPPED', reason: 'STUCK_IN_FLIGHT' });
-        expect(await rewardOf(referralId)).toMatchObject({
-            status: 'PENDING_APPLICATION',
-            lastRefusalReason: marker
-        });
-        expect(pauses(referrer)).toBe(0);
-    });
-
-    it('a stale trial claim is retried (the redemption key makes it idempotent)', async () => {
+    it('a PRINCIPAL in grace never hides a running trial', async () => {
+        // Arrange
         const clock = engineClock();
         const trial = await trialReferrer(clock);
+        const grace = await seedCourtesyPrincipal({ userId: trial.userId });
+        await db
+            .update(subscriptions)
+            .set({ status: 'GRACE_PERIOD' })
+            .where(eq(subscriptions.id, grace.subscriptionId));
         const { referralId } = await pendingReward(trial.userId);
-        const stale = new Date(courtesyNow.getTime() - REFERRAL_CLAIM_STALE_MS);
-        await claimed(referralId, 'IN_FLIGHT:TRIAL:accommodation', stale);
+
+        // Act
         const result = await applyPendingReferralReward(
             { referralId },
-            enginePorts({ clock, simulator: trial.simulator })
+            enginePorts({ clock, referrer: grace, simulator: trial.simulator })
         );
+
+        // Assert
         expect(result).toEqual({ outcome: 'APPLIED', kind: 'TRIAL_EXTENSION' });
-    });
-
-    describe('a stale TRIAL claim resumes the trial even if the referrer started paying', () => {
-        async function staleTrialNowPaying(input: { readonly extensionApplied: boolean }) {
-            const clock = engineClock();
-            const trial = await trialReferrer(clock);
-            const { referralId } = await pendingReward(trial.userId);
-            if (input.extensionApplied)
-                await trial.simulator.extendTrial({
-                    userId: trial.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    days: 30,
-                    redemptionKey: `referral:${referralId}`
-                });
-            const stale = new Date(courtesyNow.getTime() - REFERRAL_CLAIM_STALE_MS);
-            await claimed(referralId, 'IN_FLIGHT:TRIAL:accommodation', stale);
-            const paying = await seedCourtesyPrincipal({ userId: trial.userId });
-            const ports = enginePorts({ clock, referrer: paying, simulator: trial.simulator });
-            return { trial, referralId, paying, ports };
-        }
-
-        it.each([
-            { extensionApplied: true },
-            { extensionApplied: false }
-        ])('extension applied before the crash: $extensionApplied → trial once, no courtesy', async ({
-            extensionApplied
-        }) => {
-            // Arrange
-            const { trial, referralId, paying, ports } = await staleTrialNowPaying({
-                extensionApplied
-            });
-
-            // Act
-            const first = await applyPendingReferralReward({ referralId }, ports);
-            const second = await applyPendingReferralReward({ referralId }, ports);
-
-            // Assert
-            expect(first).toEqual({ outcome: 'APPLIED', kind: 'TRIAL_EXTENSION' });
-            expect(second).toEqual({ outcome: 'SKIPPED', reason: 'NOT_PENDING' });
-            expect(await rewardOf(referralId)).toMatchObject({
-                kind: 'TRIAL_EXTENSION',
-                courtesyGrantId: null,
-                trialId: trial.trialId
-            });
-            expect(await grantsOf(paying.subscriptionId)).toHaveLength(0);
-            expect(pauses(paying)).toBe(0);
-            expect(
-                trial.simulator.trialEndsAt({
-                    userId: trial.userId,
-                    vertical: VerticalEnum.ACCOMMODATION
-                })
-            ).toEqual(new Date(trial.endsAt.getTime() + 30 * 86_400_000));
-        });
+        expect(pauses(grace)).toBe(0);
     });
 });

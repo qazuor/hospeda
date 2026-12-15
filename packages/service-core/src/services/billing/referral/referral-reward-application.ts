@@ -18,15 +18,19 @@
  *    ours: an admin void that landed during the call wins, and the outcome is
  *    logged instead of written.
  *
- * A claim older than {@link REFERRAL_CLAIM_STALE_MS} belongs to a sweep that
- * died mid-call, and it always resumes the target it recorded, never a re-pick.
- * A trial claim calls `extendTrial` again with the recorded vertical and the
- * same redemption key, which answers `ACCEPTED` on a replay and applies it
- * otherwise. A courtesy claim is retried only when no courtesy grant
- * carries this referral's reason; otherwise it is confirmed from that grant.
- * When the grant cannot be found (the call may have EXTENDED an existing
- * courtesy, whose reason is not ours) the row is left untouched and logged:
- * granting twice is worse than a month an operator must settle by hand.
+ * A call that throws keeps its claim: the outcome is unknown (the commit may
+ * have landed), so the target is never released for a re-pick. A claim older
+ * than {@link REFERRAL_CLAIM_STALE_MS} belongs to a sweep that died or failed
+ * mid-call, and it always resumes the target it recorded:
+ *
+ * - A trial claim calls `extendTrial` again with the recorded vertical and the
+ *   same redemption key, which answers `ACCEPTED` on a replay and applies it
+ *   otherwise.
+ * - A courtesy claim is settled from the snapshot it recorded
+ *   ({@link resolveStaleCourtesyClaim}): confirmed from this referral's grant,
+ *   retried on the same subscription when the state proves nothing was
+ *   applied, or marked `STUCK_IN_FLIGHT:` for an operator when it is
+ *   ambiguous. Granting twice is worse than a month settled by hand.
  *
  * @module referral-reward-application
  */
@@ -36,37 +40,39 @@ import {
     type VerticalsForBilling
 } from '@repo/billing-verticals-contract';
 import type { DrizzleClient, SelectReferral, SelectReferralReward } from '@repo/db';
-import { and, eq, getDb, referralRewards, SYSTEM_USER_ID } from '@repo/db';
+import { eq, getDb, referralRewards, SYSTEM_USER_ID } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
-import type { ReferralRewardKind } from '@repo/schemas';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import { grantTemporaryCourtesy } from '../subscription/grant-temporary-courtesy.service.js';
 import {
+    buildReferralClaimMarker,
+    isReferralClaimFresh,
+    isReferralRewardStuck,
+    parseReferralClaimMarker,
+    REFERRAL_CLAIM_PREFIX,
+    REFERRAL_STUCK_PREFIX,
+    type ReferralRewardClaim
+} from './referral-reward-claim';
+import {
+    type ApplyReferralRewardResult,
+    bankWithoutCall,
+    confirmReferralAttempt
+} from './referral-reward-confirm';
+import {
     classifyCourtesyResult,
     classifyTrialResult,
-    pickReferralRewardTarget,
     REFERRAL_TRIAL_DAYS_PER_MONTH,
     type ReferralRewardAttemptOutcome
 } from './referral-reward-decisions';
-import { enqueueReferralRewardMail } from './referral-reward-mail';
 import {
-    findCourtesyGrantByReason,
-    findCourtesyTargetSubscription,
-    findRunningTrial,
-    findTrialId,
-    lockReferralById,
-    lockRewardOfReferral,
-    readUserActive
-} from './referral-reward-store';
+    referralCourtesyReason,
+    resolveStaleCourtesy,
+    selectReferralRewardTarget
+} from './referral-reward-resume';
+import { lockReferralById, lockRewardOfReferral } from './referral-reward-store';
 
 const logger = createLogger('referral-reward-application');
-
-/** Prefix of the in-flight claim written in `last_refusal_reason`. */
-export const REFERRAL_CLAIM_PREFIX = 'IN_FLIGHT:' as const;
-
-/** Age after which an in-flight claim is treated as abandoned by a dead sweep. */
-export const REFERRAL_CLAIM_STALE_MS = 30 * 60 * 1000;
 
 /** Ports of the reward engine. */
 export interface ReferralRewardPorts {
@@ -78,173 +84,25 @@ export interface ReferralRewardPorts {
     readonly grantCourtesy?: typeof grantTemporaryCourtesy;
 }
 
-/** Result of one application attempt. */
-export type ApplyReferralRewardResult =
-    | { readonly outcome: 'APPLIED'; readonly kind: 'COURTESY_MONTH' | 'TRIAL_EXTENSION' }
-    | { readonly outcome: 'BANKED'; readonly reason: string }
-    | {
-          readonly outcome: 'SKIPPED';
-          readonly reason:
-              | 'NOT_PENDING'
-              | 'REFERRAL_VOIDED'
-              | 'CLAIMED_ELSEWHERE'
-              | 'STUCK_IN_FLIGHT'
-              | 'SUPERSEDED';
-      };
-
-/** The reason a courtesy month carries, also how a stale claim finds its grant. */
-export function referralCourtesyReason(referralId: string): string {
-    return `referral:${referralId}`;
-}
-
 /** The redemption key of a trial extension (spec §7.4), idempotent per referral. */
 export function referralRedemptionKey(referralId: string): string {
     return `referral:${referralId}`;
 }
 
-type Claim =
-    | { readonly kind: 'COURTESY'; readonly subscriptionId: string }
-    | { readonly kind: 'TRIAL'; readonly vertical: string };
-
-function claimMarker(claim: Claim): string {
-    return claim.kind === 'COURTESY'
-        ? `${REFERRAL_CLAIM_PREFIX}COURTESY:${claim.subscriptionId}`
-        : `${REFERRAL_CLAIM_PREFIX}TRIAL:${claim.vertical}`;
-}
-
-function readClaim(marker: string | null): Claim | null {
-    if (!marker?.startsWith(REFERRAL_CLAIM_PREFIX)) return null;
-    const [kind, value] = marker.slice(REFERRAL_CLAIM_PREFIX.length).split(':');
-    if (!value) return null;
-    if (kind === 'COURTESY') return { kind, subscriptionId: value };
-    if (kind === 'TRIAL') return { kind, vertical: value };
-    return null;
+/** A fresh nonce, so every claim (and every resume of one) is a distinct marker. */
+function newNonce(): string {
+    return crypto.randomUUID();
 }
 
 type Reservation =
     | { readonly step: 'DONE'; readonly result: ApplyReferralRewardResult }
     | {
           readonly step: 'CALL';
-          readonly claim: Claim;
+          readonly claim: ReferralRewardClaim;
           readonly marker: string;
           readonly reward: SelectReferralReward;
           readonly referral: SelectReferral;
       };
-
-/** Writes a banked attempt (no provider call) and the first mail, under the caller's locks. */
-async function bankWithoutCall(input: {
-    readonly tx: DrizzleClient;
-    readonly referral: SelectReferral;
-    readonly reward: SelectReferralReward;
-    readonly reason: string;
-    readonly now: Date;
-    readonly mail: boolean;
-}): Promise<ApplyReferralRewardResult> {
-    await input.tx
-        .update(referralRewards)
-        .set({ lastAttemptAt: input.now, lastRefusalReason: input.reason, updatedAt: input.now })
-        .where(
-            and(
-                eq(referralRewards.id, input.reward.id),
-                eq(referralRewards.status, 'PENDING_APPLICATION')
-            )
-        );
-    if (input.mail)
-        await enqueueReferralRewardMail({
-            tx: input.tx,
-            referralId: input.referral.id,
-            referrerUserId: input.referral.referrerUserId,
-            refereeUserId: input.referral.refereeUserId,
-            rewardKind: 'BANKED_MONTH',
-            months: input.reward.months
-        });
-    return { outcome: 'BANKED', reason: input.reason };
-}
-
-/** Writes the outcome of an attempt, conditional on the claim still being ours. */
-async function confirm(input: {
-    readonly tx: DrizzleClient;
-    readonly referral: SelectReferral;
-    readonly reward: SelectReferralReward;
-    readonly marker: string;
-    readonly attempt: ReferralRewardAttemptOutcome;
-    readonly trialVertical: string | null;
-    readonly now: Date;
-}): Promise<ApplyReferralRewardResult> {
-    const { tx, referral, reward, attempt, now } = input;
-    const applied = attempt.action !== 'BANK';
-    const kind: ReferralRewardKind =
-        attempt.action === 'APPLY_COURTESY'
-            ? 'COURTESY_MONTH'
-            : attempt.action === 'APPLY_TRIAL'
-              ? 'TRIAL_EXTENSION'
-              : 'BANKED_MONTH';
-    const trialId =
-        attempt.action === 'APPLY_TRIAL' && input.trialVertical
-            ? await findTrialId({
-                  tx,
-                  userId: referral.referrerUserId,
-                  vertical: input.trialVertical
-              })
-            : null;
-    const [written] = await tx
-        .update(referralRewards)
-        .set({
-            kind,
-            lastAttemptAt: now,
-            updatedAt: now,
-            ...(attempt.action === 'BANK'
-                ? { lastRefusalReason: attempt.reason }
-                : {
-                      status: 'APPLIED',
-                      appliedAt: now,
-                      lastRefusalReason: null,
-                      ...(attempt.action === 'APPLY_COURTESY'
-                          ? { courtesyGrantId: attempt.courtesyGrantId }
-                          : { trialId })
-                  })
-        })
-        .where(
-            and(
-                eq(referralRewards.id, reward.id),
-                eq(referralRewards.status, 'PENDING_APPLICATION'),
-                eq(referralRewards.lastRefusalReason, input.marker)
-            )
-        )
-        .returning({ id: referralRewards.id });
-    if (!written) {
-        const log = applied ? logger.error.bind(logger) : logger.warn.bind(logger);
-        log(
-            {
-                referralId: referral.id,
-                rewardId: reward.id,
-                attempt: attempt.action,
-                ...(attempt.action === 'APPLY_COURTESY'
-                    ? { courtesyGrantId: attempt.courtesyGrantId }
-                    : {})
-            },
-            applied
-                ? 'Referral reward changed during the provider call (admin void wins); the applied benefit needs manual review'
-                : 'Referral reward changed during the provider call; outcome discarded'
-        );
-        return { outcome: 'SKIPPED', reason: 'SUPERSEDED' };
-    }
-    await enqueueReferralRewardMail({
-        tx,
-        referralId: referral.id,
-        referrerUserId: referral.referrerUserId,
-        refereeUserId: referral.refereeUserId,
-        rewardKind: kind,
-        months: reward.months,
-        ...(attempt.action === 'APPLY_TRIAL' ? { trialDays: attempt.days } : {}),
-        ...(attempt.action === 'APPLY_COURTESY' ? { resumeOn: attempt.endsAt } : {})
-    });
-    if (attempt.action === 'BANK') return { outcome: 'BANKED', reason: attempt.reason };
-    return {
-        outcome: 'APPLIED',
-        kind: attempt.action === 'APPLY_COURTESY' ? 'COURTESY_MONTH' : 'TRIAL_EXTENSION'
-    };
-}
 
 /** Transaction 1: lock, re-read, decide, claim. */
 async function reserve(input: {
@@ -259,72 +117,33 @@ async function reserve(input: {
         const reward = await lockRewardOfReferral({ tx, referralId: referral.id });
         if (reward?.status !== 'PENDING_APPLICATION')
             return { step: 'DONE', result: { outcome: 'SKIPPED', reason: 'NOT_PENDING' } };
-        if (referral.status === 'VOIDED')
+        if (referral.status === 'VOIDED') {
+            await stampAttempt({ tx, rewardId: reward.id, now });
             return { step: 'DONE', result: { outcome: 'SKIPPED', reason: 'REFERRAL_VOIDED' } };
-        const firstAttempt = reward.lastAttemptAt === null;
-        const previous = readClaim(reward.lastRefusalReason);
-        if (previous) {
-            const age = now.getTime() - (reward.lastAttemptAt?.getTime() ?? 0);
-            if (age < REFERRAL_CLAIM_STALE_MS)
+        }
+        if (isReferralRewardStuck(reward.lastRefusalReason)) {
+            await stampAttempt({ tx, rewardId: reward.id, now });
+            return { step: 'DONE', result: { outcome: 'SKIPPED', reason: 'STUCK_IN_FLIGHT' } };
+        }
+        const parsed = parseReferralClaimMarker(reward.lastRefusalReason);
+        if (parsed.inFlight) {
+            if (
+                isReferralClaimFresh({
+                    lastRefusalReason: reward.lastRefusalReason,
+                    lastAttemptAt: reward.lastAttemptAt,
+                    now
+                })
+            )
                 return {
                     step: 'DONE',
                     result: { outcome: 'SKIPPED', reason: 'CLAIMED_ELSEWHERE' }
                 };
-            if (previous.kind === 'COURTESY') {
-                const grant = await findCourtesyGrantByReason({
-                    tx,
-                    reason: referralCourtesyReason(referral.id)
-                });
-                if (!grant) {
-                    logger.error(
-                        { referralId: referral.id, rewardId: reward.id },
-                        'Stale courtesy claim with no grant of this referral; left for manual review to never grant twice'
-                    );
-                    return {
-                        step: 'DONE',
-                        result: { outcome: 'SKIPPED', reason: 'STUCK_IN_FLIGHT' }
-                    };
-                }
-                const result = await confirm({
-                    tx,
-                    referral,
-                    reward,
-                    marker: reward.lastRefusalReason ?? '',
-                    attempt: {
-                        action: 'APPLY_COURTESY',
-                        courtesyGrantId: grant.id,
-                        endsAt: grant.endsAt
-                    },
-                    trialVertical: null,
-                    now
-                });
-                return { step: 'DONE', result };
-            }
-            // A stale TRIAL claim resumes the SAME target, never a re-pick: the dead
-            // sweep's extension may have committed, and a referrer who started paying
-            // since would otherwise get a courtesy month on top. The same redemption
-            // key answers ACCEPTED on a replay, or applies it now if it never did; a
-            // rejection proves it was never redeemed, so only then may a later run
-            // pick another target.
-            const marker = claimMarker(previous);
-            await tx
-                .update(referralRewards)
-                .set({ lastAttemptAt: now, lastRefusalReason: marker, updatedAt: now })
-                .where(eq(referralRewards.id, reward.id));
-            return { step: 'CALL', claim: previous, marker, reward, referral };
+            return resumeStaleClaim({ tx, referral, reward, claim: parsed.claim, now });
         }
-        const active = await readUserActive({ tx, userId: referral.referrerUserId, now });
-        const courtesySubscriptionId = active
-            ? await findCourtesyTargetSubscription({ tx, userId: referral.referrerUserId })
-            : null;
-        const trial =
-            active && !courtesySubscriptionId
-                ? await findRunningTrial({ tx, userId: referral.referrerUserId, now })
-                : null;
-        const target = pickReferralRewardTarget({
-            active,
-            courtesySubscriptionId,
-            trialVertical: trial?.vertical ?? null
+        const target = await selectReferralRewardTarget({
+            tx,
+            userId: referral.referrerUserId,
+            now
         });
         if (target.kind === 'NONE') {
             const result = await bankWithoutCall({
@@ -333,30 +152,115 @@ async function reserve(input: {
                 reward,
                 reason: target.reason,
                 now,
-                mail: firstAttempt && active
+                mail: target.reason !== 'REFERRER_INACTIVE'
             });
             return { step: 'DONE', result };
         }
-        const claim: Claim =
+        const claim: ReferralRewardClaim =
             target.kind === 'COURTESY'
-                ? { kind: 'COURTESY', subscriptionId: target.subscriptionId }
-                : { kind: 'TRIAL', vertical: target.vertical };
-        const marker = claimMarker(claim);
-        await tx
-            .update(referralRewards)
-            .set({ lastAttemptAt: now, lastRefusalReason: marker, updatedAt: now })
-            .where(eq(referralRewards.id, reward.id));
-        return { step: 'CALL', claim, marker, reward, referral };
+                ? {
+                      kind: 'COURTESY',
+                      subscriptionId: target.subscriptionId,
+                      liveGrantId: target.liveGrantId,
+                      liveGrantMonths: target.liveGrantMonths,
+                      nonce: newNonce()
+                  }
+                : { kind: 'TRIAL', vertical: target.vertical, nonce: newNonce() };
+        return writeClaim({ tx, claim, reward, referral, now });
     });
+}
+
+/** Stamps `last_attempt_at` only, so the retry rotation moves past the row. */
+async function stampAttempt(input: {
+    readonly tx: DrizzleClient;
+    readonly rewardId: string;
+    readonly now: Date;
+}): Promise<void> {
+    await input.tx
+        .update(referralRewards)
+        .set({ lastAttemptAt: input.now })
+        .where(eq(referralRewards.id, input.rewardId));
+}
+
+/** Writes a claim and hands the reservation to the call step. */
+async function writeClaim(input: {
+    readonly tx: DrizzleClient;
+    readonly claim: ReferralRewardClaim;
+    readonly reward: SelectReferralReward;
+    readonly referral: SelectReferral;
+    readonly now: Date;
+}): Promise<Reservation> {
+    const { tx, claim, reward, referral, now } = input;
+    const marker = buildReferralClaimMarker(claim);
+    await tx
+        .update(referralRewards)
+        .set({ lastAttemptAt: now, lastRefusalReason: marker, updatedAt: now })
+        .where(eq(referralRewards.id, reward.id));
+    return { step: 'CALL', claim, marker, reward, referral };
+}
+
+/**
+ * Settles a claim whose sweep died or failed mid-call, always on the target it
+ * recorded (see the module header).
+ */
+async function resumeStaleClaim(input: {
+    readonly tx: DrizzleClient;
+    readonly referral: SelectReferral;
+    readonly reward: SelectReferralReward;
+    readonly claim: ReferralRewardClaim | null;
+    readonly now: Date;
+}): Promise<Reservation> {
+    const { tx, referral, reward, claim, now } = input;
+    // A stale TRIAL claim resumes the SAME target, never a re-pick: the dead
+    // sweep's extension may have committed, and a referrer who started paying
+    // since would otherwise get a courtesy month on top. The same redemption
+    // key answers ACCEPTED on a replay, or applies it now if it never did.
+    if (claim?.kind === 'TRIAL')
+        return writeClaim({ tx, claim: { ...claim, nonce: newNonce() }, reward, referral, now });
+    const resolution = claim
+        ? await resolveStaleCourtesy({ tx, referralId: referral.id, claim, now })
+        : ({ action: 'STUCK' } as const);
+    if (resolution.action === 'CONFIRM_GRANT') {
+        const result = await confirmReferralAttempt({
+            tx,
+            referral,
+            reward,
+            marker: reward.lastRefusalReason ?? '',
+            attempt: {
+                action: 'APPLY_COURTESY',
+                courtesyGrantId: resolution.grant.id,
+                endsAt: resolution.grant.endsAt
+            },
+            trialVertical: null,
+            now
+        });
+        return { step: 'DONE', result };
+    }
+    if (resolution.action === 'RETRY_SAME_TARGET')
+        return writeClaim({ tx, claim: resolution.claim, reward, referral, now });
+    const body = (reward.lastRefusalReason ?? '').slice(REFERRAL_CLAIM_PREFIX.length);
+    await tx
+        .update(referralRewards)
+        .set({
+            lastAttemptAt: now,
+            lastRefusalReason: `${REFERRAL_STUCK_PREFIX}${body}`,
+            updatedAt: now
+        })
+        .where(eq(referralRewards.id, reward.id));
+    logger.error(
+        { referralId: referral.id, rewardId: reward.id, claim: reward.lastRefusalReason },
+        'Stale courtesy claim is ambiguous; marked STUCK_IN_FLIGHT for manual review to never grant twice'
+    );
+    return { step: 'DONE', result: { outcome: 'SKIPPED', reason: 'STUCK_IN_FLIGHT' } };
 }
 
 /** Step 2: the provider or verticals call, with no lock held. */
 async function call(input: {
-    readonly claim: Claim;
+    readonly claim: ReferralRewardClaim;
     readonly referral: SelectReferral;
     readonly reward: SelectReferralReward;
     readonly ports: ReferralRewardPorts;
-}): Promise<ReferralRewardAttemptOutcome> {
+}): Promise<ReferralRewardAttemptOutcome | { readonly action: 'CALL_FAILED' }> {
     const { claim, referral, reward, ports } = input;
     try {
         if (claim.kind === 'COURTESY') {
@@ -393,9 +297,9 @@ async function call(input: {
                 errorName: error instanceof Error ? error.name : typeof error,
                 errorMessage: error instanceof Error ? error.message : String(error)
             },
-            'Referral reward application failed; the month stays banked and is retried'
+            'Referral reward call failed; the claim is kept and resumed on the same target once stale'
         );
-        return { action: 'BANK', reason: `${claim.kind}_ERROR` };
+        return { action: 'CALL_FAILED' };
     }
 }
 
@@ -419,6 +323,7 @@ export async function applyPendingReferralReward(
         reward: reservation.reward,
         ports
     });
+    if (attempt.action === 'CALL_FAILED') return { outcome: 'SKIPPED', reason: 'CALL_FAILED' };
     const now = ports.clock.now();
     return getDb().transaction(async (tx) => {
         const referral = await lockReferralById({ tx, referralId: input.referralId });
@@ -426,7 +331,7 @@ export async function applyPendingReferralReward(
             ? await lockRewardOfReferral({ tx, referralId: referral.id })
             : null;
         if (!referral || !reward) return { outcome: 'SKIPPED', reason: 'SUPERSEDED' } as const;
-        return confirm({
+        return confirmReferralAttempt({
             tx,
             referral,
             reward,

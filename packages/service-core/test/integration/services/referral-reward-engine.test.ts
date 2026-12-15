@@ -11,8 +11,10 @@ import {
     users
 } from '@repo/db';
 import { VerticalEnum } from '@repo/schemas';
+import { getLocalDateString } from '@repo/utils';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sweepReferrals } from '../../../src/services/billing/referral/referral-reward-engine.service.js';
+import { enqueueReferralRewardMail } from '../../../src/services/billing/referral/referral-reward-mail.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
@@ -31,6 +33,7 @@ import {
     engineClock,
     enginePorts,
     ensureSystemUser,
+    insertReferee,
     qualifiedReferral,
     referFixtureUser,
     referralRow,
@@ -130,7 +133,7 @@ describe('HOS-3060 referral reward engine: hold → reward → courtesy (AC-11)'
             rewardKind: 'COURTESY_MONTH',
             months: 1,
             refereeDisplayName: 'María',
-            resumeOn: grants[0]?.endsAt.toISOString().slice(0, 10)
+            resumeOn: grants[0] ? getLocalDateString({ instant: grants[0].endsAt }) : null
         });
         expect(JSON.stringify(mails[0]?.payload)).not.toContain('@');
 
@@ -342,5 +345,30 @@ describe('HOS-3060 trial referrer: +30 trial days (D2, AC-12)', () => {
         expect((await rewardMails(trial.userId))[0]?.payload).toMatchObject({
             rewardKind: 'BANKED_MONTH'
         });
+    });
+});
+
+describe('HOS-3060 the courtesy mail dates the resume in Argentina (review L2)', () => {
+    it('an end instant after midnight UTC is still the previous Argentine day', async () => {
+        // Arrange: 02:00 UTC on the 15th is 23:00 on the 14th in Buenos Aires.
+        const referrerUserId = await insertUser('mail-referrer');
+        const refereeUserId = await insertReferee();
+
+        // Act
+        await getServiceTestDb().transaction(async (tx) => {
+            await enqueueReferralRewardMail({
+                tx,
+                referralId: crypto.randomUUID(),
+                referrerUserId,
+                refereeUserId,
+                rewardKind: 'COURTESY_MONTH',
+                months: 1,
+                resumeOn: new Date('2026-11-15T02:00:00.000Z')
+            });
+        });
+
+        // Assert
+        const [mail] = await rewardMails(referrerUserId);
+        expect(mail?.payload).toMatchObject({ resumeOn: '2026-11-14' });
     });
 });

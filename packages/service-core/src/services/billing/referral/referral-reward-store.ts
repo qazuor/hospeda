@@ -20,6 +20,7 @@ import {
     gte,
     inArray,
     isNotNull,
+    isNull,
     lt,
     ne,
     notInArray,
@@ -30,6 +31,7 @@ import {
     refunds,
     SYSTEM_USER_ID,
     sql,
+    subscriptionPauses,
     subscriptions,
     trials,
     users
@@ -48,12 +50,12 @@ const REFERRAL_PROGRAM_ID = 1;
 const OUTSIDE_CAP_STATUSES = ['VOIDED', 'OVER_CAP'];
 
 /**
- * PRINCIPAL statuses a courtesy month can be aimed at. `grantTemporaryCourtesy`
- * decides whether it really applies: anything it refuses banks the month.
- * `ACTIVE` first (S9), then `PAUSED` (S34 extension or a customer pause, which
- * the courtesy refuses), then the rest.
+ * PRINCIPAL statuses worth asking the courtesy preflight about, in the order a
+ * courtesy month is aimed at them: `ACTIVE` first (S9), then `PAUSED` (an S34
+ * extension, or a customer pause the preflight refuses), then the rest, which
+ * the preflight refuses with the reason the banked month records.
  */
-const COURTESY_TARGET_STATUSES = ['ACTIVE', 'PAUSED', 'GRACE_PERIOD', 'CANCEL_SCHEDULED'];
+const COURTESY_CANDIDATE_STATUSES = ['ACTIVE', 'PAUSED', 'GRACE_PERIOD', 'CANCEL_SCHEDULED'];
 
 /** The program values the engine reads. */
 export interface ReferralProgramValues {
@@ -175,31 +177,89 @@ export async function readUserActive(input: {
     return owner ? isReferralOwnerActive({ owner, now: input.now }) : false;
 }
 
-/** The referrer's PRINCIPAL a courtesy month would land on, or `null`. */
-export async function findCourtesyTargetSubscription(input: {
+/** The referrer's PRINCIPAL subscriptions a courtesy month may land on, in preference order. */
+export async function listCourtesyCandidates(input: {
     readonly tx: DrizzleClient;
     readonly userId: string;
-}): Promise<string | null> {
-    const [row] = await input.tx
+}): Promise<readonly string[]> {
+    const rows = await input.tx
         .select({ id: subscriptions.id })
         .from(subscriptions)
         .where(
             and(
                 eq(subscriptions.userId, input.userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
-                inArray(subscriptions.status, COURTESY_TARGET_STATUSES)
+                inArray(subscriptions.status, COURTESY_CANDIDATE_STATUSES)
             )
         )
         .orderBy(
             sql`CASE ${subscriptions.status} WHEN 'ACTIVE' THEN 0 WHEN 'PAUSED' THEN 1 ELSE 2 END`,
             asc(subscriptions.createdAt),
             asc(subscriptions.id)
-        )
-        .limit(1);
-    return row?.id ?? null;
+        );
+    return rows.map((row) => row.id);
 }
 
-/** The referrer's running trial (the one ending first), or `null`. */
+/** The courtesy grant live on a subscription now (the one an S34 extension grows), or `null`. */
+export async function readLiveCourtesyGrant(input: {
+    readonly tx: DrizzleClient;
+    readonly subscriptionId: string;
+    readonly now: Date;
+}): Promise<{ readonly id: string; readonly months: number } | null> {
+    const [row] = await input.tx
+        .select({ id: courtesyGrants.id, months: courtesyGrants.months })
+        .from(courtesyGrants)
+        .where(
+            and(
+                eq(courtesyGrants.subscriptionId, input.subscriptionId),
+                isNull(courtesyGrants.balanceMonths),
+                gt(courtesyGrants.endsAt, input.now)
+            )
+        )
+        .limit(1);
+    return row ?? null;
+}
+
+/** A courtesy grant by id with its months, or `null`. */
+export async function readCourtesyGrantMonths(input: {
+    readonly tx: DrizzleClient;
+    readonly courtesyGrantId: string;
+}): Promise<number | null> {
+    const [row] = await input.tx
+        .select({ months: courtesyGrants.months })
+        .from(courtesyGrants)
+        .where(eq(courtesyGrants.id, input.courtesyGrantId))
+        .limit(1);
+    return row?.months ?? null;
+}
+
+/** Whether the subscription has an open pause of any reason. */
+export async function readHasOpenPause(input: {
+    readonly tx: DrizzleClient;
+    readonly subscriptionId: string;
+}): Promise<boolean> {
+    const [row] = await input.tx
+        .select({ id: subscriptionPauses.id })
+        .from(subscriptionPauses)
+        .where(
+            and(
+                eq(subscriptionPauses.subscriptionId, input.subscriptionId),
+                isNull(subscriptionPauses.actualEndAt)
+            )
+        )
+        .limit(1);
+    return row !== undefined;
+}
+
+/**
+ * The referrer's running trial (the one ending first), or `null`.
+ *
+ * Deliberate exception (DEC-GRANT-002 entry for HOS-3060): billing reads the
+ * `trial` table directly here. `VerticalsForBilling` offers `extendTrial` but no
+ * trial read, and the referral eligibility reader only answers a boolean; the
+ * engine needs the vertical to aim the extension at. The write still goes
+ * through the contract's `extendTrial`.
+ */
 export async function findRunningTrial(input: {
     readonly tx: DrizzleClient;
     readonly userId: string;
@@ -338,63 +398,5 @@ export async function readRefereeFirstCharge(input: {
         creditedAt: first.creditedAt,
         isFirstCharge: earlierOnSame === undefined,
         hadPriorSubscription: prior !== undefined
-    };
-}
-
-/** Ids of the sweep's work lists, oldest first, each capped at `limit`. */
-export async function listReferralWork(input: {
-    readonly tx: DrizzleClient;
-    readonly limit: number;
-}): Promise<{
-    readonly signedUpWithCharge: readonly string[];
-    readonly qualifying: readonly string[];
-    readonly qualifiedWithoutReward: readonly string[];
-    readonly pendingRewards: readonly string[];
-}> {
-    const { tx, limit } = input;
-    const signedUp = await tx
-        .select({ id: referrals.id })
-        .from(referrals)
-        .where(
-            and(
-                eq(referrals.status, 'SIGNED_UP'),
-                sql`EXISTS (SELECT 1 FROM ${coveredPeriods} cp
-                    JOIN ${subscriptions} s ON s.id = cp.subscription_id
-                    WHERE s.user_id = ${referrals.refereeUserId}
-                      AND s.class = 'PRINCIPAL'
-                      AND cp.payment_id IS NOT NULL
-                      AND cp.credited_at >= ${referrals.createdAt})`
-            )
-        )
-        .orderBy(asc(referrals.createdAt), asc(referrals.id))
-        .limit(limit);
-    const qualifying = await tx
-        .select({ id: referrals.id })
-        .from(referrals)
-        .where(eq(referrals.status, 'QUALIFYING'))
-        .orderBy(asc(referrals.firstChargeAt), asc(referrals.id))
-        .limit(limit);
-    const qualified = await tx
-        .select({ id: referrals.id })
-        .from(referrals)
-        .where(
-            and(
-                eq(referrals.status, 'QUALIFIED'),
-                sql`NOT EXISTS (SELECT 1 FROM ${referralRewards} rr WHERE rr.referral_id = ${referrals.id})`
-            )
-        )
-        .orderBy(asc(referrals.qualifiedAt), asc(referrals.id))
-        .limit(limit);
-    const pending = await tx
-        .select({ referralId: referralRewards.referralId })
-        .from(referralRewards)
-        .where(eq(referralRewards.status, 'PENDING_APPLICATION'))
-        .orderBy(asc(referralRewards.createdAt), asc(referralRewards.id))
-        .limit(limit);
-    return {
-        signedUpWithCharge: signedUp.map((row) => row.id),
-        qualifying: qualifying.map((row) => row.id),
-        qualifiedWithoutReward: qualified.map((row) => row.id),
-        pendingRewards: pending.map((row) => row.referralId)
     };
 }

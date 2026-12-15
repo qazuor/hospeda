@@ -113,33 +113,112 @@ export function decideReferralReward(input: {
     return { action: 'REWARD' };
 }
 
+/** The courtesy target the preflight accepted, with the snapshot the claim records. */
+export interface ReferralCourtesyCandidate {
+    readonly subscriptionId: string;
+    /** The courtesy grant live on it now (an S34 extension grows it), or `null` (S9). */
+    readonly liveGrantId: string | null;
+    /** That grant's months now, `0` when there is none. */
+    readonly liveGrantMonths: number;
+}
+
 /** Where a pending reward is aimed at, decided under the locks before any provider call. */
 export type ReferralRewardTarget =
-    | { readonly kind: 'COURTESY'; readonly subscriptionId: string }
+    | ({ readonly kind: 'COURTESY' } & ReferralCourtesyCandidate)
     | { readonly kind: 'TRIAL'; readonly vertical: string }
-    | { readonly kind: 'NONE'; readonly reason: 'REFERRER_INACTIVE' | 'NO_SUBSCRIPTION' };
+    | { readonly kind: 'NONE'; readonly reason: string };
 
 /**
- * Picks the target of an application attempt (spec §7.4 step 3): a referrer
- * with a PRINCIPAL subscription gets the courtesy month, a referrer with only a
- * running trial gets the trial extension, and anybody else keeps the month
- * banked.
+ * Picks the target of an application attempt (spec §7.4 step 3), trying the
+ * candidates in order:
+ *
+ * 1. the first PRINCIPAL the courtesy preflight accepts (a monthly `ACTIVE`
+ *    one, or one already paused by a courtesy, S34);
+ * 2. the running trial;
+ * 3. nothing: the month stays banked. When the referrer has PRINCIPALs but the
+ *    preflight refused them all, the reason is the first one's refusal
+ *    (`COURTESY_REFUSED:<reason>`), else `NO_SUBSCRIPTION`.
+ *
+ * So an annual PRINCIPAL never hides a monthly one in another vertical, and a
+ * PRINCIPAL in grace never hides a running trial.
  *
  * @param input.active - Whether the referrer is neither deleted nor banned
- * @param input.courtesySubscriptionId - The referrer's PRINCIPAL the courtesy would land on
+ * @param input.courtesy - The first PRINCIPAL the preflight accepted, or `null`
+ * @param input.courtesyRefusal - The preflight's refusal of the first PRINCIPAL, when none was accepted
  * @param input.trialVertical - The vertical of the referrer's running trial
  * @returns The target
  */
 export function pickReferralRewardTarget(input: {
     readonly active: boolean;
-    readonly courtesySubscriptionId: string | null;
+    readonly courtesy: ReferralCourtesyCandidate | null;
+    readonly courtesyRefusal: string | null;
     readonly trialVertical: string | null;
 }): ReferralRewardTarget {
     if (!input.active) return { kind: 'NONE', reason: 'REFERRER_INACTIVE' };
-    if (input.courtesySubscriptionId)
-        return { kind: 'COURTESY', subscriptionId: input.courtesySubscriptionId };
+    if (input.courtesy) return { kind: 'COURTESY', ...input.courtesy };
     if (input.trialVertical) return { kind: 'TRIAL', vertical: input.trialVertical };
+    if (input.courtesyRefusal)
+        return { kind: 'NONE', reason: `COURTESY_REFUSED:${input.courtesyRefusal}` };
     return { kind: 'NONE', reason: 'NO_SUBSCRIPTION' };
+}
+
+/** Bank reasons that a later run may well clear on its own; the banked mail waits for them. */
+const TRANSIENT_BANK_REASONS: readonly string[] = ['COURTESY_NOT_APPLIED', 'COURTESY_LOST_RACE'];
+
+/**
+ * Whether a bank reason is durable: the referrer's situation, not a hiccup of
+ * the attempt. Only a durable bank sends the "banked" mail, so a transient
+ * first attempt does not use up the referral's one mail (its dedup key) before
+ * the retry that applies the month.
+ *
+ * @param reason - The bank reason
+ * @returns Whether it is durable
+ */
+export function isDurableBankReason(reason: string): boolean {
+    return !TRANSIENT_BANK_REASONS.includes(reason);
+}
+
+/** What a stale courtesy claim resolves to. */
+export type StaleCourtesyResolution =
+    | { readonly action: 'CONFIRM_GRANT' }
+    | { readonly action: 'RETRY_SAME_TARGET' }
+    | { readonly action: 'STUCK' };
+
+/**
+ * Resolves a courtesy claim whose sweep died (or failed) mid-call, from the
+ * snapshot the claim recorded. Only a state that proves nothing was applied is
+ * retried, and always on the same subscription; anything ambiguous is stuck
+ * for an operator, because granting twice is worse than a month settled by
+ * hand.
+ *
+ * - A grant carrying this referral's reason exists: the S9 grant committed.
+ * - No live grant at claim time (S9): the S9 write inserts our grant and the
+ *   courtesy pause together, so no grant of ours and no open pause proves
+ *   nothing was applied. An open pause without our grant may be an S34
+ *   extension the call switched to, so it is stuck.
+ * - A live grant at claim time (S34): that grant's months unchanged proves the
+ *   extension did not apply; changed months are stuck.
+ *
+ * @param input.ownGrantFound - A grant with reason `referral:<id>` exists
+ * @param input.snapshotGrantId - The live grant recorded in the claim
+ * @param input.snapshotGrantMonths - Its months recorded in the claim
+ * @param input.snapshotGrantMonthsNow - That grant's months now (`null` if absent)
+ * @param input.hasOpenPause - The subscription has an open pause now
+ * @returns The resolution
+ */
+export function resolveStaleCourtesyClaim(input: {
+    readonly ownGrantFound: boolean;
+    readonly snapshotGrantId: string | null;
+    readonly snapshotGrantMonths: number;
+    readonly snapshotGrantMonthsNow: number | null;
+    readonly hasOpenPause: boolean;
+}): StaleCourtesyResolution {
+    if (input.ownGrantFound) return { action: 'CONFIRM_GRANT' };
+    if (input.snapshotGrantId === null)
+        return input.hasOpenPause ? { action: 'STUCK' } : { action: 'RETRY_SAME_TARGET' };
+    if (input.snapshotGrantMonthsNow === input.snapshotGrantMonths)
+        return { action: 'RETRY_SAME_TARGET' };
+    return { action: 'STUCK' };
 }
 
 /** What one application attempt ended in, as the confirmation writes it. */

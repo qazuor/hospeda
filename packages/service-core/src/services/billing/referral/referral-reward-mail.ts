@@ -15,6 +15,7 @@ import type { DrizzleClient } from '@repo/db';
 import { emailOutboxModel, eq, partnerApplicationModel, users } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { ReferralRewardKind } from '@repo/schemas';
+import { getLocalDateString } from '@repo/utils';
 import { maskFirstName } from './mask-first-name';
 import {
     buildReferralRewardEarnedDedupKey,
@@ -91,7 +92,7 @@ export async function enqueueReferralRewardMail(input: {
             ? { trialDays: input.trialDays }
             : {}),
         ...(input.rewardKind === 'COURTESY_MONTH' && input.resumeOn
-            ? { resumeOn: input.resumeOn.toISOString().slice(0, 10) }
+            ? { resumeOn: getLocalDateString({ instant: input.resumeOn }) }
             : {})
     };
     const result = await emailOutboxModel.enqueue(

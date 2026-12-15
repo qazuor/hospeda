@@ -16,6 +16,12 @@
  *    first application attempt.
  * 4. **Retry** every `PENDING_APPLICATION` reward (banked months, `LOST_RACE`).
  *
+ * Every pass stamps the rows it looked at, no-ops included, and the lists rotate
+ * least-recently-evaluated first (`referral-sweep-work`), so rows that never
+ * resolve cannot starve fresh ones. The sweep stops starting new items once
+ * `shouldStop` answers true (the cron's signal or deadline) and reports the
+ * partial counts.
+ *
  * The reward is automatic: an explicit exception to DEC-GRANT-002 (spec D3),
  * recorded in `01-decisiones-vigentes.md`. `grantedBy` is `SYSTEM_USER_ID`.
  *
@@ -29,14 +35,13 @@ import { z } from 'zod';
 import { readChargebackRegisteredAt } from '../reconciliation/chargeback/chargeback-registered-at.js';
 import { decideReferralQualification } from './referral-decisions';
 import {
-    type ApplyReferralRewardResult,
     applyPendingReferralReward,
     type ReferralRewardPorts
 } from './referral-reward-application';
+import type { ApplyReferralRewardResult } from './referral-reward-confirm';
 import { decideReferralHold, decideReferralReward } from './referral-reward-decisions';
 import {
     assertSystemUserExists,
-    listReferralWork,
     lockReferralById,
     lockReferrerCap,
     lockRewardOfReferral,
@@ -46,6 +51,7 @@ import {
     readReferralProgram,
     readUserActive
 } from './referral-reward-store';
+import { listReferralWork, stampReferralEvaluated } from './referral-sweep-work';
 import { readHasSecondCharge, voidReferralForPayment } from './referral-void.service';
 
 const logger = createLogger('referral-reward-engine');
@@ -70,6 +76,8 @@ export interface ReferralSweepSummary {
     readonly banked: number;
     readonly skipped: number;
     readonly failed: number;
+    /** Whether the sweep stopped early on the cron's signal or deadline. */
+    readonly stoppedEarly: boolean;
 }
 
 type Counter = { -readonly [K in keyof ReferralSweepSummary]: ReferralSweepSummary[K] };
@@ -88,7 +96,8 @@ function emptySummary(): Counter {
         applied: 0,
         banked: 0,
         skipped: 0,
-        failed: 0
+        failed: 0,
+        stoppedEarly: false
     };
 }
 
@@ -100,20 +109,32 @@ export type RepairQualificationResult = 'QUALIFIED' | 'VOIDED_PRIOR_SUBSCRIBER' 
  * ledger, under the referral lock, conditional on `status = 'SIGNED_UP'`.
  *
  * @param input.referralId - The `SIGNED_UP` referral (`first_charge_at` is written as the credit instant)
+ * @param input.now - The sweep's clock (stamps a no-op evaluation)
  * @returns What the repair did
  */
 export async function repairReferralQualification(input: {
     readonly referralId: string;
+    readonly now: Date;
 }): Promise<RepairQualificationResult> {
     return getDb().transaction(async (tx) => {
         const referral = await lockReferralById({ tx, referralId: input.referralId });
         if (referral?.status !== 'SIGNED_UP') return 'NONE';
+        const stamp = () =>
+            stampReferralEvaluated({
+                tx,
+                referralId: referral.id,
+                status: 'SIGNED_UP',
+                now: input.now
+            });
         const first = await readRefereeFirstCharge({
             tx,
             refereeUserId: referral.refereeUserId,
             since: referral.createdAt
         });
-        if (!first) return 'NONE';
+        if (!first) {
+            await stamp();
+            return 'NONE';
+        }
         const decision = decideReferralQualification({
             isFirstCharge: first.isFirstCharge,
             paymentId: first.paymentId,
@@ -123,7 +144,10 @@ export async function repairReferralQualification(input: {
             },
             hadPriorSubscription: first.hadPriorSubscription
         });
-        if (decision.action === 'NONE') return 'NONE';
+        if (decision.action === 'NONE') {
+            await stamp();
+            return 'NONE';
+        }
         const voided = decision.action === 'VOID_PRIOR_SUBSCRIBER';
         await tx
             .update(referrals)
@@ -185,11 +209,17 @@ export async function processReferralHold(input: {
             hasSecondCharge,
             now
         });
-        if (decision.action === 'MISSING_FIRST_CHARGE') {
+        if (decision.action === 'MISSING_FIRST_CHARGE' || decision.action === 'WAIT') {
+            await stampReferralEvaluated({
+                tx,
+                referralId: referral.id,
+                status: 'QUALIFYING',
+                now
+            });
+            if (decision.action === 'WAIT') return 'WAITING';
             logger.error({ referralId: referral.id }, 'QUALIFYING referral has no first charge');
             return 'NONE';
         }
-        if (decision.action === 'WAIT') return 'WAITING';
         await tx
             .update(referrals)
             .set({ status: 'QUALIFIED', qualifiedAt: now, updatedAt: now })
@@ -257,7 +287,12 @@ export async function createReferralReward(input: {
         if (referral?.status !== 'QUALIFIED') return { outcome: 'NONE' };
         if (await lockRewardOfReferral({ tx, referralId: referral.id })) return { outcome: 'NONE' };
         const program = await readReferralProgram({ tx });
-        if (!program.enabled) return { outcome: 'PROGRAM_DISABLED' };
+        const stamp = () =>
+            stampReferralEvaluated({ tx, referralId: referral.id, status: 'QUALIFIED', now });
+        if (!program.enabled) {
+            await stamp();
+            return { outcome: 'PROGRAM_DISABLED' };
+        }
         await lockReferrerCap({ tx, referrerUserId: referral.referrerUserId });
         const active = await readUserActive({ tx, userId: referral.referrerUserId, now });
         const facts = await referralEligibilityReader.readFacts({
@@ -277,6 +312,7 @@ export async function createReferralReward(input: {
             annualCapMonths: program.annualCapMonths
         });
         if (decision.action === 'HOLD_INELIGIBLE') {
+            await stamp();
             logger.info(
                 { referralId: referral.id, reason: decision.reason },
                 'Referral not rewarded yet: referrer not eligible; re-evaluated on the next run'
@@ -344,39 +380,57 @@ async function guarded(
  * claimed before any provider call.
  *
  * @param input.limit - Rows per pass
+ * @param input.shouldStop - Asked before every item; `true` stops the sweep (signal or deadline)
  * @param ports - Clock, payment provider, trial extension, coverage notices
  * @returns The sweep's counts
  */
 export async function sweepReferrals(
-    input: { readonly limit?: number },
+    input: { readonly limit?: number; readonly shouldStop?: () => boolean },
     ports: ReferralRewardPorts
 ): Promise<ReferralSweepSummary> {
     const { limit } = sweepInputSchema.parse({
         limit: input.limit ?? REFERRAL_SWEEP_DEFAULT_LIMIT
     });
     const summary = emptySummary();
+    const stop = (): boolean => {
+        if (summary.stoppedEarly) return true;
+        if (!input.shouldStop?.()) return false;
+        summary.stoppedEarly = true;
+        logger.warn({ ...summary }, 'Referral sweep stopping early (signal or deadline)');
+        return true;
+    };
     await assertSystemUserExists({ tx: getDb() });
-    const work = await listReferralWork({ tx: getDb(), limit });
+    const work = await listReferralWork({ tx: getDb(), limit, now: ports.clock.now() });
 
-    for (const referralId of work.signedUpWithCharge)
+    for (const referralId of work.signedUpWithCharge) {
+        if (stop()) break;
         await guarded(summary, { pass: 'repair', referralId }, async () => {
-            const result = await repairReferralQualification({ referralId });
+            const result = await repairReferralQualification({
+                referralId,
+                now: ports.clock.now()
+            });
             if (result === 'QUALIFIED') summary.qualificationsRepaired += 1;
             if (result === 'VOIDED_PRIOR_SUBSCRIBER') summary.voidedPriorSubscriber += 1;
         });
+    }
 
     const qualifying = [...new Set([...work.qualifying, ...work.signedUpWithCharge])];
-    for (const referralId of qualifying)
+    for (const referralId of qualifying) {
+        if (stop()) break;
         await guarded(summary, { pass: 'hold', referralId }, async () => {
             const result = await processReferralHold({ referralId, now: ports.clock.now() });
             if (result === 'QUALIFIED') summary.qualified += 1;
             if (result === 'VOIDED') summary.voidedByRepair += 1;
             if (result === 'WAITING') summary.waiting += 1;
         });
+    }
 
-    const { qualifiedWithoutReward } = await listReferralWork({ tx: getDb(), limit });
+    const { qualifiedWithoutReward } = stop()
+        ? { qualifiedWithoutReward: [] }
+        : await listReferralWork({ tx: getDb(), limit, now: ports.clock.now() });
     const attempted = new Set<string>();
-    for (const referralId of qualifiedWithoutReward)
+    for (const referralId of qualifiedWithoutReward) {
+        if (stop()) break;
         await guarded(summary, { pass: 'reward', referralId }, async () => {
             const created = await createReferralReward({ referralId, now: ports.clock.now() });
             if (created.outcome === 'OVER_CAP') summary.overCap += 1;
@@ -387,9 +441,11 @@ export async function sweepReferrals(
             attempted.add(referralId);
             countApplication(summary, await applyPendingReferralReward({ referralId }, ports));
         });
+    }
 
     for (const referralId of work.pendingRewards) {
         if (attempted.has(referralId)) continue;
+        if (stop()) break;
         await guarded(summary, { pass: 'retry', referralId }, async () => {
             countApplication(summary, await applyPendingReferralReward({ referralId }, ports));
         });
