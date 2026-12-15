@@ -69,7 +69,11 @@ describe('public review lists carry the owner reply', () => {
             'listByExperience'
         ]
     ] as const)('%s: embeds the reply of a review and null for the rest', async (segment, listingKey, ReviewService, ReplyService, method) => {
-        vi.spyOn(ReviewService.prototype as never, method as never).mockResolvedValue({
+        (
+            vi.spyOn(ReviewService.prototype as never, method as never) as unknown as {
+                mockResolvedValue: (v: unknown) => void;
+            }
+        ).mockResolvedValue({
             data: {
                 reviews: [
                     reviewRow(REVIEW_WITH_REPLY, listingKey),

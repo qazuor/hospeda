@@ -121,15 +121,22 @@ export function fromReplyServiceError({
  * Where a `reply_review` refusal points the owner.
  *
  * @param input.error - The refusal
+ * @param input.vertical - The vertical of the review the call targeted
  * @returns The link, or `undefined` when no page helps
  */
 export function replyReviewRefusalLink({
-    error
+    error,
+    vertical = VerticalEnum.ACCOMMODATION
 }: {
     readonly error: ToolErrorPayload;
+    readonly vertical?: VerticalEnum;
 }): ToolRefusalLink | undefined {
     if (error.reason === REVIEW_ALREADY_REPLIED_REASON) {
-        return { destination: { kind: 'page', page: 'receivedReviews' } };
+        // The «Reseñas recibidas» page lists accommodation reviews only (HOS-3050
+        // will generalise it), so it helps no venue or experience owner today.
+        return vertical === VerticalEnum.ACCOMMODATION
+            ? { destination: { kind: 'page', page: 'receivedReviews' } }
+            : undefined;
     }
     if (
         error.reason === REPLY_NOT_SUPPORTED_FOR_VERTICAL_REASON ||
@@ -138,5 +145,13 @@ export function replyReviewRefusalLink({
     ) {
         return undefined;
     }
-    return listingRefusalLink({ error, ref: { vertical: VerticalEnum.ACCOMMODATION } });
+    return listingRefusalLink({
+        error,
+        ref: {
+            vertical:
+                vertical === VerticalEnum.VENUE || vertical === VerticalEnum.EXPERIENCE
+                    ? vertical
+                    : VerticalEnum.ACCOMMODATION
+        }
+    });
 }

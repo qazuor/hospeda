@@ -1,7 +1,7 @@
 /**
  * HOS-2926 (spec §5.5, AC-27 to AC-30) — what `list_reviews` says about the
  * owner's replies: `reply` (the live reply in ANY moderation state, the owner's
- * own words, never wrapped), `canReply` (a public accommodation review with no
+ * own words, never wrapped), `canReply` (a public review of a replyable vertical with no
  * reply yet) and the `unanswered` filter.
  *
  * The review reader, the reviewer-name reader and the owner-reply reader are
@@ -163,7 +163,7 @@ describe('list_reviews owner replies (HOS-2926)', () => {
         expect(items[0]?.canReply).toBe(false);
     });
 
-    it('marks only a public accommodation review without reply as replyable', async () => {
+    it('marks only a public review without reply as replyable, whatever its replyable vertical (HOS-2707)', async () => {
         // Arrange
         ownerReviews.mockResolvedValue(
             page([
@@ -180,26 +180,43 @@ describe('list_reviews owner replies (HOS-2926)', () => {
         expect(items.map((item) => [item.id, item.canReply])).toEqual([
             [REVIEW_A, true],
             [REVIEW_B, false],
-            [REVIEW_C, false]
+            [REVIEW_C, true]
         ]);
     });
 
-    it('never looks up a reply for a venue review: reply null, canReply false (AC-29)', async () => {
+    it('looks up a venue review reply in the venue reply table and shows it (HOS-2707)', async () => {
         // Arrange
         ownerReviews.mockResolvedValue(
             page([readerRow({ id: REVIEW_C, vertical: VerticalEnum.VENUE, listingId: VEN_ID })])
+        );
+        ownerReplies.mockResolvedValue(
+            new Map([
+                [
+                    REVIEW_C,
+                    {
+                        id: 'r-9',
+                        content: 'Gracias por venir',
+                        moderationState: 'APPROVED',
+                        createdAt: new Date('2026-11-11T12:00:00.000Z'),
+                        editedAt: null
+                    }
+                ]
+            ])
         );
 
         // Act
         const { items } = await run({});
 
         // Assert
-        expect(ownerReplies).toHaveBeenCalledWith({ reviewIds: [] });
-        expect(items[0]?.reply).toBeNull();
+        expect(ownerReplies).toHaveBeenCalledWith({
+            reviewIds: [REVIEW_C],
+            vertical: VerticalEnum.VENUE
+        });
+        expect(items[0]?.reply?.text).toBe('Gracias por venir');
         expect(items[0]?.canReply).toBe(false);
     });
 
-    it('asks the reader only for accommodation review ids', async () => {
+    it('asks one reply lookup per vertical, each with its own review ids', async () => {
         // Arrange
         ownerReviews.mockResolvedValue(
             page([
@@ -212,7 +229,15 @@ describe('list_reviews owner replies (HOS-2926)', () => {
         await run({});
 
         // Assert
-        expect(ownerReplies).toHaveBeenCalledWith({ reviewIds: [REVIEW_A] });
+        expect(ownerReplies).toHaveBeenCalledTimes(2);
+        expect(ownerReplies).toHaveBeenCalledWith({
+            reviewIds: [REVIEW_A],
+            vertical: VerticalEnum.ACCOMMODATION
+        });
+        expect(ownerReplies).toHaveBeenCalledWith({
+            reviewIds: [REVIEW_C],
+            vertical: VerticalEnum.VENUE
+        });
     });
 
     it('never marks a review of a PURGED listing as replyable, like the unanswered filter', async () => {
@@ -255,13 +280,16 @@ describe('list_reviews owner replies (HOS-2926)', () => {
         expect(ownerReviews.mock.calls[0]?.[0].filters).toEqual({ unanswered: true });
     });
 
-    it('rejects unanswered for a vertical that cannot be replied to', async () => {
+    it('accepts unanswered for a venue now that venue reviews can be replied to (HOS-2707)', async () => {
+        // Arrange
+        ownerReviews.mockResolvedValue(page([]));
+
         // Act
         const { result } = await run({ unanswered: true, vertical: VerticalEnum.VENUE });
 
         // Assert
-        expect(result.ok).toBe(false);
-        expect(ownerReviews).not.toHaveBeenCalled();
+        expect(result.ok).toBe(true);
+        expect(ownerReviews.mock.calls[0]?.[0].filters).toMatchObject({ unanswered: true });
     });
 
     it('no longer says reviews cannot be replied to (AC-30)', () => {
