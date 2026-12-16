@@ -1,9 +1,11 @@
 /**
- * The owner notice of an approved venue or experience review (HOS-3050).
+ * The owner notice of a review that became public (HOS-3050, three verticals by
+ * HOS-3116).
  *
- * Pins WHEN it fires (only on the transition into APPROVED, on an ACTIVE review of
- * a listing that is neither deleted nor PURGED), WHO gets it (the listing's owner,
- * in their language) and that nothing here can break the admin's request.
+ * Pins WHEN it fires (only for the caller that wins the conditional claim of a live,
+ * APPROVED, ACTIVE review, on a listing that is neither deleted nor PURGED), WHO gets
+ * it (the listing's owner, in their language), WHAT it carries (rating and listing
+ * name, never the text) and that nothing here can break the request.
  *
  * @module test/lib/listing-review-notifications
  */
@@ -11,7 +13,8 @@
 import { VerticalEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockTrySend, mockLimit, mockLocale, mockSelect } = vi.hoisted(() => ({
+const { mockTrySend, mockLimit, mockLocale, mockSelect, claims } = vi.hoisted(() => ({
+    claims: { accommodation: vi.fn(), venue: vi.fn(), experience: vi.fn() },
     mockTrySend: vi.fn(),
     mockLimit: vi.fn(),
     mockLocale: vi.fn(),
@@ -29,6 +32,10 @@ vi.mock('drizzle-orm', () => ({
 }));
 vi.mock('@repo/db', () => ({
     getDb: () => ({ select: mockSelect }),
+    accommodations: { name: 'accommodations.name', id: 'accommodations.id', tag: 'accommodations' },
+    accommodationReviewModel: { claimOwnerNotice: claims.accommodation },
+    venueReviewModel: { claimOwnerNotice: claims.venue },
+    experienceReviewModel: { claimOwnerNotice: claims.experience },
     venues: { name: 'venues.name', id: 'venues.id', tag: 'venues' },
     experiences: { name: 'experiences.name', id: 'experiences.id', tag: 'experiences' },
     users: { id: 'users.id' }
@@ -48,11 +55,12 @@ vi.mock('../../src/utils/logger', () => ({
 }));
 vi.mock('../../src/utils/env', () => ({ env: { HOSPEDA_SITE_URL: 'https://hospeda.com.ar/' } }));
 
-const { notifyListingReviewApproved, buildListingReviewsPanelUrl } = await import(
+const { notifyListingReviewPublished, buildListingReviewsPanelUrl } = await import(
     '../../src/lib/listing-review-notifications.js'
 );
 
 const LISTING_ID = '11111111-1111-4111-8111-111111111111';
+const REVIEW_ID = '33333333-3333-4333-8333-333333333333';
 const OWNER_ROW = {
     listingName: 'Parrilla Don José',
     publicationStatus: 'PUBLISHED',
@@ -60,12 +68,27 @@ const OWNER_ROW = {
     ownerEmail: 'dueno@example.com',
     ownerName: 'Ana'
 };
-const APPROVED = { moderationState: 'APPROVED', lifecycleState: 'ACTIVE', averageRating: 4.5 };
+const LISTING_KEY = {
+    [VerticalEnum.ACCOMMODATION]: 'accommodationId',
+    [VerticalEnum.VENUE]: 'venueId',
+    [VerticalEnum.EXPERIENCE]: 'experienceId'
+} as const;
+const VERTICALS = [
+    VerticalEnum.ACCOMMODATION,
+    VerticalEnum.VENUE,
+    VerticalEnum.EXPERIENCE
+] as const;
+
+/** The claim of `vertical` wins once, with a 4.5 rating. */
+function winClaim(vertical: (typeof VERTICALS)[number]) {
+    claims[vertical].mockResolvedValue({ averageRating: 4.5, [LISTING_KEY[vertical]]: LISTING_ID });
+}
 
 beforeEach(() => {
     vi.clearAllMocks();
     mockLimit.mockResolvedValue([OWNER_ROW]);
     mockLocale.mockResolvedValue('es');
+    for (const vertical of VERTICALS) claims[vertical].mockResolvedValue(null);
     // select().from(table).innerJoin().where().limit() -> rows. `from` records the table.
     mockSelect.mockImplementation(() => ({
         from: (table: unknown) => ({
@@ -76,20 +99,16 @@ beforeEach(() => {
     }));
 });
 
-describe('notifyListingReviewApproved', () => {
-    it.each([
-        VerticalEnum.VENUE,
-        VerticalEnum.EXPERIENCE
-    ] as const)('tells the owner of a %s about a review approved from PENDING', async (vertical) => {
+describe('notifyListingReviewPublished', () => {
+    it.each(VERTICALS)('tells the owner of a %s the review is public', async (vertical) => {
+        // Arrange
+        winClaim(vertical);
+
         // Act
-        await notifyListingReviewApproved({
-            vertical,
-            listingId: LISTING_ID,
-            transitioned: true,
-            review: APPROVED
-        });
+        await notifyListingReviewPublished({ vertical, reviewId: REVIEW_ID });
 
         // Assert
+        expect(claims[vertical]).toHaveBeenCalledWith({ id: REVIEW_ID });
         expect(mockTrySend).toHaveBeenCalledTimes(1);
         expect(mockTrySend).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -100,31 +119,43 @@ describe('notifyListingReviewApproved', () => {
                 reviewSubject: 'es:Parrilla Don José',
                 listingName: 'Parrilla Don José',
                 averageRating: 4.5,
-                panelUrl: `https://hospeda.com.ar/es/mi-cuenta/comercio/${vertical}/${LISTING_ID}/resenas/`
+                panelUrl: buildListingReviewsPanelUrl({
+                    vertical,
+                    listingId: LISTING_ID,
+                    locale: 'es'
+                })
             })
         );
     });
 
-    it('reads the listing of the vertical it was given', async () => {
-        await notifyListingReviewApproved({
-            vertical: VerticalEnum.EXPERIENCE,
-            listingId: LISTING_ID,
-            transitioned: true,
-            review: APPROVED
-        });
+    it('never carries the review text', async () => {
+        winClaim(VerticalEnum.VENUE);
 
-        expect(mockLimit).toHaveBeenCalledWith(expect.objectContaining({ tag: 'experiences' }));
+        await notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID });
+
+        const payload = mockTrySend.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(Object.keys(payload)).not.toEqual(
+            expect.arrayContaining(['content', 'title', 'reviewText'])
+        );
+    });
+
+    it.each([
+        [VerticalEnum.ACCOMMODATION, 'accommodations'],
+        [VerticalEnum.VENUE, 'venues'],
+        [VerticalEnum.EXPERIENCE, 'experiences']
+    ] as const)('reads the listing of the %s vertical', async (vertical, tag) => {
+        winClaim(vertical);
+
+        await notifyListingReviewPublished({ vertical, reviewId: REVIEW_ID });
+
+        expect(mockLimit).toHaveBeenCalledWith(expect.objectContaining({ tag }));
     });
 
     it('writes the notice in the owner language and links to that locale', async () => {
+        winClaim(VerticalEnum.VENUE);
         mockLocale.mockResolvedValue('pt');
 
-        await notifyListingReviewApproved({
-            vertical: VerticalEnum.VENUE,
-            listingId: LISTING_ID,
-            transitioned: true,
-            review: APPROVED
-        });
+        await notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID });
 
         expect(mockTrySend).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -135,98 +166,69 @@ describe('notifyListingReviewApproved', () => {
         );
     });
 
-    it('does not send when this decision did not change the state (another one already did)', async () => {
-        await notifyListingReviewApproved({
-            vertical: VerticalEnum.VENUE,
-            listingId: LISTING_ID,
-            transitioned: false,
-            review: APPROVED
-        });
+    it.each(
+        VERTICALS
+    )('sends nothing for a %s review that is not claimable (held, rejected, already announced)', async (vertical) => {
+        // Arrange: the conditional write matched nothing (default in beforeEach)
 
+        // Act
+        await notifyListingReviewPublished({ vertical, reviewId: REVIEW_ID });
+
+        // Assert
         expect(mockTrySend).not.toHaveBeenCalled();
-    });
-
-    it.each(['PENDING', 'REJECTED'])('does not send for a review left %s', async (state) => {
-        await notifyListingReviewApproved({
-            vertical: VerticalEnum.VENUE,
-            listingId: LISTING_ID,
-            transitioned: true,
-            review: { ...APPROVED, moderationState: state }
-        });
-
-        expect(mockTrySend).not.toHaveBeenCalled();
-    });
-
-    it('does not send for a review that is not ACTIVE', async () => {
-        await notifyListingReviewApproved({
-            vertical: VerticalEnum.VENUE,
-            listingId: LISTING_ID,
-            transitioned: true,
-            review: { ...APPROVED, lifecycleState: 'INACTIVE' }
-        });
-
-        expect(mockTrySend).not.toHaveBeenCalled();
+        expect(mockLimit).not.toHaveBeenCalled();
     });
 
     it('does not send when the listing is PURGED', async () => {
+        winClaim(VerticalEnum.VENUE);
         mockLimit.mockResolvedValue([{ ...OWNER_ROW, publicationStatus: 'PURGED' }]);
 
-        await notifyListingReviewApproved({
-            vertical: VerticalEnum.VENUE,
-            listingId: LISTING_ID,
-            transitioned: true,
-            review: APPROVED
-        });
+        await notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID });
 
         expect(mockTrySend).not.toHaveBeenCalled();
     });
 
     it('does not send when the listing or its owner cannot be found', async () => {
+        winClaim(VerticalEnum.VENUE);
         mockLimit.mockResolvedValue([]);
 
-        await notifyListingReviewApproved({
-            vertical: VerticalEnum.VENUE,
-            listingId: LISTING_ID,
-            transitioned: true,
-            review: APPROVED
-        });
+        await notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID });
 
         expect(mockTrySend).not.toHaveBeenCalled();
     });
 
-    it('swallows a failing send so the admin decision is never reported as failed', async () => {
+    it('swallows a failing send so the request is never reported as failed', async () => {
+        winClaim(VerticalEnum.VENUE);
         mockTrySend.mockRejectedValue(new Error('transport down'));
 
         await expect(
-            notifyListingReviewApproved({
-                vertical: VerticalEnum.VENUE,
-                listingId: LISTING_ID,
-                transitioned: true,
-                review: APPROVED
-            })
+            notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID })
         ).resolves.toBeUndefined();
+    });
+
+    it('swallows a failing claim', async () => {
+        claims.venue.mockRejectedValue(new Error('db down'));
+
+        await expect(
+            notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID })
+        ).resolves.toBeUndefined();
+        expect(mockTrySend).not.toHaveBeenCalled();
     });
 });
 
-describe('two concurrent approvals of the same review', () => {
-    it('send exactly one notice: only the call that won the conditional write notifies', async () => {
-        // Arrange: the conditional write answers true to the first caller only
-        let claimed = false;
-        const claim = () => {
-            const won = !claimed;
-            claimed = true;
-            return won;
-        };
-        const approve = () =>
-            notifyListingReviewApproved({
-                vertical: VerticalEnum.VENUE,
-                listingId: LISTING_ID,
-                transitioned: claim(),
-                review: APPROVED
-            });
+describe('a review announced twice', () => {
+    it('sends exactly one notice: only the caller that won the conditional claim notifies', async () => {
+        // Arrange: the claim answers a row to the first caller only (create path, then an
+        // admin approval; or two concurrent approvals)
+        claims.venue
+            .mockResolvedValueOnce({ averageRating: 4.5, venueId: LISTING_ID })
+            .mockResolvedValue(null);
+        const announce = () =>
+            notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID });
 
         // Act
-        await Promise.all([approve(), approve()]);
+        await Promise.all([announce(), announce()]);
+        await announce();
 
         // Assert
         expect(mockTrySend).toHaveBeenCalledTimes(1);
@@ -234,7 +236,7 @@ describe('two concurrent approvals of the same review', () => {
 });
 
 describe('buildListingReviewsPanelUrl', () => {
-    it('builds the per-listing panel link without a double slash', () => {
+    it('builds the per-listing panel link of a venue or experience without a double slash', () => {
         expect(
             buildListingReviewsPanelUrl({
                 vertical: VerticalEnum.VENUE,
@@ -242,5 +244,15 @@ describe('buildListingReviewsPanelUrl', () => {
                 locale: 'en'
             })
         ).toBe(`https://hospeda.com.ar/en/mi-cuenta/comercio/venue/${LISTING_ID}/resenas/`);
+    });
+
+    it('links an accommodation owner to the shared received-reviews panel', () => {
+        expect(
+            buildListingReviewsPanelUrl({
+                vertical: VerticalEnum.ACCOMMODATION,
+                listingId: LISTING_ID,
+                locale: 'es'
+            })
+        ).toBe('https://hospeda.com.ar/es/mi-cuenta/resenas-recibidas/');
     });
 });

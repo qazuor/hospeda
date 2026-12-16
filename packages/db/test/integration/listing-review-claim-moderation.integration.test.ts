@@ -155,3 +155,129 @@ describe.each(CASES)('$name review applyModeration (HOS-3050)', (fixture) => {
         });
     });
 });
+
+describe.each(CASES)('$name review claimOwnerNotice (HOS-3116)', (fixture) => {
+    async function seed(
+        tx: Parameters<Parameters<typeof withTestTransaction>[0]>[0],
+        state: ModerationStatusEnum,
+        extra: Record<string, unknown> = {}
+    ) {
+        const owner = testData.user();
+        const reviewer = testData.user();
+        const destination = testData.destination();
+        await tx.insert(users).values([owner, reviewer]);
+        await tx.insert(destinations).values(destination);
+        const listing = await new (
+            fixture.Listing as new () => {
+                create: (d: never, tx: unknown) => Promise<{ id: string }>;
+            }
+        )().create(
+            {
+                ownerId: owner.id,
+                destinationId: destination.id,
+                summary: 'summary',
+                description: 'description',
+                name: `Claim ${crypto.randomUUID()}`,
+                slug: `claim-${crypto.randomUUID()}`,
+                ...fixture.extra
+            } as never,
+            tx
+        );
+        const [row] = await tx
+            .insert(fixture.reviewTable)
+            .values({
+                [fixture.listingKey]: listing.id,
+                userId: reviewer.id,
+                rating: fixture.rating,
+                averageRating: 4.5,
+                lifecycleState: LifecycleStatusEnum.ACTIVE,
+                moderationState: state,
+                ...extra
+            } as never)
+            .returning({ id: fixture.reviewTable.id });
+        if (!row) throw new Error('review insert failed');
+        return { reviewId: row.id, listingId: listing.id, ownerId: owner.id };
+    }
+
+    const claim = (tx: Parameters<Parameters<typeof withTestTransaction>[0]>[0], id: string) =>
+        fixture.reviewModel().claimOwnerNotice({ id }, tx);
+
+    it('born APPROVED: the first claim wins with the rating and listing, the second gets nothing', async () => {
+        await withTestTransaction(async (tx) => {
+            const { reviewId, listingId } = await seed(tx, ModerationStatusEnum.APPROVED);
+
+            const first = await claim(tx, reviewId);
+            const second = await claim(tx, reviewId);
+
+            expect(first).toEqual({ averageRating: 4.5, [fixture.listingKey]: listingId });
+            expect(second).toBeNull();
+        });
+    });
+
+    it('held (PENDING): nothing to claim; once approved by an admin the claim wins once', async () => {
+        await withTestTransaction(async (tx) => {
+            const { reviewId, ownerId } = await seed(tx, ModerationStatusEnum.PENDING);
+            expect(await claim(tx, reviewId)).toBeNull();
+
+            await fixture
+                .reviewModel()
+                .applyModeration(
+                    { id: reviewId, decision: 'APPROVED', moderatedById: ownerId },
+                    tx
+                );
+
+            expect(await claim(tx, reviewId)).not.toBeNull();
+            expect(await claim(tx, reviewId)).toBeNull();
+        });
+    });
+
+    it('REJECTED: never claimable', async () => {
+        await withTestTransaction(async (tx) => {
+            const { reviewId } = await seed(tx, ModerationStatusEnum.REJECTED);
+
+            expect(await claim(tx, reviewId)).toBeNull();
+        });
+    });
+
+    it('APPROVED, announced, rejected, then re-approved: no second notice', async () => {
+        await withTestTransaction(async (tx) => {
+            const { reviewId, ownerId } = await seed(tx, ModerationStatusEnum.APPROVED);
+            expect(await claim(tx, reviewId)).not.toBeNull();
+            const model = fixture.reviewModel();
+            await model.applyModeration(
+                { id: reviewId, decision: 'REJECTED', moderatedById: ownerId },
+                tx
+            );
+            await model.applyModeration(
+                { id: reviewId, decision: 'APPROVED', moderatedById: ownerId },
+                tx
+            );
+
+            expect(await claim(tx, reviewId)).toBeNull();
+        });
+    });
+
+    it('lets exactly one of two simultaneous claims win', async () => {
+        await withTestTransaction(async (tx) => {
+            const { reviewId } = await seed(tx, ModerationStatusEnum.APPROVED);
+
+            const results = await Promise.all([claim(tx, reviewId), claim(tx, reviewId)]);
+
+            expect(results.filter(Boolean)).toHaveLength(1);
+        });
+    });
+
+    it('never claims an inactive or soft-deleted review', async () => {
+        await withTestTransaction(async (tx) => {
+            const inactive = await seed(tx, ModerationStatusEnum.APPROVED, {
+                lifecycleState: LifecycleStatusEnum.ARCHIVED
+            });
+            const deleted = await seed(tx, ModerationStatusEnum.APPROVED, {
+                deletedAt: new Date()
+            });
+
+            expect(await claim(tx, inactive.reviewId)).toBeNull();
+            expect(await claim(tx, deleted.reviewId)).toBeNull();
+        });
+    });
+});
