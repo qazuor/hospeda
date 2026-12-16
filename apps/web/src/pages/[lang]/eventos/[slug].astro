@@ -33,6 +33,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { pickLocalizedSeo } from '@/lib/seo';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
+import { respondToEventSuccession } from '@/lib/events/event-succession';
 import { Image } from 'astro:assets';
 import { renderContent } from '@/lib/render-content';
 import { getSiteUrl } from '@/lib/env';
@@ -61,6 +62,18 @@ if (!result.ok) return respondToMissingDetail({
 });
 
 const rawEvent = result.data as Record<string, unknown>;
+// HOS-3086: an edition continued by a PUBLISHED later edition answers 301 to
+// it, before any render. With no successor, or one not yet published, the
+// page below renders its full, indexable 200.
+const successionRedirect = respondToEventSuccession({
+	event: rawEvent,
+	slug,
+	locale,
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	search: Astro.url.search
+});
+if (successionRedirect) return successionRedirect;
 const event = toEventDetailProps({ item: rawEvent, locale });
 // HOS-3081: an /en/ or /pt/ page is indexable only when the event is really
 // translated; otherwise it is noindex, canonical to /es/ and out of the
