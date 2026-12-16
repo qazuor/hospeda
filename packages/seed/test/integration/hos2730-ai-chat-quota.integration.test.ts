@@ -271,8 +271,21 @@ describe('HOS-2730 migration 0221 (real database)', () => {
             expect(current.version.id, plan.slug).toBe(version.id);
         }
 
-        // Second run changes nothing
+        // Second run (converged branch: nothing to publish, stragglers still swept) changes
+        // nothing, and still leaves the PENDIENTE subscription and its linked change alone.
         await runMigration(up0221);
+        const [pendingAfterSecond] = await db
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, pendingSub.id));
+        expect(pendingAfterSecond?.planVersionId).toBe(oldVenueBasic.id);
+        expect(pendingAfterSecond?.billingOptionId).toBe(pendingSub.billingOptionId);
+        const [changeAfterSecond] = await db
+            .select()
+            .from(subscriptionScheduledChanges)
+            .where(eq(subscriptionScheduledChanges.id, pendingChange?.id ?? ''));
+        expect(changeAfterSecond?.targetPlanVersionId).toBe(oldVenueBasic.id);
+        expect(changeAfterSecond?.targetBillingOptionId).toBe(pendingChange?.targetBillingOptionId);
         for (const target of targets) {
             const current = await currentVersion(target.vertical, target.slug);
             expect(current.version.id, target.slug).toBe(after.get(target.slug)?.version.id);
