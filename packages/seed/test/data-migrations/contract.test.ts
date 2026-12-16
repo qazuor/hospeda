@@ -149,6 +149,7 @@ const PRECONDITION_REFUSALS: Readonly<Record<string, RegExp>> = {
     '0156-hos-2077-ai-chat-venue-experience-basic-pro': /^Missing plan venue\/venue-basico/,
     '0188-hos-2398-drop-tourist-keys-from-owner-plans': /^Missing plan accommodation\/owner-basico/,
     '0205-hos-2709-tourist-vip-drop-whatsapp-perk': /^Missing plan tourist\/tourist-vip/,
+    '0221-hos-2730-ai-chat-quota-venue-experience': /^Missing plan venue\/venue-basico/,
     '0213-hos-2940-whats-new-template': /^Newsletter seed requires the system user/,
     '0214-hos-2961-free-tourist-compare': /^Missing plan tourist\/floor/
 };
