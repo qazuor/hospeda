@@ -189,12 +189,48 @@ describe('POST /api/v1/public/conversations/initiate', () => {
                 distinctId: `anon:${VALID_BODY.accommodationId}`,
                 name: 'contact_owner_completed',
                 properties: expect.objectContaining({
-                    accommodation_id: VALID_BODY.accommodationId,
+                    listing_id: VALID_BODY.accommodationId,
+                    vertical: 'accommodation',
                     conversation_flow: 'anonymous',
                     is_authenticated: false
                 })
             })
         );
+    });
+
+    it.each([
+        ['accommodation', 'accommodationId'],
+        ['venue', 'venueId'],
+        ['experience', 'experienceId']
+    ])('captures one start and one terminal event per anonymous %s request', async (vertical, key) => {
+        const { accommodationId: id, ...body } = VALID_BODY;
+        const request = () =>
+            app.request('/initiate/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...body, [key]: id })
+            });
+        mockInitiateAnonymous
+            .mockResolvedValueOnce({ data: { status: 'pending_verification' } })
+            .mockResolvedValueOnce({ error: { code: 'NOT_FOUND', message: 'Missing' } });
+
+        expect((await request()).status).toBe(200);
+        expect((await request()).status).toBe(404);
+
+        expect(mockCaptureServerAnalyticsEvent.mock.calls.map(([event]) => event.name)).toEqual([
+            'contact_owner_started',
+            'contact_owner_completed',
+            'contact_owner_started',
+            'contact_owner_failed'
+        ]);
+        for (const [event] of mockCaptureServerAnalyticsEvent.mock.calls) {
+            expect(event.properties).toMatchObject({
+                listing_id: id,
+                vertical,
+                is_authenticated: false
+            });
+            expect(event.properties).not.toHaveProperty('accommodation_id');
+        }
     });
 
     describe('visitor context (HOS-2119 T-072)', () => {
@@ -251,10 +287,9 @@ describe('POST /api/v1/public/conversations/initiate', () => {
 
             await post({});
 
-            expect(mockCaptureServerAnalyticsEvent).toHaveBeenCalledTimes(1);
-            expect(mockCaptureServerAnalyticsEvent.mock.calls[0]?.[0]).not.toHaveProperty(
-                'visitor'
-            );
+            expect(mockCaptureServerAnalyticsEvent).toHaveBeenCalledTimes(2);
+            for (const [event] of mockCaptureServerAnalyticsEvent.mock.calls)
+                expect(event).not.toHaveProperty('visitor');
         });
     });
 
