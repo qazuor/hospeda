@@ -197,7 +197,9 @@ describe('reviews_to_answer source (three verticals, HOS-3117)', () => {
 
     it('throws when a vertical count fails, so the response turns partial', async () => {
         const { source, ports } = build({});
-        ports.venue.countUnansweredReceived = vi.fn(fail);
+        ports.venue.countUnansweredReceived = vi.fn(
+            fail
+        ) as unknown as typeof ports.venue.countUnansweredReceived;
 
         await expect(source.count({ actor: createActor() })).rejects.toThrow('boom');
     });
