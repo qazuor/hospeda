@@ -11,7 +11,10 @@ const OWNER = '11111111-1111-4111-8111-111111111111';
 const VENUE = '22222222-2222-4222-8222-222222222222';
 const FOREIGN = '33333333-3333-4333-8333-333333333333';
 const MISSING = '44444444-4444-4444-8444-444444444444';
+const OPERATION = '55555555-5555-4555-8555-555555555555';
 const mocks = vi.hoisted(() => ({
+    admit: vi.fn<typeof import('@repo/db').admitVenueMenuTranslationBatch>(),
+    release: vi.fn(),
     loadFacts: vi.fn(),
     count: vi.fn(),
     usage: vi.fn(),
@@ -22,6 +25,11 @@ const mocks = vi.hoisted(() => ({
 }));
 let planKeys: string[];
 
+vi.mock('@repo/db', async (original) => ({
+    ...(await original<typeof import('@repo/db')>()),
+    admitVenueMenuTranslationBatch: mocks.admit,
+    releaseVenueMenuTranslationBatch: mocks.release
+}));
 vi.mock('@repo/service-core', async (original) => ({
     ...(await original<typeof import('@repo/service-core')>()),
     replaceVenueMenu: mocks.replace
@@ -90,6 +98,10 @@ beforeEach(() => {
     vi.clearAllMocks();
     planKeys = ['edit_venue_info', 'manage_venue_menu', 'multilingual_venue_menu', 'ai_translate'];
     mocks.count.mockResolvedValue(0);
+    mocks.admit.mockImplementation(async ({ checkQuota }) => {
+        await checkQuota({ tx: {} as import('@repo/db').DrizzleClient, now: new Date() });
+        return { outcome: 'admitted' };
+    });
     mocks.loadFacts.mockImplementation(async ({ listingId }: { listingId: string }) => {
         if (listingId === MISSING) return { facts: null, ownerId: null };
         const ownerId = listingId === FOREIGN ? FOREIGN : OWNER;
@@ -117,7 +129,9 @@ describe('POST /venues/:id/menu/translations/ai', () => {
                 ['menu.description.0', 'en', 'Griddled'],
                 ['menu.description.0', 'pt', 'Na chapa'],
                 ['menu.name.1', 'en', 'Artisan bread'],
-                ['menu.name.1', 'pt', 'Pães artesanais']
+                ['menu.name.1', 'pt', 'Pães artesanais'],
+                ['menu.description.1', 'en', 'To share'],
+                ['menu.description.1', 'pt', 'Para compartilhar']
             ].map(([fieldType, locale, translatedText]) => ({
                 fieldType,
                 locale,
@@ -127,7 +141,13 @@ describe('POST /venues/:id/menu/translations/ai', () => {
         });
 
         const res = await propose({
-            body: { rows: [...rows, { kind: 'section', name: 'Panificados' }] }
+            body: {
+                operationId: OPERATION,
+                rows: [
+                    ...rows,
+                    { kind: 'section', name: 'Panificados', description: 'Para compartir' }
+                ]
+            }
         });
 
         expect(res.status).toBe(200);
@@ -140,17 +160,37 @@ describe('POST /venues/:id/menu/translations/ai', () => {
                     },
                     {
                         nameI18n: { es: 'Panificados', en: 'Artisan bread', pt: 'Pães artesanais' },
-                        descriptionI18n: null
+                        descriptionI18n: {
+                            es: 'Para compartir',
+                            en: 'To share',
+                            pt: 'Para compartilhar'
+                        }
                     }
                 ]
             }
         });
         expect(mocks.translate).toHaveBeenCalledOnce();
+        expect(mocks.admit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                ownerId: OWNER,
+                venueId: VENUE,
+                operationId: OPERATION,
+                rows: 2
+            })
+        );
         expect(mocks.meter).toHaveBeenCalledExactlyOnceWith(
-            expect.objectContaining({ userId: OWNER, feature: 'translate', status: 'success' })
+            expect.objectContaining({
+                userId: OWNER,
+                feature: 'translate',
+                status: 'success',
+                countsTowardQuota: false,
+                promptTokens: 20,
+                completionTokens: 10
+            })
         );
         expect(mocks.persist).not.toHaveBeenCalled();
         expect(mocks.replace).not.toHaveBeenCalled();
+        expect(mocks.release).not.toHaveBeenCalled();
     });
 
     it('orders authentication, permission and validation before lookup', async () => {
@@ -158,6 +198,7 @@ describe('POST /venues/:id/menu/translations/ai', () => {
         expect((await propose({ permissions: [], id: 'invalid', body: {} })).status).toBe(403);
         expect((await propose({ id: 'invalid', body: {} })).status).toBe(400);
         expect((await propose({ body: { rows: [] } })).status).toBe(400);
+        expect((await propose({ body: { operationId: 'not-uuid', rows } })).status).toBe(400);
         expect(mocks.loadFacts).not.toHaveBeenCalled();
     });
 
@@ -223,5 +264,67 @@ describe('POST /venues/:id/menu/translations/ai', () => {
             }
         });
         expect(mocks.translate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { outcome: 'expired', status: 409, code: 'ALREADY_EXISTS' },
+        { outcome: 'row-limit', status: 400, code: 'VALIDATION_ERROR' }
+    ] as const)('maps $outcome to $status without provider work', async ({
+        outcome,
+        status,
+        code
+    }) => {
+        mocks.admit.mockResolvedValue({ outcome });
+
+        const res = await propose({ body: { operationId: OPERATION, rows } });
+
+        expect(res.status).toBe(status);
+        expect(await res.json()).toMatchObject({ error: { code } });
+        expect(mocks.translate).not.toHaveBeenCalled();
+    });
+
+    it('releases the reserved unit when the AI is unavailable and nothing was spent', async () => {
+        mocks.translate.mockResolvedValue(null);
+
+        const res = await propose({ body: { operationId: OPERATION, rows } });
+
+        expect(res.status).toBe(503);
+        expect(mocks.release).toHaveBeenCalledWith({
+            ownerId: OWNER,
+            venueId: VENUE,
+            operationId: OPERATION,
+            rows: rows.length
+        });
+    });
+
+    it('keeps the unit and records the spend when a paid response is rejected', async () => {
+        mocks.translate.mockResolvedValue({
+            provider: 'test',
+            model: 'test',
+            promptTokens: 0,
+            completionTokens: 0,
+            failedSpend: {
+                provider: 'test',
+                model: 'test',
+                promptTokens: 30,
+                completionTokens: 12
+            },
+            translations: [
+                { fieldType: 'menu.name.0', locale: 'en', translatedText: '', success: false }
+            ]
+        });
+
+        const res = await propose({ body: { operationId: OPERATION, rows } });
+
+        expect(res.status).toBeGreaterThanOrEqual(400);
+        expect(mocks.meter).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                status: 'error',
+                countsTowardQuota: false,
+                promptTokens: 30,
+                completionTokens: 12
+            })
+        );
+        expect(mocks.release).not.toHaveBeenCalled();
     });
 });

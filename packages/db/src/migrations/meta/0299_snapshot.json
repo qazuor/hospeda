@@ -1,5 +1,5 @@
 {
-  "id": "d05f071f-1a03-4016-af6f-332b1234db51",
+  "id": "9dd77359-220f-43c4-88e4-bf73bd2212ab",
   "prevId": "86ca007c-d280-4a78-b278-d65d62bf663f",
   "version": "7",
   "dialect": "postgresql",
@@ -4549,6 +4549,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "counts_toward_quota": {
+          "name": "counts_toward_quota",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -4669,6 +4676,94 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.venue_menu_translation_operation": {
+      "name": "venue_menu_translation_operation",
+      "schema": "",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "venue_id": {
+          "name": "venue_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation_id": {
+          "name": "operation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rows": {
+          "name": "rows",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "venue_menu_translate_owner_created_idx": {
+          "name": "venue_menu_translate_owner_created_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "venue_menu_translation_operation_owner_id_users_id_fk": {
+          "name": "venue_menu_translation_operation_owner_id_users_id_fk",
+          "tableFrom": "venue_menu_translation_operation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "venue_menu_translation_operation_owner_id_venue_id_operation_id_pk": {
+          "name": "venue_menu_translation_operation_owner_id_venue_id_operation_id_pk",
+          "columns": [
+            "owner_id",
+            "venue_id",
+            "operation_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -13556,25 +13651,6 @@
           "notNull": true,
           "default": false
         },
-        "is_verified": {
-          "name": "is_verified",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "verified_at": {
-          "name": "verified_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verified_by_id": {
-          "name": "verified_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "reviews_count": {
           "name": "reviews_count",
           "type": "integer",
@@ -13716,21 +13792,6 @@
           "method": "btree",
           "with": {}
         },
-        "experiences_isVerified_idx": {
-          "name": "experiences_isVerified_idx",
-          "columns": [
-            {
-              "expression": "is_verified",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "experiences_type_idx": {
           "name": "experiences_type_idx",
           "columns": [
@@ -13823,19 +13884,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "experiences_verified_by_id_users_id_fk": {
-          "name": "experiences_verified_by_id_users_id_fk",
-          "tableFrom": "experiences",
-          "tableTo": "users",
-          "columnsFrom": [
-            "verified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "experiences_created_by_id_users_id_fk": {
@@ -31982,25 +32030,6 @@
           "notNull": true,
           "default": false
         },
-        "is_verified": {
-          "name": "is_verified",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "verified_at": {
-          "name": "verified_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verified_by_id": {
-          "name": "verified_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "reviews_count": {
           "name": "reviews_count",
           "type": "integer",
@@ -32180,21 +32209,6 @@
           "method": "btree",
           "with": {}
         },
-        "venues_isVerified_idx": {
-          "name": "venues_isVerified_idx",
-          "columns": [
-            {
-              "expression": "is_verified",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "venues_type_idx": {
           "name": "venues_type_idx",
           "columns": [
@@ -32300,19 +32314,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "venues_verified_by_id_users_id_fk": {
-          "name": "venues_verified_by_id_users_id_fk",
-          "tableFrom": "venues",
-          "tableTo": "users",
-          "columnsFrom": [
-            "verified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "venues_created_by_id_users_id_fk": {

@@ -9,8 +9,13 @@ import type { JSX } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import { Field } from '@/components/account/ui/Field';
 import { Repeater } from '@/components/account/ui/Repeater';
+import { Textarea } from '@/components/account/ui/Textarea';
 import { TextInput } from '@/components/account/ui/TextInput';
 import { useMyEntitlements } from '@/hooks/useMyEntitlements';
+import {
+    VENUE_MENU_SECTION_DESCRIPTION_MAX_LENGTH,
+    VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION
+} from '@/lib/api/venue-menu-translation';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
 import {
     menuTranslationCandidates,
@@ -112,6 +117,16 @@ export function VenueMenuCourses({
             {translateButton(t('venueMenuAi.menu'), menuCandidates)}
             {ai.busy && <p role="status">{t('venueMenuAi.loading')}</p>}
             {ai.message && <p role="status">{ai.message}</p>}
+            {canPropose && ai.remaining.length > 0 && (
+                <>
+                    <p role="status">
+                        {t('venueMenuAi.operationCap', undefined, {
+                            max: VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION
+                        })}
+                    </p>
+                    {translateButton(t('venueMenuAi.remaining'), ai.remaining)}
+                </>
+            )}
 
             <Repeater
                 locale={locale}
@@ -162,13 +177,39 @@ export function VenueMenuCourses({
                                 }
                             />
                         </Field>
+                        <Field
+                            locale={locale}
+                            label={t('venue.owner.editor.menuManager.sectionDescription')}
+                            optional
+                        >
+                            <Textarea
+                                locale={locale}
+                                lang="es"
+                                limit={VENUE_MENU_SECTION_DESCRIPTION_MAX_LENGTH}
+                                value={section.description}
+                                readOnly={readOnly}
+                                onChange={(event) => {
+                                    const description = event.target.value;
+                                    menu.patchSection(
+                                        sectionIndex,
+                                        description.trim()
+                                            ? { description }
+                                            : { description, descriptionEn: '', descriptionPt: '' }
+                                    );
+                                }}
+                            />
+                        </Field>
 
                         <VenueMenuTranslationFields
                             nameEn={section.nameEn}
                             namePt={section.namePt}
                             descriptionEn={section.descriptionEn}
                             descriptionPt={section.descriptionPt}
-                            hasDescription={Boolean(section.description)}
+                            hasDescription={Boolean(
+                                section.description.trim() ||
+                                    section.descriptionEn ||
+                                    section.descriptionPt
+                            )}
                             locked={menu.isTranslationLocked}
                             locale={locale}
                             planName={translationPlanName}

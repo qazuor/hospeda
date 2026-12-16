@@ -317,6 +317,7 @@
                 "sectionsTitle": "Dishes by course",
                 "newSection": "New course",
                 "sectionName": "Course name",
+                "sectionDescription": "Section description",
                 "sectionNamePlaceholder": "Starters, Mains, Desserts…",
                 "addSection": "Add course",
                 "removeSection": "Remove",
