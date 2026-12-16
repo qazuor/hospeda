@@ -44,6 +44,11 @@ export interface UseListingSearchChatReturn {
     readonly intent: AiListingSearchIntent | null;
     /** Listing page URL with the last turn's filters; `null` before the first turn. */
     readonly resultsHref: string | null;
+    /**
+     * Parts of the last request that became neither a filter nor the search
+     * text (the listing matches one text term only); shown to the user.
+     */
+    readonly unappliedTerms: readonly string[];
     /** Model confidence of the last turn; `null` before the first turn. */
     readonly confidence: number | null;
     readonly error: string | null;
@@ -63,6 +68,7 @@ const INITIAL_STATE: State = {
     conversationId: null,
     intent: null,
     resultsHref: null,
+    unappliedTerms: [],
     confidence: null,
     error: null,
     errorCode: null,
@@ -111,6 +117,7 @@ export function reduceListingSearchEvent(input: {
             return {
                 ...state,
                 intent: event.filters.intent,
+                unappliedTerms: event.filters.unappliedTerms ?? [],
                 confidence: event.filters.confidence ?? null,
                 resultsHref: LISTING_SEARCH_WEB_VERTICALS[vertical].buildResultsHref({
                     locale,

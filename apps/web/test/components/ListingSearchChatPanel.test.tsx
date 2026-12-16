@@ -193,6 +193,77 @@ describe('ListingSearchChatPanel', () => {
         expect(AiSearchChatRequestSchema.safeParse(last).success).toBe(true);
     });
 
+    it.each([
+        ['es', 'Mensaje', 'No pude filtrar por: pet spa, Villa Imaginaria'],
+        ['en', 'Message', "I couldn't filter by: pet spa, Villa Imaginaria"],
+        ['pt', 'Mensagem', 'Não consegui filtrar por: pet spa, Villa Imaginaria']
+    ] as const)('%s: tells the user which parts could not be applied', async (locale, label, text) => {
+        // Arrange
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { q: 'pizza' },
+                        intent: { q: 'pizza' },
+                        confidence: 0.7,
+                        unappliedTerms: ['pet spa', 'Villa Imaginaria']
+                    }
+                },
+                { event: 'token', data: { delta: 'Ok.' } },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale={locale}
+                apiUrl="http://localhost:3001"
+                currentUrl={`/${locale}/comer-y-salir/`}
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('pizza con pet spa en Villa Imaginaria', label);
+
+        // Assert
+        expect((await screen.findByTestId('ai-search-unapplied')).textContent).toBe(text);
+    });
+
+    it('shows no unapplied notice when everything was applied', async () => {
+        // Arrange
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { type: 'BAR' },
+                        intent: { venueType: 'BAR' }
+                    }
+                },
+                { event: 'token', data: { delta: 'Ok.' } },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('un bar');
+        await screen.findByTestId('ai-search-results-link');
+
+        // Assert
+        expect(screen.queryByTestId('ai-search-unapplied')).toBeNull();
+    });
+
     it('shows the vertical examples before the first turn', () => {
         // Arrange / Act
         render(

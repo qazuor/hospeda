@@ -247,6 +247,16 @@ export function ListingSearchChatPanel({
                                 'Te llevamos al listado con estos filtros aplicados.'
                             )}
                         </p>
+                        {chat.unappliedTerms.length > 0 && (
+                            <p
+                                className={styles.resultsHint}
+                                data-testid="ai-search-unapplied"
+                            >
+                                {t('aiSearch.listing.unapplied', 'No pude filtrar por: {{terms}}', {
+                                    terms: chat.unappliedTerms.join(', ')
+                                })}
+                            </p>
+                        )}
                     </div>
                 )}
             </div>
