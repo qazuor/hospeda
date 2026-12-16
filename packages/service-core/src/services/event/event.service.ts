@@ -42,6 +42,7 @@ import {
     EventUpcomingInputSchema,
     EventUpdateInputSchema,
     ServiceErrorCode,
+    SlugRedirectEntityTypeEnum,
     type VisibilityEnum
 } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
@@ -101,6 +102,8 @@ export class EventService extends BaseCrudService<
 > {
     static readonly ENTITY_NAME = 'event';
     protected readonly entityName = EventService.ENTITY_NAME;
+    /** HOS-3080: a slug change records the retired slug, so the old URL can 301. */
+    protected override readonly slugHistoryEntityType = SlugRedirectEntityTypeEnum.EVENT;
     private static readonly revalidationLogger = createLogger('event-revalidation');
     protected readonly model: EventModel;
 

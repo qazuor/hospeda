@@ -18,12 +18,18 @@ import {
     expectSuccess,
     expectValidationError
 } from '../../helpers/assertions';
+import {
+    FAKE_SLUG_HISTORY_TX,
+    type SlugHistoryStub,
+    stubSlugHistory
+} from '../../helpers/slug-history-doubles';
 import { createTypedModelMock, makeEventMediaModelStub } from '../../utils/modelMockFactory';
 
 describe('EventService.update', () => {
     let service: EventService;
     let modelMock: EventModel;
     let loggerMock: ServiceLogger;
+    let slugHistory: SlugHistoryStub;
     const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_UPDATE] });
     const actorNoPerm = createActor();
     const existingEvent = createMockEvent({ visibility: VisibilityEnum.PUBLIC });
@@ -40,6 +46,8 @@ describe('EventService.update', () => {
             logger: loggerMock,
             eventMediaModel: makeEventMediaModelStub() as never
         });
+        // HOS-3080: a slug-changing update records the retired slug; no DB here.
+        slugHistory = stubSlugHistory({ service });
     });
 
     afterEach(() => {
@@ -182,6 +190,31 @@ describe('EventService.update', () => {
             expectSuccess(result);
             expect(persistedPayload().slug).toBe('a-hand-picked-slug');
             expect(persistedPayload().slug).not.toBe(SENTINEL);
+        });
+
+        it('records the retired slug when the caller renames it (HOS-3080)', async () => {
+            const result = await service.update(actorWithPerm, eventId, {
+                slug: 'a-hand-picked-slug'
+            });
+
+            expectSuccess(result);
+            expect(slugHistory.runSlugChangeInTransaction).toHaveBeenCalledTimes(1);
+            expect(slugHistory.recordRetiredSlug).toHaveBeenCalledWith({
+                entityType: 'event',
+                entityId: eventId,
+                oldSlug: existingEvent.slug,
+                tx: FAKE_SLUG_HISTORY_TX
+            });
+        });
+
+        it('records nothing when the slug is left alone (HOS-3080)', async () => {
+            const result = await service.update(actorWithPerm, eventId, {
+                name: 'A brand new event name'
+            });
+
+            expectSuccess(result);
+            expect(slugHistory.recordRetiredSlug).not.toHaveBeenCalled();
+            expect(slugHistory.runSlugChangeInTransaction).not.toHaveBeenCalled();
         });
 
         it('accepts a name-only update instead of failing to build a slug (H-30)', async () => {

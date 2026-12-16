@@ -1552,6 +1552,14 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "USAGE_PENDING_EXISTS": "USAGE_PENDING_EXISTS",
     "VALIDATION_ERROR": "VALIDATION_ERROR",
   },
+  "SlugRedirectEntityTypeEnum": {
+    "ACCOMMODATION": "accommodation",
+    "DESTINATION": "destination",
+    "EVENT": "event",
+    "EXPERIENCE": "experience",
+    "POST": "post",
+    "VENUE": "venue",
+  },
   "SocialApprovalStatusEnum": {
     "APPROVED": "APPROVED",
     "CHANGES_REQUESTED": "CHANGES_REQUESTED",
@@ -2168,6 +2176,12 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "enum": "ServiceErrorCode",
     "missingMessage": "zodError.enums.serviceErrorCode.invalid",
     "unknownMessage": "zodError.enums.serviceErrorCode.invalid",
+  },
+  "SlugRedirectEntityTypeEnumSchema": {
+    "emptyMessage": "zodError.enums.slugRedirectEntityType.invalid",
+    "enum": "SlugRedirectEntityTypeEnum",
+    "missingMessage": "zodError.enums.slugRedirectEntityType.invalid",
+    "unknownMessage": "zodError.enums.slugRedirectEntityType.invalid",
   },
   "SocialApprovalStatusEnumSchema": {
     "emptyMessage": "zodError.enums.socialApprovalStatus.invalid",

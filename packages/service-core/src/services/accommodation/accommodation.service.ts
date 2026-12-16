@@ -106,6 +106,7 @@ import {
     RoleGrantReason,
     resolveMissingPublishRequirements,
     ServiceErrorCode,
+    SlugRedirectEntityTypeEnum,
     type Success,
     VerticalEnum,
     validateBusinessLines,
@@ -248,6 +249,8 @@ export class AccommodationService extends BaseCrudService<
     // disagreed with it by swapping `EDITOR` for `HOST`.
 
     protected readonly entityName = AccommodationService.ENTITY_NAME;
+    /** HOS-3080: a slug change records the retired slug, so the old URL can 301. */
+    protected override readonly slugHistoryEntityType = SlugRedirectEntityTypeEnum.ACCOMMODATION;
     /**
      * @inheritdoc
      */

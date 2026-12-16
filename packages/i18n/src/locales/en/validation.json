@@ -2685,6 +2685,9 @@
         },
         "directEmailSuppressionReason": {
             "invalid": "The suppression reason is not valid"
+        },
+        "slugRedirectEntityType": {
+            "invalid": "Invalid slug redirect entity type"
         }
     },
     "event": {

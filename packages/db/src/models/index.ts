@@ -45,6 +45,7 @@ export * from './reconciliation-mark/index.ts';
 export * from './reconciliation-summary-window/index.ts';
 export * from './reconciliation-sweep-run/index.ts';
 export * from './revalidation/index.ts';
+export * from './slug-history/index.ts';
 export * from './social/index.ts';
 export * from './sponsorship/index.ts';
 export * from './subscription/index.ts';

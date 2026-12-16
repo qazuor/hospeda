@@ -103,7 +103,9 @@ const { fakeModel, store } = vi.hoisted(() => {
                 return { ...state.row };
             }),
             create: vi.fn(async () => ({ ...state.row })),
-            findByIds: vi.fn(async () => [{ ...state.row }])
+            findByIds: vi.fn(async () => [{ ...state.row }]),
+            // HOS-3080: a rename locks the row through the entity table.
+            getTable: vi.fn(() => ({}))
         }
     };
 });
@@ -115,6 +117,19 @@ vi.mock('@repo/db', async (importOriginal) => {
         withTransaction: async (
             callback: (tx: { execute: () => Promise<void> }) => Promise<unknown>
         ) => callback({ execute: async () => undefined }),
+        // HOS-3080: a rename records the retired slug; the in-memory tx has no
+        // `insert`, so the history is a no-op double here.
+        EntitySlugHistoryModel: class InMemoryEntitySlugHistoryModel {
+            async lockCurrentSlug() {
+                return typeof store.row.slug === 'string' ? store.row.slug : null;
+            }
+            async recordRetiredSlug() {
+                return null;
+            }
+            async findEntityIdByOldSlug() {
+                return null;
+            }
+        },
         // HOS-2060: the policies merge reads the stored object under a row lock;
         // here the lock is the in-memory store.
         listingPoliciesModel: {

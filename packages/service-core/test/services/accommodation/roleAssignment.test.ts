@@ -52,6 +52,7 @@ import {
 } from '../../factories/accommodationFactory';
 import { createActor, createAdminActor } from '../../factories/actorFactory';
 import { createMockBaseModel } from '../../factories/baseServiceFactory';
+import { stubSlugHistory } from '../../helpers/slug-history-doubles';
 import { createLoggerMock, createModelMock } from '../../utils/modelMockFactory';
 import { asMock } from '../../utils/test-utils';
 
@@ -88,6 +89,9 @@ function buildService(
         null, // mediaProvider
         userModel
     );
+
+    // HOS-3080: slug changes record the retired slug; no DB here.
+    stubSlugHistory({ service });
 
     // Suppress DestinationService side-effects — not under test here.
     // @ts-expect-error: override internal for test isolation

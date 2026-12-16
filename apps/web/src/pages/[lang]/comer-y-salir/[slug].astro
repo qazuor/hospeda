@@ -29,6 +29,7 @@ import { buildVenueContactBlock } from '@/lib/listing-contact/listing-contact-bl
 import { buildVenueLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
 import VenueSummary from '@/components/venue/VenueSummary.astro';
 import VenueDailySpecials from '@/components/venue/VenueDailySpecials.astro';
@@ -115,11 +116,18 @@ if (!slug) return new Response(null, { status: 404 });
 // --- Fetch main record ---
 const result = await venueApi.getBySlug({ slug });
 
-if (!result.ok) {
-    // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers
-    // deindex the URL fast (HOS-117 T-022); any other failure stays 404.
-    return new Response(null, { status: result.error.status === 410 ? 410 : 404 });
-}
+// Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers
+// deindex the URL fast (HOS-117 T-022); any other failure stays 404.
+// HOS-3080: 410 stays 410; a 404 first asks whether the slug was retired (301).
+if (!result.ok) return respondToMissingDetail({
+    status: result.error.status,
+    entityType: 'venue',
+    slug: slug,
+    locale,
+    locals: Astro.locals,
+    headers: Astro.response.headers,
+    search: Astro.url.search
+});
 
 const raw = result.data as unknown as Record<string, unknown>;
 
