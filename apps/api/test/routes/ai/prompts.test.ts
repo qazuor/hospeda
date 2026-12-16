@@ -8,6 +8,7 @@
  * - activate calls activatePromptVersion and returns 404 when not found.
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -33,12 +34,28 @@ const { capturedListHandlers } = vi.hoisted(() => ({
     capturedListHandlers: new Map<string, CapturedHandler>()
 }));
 
-const { mockCreatePromptVersion, mockActivatePromptVersion, mockListPromptVersionsByFeature } =
-    vi.hoisted(() => ({
-        mockCreatePromptVersion: vi.fn(),
-        mockActivatePromptVersion: vi.fn(),
-        mockListPromptVersionsByFeature: vi.fn()
-    }));
+const { capturedPermissions } = vi.hoisted(() => ({
+    capturedPermissions: new Map<string, readonly string[]>()
+}));
+
+interface CapturedRoute {
+    path: string;
+    handler: CapturedHandler;
+    method: string;
+    requiredPermissions: readonly string[];
+}
+
+const {
+    mockCreatePromptVersion,
+    mockActivatePromptVersion,
+    mockListPromptVersionsByFeature,
+    mockInvalidatePromptCache
+} = vi.hoisted(() => ({
+    mockCreatePromptVersion: vi.fn(),
+    mockActivatePromptVersion: vi.fn(),
+    mockListPromptVersionsByFeature: vi.fn(),
+    mockInvalidatePromptCache: vi.fn()
+}));
 
 const { mockActor } = vi.hoisted(() => ({
     mockActor: {
@@ -53,12 +70,14 @@ const { mockActor } = vi.hoisted(() => ({
 // ---------------------------------------------------------------------------
 
 vi.mock('../../../src/utils/route-factory', () => ({
-    createAdminRoute: vi.fn((config: { path: string; handler: CapturedHandler }) => {
+    createAdminRoute: vi.fn((config: CapturedRoute) => {
         capturedAdminHandlers.set(config.path, config.handler);
+        capturedPermissions.set(config.method, config.requiredPermissions);
         return config.handler;
     }),
-    createAdminListRoute: vi.fn((config: { path: string; handler: CapturedHandler }) => {
+    createAdminListRoute: vi.fn((config: CapturedRoute) => {
         capturedListHandlers.set(config.path, config.handler);
+        capturedPermissions.set(config.method, config.requiredPermissions);
         return config.handler;
     })
 }));
@@ -92,6 +111,7 @@ vi.mock('@repo/ai-core', () => {
         createPromptVersion: mockCreatePromptVersion,
         activatePromptVersion: mockActivatePromptVersion,
         listPromptVersionsByFeature: mockListPromptVersionsByFeature,
+        invalidatePromptCache: mockInvalidatePromptCache,
         AiFeatureNotConfiguredError
     };
 });
@@ -137,6 +157,12 @@ const PROMPT_ROW_V2 = {
     content: 'You are an expert writing assistant.',
     isActive: false
 };
+
+it('registers each prompt route with the same permission for all features', () => {
+    for (const method of ['get', 'post', 'put']) {
+        expect(capturedPermissions.get(method)).toEqual([PermissionEnum.AI_SETTINGS_MANAGE]);
+    }
+});
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -196,6 +222,23 @@ describe('admin AI prompts routes (SPEC-173 T-028)', () => {
     // ---- Create -------------------------------------------------------------
 
     describe('POST / (create prompt version)', () => {
+        it.each([
+            'search_venue',
+            'search_experience'
+        ])('versions %s and invalidates its cached prompt', async (feature) => {
+            const row = { ...PROMPT_ROW_V2, feature, isActive: true };
+            mockCreatePromptVersion.mockResolvedValue(row);
+            const handler = capturedAdminHandlers.get('/') as CapturedHandler;
+
+            const result = await handler(fakeCtx, undefined, { feature, content: row.content });
+
+            expect(result).toEqual(row);
+            expect(mockCreatePromptVersion).toHaveBeenCalledWith(
+                expect.objectContaining({ feature, isActive: true })
+            );
+            expect(mockInvalidatePromptCache).toHaveBeenCalledExactlyOnceWith(feature);
+        });
+
         it('registers the create route', () => {
             expect(capturedAdminHandlers.has('/')).toBe(true);
         });
