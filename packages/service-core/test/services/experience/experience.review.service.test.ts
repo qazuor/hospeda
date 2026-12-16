@@ -33,6 +33,11 @@ import {
 import { type Actor, ServiceError } from '../../../src/types';
 import * as permissionUtils from '../../../src/utils/permission';
 
+const { mockInitialState } = vi.hoisted(() => ({ mockInitialState: vi.fn() }));
+vi.mock('../../../src/services/listing/review-initial-moderation.js', () => ({
+    resolveListingReviewInitialState: mockInitialState
+}));
+
 // biome-ignore lint/suspicious/noExplicitAny: test helper — explicit any is intentional for mock wiring
 type AnyService = any;
 
@@ -156,6 +161,8 @@ beforeEach(() => {
     vi.spyOn(permissionUtils, 'hasPermission').mockImplementation((actor, permission) =>
         (actor as Actor).permissions.includes(permission)
     );
+    mockInitialState.mockReset();
+    mockInitialState.mockResolvedValue(ModerationStatusEnum.APPROVED);
 });
 
 // ---------------------------------------------------------------------------
@@ -350,14 +357,29 @@ describe('ExperienceReviewService._beforeCreate', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
-    it('should force moderationState = PENDING regardless of input', async () => {
+    it.each([
+        ModerationStatusEnum.APPROVED,
+        ModerationStatusEnum.PENDING
+    ])('should persist the state the content filter resolved (%s) and ignore a caller-supplied one', async (resolved) => {
         const service = makeService();
+        mockInitialState.mockResolvedValue(resolved);
         const patch = await (service as AnyService)._beforeCreate(
-            { experienceId: EXPERIENCE_ID, overallRating: 4 },
+            {
+                experienceId: EXPERIENCE_ID,
+                overallRating: 4,
+                title: 'Great',
+                content: 'Loved it',
+                moderationState: ModerationStatusEnum.REJECTED
+            },
             reviewerActor,
             {}
         );
-        expect(patch.moderationState).toBe(ModerationStatusEnum.PENDING);
+        expect(patch.moderationState).toBe(resolved);
+        expect(mockInitialState).toHaveBeenCalledWith({
+            entityType: 'experience',
+            title: 'Great',
+            content: 'Loved it'
+        });
     });
 
     it('should set userId to the actor id', async () => {

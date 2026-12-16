@@ -33,6 +33,11 @@ import {
 import { type Actor, ServiceError } from '../../../src/types';
 import * as permissionUtils from '../../../src/utils/permission';
 
+const { mockInitialState } = vi.hoisted(() => ({ mockInitialState: vi.fn() }));
+vi.mock('../../../src/services/listing/review-initial-moderation.js', () => ({
+    resolveListingReviewInitialState: mockInitialState
+}));
+
 type AnyService = any;
 
 // ---------------------------------------------------------------------------
@@ -153,6 +158,8 @@ beforeEach(() => {
     vi.spyOn(permissionUtils, 'hasPermission').mockImplementation((actor, permission) =>
         (actor as Actor).permissions.includes(permission)
     );
+    mockInitialState.mockReset();
+    mockInitialState.mockResolvedValue(ModerationStatusEnum.APPROVED);
 });
 
 // ---------------------------------------------------------------------------
@@ -376,17 +383,34 @@ describe('VenueReviewService._beforeCreate', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
-    it('should return moderationState PENDING when no duplicate exists', async () => {
+    it.each([
+        ModerationStatusEnum.APPROVED,
+        ModerationStatusEnum.PENDING
+    ])('should persist the state the content filter resolved (%s) and ignore a caller-supplied one', async (resolved) => {
         const service = makeService();
         (service as AnyService).model.findOne.mockResolvedValue(null);
+        mockInitialState.mockResolvedValue(resolved);
 
         const beforeCreate = (service as AnyService)._beforeCreate.bind(service);
-        const patch = await beforeCreate({ venueId: VENUE_ID, overallRating: 4 }, reviewerActor, {
-            hookState: {}
-        });
+        const patch = await beforeCreate(
+            {
+                venueId: VENUE_ID,
+                overallRating: 4,
+                title: 'Great',
+                content: 'Loved it',
+                moderationState: ModerationStatusEnum.REJECTED
+            },
+            reviewerActor,
+            { hookState: {} }
+        );
 
-        expect(patch.moderationState).toBe(ModerationStatusEnum.PENDING);
+        expect(patch.moderationState).toBe(resolved);
         expect(patch.userId).toBe(REVIEWER_ID);
+        expect(mockInitialState).toHaveBeenCalledWith({
+            entityType: 'venue',
+            title: 'Great',
+            content: 'Loved it'
+        });
     });
 });
 
