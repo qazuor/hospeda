@@ -462,6 +462,29 @@ describe('ical-parser', () => {
             vi.clearAllMocks();
         });
 
+        it('maps a non-2xx response to fetch_error with the status instead of a parse_error (HOS-3114)', async () => {
+            // Arrange
+            mockFetch.mockResolvedValue({
+                ok: true,
+                status: 400,
+                body: '{"success":false,"error":{"code":"MISSING_REQUIRED_HEADER"}}',
+                finalUrl: 'https://staging-api.example.test/feed.ics'
+            });
+
+            // Act
+            const result = await fetchAndParseIcsFeed({
+                feedUrl: 'https://staging-api.example.test/feed.ics',
+                fromDate: '2026-07-01'
+            });
+
+            // Assert
+            expect(result).toEqual({
+                ok: false,
+                kind: 'fetch_error',
+                message: 'The feed responded with HTTP 400'
+            });
+        });
+
         it('should fetch through safeExternalFetch and delegate to parseIcsToRows on success', async () => {
             // Arrange
             const icsText = buildIcs(
