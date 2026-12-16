@@ -310,6 +310,13 @@ export const experiences = pgTable(
         externalReputationAutoEnabledAt: timestamp('external_reputation_auto_enabled_at', {
             withTimezone: true
         }),
+        // HOS-3048: admin-set verification badge, mirroring `accommodations` (SPEC-291).
+        // NO KYC: a manual admin action only. `verifiedAt` and `verifiedById` audit who
+        // last verified or unverified. Public exposure is gated by the owner's
+        // HAS_VERIFICATION_BADGE entitlement (the `verification` trait of `basicInfo`).
+        isVerified: boolean('is_verified').notNull().default(false),
+        verifiedAt: timestamp('verified_at', { withTimezone: true }),
+        verifiedById: uuid('verified_by_id').references(() => users.id, { onDelete: 'set null' }),
         // Denormalized aggregate stats (updated by trigger / service)
         reviewsCount: integer('reviews_count').notNull().default(0),
         /** Average rating across all review criteria (0.00–5.00). mode:'number' for JS coercion. */
@@ -351,6 +358,8 @@ export const experiences = pgTable(
         experiences_featuredByEntitlement_idx: index('experiences_featuredByEntitlement_idx').on(
             table.featuredByEntitlement
         ),
+        // HOS-3048: index for admin verified-badge queries/filters.
+        experiences_isVerified_idx: index('experiences_isVerified_idx').on(table.isVerified),
         experiences_type_idx: index('experiences_type_idx').on(table.type),
         experiences_ownerId_idx: index('experiences_ownerId_idx').on(table.ownerId),
         experiences_deletedAt_idx: index('experiences_deletedAt_idx').on(table.deletedAt),

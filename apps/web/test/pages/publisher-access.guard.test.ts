@@ -97,7 +97,8 @@ describe('publisher directory direct guards', () => {
         // + the account-wide reviews page, comercio/[vertical]/resenas (HOS-3050).
         // 61 = 60 + the owner reputation editor page, comercio/[vertical]/[id]/editar/reputacion (HOS-3048).
         expect(inventory.length).toBeGreaterThan(0);
-        expect(inventory).toHaveLength(61);
+        // 62 = 61 + the experience promotions entry, comercio/promociones-experiencias (HOS-2705).
+        expect(inventory).toHaveLength(62);
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {
         const source = readFileSync(resolve(root, relative), 'utf8');

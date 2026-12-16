@@ -345,3 +345,41 @@ describe.each([
         expect(screen.queryByRole('link', { name: 'Parrilla Don José' })).toBeNull();
     });
 });
+
+describe('ListingReviewsPanel initialFilter (HOS-3117)', () => {
+    it('opens on «Sin responder» when the pending item links there', async () => {
+        api.listReceivedByOwner.mockResolvedValue(page([REVIEW]));
+
+        render(
+            <ListingReviewsPanel
+                locale="es"
+                vertical="venue"
+                initialFilter="unanswered"
+            />
+        );
+        await screen.findByText('Se come muy bien.');
+
+        expect(api.listReceivedByOwner).toHaveBeenCalledWith(
+            expect.objectContaining({ vertical: 'venue', unanswered: true })
+        );
+        expect(api.listReceivedByOwner).not.toHaveBeenCalledWith(
+            expect.objectContaining({ unanswered: false })
+        );
+    });
+
+    it('asks for every review by default', async () => {
+        api.listReceivedByOwner.mockResolvedValue(page([REVIEW]));
+
+        render(
+            <ListingReviewsPanel
+                locale="es"
+                vertical="experience"
+            />
+        );
+        await screen.findByText('Se come muy bien.');
+
+        expect(api.listReceivedByOwner).toHaveBeenCalledWith(
+            expect.objectContaining({ unanswered: false })
+        );
+    });
+});

@@ -22,6 +22,7 @@ import {
     PAYMENT_CREDITED_SUBJECT,
     PaidAfterCancellation,
     PaymentCredited,
+    type PaymentCreditedReferralCta,
     PERMANENT_GRANT_ADDON_CANCEL_SUBJECT,
     PERMANENT_GRANT_CANCEL_SUBJECT,
     PermanentGrantAddonCancel,
@@ -369,10 +370,36 @@ export type ReceiptAccessTokenIssuer = (input: {
     readonly userId: string;
 }) => Promise<{ readonly token: string }>;
 
+/**
+ * Reads the referral program for the credited-payment receipt's call to action (HOS-3101).
+ * Resolves `null` while the program is disabled, so the receipt carries no invitation.
+ */
+export type ReferralProgramReader = () => Promise<{ readonly rewardMonths: number } | null>;
+
+/**
+ * The receipt's referral call to action, or `null`. A failing reader never costs the
+ * payer their receipt: the invitation is dropped instead.
+ */
+async function readReferralCta(input: {
+    readonly siteUrl: string;
+    readonly readReferralProgram: ReferralProgramReader | undefined;
+}): Promise<PaymentCreditedReferralCta | null> {
+    if (!input.readReferralProgram) return null;
+    try {
+        const program = await input.readReferralProgram();
+        return program
+            ? { baseUrl: input.siteUrl.replace(/\/$/, ''), rewardMonths: program.rewardMonths }
+            : null;
+    } catch {
+        return null;
+    }
+}
+
 async function paymentCredited(
     row: EmailOutboxRow,
     siteUrl: string,
-    issueReceiptAccessToken: ReceiptAccessTokenIssuer | undefined
+    issueReceiptAccessToken: ReceiptAccessTokenIssuer | undefined,
+    readReferralProgram: ReferralProgramReader | undefined
 ) {
     const data = objectPayload(row);
     const hasSubscription =
@@ -411,10 +438,16 @@ async function paymentCredited(
                   userId: row.recipientUserId
               })
             : null;
+    // Only a subscription receipt invites: an add-on payment belongs to a subscriber too,
+    // but the invitation is about the plan, and one line per mail keeps the receipt a receipt.
+    const referralCta = hasSubscription
+        ? await readReferralCta({ siteUrl, readReferralProgram })
+        : null;
     return {
         subject: PAYMENT_CREDITED_SUBJECT,
         react: (
             <PaymentCredited
+                referralCta={referralCta}
                 amount={formatCurrency({ amount: data.amountMinor, currency: data.currency })}
                 receiptNumber={data.receiptNumber}
                 creditedDate={creditedDate}
@@ -444,6 +477,8 @@ export function createBillingSignupRenderers(input: {
     readonly siteUrl: string;
     /** Mints the «Ver recibo» token per send attempt (HOS-2765); absent means a login link. */
     readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
+    /** Reads the referral program for the receipt's invitation (HOS-3101); absent means no invitation. */
+    readonly readReferralProgram?: ReferralProgramReader;
 }): Readonly<Record<string, OutboxMailRenderer>> {
     const subscriptionUrl = `${input.siteUrl.replace(/\/$/, '')}${SUBSCRIPTION_PATH}`;
     return {
@@ -455,7 +490,12 @@ export function createBillingSignupRenderers(input: {
         'billing.grace-started': ({ row }) => graceStarted(row, subscriptionUrl),
         'billing.paid-after-cancellation': ({ row }) => paidAfterCancellation(row, subscriptionUrl),
         'billing.payment-credited': ({ row }) =>
-            paymentCredited(row, input.siteUrl, input.issueReceiptAccessToken),
+            paymentCredited(
+                row,
+                input.siteUrl,
+                input.issueReceiptAccessToken,
+                input.readReferralProgram
+            ),
         'billing.signup-confirmed': ({ row }) => confirmed(row),
         'billing.before-cancel': ({ row }) => beforeCancel(row),
         'billing.attempt-replaced-cancel': ({ row }) => attemptReplacedCancel(row),

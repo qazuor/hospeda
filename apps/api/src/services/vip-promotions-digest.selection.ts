@@ -47,12 +47,14 @@ function placeOf(input: {
     switch (promotion.entityType) {
         case 'venue':
             return promotion.entityId ? places.venues.get(promotion.entityId) : undefined;
+        case 'experience':
+            return promotion.entityId ? places.experiences.get(promotion.entityId) : undefined;
         case 'accommodation': {
             const id = promotion.entityId ?? promotion.accommodationId;
             return id ? places.accommodations.get(id) : undefined;
         }
         default:
-            // Only accommodation and venue promotions exist; anything else has no place.
+            // Only accommodation, venue and experience promotions exist; anything else has no place.
             return undefined;
     }
 }
@@ -70,9 +72,12 @@ export async function readWeekPromotions(input: {
     const { items, total } = await ownerPromotionTouristModel.findFirstActivatedBetween(input);
     const accommodationIds = new Set<string>();
     const venueIds = new Set<string>();
+    const experienceIds = new Set<string>();
     for (const promotion of items) {
         if (promotion.entityType === 'venue') {
             if (promotion.entityId) venueIds.add(promotion.entityId);
+        } else if (promotion.entityType === 'experience') {
+            if (promotion.entityId) experienceIds.add(promotion.entityId);
         } else {
             const id = promotion.entityId ?? promotion.accommodationId;
             if (id) accommodationIds.add(id);
@@ -80,7 +85,8 @@ export async function readWeekPromotions(input: {
     }
     const places: PromotionPlaces = await ownerPromotionTouristModel.findPublicPlaces({
         accommodationIds: [...accommodationIds],
-        venueIds: [...venueIds]
+        venueIds: [...venueIds],
+        experienceIds: [...experienceIds]
     });
     return {
         rows: items.map((promotion) => {

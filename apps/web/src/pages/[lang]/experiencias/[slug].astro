@@ -1,4 +1,5 @@
 ---
+import ListingPriceAlert from '@/components/accommodation/ListingPriceAlert.astro';
 /**
  * @file experiencias/[slug].astro
  * @description Experience detail page (SPEC-240 T-029).
@@ -55,6 +56,7 @@ import ExperienceCancellationPolicy from '@/components/experience/ExperienceCanc
 import ExperiencePrivateGroups from '@/components/experience/ExperiencePrivateGroups.astro';
 import ExperienceContactSection from '@/components/experience/ExperienceContactSection.astro';
 import ExperienceFaqs from '@/components/experience/ExperienceFaqs.astro';
+import ExperiencePromotions from '@/components/experience/ExperiencePromotions.astro';
 import { ExperienceReviews } from '@/components/experience/ExperienceReviews.client';
 import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
 import { getListingExternalReputation } from '@/lib/api/endpoints';
@@ -451,6 +453,15 @@ const headerProps = {
                 panelId={panelId}
                 fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             />
+            {experience.priceUnit === 'per_person' && (
+                <ListingPriceAlert
+                    experienceId={experience.id}
+                    locale={locale}
+                    apiUrl={getApiUrl()}
+                    placement="inline"
+                    price={contactPrice}
+                />
+            )}
         </ListingDetailSlot>
 
         <!-- Slot 3: description with «Leer más». -->
@@ -481,6 +492,13 @@ const headerProps = {
                 <OpeningHoursSection openingHours={openingHours} locale={locale} />
             </ListingDetailSlot>
         )}
+
+        <!-- Slot 6: promotions (HOS-2705). Per reader, so the island reads them in the
+             browser; the cached page carries none and an experience without any
+             active promotion renders nothing. -->
+        <ListingDetailSlot name="promotions">
+            <ExperiencePromotions experienceId={experience.id} locale={locale} />
+        </ListingDetailSlot>
 
         <!-- Slot 7: where the experience starts (HOS-1048). Renders nothing when
              the owner declared no meeting point. The meeting point TEXT carries

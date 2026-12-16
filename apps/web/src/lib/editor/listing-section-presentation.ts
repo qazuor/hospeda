@@ -187,6 +187,11 @@ const EXPERIENCE_SECTION_PRESENTATION = {
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.contactSocial'
     },
+    promotions: {
+        slug: 'promociones',
+        saveModel: 'auto',
+        labelKey: 'listing.owner.editor.sectionNav.experiencePromotions'
+    },
     faqs: {
         slug: 'preguntas',
         saveModel: 'auto',

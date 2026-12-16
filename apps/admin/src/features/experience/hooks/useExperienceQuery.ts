@@ -94,3 +94,19 @@ export const useExperiencePendingReviewsQuery = ({
     readonly page?: number;
     readonly pageSize?: number;
 }) => experienceHooks.usePendingReviewsQuery({ page, pageSize, filters: { experienceId } });
+
+/**
+ * Verify mutation of one experience row, in the shape the inline verified cell expects
+ * (HOS-3048). Hits the dedicated `POST /api/v1/admin/experiences/:id/verify` endpoint.
+ *
+ * @param id - UUID of the experience listing.
+ * @returns `mutateAsync({ isVerified })` plus the pending flag.
+ */
+export const useVerifyExperienceMutation = (id: string) => {
+    const mutation = experienceHooks.useVerifyMutation();
+    return {
+        mutateAsync: ({ isVerified }: { isVerified: boolean }) =>
+            mutation.mutateAsync({ id, isVerified }),
+        isPending: mutation.isPending
+    };
+};

@@ -10,6 +10,7 @@ import type { OwnerPromotion } from '@repo/schemas';
 import { and, desc, eq, gte, inArray, isNull, lt, lte, or, type SQL, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
+import { experiences } from '../../schemas/experience/experiences.dbschema.ts';
 import { ownerPromotions } from '../../schemas/owner-promotion/owner_promotion.dbschema.ts';
 import { venues } from '../../schemas/venue/venue.dbschema.ts';
 import { DbError } from '../../utils/error.ts';
@@ -32,7 +33,7 @@ export interface PromotionPresence {
 export interface ActiveVipPromotionRow {
     readonly id: string;
     readonly ownerId: string;
-    readonly entityType: 'accommodation' | 'venue';
+    readonly entityType: 'accommodation' | 'venue' | 'experience';
     readonly title: string;
 }
 
@@ -48,7 +49,7 @@ function activeNow(now: Date): SQL {
 
 /**
  * The promotion hangs on ONE public place: a targeted accommodation promotion whose
- * accommodation is PUBLISHED, or a venue promotion whose venue is PUBLISHED. An
+ * accommodation is PUBLISHED, a venue promotion whose venue is PUBLISHED, or an experience promotion whose experience is PUBLISHED. An
  * owner-wide accommodation promotion has no single place and is excluded: it is
  * shown on each of the owner's accommodation detail pages instead.
  */
@@ -65,6 +66,12 @@ function onePublicPlace(): SQL {
             WHERE ${venues.id} = ${ownerPromotions.entityId}
               AND ${venues.publicationStatus} = 'PUBLISHED'
               AND ${venues.deletedAt} IS NULL
+        ))
+        OR (${ownerPromotions.entityType} = 'experience' AND EXISTS (
+            SELECT 1 FROM ${experiences}
+            WHERE ${experiences.id} = ${ownerPromotions.entityId}
+              AND ${experiences.publicationStatus} = 'PUBLISHED'
+              AND ${experiences.deletedAt} IS NULL
         ))
     )`;
 }
@@ -114,6 +121,30 @@ export class OwnerPromotionTouristModel extends BaseModelImpl<OwnerPromotion> {
                     and(
                         eq(ownerPromotions.entityType, 'venue'),
                         eq(ownerPromotions.entityId, venueId),
+                        activeNow(now)
+                    )
+                )
+                .orderBy(...NEWEST_FIRST);
+            return rows as OwnerPromotion[];
+        });
+    }
+
+    /** Every audience of an experience's current promotions (the experience detail page, HOS-2705). */
+    async findActiveForExperienceAllAudiences({
+        experienceId,
+        now = new Date()
+    }: {
+        readonly experienceId: string;
+        readonly now?: Date;
+    }): Promise<OwnerPromotion[]> {
+        return this.run('findActiveForExperienceAllAudiences', { experienceId }, async () => {
+            const rows = await this.getClient()
+                .select()
+                .from(ownerPromotions)
+                .where(
+                    and(
+                        eq(ownerPromotions.entityType, 'experience'),
+                        eq(ownerPromotions.entityId, experienceId),
                         activeNow(now)
                     )
                 )
@@ -188,23 +219,30 @@ export class OwnerPromotionTouristModel extends BaseModelImpl<OwnerPromotion> {
         });
     }
 
-    /** The public places (id, slug, name) of a batch of accommodation and venue ids. */
+    /** The public places (id, slug, name) of a batch of accommodation, venue and experience ids. */
     async findPublicPlaces({
         accommodationIds,
-        venueIds
+        venueIds,
+        experienceIds = []
     }: {
         readonly accommodationIds: readonly string[];
         readonly venueIds: readonly string[];
+        readonly experienceIds?: readonly string[];
     }): Promise<{
         accommodations: ReadonlyMap<string, PromotionPlaceRow>;
         venues: ReadonlyMap<string, PromotionPlaceRow>;
+        experiences: ReadonlyMap<string, PromotionPlaceRow>;
     }> {
         return this.run(
             'findPublicPlaces',
-            { accommodations: accommodationIds.length, venues: venueIds.length },
+            {
+                accommodations: accommodationIds.length,
+                venues: venueIds.length,
+                experiences: experienceIds.length
+            },
             async () => {
                 const db = this.getClient();
-                const [accommodationRows, venueRows] = await Promise.all([
+                const [accommodationRows, venueRows, experienceRows] = await Promise.all([
                     accommodationIds.length === 0
                         ? Promise.resolve([])
                         : db
@@ -232,11 +270,28 @@ export class OwnerPromotionTouristModel extends BaseModelImpl<OwnerPromotion> {
                                       eq(venues.publicationStatus, 'PUBLISHED'),
                                       isNull(venues.deletedAt)
                                   )
+                              ),
+                    experienceIds.length === 0
+                        ? Promise.resolve([])
+                        : db
+                              .select({
+                                  id: experiences.id,
+                                  slug: experiences.slug,
+                                  name: experiences.name
+                              })
+                              .from(experiences)
+                              .where(
+                                  and(
+                                      inArray(experiences.id, [...experienceIds]),
+                                      eq(experiences.publicationStatus, 'PUBLISHED'),
+                                      isNull(experiences.deletedAt)
+                                  )
                               )
                 ]);
                 return {
                     accommodations: new Map(accommodationRows.map((row) => [row.id, row])),
-                    venues: new Map(venueRows.map((row) => [row.id, row]))
+                    venues: new Map(venueRows.map((row) => [row.id, row])),
+                    experiences: new Map(experienceRows.map((row) => [row.id, row]))
                 };
             }
         );

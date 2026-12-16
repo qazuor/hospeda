@@ -21,6 +21,7 @@ import { env } from '../../utils/env';
 import { getPaymentProvider } from '../../utils/payment-provider';
 import { createErrorResponse } from '../../utils/response-helpers';
 import { createProtectedRoute } from '../../utils/route-factory';
+import { promoRefusalResponse } from '../billing-promo/redeem';
 import { beforeCancelNotice } from './before-cancel-notice';
 import {
     protectedCancellationPreviewRoute,
@@ -61,7 +62,9 @@ export const protectedStartSubscriptionRoute = createProtectedRoute({
                     userId: actor.id,
                     billingOptionId: parsed.billingOptionId,
                     returnUrl: env.HOSPEDA_SITE_URL,
-                    payerEmail: parsed.payerEmail
+                    payerEmail: parsed.payerEmail,
+                    // HOS-3104: a discount code typed at checkout, redeemed on the pending row.
+                    ...(parsed.promoCode ? { promoCode: parsed.promoCode } : {})
                 },
                 {
                     provider: getPaymentProvider(),
@@ -166,6 +169,19 @@ export const protectedStartSubscriptionRoute = createProtectedRoute({
                     retryAfterSeconds === undefined
                         ? undefined
                         : { 'Retry-After': String(retryAfterSeconds) }
+                );
+            }
+            // HOS-3104: a refused typed code answers like `POST /billing/promo-codes/redeem`.
+            const promoRefusal = promoRefusalResponse({ error });
+            if (promoRefusal) {
+                return createErrorResponse(
+                    {
+                        code: promoRefusal.code,
+                        message: promoRefusal.message,
+                        reason: promoRefusal.reason
+                    },
+                    ctx,
+                    promoRefusal.status
                 );
             }
             const serviceError = error instanceof ServiceError ? error : null;

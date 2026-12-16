@@ -902,6 +902,7 @@ export enum PermissionEnum {
     BILLING_MIGRATE_PLAN = 'billing.migratePlan', // Allows announcing or cancelling the migration of a retired plan version's customers (administrative action 17, NUCLEO/08 §3). SUPER_ADMIN-only.
     BILLING_PAUSE_SUBSCRIPTION = 'billing.pauseSubscription', // Allows pausing or resuming a customer's subscription (administrative action 9, NUCLEO/08 §3). SUPER_ADMIN-only.
     BILLING_CHANGE_SUBSCRIPTION_PLAN = 'billing.changeSubscriptionPlan', // Allows changing a customer's subscription plan (administrative action 10, NUCLEO/08 §3). SUPER_ADMIN-only.
+    BILLING_MANAGE_REFERRALS = 'billing.manageReferrals', // Allows listing referrals, voiding a referral or a pending reward, and editing the referral program values (HOS-3059). SUPER_ADMIN-only by role grant.
     USER_UPDATE_SELF = 'user.update.self', // Umbrella gate for the Mi cuenta area (Perfil, Preferencias, Notificaciones, Seguridad, Etiquetas). Distinct from USER_UPDATE_ANY (admin-on-other) and USER_UPDATE_PROFILE (legacy alias kept for back-compat).
     AI_SETTINGS_MANAGE = 'ai.settings.manage', // Allows managing AI provider credentials, settings, prompts, and usage reports (Plataforma → IA). SUPER_ADMIN-only (SPEC-173).
     AI_CONVERSATION_VIEW_ANY = 'aiConversation.viewAny', // Allows reading the listing AI chat conversations of any listing, anonymised and with personal data redacted (HOS-2075). SUPER_ADMIN-only.
@@ -991,6 +992,7 @@ export enum PermissionEnum {
     VENUE_DELETE = 'venue.delete', // Allows soft-deleting any venue listing.
     VENUE_MODERATE_REVIEW = 'venue.moderateReview', // Allows moderating reviews written ABOUT a venue listing.
     VENUE_MODERATION_CHANGE = 'venue.moderationChange', // Allows changing the moderation state of a venue listing.
+    VENUE_VERIFY = 'venue.verify', // Verify/unverify venues (admin-only, HOS-3048).
 
     EXPERIENCE_EDIT_OWN = 'experience.editOwn', // Allows an EXPERIENCE_OWNER to edit their own experience listing.
     EXPERIENCE_CREATE = 'experience.create', // Allows creating a new experience listing.
@@ -999,6 +1001,7 @@ export enum PermissionEnum {
     EXPERIENCE_DELETE = 'experience.delete', // Allows soft-deleting any experience listing.
     EXPERIENCE_MODERATE_REVIEW = 'experience.moderateReview', // Allows moderating reviews written ABOUT an experience listing.
     EXPERIENCE_MODERATION_CHANGE = 'experience.moderationChange', // Allows changing the moderation state of an experience LISTING.
+    EXPERIENCE_VERIFY = 'experience.verify', // Verify/unverify experiences (admin-only, HOS-3048).
 
     // PARTNER: Partners program (SPEC-271)
     PARTNER_CREATE = 'partner.create', // Allows creating a new partner.

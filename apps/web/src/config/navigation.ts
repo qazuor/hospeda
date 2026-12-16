@@ -40,6 +40,7 @@ import {
     SparkleIcon,
     StarIcon,
     UserIcon,
+    UsersIcon,
     VenueIcon,
     WrenchIcon
 } from '@repo/icons';
@@ -51,7 +52,11 @@ import {
     ownerListPath,
     ownerReviewsPath
 } from '@/lib/listing/owner-list-vertical';
-import { AI_ASSISTANTS_PATH, VENUE_PROMOTIONS_ENTRY_PATH } from '@/lib/routes';
+import {
+    AI_ASSISTANTS_PATH,
+    EXPERIENCE_PROMOTIONS_ENTRY_PATH,
+    VENUE_PROMOTIONS_ENTRY_PATH
+} from '@/lib/routes';
 
 /**
  * The three surfaces that can render a subset of the account navigation:
@@ -129,6 +134,14 @@ export const AI_ASSISTANTS_NAV_ITEM_ID = 'aiAssistants';
 /** Subscription-only active add-ons summary entry. */
 export const ADDONS_NAV_ITEM_ID = 'addons';
 
+/**
+ * The referrals entry (HOS-3058). Not gated here: eligibility (a paying title
+ * or a running trial, D2) is not a permission, and the sidebar is rendered on
+ * the server, so the page's island draws the locked state for whoever may not
+ * refer.
+ */
+export const REFERRALS_NAV_ITEM_ID = 'referrals';
+
 /** Id of the «Comer y salir» business area (HOS-2559). */
 export const VENUE_LISTINGS_GROUP_ID = 'comercio-venue';
 
@@ -194,6 +207,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 i18nKey: 'account.nav.addons',
                 href: 'mi-cuenta/complementos',
                 icon: PackageIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
+                id: REFERRALS_NAV_ITEM_ID,
+                i18nKey: 'account.nav.referrals',
+                href: 'mi-cuenta/referidos',
+                icon: UsersIcon,
                 surfaces: FULL_SURFACES
             },
             {
@@ -398,6 +418,19 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 i18nKey: 'account.nav.receivedReviews',
                 href: ownerReviewsPath({ vertical: 'experience' }),
                 icon: StarIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
+                // HOS-2705: experience promos live in each experience's editor, like
+                // the venue ones; the entry route redirects there (or to the list).
+                id: 'experiencePromotions',
+                requiredAllOf: [
+                    PUBLISHER_ACCESS.experience.requiredPermissions,
+                    PUBLISHER_ACCESS.promotions.requiredPermissions
+                ],
+                i18nKey: 'account.nav.promotions',
+                href: EXPERIENCE_PROMOTIONS_ENTRY_PATH,
+                icon: MegaphoneIcon,
                 surfaces: FULL_SURFACES
             }
         ]

@@ -4,14 +4,15 @@ import { PermissionEnum } from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { useEffect, useRef, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { usePromoCodes } from '../hooks/usePromoCodes';
 import {
     describePromoCodeDraft,
-    fromMinorUnits,
-    PROMO_CODE_AVAILABILITY_KEY
+    PROMO_CODE_AVAILABILITY_KEY,
+    promoCodeToDraft
 } from '../promo-code-draft';
 import { PromoCodeCloseDialog } from './PromoCodeCloseDialog';
 import { PromoCodeCreateDialog } from './PromoCodeCreateDialog';
@@ -177,20 +178,7 @@ function PromoCodeRow({
     readonly tPlural: (key: string, count: number, params?: Record<string, unknown>) => string;
     readonly onClose: () => void;
 }) {
-    const draft = {
-        code: promoCode.code,
-        effect:
-            promoCode.effect.kind === 'DISCOUNT' && promoCode.effect.discountKind === 'FIXED'
-                ? { ...promoCode.effect, pesos: fromMinorUnits({ minor: promoCode.effect.value }) }
-                : promoCode.effect,
-        allVerticals: promoCode.allVerticals,
-        verticals: promoCode.verticals,
-        totalQuota: promoCode.totalQuota,
-        validFrom: promoCode.validFrom,
-        validUntil: promoCode.validUntil,
-        stackable: promoCode.stackable,
-        usableWithAnotherActive: promoCode.usableWithAnotherActive
-    };
+    const draft = promoCodeToDraft({ promoCode });
     const summary = describePromoCodeDraft({
         draft,
         locale,
@@ -209,7 +197,18 @@ function PromoCodeRow({
             data-promo-code={promoCode.code}
             className="border-b align-top"
         >
-            <td className="p-2 font-medium">{promoCode.code}</td>
+            <td className="p-2 font-medium">
+                {promoCode.code}
+                {summary.purpose ? (
+                    <Badge
+                        data-testid="promo-code-system-purpose"
+                        variant="secondary"
+                        className="ml-2"
+                    >
+                        {summary.purpose}
+                    </Badge>
+                ) : null}
+            </td>
             <td className="p-2">{summary.effect}</td>
             <td className="p-2">{summary.reach}</td>
             <td className="p-2">

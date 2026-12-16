@@ -80,6 +80,74 @@ export class VenueReviewModel extends BaseModelImpl<VenueReview> {
         // DRIZZLE-LIMITATION: same row-type gap as above.
         return current ? { row: current as unknown as VenueReview, changed: false } : null;
     }
+
+    /**
+     * Claims the one owner notice of a review (HOS-3116) with ONE conditional write:
+     * `owner_notified_at` moves from NULL to now only for a live, APPROVED, ACTIVE
+     * review, so of N callers (the create path, an admin approval, two concurrent
+     * approvals) exactly one gets `true` and a review is announced once for life,
+     * whatever its moderation state does afterwards.
+     *
+     * @param input.id - The review.
+     * @param tx - Optional transaction client.
+     * @returns The review's `averageRating` when THIS call claimed the notice, `null`
+     *   when it was already claimed, is not public, or does not exist.
+     */
+    async claimOwnerNotice(
+        input: { readonly id: string },
+        tx?: DrizzleClient
+    ): Promise<{
+        readonly averageRating: number;
+        readonly venueId: string;
+        readonly claimedAt: Date;
+    } | null> {
+        const claimedAt = new Date();
+        const [claimed] = await this.getClient(tx)
+            .update(venueReviews)
+            .set({ ownerNotifiedAt: claimedAt })
+            .where(
+                and(
+                    eq(venueReviews.id, input.id),
+                    isNull(venueReviews.deletedAt),
+                    isNull(venueReviews.ownerNotifiedAt),
+                    eq(venueReviews.moderationState, 'APPROVED'),
+                    eq(venueReviews.lifecycleState, 'ACTIVE')
+                )
+            )
+            .returning({
+                averageRating: venueReviews.averageRating,
+                venueId: venueReviews.venueId
+            });
+        return claimed ? { ...claimed, claimedAt } : null;
+    }
+
+    /**
+     * Gives the owner notice back (HOS-3116): `owner_notified_at` returns to NULL, but
+     * ONLY while it still holds the value `claimOwnerNotice` wrote. Used when the send
+     * is KNOWN not to have been delivered, so a later approval can announce the review.
+     * A thrown error or a timeout must NOT release it (the mail may have gone out).
+     *
+     * @param input.id - The review.
+     * @param input.claimedAt - The `claimedAt` that `claimOwnerNotice` returned.
+     * @param tx - Optional transaction client.
+     * @returns `true` when this call released the claim.
+     */
+    async releaseOwnerNotice(
+        input: { readonly id: string; readonly claimedAt: Date },
+        tx?: DrizzleClient
+    ): Promise<boolean> {
+        const released = await this.getClient(tx)
+            .update(venueReviews)
+            .set({ ownerNotifiedAt: null })
+            .where(
+                and(
+                    eq(venueReviews.id, input.id),
+                    eq(venueReviews.ownerNotifiedAt, input.claimedAt)
+                )
+            )
+            .returning({ id: venueReviews.id });
+        return released.length > 0;
+    }
 }
 
 /** Singleton instance of VenueReviewModel for use across the application. */

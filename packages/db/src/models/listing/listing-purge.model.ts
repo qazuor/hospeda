@@ -119,7 +119,9 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },
         { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
         { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
-        { table: 'experience_certificates', fk: 'experience_id' }
+        { table: 'experience_certificates', fk: 'experience_id' },
+        // HOS-2705: experience promotions hang from the polymorphic pair, no FK.
+        { table: 'owner_promotions', fk: 'entity_id', entityType: 'experience' }
     ]
 };
 
@@ -209,7 +211,13 @@ const CLOSE_PRICE_ALERTS: Record<
         return result.rows.map((row) => ({ id: String(row.id), user_id: String(row.user_id) }));
     },
     venue: async () => [],
-    experience: async () => []
+    experience: async ({ tx, listingId }) => {
+        const result = await tx.execute(sql<{ id: string; user_id: string }>`
+            UPDATE tourist_price_alerts SET is_active = false
+            WHERE experience_id = ${listingId} AND is_active = true AND deleted_at IS NULL
+            RETURNING id, user_id`);
+        return result.rows.map((row) => ({ id: String(row.id), user_id: String(row.user_id) }));
+    }
 };
 
 function toDate(value: unknown): Date {

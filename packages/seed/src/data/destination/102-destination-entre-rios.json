@@ -39,6 +39,28 @@
         "keywords": ["Entre Ríos", "termas", "carnavales", "turismo", "alojamiento"]
     },
     "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Dónde queda Entre Ríos?",
+            "answer": "Entre Ríos es una provincia argentina del Litoral situada entre los ríos Paraná y Uruguay.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué hacer en Entre Ríos?",
+            "answer": "Podés combinar playas fluviales, complejos termales y visitas históricas. Colón, Gualeguaychú y Concepción del Uruguay son destinos costeros de la provincia.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Dónde visitar un complejo termal en Entre Ríos?",
+            "answer": "Las Termas de Villa Elisa tienen piscinas de distintas temperaturas, spa y alojamiento. También podés visitar el Parque Termal de Federación.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Dónde se puede combinar alojamiento y termas en Entre Ríos?",
+            "answer": "El complejo Termas Concepción, en Concepción del Uruguay, ofrece alojamiento, piscinas termales y opciones gastronómicas.",
+            "category": "Servicios"
+        }
+    ],
     "attractionIds": [],
     "visibility": "PUBLIC",
     "accommodationsCount": 0,

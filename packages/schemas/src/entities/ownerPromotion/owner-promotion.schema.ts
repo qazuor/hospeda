@@ -25,7 +25,7 @@ import { VenueEventTimeSchema } from '../venue/subtypes/venue.event.schema.js';
  *
  * A promotion hangs from a listing through `entityType` + `entityId`. The pair is
  * consistent only when:
- * - a `venue` promotion has an `entityId` (there is no "all venues" promotion);
+ * - a `venue` or `experience` promotion has an `entityId` (there is no "all venues" promotion);
  * - an `accommodation` promotion never uses the venue-only `special_offer`;
  * - a `venue` promotion never uses `free_night` nor `minNights`.
  *
@@ -46,12 +46,18 @@ export const refineOwnerPromotionTarget = (
     ctx: z.RefinementCtx
 ): void => {
     const entityType = value.entityType ?? OwnerPromotionEntityTypeEnum.ACCOMMODATION;
-    if (entityType === OwnerPromotionEntityTypeEnum.VENUE) {
+    if (
+        entityType === OwnerPromotionEntityTypeEnum.VENUE ||
+        entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE
+    ) {
+        const isExperience = entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE;
         if (!value.entityId) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['entityId'],
-                message: 'zodError.ownerPromotion.entityId.requiredForVenue'
+                message: isExperience
+                    ? 'zodError.ownerPromotion.entityId.requiredForExperience'
+                    : 'zodError.ownerPromotion.entityId.requiredForVenue'
             });
         }
         if (
@@ -61,14 +67,18 @@ export const refineOwnerPromotionTarget = (
             ctx.addIssue({
                 code: 'custom',
                 path: ['discountType'],
-                message: 'zodError.ownerPromotion.discountType.notForVenue'
+                message: isExperience
+                    ? 'zodError.ownerPromotion.discountType.notForExperience'
+                    : 'zodError.ownerPromotion.discountType.notForVenue'
             });
         }
         if (value.minNights !== undefined && value.minNights !== null) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['minNights'],
-                message: 'zodError.ownerPromotion.minNights.notForVenue'
+                message: isExperience
+                    ? 'zodError.ownerPromotion.minNights.notForExperience'
+                    : 'zodError.ownerPromotion.minNights.notForVenue'
             });
         }
         return;

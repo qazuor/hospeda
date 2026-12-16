@@ -57,8 +57,12 @@ function row(overrides: Partial<OwnerPromotion>): OwnerPromotion {
 }
 
 const REAL_NAME = 'Parrilla Don Secreto';
+const EXPERIENCE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const places: PromotionPlaces = {
     accommodations: new Map(),
+    experiences: new Map([
+        [EXPERIENCE_ID, { id: EXPERIENCE_ID, slug: 'kayak-en-el-rio', name: 'Kayak en el rio' }]
+    ]),
     venues: new Map([
         [
             'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
@@ -77,6 +81,32 @@ const PAGE = [
 ];
 
 describe('buildPromotionVisibilityItems', () => {
+    it('HOS-2705: an experience promotion resolves its place from the experiences map', () => {
+        // Arrange
+        const promotion = row({
+            entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
+            entityId: EXPERIENCE_ID,
+            accommodationId: null,
+            touristAudience: TouristAudienceEnum.PLUS
+        });
+
+        // Act
+        const [item] = buildPromotionVisibilityItems({
+            promotions: [promotion],
+            places,
+            isVip: true,
+            freeQuota: FREE_QUOTA,
+            seed: 'seed-1234'
+        });
+
+        // Assert
+        expect(item).toMatchObject({
+            kind: 'visible',
+            entityType: 'experience',
+            place: { id: EXPERIENCE_ID, slug: 'kayak-en-el-rio', name: 'Kayak en el rio' }
+        });
+    });
+
     it('AC-5: a free reader gets the quota visible and the rest locked', () => {
         const items = buildPromotionVisibilityItems({
             promotions: PAGE,

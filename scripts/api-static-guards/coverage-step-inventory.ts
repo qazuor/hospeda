@@ -122,6 +122,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/admin/update.ts': { operation: 'EDIT' },
     'experience/admin/updateFaq.ts': { operation: 'EDIT' },
     'experience/admin/updateMedia.ts': { operation: 'EDIT' },
+    'experience/admin/verify.ts': {
+        exempt: 'HOS-3048: verificación (insignia) del admin, como accommodation/admin/verify.ts: no es contenido del dueño ni una de las 25 acciones (hueco H-11 de notas).'
+    },
     'experience/admin/videoModeration.ts': {
         exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
     },
@@ -133,6 +136,10 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
     'experience/protected/certificates.ts': { operation: 'EDIT' },
     'experience/protected/create.ts': { operation: 'CREATE' },
+    'experience/protected/createPromotion.ts': { operation: 'EDIT' },
+    'experience/protected/deletePromotion.ts': { operation: 'EDIT' },
+    'experience/protected/patchPromotion.ts': { operation: 'EDIT' },
+    'experience/protected/putPromotion.ts': { operation: 'EDIT' },
     'experience/protected/createReview.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },
@@ -186,6 +193,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/admin/update.ts': { operation: 'EDIT' },
     'venue/admin/updateFaq.ts': { operation: 'EDIT' },
     'venue/admin/updateMedia.ts': { operation: 'EDIT' },
+    'venue/admin/verify.ts': {
+        exempt: 'HOS-3048: verificación (insignia) del admin, como accommodation/admin/verify.ts: no es contenido del dueño ni una de las 25 acciones (hueco H-11 de notas).'
+    },
     'venue/admin/videoModeration.ts': {
         exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
     },

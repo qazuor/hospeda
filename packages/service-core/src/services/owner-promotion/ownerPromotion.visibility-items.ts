@@ -20,6 +20,7 @@ import { buildPlaceholderName, resolvePromotionVisibility } from './ownerPromoti
 export interface PromotionPlaces {
     readonly accommodations: ReadonlyMap<string, PromotionPlace>;
     readonly venues: ReadonlyMap<string, PromotionPlace>;
+    readonly experiences: ReadonlyMap<string, PromotionPlace>;
 }
 
 /** Input of {@link buildPromotionVisibilityItems}. RO-RO. */
@@ -46,6 +47,9 @@ export function placeOfPromotion({
 }): PromotionPlace | null {
     if (promotion.entityType === OwnerPromotionEntityTypeEnum.VENUE) {
         return promotion.entityId ? (places.venues.get(promotion.entityId) ?? null) : null;
+    }
+    if (promotion.entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE) {
+        return promotion.entityId ? (places.experiences.get(promotion.entityId) ?? null) : null;
     }
     const id = promotion.entityId ?? promotion.accommodationId ?? null;
     return id ? (places.accommodations.get(id) ?? null) : null;

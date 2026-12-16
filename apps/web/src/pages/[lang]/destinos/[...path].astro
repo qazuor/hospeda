@@ -37,6 +37,8 @@ import DestinationMiniMap from '@/components/destination/DestinationMiniMap.astr
 import DestinationSidebarCtas from '@/components/destination/DestinationSidebarCtas.astro';
 import DestinationStatsCard from '@/components/destination/DestinationStatsCard.astro';
 import DestinationFaqAccordion from '@/components/destination/DestinationFaqAccordion.astro';
+import DestinationKeyFaqs from '@/components/destination/DestinationKeyFaqs.astro';
+import { buildDestinationFaqSections, selectDestinationKeyFaqs } from '@/lib/faq/destination-key-faqs';
 import DestinationClimateCard from '@/components/destination/DestinationClimateCard.astro';
 import DestinationReviewsSection from '@/components/destination/DestinationReviewsSection.astro';
 import DestinationRelatedPosts from '@/components/destination/DestinationRelatedPosts.astro';
@@ -288,7 +290,8 @@ const ratingBreakdown = dest.rating as Record<string, number | undefined> | null
 // page. Hidden until the translation exists — both here and in the JSON-LD,
 // which is already guarded on the derived `faqSections` being non-empty.
 const faqs = faqsInPageLanguage(toDestinationFaqs(dest.faqs, locale), locale);
-const faqSections = faqs.map((faq) => ({ heading: faq.question, body: faq.answer }));
+const { sections: faqSections } = buildDestinationFaqSections({ faqs });
+const { keyFaqs } = selectDestinationKeyFaqs({ faqs, locale });
 
 // --- Venue and experience previews (outside the count/robots load block below) ---
 const discoveryVerticals = ['venue', 'experience'] as const;
@@ -655,6 +658,8 @@ const isThinContent = resolveDestinationNoindex({
 	</Fragment>
 
 	<div class="dest-detail">
+		{keyFaqs.length > 0 && <DestinationKeyFaqs faqs={keyFaqs} locale={locale} />}
+
 		<!-- Hero -->
 		<figure class="dest-detail__hero">
 			{featuredImageObj.url && !featuredImageObj.url.includes('placeholder') ? (

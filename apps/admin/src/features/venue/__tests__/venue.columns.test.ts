@@ -176,3 +176,23 @@ describe('createVenueColumns — business lines (HOS-1873)', () => {
         );
     });
 });
+
+describe('createVenueColumns — verified column (HOS-3048)', () => {
+    it('renders the inline verified cell gated by the venue verify permission', () => {
+        // Arrange
+        const column = createVenueColumns(t).find((c) => c.id === 'isVerified');
+
+        // Act
+        const element = column?.widgetRenderer?.({
+            id: 'row-1',
+            name: 'Row',
+            isVerified: true
+        } as never) as { props: Record<string, unknown> } | undefined;
+
+        // Assert
+        expect(column?.columnType).toBe(ColumnType.WIDGET);
+        expect(element?.props.permission).toBe('venue.verify');
+        expect(element?.props.checked).toBe(true);
+        expect(element?.props.entityKey).toBe('venue');
+    });
+});

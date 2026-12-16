@@ -65,6 +65,7 @@
         "proposedRefunds": "Proposed refunds",
         "invoices": "Invoices",
         "promoCodes": "Promo Codes",
+        "referrals": "Referrals",
         "deadlines": "Deadlines",
         "sponsorships": "Sponsorships",
         "ownerPromotions": "Owner Promotions",
@@ -99,6 +100,7 @@
         "hostTrades": "Trades Directory",
         "featureFlags": "Feature Flags",
         "partnerApplications": "Partner applications",
+        "integrations": "Integrations",
         "configuration": "Configuration"
     },
     "sponsors": "Sponsors",

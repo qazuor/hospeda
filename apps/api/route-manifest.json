@@ -707,6 +707,34 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing/referrals"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/:id/void"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/mark-applied"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/retry"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/void"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/comments"
         },
         {
@@ -1276,6 +1304,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/purge"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/verify"
         },
         {
             "method": "PATCH",
@@ -2854,6 +2886,10 @@
             "path": "/api/v1/admin/venues/:id/purge"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/:id/verify"
+        },
+        {
             "method": "PATCH",
             "path": "/api/v1/admin/venues/:id/videos/:assetId/moderation"
         },
@@ -3758,6 +3794,26 @@
             "path": "/api/v1/protected/experiences/:id/photo-allowance"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/publish"
         },
@@ -4200,6 +4256,14 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/recommendations"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/referrals/me"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/referrals/referee-discount"
         },
         {
             "method": "DELETE",
@@ -4947,6 +5011,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/experiences/:experienceId/promotions"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/experiences/:experienceId/reviews"
         },
         {
@@ -5172,6 +5240,14 @@
         {
             "method": "GET",
             "path": "/api/v1/public/qr/:slug"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/referrals/r/:code"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/referrals/referee-offer"
         },
         {
             "method": "GET",

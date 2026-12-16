@@ -84,6 +84,7 @@ import {
     fireListingTranslationOnSave,
     readListingTranslationSources
 } from './listing-translation-on-save';
+import { verifyListingBadge } from './listing-verify';
 
 /** Resolves the catalog preselection for a create request without validating its options. */
 export function resolveBusinessLinesOnCreate(args: {
@@ -1391,6 +1392,41 @@ export abstract class BaseListingService<
             );
             return { error };
         }
+    }
+
+    /**
+     * Verifies or unverifies a listing (HOS-3048, mirrors
+     * `AccommodationService.verifyAccommodation`, SPEC-291).
+     *
+     * Sets the admin-trust verification badge. Admin-only action gated by the
+     * listing vertical's VERIFY permission, so an owner cannot self-verify.
+     * `isVerified === true` stamps `isVerified`, `verifiedAt` and `verifiedById`;
+     * `false` clears all three. The public detail page is purged (best-effort,
+     * non-blocking) so it reflects the change promptly. Whether the badge is
+     * SHOWN is a separate gate: the owner's `has_verification_badge` entitlement.
+     *
+     * @param actor - The actor performing the action (must hold the vertical's VERIFY permission).
+     * @param listingId - UUID of the listing.
+     * @param isVerified - `true` to verify, `false` to unverify.
+     * @param tx - Optional transaction client.
+     * @returns `ServiceOutput<TEntity>` with the updated listing, or an error.
+     */
+    public async verifyListing(
+        actor: Actor,
+        listingId: string,
+        isVerified: boolean,
+        tx?: DrizzleClient
+    ): Promise<ServiceOutput<TEntity>> {
+        return verifyListingBadge<TEntity>({
+            actor,
+            listingId,
+            isVerified,
+            vertical: this._revalidationEntityType,
+            entityName: this.entityName,
+            model: this.model,
+            revalidate: (entity) => this._scheduleListingRevalidation(entity),
+            tx
+        });
     }
 
     // -----------------------------------------------------------------------

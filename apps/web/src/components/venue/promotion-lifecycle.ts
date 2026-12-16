@@ -4,11 +4,16 @@
  * client-clock lifecycle label state and the API date conversions.
  */
 
-import type { VenuePromotionListOutput } from '@repo/schemas';
+import type { ExperiencePromotionProtected, VenuePromotionProtected } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
 
-/** One promotion as the owner list returns it. */
-export type PromotionRow = VenuePromotionListOutput['items'][number];
+/**
+ * One promotion as the owner list returns it. A venue promotion also carries a
+ * weekly `window`; an experience promotion (HOS-2705) never does.
+ */
+export type PromotionRow = ExperiencePromotionProtected & {
+    readonly window?: VenuePromotionProtected['window'];
+};
 
 /** Display state of a promotion, once the client clock is known. */
 export type PromotionLifecycleState = 'expired' | 'active' | 'draft' | 'paused';

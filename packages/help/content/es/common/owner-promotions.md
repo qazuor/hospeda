@@ -5,9 +5,11 @@ summary: "Cómo se crea una promoción, qué cambia entre «Para todos» y «Sol
 audiences:
   - host
   - venue
+  - experience
 verticals:
   - accommodation
   - venue
+  - experience
 keywords:
   - "promocion"
   - "promociones"
@@ -25,12 +27,19 @@ destinations:
     vertical: venue
     section: promotions
     label: "Promociones de tu comercio"
+  - kind: ownEditorSection
+    vertical: experience
+    section: promotions
+    label: "Promociones de tu experiencia"
   - kind: plans
     vertical: accommodation
     label: "Planes para alojamientos"
   - kind: plans
     vertical: venue
     label: "Planes para comercios"
+  - kind: plans
+    vertical: experience
+    label: "Planes para experiencias"
 public: true
 related:
   - change-plan
@@ -45,16 +54,17 @@ entryFor:
   - "page:mi-cuenta/promociones"
   - "page:mi-cuenta/promociones/nueva"
   - "section:venue.promociones"
-reviewedAt: "2026-12-12"
+  - "section:experience.promociones"
+reviewedAt: "2026-12-16"
 ---
 
 ## Qué podés hacer
 
-Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}} y para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».
+Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}}, para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}} y para tus experiencias en {{link:section:experience:promociones|las promociones de tu experiencia}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».
 
 ## Cómo se hace
 
-1. Entrá a «Mis promociones» (alojamientos) o a la sección «Promociones» del editor de tu comercio.
+1. Entrá a «Mis promociones» (alojamientos) o a la sección «Promociones» del editor de tu comercio o de tu experiencia.
 2. Tocá «Nueva promoción» ({{link:page:promotionNew|crear una promoción de alojamiento}}) y cargá el título, el beneficio y las fechas.
 3. Elegí quién la ve: «Para todos» o «Solo VIP».
 4. Guardá. Podés cambiar la opción cuando quieras editando la promoción.
@@ -67,6 +77,7 @@ Crear promociones para tus alojamientos en {{link:page:promotions|Mis promocione
 ## Qué esperar
 
 - Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.
+- En un comercio podés limitar la promoción a ciertos días y horas. Las promociones de experiencias no tienen franja semanal: valen en todo su período de fechas.
 - «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.
 - Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.
 - En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.
@@ -93,7 +104,7 @@ Puede pasar por varias razones:
 
 ### «Solo VIP» aparece con un candado {#opcion-bloqueada}
 
-Tu plan no incluye promociones «Solo VIP». Mirá {{link:plans:accommodation|los planes para alojamientos}} o {{link:plans:venue|los planes para comercios}}, o {{article:change-plan|cambiá de plan}}.
+Tu plan no incluye promociones «Solo VIP». Mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}}, {{link:plans:experience|los planes para experiencias}}, o {{article:change-plan|cambiá de plan}}.
 
 ### Mis promociones «Solo VIP» se pausaron {#pausadas}
 

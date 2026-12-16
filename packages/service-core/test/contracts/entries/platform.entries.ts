@@ -358,8 +358,8 @@ export const PLATFORM_CRUD_ENTRIES: readonly CrudContractInput[] = [
             softDelete: [PermissionEnum.ACCOMMODATION_VIEW_ALL],
             restore: null
         },
-        getByIdRelations: { accommodation: true },
-        listRelations: { accommodation: true },
+        getByIdRelations: { accommodation: true, experience: true },
+        listRelations: { accommodation: true, experience: true },
         listWhere: ({ actor }) => ({ userId: actor.id }),
         notApplicable: {
             restore:

@@ -12,10 +12,12 @@ import {
     AccommodationReviewAdminSchema,
     AccommodationReviewIdSchema,
     PermissionEnum,
-    ReviewModerateInputSchema
+    ReviewModerateInputSchema,
+    VerticalEnum
 } from '@repo/schemas';
 import { AccommodationReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { notifyListingReviewPublished } from '../../../../lib/listing-review-notifications';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
@@ -68,6 +70,12 @@ export const adminModerateAccommodationReviewRoute = createAdminRoute({
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
+
+        // Notifies only if this approval makes the review public for the first time.
+        await notifyListingReviewPublished({
+            vertical: VerticalEnum.ACCOMMODATION,
+            reviewId: result.data.id
+        });
 
         return result.data;
     }

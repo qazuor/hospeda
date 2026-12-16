@@ -1,5 +1,5 @@
 {
-  "contentHash": "4c140c752ef96a19236459299e8417470b461a31dea2a51223c7a07a01f9cceb",
+  "contentHash": "b97dae10bfb6800660a81c1846e27fdf36da701bab009f047653759b4b9e28db",
   "locales": {
     "es": [
       {
@@ -124,7 +124,7 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-11",
+        "reviewedAt": "2026-12-16",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
           "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
@@ -584,7 +584,7 @@
           "publish-requirements",
           "calendar"
         ],
-        "reviewedAt": "2026-12-13",
+        "reviewedAt": "2026-12-16",
         "sections": {
           "canDo": "Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.\n\nVer y descargar tus recibos de pago desde {{link:page:accountReceipts|la pestaña «Recibos»}} de {{link:subscription|Suscripción}}.\n\nComparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.",
           "expect": "- Si el cambio requiere autorización, hacés el pago en Mercado Pago y tu plan actual sigue hasta que autorices.\n- Si el cambio se programa, ves la fecha exacta desde la que rige.\n- Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.\n- Si el correo con el que vas a pagar lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.\n- Los importes se ven en cada tarjeta de plan y en la página de planes.\n- La pestaña «Recibos» lista tus recibos, del más reciente al más antiguo. El comprobante se abre o se descarga en PDF solo con la cuenta que hizo el pago, y no es una factura. Si todavía no hiciste ningún pago, la pestaña te avisa que no hay recibos; si no se pudo cargar la lista, te lo dice y podés reintentar.",
@@ -1096,12 +1096,13 @@
           "publish-requirements",
           "change-plan",
           "pause-resume",
-          "featured-listing"
+          "featured-listing",
+          "referrals"
         ],
-        "reviewedAt": "2026-12-11",
+        "reviewedAt": "2026-12-16",
         "sections": {
           "canDo": "Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu primera ficha de un tipo (alojamiento, comercio o experiencia), no pide tarjeta y la da Hospeda, no Mercado Pago.",
-          "expect": "- Hay una prueba por persona y por tipo de ficha. Un correo que ya usó la prueba de un tipo no la vuelve a tener.\n- Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.\n- Despublicar no frena la prueba: los días siguen corriendo.\n- Te avisamos por correo a medida que se acerca el final.\n- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.\n- Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.\n- Si Hospeda te reabre una prueba vencida, en «Tu prueba gratis» ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.",
+          "expect": "- Hay una prueba por persona y por tipo de ficha. Un correo que ya usó la prueba de un tipo no la vuelve a tener.\n- Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.\n- Despublicar no frena la prueba: los días siguen corriendo.\n- Te avisamos por correo a medida que se acerca el final.\n- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.\n- Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.\n- Si ese tipo de ficha ya tiene un plan vigente, sea pagado o bonificado por Hospeda, el aviso de prueba terminada no aparece en «Mi suscripción».\n- Si Hospeda te reabre una prueba vencida, en «Tu prueba gratis» ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1267,6 +1268,7 @@
           "venue"
         ],
         "covers": [
+          "entitlement:has_verification_badge",
           "file:apps/web/src/components/listing/editor/BasicInfoSection.client.tsx"
         ],
         "destinations": [
@@ -1311,7 +1313,9 @@
           "cambiar la descripcion de mi experiencia",
           "descripcion ampliada",
           "rubros",
-          "categoria"
+          "categoria",
+          "verificado",
+          "insignia verificado"
         ],
         "locale": "es",
         "public": false,
@@ -1336,7 +1340,7 @@
               "Tocá «Guardar cambios»."
             ]
           },
-          "notExpect": "- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.\n- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.\n- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.",
+          "notExpect": "- Marcar tu comercio o experiencia como verificado: la insignia «Verificado» la pone el equipo de Hospeda, no se pide desde este editor, y se muestra al público solo si tu plan la incluye.\n- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.\n- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.\n- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.",
           "troubleshooting": "### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.\n\n### No veo «Rubros» {#sin-rubros}\n\nLos rubros son solo de los comercios: una experiencia no los tiene."
         },
         "summary": "Cómo cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio o experiencia, y qué pasa con la dirección web al renombrarlo.",
@@ -1506,6 +1510,7 @@
       },
       {
         "audiences": [
+          "experience",
           "host",
           "venue"
         ],
@@ -1529,6 +1534,12 @@
             "vertical": "venue"
           },
           {
+            "kind": "ownEditorSection",
+            "label": "Promociones de tu experiencia",
+            "section": "promotions",
+            "vertical": "experience"
+          },
+          {
             "kind": "plans",
             "label": "Planes para alojamientos",
             "vertical": "accommodation"
@@ -1537,11 +1548,17 @@
             "kind": "plans",
             "label": "Planes para comercios",
             "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para experiencias",
+            "vertical": "experience"
           }
         ],
         "entryFor": [
           "page:mi-cuenta/promociones",
           "page:mi-cuenta/promociones/nueva",
+          "section:experience.promociones",
           "section:venue.promociones"
         ],
         "folder": "common",
@@ -1562,27 +1579,28 @@
           "change-plan",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-12",
+        "reviewedAt": "2026-12-16",
         "sections": {
-          "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}} y para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
-          "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
+          "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}}, para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}} y para tus experiencias en {{link:section:experience:promociones|las promociones de tu experiencia}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
+          "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- En un comercio podés limitar la promoción a ciertos días y horas. Las promociones de experiencias no tienen franja semanal: valen en todo su período de fechas.\n- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
           "howTo": {
             "after": "### «Para todos» y «Solo VIP» {#opciones}\n\n- «Para todos»: todos los turistas suscriptos la ven. Los turistas con el plan gratis ven una cantidad limitada de promociones por página, elegidas al azar, así que a veces la ven y a veces no.\n- «Solo VIP»: solo la ven los turistas suscriptos, y les avisamos por correo. Los turistas con el plan gratis la ven borrosa, con una invitación a suscribirse.",
             "steps": [
-              "Entrá a «Mis promociones» (alojamientos) o a la sección «Promociones» del editor de tu comercio.",
+              "Entrá a «Mis promociones» (alojamientos) o a la sección «Promociones» del editor de tu comercio o de tu experiencia.",
               "Tocá «Nueva promoción» ({{link:page:promotionNew|crear una promoción de alojamiento}}) y cargá el título, el beneficio y las fechas.",
               "Elegí quién la ve: «Para todos» o «Solo VIP».",
               "Guardá. Podés cambiar la opción cuando quieras editando la promoción."
             ]
           },
           "notExpect": "- Elegir qué promociones «Para todos» ve cada turista gratis: la selección es al azar en cada visita.\n- Que una promoción «Solo VIP» pase sola a «Para todos». Si tu plan deja de incluir «Solo VIP», esas promociones se pausan y te avisamos por correo. Para reactivarlas, volvé a un plan que la incluya o cambialas a «Para todos».",
-          "troubleshooting": "### ¿Por qué un turista no vio mi promoción? {#no-la-vio}\n\nPuede pasar por varias razones:\n\n- Es «Para todos» y el turista tiene el plan gratis: ve una cantidad limitada por página, al azar. En otra visita puede verla.\n- Es «Solo VIP» y el turista tiene el plan gratis: la ve borrosa, sin el nombre del lugar.\n- La promoción no está activa: está pausada, todavía no empezó o ya terminó.\n\n### «Solo VIP» aparece con un candado {#opcion-bloqueada}\n\nTu plan no incluye promociones «Solo VIP». Mirá {{link:plans:accommodation|los planes para alojamientos}} o {{link:plans:venue|los planes para comercios}}, o {{article:change-plan|cambiá de plan}}.\n\n### Mis promociones «Solo VIP» se pausaron {#pausadas}\n\nTu plan dejó de incluir «Solo VIP». Están pausadas, no borradas: editalas y elegí «Para todos», o volvé a un plan que incluya «Solo VIP»."
+          "troubleshooting": "### ¿Por qué un turista no vio mi promoción? {#no-la-vio}\n\nPuede pasar por varias razones:\n\n- Es «Para todos» y el turista tiene el plan gratis: ve una cantidad limitada por página, al azar. En otra visita puede verla.\n- Es «Solo VIP» y el turista tiene el plan gratis: la ve borrosa, sin el nombre del lugar.\n- La promoción no está activa: está pausada, todavía no empezó o ya terminó.\n\n### «Solo VIP» aparece con un candado {#opcion-bloqueada}\n\nTu plan no incluye promociones «Solo VIP». Mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}}, {{link:plans:experience|los planes para experiencias}}, o {{article:change-plan|cambiá de plan}}.\n\n### Mis promociones «Solo VIP» se pausaron {#pausadas}\n\nTu plan dejó de incluir «Solo VIP». Están pausadas, no borradas: editalas y elegí «Para todos», o volvé a un plan que incluya «Solo VIP»."
         },
         "summary": "Cómo se crea una promoción, qué cambia entre «Para todos» y «Solo VIP» y por qué un turista puede no verla.",
         "title": "Crear promociones y elegir quién las ve",
         "translation": null,
         "verticals": [
           "accommodation",
+          "experience",
           "venue"
         ]
       },
@@ -2006,6 +2024,74 @@
           "venue"
         ],
         "covers": [
+          "page:mi-cuenta/referidos"
+        ],
+        "destinations": [
+          {
+            "kind": "page",
+            "label": "Referidos",
+            "page": "referrals"
+          }
+        ],
+        "entryFor": [
+          "page:mi-cuenta/referidos"
+        ],
+        "folder": "common",
+        "id": "referrals",
+        "keywords": [
+          "referidos",
+          "referido",
+          "referir",
+          "recomendar",
+          "invitar",
+          "invitar a un amigo",
+          "enlace de referido",
+          "link de referido",
+          "codigo de referido",
+          "mes gratis",
+          "mes guardado",
+          "tope anual"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "free-trial",
+          "change-plan"
+        ],
+        "reviewedAt": "2026-12-15",
+        "sections": {
+          "canDo": "Invitar a otras personas a Hospeda con tu enlace personal y ganar un mes gratis por cada una que se vuelva cliente. Todo está en {{link:page:referrals|Referidos}}, dentro de «Mi cuenta». El programa es para quien tiene una suscripción activa o una prueba en curso.",
+          "expect": "- Un mes gratis por cada referido cuyo pago queda firme. Se aplica a tu suscripción sin cobrarte ese mes.\n- Si todavía estás en tu prueba gratis y no tenés una suscripción paga, en vez del mes tu prueba se extiende: lo ves como «Prueba extendida».\n- Si el mes no se puede aplicar en ese momento (por ejemplo, porque tu plan es anual, tu suscripción está pausada o no tenés ninguna activa), queda guardado como «Mes guardado» y figura en «Meses por aplicar». Lo volvemos a intentar solos y se aplica apenas se pueda: un mes ganado no se pierde.\n- Hay un tope anual de meses que podés ganar, contado sobre los últimos doce meses corridos. El texto de arriba de la sección te dice cuánto da cada referido y cuál es el tope, y «Disponibles este año» cuántos meses te quedan.\n- De cada referido ves solo su primer nombre, o «Persona sin nombre» si no lo cargó. Nunca su correo ni su apellido.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a «Referidos» en «Mi cuenta». Arriba está tu enlace de referido, con tu código debajo.",
+              "Copiá el enlace, o tocá «Compartir» si tu teléfono o navegador lo permite, y mandáselo a quien quieras invitar.",
+              "La otra persona abre tu enlace, se registra en Hospeda y se suscribe a un plan.",
+              "Esperá a que su pago quede firme: pasa cuando se le acredita un segundo cobro, o cuando pasa un tiempo desde el primero sin reembolso ni contracargo. Mientras tanto la ves en «Tus referidos» como «Registrado» o «Primer pago recibido».",
+              "Cuando su pago queda firme, el referido pasa a «Calificado» y después a «Recompensado», y tu mes gratis se aplica solo, sin que tengas que pedirlo.",
+              "Seguí tus meses en «Tus meses»: los aplicados, los que quedan por aplicar y los que todavía podés ganar este año."
+            ]
+          },
+          "notExpect": "- Ganar un mes por alguien que solo se registró: el mes llega cuando se suscribe y su pago queda firme.\n- Pasar el tope anual: un referido que llega con el tope alcanzado figura como «Fuera del tope anual» y no suma un mes, ni ahora ni más adelante.\n- Recibir el mes si al referido se le reembolsa o contracarga el primer pago antes de que quede firme: ese referido figura como «Anulado».\n- Usar el programa si no tenés una suscripción activa ni una prueba en curso: la sección te muestra que el programa es para clientes y te lleva a los planes.",
+          "troubleshooting": "### No veo mi enlace {#sin-enlace}\n\nEl enlace aparece solo si tenés una suscripción activa o una prueba en curso. Si no tenés ninguna, mirá los planes de {{link:plans:accommodation|alojamientos}}, {{link:plans:venue|comercios}} o {{link:plans:experience|experiencias}}, o {{article:free-trial|cómo funciona la prueba gratis}}.\n\n### Alguien se registró con mi enlace y no aparece {#no-aparece}\n\nTiene que abrir tu enlace antes de registrarse, y registrarse poco después desde ese mismo navegador. Si se registró sin pasar por tu enlace, no queda como tu referido.\n\n### Tengo un mes por aplicar y no se aplica {#mes-por-aplicar}\n\nUn «Mes guardado» espera a que tu suscripción lo pueda recibir: por ejemplo, que vuelva a estar activa si la pausaste. Se aplica solo en cuanto se pueda; no tenés que hacer nada.\n\n### Un referido dice «Fuera del tope anual» {#fuera-del-tope}\n\nYa ganaste el tope de meses del último año. Ese referido queda registrado, pero no suma un mes. «Disponibles este año» vuelve a subir a medida que tus meses ganados quedan fuera del último año."
+        },
+        "summary": "Compartí tu enlace: cuando alguien se suscribe con él y su pago queda firme, ganás un mes gratis (o más días de prueba si todavía estás en tu prueba).",
+        "title": "Cómo funciona el programa de referidos",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
           "entitlement:read_reviews",
           "entitlement:respond_reviews",
           "tool:list_reviews",
@@ -2036,18 +2122,18 @@
           "inquiries",
           "listing-stats"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-16",
         "sections": {
-          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. Las de un local o una experiencia se ven y se responden desde la herramienta «Reseñas» de esa publicación. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), y responder las de tus alojamientos, locales y experiencias desde el chat. Con el asistente conectado desde el chat de la IA podés pedirlas filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder». El asistente de WhatsApp, en cambio, trae todas tus reseñas (de todas tus publicaciones y rubros) y arma la respuesta con las que pediste; el único filtro propio es «sin responder».",
-          "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
+          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. Las de un local o una experiencia se ven y se responden desde la herramienta «Reseñas» de esa publicación. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), y responder las de tus alojamientos, locales y experiencias desde el chat. Desde el chat de la IA podés filtrarlas por publicación, rubro, puntaje, fecha, estado o «sin responder»; el asistente de WhatsApp trae todas y solo filtra «sin responder».",
+          "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, en revisión o rechazada.\n- Solo las publicadas se ven en el sitio.",
           "howTo": {
-            "after": "### Reseñas de un local o una experiencia {#locales-experiencias}\n\nTenés dos formas de llegar. Desde «Reseñas recibidas», dentro del área «Comer y salir» o «Experiencias» del menú de tu cuenta, ves en una sola lista las reseñas de todos tus locales o de todas tus experiencias, y cada reseña indica a qué publicación pertenece. O entrá a una publicación (desde «Mis locales» o «Mis experiencias») y tocá «Reseñas» en sus herramientas para ver solo las de esa publicación. En las dos pantallas podés filtrar «Sin responder» y responder, editar o eliminar tu respuesta igual que en un alojamiento.\n\nCuando una reseña de tu local o de tu experiencia se aprueba y pasa a verse en el sitio, te avisamos por correo, en tu idioma, con un enlace a la pantalla de reseñas de esa publicación. Las reseñas pendientes o rechazadas no generan aviso.\n\n### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.\n\n### Responder con un asistente de IA {#asistente}\n\nPedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas» (alojamientos) o «Reseñas» de la publicación (locales y experiencias).",
+            "after": "### Reseñas de un local o una experiencia {#locales-experiencias}\n\nTenés dos formas de llegar. Desde «Reseñas recibidas», dentro del área «Comer y salir» o «Experiencias» del menú de tu cuenta, ves en una sola lista las reseñas de todos tus locales o de todas tus experiencias, y cada reseña indica a qué publicación pertenece. O entrá a una publicación (desde «Mis locales» o «Mis experiencias») y tocá «Reseñas» en sus herramientas para ver solo las de esa publicación. En las dos pantallas podés filtrar «Sin responder» y responder, editar o eliminar tu respuesta igual que en un alojamiento.\n\n### Cuándo se publica una reseña y cuándo te avisamos {#publicacion}\n\nLa regla es la misma para alojamientos, locales y experiencias. Una reseña se publica apenas se escribe. Un filtro automático mira el texto: si lo marca como ofensivo o no puede evaluarlo, queda en revisión y no se ve hasta que un administrador la apruebe. Un administrador también puede rechazar o aprobar cualquier reseña después; rechazarla la oculta.\n\nTe avisamos por correo, en tu idioma, cuando una reseña pasa a verse en el sitio: al escribirse, o cuando un administrador aprueba una que estaba en revisión. El correo trae el puntaje y el nombre de la publicación, nunca el texto, y un enlace a la pantalla donde la respondés. Es un solo aviso por reseña: no se repite si la moderan de nuevo. Las reseñas en revisión o rechazadas no generan aviso.\n\nSi tu plan incluye responder, «Para atender» en tu cuenta suma las reseñas por responder de tus tres tipos de publicación y te lleva a «Sin responder» de la que tiene más.\n\n### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.\n\n### Responder con un asistente de IA {#asistente}\n\nPedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas» (alojamientos) o «Reseñas» de la publicación (locales y experiencias).",
             "steps": [
               "Entrá a «Reseñas recibidas» en el área anfitrión.",
               "Elegí «Sin responder» para ver solo las reseñas a las que todavía no contestaste.",
               "Tocá «Responder», escribí tu respuesta y publicala. Se muestra al instante en la ficha de tu alojamiento, debajo de la reseña.",
               "Para cambiarla, tocá «Editar respuesta»: queda marcada como «editada». Para sacarla, tocá «Eliminar respuesta»; después podés responder de nuevo.",
-              "Cada reseña indica su estado: publicada, pendiente de aprobación o rechazada. Solo las aprobadas se ven en el sitio, y solo esas se pueden responder."
+              "Cada reseña indica su estado: publicada, en revisión o rechazada. Solo las publicadas se ven en el sitio, y solo esas se pueden responder."
             ]
           },
           "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Editar o eliminar una respuesta con un asistente de IA: eso se hace desde la pantalla de reseñas.\n- Responder una reseña que todavía no está aprobada.",

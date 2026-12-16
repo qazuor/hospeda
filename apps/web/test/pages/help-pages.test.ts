@@ -66,6 +66,8 @@ const REDIRECT_ONLY_PAGES = [
     'comercio/nuevo/index.astro',
     // HOS-2770: «Mis promociones» of «Comer y salir» redirects to the venue editor.
     'comercio/promociones.astro',
+    // HOS-2705: the same entry for «Experiencias».
+    'comercio/promociones-experiencias.astro',
     // HOS-2589: «Ofertas exclusivas» is a 301 to the public /promociones/ page.
     'ofertas-exclusivas/index.astro'
 ];

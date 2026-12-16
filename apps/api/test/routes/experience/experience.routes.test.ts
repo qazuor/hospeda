@@ -57,6 +57,12 @@ const { experienceSvc, reviewSvc, faqHelpers } = vi.hoisted(() => {
     return { experienceSvc, reviewSvc, faqHelpers };
 });
 
+vi.mock('../../../src/utils/listing-access/user-gate', async (importOriginal) => {
+    const actual =
+        await importOriginal<typeof import('../../../src/utils/listing-access/user-gate')>();
+    return { ...actual, enforceUserGate: vi.fn().mockResolvedValue(undefined) };
+});
+
 vi.mock('@repo/service-core', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
     return {
@@ -88,6 +94,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
                 moderateReview: (...args: unknown[]) => reviewSvc.moderateReview(...args)
             };
         }),
+        assertListingWritable: async () => undefined,
         listExperienceFaqs: (...args: unknown[]) => faqHelpers.listExperienceFaqs(...args),
         listPublicExperienceFaqs: (...args: unknown[]) =>
             faqHelpers.listPublicExperienceFaqs(...args),

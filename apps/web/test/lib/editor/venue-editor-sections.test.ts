@@ -56,16 +56,8 @@ describe('buildVenueEditorSections: the vertical split', () => {
 
         // Asserted as an exact list rather than N `toContain`s so a FOURTH cannot
         // be added without this failing and someone deciding whether an
-        // experience should have it. `promotions` is venue-only by HOS-2271: experience
-        // promotions are out of scope of the HOS-2252 program.
-        expect(extra).toEqual([
-            'location',
-            'menu',
-            'dailySpecials',
-            'venueEvents',
-            'promotions',
-            'nightInfo'
-        ]);
+        // experience should have it. `promotions` is shared since HOS-2705.
+        expect(extra).toEqual(['location', 'menu', 'dailySpecials', 'venueEvents', 'nightInfo']);
     });
 
     it('should place the venue-only run in order, ending at the FAQ page', () => {

@@ -1,0 +1,46 @@
+/* ReferralsPanel (HOS-3058): the referrals section of Mi Cuenta. Layout only,
+   tokens only; every surface comes from the account kit. */
+
+.panel {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.shareRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+}
+
+.summaryItem {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.summaryItem dt {
+    color: var(--core-muted-foreground);
+}
+
+.summaryItem dd {
+    margin: 0;
+    font-weight: var(--app-card-title-weight);
+    color: var(--core-foreground);
+}
+
+@container (width < 30rem) {
+    .summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -10,6 +10,7 @@
  * Returns 201 Created (default POST status).
  */
 
+import type { CreatePriceAlertInput } from '@repo/schemas';
 import { CreatePriceAlertInputSchema, PriceAlertResponseSchema, VerticalEnum } from '@repo/schemas';
 import { AccommodationService, AlertSubscriptionService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -26,7 +27,7 @@ export const createPriceAlertRoute = createProtectedRoute({
     path: '/',
     summary: 'Subscribe to price-drop alerts',
     description:
-        'Creates a price-alert subscription for the authenticated actor on the given accommodation.',
+        'Creates a price-alert subscription for the authenticated actor on an accommodation or experience.',
     tags: ['Price Alerts'],
     requestBody: CreatePriceAlertInputSchema,
     responseSchema: PriceAlertResponseSchema,
@@ -36,7 +37,12 @@ export const createPriceAlertRoute = createProtectedRoute({
         body: Record<string, unknown>
     ) => {
         const actor = getActorFromContext(ctx);
-        const input = body as { accommodationId: string; targetPercentDrop?: number };
+        const input = body as CreatePriceAlertInput;
+        const experience = input.experienceId
+            ? await alertSubscriptionService.getPublishedExperience({
+                  experienceId: input.experienceId
+              })
+            : undefined;
 
         await enforceUserGate({
             userId: actor.id,
@@ -60,13 +66,15 @@ export const createPriceAlertRoute = createProtectedRoute({
         // biome-ignore lint/style/noNonNullAssertion: result.data is guaranteed when result.error is absent
         const alert = result.data!;
 
-        const accommodationResult = await accommodationService.getById(
-            actor,
-            alert.accommodationId
-        );
-        const accommodationName = accommodationResult.error
+        if (experience) {
+            return { ...alert, accommodationName: '', experienceName: experience.name };
+        }
+        const accommodationResult = alert.accommodationId
+            ? await accommodationService.getById(actor, alert.accommodationId)
+            : undefined;
+        const accommodationName = accommodationResult?.error
             ? ''
-            : (accommodationResult.data?.name ?? '');
+            : (accommodationResult?.data?.name ?? '');
 
         return { ...alert, accommodationName };
     }
