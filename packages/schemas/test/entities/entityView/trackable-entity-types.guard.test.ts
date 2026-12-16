@@ -107,9 +107,10 @@ const EXCEPTIONS: Readonly<Record<string, ListException>> = {
         allowed: [
             'array: ACCOMMODATION,EVENT,EXPERIENCE,PARTNER,POST,VENUE',
             'array: EXPERIENCE,PARTNER,VENUE',
-            `array: ${LISTING4}`
+            `array: ${LISTING4}`,
+            `array: ${LISTING3}`
         ],
-        reason: 'Analytics catalog; parity of the full list with TRACKABLE_ENTITY_TYPES is enforced by apps/api/test/utils/analytics/catalog-parity.test.ts.'
+        reason: 'Analytics catalog; parity of the full list with TRACKABLE_ENTITY_TYPES is enforced by apps/api/test/utils/analytics/catalog-parity.test.ts. The three-listing array is the contact event target (HOS-3107), a different concept.'
     },
     'packages/schemas/src/entities/analytics/listing-traffic-stats.schema.ts': {
         allowed: [`array: ${LISTING4}`],
