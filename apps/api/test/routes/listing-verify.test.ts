@@ -13,7 +13,8 @@
  * @module test/routes/listing-verify
  */
 
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../src/types.js';
 
@@ -58,9 +59,8 @@ vi.mock('../../src/utils/response-helpers.js', async () => {
     );
     return {
         ...actual,
-        // biome-ignore lint/suspicious/noExplicitAny: test-only simplification
-        createResponse: (data: unknown, c: any, statusCode = 200) =>
-            c.json({ success: true, data }, statusCode)
+        createResponse: (data: unknown, c: Context, statusCode = 200) =>
+            c.json({ success: true, data }, statusCode as ContentfulStatusCode)
     };
 });
 
