@@ -25,6 +25,7 @@ export * from './event/index.js';
 export * from './eventLocation/index.js';
 export * from './eventOrganizer/index.js';
 export * from './exchangeRate/index.js';
+export * from './experience/experience-departure.schema.js';
 export * from './experience/index.js';
 export * from './feature/index.js';
 export * from './feature-flag/index.js';

@@ -19,6 +19,7 @@ const ROWS: readonly LimitKeyRow[] = [
     ['max_photos_per_venue', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_photos_per_experience', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_active_promotions', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
+    ['max_experience_departures', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
     ['max_active_private_galleries', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_favorites', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_collections', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],

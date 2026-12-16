@@ -304,6 +304,15 @@ export const LISTING_SECTIONS = {
             group: 'content'
         },
         {
+            id: 'departures',
+            vertical: 'experience',
+            common: true,
+            entitlementKey: K.MANAGE_EXPERIENCE_DEPARTURES,
+            fields: [],
+            order: 10,
+            group: 'content'
+        },
+        {
             id: 'translations',
             vertical: 'experience',
             common: true,
