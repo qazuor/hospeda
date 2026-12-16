@@ -21,7 +21,9 @@ const programValues = {
     holdDays: 30,
     annualCapMonths: 6,
     cookieDays: 30,
-    enabled: true
+    enabled: true,
+    // HOS-3104: the program's referee discount code (null = none).
+    refereePromoCodeId: null
 };
 
 describe('HOS-3055 referral vocabularies', () => {
@@ -125,7 +127,8 @@ describe('ReferralProgramValuesSchema', () => {
             holdDays: 365,
             annualCapMonths: 120,
             cookieDays: 365,
-            enabled: true
+            enabled: true,
+            refereePromoCodeId: ROW_ID
         });
 
         // Assert
@@ -148,6 +151,20 @@ describe('ReferralProgramValuesSchema', () => {
         // Assert
         expect(below.success).toBe(false);
         expect(equal.success).toBe(true);
+    });
+
+    it('HOS-3104 requires refereePromoCodeId and accepts only a uuid or null', () => {
+        // Act
+        const { refereePromoCodeId: _omitted, ...withoutPointer } = programValues;
+        const missing = ReferralProgramValuesSchema.safeParse(withoutPointer);
+        const notUuid = ReferralProgramValuesSchema.safeParse({
+            ...programValues,
+            refereePromoCodeId: 'REFERIDO-50'
+        });
+
+        // Assert
+        expect(missing.success).toBe(false);
+        expect(notUuid.success).toBe(false);
     });
 
     it('rejects an unknown field', () => {
