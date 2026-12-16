@@ -97,3 +97,19 @@ export const useVenuePendingReviewsQuery = ({
     readonly page?: number;
     readonly pageSize?: number;
 }) => venueHooks.usePendingReviewsQuery({ page, pageSize, filters: { venueId } });
+
+/**
+ * Verify mutation of one venue row, in the shape the inline verified cell expects
+ * (HOS-3048). Hits the dedicated `POST /api/v1/admin/venues/:id/verify` endpoint.
+ *
+ * @param id - UUID of the venue listing.
+ * @returns `mutateAsync({ isVerified })` plus the pending flag.
+ */
+export const useVerifyVenueMutation = (id: string) => {
+    const mutation = venueHooks.useVerifyMutation();
+    return {
+        mutateAsync: ({ isVerified }: { isVerified: boolean }) =>
+            mutation.mutateAsync({ id, isVerified }),
+        isPending: mutation.isPending
+    };
+};

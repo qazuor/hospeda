@@ -8,12 +8,14 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import { EditIcon } from '@repo/icons';
-import { PriceRangeEnum, VenueTypeEnum } from '@repo/schemas';
+import { PermissionEnum, PriceRangeEnum, VenueTypeEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { InlineVerifiedCell } from '@/components/entity-list/InlineVerifiedCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
+import { useVerifyVenueMutation } from '../hooks/useVenueQuery';
 import type { VenueListItem } from './venue.config';
 import { getVenueBusinessLineOptions, hasBusinessLineChoice } from './venue-business-lines';
 
@@ -133,6 +135,23 @@ export const createVenueColumns = (t: ColumnTFunction): readonly ColumnConfig<Ve
         accessorKey: 'featuredByEntitlement',
         enableSorting: true,
         columnType: ColumnType.BOOLEAN
+    },
+    {
+        // HOS-3048: the admin verification badge, toggled through the dedicated verify endpoint.
+        id: 'isVerified',
+        header: t('admin-entities.columns.verified'),
+        accessorKey: 'isVerified',
+        enableSorting: true,
+        columnType: ColumnType.WIDGET,
+        widgetRenderer: (row) =>
+            createElement(InlineVerifiedCell, {
+                entityId: row.id,
+                entityName: row.name,
+                checked: Boolean((row as { isVerified?: boolean }).isVerified),
+                permission: PermissionEnum.VENUE_VERIFY,
+                useVerifyMutation: useVerifyVenueMutation,
+                entityKey: 'venue'
+            })
     },
     {
         id: 'owner',

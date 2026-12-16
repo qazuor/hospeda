@@ -7,12 +7,14 @@
  */
 
 import { EditIcon } from '@repo/icons';
-import { ExperienceTypeEnum } from '@repo/schemas';
+import { ExperienceTypeEnum, PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { InlineVerifiedCell } from '@/components/entity-list/InlineVerifiedCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
+import { useVerifyExperienceMutation } from '../hooks/useExperienceQuery';
 import type { ExperienceListItem } from './experience.config';
 
 // ---------------------------------------------------------------------------
@@ -101,6 +103,23 @@ export const createExperienceColumns = (
         accessorKey: 'featuredByEntitlement',
         enableSorting: true,
         columnType: ColumnType.BOOLEAN
+    },
+    {
+        // HOS-3048: the admin verification badge, toggled through the dedicated verify endpoint.
+        id: 'isVerified',
+        header: t('admin-entities.columns.verified'),
+        accessorKey: 'isVerified',
+        enableSorting: true,
+        columnType: ColumnType.WIDGET,
+        widgetRenderer: (row) =>
+            createElement(InlineVerifiedCell, {
+                entityId: row.id,
+                entityName: row.name,
+                checked: Boolean((row as { isVerified?: boolean }).isVerified),
+                permission: PermissionEnum.EXPERIENCE_VERIFY,
+                useVerifyMutation: useVerifyExperienceMutation,
+                entityKey: 'experience'
+            })
     },
     {
         id: 'owner',
