@@ -43,10 +43,7 @@ import { buildUrl } from '@/lib/urls';
 import { buildPaginationLinks, isPageOutOfRange } from '@/lib/listing/listing-pagination';
 import { buildToggleParamHref } from '@/lib/filters/toggle-query-param';
 import { buildExperienceListingFilterGroups } from '@/lib/experience/experience-listing-filter-groups';
-import {
-    parseExperiencePriceFilter,
-    toExperiencePriceApiParams
-} from '@/lib/experience/experience-price-filter';
+import { readExperienceListingQuery } from '@/lib/listing/public-listing-query';
 import { buildExperienceTypeLinks } from '@/lib/experience/experience-type-collection';
 import { narrowExperienceCatalog } from '@/lib/experience/experience-listing-filters';
 
@@ -78,53 +75,10 @@ applyCacheHeaders({
 
 const url = Astro.url;
 
-// --- Pagination ---
-const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
-const pageSize = 20;
-
-// --- Filter params ---
-const q = url.searchParams.get('q') ?? undefined;
-const destinationId = url.searchParams.get('destinationId') ?? undefined;
-const type = url.searchParams.get('type') ?? undefined;
-const isFeatured = url.searchParams.get('isFeatured') === 'true' ? true : undefined;
-const minRating = url.searchParams.get('minRating')
-    ? Number(url.searchParams.get('minRating'))
-    : undefined;
-
-/**
- * Price filter (HOS-3052). The URL carries pesos (the slider's unit); the API
- * takes integer centavos, so `toExperiencePriceApiParams` converts once here.
- * Unparseable values are dropped instead of forwarded as a 400.
- */
-const priceFilter = parseExperiencePriceFilter({ searchParams: url.searchParams });
+const { query, sortKey, priceFilter } = readExperienceListingQuery({ url });
+const { page, pageSize, q, destinationId, type, isFeatured, minRating,
+    features: featuresParam, amenities: amenitiesParam } = query;
 const { minPrice, maxPrice, includeNoPrice } = priceFilter;
-
-/**
- * The amenities and features filters (HOS-2085): comma-separated catalog UUIDs
- * the listing must ALL carry. The page only forwards the raw strings, as the
- * venue listing does: the API's HTTP schema splits and validates each UUID.
- */
-const amenitiesParam = url.searchParams.get('amenities') ?? undefined;
-const featuresParam = url.searchParams.get('features') ?? undefined;
-
-/**
- * Maps the URL's user-friendly sort key (matching the `sortOptions` below) to
- * the backend `(sortBy, sortOrder)` pair. BETA-119: previously the actual API
- * call ignored `sortBy` entirely (always sorted `isFeatured desc`), while the
- * sidebar still offered a sort selector — this reads and applies the real
- * selection, same as the accommodations/events/posts listings.
- */
-const SORT_OPTION_MAP: Record<string, { sortBy: string; sortOrder: 'asc' | 'desc' }> = {
-    featured:   { sortBy: 'isFeatured',    sortOrder: 'desc' },
-    ratingDesc: { sortBy: 'averageRating', sortOrder: 'desc' },
-    newest:     { sortBy: 'createdAt',     sortOrder: 'desc' },
-    nameAsc:    { sortBy: 'name',          sortOrder: 'asc'  }
-};
-/** Default sort key — used when the URL has no `sortBy`. Matches the previous hardcoded behavior. */
-const DEFAULT_SORT_KEY = 'featured';
-
-const sortKey = url.searchParams.get('sortBy') ?? DEFAULT_SORT_KEY;
-const sortResolved = SORT_OPTION_MAP[sortKey] ?? SORT_OPTION_MAP[DEFAULT_SORT_KEY];
 
 // --- Fetch destinations (CITY), the experience catalogs, the filter options and the listings ---
 // Both catalog reads are scoped with `applicableVertical: 'experience'` (the
@@ -148,20 +102,7 @@ const [destinationsResult, amenitiesResult, featuresResult, filterOptionsResult,
             cacheTtlMs: SSR_PUBLIC_CACHE_TTL_MS
         }),
         experiencesApi.getFilterOptions(),
-        experiencesApi.list({
-            page,
-            pageSize,
-            q,
-            destinationId,
-            type,
-            isFeatured,
-            minRating,
-            ...toExperiencePriceApiParams({ values: priceFilter }),
-            amenities: amenitiesParam,
-            features: featuresParam,
-            sortBy: sortResolved.sortBy,
-            sortOrder: sortResolved.sortOrder
-        })
+        experiencesApi.list(query)
     ]);
 
 // HOS-2009: a 2xx answer flagged `no-store` is the API's degraded state (the

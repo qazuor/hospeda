@@ -163,10 +163,10 @@ describe('experiencias/index.astro (HOS-3040 / HOS-3052)', () => {
         expect(callArgs(listing, 'buildExperienceTypeLinks(')).toContain('iconFor');
     });
 
-    it('forwards the price filter converted to centavos inside the list call', () => {
-        const args = callArgs(listing, 'experiencesApi.list(');
-
-        expect(args).toContain('...toExperiencePriceApiParams({ values: priceFilter })');
+    it('builds the list query on the shared reader (which owns the centavos conversion)', () => {
+        // The pesos -> centavos contract is pinned in test/lib/listing/public-listing-query.test.ts.
+        expect(listing).toContain('readExperienceListingQuery({ url })');
+        expect(callArgs(listing, 'experiencesApi.list(')).toBe('(query)');
     });
 
     it('builds its sidebar through the shared groups (which own the price slider)', () => {

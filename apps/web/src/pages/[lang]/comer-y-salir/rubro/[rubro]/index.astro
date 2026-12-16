@@ -51,6 +51,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { hasActiveVenueListingFilters } from '@/lib/listing-empty-state-filters';
 import { buildUrl } from '@/lib/urls';
 import { buildPaginationLinks, isPageOutOfRange } from '@/lib/listing/listing-pagination';
+import { readVenueListingQuery } from '@/lib/listing/public-listing-query';
 import {
     buildVenueBusinessLineCollectionPath,
     isVenueCollectionEmpty,
@@ -99,32 +100,9 @@ applyCacheHeaders({
 
 const url = Astro.url;
 
-// --- Pagination ---
-const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
-const pageSize = 20;
-
-// --- Filter params (identical to the general listing) ---
-const q = url.searchParams.get('q') ?? undefined;
-const destinationId = url.searchParams.get('destinationId') ?? undefined;
-const type = url.searchParams.get('type') ?? undefined;
-const priceRange = url.searchParams.get('priceRange') ?? undefined;
-const isFeatured = url.searchParams.get('isFeatured') === 'true' ? true : undefined;
-const minRating = url.searchParams.get('minRating')
-    ? Number(url.searchParams.get('minRating'))
-    : undefined;
-const featuresParam = url.searchParams.get('features') ?? undefined;
-const amenitiesParam = url.searchParams.get('amenities') ?? undefined;
-
-const SORT_OPTION_MAP: Record<string, { sortBy: string; sortOrder: 'asc' | 'desc' }> = {
-    featured: { sortBy: 'isFeatured', sortOrder: 'desc' },
-    ratingDesc: { sortBy: 'averageRating', sortOrder: 'desc' },
-    newest: { sortBy: 'createdAt', sortOrder: 'desc' },
-    nameAsc: { sortBy: 'name', sortOrder: 'asc' }
-};
-const DEFAULT_SORT_KEY = 'featured';
-
-const sortKey = url.searchParams.get('sortBy') ?? DEFAULT_SORT_KEY;
-const sortResolved = SORT_OPTION_MAP[sortKey] ?? SORT_OPTION_MAP[DEFAULT_SORT_KEY];
+const { query, sortKey } = readVenueListingQuery({ url });
+const { page, pageSize, q, destinationId, type, priceRange, isFeatured, minRating,
+    features: featuresParam, amenities: amenitiesParam } = query;
 
 // --- Fetch destinations, the venue catalogs, the collection and its filters ---
 const [
@@ -150,21 +128,7 @@ const [
         cacheTtlMs: SSR_PUBLIC_CACHE_TTL_MS
     }),
     venueApi.getFilterOptions({ businessLine: collection.businessLine }),
-    venueApi.list({
-        page,
-        pageSize,
-        q,
-        destinationId,
-        type,
-        priceRange,
-        isFeatured,
-        minRating,
-        amenities: amenitiesParam,
-        features: featuresParam,
-        sortBy: sortResolved.sortBy,
-        sortOrder: sortResolved.sortOrder,
-        businessLine: collection.businessLine
-    })
+    venueApi.list({ ...query, businessLine: collection.businessLine })
 ]);
 
 // HOS-2009: a 2xx answer flagged `no-store` is the API's degraded state (the
