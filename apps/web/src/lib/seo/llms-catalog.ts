@@ -1,78 +1,52 @@
 /**
  * @file llms-catalog.ts
- * @description Reads the public, indexable entity catalog that `llms.txt` and
+ * @description Loads the public, indexable entity catalog that `llms.txt` and
  * `llms-full.txt` describe (HOS-3085).
  *
  * FAIL-CLOSED, unlike `sitemap-dynamic.xml` (which degrades to a partial list).
- * An AI assistant that reads a `llms.txt` missing every destination has no way
- * to tell "the region has no destinations" from "the API was down", and both
- * files bypass middleware, so nothing downstream could correct a partial 200
- * that the edge then caches for an hour. Any failed read therefore rejects the
- * whole load with {@link LlmsCatalogUnavailableError}, and the route answers
- * 503 + `no-store` — the same reasoning `lib/feeds.ts` documents for RSS
- * (HOS-1381).
+ * An AI assistant that reads a `llms.txt` missing every destination cannot tell
+ * "the region has no destinations" from "the API was down", and both files
+ * bypass middleware, so nothing downstream could correct a partial 200 that
+ * the edge then caches. Any failed, malformed or incomplete read rejects the
+ * whole load with {@link LlmsCatalogUnavailableError} (see `./llms-fetch`).
  *
  * WHAT COUNTS AS INDEXABLE is decided with the same predicates the pages use:
  *
- *   - the public list endpoints return only published content;
- *   - defensively, an item whose payload still says it is not public
- *     ({@link isPubliclyListed}) is dropped;
+ *   - the public list endpoints return only published content; defensively, a
+ *     row whose own payload says otherwise ({@link isPubliclyListed}) is dropped;
  *   - a thin destination is `noindex` on its page, so it is dropped here too
- *     (`isThinDestination`, shared with the page and the sitemap);
+ *     (`isThinDestination`). Its three counts must be KNOWN — an unknown count
+ *     read as zero would silently de-list a destination the page indexes;
+ *   - a row whose slug cannot be safely written into a URL is dropped;
  *   - only `/es/` URLs are emitted, and Spanish is the source locale, so it is
  *     always "translated" under HOS-3081's `isTranslated`.
+ *
+ * DESTINATION COUNTS. `/api/v1/public/destinations` enriches rows with
+ * `attractions` and (on request) `eventsCount`, but on an enrichment failure it
+ * answers 200 WITHOUT the field, and `eventsCount` comes from a 10-minute
+ * in-process cache that can also be empty while it rebuilds. So:
+ *
+ *   - `accommodationsCount` is a column of the row: required, else unknown;
+ *   - `attractions` must be present as an array, else unknown (the list sets it
+ *     for every row or for none, from the same model query the stats route uses);
+ *   - `eventsCount` is NOT read from the list. It is counted here from the
+ *     events list this load already reads in full and fail-closed, by
+ *     `location.destinationId` — the same key the detail page's
+ *     `eventsApi.list({ destinationId })` filters on.
+ *
+ * Any unknown count answers 503 (`count-unknown`). No API change was needed.
  */
 
-import {
-    type DestinationListItem,
-    destinationListItemCounts,
-    isThinDestination
-} from './thin-destination';
+import { z } from 'zod';
+import { fetchAllPublicRows, LlmsCatalogUnavailableError } from './llms-fetch';
+import { isThinDestination } from './thin-destination';
 
-/** Why the catalog could not be read. All of them mean "answer 503". */
-export type LlmsCatalogFailure =
-    /** The request never completed: DNS, connection refused or the timeout. */
-    | 'unreachable'
-    /** The API answered with a status outside 2xx. */
-    | 'http-error'
-    /** A 2xx whose envelope reported failure or carried no readable item list. */
-    | 'bad-payload'
-    /** The list kept returning full pages past {@link MAX_PAGES}. */
-    | 'too-many-pages';
-
-/** Thrown by {@link loadLlmsCatalog} when any entity list could not be read. */
-export class LlmsCatalogUnavailableError extends Error {
-    /** Which failure mode stopped the read. */
-    readonly failure: LlmsCatalogFailure;
-    /** The API path whose read failed. */
-    readonly path: string;
-
-    constructor({
-        failure,
-        path
-    }: { readonly failure: LlmsCatalogFailure; readonly path: string }) {
-        super(`llms catalog unavailable: ${failure} reading ${path}`);
-        this.name = 'LlmsCatalogUnavailableError';
-        this.failure = failure;
-        this.path = path;
-    }
-}
-
-/** Page size of every list read; the public list endpoints reject more than 100. */
-const PAGE_SIZE = 100;
-
-/** Hard stop for paging: 100 pages × 100 items. Past it the read fails closed. */
-const MAX_PAGES = 100;
-
-/** Per-request timeout, matching the sitemap and the RSS feeds. */
-const REQUEST_TIMEOUT_MS = 15_000;
-
-/** A raw list item as the public API returns it. */
-type RawItem = Readonly<Record<string, unknown>>;
+export type { LlmsCatalogFailure } from './llms-fetch';
+export { LlmsCatalogUnavailableError } from './llms-fetch';
 
 /** Fields shared by every entity the llms files list. */
 export interface LlmsEntity {
-    /** URL slug of the entity's public page. */
+    /** URL slug of the entity's public page (always URL-safe). */
     readonly slug: string;
     /** Display name (or title, for posts). */
     readonly name: string;
@@ -92,7 +66,7 @@ export interface LlmsEvent extends LlmsEntity {
     readonly startsAt: Date | null;
     /** End of the event, when the payload carries a parseable one. */
     readonly endsAt: Date | null;
-    /** Human-readable place (`Teatro, Colón`), empty when unknown. */
+    /** Human-readable place (`Teatro, Colón`), empty when unknown. Raw: escape before writing. */
     readonly place: string;
 }
 
@@ -117,42 +91,88 @@ export interface LlmsCatalog {
 /** Which file is being built: the index skips the venue and experience reads. */
 export type LlmsCatalogScope = 'index' | 'full';
 
-function readString(value: unknown): string {
-    return typeof value === 'string' ? value.trim() : '';
-}
+const optionalText = z.string().nullish();
+const optionalDate = z.union([z.string(), z.date()]).nullish();
 
-function readDate(value: unknown): Date | null {
-    if (typeof value !== 'string' && !(value instanceof Date)) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date;
-}
+/** Publication fields any public row may carry; absence is not a reason to drop. */
+const PublicationFields = {
+    visibility: optionalText,
+    lifecycleState: optionalText,
+    publicationStatus: optionalText
+};
 
-function readObject(value: unknown): RawItem | null {
-    return typeof value === 'object' && value !== null ? (value as RawItem) : null;
-}
+/** Row contract shared by every kind: a slug and a display name. */
+const BaseRowSchema = z
+    .object({
+        slug: z.string().min(1),
+        name: optionalText,
+        title: optionalText,
+        summary: optionalText,
+        ...PublicationFields
+    })
+    .refine((row) => Boolean(row.name?.trim() || row.title?.trim()), {
+        message: 'row has neither name nor title'
+    });
+
+const DestinationRowSchema = z.object({
+    id: z.string().min(1),
+    slug: z.string().min(1),
+    name: z.string().min(1),
+    summary: optionalText,
+    accommodationsCount: z.number().int().min(0).nullish(),
+    attractions: z.array(z.unknown()).nullish(),
+    ...PublicationFields
+});
+
+const AccommodationRowSchema = z.intersection(BaseRowSchema, z.object({ type: optionalText }));
+
+const EventRowSchema = z.intersection(
+    BaseRowSchema,
+    z.object({
+        date: z.object({ start: optionalDate, end: optionalDate }).nullish(),
+        location: z
+            .object({
+                placeName: optionalText,
+                destinationId: optionalText,
+                cityDestination: z.object({ name: optionalText }).nullish()
+            })
+            .nullish()
+    })
+);
+
+const PostRowSchema = z.intersection(BaseRowSchema, z.object({ publishedAt: optionalDate }));
+
+type BaseRow = z.infer<typeof BaseRowSchema>;
+type PublicationRow = {
+    readonly visibility?: string | null;
+    readonly lifecycleState?: string | null;
+    readonly publicationStatus?: string | null;
+};
 
 /**
- * Whether a list item is publicly listed. The public endpoints already return
- * only published rows; this drops an item whose own payload still says
- * otherwise, so a regression in an endpoint cannot leak a private row into a
- * file meant for AI assistants. Absent fields are not a reason to drop.
+ * Whether a list row is publicly listed. The public endpoints already return
+ * only published rows; this drops a row whose own payload still says
+ * otherwise, so a regression in an endpoint cannot leak an unpublished row
+ * into a file meant for AI assistants. Absent fields are not a reason to drop.
  *
- * @param item - Raw public list item.
- * @returns `false` when `visibility` is set and not `PUBLIC`, or
- *   `lifecycleState` is set and not `ACTIVE`.
+ * Accommodations, venues and experiences publish through `publicationStatus`
+ * (`PUBLISHED` is the only public state, V6.9b / HOS-1641); destinations,
+ * events and posts still carry `visibility` / `lifecycleState`.
+ *
+ * @param row - Publication fields of a raw public row.
+ * @returns `false` when any present field names a non-public state.
  */
-export function isPubliclyListed(item: RawItem): boolean {
-    const visibility = item.visibility;
-    if (typeof visibility === 'string' && visibility !== 'PUBLIC') return false;
-    const lifecycle = item.lifecycleState;
-    if (typeof lifecycle === 'string' && lifecycle !== 'ACTIVE') return false;
+export function isPubliclyListed(row: PublicationRow): boolean {
+    if (row.publicationStatus != null && row.publicationStatus !== 'PUBLISHED') return false;
+    if (row.visibility != null && row.visibility !== 'PUBLIC') return false;
+    if (row.lifecycleState != null && row.lifecycleState !== 'ACTIVE') return false;
     return true;
 }
 
 /**
  * The only slugs a URL is built from. A slug outside it (`/`, spaces, `..`,
  * markdown) could escape its path segment or the link it is written in, so the
- * entity is dropped rather than encoded: a public page never has such a slug.
+ * row is dropped rather than encoded: a public page never has such a slug.
  */
 const SAFE_SLUG = /^[a-z0-9-]+$/;
 
@@ -166,40 +186,18 @@ export function isSafeSlug(slug: string): boolean {
     return SAFE_SLUG.test(slug);
 }
 
-function toEntity(item: RawItem): LlmsEntity | null {
-    const slug = readString(item.slug);
-    const name = readString(item.name) || readString(item.title);
-    if (!slug || !name || !isSafeSlug(slug) || !isPubliclyListed(item)) return null;
-    return { slug, name, summary: readString(item.summary) };
+function toDate(value: string | Date | null | undefined): Date | null {
+    if (value == null) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function toEvent(item: RawItem): LlmsEvent | null {
-    const entity = toEntity(item);
-    if (!entity) return null;
-    const date = readObject(item.date);
-    const location = readObject(item.location);
-    const city = readObject(location?.cityDestination);
-    const place = [readString(location?.placeName), readString(city?.name)]
-        .filter(Boolean)
-        .join(', ');
+function toEntity(row: BaseRow): LlmsEntity | null {
+    if (!isSafeSlug(row.slug) || !isPubliclyListed(row)) return null;
     return {
-        ...entity,
-        startsAt: readDate(date?.start),
-        endsAt: readDate(date?.end),
-        place
-    };
-}
-
-function readCount(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-/** Narrows a raw destination list item to the shape the thin predicate reads. */
-function toCountsItem(item: RawItem): DestinationListItem {
-    return {
-        accommodationsCount: readCount(item.accommodationsCount),
-        attractions: Array.isArray(item.attractions) ? item.attractions : null,
-        eventsCount: readCount(item.eventsCount)
+        slug: row.slug,
+        name: (row.name?.trim() || row.title?.trim()) ?? '',
+        summary: row.summary?.trim() ?? ''
     };
 }
 
@@ -207,74 +205,57 @@ function compact<T>(items: ReadonlyArray<T | null>): readonly T[] {
     return items.filter((item): item is T => item !== null);
 }
 
-async function fetchPage({
-    apiUrl,
-    path,
-    params,
-    page
-}: {
-    readonly apiUrl: string;
-    readonly path: string;
-    readonly params: Readonly<Record<string, string>>;
-    readonly page: number;
-}): Promise<readonly RawItem[]> {
-    const query = new URLSearchParams({
-        page: String(page),
-        pageSize: String(PAGE_SIZE),
-        ...params
-    });
-    let response: Response;
-    try {
-        response = await fetch(`${apiUrl}${path}?${query.toString()}`, {
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-        });
-    } catch {
-        throw new LlmsCatalogUnavailableError({ failure: 'unreachable', path });
-    }
-    if (!response.ok) throw new LlmsCatalogUnavailableError({ failure: 'http-error', path });
+const BASE = '/api/v1/public';
 
-    let json: unknown;
-    try {
-        json = await response.json();
-    } catch {
-        throw new LlmsCatalogUnavailableError({ failure: 'bad-payload', path });
+/**
+ * Counts events per destination id, from the full (fail-closed) events list.
+ *
+ * @param params.events - Every validated event row.
+ * @returns Event count keyed by `location.destinationId`.
+ */
+function countEventsByDestination({
+    events
+}: {
+    readonly events: readonly z.infer<typeof EventRowSchema>[];
+}): ReadonlyMap<string, number> {
+    const counts = new Map<string, number>();
+    for (const event of events) {
+        const id = event.location?.destinationId;
+        if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
     }
-    const envelope = readObject(json);
-    const items: unknown = readObject(envelope?.data)?.items;
-    if (envelope?.success !== true || !Array.isArray(items)) {
-        throw new LlmsCatalogUnavailableError({ failure: 'bad-payload', path });
-    }
-    return compact(items.map(readObject));
+    return counts;
 }
 
 /**
- * Reads every page of a public list endpoint. Rejects on the first failed page.
- *
- * @param params.apiUrl - API base URL without a trailing slash.
- * @param params.path - List path, e.g. `/api/v1/public/destinations`.
- * @param params.params - Extra query parameters.
- * @returns Every raw item of the list.
- * @throws {LlmsCatalogUnavailableError} When any page cannot be read.
+ * Keeps the indexable destinations. Throws `count-unknown` when a count the
+ * thin predicate needs is missing from the row.
  */
-export async function fetchAllPublicItems({
-    apiUrl,
-    path,
-    params = {}
+function indexableDestinations({
+    rows,
+    eventsByDestination
 }: {
-    readonly apiUrl: string;
-    readonly path: string;
-    readonly params?: Readonly<Record<string, string>>;
-}): Promise<readonly RawItem[]> {
-    const all: RawItem[] = [];
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
-        const items = await fetchPage({ apiUrl, path, params, page });
-        all.push(...items);
-        if (items.length < PAGE_SIZE) return all;
+    readonly rows: readonly z.infer<typeof DestinationRowSchema>[];
+    readonly eventsByDestination: ReadonlyMap<string, number>;
+}): readonly LlmsEntity[] {
+    const kept: LlmsEntity[] = [];
+    for (const row of rows) {
+        if (row.accommodationsCount == null || row.attractions == null) {
+            throw new LlmsCatalogUnavailableError({
+                failure: 'count-unknown',
+                path: `${BASE}/destinations`
+            });
+        }
+        const thin = isThinDestination({
+            accommodationsCount: row.accommodationsCount,
+            attractionsCount: row.attractions.length,
+            eventsCount: eventsByDestination.get(row.id) ?? 0
+        });
+        if (thin) continue;
+        const entity = toEntity({ ...row, title: null });
+        if (entity) kept.push(entity);
     }
-    throw new LlmsCatalogUnavailableError({ failure: 'too-many-pages', path });
+    return kept;
 }
-
-const BASE = '/api/v1/public';
 
 /**
  * Loads the public, indexable catalog the llms files describe.
@@ -282,7 +263,8 @@ const BASE = '/api/v1/public';
  * @param params.apiUrl - API base URL without a trailing slash.
  * @param params.scope - `index` for `llms.txt`, `full` for `llms-full.txt`.
  * @returns The normalized catalog.
- * @throws {LlmsCatalogUnavailableError} When ANY entity list cannot be read.
+ * @throws {LlmsCatalogUnavailableError} When ANY list cannot be read in full,
+ *   a row breaks the contract, or a destination count is unknown.
  */
 export async function loadLlmsCatalog({
     apiUrl,
@@ -291,38 +273,50 @@ export async function loadLlmsCatalog({
     readonly apiUrl: string;
     readonly scope: LlmsCatalogScope;
 }): Promise<LlmsCatalog> {
-    const read = (path: string, params?: Readonly<Record<string, string>>) =>
-        fetchAllPublicItems({ apiUrl, path: `${BASE}${path}`, params });
     const isFull = scope === 'full';
+    const read = <TRow>(path: string, rowSchema: z.ZodType<TRow>) =>
+        fetchAllPublicRows({ apiUrl, path: `${BASE}${path}`, rowSchema });
 
     const [destinations, accommodations, events, posts, venues, experiences] = await Promise.all([
-        // `includeEventCount` feeds the thin-destination predicate the same
-        // three counts the detail page uses (see `destinationListItemCounts`).
-        read('/destinations', { includeEventCount: 'true' }),
-        read('/accommodations'),
-        read('/events'),
-        read('/posts'),
-        isFull ? read('/venues') : Promise.resolve([]),
-        isFull ? read('/experiences') : Promise.resolve([])
+        read('/destinations', DestinationRowSchema),
+        read('/accommodations', AccommodationRowSchema),
+        read('/events', EventRowSchema),
+        read('/posts', PostRowSchema),
+        isFull ? read('/venues', BaseRowSchema) : Promise.resolve([]),
+        isFull ? read('/experiences', BaseRowSchema) : Promise.resolve([])
     ]);
 
     return {
-        destinations: compact(
-            destinations
-                .filter((item) => !isThinDestination(destinationListItemCounts(toCountsItem(item))))
-                .map(toEntity)
-        ),
+        destinations: indexableDestinations({
+            rows: destinations,
+            eventsByDestination: countEventsByDestination({ events })
+        }),
         accommodations: compact(
-            accommodations.map((item) => {
-                const entity = toEntity(item);
-                return entity ? { ...entity, type: readString(item.type) || null } : null;
+            accommodations.map((row) => {
+                const entity = toEntity(row);
+                return entity ? { ...entity, type: row.type?.trim() || null } : null;
             })
         ),
-        events: compact(events.map(toEvent)),
+        events: compact(
+            events.map((row) => {
+                const entity = toEntity(row);
+                if (!entity) return null;
+                const place = [row.location?.placeName, row.location?.cityDestination?.name]
+                    .map((part) => part?.trim())
+                    .filter(Boolean)
+                    .join(', ');
+                return {
+                    ...entity,
+                    startsAt: toDate(row.date?.start),
+                    endsAt: toDate(row.date?.end),
+                    place
+                };
+            })
+        ),
         posts: compact(
-            posts.map((item) => {
-                const entity = toEntity(item);
-                return entity ? { ...entity, publishedAt: readDate(item.publishedAt) } : null;
+            posts.map((row) => {
+                const entity = toEntity(row);
+                return entity ? { ...entity, publishedAt: toDate(row.publishedAt) } : null;
             })
         ),
         venues: compact(venues.map(toEntity)),

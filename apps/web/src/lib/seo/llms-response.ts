@@ -9,8 +9,8 @@
  * demotes the response to `private` when it cannot (HOS-369 W1-1/W1-2).
  *
  * TAGS: `site-config` (organization facts and section links live in code and
- * platform settings) plus the COLLECTION tag of every entity kind the file
- * lists. A content write purges its collection tag (HOS-424), so publishing or
+ * platform settings) plus the COLLECTION tag of all six public kinds
+ * ({@link LLMS_CACHE_TAGS}). A content write purges its collection tag (HOS-424), so publishing or
  * unpublishing any listed entity evicts the file. TTL comes from the `catalog`
  * class: a collection purge is exactly what invalidates these files.
  */
@@ -22,24 +22,24 @@ import { getApiUrl, getNoindexHosts, getSiteUrl } from '../env';
 import { webLogger } from '../logger';
 import { parseNoindexHosts } from '../noindex-hosts';
 import { type LlmsCatalog, type LlmsCatalogScope, loadLlmsCatalog } from './llms-catalog';
-import { renderLlmsFull, renderLlmsIndex } from './llms-markdown';
+import { renderLlmsFull, renderLlmsIndex, renderLlmsUnavailable } from './llms-markdown';
 
 const TEXT_CONTENT_TYPE = 'text/plain; charset=utf-8';
 
 /** Seconds a client is asked to wait before retrying a 503. */
 const RETRY_AFTER_SECONDS = 300;
 
-/** Tags of `llms.txt`: it lists destinations, type landings, events and posts. */
-export const LLMS_INDEX_CACHE_TAGS: CacheTagList = [
-    CACHE_TAG_SITE_CONFIG,
-    CACHE_TAG_COLLECTIONS.destination,
-    CACHE_TAG_COLLECTIONS.accommodation,
-    CACHE_TAG_COLLECTIONS.event,
-    CACHE_TAG_COLLECTIONS.post
-];
-
-/** Tags of `llms-full.txt`: every collection it lists. */
-export const LLMS_FULL_CACHE_TAGS: CacheTagList = [
+/**
+ * Tags of BOTH files: `site-config` plus all six collection tags.
+ *
+ * One list for both on purpose. `llms.txt` does not enumerate venues or
+ * experiences, but it links their sections and points to `llms-full.txt`, and
+ * the requirement is that publishing or unpublishing ANY public entity purges
+ * both files. A per-file list is how the index once missed two collections.
+ * `test/lib/seo/llms-purge-cross-check.test.ts` checks every collection's
+ * emitted purge tags against this list.
+ */
+export const LLMS_CACHE_TAGS: CacheTagList = [
     CACHE_TAG_SITE_CONFIG,
     CACHE_TAG_COLLECTIONS.destination,
     CACHE_TAG_COLLECTIONS.accommodation,
@@ -56,7 +56,7 @@ export const LLMS_FULL_CACHE_TAGS: CacheTagList = [
  * @returns A plain-text 503 response.
  */
 export function buildLlmsUnavailableResponse(): Response {
-    return new Response('llms: temporarily unavailable\n', {
+    return new Response(renderLlmsUnavailable(), {
         status: 503,
         headers: {
             'Content-Type': TEXT_CONTENT_TYPE,
@@ -126,7 +126,7 @@ export async function buildLlmsResponse({
             'Content-Type': TEXT_CONTENT_TYPE,
             ...buildStaticCacheHeaders({
                 cacheControl: resolveCacheableControl({ cacheClass: 'catalog' }),
-                tags: scope === 'full' ? LLMS_FULL_CACHE_TAGS : LLMS_INDEX_CACHE_TAGS
+                tags: LLMS_CACHE_TAGS
             })
         }
     });

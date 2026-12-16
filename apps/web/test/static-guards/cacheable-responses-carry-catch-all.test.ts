@@ -205,7 +205,9 @@ describe('every emitter puts the catch-all on the response', () => {
             'test:list-dest',
             'test:list-accom',
             'test:list-event',
-            'test:list-post'
+            'test:list-post',
+            'test:list-venue',
+            'test:list-exp'
         ]);
     });
 

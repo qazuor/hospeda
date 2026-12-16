@@ -4,8 +4,10 @@
  * `llms-full.txt` tests (HOS-3085), plus a `fetch` stub that routes by path.
  *
  * Each list carries at least one item that must NOT appear in the output: a
- * thin destination (noindex on its page), a non-public row (defensive filter),
- * a past event (not "upcoming").
+ * thin destination (noindex on its page), a non-public row (`visibility` for
+ * destinations, `publicationStatus` for accommodations), a past event (not
+ * "upcoming"). `villa-eventos` is indexable ONLY through an event that names its
+ * id, which is how the destination detail page counts events.
  */
 
 import { vi } from 'vitest';
@@ -24,7 +26,6 @@ export const LLMS_PAYLOADS: LlmsPayloads = {
                 'Ciudad termal a orillas del río Uruguay. Playas, termas y el Parque Nacional El Palmar a minutos. Una tercera oración que no debe aparecer en llms.txt.',
             accommodationsCount: 12,
             attractions: [{ id: 'a1' }],
-            eventsCount: 2,
             visibility: 'PUBLIC',
             lifecycleState: 'ACTIVE'
         },
@@ -35,7 +36,14 @@ export const LLMS_PAYLOADS: LlmsPayloads = {
             summary: 'Destino sin contenido.',
             accommodationsCount: 0,
             attractions: [],
-            eventsCount: 0
+        },
+        {
+            id: 'd4',
+            slug: 'villa-eventos',
+            name: 'Villa Eventos',
+            summary: 'Solo tiene eventos.',
+            accommodationsCount: 0,
+            attractions: []
         },
         {
             id: 'd3',
@@ -44,7 +52,6 @@ export const LLMS_PAYLOADS: LlmsPayloads = {
             summary: 'No publicado.',
             accommodationsCount: 3,
             attractions: [],
-            eventsCount: 0,
             visibility: 'PRIVATE'
         }
     ],
@@ -62,7 +69,7 @@ export const LLMS_PAYLOADS: LlmsPayloads = {
             name: 'Borrador Oculto',
             summary: 'Borrador.',
             type: 'HOSTEL',
-            lifecycleState: 'DRAFT'
+            publicationStatus: 'DRAFT'
         }
     ],
     '/api/v1/public/events': [
@@ -71,12 +78,17 @@ export const LLMS_PAYLOADS: LlmsPayloads = {
             name: 'Fiesta Nacional de la Artesanía',
             summary: 'Feria de artesanos de todo el país.',
             date: { start: '2027-02-10T15:00:00.000Z', end: '2027-02-14T23:00:00.000Z' },
-            location: { placeName: 'Parque Quirós', cityDestination: { name: 'Colón' } }
+            location: {
+                placeName: 'Parque Quirós',
+                destinationId: 'd1',
+                cityDestination: { name: 'Colón' }
+            }
         },
         {
             slug: 'carnaval-2026',
             name: 'Carnaval 2026',
             summary: 'Ya pasó.',
+            location: { placeName: 'Corsódromo', destinationId: 'd4' },
             date: { start: '2026-02-10T20:00:00.000Z', end: '2026-02-11T03:00:00.000Z' }
         }
     ],
@@ -107,31 +119,53 @@ export const LLMS_NOW = new Date('2026-12-16T12:00:00.000Z');
 
 /**
  * Stubs global `fetch` so each public list path answers its payload in the
- * real envelope (`{ success, data: { items, pagination } }`).
+ * real envelope (`{ success, data: { items, pagination } }`), paged by the
+ * request's `page` / `pageSize` exactly like `calculatePagination`.
  *
  * @param params.payloads - Items per path.
  * @param params.failPath - A path that answers HTTP 500 instead.
+ * @param params.mutatePage - Rewrites one page's JSON body before it is sent
+ *   (to fake a malformed row or inconsistent pagination on a given page).
  * @returns The mock, to inspect calls.
  */
 export function stubLlmsFetch({
     payloads = LLMS_PAYLOADS,
-    failPath
+    failPath,
+    mutatePage
 }: {
     readonly payloads?: LlmsPayloads;
     readonly failPath?: string;
+    readonly mutatePage?: (input: {
+        readonly path: string;
+        readonly page: number;
+        readonly body: { success: boolean; data: { items: unknown[]; pagination: Record<string, number> } };
+    }) => unknown;
 } = {}) {
     const mock = vi.fn(async (input: string | URL | Request) => {
         const url = new URL(typeof input === 'string' ? input : input.toString());
         if (url.pathname === failPath) return new Response('boom', { status: 500 });
-        const items = payloads[url.pathname];
-        if (!items) return new Response('not found', { status: 404 });
-        return new Response(
-            JSON.stringify({
-                success: true,
-                data: { items, pagination: { page: 1, pageSize: 100, total: items.length } }
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
+        const all = payloads[url.pathname];
+        if (!all) return new Response('not found', { status: 404 });
+        const page = Number(url.searchParams.get('page') ?? '1');
+        const pageSize = Number(url.searchParams.get('pageSize') ?? '20');
+        const items = all.slice((page - 1) * pageSize, page * pageSize);
+        const body = {
+            success: true,
+            data: {
+                items: [...items],
+                pagination: {
+                    page,
+                    pageSize,
+                    total: all.length,
+                    totalPages: Math.ceil(all.length / pageSize)
+                }
+            }
+        };
+        const sent = mutatePage ? mutatePage({ path: url.pathname, page, body }) : body;
+        return new Response(JSON.stringify(sent), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+        });
     });
     vi.stubGlobal('fetch', mock);
     return mock;

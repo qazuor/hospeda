@@ -18,7 +18,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LLMS_NOW, stubLlmsFetch } from '../fixtures/llms-api-payloads';
+import { LLMS_NOW, LLMS_PAYLOADS, stubLlmsFetch } from '../fixtures/llms-api-payloads';
 
 vi.mock('@/lib/env', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
@@ -165,7 +165,9 @@ describe('llms.txt — indexable host', () => {
             'test:list-dest',
             'test:list-accom',
             'test:list-event',
-            'test:list-post'
+            'test:list-post',
+            'test:list-venue',
+            'test:list-exp'
         ]);
     });
 
@@ -177,6 +179,120 @@ describe('llms.txt — indexable host', () => {
 
         expect(paths).not.toContain('/api/v1/public/venues');
         expect(paths).not.toContain('/api/v1/public/experiences');
+    });
+});
+
+describe('llms.txt — destination counts (HOS-3085 round 1)', () => {
+    const DESTINATIONS = '/api/v1/public/destinations';
+
+    it('keeps a destination indexable only through its events (counted from the events read)', async () => {
+        stubLlmsFetch();
+
+        const body = await (await callIndex()).text();
+
+        expect(body).toContain('(https://hospeda.test/es/destinos/villa-eventos/)');
+    });
+
+    it('drops that destination once no event names it', async () => {
+        stubLlmsFetch({
+            payloads: {
+                ...LLMS_PAYLOADS,
+                '/api/v1/public/events': (LLMS_PAYLOADS['/api/v1/public/events'] ?? []).filter(
+                    (event) => event.slug !== 'carnaval-2026'
+                )
+            }
+        });
+
+        const body = await (await callIndex()).text();
+
+        expect(body).not.toContain('villa-eventos');
+    });
+
+    it.each([
+        ['attractions', 'the attractions enrichment failed'],
+        ['accommodationsCount', 'the accommodations count is missing']
+    ])('answers 503 + no-store when %s is absent (%s), never treating it as zero', async (field) => {
+        stubLlmsFetch({
+            payloads: {
+                ...LLMS_PAYLOADS,
+                [DESTINATIONS]: (LLMS_PAYLOADS[DESTINATIONS] ?? []).map((row) => {
+                    const { [field]: _dropped, ...rest } = row;
+                    return rest;
+                })
+            }
+        });
+
+        const response = await callIndex();
+
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+    });
+});
+
+describe('llms.txt — page contract (Zod)', () => {
+    const POSTS = '/api/v1/public/posts';
+    const manyPosts = Array.from({ length: 150 }, (_, i) => ({
+        slug: `guia-${i}`,
+        title: `Guía ${i}`,
+        summary: 'Resumen.',
+        publishedAt: '2026-06-01T00:00:00.000Z'
+    }));
+
+    it('reads every page of a multi-page list', async () => {
+        const fetchMock = stubLlmsFetch({ payloads: { ...LLMS_PAYLOADS, [POSTS]: manyPosts } });
+
+        const response = await callIndex();
+        const postPages = fetchMock.mock.calls
+            .map(([input]) => new URL(String(input)))
+            .filter((url) => url.pathname === POSTS)
+            .map((url) => url.searchParams.get('page'));
+
+        expect(response.status).toBe(200);
+        expect(postPages).toEqual(['1', '2']);
+    });
+
+    it('answers 503 when a row in a MIDDLE page breaks the contract', async () => {
+        stubLlmsFetch({
+            payloads: { ...LLMS_PAYLOADS, [POSTS]: manyPosts },
+            mutatePage: ({ path, page, body }) => {
+                if (path === POSTS && page === 2) body.data.items[3] = { slug: 42, title: null };
+                return body;
+            }
+        });
+
+        const response = await callIndex();
+
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+    });
+
+    it('answers 503 when the pagination block is missing', async () => {
+        stubLlmsFetch({
+            mutatePage: ({ path, body }) =>
+                path === POSTS ? { success: true, data: { items: body.data.items } } : body
+        });
+
+        expect((await callIndex()).status).toBe(503);
+    });
+
+    it('answers 503 when a page comes back short of what pagination promised', async () => {
+        stubLlmsFetch({
+            payloads: { ...LLMS_PAYLOADS, [POSTS]: manyPosts },
+            mutatePage: ({ path, page, body }) => {
+                if (path === POSTS && page === 2) body.data.items = body.data.items.slice(0, 10);
+                return body;
+            }
+        });
+
+        expect((await callIndex()).status).toBe(503);
+    });
+
+    it('drops an accommodation whose publicationStatus is not PUBLISHED', async () => {
+        stubLlmsFetch();
+
+        const body = await (await callIndex()).text();
+
+        expect(body).not.toContain('/alojamientos/tipo/hostel/');
     });
 });
 

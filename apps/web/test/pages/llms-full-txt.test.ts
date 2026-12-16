@@ -158,7 +158,9 @@ describe('llms-full.txt — API failure', () => {
         expect(response.status).toBe(503);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(response.headers.get('Cache-Tag')).toBeNull();
-        expect(await response.text()).not.toContain('## ');
+        expect(await response.text()).toBe(
+            'El índice para asistentes de IA no está disponible en este momento. Probá de nuevo en unos minutos.\n'
+        );
     });
 });
 

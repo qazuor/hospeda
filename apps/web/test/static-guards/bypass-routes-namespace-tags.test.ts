@@ -78,7 +78,9 @@ describe('routes that bypass the middleware collector', () => {
             `${NS}list-dest`,
             `${NS}list-accom`,
             `${NS}list-event`,
-            `${NS}list-post`
+            `${NS}list-post`,
+            `${NS}list-venue`,
+            `${NS}list-exp`
         ]);
     });
 
