@@ -68,12 +68,16 @@ describe('ACCOUNT_NAV_GROUPS (config shape)', () => {
         expect(venues?.items.map((item) => [item.id, item.href])).toEqual([
             ['venueDashboard', 'mi-cuenta/tablero-locales'],
             ['venue-listings', 'mi-cuenta/comercio?vertical=venue'],
+            // HOS-3050: the reviews of all the owner's venues, answered from here.
+            ['venueReceivedReviews', 'mi-cuenta/comercio/venue/resenas'],
             // HOS-2770: the venue's own promos, never the accommodation promos page.
             ['venuePromotions', 'mi-cuenta/comercio/promociones']
         ]);
         expect(experiences?.items.map((item) => [item.id, item.href])).toEqual([
             ['experienceDashboard', 'mi-cuenta/tablero-experiencias'],
-            ['experience-listings', 'mi-cuenta/comercio?vertical=experience']
+            ['experience-listings', 'mi-cuenta/comercio?vertical=experience'],
+            // HOS-3050: the reviews of all the owner's experiences.
+            ['experienceReceivedReviews', 'mi-cuenta/comercio/experience/resenas']
         ]);
     });
 

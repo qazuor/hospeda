@@ -18,10 +18,11 @@
  * - R-8: HTML under 90 KB (Gmail clips at 102 KB).
  */
 import {
+    EMAIL_FOOTER_COPY,
     EMAIL_ISOTIPO_URL,
     EMAIL_PREFERENCES_URL,
     EMAIL_PUBLIC_FAQ_URL,
-    EMAIL_USER_PREFERENCES_LABEL
+    localizeEmailSiteUrl
 } from '@repo/email';
 import {
     EMAIL_CATALOG,
@@ -70,11 +71,27 @@ const deps: EmailCatalogRenderDeps = buildEmailPreviewDeps({
     environmentLabel: 'STAGING'
 });
 
+/**
+ * Entries whose template hands the scenario's locale to the layout (HOS-3050): their
+ * document language, footer, header and own-site links follow the scenario. Every
+ * other entry keeps the Spanish layout even when its BODY is written in another
+ * language, so adding a template here is a conscious choice.
+ */
+const LOCALIZED_LAYOUT_KEYS: readonly string[] = ['notification.listing_review_received'];
+
 const cases = EMAIL_CATALOG.flatMap((entry) =>
-    entry.scenarios.map((scenario) => [entry.key, scenario.id, entry.audience] as const)
+    entry.scenarios.map((scenario) => {
+        const layoutLocale = LOCALIZED_LAYOUT_KEYS.includes(entry.key) ? scenario.locale : 'es';
+        return [entry.key, scenario.id, entry.audience, layoutLocale] as const;
+    })
 );
 
 describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)', () => {
+    it('checks a non-Spanish layout for every scenario of the localized-layout entries', () => {
+        const localized = cases.filter(([key]) => LOCALIZED_LAYOUT_KEYS.includes(key));
+        expect(localized.map(([, , , locale]) => locale).sort()).toEqual(['en', 'es', 'pt']);
+    });
+
     it('has a full catalog and at least one scenario per entry to check', () => {
         // Fails on an empty or truncated catalog, which would make it.each vacuous.
         expect(EMAIL_CATALOG.length).toBeGreaterThanOrEqual(120);
@@ -91,7 +108,7 @@ describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)
 
     it.each(
         cases
-    )('%s / %s renders inside the email-safe layout', async (key, scenarioId, audience) => {
+    )('%s / %s renders inside the email-safe layout', async (key, scenarioId, audience, locale) => {
         // Act
         const { html, text } = await renderEmailCatalogScenario({ key, scenarioId, deps });
 
@@ -102,7 +119,9 @@ describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)
 
         // Assert: AC-1.2
         expect(html.match(/<html\b/g)).toHaveLength(1);
-        expect(html.match(/<html\b[^>]*\blang="es"/g)).toHaveLength(1);
+        // The document language follows the SCENARIO's locale (HOS-3050): `es` unless the
+        // scenario is written in another language.
+        expect(html.match(new RegExp(`<html\\b[^>]*\\blang="${locale}"`, 'g'))).toHaveLength(1);
         const isotipo = html.match(/<img\b[^>]*\bsrc="[^"]*hospeda-isotipo@2x\.png"[^>]*>/)?.[0];
         expect(isotipo, 'isotipo <img>').toBeDefined();
         expect(isotipo).toContain(`src="${EMAIL_ISOTIPO_URL}"`);
@@ -123,23 +142,39 @@ describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)
             expect(html.match(/prefers-color-scheme:dark/g)).toHaveLength(1);
             // The help articles sit behind the login wall: FAQ only with an account,
             // and without one the "Preguntas frecuentes" link opens the public FAQ page (§8.3).
-            expect(html.includes('data-layout-faq="true"'), 'FAQ section').toBe(hasAccount);
-            expect(html.includes('/es/mi-cuenta/ayuda/'), 'logged-in help links').toBe(hasAccount);
+            // The help ARTICLES only exist in Spanish, so an en/pt scenario never lists them
+            // (HOS-3050); its help-center link still follows the scenario's locale.
+            const listsArticles = hasAccount && locale === 'es';
+            expect(html.includes('data-layout-faq="true"'), 'FAQ section').toBe(listsArticles);
+            expect(html.includes(`/${locale}/mi-cuenta/ayuda/`), 'logged-in help links').toBe(
+                hasAccount
+            );
             if (!hasAccount) {
+                // Without an account the help link opens the public FAQ page (Spanish URL
+                // for the Spanish scenarios; no non-Spanish scenario exists without account).
+                expect(locale).toBe('es');
                 expect(html).toMatch(
                     new RegExp(
                         `href="${EMAIL_PUBLIC_FAQ_URL}\\?utm_source=[^"]*"[^>]*data-layout-link="help-center"|data-layout-link="help-center"[^>]*href="${EMAIL_PUBLIC_FAQ_URL}\\?`
                     )
                 );
             }
+            // No Spanish chrome and no /es/ own-site link in a scenario written in en/pt.
+            if (locale !== 'es') {
+                expect(html).not.toContain('Descubrí el Litoral');
+                expect(html).not.toContain('Elegí qué correos recibís');
+                expect(html).not.toMatch(/hospeda\.com\.ar\/es\//);
+            }
             // Every user mail opens with ONE title row (bar + optional illustration).
             expect(html.match(/data-email-title="true"/g), 'title row').toHaveLength(1);
             expect(html.includes('data-layout-link="preferences"'), 'preferences link').toBe(
                 hasAccount
             );
-            expect(text.includes(EMAIL_USER_PREFERENCES_LABEL)).toBe(hasAccount);
+            expect(text.includes(EMAIL_FOOTER_COPY[locale].preferences)).toBe(hasAccount);
             if (hasAccount) {
-                expect(html).toContain(`href="${EMAIL_PREFERENCES_URL}?utm_source=email`);
+                expect(html).toContain(
+                    `href="${localizeEmailSiteUrl({ url: EMAIL_PREFERENCES_URL, locale })}?utm_source=email`
+                );
             }
         } else {
             expect(html).toContain('<meta name="color-scheme" content="light"/>');

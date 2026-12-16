@@ -2,16 +2,22 @@
  * Admin moderate venue review endpoint — T-046.
  *
  * Approves or rejects a single venue review. Delegates the state
- * transition to `VenueReviewService.moderateReview()`, which gates the
+ * transition to `VenueReviewService.moderateReviewWithOutcome()`, which gates the
  * action on {@link PermissionEnum.VENUE_MODERATE_REVIEW}.
  *
  * @module routes/venue/reviews/admin/moderate
  * @see SPEC-239 T-046
  */
-import { PermissionEnum, ReviewModerateInputSchema, VenueReviewSchema } from '@repo/schemas';
+import {
+    PermissionEnum,
+    ReviewModerateInputSchema,
+    VenueReviewSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { ServiceError, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { notifyListingReviewApproved } from '../../../../lib/listing-review-notifications';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
@@ -56,12 +62,22 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
         const id = params.id as string;
         const { decision, reason } = ReviewModerateInputSchema.parse(body);
 
-        const result = await venueReviewService.moderateReview({ id, decision, reason }, actor);
+        const result = await venueReviewService.moderateReviewWithOutcome(
+            { id, decision, reason },
+            actor
+        );
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        return result.data;
+        await notifyListingReviewApproved({
+            vertical: VerticalEnum.VENUE,
+            listingId: result.data.review.venueId,
+            transitioned: result.data.transitioned,
+            review: result.data.review
+        });
+
+        return result.data.review;
     }
 });

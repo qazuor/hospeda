@@ -2,16 +2,22 @@
  * Admin moderate experience review endpoint — T-021.
  *
  * Approves or rejects a single experience review. Delegates the state
- * transition to `ExperienceReviewService.moderateReview()`, which gates the
+ * transition to `ExperienceReviewService.moderateReviewWithOutcome()`, which gates the
  * action on {@link PermissionEnum.EXPERIENCE_MODERATE_REVIEW}.
  *
  * @module routes/experience/reviews/admin/moderate
  * @see SPEC-240 T-021
  */
-import { ExperienceReviewSchema, PermissionEnum, ReviewModerateInputSchema } from '@repo/schemas';
+import {
+    ExperienceReviewSchema,
+    PermissionEnum,
+    ReviewModerateInputSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { ExperienceReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { notifyListingReviewApproved } from '../../../../lib/listing-review-notifications';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
@@ -56,7 +62,7 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
         const id = params.id as string;
         const { decision, reason } = ReviewModerateInputSchema.parse(body);
 
-        const result = await experienceReviewService.moderateReview(
+        const result = await experienceReviewService.moderateReviewWithOutcome(
             { id, decision, reason },
             actor
         );
@@ -65,6 +71,13 @@ export const adminModerateExperienceReviewRoute = createAdminRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        return result.data;
+        await notifyListingReviewApproved({
+            vertical: VerticalEnum.EXPERIENCE,
+            listingId: result.data.review.experienceId,
+            transitioned: result.data.transitioned,
+            review: result.data.review
+        });
+
+        return result.data.review;
     }
 });

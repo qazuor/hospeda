@@ -1,6 +1,8 @@
 import type { ExperienceReview } from '@repo/schemas';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { experienceReviews } from '../../schemas/experience/experience_review.dbschema.ts';
+import type { DrizzleClient } from '../../types.ts';
 
 /**
  * ExperienceReviewModel — DB access for experience reviews (SPEC-240).
@@ -23,6 +25,59 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
      */
     protected getTableName(): string {
         return 'experienceReviews';
+    }
+
+    /**
+     * Moves a review into a moderation decision with ONE conditional write and reports
+     * whether THIS call changed its state (HOS-3050). The UPDATE (state, moderator,
+     * date and reason together) only matches while the state differs from the decision,
+     * so of N concurrent decisions on a review each state change is made by exactly one
+     * caller, and no caller ever rewrites a state another decision has already set: when
+     * the write matches nothing the review is only READ back.
+     *
+     * @param input.id - The review.
+     * @param input.decision - The moderation state to move into.
+     * @param input.moderatedById - The moderating admin.
+     * @param input.reason - Optional reason.
+     * @param tx - Optional transaction client.
+     * @returns The review as it is now and whether this call changed it; `null` for a
+     *   review that does not exist or is soft-deleted.
+     */
+    async applyModeration(
+        input: {
+            readonly id: string;
+            readonly decision: 'APPROVED' | 'REJECTED';
+            readonly moderatedById: string;
+            readonly reason?: string | null;
+        },
+        tx?: DrizzleClient
+    ): Promise<{ row: ExperienceReview; changed: boolean } | null> {
+        const db = this.getClient(tx);
+        const [updated] = await db
+            .update(experienceReviews)
+            .set({
+                moderationState: input.decision,
+                moderatedById: input.moderatedById,
+                moderatedAt: new Date(),
+                moderationReason: input.reason ?? null
+            })
+            .where(
+                and(
+                    eq(experienceReviews.id, input.id),
+                    isNull(experienceReviews.deletedAt),
+                    ne(experienceReviews.moderationState, input.decision)
+                )
+            )
+            .returning();
+        // DRIZZLE-LIMITATION: the inferred select row differs from the Zod ExperienceReview (reviewerName, isVerified).
+        if (updated) return { row: updated as unknown as ExperienceReview, changed: true };
+        const [current] = await db
+            .select()
+            .from(experienceReviews)
+            .where(and(eq(experienceReviews.id, input.id), isNull(experienceReviews.deletedAt)))
+            .limit(1);
+        // DRIZZLE-LIMITATION: same row-type gap as above.
+        return current ? { row: current as unknown as ExperienceReview, changed: false } : null;
     }
 }
 

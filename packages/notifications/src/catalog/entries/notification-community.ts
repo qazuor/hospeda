@@ -26,6 +26,7 @@ import {
 import { defineNotificationEntry } from '../define-entry.js';
 import { SAMPLE_RECIPIENT, SAMPLE_SITE_URL } from '../sample-data.js';
 import type { EmailCatalogEntry } from '../types.js';
+import { NOTIFICATION_LISTING_REVIEW_ENTRIES } from './notification-listing-review.js';
 
 const SAMPLE_LEAD_ID = '00000000-0000-4000-8000-0000000000c1';
 const SAMPLE_USAGE_URL = `${SAMPLE_SITE_URL}/es/mi-cuenta/beneficios/ejemplo`;
@@ -313,6 +314,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
             }
         ]
     }),
+    ...NOTIFICATION_LISTING_REVIEW_ENTRIES,
     defineNotificationEntry<ListingLocationExceptionDecisionPayload>({
         type: NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED,
         name: 'Excepción de ubicación aprobada',

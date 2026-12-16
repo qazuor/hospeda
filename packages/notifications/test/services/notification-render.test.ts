@@ -91,8 +91,8 @@ describe('resolveNotificationSubject', () => {
 });
 
 describe('NOTIFICATION_TYPES_WITH_TEMPLATE', () => {
-    it('lists the 51 types with a template and none of the six sent elsewhere', () => {
-        expect(NOTIFICATION_TYPES_WITH_TEMPLATE).toHaveLength(51);
+    it('lists the 52 types with a template and none of the six sent elsewhere', () => {
+        expect(NOTIFICATION_TYPES_WITH_TEMPLATE).toHaveLength(52);
         for (const type of [
             NotificationType.TRIAL_ENDING_2D,
             NotificationType.TRIAL_ENDING_TODAY,

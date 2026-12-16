@@ -5,6 +5,7 @@ import {
     EMAIL_PUBLIC_SITE_URL
 } from '../email-assets.js';
 import { EMAIL_ISOTIPO_HEIGHT, EMAIL_ISOTIPO_WIDTH, StaffEmailLayout } from './staff-layout.js';
+import type { EmailFooterLocale } from './user-layout/user-footer-copy.js';
 import { UserEmailLayout } from './user-layout/user-layout.js';
 
 export { EMAIL_ISOTIPO_HEIGHT, EMAIL_ISOTIPO_WIDTH, EMAIL_PREFERENCES_URL, EMAIL_PUBLIC_SITE_URL };
@@ -49,6 +50,13 @@ export interface EmailLayoutProps {
      * account. Staff: `'none'` (default); `'preferences'` keeps the old link.
      */
     readonly footerLink?: EmailFooterLink;
+    /**
+     * Language of the user layout (HOS-3050): the document `lang`, the footer copy and
+     * the own-site footer links (`/{locale}/...`). Absent: `es`, so every mail that does
+     * not pass it renders exactly as before. Ignored by the staff layout.
+     * @default 'es'
+     */
+    readonly locale?: EmailFooterLocale;
 }
 
 /**
@@ -79,7 +87,8 @@ export function EmailLayout({
     previewText,
     children,
     variant = 'user',
-    footerLink
+    footerLink,
+    locale
 }: EmailLayoutProps): ReactElement {
     if (variant === 'staff') {
         return (
@@ -95,6 +104,7 @@ export function EmailLayout({
         <UserEmailLayout
             previewText={previewText}
             footerLink={footerLink ?? 'preferences'}
+            locale={locale}
         >
             {children}
         </UserEmailLayout>

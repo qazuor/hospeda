@@ -16,7 +16,11 @@
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { OWNER_LIST_VERTICALS, ownerListSectionKey } from '@/lib/listing/owner-list-vertical';
+import {
+    OWNER_LIST_VERTICALS,
+    ownerListSectionKey,
+    ownerReviewsSectionKey
+} from '@/lib/listing/owner-list-vertical';
 
 /** Identifier of one of the four tabs. */
 export type AccountTabId = 'home' | 'business' | 'trips' | 'profile';
@@ -132,9 +136,10 @@ export const ACCOUNT_TAB_FOR_SECTION: Readonly<Record<string, AccountTabId>> = {
     // The owner list reached without (or with an unknown) `vertical` query.
     comercio: 'business',
     ...Object.fromEntries(
-        OWNER_LIST_VERTICALS.map((vertical) => [
-            ownerListSectionKey({ vertical }),
-            'business' as const
+        OWNER_LIST_VERTICALS.flatMap((vertical) => [
+            [ownerListSectionKey({ vertical }), 'business' as const],
+            // HOS-3050: the account-wide received reviews of the vertical.
+            [ownerReviewsSectionKey({ vertical }), 'business' as const]
         ])
     ),
     publicaciones: 'business',

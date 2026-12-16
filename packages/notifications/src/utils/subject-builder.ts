@@ -122,6 +122,8 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     // HOS-2192: localised in the template; the payload carries the built subject.
     [NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED]: '{decisionSubject}',
     [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: '{decisionSubject}',
+    // HOS-3050: localised in the template; the payload carries the built subject.
+    [NotificationType.LISTING_REVIEW_RECEIVED]: '{reviewSubject}',
     // HOS-2589: localised in the template; the payload carries the built subject.
     [NotificationType.VIP_PROMOTIONS_WEEKLY_DIGEST]: '{digestSubject}',
     [NotificationType.VIP_PROMOTIONS_PAUSED]: '{pausedSubject}',

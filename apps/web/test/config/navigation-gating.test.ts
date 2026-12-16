@@ -59,7 +59,7 @@ describe('shared navigation selector', () => {
         const groups = nav([permission]);
         expect(
             groups.find((group) => group.id === 'comercio-venue')?.items.map((item) => item.id)
-        ).toEqual(['venueDashboard', 'venue-listings']);
+        ).toEqual(['venueDashboard', 'venue-listings', 'venueReceivedReviews']);
         expect(groups.some((group) => group.id === 'comercio-experience')).toBe(false);
     });
     it.each([
