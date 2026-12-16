@@ -694,6 +694,7 @@
     "comparison": {
         "unlimited": "Ilimitado",
         "notIncluded": "Não incluído",
+        "withAddon": "Com complemento",
         "included": "Incluído",
         "upcoming": "Em breve",
         "complexTeaser": "Planos especiais para complexos e hotéis — em breve",
@@ -752,6 +753,7 @@
             "venueMenu": "Cardápio carregado na Hospeda e link para o seu cardápio",
             "venueDailySpecial": "Prato do dia",
             "venueEvents": "Eventos do estabelecimento",
+            "ownVideo": "Vídeo próprio (MP4)",
             "venueVideos": "Vídeos na ficha",
             "menuItemPhotos": "Fotos por prato",
             "multilingualMenu": "Cardápio em vários idiomas",
@@ -802,6 +804,7 @@
             "venueMenu": "Carregue seu cardápio na Hospeda e adicione o link para o seu cardápio para que apareça na página do seu estabelecimento.",
             "venueDailySpecial": "Mostre o prato do dia na sua publicação e troque quando quiser.",
             "venueEvents": "Divulgue na página do seu estabelecimento os eventos que você organiza.",
+            "ownVideo": "Envie um vídeo MP4 próprio para o seu anúncio, além dos links de vídeo.",
             "venueVideos": "Adicione vídeos do YouTube, Vimeo ou Dailymotion à página do seu local.",
             "menuItemPhotos": "Adicione uma foto a cada prato do seu cardápio.",
             "multilingualMenu": "Ofereça seu cardápio em vários idiomas para visitantes de outros países.",

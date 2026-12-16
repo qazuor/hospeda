@@ -49,7 +49,7 @@ covers:
 entryFor:
   - "section:venue.datos"
   - "section:experience.datos"
-reviewedAt: "2026-12-15"
+reviewedAt: "2026-12-16"
 ---
 
 ## Qué podés hacer
@@ -60,7 +60,7 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 
 1. Entrá a {{link:list:venue|Mi comercio}} y tocá «Editar» en la tarjeta de tu comercio o experiencia.
 2. Abrí «Información básica».
-3. Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o la «Descripción ampliada».
+3. Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o, si tu plan lo incluye, la «Descripción ampliada».
 4. En un comercio, elegí también sus «Rubros».
 5. Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».
 6. Tocá «Guardar cambios».
@@ -69,7 +69,7 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 
 - Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.
 - Mientras es borrador, la dirección web sigue al nombre.
-- La «Descripción ampliada» admite formato (negritas, listas, títulos).
+- La «Descripción ampliada» admite formato (negritas, listas, títulos) solo en los planes que lo incluyen (mirá {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}). Si tu plan no lo incluye, no aparece y la ficha muestra la «Descripción» como texto simple.
 - Los «Rubros» existen solo en los comercios.
 - Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.
 

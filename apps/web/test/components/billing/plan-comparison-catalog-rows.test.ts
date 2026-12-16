@@ -58,6 +58,8 @@ function findRow<T extends { readonly id: string }>(rows: readonly T[], id: stri
 describe('TEST:6.5:1 — the catalog is the source of truth', () => {
     it('generates the venue rows from the catalog entitlement keys in catalog order', () => {
         expect(entitlementKeys(venueGroup.rows)).toEqual([
+            // HOS-2729: `basicInfo.richDescription` is the first trait of the catalog.
+            EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION,
             EntitlementKeyEnum.CAN_EMBED_VIDEO,
             EntitlementKeyEnum.MANAGE_VENUE_MENU,
             EntitlementKeyEnum.MENU_ITEM_PHOTOS,
@@ -78,6 +80,7 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
         // HOS-3039: the `media.videos` trait (can_embed_video) is now part of the
         // experience catalog, so it generates a row after the meeting-point one.
         expect(entitlementKeys(experienceGroup.rows)).toEqual([
+            EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION,
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS,
             EntitlementKeyEnum.CAN_EMBED_VIDEO
         ]);
@@ -426,5 +429,38 @@ describe('HOS-3039 — the experience videos row stays hidden until a plan grant
 
         expect(hidden.map((row) => row.id)).not.toContain('experienceVideos');
         expect(shown.map((row) => row.id)).toContain('experienceVideos');
+    });
+});
+
+describe('HOS-2729 — the formatted description row of venue and experience', () => {
+    it.each([
+        ['venue', venueGroup],
+        ['experience', experienceGroup]
+    ] as const)('%s generates the richDescription row from the catalog, with the shared copy', (_vertical, group) => {
+        // Arrange
+        const row = findRow(group.rows, 'richDescription');
+
+        // Assert
+        expect(row.cell).toEqual({
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION
+        });
+        expect(row.labelKey).toBe('billing.comparison.row.richDescription');
+        expect(row.status).toBe('available');
+    });
+
+    it('shows Basico «no incluido» and Pro/Premium «incluido» from each plan own entitlements', () => {
+        const row = findRow(venueGroup.rows, 'richDescription');
+        const plan = (entitlements: readonly string[]) => ({
+            slug: 'x',
+            limits: {},
+            entitlements
+        });
+
+        expect(
+            [plan([]), plan(['can_use_rich_description']), plan(['can_use_rich_description'])].map(
+                (item) => resolveCell({ cell: row.cell, plan: item })
+            )
+        ).toEqual(['no', 'yes', 'yes']);
     });
 });

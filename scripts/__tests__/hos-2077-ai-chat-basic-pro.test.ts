@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRODUCTION_PLAN_NEXT_VERSION_QUOTA_GRANTS as SEED_OWNED } from '../../packages/seed/src/catalog/next-version-entitlements.js';
 import {
+    PRODUCTION_PLAN_AI_CHAT_QUOTA_RAISES,
     PRODUCTION_PLAN_CATALOG,
     PRODUCTION_PLAN_NEXT_VERSION_ENTITLEMENTS,
     PRODUCTION_PLAN_NEXT_VERSION_QUOTA_GRANTS
@@ -19,7 +20,10 @@ function baseline(vertical: 'venue' | 'experience', slug: string) {
     return plan.version;
 }
 
-/** Chat quota and limit a plan ends with: the baseline plus the HOS-2077 next version. */
+/**
+ * Chat quota and limit a plan ends with: the baseline, the HOS-2077 next version and the
+ * HOS-2730 raise (each later list wins).
+ */
 function effectiveChat(vertical: 'venue' | 'experience', slug: string) {
     const version = baseline(vertical, slug);
     const next = PRODUCTION_PLAN_NEXT_VERSION_QUOTA_GRANTS.find(
@@ -28,9 +32,14 @@ function effectiveChat(vertical: 'venue' | 'experience', slug: string) {
     const chat = version.entitlements.find((item) => item.key === 'ai_chat') as
         | { readonly planQuota?: number }
         | undefined;
+    const raise = PRODUCTION_PLAN_AI_CHAT_QUOTA_RAISES.find(
+        (entry) => entry.vertical === vertical && entry.slug === slug
+    );
     return {
-        quota: next?.entitlement.planQuota ?? chat?.planQuota ?? null,
+        quota:
+            raise?.entitlement.planQuota ?? next?.entitlement.planQuota ?? chat?.planQuota ?? null,
         limit:
+            raise?.limit.value ??
             next?.limit.value ??
             version.limits.find((item) => item.key === CHAT_LIMIT[vertical])?.value ??
             null
@@ -79,10 +88,10 @@ describe('HOS-2077 AI chat on venue and experience Basic and Pro', () => {
             }
     });
 
-    it('ends with chat 20 / 100 / 1250 on Basic / Pro / Premium, quota equal to the limit', () => {
+    it('ends with chat 50 / 250 / 1250 on Basic / Pro / Premium, quota equal to the limit (HOS-2730)', () => {
         for (const vertical of ['venue', 'experience'] as const) {
-            expect(effectiveChat(vertical, `${vertical}-basico`)).toEqual({ quota: 20, limit: 20 });
-            expect(effectiveChat(vertical, `${vertical}-pro`)).toEqual({ quota: 100, limit: 100 });
+            expect(effectiveChat(vertical, `${vertical}-basico`)).toEqual({ quota: 50, limit: 50 });
+            expect(effectiveChat(vertical, `${vertical}-pro`)).toEqual({ quota: 250, limit: 250 });
             expect(effectiveChat(vertical, `${vertical}-premium`)).toEqual({
                 quota: 1250,
                 limit: 1250
@@ -90,7 +99,7 @@ describe('HOS-2077 AI chat on venue and experience Basic and Pro', () => {
         }
     });
 
-    it('gives the trial 20: its limit comes from the lowest rank, which is Basic', () => {
+    it('gives the trial 50: its limit comes from the lowest rank, which is Basic', () => {
         for (const vertical of ['venue', 'experience'] as const) {
             const sellable = PRODUCTION_PLAN_CATALOG.filter(
                 (plan) => plan.vertical === vertical && plan.role === null
@@ -98,7 +107,7 @@ describe('HOS-2077 AI chat on venue and experience Basic and Pro', () => {
             const lowest = sellable[0];
             if (!lowest) throw new Error(`no sellable ${vertical} plan`);
             expect(lowest.slug).toBe(`${vertical}-basico`);
-            expect(effectiveChat(vertical, lowest.slug).limit).toBe(20);
+            expect(effectiveChat(vertical, lowest.slug).limit).toBe(50);
             const trial = PRODUCTION_PLAN_CATALOG.find(
                 (plan) => plan.vertical === vertical && plan.role === 'trial'
             );
@@ -108,5 +117,31 @@ describe('HOS-2077 AI chat on venue and experience Basic and Pro', () => {
                 )
             ).toBe(false);
         }
+    });
+
+    it('declares the HOS-2730 raises as their own list, equal to accommodation (50 / 250)', () => {
+        expect(
+            PRODUCTION_PLAN_AI_CHAT_QUOTA_RAISES.map((entry) => [
+                entry.vertical,
+                entry.slug,
+                entry.entitlement.planQuota,
+                entry.entitlement.trialQuota,
+                entry.limit.value
+            ])
+        ).toEqual([
+            ['venue', 'venue-basico', 50, 50, 50],
+            ['venue', 'venue-pro', 250, 50, 250],
+            ['experience', 'experience-basico', 50, 50, 50],
+            ['experience', 'experience-pro', 250, 50, 250]
+        ]);
+        const accommodation = PRODUCTION_PLAN_CATALOG.filter(
+            (plan) =>
+                plan.vertical === 'accommodation' &&
+                ['owner-basico', 'owner-pro'].includes(plan.slug)
+        ).map(
+            (plan) =>
+                plan.version.limits.find((item) => item.key === 'max_ai_chat_per_month')?.value
+        );
+        expect(accommodation).toEqual([50, 250]);
     });
 });
