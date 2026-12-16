@@ -56,6 +56,7 @@ import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { hasActiveAccommodationListingFilters } from '@/lib/cache/listing-cache';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import { resolveAccommodationTypeSlug, slugForAccommodationType } from '@/lib/facet-slugs';
+import { isAccommodationTypeLandingIndexable } from '@/lib/seo/accommodation-type-indexable';
 
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
@@ -371,7 +372,7 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 	showFilters={true}
 	filterPosition="left"
 	totalCount={total}
-	noindex={hasError || total === 0}
+	noindex={!isAccommodationTypeLandingIndexable({ loadFailed: hasError, total })}
 	resultKind="accommodations"
 	sortOptions={sortOptions}
 >
