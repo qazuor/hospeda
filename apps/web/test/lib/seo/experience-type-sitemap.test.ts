@@ -1,47 +1,48 @@
 /**
  * @file experience-type-sitemap.test.ts
- * @description Fail-closed behaviour of the experience type sitemap resolver (HOS-3040).
+ * @description Populated experience landings and fail-closed catalog loading (HOS-3040).
  */
 import { ExperienceTypeEnum } from '@repo/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchPopulatedExperienceTypePaths } from '../../../src/lib/seo/experience-type-sitemap';
+import { resolveExperienceTypeSitemapCollections } from '../../../src/lib/seo/experience-type-sitemap';
+import { GET } from '../../../src/pages/sitemap-[kind].xml';
 
-const API_URL = 'http://api.test';
-const TYPES = Object.values(ExperienceTypeEnum);
-
-function apiResponse(total: number): Response {
-    return new Response(
-        JSON.stringify({ success: true, data: { items: [], pagination: { total } } }),
-        { status: 200 }
-    );
-}
-
-function stubFetch(handler: (url: URL) => Promise<Response> | Response): void {
-    vi.stubGlobal(
-        'fetch',
-        vi.fn((input: string | URL) => Promise.resolve(handler(new URL(String(input)))))
-    );
-}
+vi.mock('../../../src/lib/env', () => ({
+    getApiUrl: () => 'https://api.hospeda.test',
+    getSiteUrl: () => 'https://hospeda.test/',
+    getCloudflareCacheTagEnvironment: () => 'test',
+    isLoggingEnabled: () => false
+}));
 
 afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('fetchPopulatedExperienceTypePaths', () => {
-    it('queries the public list scoped by type and keeps only populated landings', async () => {
-        const seen: string[] = [];
-        stubFetch((url) => {
-            const type = url.searchParams.get('type') ?? '';
-            seen.push(type);
-            return apiResponse(type === ExperienceTypeEnum.EXCURSION ? 2 : 0);
+describe('resolveExperienceTypeSitemapCollections', () => {
+    it('keeps only populated known types with their matching catalog items', () => {
+        const excursion = { slug: 'river-tour', type: ExperienceTypeEnum.EXCURSION };
+        const culturalTour = { slug: 'museum-tour', type: ExperienceTypeEnum.CULTURAL_TOUR };
+        const items = [excursion, culturalTour, { type: 'UNKNOWN' }, { slug: 'untyped' }];
+
+        const collections = resolveExperienceTypeSitemapCollections({ items });
+
+        expect(collections).toHaveLength(2);
+        expect(collections).toContainEqual({
+            path: '/experiencias/tipo/excursiones/',
+            items: [excursion]
         });
-
-        const paths = await fetchPopulatedExperienceTypePaths({ apiUrl: API_URL });
-
-        expect(seen.sort()).toEqual([...TYPES].sort());
-        expect(paths).toEqual(['/experiencias/tipo/excursiones/']);
+        expect(collections).toContainEqual({
+            path: '/experiencias/tipo/tours-culturales/',
+            items: [culturalTour]
+        });
     });
 
+    it('emits no type landings for an empty catalog', () => {
+        expect(resolveExperienceTypeSitemapCollections({ items: [] })).toEqual([]);
+    });
+});
+
+describe('Experience sitemap catalog failures', () => {
     it.each([
         ['non-2xx', () => new Response('x', { status: 500 })],
         ['success false', () => new Response(JSON.stringify({ success: false }), { status: 200 })],
@@ -49,16 +50,16 @@ describe('fetchPopulatedExperienceTypePaths', () => {
         [
             'missing pagination',
             () => new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })
-        ]
-    ])('excludes everything on %s', async (_label, make) => {
-        stubFetch(make);
+        ],
+        ['network rejection', () => Promise.reject(new Error('network'))]
+    ] as const)('publishes no sitemap on %s', async (_label, make) => {
+        vi.stubGlobal('fetch', vi.fn(make));
 
-        expect(await fetchPopulatedExperienceTypePaths({ apiUrl: API_URL })).toEqual([]);
-    });
+        const context = { params: { kind: 'experiences' } } as Parameters<typeof GET>[0];
+        const response = await GET(context);
 
-    it('excludes everything when fetch rejects', async () => {
-        stubFetch(() => Promise.reject(new Error('network')));
-
-        expect(await fetchPopulatedExperienceTypePaths({ apiUrl: API_URL })).toEqual([]);
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        expect(await response.text()).not.toContain('<urlset');
     });
 });

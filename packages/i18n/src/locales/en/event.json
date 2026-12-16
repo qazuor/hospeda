@@ -15,6 +15,8 @@
     "title": "Events",
     "tagline": "Don't miss a thing",
     "typeInLocation": "{{type}} in {{location}}",
+    "destinationMetaDescription": "{{listing}}: check dates and venues and discover what to do during your visit.",
+    "locationMetaDescription": "{{type}} in {{destination}}: browse the local calendar from the {{location}} page and check dates and venues.",
     "description": "Discover exciting events and unique activities. Don't miss the best experiences.",
     "heading": "Events & Activities",
     "subheading": "Discover unique experiences and exciting events that will make your trip unforgettable",

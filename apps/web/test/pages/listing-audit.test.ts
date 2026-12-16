@@ -83,7 +83,7 @@ describe('listing audit', () => {
     it('keeps type navigation and an exit visible on empty type landings', () => {
         const listing = source('pages/[lang]/alojamientos/tipo/[type]/index.astro');
 
-        expect(listing).toContain('const noindex = hasError || total === 0;');
+        expect(listing).toContain('const noindex = !isListingIndexable({ fetchOk, total });');
         expect(listing).toMatch(/<ListingLayout[^>]*noindex=\{noindex\}/);
         expect(listing).toContain('actionUrl={allAccommodationsHref}');
         expect(listing.indexOf('<FilterChips')).toBeLessThan(listing.indexOf('<EmptyState'));
