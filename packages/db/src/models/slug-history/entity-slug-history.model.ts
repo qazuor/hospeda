@@ -49,6 +49,7 @@ export class EntitySlugHistoryModel extends BaseModelImpl<SelectEntitySlugHistor
         readonly tx: DrizzleClient;
     }): Promise<string | null> {
         const result = await tx.execute(sql`SELECT slug FROM ${table} WHERE id = ${id} FOR UPDATE`);
+        // DRIZZLE-LIMITATION: `execute` returns the driver result untyped; node-postgres puts the rows on `.rows`.
         const rows = (result as unknown as { rows?: ReadonlyArray<{ slug?: unknown }> }).rows;
         const slug = rows?.[0]?.slug;
         return typeof slug === 'string' ? slug : null;
