@@ -7,9 +7,10 @@
  * payload `successor`: the LAST published edition of the chain, or nothing.
  * From that one field this module decides:
  *
- * - the detail page: 301 to the successor in the same language, or render the
- *   ordinary 200 (with no successor, or one not published, the page stays a
- *   full, indexable 200; a past event only shows its "finished" badge);
+ * - the detail page ({@link decideEventDetailResponse}): 301 to the successor
+ *   in the same language, or render the ordinary 200 (with no successor, or
+ *   one not published, the page stays a full, indexable 200; a past event
+ *   only shows its "finished" badge);
  * - the sitemap: {@link isSupersededEvent} says the event is no longer the
  *   canonical page of its series and must be left out.
  *
@@ -18,11 +19,15 @@
 
 import { buildEntityCacheTags } from '@repo/cache-tags';
 import { type EventSuccessorPublic, EventSuccessorPublicSchema } from '@repo/schemas';
+import type { EventDetailData } from '@/data/types';
+import { toEventDetailProps } from '@/lib/api/transforms';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import { getSiteUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { ENTITY_PUBLIC_PATHS } from '@/lib/seo/entity-public-urls';
+import { resolveHreflangCluster } from '@/lib/seo/hreflang-cluster';
+import type { EntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { buildUrl } from '@/lib/urls';
 
 /**
@@ -59,37 +64,82 @@ export function isSupersededEvent({
     return readEventSuccessor({ event }) !== null;
 }
 
-/** What the detail page must do with an event that loaded fine. */
-export type EventSuccessionDecision =
-    | { readonly kind: 'render' }
-    | { readonly kind: 'redirect'; readonly successor: EventSuccessorPublic };
+/** What the event detail page answers for an event that loaded fine. */
+export type EventDetailResponse =
+    | {
+          /** 301 to the last published edition of the chain. */
+          readonly kind: 'redirect';
+          readonly successor: EventSuccessorPublic;
+      }
+    | {
+          /** The ordinary page, with its full content. */
+          readonly kind: 'render';
+          readonly status: 200;
+          /** The props the page renders. */
+          readonly event: EventDetailData;
+          /**
+           * The robots decision `SEOHead` will emit for this page, computed by
+           * the same {@link resolveHreflangCluster} call: `index` renders
+           * `index,follow,max-image-preview:large`, `noindex` renders
+           * `noindex,follow`.
+           */
+          readonly robots: 'index' | 'noindex';
+      };
 
 /**
- * The pure decision of the event detail page (HOS-3086).
+ * The whole response decision of the event detail page (HOS-3086), used
+ * verbatim by `eventos/[slug].astro`.
  *
- * Redirects only when there is a published successor that is a different
- * page. A successor whose slug equals the requested one would redirect to
- * itself, so it renders instead.
+ * - A published successor that is a different page: `redirect`.
+ * - Anything else (no successor, an unpublished one, which the API omits, or
+ *   one equal to the requested slug): `render`, status 200, with the full
+ *   event props. The robots value is the HOS-3081 decision only, so a past
+ *   event with no successor stays indexable, and an untranslated `/en/` or
+ *   `/pt/` page stays `noindex`. Being past never changes it.
  *
+ * @param input.event - The raw public event payload.
  * @param input.slug - The slug the page was requested with.
- * @param input.successor - The resolved successor, or `null`.
- * @returns `redirect` with the target, or `render`.
+ * @param input.locale - The page's locale.
+ * @param input.translation - The page's HOS-3081 decision
+ *   (`resolveEntityTranslationSeo`), the same object it hands `DetailLayout`.
+ * @returns See {@link EventDetailResponse}.
  */
-export function decideEventSuccession({
+export function decideEventDetailResponse({
+    event,
     slug,
-    successor
+    locale,
+    translation
 }: {
+    readonly event: Readonly<Record<string, unknown>>;
     readonly slug: string;
-    readonly successor: EventSuccessorPublic | null;
-}): EventSuccessionDecision {
-    if (successor === null || successor.slug === slug) return { kind: 'render' };
-    return { kind: 'redirect', successor };
+    readonly locale: SupportedLocale;
+    readonly translation: EntityTranslationSeo;
+}): EventDetailResponse {
+    const successor = readEventSuccessor({ event });
+    if (successor !== null && successor.slug !== slug) return { kind: 'redirect', successor };
+
+    const cluster = resolveHreflangCluster({
+        canonical: buildCanonicalUrl({
+            path: buildUrl({ locale, path: ENTITY_PUBLIC_PATHS.event(encodeURIComponent(slug)) }),
+            siteUrl: getSiteUrl()
+        }),
+        locale,
+        translatedLocales: translation.translatedLocales
+    });
+    return {
+        kind: 'render',
+        status: 200,
+        event: toEventDetailProps({ item: { ...event }, locale }),
+        robots: cluster.noindex ? 'noindex' : 'index'
+    };
 }
 
-/** Input of {@link respondToEventSuccession}. */
-export interface RespondToEventSuccessionInput {
-    /** The raw public event payload. */
+/** Input of {@link redirectToEventSuccessor}. */
+export interface RedirectToEventSuccessorInput {
+    /** The raw public event payload (its `id` tags the redirect). */
     readonly event: Readonly<Record<string, unknown>>;
+    /** The successor {@link decideEventDetailResponse} chose. */
+    readonly successor: EventSuccessorPublic;
     /** The slug the page was requested with. */
     readonly slug: string;
     /** The page's locale; the redirect never changes language. */
@@ -106,8 +156,7 @@ export interface RespondToEventSuccessionInput {
 }
 
 /**
- * The 301 of a superseded edition, or `null` when the page must render its
- * ordinary 200.
+ * The 301 of a superseded edition to its successor.
  *
  * Location: absolute and canonical (the public site origin), same language,
  * query appended after the canonical path.
@@ -117,21 +166,18 @@ export interface RespondToEventSuccessionInput {
  * redirect. A redirect that carries a query string is private, the rule the
  * retired-slug redirect (HOS-3080) and the middleware (HOS-2359) follow.
  *
- * @param input - See {@link RespondToEventSuccessionInput}.
- * @returns The redirect response, or `null`.
+ * @param input - See {@link RedirectToEventSuccessorInput}.
+ * @returns The 301 response.
  */
-export function respondToEventSuccession({
+export function redirectToEventSuccessor({
     event,
+    successor,
     slug,
     locale,
     locals,
     headers,
     search
-}: RespondToEventSuccessionInput): Response | null {
-    const decision = decideEventSuccession({ slug, successor: readEventSuccessor({ event }) });
-    if (decision.kind === 'render') return null;
-    const { successor } = decision;
-
+}: RedirectToEventSuccessorInput): Response {
     const location = `${buildCanonicalUrl({
         path: buildUrl({
             locale,
