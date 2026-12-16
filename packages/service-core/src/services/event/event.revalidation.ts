@@ -62,7 +62,7 @@ export async function schedulePredecessorRevalidation({
  */
 export function scheduleEventRevalidation({
     slug,
-    id,
+    id: eventId,
     reader
 }: {
     readonly slug: string | undefined;
@@ -70,12 +70,12 @@ export function scheduleEventRevalidation({
     readonly reader?: EventSuccessionReader;
 }): void {
     try {
-        getRevalidationService()?.scheduleRevalidation({ entityType: 'event', slug, id });
+        getRevalidationService()?.scheduleRevalidation({ entityType: 'event', slug, id: eventId });
     } catch (error) {
         logger.warn(
             { error, entityType: 'event' },
             'Revalidation scheduling failed (non-blocking)'
         );
     }
-    if (id && reader) void schedulePredecessorRevalidation({ eventId: id, reader });
+    if (eventId && reader) void schedulePredecessorRevalidation({ eventId, reader });
 }
