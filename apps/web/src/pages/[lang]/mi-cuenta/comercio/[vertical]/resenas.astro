@@ -23,13 +23,14 @@ import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { ListingReviewsPanel } from '@/components/account/ListingReviewsPanel.client';
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
 import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
+import { getAccountSectionLabel } from '@/lib/account-nav-model';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import {
 	OwnerListVerticalSchema,
 	ownerListPath,
-	ownerReviewsSectionKey,
-	OWNER_LIST_LABEL_KEYS
+	ownerListSectionKey,
+	ownerReviewsSectionKey
 } from '@/lib/listing/owner-list-vertical';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 
@@ -48,7 +49,10 @@ const { t } = createTranslations(locale);
 const accountSection = ownerReviewsSectionKey({ vertical });
 const title = t('account.pages.receivedReviews.title', 'Reseñas recibidas');
 const description = t('account.listingReviews.allDescription');
-const sectionCrumb = { label: t(OWNER_LIST_LABEL_KEYS[vertical]), path: ownerListPath({ vertical }) };
+const sectionCrumb = {
+	label: getAccountSectionLabel({ t, section: ownerListSectionKey({ vertical }) }),
+	path: ownerListPath({ vertical })
+};
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>

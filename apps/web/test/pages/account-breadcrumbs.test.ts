@@ -31,7 +31,9 @@ const nested = [
     'promociones/[id]/editar.astro',
     'propiedades/[id]/codigo-qr.astro',
     'comercio/[vertical]/[id]/codigo-qr.astro',
-    'comercio/[vertical]/[id]/resenas.astro'
+    'comercio/[vertical]/[id]/resenas.astro',
+    // HOS-3050: the account panel of reviews across every listing of the vertical.
+    'comercio/[vertical]/resenas.astro'
 ] as const;
 
 describe('account breadcrumb route inventory', () => {
