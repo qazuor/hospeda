@@ -8,7 +8,7 @@ surface, and the `@repo/content-moderation` integration.
 
 ## Overview
 
-Both `accommodation_reviews` and `destination_reviews` carry a `moderationState`
+`accommodation_reviews`, `venue_reviews`, `experience_reviews` and `destination_reviews` carry a `moderationState`
 column (`PENDING | APPROVED | REJECTED`) alongside the pre-existing
 `lifecycleState` column (`ACTIVE | ARCHIVED`). The two axes are **independent**:
 moderating a review does not alter its lifecycle state, and archiving a review
@@ -31,8 +31,8 @@ PENDING or REJECTED reviews.
 
 | State | Meaning | Set by |
 |-------|---------|--------|
-| `PENDING` | Awaiting human moderation; not publicly visible. | Service at creation time (default for destination reviews, or when content-mod score >= 0.5). |
-| `APPROVED` | Passed moderation; publicly visible (if `lifecycleState = ACTIVE`). | Service at creation time (default for accommodation reviews with clean text), or by admin via `POST …/moderate`. |
+| `PENDING` | Awaiting human moderation; not publicly visible. | Service at creation time (default for destination reviews, or when the content filter holds the review: score >= 0.5 or the engine could not judge). |
+| `APPROVED` | Passed moderation; publicly visible (if `lifecycleState = ACTIVE`). | Service at creation time (default for accommodation, venue and experience reviews with clean text), or by admin via `POST …/moderate`. |
 | `REJECTED` | Failed moderation; not publicly visible. | Admin via `POST …/moderate`. |
 
 The enum is defined in `packages/schemas/src/enums/moderation-status.enum.ts`
@@ -54,14 +54,16 @@ Decision tree (applied in priority order):
    Reserved for a future reservation system; no existing code sets `'verified'`
    in v1, so this branch is currently unreachable in practice.
 3. **Entity-type default**:
-   - `accommodation` → `APPROVED` (reviewer has a semi-verified relationship
-     with the host via the messaging system).
+   - `accommodation`, `venue`, `experience` → `APPROVED` (the single rule of the
+     three listing verticals, HOS-3116: publish at creation, hold only what the
+     filter flags). Venue and experience used to be born `PENDING` behind a
+     human gate.
    - `destination` → `PENDING` (no transactional barrier; anyone can write one).
 
 ```ts
-// Both review services call this in their _beforeCreate hook.
+// Every review service calls this in its _beforeCreate hook.
 const moderationState = resolveInitialModerationState({
-  entityType: 'accommodation',  // or 'destination'
+  entityType: 'accommodation',  // or 'venue' | 'experience' | 'destination'
   verificationLevel: 'semi',    // or 'none' for destination
   moderationScore: contentModResult.score,
 });
@@ -75,6 +77,45 @@ same helpers file and used by both review services.
 Existing rows that were publicly visible before SPEC-166 landed were backfilled
 to `moderationState = 'APPROVED'` in the same schema migration so they remain
 visible without any additional admin action.
+
+---
+
+## Listing reviews: one rule for the three verticals (HOS-3116)
+
+Reviews of accommodations, venues ("Comer y salir") and experiences follow the
+same rule:
+
+1. **Publish at creation.** The review is born `APPROVED` and is public at once.
+2. **The content filter holds the exception.** `moderateText` (context `review`,
+   DB-backed threshold) scores the title and content together. A score at or
+   above the threshold, or an engine that could not judge (`degraded`), holds the
+   review as `PENDING`. Accommodation does it in `AccommodationReviewService`;
+   venue and experience through `resolveListingReviewInitialState`
+   (`packages/service-core/src/services/listing/review-initial-moderation.ts`).
+3. **An admin moderates afterwards.** Any review can be approved or rejected
+   later; `REJECTED` hides it.
+4. **The owner is told once, when the review becomes public.** The
+   `LISTING_REVIEW_RECEIVED` email (rating and listing name, never the review
+   text; link to that vertical's received-reviews panel; the owner's language)
+   goes out at creation if the review was born `APPROVED`, or when an admin
+   approves one the filter held. A `PENDING` or `REJECTED` review never notifies.
+
+**Exactly once.** `notifyListingReviewPublished`
+(`apps/api/src/lib/listing-review-notifications.ts`) sends only when it wins
+`claimOwnerNotice`, one conditional write that moves `owner_notified_at` from
+NULL to now for a live, `APPROVED`, `ACTIVE` review. A second approval, a
+re-approval after a rejection, or two concurrent requests get nothing. Reviews
+already `APPROVED` when the column was added were marked as notified, so nothing
+is announced retroactively.
+
+**Existing `PENDING` venue and experience reviews** were not mass-approved: they
+follow the normal moderation queue.
+
+**Public page.** Every review write (create, moderation decision, delete,
+restore) purges the listing's cached public page after recomputing its rating:
+accommodation through its `accommodation_review` revalidation, venue and
+experience through `scheduleListingMediaRevalidation` in
+`_recomputeListingRating`.
 
 ---
 
@@ -345,7 +386,7 @@ import {
 
 | Input field | Type | Description |
 |-------------|------|-------------|
-| `entityType` | `'accommodation' \| 'destination'` | Determines the per-entity default when score is below threshold. |
+| `entityType` | `'accommodation' \| 'venue' \| 'experience' \| 'destination'` | Determines the per-entity default when score is below threshold. |
 | `verificationLevel` | `'semi' \| 'verified' \| 'none'` | `'verified'` always yields APPROVED (future reservation system slot). |
 | `moderationScore` | `number` (0..1) | Score from `@repo/content-moderation/moderateText`. |
 
