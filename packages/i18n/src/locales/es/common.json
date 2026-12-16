@@ -364,6 +364,7 @@
         "viewPlans": "Ver planes",
         "viewVenue": "Ver local",
         "viewAccommodation": "Ver alojamiento",
+        "viewExperience": "Ver experiencia",
         "guestPrompt": "Creá tu cuenta gratis o iniciá sesión para ver promociones",
         "visibleStatus_one": "Ves {{visible}} de {{total}} promoción",
         "visibleStatus_other": "Ves {{visible}} de {{total}} promociones",
