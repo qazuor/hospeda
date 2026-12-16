@@ -1,3 +1,4 @@
 # https://www.robotstxt.org/robotstxt.html
+# The admin panel must never be indexed, in any environment (HOS-3074).
 User-agent: *
-Disallow:
+Disallow: /
