@@ -62,6 +62,16 @@ describe('HOS-3081 translation wiring', () => {
         expect(src).toMatch(/blockLang/);
     });
 
+    it.each([
+        'pages/[lang]/alojamientos/[slug].astro',
+        'pages/[lang]/comer-y-salir/[slug].astro',
+        'pages/[lang]/experiencias/[slug].astro'
+    ])('%s hands the <h1> its lang through headerProps', (file) => {
+        const src = read(file);
+        expect(src).toContain('titleLang: blockLang.headline');
+        expect(src).toContain('<ListingHeader {...headerProps} />');
+    });
+
     it('the venue page labels the entry note', () => {
         expect(read('pages/[lang]/comer-y-salir/[slug].astro')).toContain(
             'entryNoteLang: blockLang.entryNote'

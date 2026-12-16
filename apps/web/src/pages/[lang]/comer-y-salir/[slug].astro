@@ -516,13 +516,17 @@ const seoDescription =
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 
 // --- Header (HOS-2579): the shared frame, built from the detail data ---
-const headerProps = buildVenueHeader({
-    venue,
-    locale,
-    shareUrl: `${siteOrigin}${Astro.url.pathname}`,
-    bookmarkCount,
-    hasMobileGalleryControls: galleryImages.length > 0
-});
+// HOS-3081: the <h1> carries `lang` when the name fell back to Spanish.
+const headerProps = {
+    ...buildVenueHeader({
+        venue,
+        locale,
+        shareUrl: `${siteOrigin}${Astro.url.pathname}`,
+        bookmarkCount,
+        hasMobileGalleryControls: galleryImages.length > 0
+    }),
+    titleLang: blockLang.headline
+};
 ---
 
 <DetailLayout
@@ -576,7 +580,7 @@ const headerProps = buildVenueHeader({
 
     <!-- Header (rendered inside the wave band, like destinos/alojamientos) -->
     <Fragment slot="page-header">
-        <ListingHeader {...headerProps} titleLang={blockLang.headline} />
+        <ListingHeader {...headerProps} />
     </Fragment>
 
     <!-- Body: the 13 canonical slots in LISTING_DETAIL_SLOTS order (HOS-2579
