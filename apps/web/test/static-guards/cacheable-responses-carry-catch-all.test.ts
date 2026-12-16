@@ -43,7 +43,6 @@ import {
 } from '../../src/lib/cache/response-cache';
 import { buildEventsFeed, buildPostsFeed } from '../../src/lib/feeds';
 import { getSitemapResponseHeaders } from '../../src/lib/seo/sitemap-xml';
-import { stubLlmsFetch } from '../fixtures/llms-api-payloads';
 import {
     classifyCacheControl,
     routesThroughCacheChokePoint,
@@ -58,6 +57,30 @@ vi.mock('@/lib/env', async (importOriginal) => {
         getNoindexHosts: () => undefined
     };
 });
+
+/**
+ * The llms routes are exercised for their HEADERS only: the catalog loader and
+ * the markdown renderer are replaced, so the cold import of `@repo/schemas` +
+ * every locale (≈3s locally, past vitest's timeout on CI) and the API read
+ * stay out of this guard. Bodies and the fail-closed read are covered by
+ * `test/pages/llms-*.test.ts`; the tags and `Cache-Control` asserted here are
+ * still produced by the real `llms-response.ts`.
+ */
+vi.mock('@/lib/seo/llms-catalog', () => ({
+    loadLlmsCatalog: vi.fn(async () => ({
+        destinations: [],
+        accommodations: [],
+        events: [],
+        posts: [],
+        venues: [],
+        experiences: []
+    }))
+}));
+vi.mock('@/lib/seo/llms-markdown', () => ({
+    renderLlmsIndex: () => '# Hospeda\n',
+    renderLlmsFull: () => '# Hospeda\n',
+    renderLlmsUnavailable: () => 'unavailable\n'
+}));
 
 /** The catch-all as it appears on the wire under vitest's `NODE_ENV=test`. */
 const CATCH_ALL = 'test:all';
@@ -188,9 +211,6 @@ describe('every emitter puts the catch-all on the response', () => {
     });
 
     it('llms.txt carries it, ahead of every tag it lists (HOS-3085)', async () => {
-        // The body is generated from the public API since HOS-3085; without a
-        // stub the read fails closed and the 503 carries no tag at all.
-        stubLlmsFetch();
         const { GET } = await import('../../src/pages/llms.txt.js');
         const response = await GET({
             request: new Request('https://hospeda.com.ar/llms.txt', {
@@ -212,7 +232,6 @@ describe('every emitter puts the catch-all on the response', () => {
     });
 
     it('llms-full.txt carries it, ahead of every collection tag (HOS-3085)', async () => {
-        stubLlmsFetch();
         const { GET } = await import('../../src/pages/llms-full.txt.js');
         const response = await GET({
             request: new Request('https://hospeda.com.ar/llms-full.txt', {
