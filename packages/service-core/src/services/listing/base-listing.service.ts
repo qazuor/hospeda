@@ -84,7 +84,7 @@ import {
     fireListingTranslationOnSave,
     readListingTranslationSources
 } from './listing-translation-on-save';
-import { type VerifiableListingModel, verifyListingBadge } from './listing-verify';
+import { verifyListingBadge } from './listing-verify';
 
 /** Resolves the catalog preselection for a create request without validating its options. */
 export function resolveBusinessLinesOnCreate(args: {
@@ -1423,7 +1423,7 @@ export abstract class BaseListingService<
             isVerified,
             vertical: this._revalidationEntityType,
             entityName: this.entityName,
-            model: this.model as unknown as VerifiableListingModel,
+            model: this.model,
             revalidate: (entity) => this._scheduleListingRevalidation(entity),
             tx
         });

@@ -18,14 +18,14 @@ import {
     verticalPermission
 } from './listing.permissions';
 
-/** The slice of a listing model this operation needs. */
-export interface VerifiableListingModel {
-    readonly findById: (id: string, tx?: DrizzleClient) => Promise<unknown>;
+/** The slice of a listing model this operation needs; `BaseModel<TEntity>` satisfies it. */
+export interface VerifiableListingModel<TEntity> {
+    readonly findById: (id: string, tx?: DrizzleClient) => Promise<TEntity | null>;
     readonly update: (
-        where: { id: string },
-        data: Record<string, unknown>,
+        where: Record<string, unknown>,
+        data: Partial<TEntity>,
         tx?: DrizzleClient
-    ) => Promise<unknown>;
+    ) => Promise<TEntity | null>;
 }
 
 /**
@@ -53,7 +53,7 @@ export async function verifyListingBadge<TEntity>(args: {
     readonly isVerified: boolean;
     readonly vertical: VenueOrExperience;
     readonly entityName: string;
-    readonly model: VerifiableListingModel;
+    readonly model: VerifiableListingModel<TEntity>;
     readonly revalidate: (entity: TEntity) => Promise<void>;
     readonly tx?: DrizzleClient;
 }): Promise<ServiceOutput<TEntity>> {
@@ -84,7 +84,9 @@ export async function verifyListingBadge<TEntity>(args: {
 
         const updated = await model.update(
             { id: listingId },
-            { ...verificationPatch, updatedById: actor.id },
+            // TYPE-WORKAROUND: the verification columns exist on every listing table but are
+            // not provable members of the generic `TEntity`; the partial update is structurally safe.
+            { ...verificationPatch, updatedById: actor.id } as unknown as Partial<TEntity>,
             tx
         );
         if (!updated) {
@@ -96,8 +98,8 @@ export async function verifyListingBadge<TEntity>(args: {
             };
         }
 
-        await args.revalidate(updated as TEntity);
-        return { data: updated as TEntity };
+        await args.revalidate(updated);
+        return { data: updated };
     } catch (err) {
         return {
             error: new ServiceError(
