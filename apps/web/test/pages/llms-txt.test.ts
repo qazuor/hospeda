@@ -287,6 +287,40 @@ describe('llms.txt — page contract (Zod)', () => {
         expect((await callIndex()).status).toBe(503);
     });
 
+    it('answers 503 + no-store when totalPages contradicts total (100 rows, totalPages 0)', async () => {
+        stubLlmsFetch({
+            payloads: { ...LLMS_PAYLOADS, [POSTS]: manyPosts.slice(0, 100) },
+            mutatePage: ({ path, body }) => {
+                if (path === POSTS) body.data.pagination.totalPages = 0;
+                return body;
+            }
+        });
+
+        const response = await callIndex();
+
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+    });
+
+    it('answers 503 + no-store when total / totalPages change between pages of one read', async () => {
+        // 101 rows: page 1 says total 101 / 2 pages, page 2 says 100 / 1.
+        stubLlmsFetch({
+            payloads: { ...LLMS_PAYLOADS, [POSTS]: manyPosts.slice(0, 101) },
+            mutatePage: ({ path, page, body }) => {
+                if (path === POSTS && page === 2) {
+                    body.data.pagination.total = 100;
+                    body.data.pagination.totalPages = 1;
+                }
+                return body;
+            }
+        });
+
+        const response = await callIndex();
+
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+    });
+
     it('drops an accommodation whose publicationStatus is not PUBLISHED', async () => {
         stubLlmsFetch();
 

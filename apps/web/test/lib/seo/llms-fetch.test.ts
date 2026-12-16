@@ -137,6 +137,37 @@ describe('fetchAllPublicRows', () => {
         await expect(read()).rejects.toMatchObject({ failure: 'bad-payload' });
     });
 
+    it.each([
+        ['totalPages 0 for 100 rows', { total: 100, totalPages: 0 }],
+        ['totalPages 2 for 100 rows', { total: 100, totalPages: 2 }]
+    ])('rejects pagination that contradicts itself (%s)', async (_label, meta) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                jsonResponse({
+                    success: true,
+                    data: { items: itemsOf(100), pagination: { page: 1, pageSize: 100, ...meta } }
+                })
+            )
+        );
+
+        await expect(read()).rejects.toMatchObject({ failure: 'bad-payload' });
+    });
+
+    it('rejects a total / totalPages that changes between pages of one read', async () => {
+        // Page 1 says 101 rows over 2 pages; page 2 says 100 over 1 and still
+        // answers a row — the reviewer's repeated-row case.
+        vi.stubGlobal(
+            'fetch',
+            vi
+                .fn()
+                .mockResolvedValueOnce(page({ items: itemsOf(100), page: 1, total: 101 }))
+                .mockResolvedValueOnce(page({ items: itemsOf(1, 99), page: 2, total: 100 }))
+        );
+
+        await expect(read()).rejects.toMatchObject({ failure: 'bad-payload' });
+    });
+
     it('rejects a short non-final page (the catalog changed mid-read)', async () => {
         vi.stubGlobal(
             'fetch',

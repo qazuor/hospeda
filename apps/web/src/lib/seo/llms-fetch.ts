@@ -119,7 +119,13 @@ async function fetchPage<TRow>({
         throw new LlmsCatalogUnavailableError({ failure: 'bad-payload', path });
     }
     const { pagination } = envelope.data.data;
-    if (pagination.page !== page || pagination.pageSize !== LLMS_PAGE_SIZE) {
+    // `calculatePagination` derives totalPages as ceil(total / pageSize); a page
+    // whose block contradicts that cannot be trusted to bound the read.
+    if (
+        pagination.page !== page ||
+        pagination.pageSize !== LLMS_PAGE_SIZE ||
+        pagination.totalPages !== Math.ceil(pagination.total / pagination.pageSize)
+    ) {
         throw new LlmsCatalogUnavailableError({ failure: 'bad-payload', path });
     }
     return { rows: rows.data, pagination };
@@ -127,7 +133,9 @@ async function fetchPage<TRow>({
 
 /**
  * Reads every page of a public list endpoint, validating each page's
- * envelope, pagination and rows. Rejects on the first failed or inconsistent page.
+ * envelope, pagination and rows. Rejects on the first failed or inconsistent
+ * page: a `totalPages` that is not `ceil(total / pageSize)`, or a `total` /
+ * `totalPages` that changes between pages of the same read.
  *
  * @param params.apiUrl - API base URL without a trailing slash.
  * @param params.path - List path, e.g. `/api/v1/public/destinations`.
@@ -160,6 +168,11 @@ export async function fetchAllPublicRows<TRow>({
             throw new LlmsCatalogUnavailableError({ failure: 'bad-payload', path });
         }
         const next = await fetchPage({ apiUrl, path, params, page, rowSchema });
+        // The list changed under the read (a row published or removed between
+        // pages): offsets shifted, so rows may be repeated or skipped.
+        if (next.pagination.total !== total || next.pagination.totalPages !== totalPages) {
+            throw new LlmsCatalogUnavailableError({ failure: 'bad-payload', path });
+        }
         all.push(...next.rows);
         lastCount = next.rows.length;
     }
