@@ -82,3 +82,41 @@ describe.each(CASES)('$name reply service listReceivedByOwner', ({ Service }) =>
         expect(result.data).toEqual({ items: [row], total: 1 });
     });
 });
+
+describe.each(CASES)('$name reply service countUnansweredReceived (HOS-3117)', ({ Service }) => {
+    function build(total: number) {
+        const model = createModelMock();
+        const finder = vi.fn(async () => ({ items: [], total }));
+        (model as unknown as Record<string, unknown>).findReceivedByOwner = finder;
+        const service = new (
+            Service as new (
+                c: unknown,
+                m: unknown
+            ) => InstanceType<typeof Service>
+        )({ logger: createLoggerMock() }, { model });
+        return { service, finder };
+    }
+    const actor = new ActorFactoryBuilder().withId(OWNER_ID).withPermissions([]).build();
+
+    it("reads the panel's own «Sin responder» query for the actor and returns its total", async () => {
+        const { service, finder } = build(7);
+
+        const result = await service.countUnansweredReceived({ actor });
+
+        expect(result.data).toEqual({ count: 7 });
+        expect((finder.mock.calls as unknown[][])[0]?.[0]).toEqual({
+            ownerId: OWNER_ID,
+            unanswered: true,
+            page: 1,
+            pageSize: 1
+        });
+    });
+
+    it('answers 0 for an owner with nothing to answer', async () => {
+        const { service } = build(0);
+
+        const result = await service.countUnansweredReceived({ actor });
+
+        expect(result.data).toEqual({ count: 0 });
+    });
+});

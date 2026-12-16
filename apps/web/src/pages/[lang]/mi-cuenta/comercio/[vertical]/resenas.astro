@@ -45,6 +45,8 @@ const denied = guardVenueOrExperienceArea({ astro: Astro });
 if (denied) return denied;
 
 const vertical = OwnerListVerticalSchema.parse(Astro.params.vertical);
+// The pending item «reseñas por responder» links here with ?filtro=sin-responder.
+const initialFilter = Astro.url.searchParams.get('filtro') === 'sin-responder' ? 'unanswered' : 'all';
 const { t } = createTranslations(locale);
 const accountSection = ownerReviewsSectionKey({ vertical });
 const title = t('account.pages.receivedReviews.title', 'Reseñas recibidas');
@@ -60,5 +62,5 @@ const sectionCrumb = {
 		<PageHelpLink slot="help" locale={locale} />
 	</PageHeader>
 
-	<ListingReviewsPanel client:load vertical={vertical} locale={locale} />
+	<ListingReviewsPanel client:load vertical={vertical} locale={locale} initialFilter={initialFilter} />
 </AccountLayout>

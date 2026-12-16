@@ -47,4 +47,26 @@ export abstract class ListingReviewReplyOwnerListService extends ListingReviewRe
                 )
         });
     }
+
+    /**
+     * Counts the reviews received on ALL of the actor's listings of this vertical that
+     * have no live reply yet (HOS-3117). It reads the same query as
+     * `listReceivedByOwner({ unanswered: true })` (one row, the total), so the number
+     * can never drift from the panel's «Sin responder» filter.
+     *
+     * @param input.actor - The listings owner. Ownership is enforced in the SQL.
+     * @param ctx - Optional service context for transaction propagation.
+     * @returns The number of unanswered received reviews (0 when the actor owns none).
+     */
+    public async countUnansweredReceived(
+        input: { readonly actor: Actor },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ count: number }>> {
+        const result = await this.listReceivedByOwner(
+            { actor: input.actor, page: 1, pageSize: 1, unanswered: true },
+            ctx
+        );
+        if (result.error) return { error: result.error };
+        return { data: { count: result.data.total } };
+    }
 }

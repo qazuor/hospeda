@@ -98,42 +98,107 @@ describe('benefit_usages_to_confirm source', () => {
     });
 });
 
-describe('reviews_to_answer source', () => {
-    const build = (input: { unanswered: number; canRespond: boolean }) => {
-        const countUnansweredReceived = vi.fn(ok(input.unanswered));
-        const canRespondToReviews = vi.fn(async () => input.canRespond);
-        const source = createReviewsToAnswerSource({
-            reviews: { countUnansweredReceived },
-            canRespondToReviews
-        });
-        return { source, countUnansweredReceived, canRespondToReviews };
+describe('reviews_to_answer source (three verticals, HOS-3117)', () => {
+    type Vertical = 'accommodation' | 'venue' | 'experience';
+    const HREF = {
+        accommodation: '/mi-cuenta/resenas-recibidas?filtro=sin-responder',
+        venue: '/mi-cuenta/comercio/venue/resenas?filtro=sin-responder',
+        experience: '/mi-cuenta/comercio/experience/resenas?filtro=sin-responder'
+    } as const;
+
+    /** `unanswered` is what each vertical owes; `canRespond` is the plan gate per vertical. */
+    const build = (input: {
+        unanswered?: Partial<Record<Vertical, number>>;
+        canRespond?: Partial<Record<Vertical, boolean>>;
+    }) => {
+        const count = (vertical: Vertical) => vi.fn(ok(input.unanswered?.[vertical] ?? 0));
+        const ports = {
+            accommodation: { countUnansweredReceived: count('accommodation') },
+            venue: { countUnansweredReceived: count('venue') },
+            experience: { countUnansweredReceived: count('experience') }
+        };
+        const canRespondToReviews = vi.fn(
+            async ({ vertical }: { userId: string; vertical: Vertical }) =>
+                input.canRespond?.[vertical] ?? true
+        );
+        const source = createReviewsToAnswerSource({ reviews: ports, canRespondToReviews });
+        return { source, ports, canRespondToReviews };
     };
 
     it('applies to a signed-in actor and not to one without an id', () => {
-        const { source } = build({ unanswered: 0, canRespond: true });
+        const { source } = build({});
 
         expect(source.appliesTo({ actor: createActor() })).toBe(true);
         expect(source.appliesTo({ actor: createActor({ id: '' }) })).toBe(false);
     });
 
-    it('reports the unanswered count when respond_reviews is granted', async () => {
-        const { source, canRespondToReviews } = build({ unanswered: 3, canRespond: true });
+    it.each([
+        'accommodation',
+        'venue',
+        'experience'
+    ] as const)('counts the %s reviews to answer and links to its panel', async (vertical) => {
+        const { source, canRespondToReviews } = build({ unanswered: { [vertical]: 3 } });
         const actor = createActor();
 
-        await expect(source.count({ actor })).resolves.toEqual({ count: 3 });
-        expect(canRespondToReviews).toHaveBeenCalledWith({ userId: actor.id });
+        await expect(source.count({ actor })).resolves.toEqual({ count: 3, href: HREF[vertical] });
+        expect(canRespondToReviews).toHaveBeenCalledTimes(1);
+        expect(canRespondToReviews).toHaveBeenCalledWith({ userId: actor.id, vertical });
     });
 
-    it('reports nothing when respond_reviews is NOT granted, even with unanswered reviews', async () => {
-        const { source } = build({ unanswered: 3, canRespond: false });
+    it.each([
+        'accommodation',
+        'venue',
+        'experience'
+    ] as const)('reports nothing for %s when respond_reviews is NOT granted there', async (vertical) => {
+        const { source } = build({
+            unanswered: { [vertical]: 3 },
+            canRespond: { [vertical]: false }
+        });
 
         await expect(source.count({ actor: createActor() })).resolves.toEqual({ count: 0 });
     });
 
-    it('does not read the effective set when there is nothing to answer', async () => {
-        const { source, canRespondToReviews } = build({ unanswered: 0, canRespond: true });
+    it('sums the verticals and links to the one owing the most answers', async () => {
+        const { source } = build({ unanswered: { accommodation: 1, venue: 4, experience: 2 } });
+
+        await expect(source.count({ actor: createActor() })).resolves.toEqual({
+            count: 7,
+            href: HREF.venue
+        });
+    });
+
+    it('leaves out a vertical whose plan cannot answer, and links to one that can', async () => {
+        const { source } = build({
+            unanswered: { accommodation: 1, venue: 4, experience: 2 },
+            canRespond: { venue: false }
+        });
+
+        await expect(source.count({ actor: createActor() })).resolves.toEqual({
+            count: 3,
+            href: HREF.experience
+        });
+    });
+
+    it('breaks a tie in favour of accommodation, then venue', async () => {
+        const { source } = build({ unanswered: { accommodation: 2, venue: 2, experience: 2 } });
+
+        await expect(source.count({ actor: createActor() })).resolves.toEqual({
+            count: 6,
+            href: HREF.accommodation
+        });
+    });
+
+    it('does not read any effective set when there is nothing to answer', async () => {
+        const { source, canRespondToReviews } = build({});
 
         await expect(source.count({ actor: createActor() })).resolves.toEqual({ count: 0 });
         expect(canRespondToReviews).not.toHaveBeenCalled();
+    });
+
+    it('throws when a vertical count fails, so the response turns partial', async () => {
+        const { source, ports } = build({});
+        ports.venue.countUnansweredReceived = vi.fn(fail);
+
+        await expect(source.count({ actor: createActor() })).rejects.toThrow('boom');
     });
 });
