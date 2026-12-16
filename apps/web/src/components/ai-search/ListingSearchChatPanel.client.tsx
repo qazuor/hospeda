@@ -13,7 +13,7 @@
  * stay session-blind.
  */
 
-import type { AiListingSearchVertical } from '@repo/schemas';
+import type { AiListingSearchIntent, AiListingSearchVertical } from '@repo/schemas';
 import { useCallback, useState } from 'react';
 import { AiQuotaCounter } from '@/components/accommodation/AiQuotaCounter';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
@@ -37,12 +37,14 @@ import { useSearchPanelScroll } from './useSearchPanelScroll';
  * @property apiUrl - API base URL (from the Astro host).
  * @property currentUrl - Relative path + query of the page (post-login redirect).
  * @property vertical - Which listing the panel searches.
+ * @property initialListingFilters - Public page filters used to start a new conversation.
  */
 export interface ListingSearchChatPanelProps {
     readonly locale: SupportedLocale;
     readonly apiUrl: string;
     readonly currentUrl: string;
     readonly vertical: AiListingSearchVertical;
+    readonly initialListingFilters?: AiListingSearchIntent;
 }
 
 /**
@@ -55,14 +57,15 @@ export function ListingSearchChatPanel({
     locale,
     apiUrl,
     currentUrl,
-    vertical
+    vertical,
+    initialListingFilters
 }: ListingSearchChatPanelProps) {
     const { t } = createTranslations(locale);
     const copy = LISTING_SEARCH_WEB_VERTICALS[vertical];
     const [draft, setDraft] = useState('');
     const { user } = useAccountPermissions();
     const isAuthenticated = user !== null;
-    const chat = useListingSearchChat({ apiUrl, locale, vertical });
+    const chat = useListingSearchChat({ apiUrl, locale, vertical, initialListingFilters });
     const aiQuota = useAiChatQuota({
         kind: 'search',
         enabled: isAuthenticated,
