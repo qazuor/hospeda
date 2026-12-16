@@ -142,7 +142,7 @@ describe('ListingEditor', () => {
 
     it('lets the owner pick a different country code and recomposes the stored phone (HOS-371)', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-        renderEditor('venue', 'contact');
+        renderEditor({ vertical: 'venue', sectionId: 'contact' });
 
         // The combobox trigger leads with the field name, then the selection.
         fireEvent.click(
@@ -164,7 +164,7 @@ describe('ListingEditor', () => {
 
     describe('contact email accessibility (HOS-371)', () => {
         it('labels the email input with a real <label>, not just an aria-label', () => {
-            const { container } = renderEditor('venue', 'contact');
+            const { container } = renderEditor({ vertical: 'venue', sectionId: 'contact' });
 
             // An `aria-label` alone leaves a sighted user staring at an
             // anonymous empty box (WCAG 3.3.2). `getByLabelText` matches both
@@ -183,7 +183,7 @@ describe('ListingEditor', () => {
 
         it('still PATCHes the contactInfo group from the labelled email input', async () => {
             mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-            renderEditor('venue', 'contact');
+            renderEditor({ vertical: 'venue', sectionId: 'contact' });
 
             fireEvent.change(screen.getByLabelText('Email'), {
                 target: { value: 'hola@laparrilla.test' }
@@ -199,14 +199,14 @@ describe('ListingEditor', () => {
     });
 
     it('shows the price-on-request toggle for the experience vertical (no price select)', () => {
-        renderEditor('experience', 'price');
+        renderEditor({ vertical: 'experience', sectionId: 'price' });
         expect(screen.queryByLabelText('Rango de precios')).toBeNull();
         expect(screen.getByLabelText('Precio a consultar')).toBeInTheDocument();
     });
 
     it('PATCHes the socialNetworks group when a social URL changes', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-        renderEditor('venue', 'contact');
+        renderEditor({ vertical: 'venue', sectionId: 'contact' });
 
         fireEvent.change(screen.getByLabelText(/^Facebook/), {
             target: { value: 'https://facebook.com/x' }
@@ -290,7 +290,7 @@ describe('ListingEditor', () => {
      */
     it('HOS-906: touching a single day and saving succeeds, with every other day resolving closed', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-        renderEditor('venue', 'openingHours');
+        renderEditor({ vertical: 'venue', sectionId: 'openingHours' });
 
         // Open Monday — the minimal real "configure one day" flow. Since
         // HOS-2446, unticking «Cerrado» on a day without shifts seeds the

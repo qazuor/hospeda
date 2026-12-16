@@ -223,7 +223,7 @@ describe('ListingEditor', () => {
         );
         expect(ssr).not.toContain('data-hydrated');
 
-        const { container } = renderEditor('venue');
+        const { container } = renderEditor({ vertical: 'venue' });
         await waitFor(() =>
             expect(container.querySelector('form')).toHaveAttribute('data-hydrated', 'true')
         );
@@ -234,7 +234,7 @@ describe('ListingEditor', () => {
         // form section that still hydrated media would be paying for two extra
         // requests per page and could overwrite rows the owner just saved —
         // the HOS-372 failure, reintroduced by the split rather than fixed by it.
-        renderEditor('venue');
+        renderEditor({ vertical: 'venue' });
 
         await waitFor(() =>
             expect(document.querySelector('[data-editor-save-signal="bar"]')).not.toBeNull()
@@ -244,7 +244,7 @@ describe('ListingEditor', () => {
     });
 
     it('answers a no-op save with a toast instead of a request', () => {
-        renderEditor('venue');
+        renderEditor({ vertical: 'venue' });
 
         // Clean: the save bar is hidden (HOS-2487), but Enter in a field still
         // submits, and that must visibly answer (HOS-190).
@@ -258,7 +258,7 @@ describe('ListingEditor', () => {
     });
 
     it('renders the summary counter interpolated, not the literal {{count}} template (BETA-124)', () => {
-        renderEditor('venue');
+        renderEditor({ vertical: 'venue' });
 
         // Summary starts empty → the kit counter reads "0 de 300 caracteres"
         // (HOS-2488), never a raw "{{...}}" template (BETA-124).
@@ -275,7 +275,7 @@ describe('ListingEditor', () => {
 
     it('PATCHes the venue endpoint with only the dirty field on submit', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-        renderEditor('venue');
+        renderEditor({ vertical: 'venue' });
 
         fireEvent.change(screen.getByLabelText('Descripción ampliada'), {
             target: { value: 'new text' }
@@ -297,7 +297,7 @@ describe('ListingEditor', () => {
 
     it('PATCHes the experience endpoint for the experience vertical', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-        renderEditor('experience');
+        renderEditor({ vertical: 'experience' });
 
         fireEvent.change(screen.getByLabelText('Descripción ampliada'), {
             target: { value: 'changed' }
@@ -313,7 +313,7 @@ describe('ListingEditor', () => {
 
     it('shows an error message when the PATCH fails', async () => {
         mockPatch.mockResolvedValueOnce({ ok: false, error: { status: 500, message: 'boom' } });
-        renderEditor('venue');
+        renderEditor({ vertical: 'venue' });
 
         fireEvent.change(screen.getByLabelText('Descripción ampliada'), {
             target: { value: 'x' }
@@ -333,7 +333,7 @@ describe('ListingEditor', () => {
             ok: false,
             error: { status: 409, message: 'Ese teléfono ya está en uso' }
         });
-        renderEditor('venue', 'contact');
+        renderEditor({ vertical: 'venue', sectionId: 'contact' });
 
         // HOS-371: the phone is a country-code combobox + local number pair now,
         // so the editable control is the phone number input; the dial code comes
@@ -353,7 +353,7 @@ describe('ListingEditor', () => {
             ok: false,
             error: { status: 500, message: 'An unexpected error occurred' }
         });
-        renderEditor('venue', 'contact');
+        renderEditor({ vertical: 'venue', sectionId: 'contact' });
         fireEvent.change(phoneNumbers()[0], {
             target: { value: '9 11 1234 5678' }
         });
@@ -404,7 +404,7 @@ describe('ListingEditor', () => {
 
     it('PATCHes only the priceRange field group when the price tier changes (venue)', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-        renderEditor('venue', 'price');
+        renderEditor({ vertical: 'venue', sectionId: 'price' });
 
         fireEvent.change(screen.getByLabelText('Rango de precios'), { target: { value: 'MID' } });
         fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -418,7 +418,7 @@ describe('ListingEditor', () => {
 
     it('PATCHes the contactInfo group when a contact field changes', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
-        renderEditor('venue', 'contact');
+        renderEditor({ vertical: 'venue', sectionId: 'contact' });
 
         // HOS-371: the local number is recomposed with the combobox's dial code
         // (defaulting to Argentina) into the single `mobilePhone` string the

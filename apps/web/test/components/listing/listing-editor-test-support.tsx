@@ -51,10 +51,21 @@ export const destinationOptions = [
     { id: DESTINATION_2, name: 'Colón' }
 ];
 
-export function renderEditor(
-    vertical: 'venue' | 'experience',
-    sectionId: ListingEditorFormSectionId = 'basicInfo'
-) {
+/**
+ * Renders the listing editor for one vertical and section with the shared fixture data.
+ *
+ * @param input - Receive-object.
+ * @param input.vertical - Listing vertical being edited.
+ * @param input.sectionId - Form section to open; defaults to `basicInfo`.
+ * @returns The Testing Library render result.
+ */
+export function renderEditor({
+    vertical,
+    sectionId = 'basicInfo'
+}: {
+    readonly vertical: 'venue' | 'experience';
+    readonly sectionId?: ListingEditorFormSectionId;
+}) {
     return render(
         <ListingEditor
             vertical={vertical}
