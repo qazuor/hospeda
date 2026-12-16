@@ -120,12 +120,15 @@ router.post('/:id/messages', async (c) => {
         });
 
         if (msgResult.error) {
-            // Content moderation errors map to 422 Unprocessable Entity
+            // A well-formed message can be refused by moderation or listing state.
             const status = msgResult.error.code === ServiceErrorCode.VALIDATION_ERROR ? 422 : 400;
             return createErrorResponse(
                 {
                     code: msgResult.error.code,
-                    message: msgResult.error.message
+                    message: msgResult.error.message,
+                    ...(msgResult.error.reason === 'ACCOMMODATION_DELETED'
+                        ? { reason: 'CONVERSATION_LISTING_DELETED' }
+                        : {})
                 },
                 c,
                 status

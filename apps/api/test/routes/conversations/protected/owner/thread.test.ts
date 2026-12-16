@@ -126,6 +126,25 @@ describe('GET /api/v1/protected/conversations/owner/:id', () => {
         );
     });
 
+    it('marks a PURGED (not soft-deleted) listing as deleted and GONE in the owner thread', async () => {
+        ownerHasAccommodation();
+        vi.spyOn(AccommodationModel.prototype, 'findById').mockResolvedValue({
+            id: ACCOMMODATION_ID,
+            name: 'Casa Azul',
+            ownerId: 'owner-id',
+            deletedAt: null,
+            publicationStatus: 'PURGED'
+        } as never);
+        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(threadOf() as never);
+
+        const res = await get(url);
+
+        const body = await res.json();
+        expect(res.status, JSON.stringify(body)).toBe(200);
+        expect(body.data.conversation.listingDeleted).toBe(true);
+        expect(body.data.listingAvailability).toBe('GONE');
+    });
+
     it('returns 404 CONVERSATION_NOT_FOUND for a non-existent conversation', async () => {
         ownerHasAccommodation();
         vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(

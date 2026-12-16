@@ -5,8 +5,7 @@
  *
  * Shows ACCOUNT-level data only: an identity PageHeader with one «Editar
  * perfil» action, then the «Para atender» block, a StatGrid of favorites, reviews and plan, and one Section
- * of entry points. Host, venue and experience numbers live on their own
- * dashboards; this page links to them (AC-11: no shared widget).
+ * of entry points. Owners also see a summary of inquiry metrics by vertical.
  *
  * Per-user numbers are read client-side by `GeneralDashboardStats`, each card
  * with its own loading and error state, so a failed read shows «—» plus retry,
@@ -19,14 +18,18 @@
  * @rendering SSR (prerender = false — requires authenticated user)
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createT } from '@/lib/i18n';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { readDashboardPlanNames } from '@/lib/account/dashboard-plan-names';
 import { buildGeneralDashboardLinks } from '@/lib/account/general-dashboard';
+import { fetchBusinessListings } from '@/lib/account/business-listings';
+import { loadOwnerInquirySummary } from '@/lib/account/owner-inquiry-summary';
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import { GeneralDashboardHeader } from '@/components/account/dashboard/GeneralDashboardHeader';
 import { GeneralDashboardStats } from '@/components/account/dashboard/GeneralDashboardStats.client';
+import OwnerInquirySummary from '@/components/account/dashboard/OwnerInquirySummary.astro';
 import { DashboardLinksSection } from '@/components/account/dashboard/DashboardLinksSection';
 import { PendingItemsBlock } from '@/components/account/PendingItemsBlock.client';
 import { DashboardController } from '@/components/account/DashboardController.client';
@@ -50,6 +53,11 @@ const description = t('account.pages.dashboard.description');
 const planNames = await readDashboardPlanNames({ t });
 
 const links = buildGeneralDashboardLinks({ permissions: user.permissions, ownsHostTradeListing: user.ownsHostTradeListing });
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+const owned = user.permissions.includes(PermissionEnum.CONVERSATION_VIEW_OWN)
+    ? await fetchBusinessListings({ cookieHeader, permissions: user.permissions })
+    : undefined;
+const inquiryRows = owned ? await loadOwnerInquirySummary({ listings: owned.listings, cookieHeader }) : [];
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="mi-cuenta" template="dashboard">
@@ -60,6 +68,8 @@ const links = buildGeneralDashboardLinks({ permissions: user.permissions, ownsHo
         <PendingItemsBlock locale={locale} client:load />
 
         <GeneralDashboardStats locale={locale} planNames={planNames} client:visible />
+
+        <OwnerInquirySummary locale={locale} rows={inquiryRows} failed={owned?.loadState === 'failed'} />
 
         <DashboardLinksSection
             locale={locale}

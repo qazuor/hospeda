@@ -118,6 +118,7 @@
         "lastMessage": "Last message",
         "noSubject": "No subject",
         "ownerInboxTitle": "Guest messages",
+        "listingDeleted": "Deleted listing",
         "status": "Status",
         "title": "Inbox",
         "unreadCount": "{count} unread",

@@ -1084,6 +1084,7 @@
             },
             "inquiries": {
                 "title": "Consultas",
+                "summary": "{count} este mes · {rate} de respuesta",
                 "empty": "Sin datos de consultas aún",
                 "error": "Error al cargar consultas"
             },
