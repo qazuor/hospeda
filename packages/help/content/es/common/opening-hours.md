@@ -1,7 +1,7 @@
 ---
 id: opening-hours
-title: "Horarios de atención"
-summary: "Cómo cargar los horarios de tu comercio o experiencia por día, con turnos partidos y turnos que pasan la medianoche."
+title: "Horarios de atención y salidas programadas"
+summary: "Cómo cargar los horarios semanales de tu comercio o experiencia y anunciar las próximas salidas de una experiencia."
 audiences:
   - venue
   - experience
@@ -21,6 +21,9 @@ keywords:
   - "abierto ahora"
   - "dias que abro"
   - "dias cerrado"
+  - "salidas programadas"
+  - "agregar salida"
+  - "tope de salidas"
 destinations:
   - kind: ownEditorSection
     vertical: venue
@@ -30,6 +33,10 @@ destinations:
     vertical: experience
     section: openingHours
     label: "Horarios"
+  - kind: ownEditorSection
+    vertical: experience
+    section: departures
+    label: "Salidas programadas"
 public: false
 related:
   - listing-basic-info
@@ -38,10 +45,16 @@ related:
 covers:
   - "file:apps/web/src/components/listing/editor/OpeningHoursSection.client.tsx"
   - "file:packages/schemas/src/common/opening-hours.schema.ts"
+  - "file:apps/web/src/components/experience/ExperienceDeparturesEditor.client.tsx"
+  - "file:packages/service-core/src/services/experience/experience-departure.service.ts"
+  - "file:packages/seed/src/data-migrations/0227-hos-1040-experience-departures-grant.ts"
+  - "entitlement:manage_experience_departures"
+  - "limit:max_experience_departures"
 entryFor:
   - "section:venue.horarios"
   - "section:experience.horarios"
-reviewedAt: "2026-12-09"
+  - "section:experience.salidas"
+reviewedAt: "2026-12-16"
 ---
 
 ## Qué podés hacer
@@ -66,11 +79,27 @@ Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Ho
 
 ## Qué NO esperar
 
-- Horarios especiales para una fecha o un feriado: los horarios son los mismos todas las semanas.
+- Horarios de atención especiales para una fecha o un feriado: los horarios se repiten todas las semanas. Si querés anunciar una fecha concreta para una experiencia, usá «Salidas programadas».
 - Horarios para un alojamiento: esta sección existe solo en comercios y experiencias.
 - El cartel «Abierto ahora» en las experiencias: se muestra solo en los comercios.
 
 ## Problemas comunes
+
+### ¿Cómo anuncio una salida para una fecha concreta? {#salidas-programadas}
+
+A diferencia de «Horarios», que se repite cada semana, cada salida tiene su propia fecha y hora. Para anunciar una salida, abrí {{link:section:experience:salidas|Salidas programadas}} en el editor de tu experiencia.
+
+Tocá «Agregar salida» y elegí la fecha y la hora de Argentina. Si querés, indicá una capacidad informativa o agregá una nota privada. La nota no aparece en la ficha pública.
+
+Tocá «Guardar salida». Si la experiencia está publicada, la salida se muestra en «Próximas salidas». Si se llena, podés marcarla como «Completa»; si no se realiza, cancelala para que deje de mostrarse.
+
+La agenda es informativa: no recibe reservas ni descuenta lugares automáticamente.
+
+### Cuántas salidas podés programar {#tope-de-salidas}
+
+En {{link:plans:experience|la comparación de planes para experiencias}}, buscá «Salidas programadas» y «Salidas futuras de experiencias». Ahí vas a ver qué plan no incluye la función, cuál tiene un tope y cuál permite programar salidas sin límite. Si tu plan no la incluye, no podés publicar salidas.
+
+Si tu plan incluye la función, tu tope de salidas futuras es {{limit:max_experience_departures:experience}}. Se comparte entre todas tus experiencias, no se aplica por ficha. Las salidas futuras marcadas como «Programada» o «Completa» cuentan; las pasadas, canceladas o eliminadas no. Si llegás al tope, podés esperar a que pase una salida, cancelar una que no se vaya a realizar o cambiar de plan.
 
 ### Dice que la hora de cierre no puede ser igual a la de apertura {#horas-iguales}
 
