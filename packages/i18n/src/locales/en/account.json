@@ -313,7 +313,8 @@
         "venueDashboard": "Venues dashboard",
         "experienceDashboard": "Experiences dashboard",
         "addons": "Add-ons",
-        "receivedReviews": "Received reviews"
+        "receivedReviews": "Received reviews",
+        "referrals": "Referrals"
     },
     "doors": {
         "sectionLabel": "Discover more",
@@ -2944,6 +2945,65 @@
         "draft_missing_publish_data": {
             "label": "Unfinished listing",
             "description": "Fill in the missing details to publish it"
+        }
+    },
+    "referrals": {
+        "title": "Referrals",
+        "description": "Invite other people to Hospeda with your link.",
+        "intro_one": "You earn {{count}} free month for every referral who becomes a customer.",
+        "intro_other": "You earn {{count}} free months for every referral who becomes a customer.",
+        "capNote_one": "You can earn up to {{count}} month per year.",
+        "capNote_other": "You can earn up to {{count}} months per year.",
+        "linkLabel": "Your referral link",
+        "linkHint": "Your code is {{code}}.",
+        "share": "Share",
+        "shareTitle": "Join Hospeda",
+        "shareText": "I invite you to Hospeda with my link.",
+        "whatsapp": "Share on WhatsApp",
+        "whatsappMessage": "I invite you to Hospeda. Join with my link:",
+        "summaryTitle": "Your months",
+        "summary": {
+            "applied": "Months applied",
+            "banked": "Months to apply",
+            "capRemaining": "Available this year"
+        },
+        "months_one": "{{count}} month",
+        "months_other": "{{count}} months",
+        "listTitle": "Your referrals",
+        "anonymous": "Unnamed person",
+        "signedUpOn": "Signed up on {{date}}",
+        "status": {
+            "SIGNED_UP": "Signed up",
+            "QUALIFYING": "First payment received",
+            "QUALIFIED": "Qualified",
+            "REWARDED": "Rewarded",
+            "VOIDED": "Voided"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Free month",
+            "TRIAL_EXTENSION": "Trial extended",
+            "BANKED_MONTH": "Banked month"
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Waiting to apply",
+            "APPLIED": "Applied",
+            "VOIDED": "Voided",
+            "OVER_CAP": "Over the yearly cap"
+        },
+        "invite": {
+            "title_one": "Invite a colleague and earn a free month",
+            "title_other": "Invite a colleague and earn {{count}} free months",
+            "description": "Share your link: for every colleague who becomes a customer, you add free time to your subscription.",
+            "descriptionAfterPayment": "Your payment has been credited. If Hospeda works for you, share your link with a colleague and earn free time.",
+            "cta": "See my link"
+        },
+        "empty": {
+            "title": "You have no referrals yet",
+            "description": "Share your link: when someone signs up with it, you will see them here."
+        },
+        "locked": {
+            "feature": "Referral program",
+            "description": "The referral program is for customers with an active subscription or a running trial."
         }
     },
     "listingReviews": {
