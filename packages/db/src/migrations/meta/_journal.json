@@ -2164,6 +2164,13 @@
       "when": 1797438419367,
       "tag": "0309_motionless_lady_ursula",
       "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1797442217472,
+      "tag": "0310_lonely_earthquake",
+      "breakpoints": true
     }
   ]
 }
