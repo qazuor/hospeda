@@ -1,7 +1,7 @@
 /**
  * Integration test: the owner notice of a listing review (HOS-3116).
  *
- * - Migration 0299 backfill: rows that existed BEFORE it ran, in each moderation state,
+ * - Migration 0300 backfill: rows that existed BEFORE it ran, in each moderation state,
  *   are fed through the REAL hand SQL of the migration, and the claim is checked after.
  * - Release: a claim is given back only while it still holds the value it wrote.
  * - Two INDEPENDENT transactions (separate connections, committed data) moderating and
@@ -76,10 +76,10 @@ const ALL_CASES = [...CASES, ACCOMMODATION_CASE] as const;
 
 type Fixture = (typeof ALL_CASES)[number];
 
-/** The UPDATE statements of the 0299 backfill, read from the migration file itself. */
+/** The UPDATE statements of the 0300 backfill, read from the migration file itself. */
 function backfillStatements(): string[] {
     const file = readFileSync(
-        new URL('../../src/migrations/0299_ancient_siren.sql', import.meta.url),
+        new URL('../../src/migrations/0300_motionless_lady_ursula.sql', import.meta.url),
         'utf8'
     );
     return file
@@ -167,7 +167,7 @@ async function approve(db: DrizzleClient, fixture: Fixture, id: string) {
     );
 }
 
-describe.each(ALL_CASES)('$name migration 0299 backfill (HOS-3116)', (fixture) => {
+describe.each(ALL_CASES)('$name migration 0300 backfill (HOS-3116)', (fixture) => {
     it('marks APPROVED and REJECTED rows that pre-date it as announced, and leaves PENDING claimable', async () => {
         await withTestTransaction(async (tx) => {
             // Arrange: rows exist BEFORE the backfill runs (column is NULL everywhere)
