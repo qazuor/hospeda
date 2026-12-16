@@ -15,6 +15,7 @@ import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const alertSubscriptionService = new AlertSubscriptionService({ logger: apiLogger });
+const ALERT_PAGE_SIZE = 100;
 
 /**
  * GET /api/v1/protected/price-alerts
@@ -36,7 +37,7 @@ export const listPriceAlertsRoute = createProtectedRoute({
     path: '/',
     summary: 'List price-alert subscriptions',
     description:
-        "Returns the authenticated actor's own price-alert subscriptions, including a denormalized accommodation name for display.",
+        "Returns the authenticated actor's own price-alert subscriptions with listing names for display.",
     tags: ['Price Alerts'],
     responseSchema: z.object({
         items: z.array(PriceAlertListItemSchema),
@@ -45,28 +46,41 @@ export const listPriceAlertsRoute = createProtectedRoute({
     handler: async (ctx) => {
         const actor = getActorFromContext(ctx);
 
-        const result = await alertSubscriptionService.list(actor, {});
-
-        if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+        const items = [];
+        let total = 0;
+        for (let page = 1; ; page++) {
+            const result = await alertSubscriptionService.list(actor, {
+                page,
+                pageSize: ALERT_PAGE_SIZE,
+                sortBy: 'id',
+                sortOrder: 'asc'
+            });
+            if (result.error) {
+                throw new ServiceError(result.error.code, result.error.message);
+            }
+            const batch = result.data?.items ?? [];
+            items.push(...batch);
+            total = result.data?.total ?? 0;
+            if (items.length >= total || batch.length < ALERT_PAGE_SIZE) break;
         }
 
-        const items = (result.data?.items ?? []).map((item) => {
+        const responseItems = items.map((item) => {
             const withRelation = item as typeof item & {
                 accommodation?: { name?: string; publicationStatus?: string | null };
+                experience?: { name?: string; publicationStatus?: string | null };
             };
+            const { accommodation, experience, ...alert } = withRelation;
             return {
-                ...item,
-                accommodationName: withRelation.accommodation?.name ?? '',
+                ...alert,
+                accommodationName: accommodation?.name ?? '',
+                ...(alert.experienceId ? { experienceName: experience?.name ?? '' } : {}),
                 closedBecauseListingGone:
                     item.isActive === false &&
-                    withRelation.accommodation?.publicationStatus === PublicationStatusEnum.PURGED
+                    (experience ?? accommodation)?.publicationStatus ===
+                        PublicationStatusEnum.PURGED
             };
         });
 
-        return {
-            items,
-            total: result.data?.total ?? 0
-        };
+        return { items: responseItems, total };
     }
 });

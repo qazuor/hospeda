@@ -10,6 +10,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 const countActiveMock = vi.fn();
 const createAlertMock = vi.fn();
 const getByIdMock = vi.fn();
+const getPublishedExperienceMock = vi.fn();
 
 vi.mock('@repo/service-core', async (importOriginal) => {
     const orig = await importOriginal<typeof import('@repo/service-core')>();
@@ -18,6 +19,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         AlertSubscriptionService: vi.fn().mockImplementation(function () {
             return {
                 countActive: countActiveMock,
+                getPublishedExperience: getPublishedExperienceMock,
                 create: createAlertMock
             };
         }),
@@ -40,7 +42,7 @@ vi.mock('../../../../src/utils/listing-access/ports', () => ({
                 inheritsTouristVip: false,
                 entries: [
                     { key: 'price_alerts', value: 1, strategy: 'MAX' as const },
-                    { key: 'max_active_alerts', value: 2147483647, strategy: 'MAX' as const }
+                    { key: 'max_active_alerts', value: 2, strategy: 'MAX' as const }
                 ]
             })
     })
@@ -61,6 +63,8 @@ const BASE = '/api/v1/protected/price-alerts';
 const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const ACCOMMODATION_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const ALERT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const EXPERIENCE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const EXPERIENCE_BODY = { listingType: 'experience', experienceId: EXPERIENCE_ID };
 
 function makeHeaders(): Record<string, string> {
     return {
@@ -105,6 +109,7 @@ describe('POST /api/v1/protected/price-alerts — effective set gate', () => {
             }
         });
         getByIdMock.mockResolvedValue({ data: { name: 'Test Accommodation' } });
+        getPublishedExperienceMock.mockResolvedValue({ name: 'Kayak' });
     });
 
     it('creates the alert after counting active subscriptions against the effective cap', async () => {
@@ -149,5 +154,63 @@ describe('POST /api/v1/protected/price-alerts — effective set gate', () => {
         });
         expect(res.status).toBe(400);
         expect(createAlertMock).not.toHaveBeenCalled();
+    });
+
+    it('creates an experience alert through the existing protected endpoint', async () => {
+        createAlertMock.mockResolvedValue({
+            data: {
+                id: ALERT_ID,
+                userId: ACTOR_ID,
+                accommodationId: null,
+                experienceId: EXPERIENCE_ID,
+                basePriceSnapshot: 10000,
+                targetPercentDrop: null,
+                isActive: true,
+                createdAt: new Date('2026-01-01'),
+                updatedAt: new Date('2026-01-01'),
+                deletedAt: null
+            }
+        });
+        const res = await app.request(BASE, {
+            method: 'POST',
+            headers: makeHeaders(),
+            body: JSON.stringify(EXPERIENCE_BODY)
+        });
+        expect(res.status).toBe(201);
+        expect(createAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({ id: ACTOR_ID }),
+            EXPERIENCE_BODY
+        );
+        expect((await res.json()).data).toMatchObject({
+            experienceId: EXPERIENCE_ID,
+            experienceName: 'Kayak'
+        });
+    });
+
+    it('applies the same active alert cap when creating an experience alert', async () => {
+        countActiveMock.mockResolvedValue({ data: { count: 2 } });
+        const res = await app.request(BASE, {
+            method: 'POST',
+            headers: makeHeaders(),
+            body: JSON.stringify(EXPERIENCE_BODY)
+        });
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('LIMIT_REACHED');
+        expect(createAlertMock).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 before checking the plan when the experience is not public', async () => {
+        const { ServiceError } = await import('@repo/service-core');
+        getPublishedExperienceMock.mockRejectedValue(
+            new ServiceError(ServiceErrorCode.NOT_FOUND, 'Experience not found')
+        );
+        const res = await app.request(BASE, {
+            method: 'POST',
+            headers: makeHeaders(),
+            body: JSON.stringify(EXPERIENCE_BODY)
+        });
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
+        expect(countActiveMock).not.toHaveBeenCalled();
     });
 });

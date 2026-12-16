@@ -313,6 +313,35 @@ describe('Alerts Digest Cron Job', () => {
     // -------------------------------------------------------------------------
 
     describe('Successful delivery', () => {
+        it.each([
+            ['es', 'Ver experiencia'],
+            ['en', 'View experience'],
+            ['pt', 'Ver experiência']
+        ])('delivers localized experience copy in %s', async (languageWeb, cta) => {
+            const match = {
+                ...PRICE_DROP_MATCH,
+                listingType: 'experience',
+                experienceId: 'experience-1',
+                experienceSlug: 'kayak',
+                experienceName: 'Kayak'
+            };
+            mockEvaluatePriceDrops.mockResolvedValue(new Map([['user-1', [match]]]));
+            mockFindByIds.mockResolvedValue([
+                { id: 'user-1', email: 'user1@example.com', settings: { languageWeb } }
+            ]);
+
+            const result = await alertsDigestJob.handler(mockContext);
+
+            expect(result.success).toBe(true);
+            expect(mockDeliverBatch).toHaveBeenCalledWith([
+                expect.objectContaining({
+                    locale: languageWeb,
+                    priceDrop: [match],
+                    experienceCopy: expect.objectContaining({ cta })
+                })
+            ]);
+        });
+
         it('constructs the delivery service with an email channel and delivers the batch', async () => {
             mockEvaluatePriceDrops.mockResolvedValue(new Map([['user-1', [PRICE_DROP_MATCH]]]));
             mockFindByIds.mockResolvedValue([
