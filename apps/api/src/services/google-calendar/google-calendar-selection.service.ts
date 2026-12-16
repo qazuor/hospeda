@@ -38,6 +38,26 @@ import { getValidGoogleToken } from './google-token.service.js';
 
 const PROVIDER = OccupancySourceEnum.GOOGLE_CALENDAR;
 
+/**
+ * Ceiling for the calendar-name lookup done on every status read. The status
+ * route is hit on each panel load, so a slow Google must degrade to "no name",
+ * never to a slow or failed status.
+ */
+const NAME_LOOKUP_DEADLINE_MS = 3_000;
+
+/** Resolves `fallback` when `work` has not settled within `ms`. */
+const withDeadline = async <T>(work: Promise<T>, ms: number, fallback: T): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+    });
+    try {
+        return await Promise.race([work, deadline]);
+    } finally {
+        clearTimeout(timer);
+    }
+};
+
 /** The alias stored by connections made before the picker existed. */
 export const PRIMARY_CALENDAR_ALIAS = 'primary';
 
@@ -187,6 +207,54 @@ export const selectGoogleCalendar = async (params: {
     return { status: 'ok', calendarId: chosen.id, calendarName: chosen.name, sync };
 };
 
+/**
+ * Decides which calendar a RECONNECT keeps (HOS-3112).
+ *
+ * A reconnect may be done with a DIFFERENT Google account than the first
+ * connect; the stored calendar id then belongs to someone else's account. The
+ * stored id is kept only when the new token's calendar list contains it.
+ * Otherwise the connection falls back to `primary` and every
+ * `GOOGLE_CALENDAR` occupancy row of the listing is deleted, because those rows
+ * came from a calendar this connection can no longer read.
+ *
+ * When the list cannot be read (Google down) the stored id is kept and nothing
+ * is deleted: deleting history on a network blip would be permanent.
+ *
+ * @param params.accommodationId - The accommodation being reconnected.
+ * @param params.accessToken - The access token of the NEW connection.
+ * @param params.existingCalendarId - The id stored before the reconnect, if any.
+ * @param params.createdById - The host attributed to the purge write.
+ * @returns The calendar id to store for the reconnected connection.
+ */
+export const resolveReconnectCalendarId = async (params: {
+    accommodationId: string;
+    accessToken: string;
+    existingCalendarId: string | null;
+    createdById: string;
+}): Promise<string> => {
+    const { accommodationId, accessToken, existingCalendarId, createdById } = params;
+    if (existingCalendarId === null || existingCalendarId === PRIMARY_CALENDAR_ALIAS) {
+        return PRIMARY_CALENDAR_ALIAS;
+    }
+    let calendars: GoogleCalendarOption[];
+    try {
+        calendars = await listCalendars({ accessToken });
+    } catch {
+        return existingCalendarId;
+    }
+    if (calendars.some((c) => c.id === existingCalendarId)) {
+        return existingCalendarId;
+    }
+    await accommodationOccupancyModel.replaceFutureSyncOccupancy({
+        accommodationId,
+        source: PROVIDER,
+        fromDate: ALL_TIME_FROM_DATE,
+        rows: [],
+        createdById
+    });
+    return PRIMARY_CALENDAR_ALIAS;
+};
+
 /** Extras the status route adds to a Google connection row. */
 export interface GoogleConnectionDescription {
     /** The stored calendar id (`primary` alias included), or `null`. */
@@ -218,21 +286,24 @@ export const describeGoogleConnection = async (params: {
 
     let externalCalendarName: string | null = null;
     if (externalCalendarId !== null) {
-        try {
+        const lookup = (async (): Promise<string | null> => {
             const accessToken = await getValidGoogleToken({ accommodationId });
             const entry = await getCalendarListEntry({
                 accessToken,
-                calendarId: externalCalendarId
+                calendarId: externalCalendarId,
+                timeoutMs: NAME_LOOKUP_DEADLINE_MS
             });
-            externalCalendarName = entry?.name ?? null;
-        } catch (error) {
+            return entry?.name ?? null;
+        })().catch((error: unknown) => {
             if (!(error instanceof GoogleCalendarApiError)) {
                 apiLogger.debug(
                     { accommodationId },
                     'google-calendar-selection: calendar name lookup failed'
                 );
             }
-        }
+            return null;
+        });
+        externalCalendarName = await withDeadline(lookup, NAME_LOOKUP_DEADLINE_MS, null);
     }
 
     let noOccupancyFound = false;

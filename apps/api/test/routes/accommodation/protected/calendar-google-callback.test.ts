@@ -10,14 +10,21 @@ import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types';
 
-const { mockValidateState, mockExchange, mockSaveConnection, mockGetCredential, mockSync } =
-    vi.hoisted(() => ({
-        mockValidateState: vi.fn(),
-        mockExchange: vi.fn(),
-        mockSaveConnection: vi.fn(),
-        mockGetCredential: vi.fn(),
-        mockSync: vi.fn()
-    }));
+const {
+    mockValidateState,
+    mockExchange,
+    mockSaveConnection,
+    mockGetCredential,
+    mockResolveCalendar,
+    mockSync
+} = vi.hoisted(() => ({
+    mockValidateState: vi.fn(),
+    mockExchange: vi.fn(),
+    mockSaveConnection: vi.fn(),
+    mockGetCredential: vi.fn(),
+    mockResolveCalendar: vi.fn(),
+    mockSync: vi.fn()
+}));
 
 vi.mock(
     '../../../../src/services/google-calendar/calendar-oauth-state.js',
@@ -35,6 +42,9 @@ vi.mock(
     '../../../../src/services/google-calendar/google-calendar-credential.repository.js',
     () => ({ saveGoogleConnection: mockSaveConnection, getGoogleCredential: mockGetCredential })
 );
+vi.mock('../../../../src/services/google-calendar/google-calendar-selection.service.js', () => ({
+    resolveReconnectCalendarId: mockResolveCalendar
+}));
 vi.mock('../../../../src/services/google-calendar/google-calendar-sync.service.js', () => ({
     syncAccommodationCalendar: mockSync
 }));
@@ -79,6 +89,7 @@ beforeEach(() => {
     mockExchange.mockResolvedValue({ accessToken: 'a', refreshToken: 'r', expiresIn: 3600 });
     mockSaveConnection.mockResolvedValue(undefined);
     mockGetCredential.mockResolvedValue(null);
+    mockResolveCalendar.mockResolvedValue('primary');
     mockSync.mockResolvedValue({ status: 'ok' });
 });
 
@@ -110,13 +121,44 @@ describe('GET /calendar-sync/google/callback', () => {
         );
     });
 
-    it('keeps the already-chosen calendar on a reconnect', async () => {
+    it('stores whatever calendar the reconnect resolver decides (same account keeps it)', async () => {
         mockGetCredential.mockResolvedValue({
             externalCalendarId: 'reservas@group.calendar.google.com'
         });
+        mockResolveCalendar.mockResolvedValue('reservas@group.calendar.google.com');
         await callback();
+        expect(mockResolveCalendar).toHaveBeenCalledWith(
+            expect.objectContaining({
+                accommodationId: ACC,
+                accessToken: 'a',
+                existingCalendarId: 'reservas@group.calendar.google.com'
+            })
+        );
         expect(mockSaveConnection).toHaveBeenCalledWith(
             expect.objectContaining({ externalCalendarId: 'reservas@group.calendar.google.com' })
         );
+    });
+
+    it('falls back to primary when the resolver says the stored calendar is foreign', async () => {
+        mockGetCredential.mockResolvedValue({ externalCalendarId: 'foreign@other.com' });
+        mockResolveCalendar.mockResolvedValue('primary');
+        await callback();
+        expect(mockSaveConnection).toHaveBeenCalledWith(
+            expect.objectContaining({ externalCalendarId: 'primary' })
+        );
+    });
+
+    it('redirects as connected even when the first sync hangs past the deadline', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout'] });
+        try {
+            mockSync.mockReturnValue(new Promise(() => {}));
+            const pending = callback();
+            await vi.advanceTimersByTimeAsync(21_000);
+            const res = await pending;
+            expect(res.status).toBe(302);
+            expect(res.headers.get('location')).toContain('calendarSync=connected');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

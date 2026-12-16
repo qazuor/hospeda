@@ -430,13 +430,21 @@ export const syncAccommodationCalendar = async (params: {
     let removed: number;
     let inserted: number;
     try {
-        ({ removed, inserted } = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
+        const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
             source: PROVIDER,
             fromDate,
             rows,
-            createdById: credential.createdById
-        }));
+            createdById: credential.createdById,
+            // HOS-3112: only write if the host did not switch calendar while this
+            // run was fetching; otherwise the old calendar's days would be
+            // re-inserted and (past rows being append-only) kept forever.
+            onlyIfCalendarId: calendarId
+        });
+        if (written.aborted === true) {
+            return { status: 'skipped', reason: 'calendar-changed' };
+        }
+        ({ removed, inserted } = written);
     } catch (error) {
         return recordFailure(
             accommodationId,

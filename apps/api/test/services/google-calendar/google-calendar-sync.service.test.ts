@@ -245,7 +245,8 @@ describe('google-calendar-sync.service', () => {
                         eventTitle: 'Familia García'
                     }
                 ],
-                createdById: 'host-1'
+                createdById: 'host-1',
+                onlyIfCalendarId: 'primary'
             });
             // Google normalizes timed events to the AR market zone.
             expect(mockListEvents.mock.calls[0]?.[0]).toMatchObject({
@@ -458,6 +459,37 @@ describe('google-calendar-sync.service', () => {
                 expect(callArg.fromDate).toBe('2026-12-16');
                 expect(callArg.rows).toEqual([]);
             });
+        });
+    });
+
+    describe('calendar changed mid-sync (HOS-3112)', () => {
+        it('writes only if the connection still reads the calendar it fetched from', async () => {
+            mockGetGoogleCredential.mockResolvedValue(
+                buildCredential({ externalCalendarId: 'reservas@group.calendar.google.com' })
+            );
+            mockListEvents.mockResolvedValue({ items: [] });
+
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+
+            expect(mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0].onlyIfCalendarId).toBe(
+                'reservas@group.calendar.google.com'
+            );
+        });
+
+        it('reports skipped and records no OK when the guard aborts the write', async () => {
+            // The host switched calendars while this run was fetching the old one.
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents.mockResolvedValue({ items: [] });
+            mockReplaceFutureSyncOccupancy.mockResolvedValue({
+                removed: 0,
+                inserted: 0,
+                aborted: true
+            });
+
+            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+
+            expect(result).toEqual({ status: 'skipped', reason: 'calendar-changed' });
+            expect(mockUpdateSyncState).not.toHaveBeenCalled();
         });
     });
 

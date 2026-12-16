@@ -30,6 +30,18 @@
 /** Base URL for the Google Calendar API v3 events collection. */
 const GOOGLE_CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calendars';
 
+/**
+ * Hard ceilings on a single Calendar API round trip, in milliseconds (HOS-3112).
+ *
+ * These calls sit on SYNCHRONOUS paths: the OAuth callback awaits the first sync
+ * before its 302, and the host panel's status read asks Google for the calendar
+ * name. A bare `fetch` has no timeout of its own, so a Google that connects and
+ * goes quiet would hold the request until Cloudflare answers 524. Same pattern
+ * as the revoke call in `google-oauth-client.ts` (HOS-663).
+ */
+const EVENTS_LIST_TIMEOUT_MS = 15_000;
+const CALENDAR_LIST_TIMEOUT_MS = 10_000;
+
 /** Default page size for `events.list` (Google's max is 2500). */
 const DEFAULT_MAX_RESULTS = 250;
 
@@ -275,7 +287,8 @@ export const listEvents = async (input: ListEventsInput): Promise<ListEventsResu
         headers: {
             Authorization: `Bearer ${input.accessToken}`,
             Accept: 'application/json'
-        }
+        },
+        signal: AbortSignal.timeout(EVENTS_LIST_TIMEOUT_MS)
     });
 
     if (response.status === 410) {
@@ -376,7 +389,8 @@ export const listCalendars = async (input: {
         }
         const response = await fetch(`${GOOGLE_CALENDAR_LIST_URL}?${query.toString()}`, {
             method: 'GET',
-            headers: { Authorization: `Bearer ${input.accessToken}`, Accept: 'application/json' }
+            headers: { Authorization: `Bearer ${input.accessToken}`, Accept: 'application/json' },
+            signal: AbortSignal.timeout(CALENDAR_LIST_TIMEOUT_MS)
         });
         if (!response.ok) {
             const body = await tryParseJson(response);
@@ -408,18 +422,22 @@ export const listCalendars = async (input: {
  *
  * @param input.accessToken - A valid Google OAuth access token.
  * @param input.calendarId - The calendar id (or `primary`).
+ * @param input.timeoutMs - Optional round-trip ceiling in ms.
  * @returns The entry, or `null` when Google answers 404 or the entry is unusable.
  * @throws {GoogleCalendarApiError} On any other non-2xx response.
  */
 export const getCalendarListEntry = async (input: {
     readonly accessToken: string;
     readonly calendarId: string;
+    /** Round-trip ceiling in ms. Callers on a latency-sensitive read pass a short one. */
+    readonly timeoutMs?: number;
 }): Promise<GoogleCalendarListEntry | null> => {
     const response = await fetch(
         `${GOOGLE_CALENDAR_LIST_URL}/${encodeURIComponent(input.calendarId)}`,
         {
             method: 'GET',
-            headers: { Authorization: `Bearer ${input.accessToken}`, Accept: 'application/json' }
+            headers: { Authorization: `Bearer ${input.accessToken}`, Accept: 'application/json' },
+            signal: AbortSignal.timeout(input.timeoutMs ?? CALENDAR_LIST_TIMEOUT_MS)
         }
     );
     if (response.status === 404) {

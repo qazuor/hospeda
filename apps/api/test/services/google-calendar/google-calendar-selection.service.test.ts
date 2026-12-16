@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     describeGoogleConnection,
     listGoogleCalendars,
+    resolveReconnectCalendarId,
     selectGoogleCalendar
 } from '../../../src/services/google-calendar/google-calendar-selection.service.js';
 
@@ -239,5 +240,69 @@ describe('describeGoogleConnection', () => {
         mockGetValidGoogleToken.mockRejectedValue(new Error('token'));
         const result = await describeGoogleConnection(base);
         expect(result.externalCalendarName).toBeNull();
+    });
+});
+
+describe('resolveReconnectCalendarId (HOS-3112)', () => {
+    const base = { accommodationId: ACC, accessToken: 'new-token', createdById: 'user-1' };
+
+    it('keeps the chosen calendar when the new account also has it', async () => {
+        const id = await resolveReconnectCalendarId({
+            ...base,
+            existingCalendarId: 'reservas@group.calendar.google.com'
+        });
+        expect(id).toBe('reservas@group.calendar.google.com');
+        expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
+    });
+
+    it('falls back to primary and purges when another account does not have the stored id', async () => {
+        mockListCalendars.mockResolvedValue([CALENDARS[0]]);
+        const id = await resolveReconnectCalendarId({
+            ...base,
+            existingCalendarId: 'reservas@group.calendar.google.com'
+        });
+        expect(id).toBe('primary');
+        expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
+            expect.objectContaining({ source: 'GOOGLE_CALENDAR', fromDate: '0001-01-01', rows: [] })
+        );
+    });
+
+    it('uses primary on a first connect without asking Google', async () => {
+        const id = await resolveReconnectCalendarId({ ...base, existingCalendarId: null });
+        expect(id).toBe('primary');
+        expect(mockListCalendars).not.toHaveBeenCalled();
+    });
+
+    it('keeps the stored id and deletes nothing when Google cannot be read', async () => {
+        mockListCalendars.mockRejectedValue(new Error('down'));
+        const id = await resolveReconnectCalendarId({
+            ...base,
+            existingCalendarId: 'reservas@group.calendar.google.com'
+        });
+        expect(id).toBe('reservas@group.calendar.google.com');
+        expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
+    });
+});
+
+describe('describeGoogleConnection deadline (HOS-3112)', () => {
+    it('answers without a name, and without failing, when Google never responds', async () => {
+        vi.useFakeTimers();
+        try {
+            mockGetCalendarListEntry.mockReturnValue(new Promise(() => {}));
+            const pending = describeGoogleConnection({
+                accommodationId: ACC,
+                lastSyncStatus: CalendarSyncStatusEnum.PENDING,
+                lastSyncAt: null,
+                externalCalendarId: 'reservas@group.calendar.google.com'
+            });
+            await vi.advanceTimersByTimeAsync(3_100);
+            await expect(pending).resolves.toEqual({
+                externalCalendarId: 'reservas@group.calendar.google.com',
+                externalCalendarName: null,
+                noOccupancyFound: false
+            });
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
