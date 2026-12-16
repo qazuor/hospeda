@@ -176,6 +176,14 @@ export const AI_ASSISTANTS_PATH = 'mi-cuenta/asistentes-ia' as const;
 export const VENUE_PROMOTIONS_ENTRY_PATH = 'mi-cuenta/comercio/promociones' as const;
 
 /**
+ * Entry of «Mis promociones» in the «Experiencias» area (HOS-2705): a page that
+ * only redirects to the promos section of the owner's only experience, or to the
+ * experience list. Same shape as {@link VENUE_PROMOTIONS_ENTRY_PATH}.
+ */
+export const EXPERIENCE_PROMOTIONS_ENTRY_PATH =
+    'mi-cuenta/comercio/promociones-experiencias' as const;
+
+/**
  * Role values that skip the profile completion + set-password checks.
  * Admins and super-admins bypass the flow per spec §3.5.
  */

@@ -16,13 +16,9 @@
 import { PublicationStatusEnum } from '@repo/schemas';
 import { LISTING_SECTION_PRESENTATION } from '@/lib/editor/listing-section-presentation';
 import { ownerListPath } from '@/lib/listing/owner-list-vertical';
-import {
-    isVenueListing,
-    VENUE_VERTICAL,
-    type VenueOrExperience
-} from '@/lib/listing/owner-listings';
+import { VENUE_VERTICAL, type VenueOrExperience } from '@/lib/listing/owner-listings';
 
-export { VENUE_PROMOTIONS_ENTRY_PATH } from '@/lib/routes';
+export { EXPERIENCE_PROMOTIONS_ENTRY_PATH, VENUE_PROMOTIONS_ENTRY_PATH } from '@/lib/routes';
 
 /** What the resolver reads of an owner listing. */
 export interface VenuePromotionsListing {
@@ -32,10 +28,37 @@ export interface VenuePromotionsListing {
 }
 
 /**
- * The page «Mis promociones» opens for a venue owner: the promos section of the
- * editor when the owner has exactly one venue, else the venue list, where they
- * pick one (or create their first). Purged venues offer no editor, so they are
- * not counted.
+ * The page «Mis promociones» opens for an owner of `vertical` (HOS-2705 added
+ * experiences): the promos section of the editor when the owner has exactly one
+ * listing of that vertical, else that vertical's list, where they pick one (or
+ * create their first). Purged listings offer no editor, so they are not counted.
+ *
+ * @param input.vertical - The area the entry belongs to.
+ * @param input.listings - The owner's listings (any vertical).
+ * @returns A `buildUrl` path, without locale or slashes at the ends.
+ */
+export function resolveListingPromotionsTarget({
+    vertical,
+    listings
+}: {
+    readonly vertical: VenueOrExperience;
+    readonly listings: readonly VenuePromotionsListing[];
+}): string {
+    const owned = listings.filter(
+        (listing) =>
+            listing.vertical === vertical &&
+            listing.publicationStatus !== PublicationStatusEnum.PURGED
+    );
+    const [only] = owned;
+    if (owned.length !== 1 || only === undefined) {
+        return ownerListPath({ vertical });
+    }
+    const slug = LISTING_SECTION_PRESENTATION[vertical].promotions?.slug ?? 'promociones';
+    return `mi-cuenta/comercio/${vertical}/${only.id}/editar/${slug}`;
+}
+
+/**
+ * The page «Mis promociones» opens for a venue owner.
  *
  * @param input.listings - The owner's listings (any vertical).
  * @returns A `buildUrl` path, without locale or slashes at the ends.
@@ -45,14 +68,5 @@ export function resolveVenuePromotionsTarget({
 }: {
     readonly listings: readonly VenuePromotionsListing[];
 }): string {
-    const venues = listings.filter(
-        (listing) =>
-            isVenueListing(listing) && listing.publicationStatus !== PublicationStatusEnum.PURGED
-    );
-    const [only] = venues;
-    if (venues.length !== 1 || only === undefined) {
-        return ownerListPath({ vertical: VENUE_VERTICAL });
-    }
-    const slug = LISTING_SECTION_PRESENTATION.venue.promotions?.slug ?? 'promociones';
-    return `mi-cuenta/comercio/${VENUE_VERTICAL}/${only.id}/editar/${slug}`;
+    return resolveListingPromotionsTarget({ vertical: VENUE_VERTICAL, listings });
 }

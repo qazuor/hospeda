@@ -183,6 +183,8 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
         }
     },
     contact: {},
+    // HOS-2705: same as venue, HOS-2262 owns the plan-table row.
+    promotions: { unreleased: true },
     faqs: {},
     translations: {},
     seo: {}
