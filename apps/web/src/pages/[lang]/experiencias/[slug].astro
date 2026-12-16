@@ -65,7 +65,8 @@ import { EXPERIENCE_CONTACT_ANCHOR_ID, hasPublicContactChannel } from '@/lib/exp
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
-import { getApiUrl } from '@/lib/env';
+import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
 import { ListingChannelsPanel } from '@/components/listing/contact/ListingChannelsPanel.client';
@@ -194,6 +195,8 @@ try {
 }
 
 const canonicalPath = buildUrl({ locale, path: `experiencias/${experience.slug}/` });
+// HOS-3078: JSON-LD needs the ABSOLUTE canonical URL, not the relative path.
+const jsonLdUrl = buildCanonicalUrl({ path: canonicalPath, siteUrl: getSiteUrl() });
 
 // --- SEO ---
 // SEOHead (via DetailLayout) already appends " | Hospeda", so the fallback is the
@@ -328,7 +331,7 @@ const headerProps = buildExperienceHeader({
         slot="head-extra"
         name={experience.name}
         description={seoDescription}
-        url={canonicalPath}
+        url={jsonLdUrl}
         image={experience.featuredImage.url}
         latitude={experience.meetingPointLat}
         longitude={experience.meetingPointLong}

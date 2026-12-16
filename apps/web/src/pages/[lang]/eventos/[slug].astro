@@ -31,6 +31,8 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { pickLocalizedSeo } from '@/lib/seo';
 import { Image } from 'astro:assets';
 import { renderContent } from '@/lib/render-content';
+import { getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
@@ -124,7 +126,7 @@ if (eventId) {
 }
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
-const canonical = `${siteOrigin}${Astro.url.pathname}`;
+const canonical = buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() });
 
 // --- Description rendering (markdown / HTML / plain text → sanitized HTML) ---
 const safeDescriptionHtml = renderContent({
