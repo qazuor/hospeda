@@ -45,8 +45,9 @@ describe('detail pages — HTML sanitization (XSS regression)', () => {
             );
         });
 
-        it('sources content from post.contentHtml || post.content || summary', () => {
-            expect(src).toMatch(/post\.contentHtml\s*\|\|\s*post\.content\s*\|\|\s*summary/);
+        it('sources content from the localized body (contentI18n, HOS-3081) || summary', () => {
+            expect(src).toMatch(/resolvePostLocalizedText\(\{\s*post,\s*locale\s*\}\)/);
+            expect(src).toMatch(/raw:\s*localizedContent\s*\|\|\s*summary/);
         });
 
         it('builds safeContentHtml via renderContent and passes it to PostContent', () => {
@@ -140,7 +141,8 @@ describe('detail pages — HTML sanitization (XSS regression)', () => {
         });
 
         it('keeps summary an auto-escaped text child (no write-time gate strips it)', () => {
-            expect(descSrc).toMatch(/<p>\{summary\}<\/p>/);
+            // HOS-3081: the paragraph may carry a per-block `lang`; the summary stays a text child.
+            expect(descSrc).toMatch(/<p(?: lang=\{blockLang\?\.summary\})?>\{summary\}<\/p>/);
         });
     });
 

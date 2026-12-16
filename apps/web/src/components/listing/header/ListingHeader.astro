@@ -45,6 +45,7 @@ const {
     locale,
     entityId,
     title,
+    titleLang,
     badges,
     rating,
     location,
@@ -78,7 +79,7 @@ const compactAverage = rating
         <div class="listing-header__main wh-compact-row">
             <ListingHeaderBadges badges={badges} locale={locale} />
 
-            <h1 class="listing-header__title wh-compact-title">{title}</h1>
+            <h1 class="listing-header__title wh-compact-title" lang={titleLang}>{title}</h1>
 
             <div class="listing-header__info">
                 {(location || openNow) && (

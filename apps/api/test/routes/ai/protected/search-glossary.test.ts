@@ -93,7 +93,13 @@ describe('buildSearchGlossary', () => {
 
     it('derives the type names from the i18n labels in es, en and pt', () => {
         const terms = getAccommodationTypeTerms({ type: AccommodationTypeEnum.COUNTRY_HOUSE });
-        expect(terms).toEqual(expect.arrayContaining(['casa quinta', 'country house', 'chacara']));
+        expect(terms).toEqual(expect.arrayContaining(['casa quinta', 'country house', 'chácara']));
+    });
+
+    it('still recognizes the pt country-house word typed without its accent (HOS-3081)', () => {
+        const terms = getAccommodationTypeTerms({ type: AccommodationTypeEnum.COUNTRY_HOUSE });
+        expect(terms).toContain('chacara');
+        expect(terms).toContain('chácara');
     });
 
     it('gives every word a single meaning across accommodation types', () => {

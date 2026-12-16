@@ -84,7 +84,9 @@ describe('ListingHeader frame', () => {
             expect(all, cls).toContain(cls);
         }
         expect(markup(HEADER)).toMatch(/class="listing-header__meta wh-compact-hide"/);
-        expect(markup(HEADER)).toMatch(/<h1 class="listing-header__title wh-compact-title">/);
+        expect(markup(HEADER)).toMatch(
+            /<h1 class="listing-header__title wh-compact-title"(?: lang=\{titleLang\})?>/
+        );
         expect(markup(LOCATION)).toContain('listing-header__location wh-compact-demote');
     });
 

@@ -12,16 +12,16 @@
         "viewConversation": "Ver conversa"
     },
     "dialogs": {
-        "blockDescription": "Bloquear esta conversa impedira o hospede de enviar novas mensagens.",
+        "blockDescription": "Bloquear esta conversa impedirá o hóspede de enviar novas mensagens.",
         "blockReasonPlaceholder": "Motivo do bloqueio (opcional)...",
-        "deleteDescription": "Esta acao excluira permanentemente a conversa e todas as suas mensagens. Nao pode ser desfeita."
+        "deleteDescription": "Esta ação excluirá permanentemente a conversa e todas as suas mensagens. Não pode ser desfeita."
     },
     "email": {
         "newMessage": {
             "subject": "Nova mensagem de {senderName} — Hospeda"
         },
         "newMessageAnon": {
-            "subject": "Consulta anonima sobre {accommodationName} — Hospeda"
+            "subject": "Consulta anônima sobre {accommodationName} — Hospeda"
         },
         "tokenExpiringDay15": {
             "subject": "Seu acesso a conversa expira em 15 dias — Hospeda"
@@ -38,36 +38,36 @@
         }
     },
     "empty": {
-        "guestInbox": "Voce nao tem conversas ativas. Envie uma mensagem para um anfitriao para comecar.",
+        "guestInbox": "Você não tem conversas ativas. Envie uma mensagem para um anfitrião para começar.",
         "guestInboxTitle": "Você ainda não tem consultas",
         "guestInboxCta": "Explorar acomodações",
-        "ownerInbox": "Voce ainda nao tem mensagens de hospedes.",
+        "ownerInbox": "Você ainda não tem mensagens de hóspedes.",
         "ownerInboxTitle": "Você ainda não tem mensagens"
     },
     "errors": {
-        "accommodationDeleted": "Esta acomodacao nao esta mais disponivel.",
-        "blockFailed": "Nao foi possivel bloquear a conversa.",
-        "blockReasonTooLong": "O motivo do bloqueio nao pode ultrapassar 1000 caracteres.",
+        "accommodationDeleted": "Esta acomodação não está mais disponível.",
+        "blockFailed": "Não foi possível bloquear a conversa.",
+        "blockReasonTooLong": "O motivo do bloqueio não pode ultrapassar 1000 caracteres.",
         "conversationBlocked": "Esta conversa foi bloqueada.",
-        "conversationDuplicate": "Ja existe uma conversa ativa para esta acomodacao.",
-        "conversationNotFound": "Conversa nao encontrada.",
-        "deleteFailed": "Nao foi possivel excluir a conversa.",
-        "loadFailed": "Nao foi possivel carregar as conversas. Tente recarregar a pagina.",
-        "messageContentBlocked": "Sua mensagem contem conteudo nao permitido.",
-        "messageRequired": "A mensagem nao pode estar vazia.",
-        "messageSendFailed": "Nao foi possivel enviar a mensagem.",
+        "conversationDuplicate": "Já existe uma conversa ativa para esta acomodação.",
+        "conversationNotFound": "Conversa não encontrada.",
+        "deleteFailed": "Não foi possível excluir a conversa.",
+        "loadFailed": "Não foi possível carregar as conversas. Tente recarregar a página.",
+        "messageContentBlocked": "Sua mensagem contém conteúdo não permitido.",
+        "messageRequired": "A mensagem não pode estar vazia.",
+        "messageSendFailed": "Não foi possível enviar a mensagem.",
         "messageTooLong": "Sua mensagem ultrapassa o limite de {maxLength} caracteres.",
-        "rateLimitExceeded": "Voce enviou muitas mensagens. Aguarde um momento antes de tentar novamente.",
+        "rateLimitExceeded": "Você enviou muitas mensagens. Aguarde um momento antes de tentar novamente.",
         "retry": "Tentar novamente",
         "tokenExpired": "O link de acesso expirou. Solicite um novo.",
         "tokenRevoked": "O link de acesso foi revogado.",
-        "verificationExpired": "O codigo de verificacao expirou. Solicite um novo.",
-        "verificationInvalid": "O codigo de verificacao nao e valido."
+        "verificationExpired": "O código de verificação expirou. Solicite um novo.",
+        "verificationInvalid": "O código de verificação não é válido."
     },
     "filters": {
         "all": "Todos",
         "clear": "Limpar filtros",
-        "guestEmail": "E-mail do hospede",
+        "guestEmail": "E-mail do hóspede",
         "guestEmailPlaceholder": "Filtrar por e-mail...",
         "status": "Status"
     },
@@ -90,7 +90,7 @@
         "requestNewLinkCta": "Solicitar um novo link",
         "submit": "Enviar mensagem",
         "submitting": "Enviando…",
-        "verifyExpiredBody": "O link de verificacao expirou ou ja foi utilizado. Voce pode solicitar um novo informando seu e-mail.",
+        "verifyExpiredBody": "O link de verificação expirou ou já foi utilizado. Você pode solicitar um novo informando seu e-mail.",
         "verifyExpiredTitle": "Link expirado",
         "viewExisting": "Ver conversa existente",
         "prefill": {
@@ -111,17 +111,17 @@
     "inbox": {
         "guestSubtitle": "Acompanhe suas conversas com os anfitriões e consulte as respostas.",
         "ownerSubtitle": "Confira as consultas dos hóspedes e responda sobre suas hospedagens.",
-        "accommodation": "Acomodacao",
-        "guest": "Hospede",
+        "accommodation": "Acomodação",
+        "guest": "Hóspede",
         "guestInboxTitle": "Minhas consultas",
-        "lastActivity": "Ultima atividade",
-        "lastMessage": "Ultima mensagem",
+        "lastActivity": "Última atividade",
+        "lastMessage": "Última mensagem",
         "noSubject": "Sem assunto",
-        "ownerInboxTitle": "Mensagens de hospedes",
+        "ownerInboxTitle": "Mensagens de hóspedes",
         "listingDeleted": "Ficha excluída",
         "status": "Status",
         "title": "Caixa de entrada",
-        "unreadCount": "{count} nao lida(s)",
+        "unreadCount": "{count} não lida(s)",
         "loadError": {
             "title": "Não conseguimos carregar suas consultas",
             "body": "Houve um problema ao ler sua caixa de entrada. Suas consultas continuam aí: tente novamente em instantes.",
@@ -140,23 +140,23 @@
         "verificationSent": "Enviamos um e-mail de verificação. Verifique sua caixa de entrada. Sua mensagem só chega ao anfitrião depois que você confirmar seu e-mail."
     },
     "senderLabels": {
-        "guest": "Hospede",
-        "owner": "Anfitriao"
+        "guest": "Hóspede",
+        "owner": "Anfitrião"
     },
     "status": {
         "blocked": "Bloqueada",
         "closed": "Encerrada",
         "open": "Aberta",
-        "pendingGuest": "Aguardando resposta do hospede",
-        "pendingOwner": "Aguardando resposta do anfitriao",
-        "pendingVerification": "Pendente de verificacao"
+        "pendingGuest": "Aguardando resposta do hóspede",
+        "pendingOwner": "Aguardando resposta do anfitrião",
+        "pendingVerification": "Pendente de verificação"
     },
     "thread": {
         "newest": "Ver as mais recentes",
         "older": "Carregar mensagens anteriores",
         "backToInbox": "Voltar às minhas consultas",
-        "readByGuest": "Lido pelo hospede",
-        "readByOwner": "Lido pelo anfitriao",
+        "readByGuest": "Lido pelo hóspede",
+        "readByOwner": "Lido pelo anfitrião",
         "replyPlaceholder": "Escreva sua resposta...",
         "send": "Enviar",
         "sending": "Enviando…",

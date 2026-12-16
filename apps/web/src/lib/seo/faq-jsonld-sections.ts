@@ -8,13 +8,17 @@
  * `inLanguage` comes from {@link faqSetInLanguage}: the page locale only when
  * every FAQ's text really is in that locale (HOS-117), `es` otherwise.
  *
+ * A FAQ not translated into the page locale is dropped (HOS-3081, one FAQ
+ * criterion for every page): it is neither shown nor marked up, so a FAQPage
+ * node never declares Spanish text under /en or /pt.
+ *
  * A FAQ with a blank question or answer is dropped: a `Question` without a
  * name or an `Answer` without text is invalid structured data, and the venue
  * and experience fallback mappers turn a missing field into `''`.
  */
 
 import type { DetailFaq } from '@/data/types';
-import { faqSetInLanguage } from '@/lib/api/transforms';
+import { faqSetInLanguage, faqsInPageLanguage } from '@/lib/api/transforms';
 
 /** One Q/A pair, structurally identical to `FAQSection` in `FAQPageJsonLd.astro`. */
 export interface FaqJsonLdSection {
@@ -56,7 +60,7 @@ export function buildFaqJsonLdSections(
     input: BuildFaqJsonLdSectionsInput
 ): BuildFaqJsonLdSectionsResult {
     const { faqs, locale } = input;
-    const publishable = faqs.filter(
+    const publishable = faqsInPageLanguage(faqs, locale).filter(
         (faq) => faq.question.trim().length > 0 && faq.answer.trim().length > 0
     );
     return {

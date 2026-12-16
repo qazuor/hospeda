@@ -91,6 +91,22 @@ describe('toVenueNightInfo', () => {
         expect(portuguese.dressCodeNote).toBe('Código en español');
     });
 
+    it('HOS-3081: labels a dress-code note that falls back to Spanish, and only that one', () => {
+        // Arrange
+        const item = {
+            policies: { dressCodeNote: { es: 'Código en español', en: 'Smart casual', pt: '' } }
+        };
+
+        // Act
+        const portuguese = toVenueNightInfo({ item, locale: 'pt' });
+        const english = toVenueNightInfo({ item, locale: 'en' });
+
+        // Assert
+        expect(portuguese.dressCodeNoteLang).toBe('es-AR');
+        expect(english.dressCodeNote).toBe('Smart casual');
+        expect(english).not.toHaveProperty('dressCodeNoteLang');
+    });
+
     it('TEST:4.5:4 keeps the price only when entryKind is paid', () => {
         const paid = toVenueNightInfo({ item: { ...fullItem(), entryKind: 'paid' }, locale: 'es' });
         expect(paid.entryPriceFromCents).toBe(500000);

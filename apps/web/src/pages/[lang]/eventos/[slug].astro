@@ -28,6 +28,7 @@ import { readNearbyStays } from '@/lib/events/nearby-stays';
 import ImageAttribution from '@/components/shared/ImageAttribution.astro';
 import { eventsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { toEventDetailProps } from '@/lib/api/transforms';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { pickLocalizedSeo } from '@/lib/seo';
@@ -59,7 +60,14 @@ if (!result.ok) return respondToMissingDetail({
 	search: Astro.url.search
 });
 
-const event = toEventDetailProps({ item: result.data as Record<string, unknown>, locale });
+const rawEvent = result.data as Record<string, unknown>;
+const event = toEventDetailProps({ item: rawEvent, locale });
+// HOS-3081: an /en/ or /pt/ page is indexable only when the event is really
+// translated; otherwise it is noindex, canonical to /es/ and out of the
+// hreflang cluster. Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: rawEvent, locale, kind: 'event' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: rawEvent, locale });
 
 const {
 	id: eventId,
@@ -170,6 +178,7 @@ const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
 	ogSubtitle={location.city || location.name || undefined}
 	showBreadcrumbs={true}
 	showSidebar={true}
+	translation={translation}
 >
 	<EventJsonLd
 		slot="head-extra"
@@ -214,7 +223,9 @@ const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
 		<EventDetailHeader
 			eventId={eventId}
 			name={name}
+			nameLang={blockLang.headline}
 			summary={summary}
+			summaryLang={blockLang.summary}
 			category={category}
 			startDate={startDate}
 			endDate={endDate}
@@ -264,7 +275,11 @@ const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
 
 		<!-- Description body -->
 		{safeDescriptionHtml && (
-			<div class="event-detail__description" set:html={safeDescriptionHtml} />
+			<div
+				class="event-detail__description"
+				lang={contentHtml || description ? blockLang.body : blockLang.summary}
+				set:html={safeDescriptionHtml}
+			/>
 		)}
 
 		<EventNearbyStays eventName={name} eventSlug={slug} locale={locale}

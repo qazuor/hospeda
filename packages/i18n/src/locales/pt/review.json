@@ -1,8 +1,8 @@
 {
     "carousel": {
         "previous": "Depoimento anterior",
-        "next": "Proximo depoimento",
-        "title": "Depoimentos de hospedes",
+        "next": "Próximo depoimento",
+        "title": "Depoimentos de hóspedes",
         "itemOf": "Depoimento {{current}} de {{total}}",
         "navigate": "Navegar entre depoimentos",
         "group": "Grupo de depoimentos {{number}}"

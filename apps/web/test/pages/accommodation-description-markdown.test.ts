@@ -265,7 +265,8 @@ describe('HOS-817 wiring — Description.astro only ever set:html the sanitized 
         // Deliberate scope decision (HOS-817): `summary` has NO write-time
         // entitlement gate, so interpreting markdown there would hand the paid
         // formatting feature to Basic-plan owners.
-        expect(COMPONENT_CODE).toMatch(/<p>\{summary\}<\/p>/);
+        // HOS-3081: the paragraph may carry a per-block `lang`; the summary stays a text child.
+        expect(COMPONENT_CODE).toMatch(/<p(?: lang=\{blockLang\?\.summary\})?>\{summary\}<\/p>/);
     });
 
     it('does not import the escape-only helper any more', () => {

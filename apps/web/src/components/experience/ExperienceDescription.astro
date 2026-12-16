@@ -20,6 +20,7 @@ import ClampedText from '@/components/listing/ClampedText.astro';
 import { renderContent } from '@/lib/render-content';
 import { renderPlain } from '@/lib/render-plain';
 import type { SupportedLocale } from '@/lib/i18n';
+import type { DescriptionBlockLang } from '@/lib/seo/translation-indexability';
 
 interface Props {
     readonly summary: string;
@@ -28,9 +29,14 @@ interface Props {
     /** Markdown description; supersedes `description` when non-empty. */
     readonly richDescription?: string | null;
     readonly locale: SupportedLocale;
+    /**
+     * Per-block `lang` for the parts that fell back to Spanish on an en/pt
+     * page (HOS-3081, `resolveFallbackLang`). Absent = the page language.
+     */
+    readonly blockLang?: DescriptionBlockLang;
 }
 
-const { summary, description, richDescription, locale } = Astro.props;
+const { summary, description, richDescription, locale, blockLang } = Astro.props;
 
 // Render rich markdown to HTML only when the field is present and non-empty.
 const richHtml =
@@ -44,16 +50,16 @@ const hasBody = Boolean(richHtml || descriptionText);
 
 {summary && (
     <div class="exp-info__summary">
-        <p>{summary}</p>
+        <p lang={blockLang?.summary}>{summary}</p>
     </div>
 )}
 
 {hasBody && (
     <ClampedText lang={locale}>
         {richHtml ? (
-            <div class="exp-info__body exp-info__body--rich" set:html={richHtml} />
+            <div class="exp-info__body exp-info__body--rich" lang={blockLang?.rich} set:html={richHtml} />
         ) : (
-            <div class="exp-info__body">
+            <div class="exp-info__body" lang={blockLang?.body}>
                 <p>{descriptionText}</p>
             </div>
         )}
