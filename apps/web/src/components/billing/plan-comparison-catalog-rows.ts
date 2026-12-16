@@ -149,7 +149,8 @@ const VENUE_CATALOG_PRESENTATION = {
     promotions: { unreleased: true },
     faqs: {},
     nightInfo: {},
-    translations: {}
+    translations: {},
+    seo: {}
 } satisfies Record<ListingSectionId<'venue'>, SectionCatalogPresentation>;
 
 /** Experience presentation, exhaustive over the catalog's section ids. */
@@ -183,7 +184,8 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
     },
     contact: {},
     faqs: {},
-    translations: {}
+    translations: {},
+    seo: {}
 } satisfies Record<ListingSectionId<'experience'>, SectionCatalogPresentation>;
 
 const CATALOG_PRESENTATION: Readonly<

@@ -132,7 +132,13 @@ function renderSection(section: string) {
         case 'contact':
             return render(<ContactForm {...COMMON} />);
         case 'seo':
-            return render(<SeoForm {...COMMON} />);
+            return render(
+                <SeoForm
+                    {...COMMON}
+                    listingId="acc-123"
+                    vertical="accommodation"
+                />
+            );
         default:
             throw new Error(`unknown section "${section}"`);
     }

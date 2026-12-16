@@ -304,7 +304,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                     destinationId durationMinutes isPriceOnRequest meetingPoint
                     meetingPointDirections meetingPointLat meetingPointLong name
                     openingHours priceFrom priceUnit requirements richDescription
-                    socialNetworks summary type videos whatToBring
+                    socialNetworks summary type videos whatToBring seo
                     policies
                 `)
             }
@@ -376,7 +376,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                 accepts: fields(`
                     location contactInfo description destinationId menuUrl name
                     openingHours priceRange richDescription socialNetworks
-                    summary type videos
+                    summary type videos seo
                     entryKind entryNoteI18n entryPriceFrom
                     whatsappVisibility
                     policies

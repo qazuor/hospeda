@@ -23,7 +23,8 @@ import {
     VenueProtectedSchema,
     VerticalEnum
 } from '@repo/schemas';
-import { ServiceError, VenueService } from '@repo/service-core';
+import { VenueService } from '@repo/service-core';
+import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
@@ -43,7 +44,7 @@ const venueService = new VenueService({ logger: apiLogger });
  *
  * Only operational sections are accepted (openingHours, contactInfo,
  * socialNetworks, media, menuUrl, priceRange, richDescription,
- * amenityIds, featureIds). The service enforces ownership and per-section
+ * amenityIds, featureIds, seo). The service enforces ownership and per-section
  * permission gates internally.
  */
 export const protectedPatchVenueRoute = createProtectedRoute({

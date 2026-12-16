@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DestinationIdSchema, UserIdSchema } from '../../common/id.schema.js';
 import { ListingVideosInputSchema } from '../../common/listing-video-input.schema.js';
+import { SeoSchema } from '../../common/seo.schema.js';
 import { stripShapeDefaults } from '../../utils/utils.js';
 import { AmenityRelationAttributesListSchema } from '../amenity/amenity.schema.js';
 import { ExperienceSchema } from './experience.schema.js';
@@ -373,6 +374,7 @@ export const ExperienceOwnerUpdateInputSchema = z
     )
     .partial()
     .extend({
+        seo: SeoSchema.optional(),
         businessLines: z
             .array(z.enum(['standard'], { error: 'zodError.venue.businessLines.invalid' }), {
                 error: 'zodError.venue.businessLines.invalidType'
