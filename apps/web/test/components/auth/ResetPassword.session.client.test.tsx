@@ -35,12 +35,21 @@ vi.mock('../../../src/lib/sign-out', () => ({
 const SIGN_IN_URL = '/es/auth/signin/';
 const TYPED_VALUE = 'Aa1!aaaa';
 
-async function completeReset(): Promise<void> {
+const ADMIN_SIGN_IN_URL = 'https://admin.hospeda.com.ar/auth/signin';
+
+async function completeReset({
+    signInUrl = SIGN_IN_URL,
+    signInIsAdmin
+}: {
+    readonly signInUrl?: string;
+    readonly signInIsAdmin?: boolean;
+} = {}): Promise<void> {
     render(
         <ResetPassword
             locale="es"
             token="reset-token-123"
-            signInUrl={SIGN_IN_URL}
+            signInUrl={signInUrl}
+            signInIsAdmin={signInIsAdmin}
         />
     );
     fireEvent.change(screen.getByLabelText(/^Nueva contraseña/), {
@@ -138,5 +147,28 @@ describe('ResetPassword success state with an open session (BETA-216)', () => {
                 value: originalLocation
             });
         }
+    });
+
+    it('links straight to the admin login and leaves the web session alone when the reset came from the admin (HOS-3118)', async () => {
+        useSessionMock.mockReturnValue({ data: { user: { email: 'admin@hospeda.test' } } });
+
+        await completeReset({ signInUrl: ADMIN_SIGN_IN_URL, signInIsAdmin: true });
+
+        expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+            'href',
+            ADMIN_SIGN_IN_URL
+        );
+        expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
+        expect(screen.queryByText(/Iniciaste sesión como/)).toBeNull();
+        expect(signOutHelperMock).not.toHaveBeenCalled();
+    });
+
+    it('treats an absent or false admin flag as the web flow, even with the web URL (HOS-3118)', async () => {
+        useSessionMock.mockReturnValue({ data: { user: { email: 'admin@hospeda.test' } } });
+
+        await completeReset({ signInIsAdmin: false });
+
+        expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Iniciar sesión' })).toBeNull();
     });
 });
