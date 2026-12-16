@@ -26,7 +26,6 @@ import type { IconProps } from '@repo/icons';
 import { EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { isUnlimitedLimit } from './plan-card-delta';
-import { buildCatalogComparisonGroup } from './plan-comparison-catalog-rows';
 export type YesNo = 'yes' | 'no';
 
 export interface LimitCell {
@@ -335,153 +334,13 @@ export const OWNER_AI_ROWS: readonly RowConfig[] = [
     }
 ];
 
-// ---------------------------------------------------------------------------
-// Venue and experience rows (HOS-1032)
-// ---------------------------------------------------------------------------
-//
-// The two verticals get their own rows rather than reusing the owner ones,
-// because they grant entirely different keys: `EDIT_VENUE_INFO` is not
-// `EDIT_ACCOMMODATION_INFO`, and a row asking for the accommodation key would
-// render every venue or experience tier as "not included". They are also kept apart from
-// EACH OTHER — `venue` and `experience` are separate product domains and
-// no surface may group them under a shared "Comercio" (HOS-941 R-3).
-//
-// Every cell names a real key off `plans.config.ts`, so a tier the owner
-// activates later (or a key added to a plan's entitlements)
-// is reflected with no edit here — the same property that keeps the owner and
-// tourist tables honest.
-
-/** What a venue tier lets its owner publish and maintain. */
-export const VENUE_LISTING_ROWS: readonly RowConfig[] = [
-    {
-        id: 'maxVenues',
-        labelKey: 'billing.comparison.row.maxVenues',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_VENUES },
-        status: 'available'
-    },
-    {
-        id: 'publishVenue',
-        labelKey: 'billing.comparison.row.publishVenue',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.PUBLISH_VENUE },
-        status: 'available'
-    },
-    {
-        id: 'editVenueInfo',
-        labelKey: 'billing.comparison.row.editVenueInfo',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.EDIT_VENUE_INFO },
-        status: 'available'
-    },
-    {
-        id: 'basicStats',
-        labelKey: 'billing.comparison.row.basicStats',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIEW_BASIC_STATS },
-        status: 'available'
-    }
-];
-
-/** What an experience tier lets its provider publish and maintain. */
-export const EXPERIENCE_LISTING_ROWS: readonly RowConfig[] = [
-    {
-        id: 'maxExperiences',
-        labelKey: 'billing.comparison.row.maxExperiences',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_EXPERIENCES },
-        status: 'available'
-    },
-    {
-        id: 'publishExperience',
-        labelKey: 'billing.comparison.row.publishExperience',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.PUBLISH_EXPERIENCE },
-        status: 'available'
-    },
-    {
-        id: 'editExperienceInfo',
-        labelKey: 'billing.comparison.row.editExperienceInfo',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.EDIT_EXPERIENCE_INFO },
-        status: 'available'
-    },
-    {
-        id: 'basicStats',
-        labelKey: 'billing.comparison.row.basicStats',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIEW_BASIC_STATS },
-        status: 'available'
-    }
-];
-
-/** What the dearer experience tiers add for the visitor who books the outing. */
-export const EXPERIENCE_SERVICE_ROWS: readonly RowConfig[] = [
-    {
-        id: 'experienceCertificate',
-        labelKey: 'billing.comparison.row.experienceCertificate',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.ISSUE_EXPERIENCE_CERTIFICATE },
-        status: 'available'
-    }
-];
-
-/**
- * The rows both verticals share, differing only in which AI-chat cap they read.
- *
- * A function rather than two hand-written copies: the PDF row is identical and
- * the chat row differs by exactly one key, so writing them out twice is two
- * things to keep in step for one line of real difference.
- *
- * @param params.aiChatLimitKey - The vertical's own monthly AI-chat cap key.
- * @param params.ownVideoKey - The vertical's own-MP4 upload entitlement key.
- * @returns The shared rows, bound to that vertical's cap.
- */
-function listingExtrasRows({
-    aiChatLimitKey,
-    ownVideoKey
-}: {
-    readonly aiChatLimitKey: LimitKeyEnum;
-    /** The vertical's own-MP4 upload key (HOS-3121). */
-    readonly ownVideoKey: EntitlementKeyEnum;
-}): readonly RowConfig[] {
-    return [
-        {
-            id: 'ownVideo',
-            labelKey: 'billing.comparison.row.ownVideo',
-            cell: { kind: 'entitlement', key: ownVideoKey, addonOffered: true },
-            status: 'available'
-        },
-        {
-            id: 'listingPdf',
-            labelKey: 'billing.comparison.row.listingPdf',
-            cell: { kind: 'entitlement', key: EntitlementKeyEnum.DOWNLOAD_LISTING_PDF },
-            status: 'available'
-        },
-        {
-            id: 'aiChatListing',
-            labelKey: 'billing.comparison.row.aiChatListing',
-            cell: { kind: 'limit', key: aiChatLimitKey },
-            status: 'available'
-        }
-    ];
-}
-
-export const VENUE_GROUPS: readonly GroupConfig[] = [
-    { id: 'venueListing', rows: VENUE_LISTING_ROWS },
-    buildCatalogComparisonGroup({ vertical: 'venue' }),
-    {
-        id: 'listingExtras',
-        rows: listingExtrasRows({
-            aiChatLimitKey: LimitKeyEnum.MAX_AI_CHAT_VENUE_PER_MONTH,
-            ownVideoKey: EntitlementKeyEnum.CAN_UPLOAD_VENUE_VIDEO
-        })
-    }
-];
-
-export const EXPERIENCE_GROUPS: readonly GroupConfig[] = [
-    { id: 'experienceListing', rows: EXPERIENCE_LISTING_ROWS },
-    buildCatalogComparisonGroup({ vertical: 'experience' }),
-    { id: 'experienceService', rows: EXPERIENCE_SERVICE_ROWS },
-    {
-        id: 'listingExtras',
-        rows: listingExtrasRows({
-            aiChatLimitKey: LimitKeyEnum.MAX_AI_CHAT_EXPERIENCE_PER_MONTH,
-            ownVideoKey: EntitlementKeyEnum.CAN_UPLOAD_EXPERIENCE_VIDEO
-        })
-    }
-];
+export {
+    EXPERIENCE_GROUPS,
+    EXPERIENCE_LISTING_ROWS,
+    EXPERIENCE_SERVICE_ROWS,
+    VENUE_GROUPS,
+    VENUE_LISTING_ROWS
+} from './plan-comparison-listing-rows';
 
 /**
  * Minimum plan shape needed to resolve a cell. `PublicPlanData` satisfies it
