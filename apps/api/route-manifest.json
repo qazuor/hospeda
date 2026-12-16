@@ -723,6 +723,14 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/mark-applied"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/retry"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/billing/referrals/rewards/:id/void"
         },
         {

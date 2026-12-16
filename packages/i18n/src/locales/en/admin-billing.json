@@ -3029,7 +3029,7 @@
         },
         "needsReview": {
             "label": "Needs review",
-            "hint": "The engine could not tell whether the benefit was applied. Check the referrer's courtesy grants and void or settle it by hand."
+            "hint": "The system could not tell whether the benefit was applied. Check MercadoPago, then mark it applied, retry it or void it."
         },
         "rewardStatus": {
             "PENDING_APPLICATION": "Pending application",
@@ -3061,6 +3061,25 @@
             "reasonPlaceholder": "Why it is voided",
             "confirm": "Void reward"
         },
+        "markApplied": {
+            "button": "Mark applied",
+            "title": "Mark reward applied",
+            "description": "Confirm you checked in MercadoPago that the courtesy or the trial extension was applied. The reward becomes applied, counts toward the annual cap, and the reward email is sent if it has not been yet.",
+            "reasonLabel": "Reason",
+            "reasonPlaceholder": "What you checked and where",
+            "confirm": "Mark applied"
+        },
+        "retryReward": {
+            "button": "Retry",
+            "title": "Retry reward",
+            "description": "The reward is released so the automatic process applies it again. Allowed only when it is proven the previous attempt applied nothing.",
+            "reasonLabel": "Reason",
+            "reasonPlaceholder": "Why it is retried",
+            "confirm": "Retry"
+        },
+        "stuckReward": {
+            "reasonRequired": "The reason is required."
+        },
         "toasts": {
             "referralVoidedTitle": "Referral voided",
             "referralVoidedMessage": "The referral is voided and earns no reward.",
@@ -3068,7 +3087,11 @@
             "rewardVoidedMessage": "The pending reward is voided.",
             "programSavedTitle": "Program updated",
             "programSavedMessage": "The program values were saved.",
-            "error": "The action could not be completed."
+            "error": "The action could not be completed.",
+            "rewardMarkedAppliedTitle": "Reward applied",
+            "rewardMarkedAppliedMessage": "The reward was marked as applied.",
+            "rewardRetriedTitle": "Reward released",
+            "rewardRetriedMessage": "The automatic process will apply the reward again."
         },
         "rejections": {
             "REFERRAL_ADMIN_FORBIDDEN": "You do not have permission for this action.",
@@ -3078,7 +3101,10 @@
             "REFERRAL_REWARD_NOT_VOIDABLE": "This reward can no longer be voided.",
             "REFERRAL_REWARD_IN_FLIGHT": "The reward is being applied right now. Try again in a few minutes.",
             "REFERRAL_PROGRAM_STALE": "Another admin changed the program values. We loaded the current ones: review them and apply your change again.",
-            "INVALID_REFERRAL_PROGRAM_INPUT": "The program values are not valid."
+            "INVALID_REFERRAL_PROGRAM_INPUT": "The program values are not valid.",
+            "REFERRAL_REWARD_NOT_STUCK": "This reward is no longer stuck. Reload the list.",
+            "REFERRAL_REWARD_RETRY_UNSAFE": "It cannot be retried: it is unknown whether the benefit was already applied. Check it in MercadoPago and use \"Mark applied\", or void the reward.",
+            "REFERRAL_REWARD_CLAIM_UNREADABLE": "The stuck attempt cannot be read. Void the reward."
         },
         "program": {
             "title": "Program values",

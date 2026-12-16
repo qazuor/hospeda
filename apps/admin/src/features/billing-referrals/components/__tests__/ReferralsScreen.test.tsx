@@ -154,7 +154,32 @@ describe('HOS-3059 ReferralsScreen', () => {
         const badge = screen.getByTestId('referral-needs-review');
         expect(rows[1]).toContainElement(badge);
         expect(badge).toHaveTextContent('Requiere revisión');
-        expect(badge).toHaveAttribute('title', expect.stringContaining('El motor no pudo'));
+        expect(badge).toHaveAttribute('title', expect.stringContaining('Revisá en MercadoPago'));
+    });
+
+    it('HOS-3105: offers mark applied and retry only on a stuck pending reward', async () => {
+        fetchApi.mockImplementation(async ({ path }: { path: string }) => {
+            if (path.includes('/program')) return { data: { data: program } };
+            return {
+                data: {
+                    data: {
+                        items: [qualified, rewarded, stuck],
+                        pagination: { page: 1, pageSize: 20, total: 3, totalPages: 1 }
+                    }
+                }
+            };
+        });
+        renderScreen();
+        const rows = await screen.findAllByTestId('referral-row');
+        const markApplied = screen.getAllByTestId('referral-reward-mark-applied');
+        const retry = screen.getAllByTestId('referral-reward-retry');
+        expect(markApplied).toHaveLength(1);
+        expect(retry).toHaveLength(1);
+        expect(rows[2]).toContainElement(markApplied[0] as HTMLElement);
+        expect(rows[2]).toContainElement(retry[0] as HTMLElement);
+        fireEvent.click(retry[0] as HTMLElement);
+        const dialog = await screen.findByTestId('referral-stuck-dialog');
+        expect(dialog).toHaveTextContent('Reintentar premio');
     });
 
     it('sends the status filter and only a well-formed referrer id to the list endpoint', async () => {

@@ -2959,6 +2959,8 @@
         "share": "Share",
         "shareTitle": "Join Hospeda",
         "shareText": "I invite you to Hospeda with my link.",
+        "whatsapp": "Share on WhatsApp",
+        "whatsappMessage": "I invite you to Hospeda. Join with my link:",
         "summaryTitle": "Your months",
         "summary": {
             "applied": "Months applied",
@@ -2987,6 +2989,13 @@
             "APPLIED": "Applied",
             "VOIDED": "Voided",
             "OVER_CAP": "Over the yearly cap"
+        },
+        "invite": {
+            "title_one": "Invite a colleague and earn a free month",
+            "title_other": "Invite a colleague and earn {{count}} free months",
+            "description": "Share your link: for every colleague who becomes a customer, you add free time to your subscription.",
+            "descriptionAfterPayment": "Your payment has been credited. If Hospeda works for you, share your link with a colleague and earn free time.",
+            "cta": "See my link"
         },
         "empty": {
             "title": "You have no referrals yet",

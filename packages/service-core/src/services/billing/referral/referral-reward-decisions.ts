@@ -224,8 +224,14 @@ export function resolveStaleCourtesyClaim(input: {
 export type ReferralRewardAttemptOutcome =
     | {
           readonly action: 'APPLY_COURTESY';
-          readonly courtesyGrantId: string;
-          readonly endsAt: Date;
+          /**
+           * The courtesy grant that carries the month. The engine always knows
+           * it; an operator marking a stuck reward applied (HOS-3105) may not,
+           * when MercadoPago paused but no grant row was written: `null`.
+           */
+          readonly courtesyGrantId: string | null;
+          /** When that grant ends (the charge resumes), or `null` when unknown. */
+          readonly endsAt: Date | null;
       }
     | { readonly action: 'APPLY_TRIAL'; readonly days: number }
     | { readonly action: 'BANK'; readonly reason: string };

@@ -3029,7 +3029,7 @@
         },
         "needsReview": {
             "label": "Requiere revisión",
-            "hint": "El motor no pudo determinar si el beneficio se aplicó. Revisá las cortesías del referidor y anulá o resolvé el premio a mano."
+            "hint": "El sistema no pudo determinar si el beneficio se aplicó. Revisá en MercadoPago y marcalo aplicado, reintentalo o anulalo."
         },
         "rewardStatus": {
             "PENDING_APPLICATION": "Pendiente de aplicar",
@@ -3061,6 +3061,25 @@
             "reasonPlaceholder": "Por qué se anula",
             "confirm": "Anular premio"
         },
+        "markApplied": {
+            "button": "Marcar aplicado",
+            "title": "Marcar premio aplicado",
+            "description": "Confirmá que verificaste en MercadoPago que la cortesía o la extensión de prueba se aplicó. El premio queda aplicado, cuenta para el tope anual y se envía el mail de recompensa si todavía no salió.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "Qué verificaste y dónde",
+            "confirm": "Marcar aplicado"
+        },
+        "retryReward": {
+            "button": "Reintentar",
+            "title": "Reintentar premio",
+            "description": "Se libera el premio para que el proceso automático lo vuelva a aplicar. Solo se permite cuando está probado que el intento anterior no aplicó nada.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "Por qué se reintenta",
+            "confirm": "Reintentar"
+        },
+        "stuckReward": {
+            "reasonRequired": "El motivo es obligatorio."
+        },
         "toasts": {
             "referralVoidedTitle": "Referido anulado",
             "referralVoidedMessage": "El referido quedó anulado y no genera premio.",
@@ -3068,7 +3087,11 @@
             "rewardVoidedMessage": "El premio pendiente quedó anulado.",
             "programSavedTitle": "Programa actualizado",
             "programSavedMessage": "Los valores del programa se guardaron.",
-            "error": "No se pudo completar la acción."
+            "error": "No se pudo completar la acción.",
+            "rewardMarkedAppliedTitle": "Premio aplicado",
+            "rewardMarkedAppliedMessage": "El premio quedó marcado como aplicado.",
+            "rewardRetriedTitle": "Premio liberado",
+            "rewardRetriedMessage": "El proceso automático va a volver a aplicar el premio."
         },
         "rejections": {
             "REFERRAL_ADMIN_FORBIDDEN": "No tenés permiso para esta acción.",
@@ -3078,7 +3101,10 @@
             "REFERRAL_REWARD_NOT_VOIDABLE": "Este premio ya no se puede anular.",
             "REFERRAL_REWARD_IN_FLIGHT": "El premio se está aplicando en este momento. Probá de nuevo en unos minutos.",
             "REFERRAL_PROGRAM_STALE": "Otro admin cambió los valores del programa. Cargamos los valores actuales: revisá y volvé a aplicar tu cambio.",
-            "INVALID_REFERRAL_PROGRAM_INPUT": "Los valores del programa no son válidos."
+            "INVALID_REFERRAL_PROGRAM_INPUT": "Los valores del programa no son válidos.",
+            "REFERRAL_REWARD_NOT_STUCK": "Este premio ya no está trabado. Recargá la lista.",
+            "REFERRAL_REWARD_RETRY_UNSAFE": "No se puede reintentar: no se sabe si el beneficio ya se aplicó. Verificalo en MercadoPago y usá «Marcar aplicado», o anulá el premio.",
+            "REFERRAL_REWARD_CLAIM_UNREADABLE": "No se puede leer el intento trabado. Anulá el premio."
         },
         "program": {
             "title": "Valores del programa",

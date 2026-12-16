@@ -2959,6 +2959,8 @@
         "share": "Compartir",
         "shareTitle": "Sumate a Hospeda",
         "shareText": "Te invito a Hospeda con mi enlace.",
+        "whatsapp": "Compartir por WhatsApp",
+        "whatsappMessage": "Te invito a Hospeda. Sumate con mi enlace:",
         "summaryTitle": "Tus meses",
         "summary": {
             "applied": "Meses aplicados",
@@ -2987,6 +2989,13 @@
             "APPLIED": "Aplicado",
             "VOIDED": "Anulado",
             "OVER_CAP": "Fuera del tope anual"
+        },
+        "invite": {
+            "title_one": "Invitá a un colega y ganá un mes gratis",
+            "title_other": "Invitá a un colega y ganá {{count}} meses gratis",
+            "description": "Compartí tu enlace: por cada colega que se vuelva cliente, sumás tiempo gratis en tu suscripción.",
+            "descriptionAfterPayment": "Tu pago ya está acreditado. Si te sirve Hospeda, compartí tu enlace con un colega y ganá tiempo gratis.",
+            "cta": "Ver mi enlace"
         },
         "empty": {
             "title": "Todavía no tenés referidos",
