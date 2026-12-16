@@ -59,13 +59,22 @@ const latest = await loadMigrationByNumber<{
 const promotionGrants = await loadMigrationByNumber<{
     readonly GRANTS: ReadonlyArray<{ role: RoleEnum; permission: PermissionEnum }>;
 }>({ number: '0185' });
+/** HOS-2705: the same six promotion permissions EXPERIENCE_OWNER gained. */
+const experiencePromotionGrants = await loadMigrationByNumber<{
+    readonly GRANTS: ReadonlyArray<{ role: RoleEnum; permission: PermissionEnum }>;
+}>({ number: '0224' });
 
 /** 0079's list for a role plus what later migrations granted to it. */
 function expectedSeedFor(args: {
     readonly role: RoleEnum;
     readonly own: readonly PermissionEnum[];
 }): PermissionEnum[] {
-    const added = [...later.GRANTS, ...latest.GRANTS, ...promotionGrants.GRANTS]
+    const added = [
+        ...later.GRANTS,
+        ...latest.GRANTS,
+        ...promotionGrants.GRANTS,
+        ...experiencePromotionGrants.GRANTS
+    ]
         .filter((g) => g.role === args.role)
         .map((g) => g.permission);
     return [...new Set([...args.own, ...added])].sort();

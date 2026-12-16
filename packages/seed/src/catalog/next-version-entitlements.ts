@@ -440,3 +440,44 @@ export const PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT = {
     entitlement: { key: 'can_compare_accommodations' },
     limit: { key: 'max_compare_items', value: 2 }
 } as const;
+
+/**
+ * Sentinel the catalog uses for "no cap" on a limit (accommodation Premium and the venue
+ * plans of HOS-2282 already store it for `max_active_promotions`).
+ */
+export const UNLIMITED_LIMIT_VALUE = 2147483647;
+
+/**
+ * HOS-2705 (owner decision, 2026-12-16): promotions on Comer y salir and Experiencias, with
+ * the accommodation quota: 2 active promotions on Basico, 5 on Pro, unlimited on Premium.
+ * Each entry grants the boolean `create_promotions` entitlement plus the
+ * `max_active_promotions` limit of the plan.
+ *
+ * Read by data-migration 0223, which grants both keys to EVERY version of these plans
+ * through the bounded additive-grant lane, so live subscribers (pinned to their version)
+ * receive them too. `venue-pro` and `venue-premium` are deliberately absent: HOS-2282
+ * (data-migration 0187) already granted them 5 and unlimited. The trial and floor plans
+ * are absent too: the trial derives its entitlements from Premium (`trial-ratchet.ts`).
+ */
+export const PRODUCTION_PLAN_PROMOTIONS_GRANTS = [
+    {
+        vertical: 'venue',
+        slug: 'venue-basico',
+        limit: { key: 'max_active_promotions', value: 2 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-basico',
+        limit: { key: 'max_active_promotions', value: 2 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-pro',
+        limit: { key: 'max_active_promotions', value: 5 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-premium',
+        limit: { key: 'max_active_promotions', value: UNLIMITED_LIMIT_VALUE }
+    }
+] as const;
