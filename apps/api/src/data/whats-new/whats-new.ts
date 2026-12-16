@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5294
+    {
+        id: '2026-12-16-google-calendar-pick-and-instant-sync',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Elegí qué calendario de Google sincronizar con tu alojamiento',
+            en: 'Choose which Google calendar to sync with your listing',
+            pt: 'Escolha qual calendário do Google sincronizar com sua acomodação'
+        },
+        body: {
+            es: 'Al conectar Google Calendar ahora elegís cuál de tus calendarios usar, podés ver cuál está sincronizado y cambiarlo después sin volver a conectar. Si no encontramos reservas, te avisamos para que revises que sea el correcto.\n\nCualquier calendario externo que conectes (Google, Airbnb, Booking u otro) se sincroniza al instante y tu calendario de ocupación se actualiza en pantalla sin recargar. Además, ahora trae los días ya pasados del mes y las estadías en curso desde su fecha de inicio real.',
+            en: 'When you connect Google Calendar you now choose which of your calendars to use, you can see which one is synced and change it later without reconnecting. If we find no bookings, we let you know so you can check it is the right one.\n\nAny external calendar you connect (Google, Airbnb, Booking or another) syncs right away and your occupancy calendar updates on screen without reloading. It also now brings in the past days of the month and ongoing stays from their real start date.',
+            pt: 'Ao conectar o Google Calendar, agora você escolhe qual dos seus calendários usar, vê qual está sincronizado e pode trocá-lo depois sem reconectar. Se não encontrarmos reservas, avisamos para você conferir se é o calendário certo.\n\nQualquer calendário externo que você conectar (Google, Airbnb, Booking ou outro) sincroniza na hora e seu calendário de ocupação atualiza na tela sem recarregar. Além disso, agora ele traz os dias já passados do mês e as estadias em andamento desde a data de início real.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4938, #4946
     {
         id: '2026-12-05-mobile-navigation-redesign',
