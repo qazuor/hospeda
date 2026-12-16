@@ -209,7 +209,11 @@ describe.each(CASES)('$name review claimOwnerNotice (HOS-3116)', (fixture) => {
             const first = await claim(tx, reviewId);
             const second = await claim(tx, reviewId);
 
-            expect(first).toEqual({ averageRating: 4.5, [fixture.listingKey]: listingId });
+            expect(first).toEqual({
+                averageRating: 4.5,
+                [fixture.listingKey]: listingId,
+                claimedAt: expect.any(Date)
+            });
             expect(second).toBeNull();
         });
     });
