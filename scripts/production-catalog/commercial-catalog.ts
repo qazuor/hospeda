@@ -364,7 +364,7 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
      * (Pro and Premium carry the key in their plan versions, seed data-migration 0220).
      * Scope LISTING, valid while the subscription lives. Shipped WITHOUT a product by 0298 (as
      * 0278 did for accommodation); HOS-3120 (owner decision, 2026-12-16) prices both at ARS 7.000
-     * a month, like HOS-2957, and migration 0299 adds the product rows.
+     * a month, like HOS-2957, and migration 0300 adds the product rows.
      */
     {
         slug: 'venue-video-upload',
