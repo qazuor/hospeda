@@ -249,6 +249,9 @@ export async function validateSuccessionLink({
 /**
  * Locks, `FOR UPDATE`, every edition a link from `eventId` to `successorId`
  * depends on: the event, the successor's chain and the event's predecessors.
+ * On create there is no `eventId` yet (a new row has no predecessors), so only
+ * the successor's chain is locked; that still serializes the create against
+ * any write that would lengthen the same chain.
  *
  * The set is read, locked in ascending id order (so two writers on
  * overlapping chains queue instead of deadlocking), then read again; it
@@ -258,7 +261,7 @@ export async function validateSuccessionLink({
  * (A→B, B→A) thus serialize: the second validates against the first's commit
  * and is refused as a cycle.
  *
- * @param input.eventId - The event being written.
+ * @param input.eventId - The event being written; absent on create.
  * @param input.successorId - The successor it names.
  * @param input.reader - Database port.
  * @param input.tx - The write's transaction.
@@ -269,7 +272,7 @@ export async function lockSuccessionNeighbourhood({
     reader,
     tx
 }: {
-    readonly eventId: string;
+    readonly eventId?: string;
     readonly successorId: string;
     readonly reader: EventSuccessionReader;
     readonly tx: DrizzleClient;
@@ -283,11 +286,12 @@ export async function lockSuccessionNeighbourhood({
             reader,
             tx
         });
-        const backward = await collectPredecessors({ eventId, reader, tx });
+        const backward =
+            eventId === undefined ? [] : (await collectPredecessors({ eventId, reader, tx })).rows;
         const wanted = [
-            eventId,
+            ...(eventId === undefined ? [] : [eventId]),
             ...forward.nodes.map((node) => node.id),
-            ...backward.rows.map((row) => row.id)
+            ...backward.map((row) => row.id)
         ];
         const fresh = [...new Set(wanted)].filter((id) => !locked.has(id)).sort();
         if (fresh.length === 0) return;

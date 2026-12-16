@@ -25,7 +25,7 @@ import {
     tags,
     users
 } from '@repo/db';
-import { EventSuccessionErrorReason } from '@repo/schemas';
+import { EVENT_SUCCESSION_MAX_DEPTH, EventSuccessionErrorReason } from '@repo/schemas';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -176,5 +176,70 @@ describe('HOS-3086 — event succession (real Postgres)', () => {
         // Assert
         const purged = scheduleRevalidation.mock.calls.map(([arg]) => arg.id);
         expect(purged).toEqual([a]);
+    });
+
+    it('a create at the head racing an update at the tail never leaves a chain over the cap', async () => {
+        // Arrange: C0 → … → C(MAX-1), MAX-1 links; U is a loose edition.
+        const nodes: string[] = [];
+        for (let n = 0; n < EVENT_SUCCESSION_MAX_DEPTH; n++) nodes.push(await seed(db));
+        for (let n = 0; n < nodes.length - 1; n++) {
+            await db
+                .update(events)
+                .set({ succeededByEventId: nodes[n + 1] })
+                .where(eq(events.id, nodes[n] as string));
+        }
+        const head = nodes[0] as string;
+        const tail = nodes[nodes.length - 1] as string;
+        const loose = await seed(db);
+        const service = new EventService({
+            logger: createLoggerMock(),
+            successionReader: barrierReader(2)
+        });
+        const actor = createSuperAdminActor({ id: base?.authorId });
+
+        // Act: each alone is allowed (exactly MAX links); together they make MAX+1.
+        const [created, extended] = await Promise.all([
+            service.create(actor, {
+                name: 'Succession New Head',
+                summary: 'A new edition placed before the chain head.',
+                description: 'A new edition placed before the chain head, for the race test.',
+                category: 'OTHER',
+                date: { start: new Date(), isAllDay: false },
+                authorId: base?.authorId,
+                locationId: base?.locationId,
+                organizerId: base?.organizerId,
+                destinationId: base?.destinationId,
+                succeededByEventId: head
+            } as never),
+            service.update(actor, tail, { succeededByEventId: loose })
+        ]);
+        if (created.data?.id) editionIds.push(created.data.id);
+
+        // Assert: exactly one wins; the other is refused as too deep.
+        const outcomes = [created, extended];
+        expect(outcomes.filter((result) => !result.error)).toHaveLength(1);
+        expect(outcomes.filter((result) => result.error).map((r) => r.error?.reason)).toEqual([
+            EventSuccessionErrorReason.TOO_DEEP
+        ]);
+
+        // And the longest chain in the database is still at most MAX links.
+        const rows = await db
+            .select({ id: events.id, next: events.succeededByEventId })
+            .from(events)
+            .where(
+                inArray(events.id, [
+                    ...nodes,
+                    loose,
+                    ...(created.data?.id ? [created.data.id] : [])
+                ])
+            );
+        const next = new Map(rows.map((row) => [row.id, row.next]));
+        let cursor: string | null | undefined = created.data?.id ?? head;
+        let links = 0;
+        while (cursor && next.get(cursor)) {
+            cursor = next.get(cursor);
+            links++;
+        }
+        expect(links).toBe(EVENT_SUCCESSION_MAX_DEPTH);
     });
 });

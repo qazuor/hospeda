@@ -10,6 +10,7 @@ import {
     lockSuccessionNeighbourhood,
     validateSuccessionLink
 } from '../../../src/services/event/event.succession';
+import { checkCreateSuccession } from '../../../src/services/event/event.succession-write';
 import { captureError, chain, chainId, edition, ID, makeReader } from './succession-fixtures';
 
 /** The lock only forwards `tx` to the reader; the fake reader ignores it. */
@@ -235,5 +236,51 @@ describe('lockSuccessionNeighbourhood (HOS-3086)', () => {
 
         // Assert
         expect(locked.flat()).toEqual([ID.e2027, ID.e2028]);
+    });
+
+    it('on create (no event yet) locks only the successor chain and reads no predecessors', async () => {
+        // Arrange: 2026 -> 2027 is someone else's link; the new row names 2028 -> 2029.
+        const { reader, locked, calls } = makeReader([
+            edition(ID.e2026, ID.e2027),
+            edition(ID.e2027, null),
+            edition(ID.e2028, ID.e2029),
+            edition(ID.e2029, null)
+        ]);
+
+        // Act
+        await lockSuccessionNeighbourhood({ successorId: ID.e2028, reader, tx });
+
+        // Assert
+        expect(locked).toEqual([[ID.e2028, ID.e2029]]);
+        expect(calls.findPredecessors).toBe(0);
+    });
+});
+
+describe('checkCreateSuccession (HOS-3086)', () => {
+    it('locks the successor chain inside the create transaction before validating', async () => {
+        // Arrange
+        const { reader, locked } = makeReader([
+            edition(ID.e2028, ID.e2029),
+            edition(ID.e2029, null)
+        ]);
+
+        // Act
+        await checkCreateSuccession({ successorId: ID.e2028, reader, tx });
+
+        // Assert
+        expect(locked).toEqual([[ID.e2028, ID.e2029]]);
+    });
+
+    it('still refuses a chain over the cap', async () => {
+        // Arrange: the successor already heads MAX links, so a new head makes MAX+1.
+        const { reader } = makeReader(chain(EVENT_SUCCESSION_MAX_DEPTH));
+
+        // Act
+        const error = await captureError(
+            checkCreateSuccession({ successorId: chainId(0), reader, tx })
+        );
+
+        // Assert
+        expect(error.reason).toBe(EventSuccessionErrorReason.TOO_DEEP);
     });
 });

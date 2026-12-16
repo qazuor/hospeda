@@ -85,6 +85,31 @@ export async function writeWithSuccessionCheck<T>({
 }
 
 /**
+ * Validates the successor a CREATE names. Inside the create's transaction it
+ * first locks the successor's chain `FOR UPDATE`, so a concurrent write that
+ * lengthens that chain (or links its tail) queues behind the insert, or the
+ * insert behind it, and the second one sees the first and is refused past
+ * the cap. Without a transaction it can only validate.
+ *
+ * @param input.successorId - The successor the new event names.
+ * @param input.reader - Succession port.
+ * @param input.tx - The create's transaction, when it has one.
+ * @throws ServiceError `VALIDATION_ERROR` with the succession reason.
+ */
+export async function checkCreateSuccession({
+    successorId,
+    reader,
+    tx
+}: {
+    readonly successorId: string;
+    readonly reader: EventSuccessionReader;
+    readonly tx: DrizzleClient | undefined;
+}): Promise<void> {
+    if (tx) await lockSuccessionNeighbourhood({ successorId, reader, tx });
+    await validateSuccessionLink({ successorId, reader, tx });
+}
+
+/**
  * Attaches the published successor to one event read (see
  * `attachPublishedSuccessors`); `null` passes through.
  *

@@ -22,7 +22,6 @@ import type {
     EventByOrganizerInput,
     EventCreateInput,
     EventFreeInput,
-    EventLocation,
     EventSearchInput,
     EventSummaryInput,
     EventSummaryOutput,
@@ -61,7 +60,6 @@ import type {
 } from '../../types';
 import { type Actor, ServiceError } from '../../types';
 import { checkCanFindOptions, entityNotFoundError } from '../../utils';
-import { projectEventLocationCityDestination } from '../eventLocation/eventLocation.projections';
 import { applyPublicReadFloor } from '../moderation/public-read-floor';
 import {
     buildEventDateConditions,
@@ -83,13 +81,11 @@ import {
     checkCanUpdateEvent,
     checkCanViewEvent
 } from './event.permissions';
+import { eventCardListRelations, projectEventLocationCity } from './event.projections';
 import { scheduleEventRevalidation, schedulePredecessorRevalidation } from './event.revalidation';
+import { attachPublishedSuccessors, type EventSuccessionReader } from './event.succession';
 import {
-    attachPublishedSuccessors,
-    type EventSuccessionReader,
-    validateSuccessionLink
-} from './event.succession';
-import {
+    checkCreateSuccession,
     createEventSuccessionReader,
     withPublishedSuccessor,
     writeWithSuccessionCheck
@@ -128,38 +124,6 @@ export class EventService extends BaseCrudService<
         // query API cannot resolve polymorphic relations natively. Tags must
         // be loaded via a separate query in callers that need them.
         return { author: true, organizer: true, location: true };
-    }
-
-    /**
-     * Relations for public card surfaces (listing + home). Like the default
-     * list relations but `location` is loaded with its nested `destination` so
-     * cards can show the originating city (SPEC-095). The raw nested
-     * `destination` is projected into `location.cityDestination` via
-     * {@link projectEventLocationCity} before the response schema keeps
-     * `cityDestination` and strips the raw `destination`.
-     *
-     * Kept separate from `getDefaultListRelations` so detail (`getById`) and
-     * admin surfaces — which never surface the city — don't pay for an unused
-     * destinations JOIN.
-     */
-    private getCardListRelations() {
-        return { author: true, organizer: true, location: { destination: true } };
-    }
-
-    /**
-     * Projects an event's eager-loaded `location.destination` relation into the
-     * public `location.cityDestination` shape (SPEC-095) so event cards can
-     * render the originating city/destination. Mirrors EventLocationService's
-     * projection, reached one level down through the event's `location`
-     * relation. Events without a loaded location are returned unchanged.
-     */
-    private projectEventLocationCity(event: Event): Event {
-        const location = (event as { location?: EventLocation | null }).location;
-        if (!location) return event;
-        return {
-            ...event,
-            location: projectEventLocationCityDestination(location)
-        } as Event;
     }
 
     /**
@@ -393,13 +357,17 @@ export class EventService extends BaseCrudService<
     protected async _beforeCreate(
         input: EventCreateInput,
         _actor: Actor,
-        _ctx: ServiceContext
+        ctx: ServiceContext
     ): Promise<Partial<Event>> {
         const normalized = await normalizeCreateInput(input);
-        // HOS-3086: a new row has no predecessors, so only its successor's chain is checked.
+        // HOS-3086: locked + validated in the create's transaction (see _createWithSchema).
         const successorId = input.succeededByEventId;
         if (successorId)
-            await validateSuccessionLink({ successorId, reader: this.successionReader });
+            await checkCreateSuccession({
+                successorId,
+                reader: this.successionReader,
+                tx: ctx?.tx
+            });
 
         // Only generate a slug if one is not already provided
         if (!normalized.slug) {
@@ -643,6 +611,20 @@ export class EventService extends BaseCrudService<
     /** HOS-3086: lets a superseded edition 301 and the sitemap skip it; no query without links. */
     private withSuccessors(items: Event[]): Promise<Event[]> {
         return attachPublishedSuccessors({ items, reader: this.successionReader });
+    }
+
+    /** HOS-3086: a create naming a successor runs in one transaction, so its chain lock lasts to the insert. */
+    protected override _createWithSchema(
+        actor: Actor,
+        data: EventCreateInput,
+        schema: z.ZodType<EventCreateInput>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<Event>> {
+        if (!data.succeededByEventId || ctx?.tx)
+            return super._createWithSchema(actor, data, schema, ctx);
+        return this._runSlugChangeInTransaction((tx) =>
+            super._createWithSchema(actor, data, schema, { ...ctx, tx })
+        );
     }
 
     /** HOS-3086: setting a successor is validated and written under row locks, atomically. */
@@ -928,7 +910,7 @@ export class EventService extends BaseCrudService<
         // pending, private or archived events. `adminList` is a separate code
         // path (`_executeAdminSearch`) and deliberately does not get it.
         const searchResult = await this.model.findAllWithRelations(
-            this.getCardListRelations(),
+            eventCardListRelations(),
             applyPublicReadFloor(filterParams),
             {
                 page: ctx.pagination?.page ?? 1,
@@ -940,7 +922,7 @@ export class EventService extends BaseCrudService<
         );
         return {
             ...searchResult,
-            items: searchResult.items.map((event) => this.projectEventLocationCity(event))
+            items: searchResult.items.map((event) => projectEventLocationCity(event))
         };
     }
 
@@ -1289,7 +1271,7 @@ export class EventService extends BaseCrudService<
                     // event cards can show the originating city (SPEC-095), then
                     // project location.destination → location.cityDestination.
                     const upcomingResult = await this.model.findAllWithRelations(
-                        this.getCardListRelations(),
+                        eventCardListRelations(),
                         // Public read floor (HOS-374 §7.6.5), applied last.
                         applyPublicReadFloor(filters),
                         { page, pageSize },
@@ -1299,9 +1281,7 @@ export class EventService extends BaseCrudService<
                     return {
                         ...upcomingResult,
                         items: await this.composeMediaForItems(
-                            upcomingResult.items.map((event) =>
-                                this.projectEventLocationCity(event)
-                            ),
+                            upcomingResult.items.map((event) => projectEventLocationCity(event)),
                             resolvedCtx
                         )
                     };
