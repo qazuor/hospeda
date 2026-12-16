@@ -201,6 +201,13 @@ export const VenueSchema = z.object({
      */
     featuredByEntitlement: z.boolean().default(false),
 
+    /** Admin-verified flag (HOS-3048, mirrors SPEC-291). Set only by the verify admin action. */
+    isVerified: z.boolean().default(false),
+    /** Timestamp of the last verification action. Null when never verified. */
+    verifiedAt: z.coerce.date().nullable().optional(),
+    /** Admin user who performed the last verify/unverify action. */
+    verifiedById: UserIdSchema.nullable().optional(),
+
     /**
      * Publication state of the listing (`PublicationStatusEnum`, the `listing`
      * state of `V/03` §9). It replaces the old lifecycle, visibility and

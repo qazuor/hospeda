@@ -24,7 +24,14 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
  * remove the entry then, so rule r6 covers it again.
  */
 // create_promotions: HOS-2270 ships the venue promotions section before HOS-2282 grants it.
-const KEYS_PENDING_PLAN_GRANT: readonly string[] = ['can_embed_video', 'create_promotions'];
+// has_verification_badge: HOS-3048 grants it to venue and experience Premium through the seed
+// data-migration 0221 (`PRODUCTION_PLAN_VERIFICATION_BADGE_GRANTS`), not through the frozen
+// baseline in `catalog.ts`, so no catalog plan carries it.
+const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
+    'can_embed_video',
+    'create_promotions',
+    'has_verification_badge'
+];
 type Catalog = typeof LISTING_SECTIONS;
 type Section = {
     id: string;

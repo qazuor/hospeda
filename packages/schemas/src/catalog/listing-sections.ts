@@ -21,6 +21,15 @@ export const LISTING_SECTIONS = {
                 'tags',
                 'rating'
             ],
+            // HOS-3048: `isVerified` is read-only for the owner (an admin sets it) but its
+            // public exposure is gated by the owner's key, as for accommodation (Q-1).
+            traits: [
+                {
+                    id: 'verification',
+                    entitlementKey: K.HAS_VERIFICATION_BADGE,
+                    fields: ['isVerified']
+                }
+            ],
             order: 1,
             group: 'property'
         },
@@ -200,6 +209,15 @@ export const LISTING_SECTIONS = {
                 'adminInfo',
                 'tags',
                 'rating'
+            ],
+            // HOS-3048: `isVerified` is read-only for the owner (an admin sets it) but its
+            // public exposure is gated by the owner's key, as for accommodation (Q-1).
+            traits: [
+                {
+                    id: 'verification',
+                    entitlementKey: K.HAS_VERIFICATION_BADGE,
+                    fields: ['isVerified']
+                }
             ],
             order: 1,
             group: 'property'

@@ -991,6 +991,7 @@ export enum PermissionEnum {
     VENUE_DELETE = 'venue.delete', // Allows soft-deleting any venue listing.
     VENUE_MODERATE_REVIEW = 'venue.moderateReview', // Allows moderating reviews written ABOUT a venue listing.
     VENUE_MODERATION_CHANGE = 'venue.moderationChange', // Allows changing the moderation state of a venue listing.
+    VENUE_VERIFY = 'venue.verify', // Verify/unverify venues (admin-only, HOS-3048).
 
     EXPERIENCE_EDIT_OWN = 'experience.editOwn', // Allows an EXPERIENCE_OWNER to edit their own experience listing.
     EXPERIENCE_CREATE = 'experience.create', // Allows creating a new experience listing.
@@ -999,6 +1000,7 @@ export enum PermissionEnum {
     EXPERIENCE_DELETE = 'experience.delete', // Allows soft-deleting any experience listing.
     EXPERIENCE_MODERATE_REVIEW = 'experience.moderateReview', // Allows moderating reviews written ABOUT an experience listing.
     EXPERIENCE_MODERATION_CHANGE = 'experience.moderationChange', // Allows changing the moderation state of an experience LISTING.
+    EXPERIENCE_VERIFY = 'experience.verify', // Verify/unverify experiences (admin-only, HOS-3048).
 
     // PARTNER: Partners program (SPEC-271)
     PARTNER_CREATE = 'partner.create', // Allows creating a new partner.

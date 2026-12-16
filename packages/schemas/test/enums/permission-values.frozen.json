@@ -299,6 +299,7 @@
     "experience.editOwn",
     "experience.moderateReview",
     "experience.moderationChange",
+    "experience.verify",
     "experience.viewAll",
     "feature.create",
     "feature.delete",
@@ -704,6 +705,7 @@
     "venue.editOwn",
     "venue.moderateReview",
     "venue.moderationChange",
+    "venue.verify",
     "venue.viewAll",
     "whatsapp.linkReview.manage"
 ]

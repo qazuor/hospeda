@@ -112,6 +112,10 @@ export const VenuePublicSchema = VenueSchema.pick({
     // Content
     summary: true,
     description: true,
+    // HOS-3048: the verification badge. The public projector removes it unless the owner's plan
+    // grants HAS_VERIFICATION_BADGE (the `verification` trait of `basicInfo`); the default then
+    // reads as `false`.
+    isVerified: true,
 
     // I18n translations
     nameI18n: true,
@@ -379,6 +383,8 @@ export const VenueProtectedSchema = VenueSchema.pick({
     type: true,
     summary: true,
     description: true,
+    // HOS-3048: read-only for the owner; only the admin verify action writes it.
+    isVerified: true,
     // i18n translations — owner-editable, must round-trip to the owner editor
     // (SPEC-253). Without these the protected getById strips them and the editor
     // re-opens with empty TranslationPanel fields.
