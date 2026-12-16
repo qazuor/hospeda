@@ -125,6 +125,7 @@
             "example3": "Excursiones de menos de 20 mil pesos",
             "seeResults": "Ver resultados en Experiencias"
         },
-        "unapplied": "No pude filtrar por: {{terms}}"
+        "unapplied": "No pude filtrar por: {{terms}}",
+        "unappliedMore": "y {{count}} más"
     }
 }
