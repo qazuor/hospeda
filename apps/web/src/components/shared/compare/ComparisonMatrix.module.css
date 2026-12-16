@@ -336,7 +336,7 @@
 .tagList li {
     padding: 0.125rem var(--space-2, 0.5rem);
     border-radius: var(--radius-pill, 999px);
-    background-color: var(--core-muted, rgb(0 0 0 / 5%));
+    background-color: var(--muted);
 }
 
 .hoursList {
