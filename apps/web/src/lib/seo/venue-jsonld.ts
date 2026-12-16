@@ -49,6 +49,9 @@ export const VENUE_SCHEMA_ORG_TYPE: Readonly<Record<VenueTypeEnum, VenueSchemaOr
     [VenueTypeEnum.BOLICHE]: 'NightClub'
 };
 
+import type { VenueOpeningHoursEntry } from '@/data/types';
+import { ORDERED_DAY_KEYS } from '@/lib/venue-hours';
+
 /** schema.org `AggregateRating` payload, as the venue JSON-LD expects it. */
 export interface VenueAggregateRating {
     readonly ratingValue: number;
@@ -76,6 +79,28 @@ export interface BuildVenueStructuredDataInput {
     readonly address?: Readonly<Record<string, string>>;
     /** schema.org `GeoCoordinates` (HOS-2189), from `buildVenueJsonLdPlace`. */
     readonly geo?: Readonly<Record<string, string | number>>;
+    readonly openingHours?: Readonly<Record<string, VenueOpeningHoursEntry>> | null;
+}
+
+const CLOCK_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+function buildOpeningHours({ openingHours }: Pick<BuildVenueStructuredDataInput, 'openingHours'>) {
+    return ORDERED_DAY_KEYS.flatMap((day) => {
+        const entry = openingHours?.[day];
+        if (!entry?.isOpen) return [];
+        return entry.shifts.flatMap(({ open, close }) =>
+            CLOCK_TIME.test(open) && CLOCK_TIME.test(close)
+                ? [
+                      {
+                          '@type': 'OpeningHoursSpecification',
+                          dayOfWeek: `https://schema.org/${day[0]?.toUpperCase()}${day.slice(1)}`,
+                          opens: open,
+                          closes: close
+                      }
+                  ]
+                : []
+        );
+    });
 }
 
 /**
@@ -116,11 +141,13 @@ export function buildVenueStructuredData({
     paymentAccepted,
     aggregateRating,
     address,
-    geo
+    geo,
+    openingHours
 }: BuildVenueStructuredDataInput): Record<string, unknown> {
     const structuredData: Record<string, unknown> = {
         '@context': 'https://schema.org',
         '@type': resolveVenueSchemaType({ type }),
+        '@id': `${url}#venue`,
         name,
         description,
         url
@@ -167,6 +194,9 @@ export function buildVenueStructuredData({
     if (geo) {
         structuredData.geo = geo;
     }
+
+    const hours = buildOpeningHours({ openingHours });
+    if (hours.length > 0) structuredData.openingHoursSpecification = hours;
 
     return structuredData;
 }

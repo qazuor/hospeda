@@ -44,15 +44,8 @@ export interface ListingSearchVerticalDefinition {
      * slot that is not listed cannot be emitted at all.
      */
     readonly slotKeys: readonly AiListingSearchIntentKey[];
-    /** What the vertical lists, in English, for the prompts ("places to eat and go out"). */
+    /** What the vertical lists, in English, for the conversational reply prompt. */
     readonly subject: string;
-    /**
-     * Vertical-specific prompt fragment: how to fill each vertical-only slot,
-     * plus the synonym glossary for its enums.
-     *
-     * @returns The fragment as one multi-line string.
-     */
-    readonly buildPromptFragment: () => string;
     /**
      * Maps the resolved slot bag onto the vertical's public list query params.
      *

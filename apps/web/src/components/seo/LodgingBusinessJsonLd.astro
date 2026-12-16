@@ -16,6 +16,7 @@
  */
 
 import JsonLd from './JsonLd.astro';
+import { buildLodgingLink } from '@/lib/seo/entity-jsonld';
 
 /** Address interface for structured data */
 export interface Address {
@@ -59,8 +60,10 @@ interface Props {
 	readonly description: string;
 	/** URL of the lodging business page */
 	readonly url: string;
-	/** Image URL for the lodging business */
-	readonly image?: string;
+	/** Featured image and public gallery URLs. */
+	readonly image?: readonly string[];
+	readonly dateModified?: string;
+	readonly destination?: { readonly name: string; readonly url: string };
 	/** Physical address of the lodging business */
 	readonly address: Address;
 	/** Price range indicator (e.g., "$", "$$", "$$$", "$$$$") */
@@ -105,6 +108,8 @@ const {
 	description,
 	url,
 	image,
+	dateModified,
+	destination,
 	address,
 	priceRange,
 	starRating,
@@ -120,12 +125,16 @@ const {
 	paymentAccepted,
 } = Astro.props;
 
+const { id, place, containedInPlace } = buildLodgingLink({ url, destination });
 const structuredData: Record<string, unknown> = {
 	'@context': 'https://schema.org',
 	'@type': accommodationType,
+	'@id': id,
 	name,
 	description,
 	url,
+	dateModified,
+	containedInPlace,
 	address: {
 		'@type': 'PostalAddress',
 		// HOS-3078: an empty string is not a value; omit instead of publishing "".
@@ -137,7 +146,7 @@ const structuredData: Record<string, unknown> = {
 	},
 };
 
-if (image) {
+if (image?.length) {
 	structuredData.image = image;
 }
 
@@ -205,3 +214,4 @@ if (paymentAccepted) {
 ---
 
 <JsonLd data={structuredData} />
+{place && <JsonLd data={place} />}

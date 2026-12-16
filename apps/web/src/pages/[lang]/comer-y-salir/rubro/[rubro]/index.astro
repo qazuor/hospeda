@@ -22,6 +22,7 @@
  * @rendering SSR (on-demand)
  */
 
+import ListingAiSearchToolbar from '@/components/ai-search/ListingAiSearchToolbar.astro';
 import ListingLayout from '@/layouts/ListingLayout.astro';
 import ActiveFacet from '@/components/shared/layout/ActiveFacet.astro';
 import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
@@ -349,6 +350,15 @@ const itemListEntries = cards.map((card) => ({
     <ActiveFacet slot="results-actions" locale={locale} label={businessLineLabel} clearHref={listBaseUrl} clearLabel={t('ui.listing.allVenues')} />
 
     <VenueFilterOptionsDegradation failed={!filterOptionsResult.ok || !amenitiesResult.ok || !featuresResult.ok} />
+
+    {!hasError && (
+        <ListingAiSearchToolbar
+            locale={locale}
+            vertical="venue"
+            initialListingFilters={{ businessLine: collection.businessLine }}
+            ariaLabel={t('accommodations.header.ariaLabel', 'Controles de listado')}
+        />
+    )}
 
     {hasError && !result.ok && (
         <ErrorBanner

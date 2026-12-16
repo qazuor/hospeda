@@ -205,5 +205,5 @@ export interface CreateAiPromptPayload {
     readonly content: string;
     /** Optional guardrail rules. When omitted the API falls back to built-in defaults. */
     readonly rules?: string;
-    readonly activate?: boolean;
+    readonly isActive?: boolean;
 }

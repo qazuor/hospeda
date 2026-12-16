@@ -57,12 +57,25 @@ describe('AiSearchChatRequestSchema', () => {
         }
     });
 
-    it('rejects more than AI_CHAT_MAX_MESSAGES (20) messages', () => {
-        const messages = Array.from({ length: 21 }, () => USER_MESSAGE);
-        const result = AiSearchChatRequestSchema.safeParse({ messages });
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            expect(result.error.issues.some((i) => i.path.includes('messages'))).toBe(true);
+    it.each([
+        'accommodation',
+        'venue',
+        'experience'
+    ])('caps %s search at 30 messages', (vertical) => {
+        const messages = Array.from({ length: 30 }, () => USER_MESSAGE);
+
+        const atCap = AiSearchChatRequestSchema.safeParse({ messages, vertical });
+        const overflow = AiSearchChatRequestSchema.safeParse({
+            messages: [...messages, USER_MESSAGE],
+            vertical
+        });
+
+        expect(atCap.success).toBe(true);
+        expect(overflow.success).toBe(false);
+        if (!overflow.success) {
+            expect(overflow.error.issues).toContainEqual(
+                expect.objectContaining({ code: 'too_big', path: ['messages'] })
+            );
         }
     });
 

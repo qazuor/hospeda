@@ -17,6 +17,8 @@
 
 import JsonLd from './JsonLd.astro';
 import { toJsonLdEventDate } from '@/lib/seo/event-json-ld-date';
+import { buildEventOfferJsonLd } from '@/lib/seo/event-offer-jsonld';
+import type { EventOffer } from '@/lib/seo/event-offer-jsonld';
 
 /** Event location interface */
 export interface EventLocation {
@@ -26,20 +28,6 @@ export interface EventLocation {
 	readonly address: string;
 	/** City or locality (used for addressLocality in PostalAddress) */
 	readonly addressLocality?: string;
-}
-
-/** Event offer interface (schema.org Offer) */
-export interface EventOffer {
-	/** schema.org type: 'Offer' or 'AggregateOffer' */
-	readonly type: 'Offer' | 'AggregateOffer';
-	/** Currency code (ISO 4217) */
-	readonly priceCurrency: string;
-	/** Single price (used in Offer) */
-	readonly price?: number;
-	/** Lowest price (used in AggregateOffer) */
-	readonly lowPrice?: number;
-	/** Highest price (used in AggregateOffer) */
-	readonly highPrice?: number;
 }
 
 /** Props interface for EventJsonLd component. */
@@ -75,6 +63,7 @@ interface Props {
 	 * When provided, emitted as-is as the `eventStatus` field.
 	 */
 	readonly eventStatus?: string;
+	readonly eventAttendanceMode?: 'OfflineEventAttendanceMode' | 'OnlineEventAttendanceMode' | 'MixedEventAttendanceMode';
 	/** Offer or AggregateOffer data for ticketed events */
 	readonly offers?: EventOffer;
 }
@@ -90,6 +79,7 @@ const {
 	location,
 	organizer,
 	eventStatus,
+	eventAttendanceMode = 'OfflineEventAttendanceMode',
 	offers,
 } = Astro.props;
 
@@ -99,6 +89,8 @@ const jsonLdEndDate = endDate ? toJsonLdEventDate({ isoDate: endDate, precision 
 const structuredData: Record<string, unknown> = {
 	'@context': 'https://schema.org',
 	'@type': 'Event',
+	'@id': `${url}#event`,
+	eventAttendanceMode: `https://schema.org/${eventAttendanceMode}`,
 	name,
 	description,
 	startDate: jsonLdStartDate,
@@ -134,20 +126,7 @@ if (eventStatus) {
 }
 
 if (offers) {
-	const offerBlock: Record<string, unknown> = {
-		'@type': offers.type,
-		priceCurrency: offers.priceCurrency,
-	};
-	if (offers.price !== undefined) {
-		offerBlock.price = offers.price;
-	}
-	if (offers.lowPrice !== undefined) {
-		offerBlock.lowPrice = offers.lowPrice;
-	}
-	if (offers.highPrice !== undefined) {
-		offerBlock.highPrice = offers.highPrice;
-	}
-	structuredData.offers = offerBlock;
+	structuredData.offers = buildEventOfferJsonLd({ offer: offers });
 }
 ---
 

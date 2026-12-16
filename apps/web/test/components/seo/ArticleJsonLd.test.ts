@@ -40,7 +40,7 @@ describe('ArticleJsonLd.astro', () => {
         });
 
         it('keeps the existing publisher Organization block', () => {
-            expect(src).toContain("'@type': 'Organization'");
+            expect(src).toContain('...buildArticleLinks({ url, author, inLanguage })');
         });
     });
 

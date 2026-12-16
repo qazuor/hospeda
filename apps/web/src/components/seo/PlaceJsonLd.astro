@@ -9,6 +9,7 @@
  */
 
 import JsonLd from './JsonLd.astro';
+import { buildPlaceIdentity } from '@/lib/seo/entity-jsonld';
 
 /** Address interface for destination structured data. */
 export interface PlaceAddress {
@@ -38,6 +39,7 @@ interface Props {
 	readonly description: string;
 	/** Canonical URL of the destination page */
 	readonly url: string;
+	readonly dateModified?: string;
 	/** Hero image URL for the destination */
 	readonly image?: string;
 	/** Address information for the destination */
@@ -64,6 +66,7 @@ const {
 	name,
 	description,
 	url,
+	dateModified,
 	image,
 	address,
 	geo,
@@ -73,10 +76,10 @@ const {
 
 const structuredData: Record<string, unknown> = {
 	'@context': 'https://schema.org',
-	'@type': schemaType,
+	...buildPlaceIdentity({ url, schemaType }),
 	name,
 	description,
-	url,
+	dateModified,
 };
 
 if (image) {
