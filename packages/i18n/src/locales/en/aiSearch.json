@@ -124,6 +124,7 @@
             "example2": "Kayak rental in Colón",
             "example3": "Tours under 20,000 pesos",
             "seeResults": "See results in Experiences"
-        }
+        },
+        "unapplied": "I couldn't filter by: {{terms}}"
     }
 }

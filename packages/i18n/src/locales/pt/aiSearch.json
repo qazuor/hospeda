@@ -124,6 +124,7 @@
             "example2": "Aluguel de caiaque em Colón",
             "example3": "Excursões por menos de 20 mil pesos",
             "seeResults": "Ver resultados em Experiências"
-        }
+        },
+        "unapplied": "Não consegui filtrar por: {{terms}}"
     }
 }
