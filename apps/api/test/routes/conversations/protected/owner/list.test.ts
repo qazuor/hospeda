@@ -154,11 +154,27 @@ describe('GET /api/v1/protected/conversations/owner', () => {
         ]);
         expect(list).toHaveBeenCalledWith(
             expect.anything(),
-            expect.objectContaining({
-                listingScope: 'own',
-                excludePurged: true
-            })
+            expect.objectContaining({ listingScope: 'own' })
         );
+        expect(list.mock.calls[0]?.[1]).not.toHaveProperty('excludePurged');
+    });
+
+    it('lists the conversation of a PURGED listing read-only, marked as deleted', async () => {
+        const row = makeConversation({ userId: null, anonymousName: 'Guest' });
+        vi.spyOn(ConversationService.prototype, 'listForOwner').mockResolvedValue({
+            data: { items: [row], page: 1, pageSize: 20, total: 1 }
+        } as never);
+        vi.mocked(readConversationListing).mockResolvedValueOnce({
+            name: 'Purged listing',
+            deletedAt: null,
+            publicationStatus: 'PURGED'
+        } as never);
+
+        const res = await get(base);
+
+        const body = await res.json();
+        expect(res.status, JSON.stringify(body)).toBe(200);
+        expect(body.data.items).toMatchObject([{ listingDeleted: true }]);
     });
 
     it('returns 400 VALIDATION_ERROR for an unknown status filter', async () => {

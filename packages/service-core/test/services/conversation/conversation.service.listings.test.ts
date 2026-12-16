@@ -107,10 +107,25 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
             expect(messageModel.findByConversationId).toHaveBeenCalled();
         });
 
+        it('reads the thread of a PURGED listing (read-only history, HOS-1492/1503 contract)', async () => {
+            // Arrange
+            conversationModel.findById.mockResolvedValue(venueConversation());
+            vi.mocked(dbModule.readConversationListing).mockResolvedValue({
+                ownerId: OWNER_ID,
+                publicationStatus: 'PURGED'
+            } as never);
+
+            // Act
+            const result = await read();
+
+            // Assert
+            expectSuccess(result);
+            expect(result.data?.conversation.id).toBe(CONVERSATION_ID);
+        });
+
         it.each([
             ['another owner holds the venue', { ownerId: crypto.randomUUID() }, {}],
             ['the listing is gone', null, {}],
-            ['the listing is purged', { ownerId: OWNER_ID, publicationStatus: 'PURGED' }, {}],
             [
                 'the inquiry is still unverified',
                 { ownerId: OWNER_ID },
@@ -178,8 +193,7 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
             expect(dbModule.readOwnedListingConversation).toHaveBeenCalledWith({
                 conversationId: CONVERSATION_ID,
                 ownerId: OWNER_ID,
-                includeDeleted: true,
-                excludePurged: true
+                includeDeleted: true
             });
         });
 

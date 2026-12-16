@@ -54,7 +54,6 @@ import {
     MessageSenderTypeEnum,
     NotificationRecipientSideEnum,
     PermissionEnum,
-    PublicationStatusEnum,
     refineInquiryDates,
     ServiceErrorCode
 } from '@repo/schemas';
@@ -198,7 +197,6 @@ const ListForOwnerInputSchema = z.object({
     userId: z.string().uuid(),
     accommodationIds: z.array(z.string().uuid()),
     listingScope: z.enum(['own', 'all']).optional(),
-    excludePurged: z.boolean().optional(),
     page: z.number().int().min(1).default(1),
     pageSize: z.number().int().min(1).max(100).default(DEFAULT_INBOX_PAGE_SIZE),
     status: z.string().optional(),
@@ -942,7 +940,6 @@ export class ConversationService extends BaseService {
                             PermissionEnum.CONVERSATION_VIEW_OWN
                         ) ||
                         listing?.ownerId !== validatedActor.id ||
-                        listing.publicationStatus === PublicationStatusEnum.PURGED ||
                         conversation.deletedAt ||
                         conversation.status === ConversationStatusEnum.PENDING_VERIFICATION
                     ) {
@@ -1150,7 +1147,6 @@ export class ConversationService extends BaseService {
             userId: string;
             accommodationIds: string[];
             listingScope?: 'own' | 'all';
-            excludePurged?: boolean;
             page?: number;
             pageSize?: number;
             status?: string;
@@ -1196,7 +1192,6 @@ export class ConversationService extends BaseService {
                           ? conversationOwnerScope({
                                 ownerId: validatedActor.id,
                                 includeDeleted: true,
-                                excludePurged: validated.excludePurged,
                                 db: ctx?.tx
                             })
                           : scopedIds,
@@ -1280,8 +1275,7 @@ export class ConversationService extends BaseService {
                 const row = await readOwnedListingConversation({
                     conversationId,
                     ownerId: validatedActor.id,
-                    includeDeleted: true,
-                    excludePurged: true
+                    includeDeleted: true
                 });
                 return row?.status === ConversationStatusEnum.PENDING_VERIFICATION ? null : row;
             }

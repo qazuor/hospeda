@@ -13,6 +13,7 @@ import {
     ConversationStatusEnum,
     OwnerConversationListItemSchema,
     PermissionEnum,
+    PublicationStatusEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
@@ -90,7 +91,6 @@ router.get('/', async (c) => {
             userId: actor.id,
             accommodationIds: [],
             listingScope: 'own',
-            excludePurged: true,
             page,
             pageSize,
             status,
@@ -174,7 +174,9 @@ router.get('/', async (c) => {
                 return {
                     ...item,
                     accommodationName: acc?.name ?? null,
-                    listingDeleted: acc?.deletedAt != null,
+                    listingDeleted:
+                        acc?.deletedAt != null ||
+                        acc?.publicationStatus === PublicationStatusEnum.PURGED,
                     guestName,
                     lastMessageExcerpt: rawExcerpt.slice(0, 200) || null,
                     unreadCount: unreadCountMap.get(item.id) ?? 0

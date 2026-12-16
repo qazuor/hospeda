@@ -19,8 +19,7 @@ describe('owner conversation listing scope', () => {
                 db,
                 ownerId,
                 vertical,
-                includeDeleted: true,
-                excludePurged: true
+                includeDeleted: true
             })
         );
         const badge = dialect.sqlToQuery(
@@ -43,9 +42,8 @@ describe('owner conversation listing scope', () => {
         expect(history.sql).toContain(
             `"conversations"."${vertical}_id" in (select "id" from "${table}"`
         );
-        expect(history.sql).not.toContain('deleted_at');
-        expect(history.sql).toContain('"publication_status" <>');
-        expect(history.params).toEqual([ownerId, 'PURGED']);
+        expect(history.sql).not.toMatch(/deleted_at|publication_status/);
+        expect(history.params).toEqual([ownerId]);
         expect(badge.sql).toContain(`"${table}"."deleted_at" is null`);
         expect(badge.params).toEqual([ownerId, 'PURGED']);
         expect(admin.sql).not.toMatch(/deleted_at|publication_status/);
