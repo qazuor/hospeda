@@ -1532,6 +1532,7 @@
                 "$TURBO_ROOT$/apps/api/src/utils/whats-new/**",
                 "$TURBO_ROOT$/apps/web/src/config/**",
                 "$TURBO_ROOT$/apps/web/src/lib/**",
+                "$TURBO_ROOT$/apps/e2e/fixtures/rich-description-grant.ts",
                 "!$TURBO_ROOT$/**/node_modules/**",
                 "!$TURBO_ROOT$/**/dist/**",
                 "!$TURBO_ROOT$/**/.turbo/**",
