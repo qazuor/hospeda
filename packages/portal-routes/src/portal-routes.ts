@@ -297,6 +297,7 @@ export const EDITOR_SECTION_SLUGS = {
     experience: {
         basicInfo: 'datos',
         meetingPoint: 'punto-de-encuentro',
+        departures: 'salidas',
         practicalInfo: 'datos-practicos',
         openingHours: 'horarios',
         price: 'precio',

@@ -9,6 +9,7 @@
 import { ExperiencePublicListItemSchema } from '@repo/schemas';
 import { createRouter } from '../../../utils/create-app';
 import { createListingDiscoveryRoutes } from '../../listing-discovery';
+import { publicListDeparturesRoute } from './departures';
 import { publicGetExperiencesByDestinationRoute } from './getByDestination';
 import { publicGetExperienceByIdRoute } from './getById';
 import { publicGetExperienceBySlugRoute } from './getBySlug';
@@ -18,6 +19,7 @@ import { publicListExperienceReviewsRoute } from './getReviews';
 import { publicListExperiencesRoute } from './list';
 
 const app = createRouter();
+app.route('/', publicListDeparturesRoute);
 const discovery = createListingDiscoveryRoutes({
     vertical: 'experience',
     cardSchema: ExperiencePublicListItemSchema

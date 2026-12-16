@@ -1950,6 +1950,7 @@ export function createDbMock() {
         // half uses `VenueModel`, declared above); the CLASS has to be here or
         // the whole route tree throws while it loads.
         ExperienceModel: GenericMockModel,
+        ExperienceDepartureModel: GenericMockModel,
 
         // HOS-1985: content-moderation term/threshold models (constructed by the
         // services' constructors, so the CLASSES must be in this inventory).
