@@ -9,7 +9,7 @@ import { ExperienceSearchHttpSchema, VenueSearchHttpSchema } from '@repo/schemas
 import { describe, expect, it } from 'vitest';
 import type { ListingCatalog } from '../../../../../src/routes/ai/protected/listing-search/listing-search.catalog';
 import {
-    foldIntoQuery,
+    pickQuery,
     resolveListingTurn,
     validateListingParams
 } from '../../../../../src/routes/ai/protected/listing-search/listing-search.mapper';
@@ -102,7 +102,7 @@ describe('venue mapping', () => {
         expect(turn.intent.city).toBeUndefined();
     });
 
-    it('appends an invented slug to the user q instead of dropping it', () => {
+    it('keeps the user q as the only query and reports the invented slug as unapplied', () => {
         // Arrange / Act
         const turn = run({
             vertical: 'venue',
@@ -110,12 +110,12 @@ describe('venue mapping', () => {
         });
 
         // Assert
-        expect(turn.params).toEqual({ q: 'pizza pet spa' });
+        expect(turn.params).toEqual({ q: 'pizza' });
         expect(turn.degradedTerms).toEqual(['pet spa']);
-        expect(turn.omittedTerms).toEqual([]);
+        expect(turn.unappliedTerms).toEqual(['pet spa']);
     });
 
-    it('keeps an unresolved city next to the user q (q + city)', () => {
+    it('q + unresolved city: q stays, the city is reported (not dropped silently)', () => {
         // Arrange / Act
         const turn = run({
             vertical: 'venue',
@@ -123,11 +123,12 @@ describe('venue mapping', () => {
         });
 
         // Assert
-        expect(turn.params).toEqual({ q: 'música en vivo Villa Imaginaria' });
-        expect(turn.intent).toEqual({ q: 'música en vivo Villa Imaginaria' });
+        expect(turn.params).toEqual({ q: 'música en vivo' });
+        expect(turn.intent).toEqual({ q: 'música en vivo' });
+        expect(turn.unappliedTerms).toEqual(['Villa Imaginaria']);
     });
 
-    it('keeps every unknown slug, not just the first', () => {
+    it('several unknown slugs: the first is q, the rest are reported', () => {
         // Arrange / Act
         const turn = run({
             vertical: 'venue',
@@ -135,7 +136,8 @@ describe('venue mapping', () => {
         });
 
         // Assert
-        expect(turn.params).toEqual({ q: 'karaoke menu sin sal wifi 6' });
+        expect(turn.params).toEqual({ q: 'karaoke' });
+        expect(turn.unappliedTerms).toEqual(['menu sin sal', 'wifi 6']);
     });
 
     it('mixes resolved filters, a dropped enum, an unknown slug and an unresolved city', () => {
@@ -154,9 +156,32 @@ describe('venue mapping', () => {
         expect(turn.params).toEqual({
             priceRange: 'BUDGET',
             amenities: [WIFI_ID],
-            q: 'ASADOR karaoke Atlantis'
+            q: 'ASADOR'
         });
         expect(turn.intent.amenitySlugs).toEqual(['wifi']);
+        expect(turn.unappliedTerms).toEqual(['karaoke', 'Atlantis']);
+    });
+
+    it('the effective q is ALWAYS one of the candidate terms, never a concatenation', () => {
+        // Arrange
+        const cases = [
+            { entities: { q: 'pizza', featureSlugs: ['pet_spa'], city: 'Atlantis' } },
+            { entities: { amenitySlugs: ['karaoke', 'jukebox'], city: 'Atlantis' } },
+            { entities: { venueType: 'ASADOR', featureSlugs: ['pet_spa'] } }
+        ];
+
+        for (const { entities } of cases) {
+            // Act
+            const turn = run({ vertical: 'venue', entities });
+            const candidates = [(entities as { q?: string }).q, ...turn.degradedTerms].filter(
+                (term): term is string => term !== undefined
+            );
+
+            // Assert
+            expect(candidates).toContain(turn.params.q);
+            expect(String(turn.params.q)).not.toContain(' pet spa');
+            expect(turn.unappliedTerms).not.toContain(turn.params.q);
+        }
     });
 
     it('never emits an experience slot', () => {
@@ -203,42 +228,35 @@ describe('experience mapping', () => {
     });
 });
 
-describe('foldIntoQuery length policy', () => {
-    it('never cuts the model q and skips duplicates case-insensitively', () => {
+describe('pickQuery', () => {
+    it('keeps the model q and reports every other term, deduplicated case-insensitively', () => {
         // Arrange / Act
-        const out = foldIntoQuery({ q: 'Bar  en Colón', terms: ['colón', 'tragos'] });
+        const out = pickQuery({ q: 'Bar  en Colón', terms: ['bar en colón', 'tragos', 'Tragos'] });
 
         // Assert
-        expect(out).toEqual({ q: 'Bar en Colón tragos', omitted: [] });
+        expect(out).toEqual({ q: 'Bar en Colón', unapplied: ['tragos'] });
     });
 
-    it('leaves out WHOLE a term that would pass 100 chars, and keeps a later short one', () => {
-        // Arrange
-        const q = 'a'.repeat(90);
-
-        // Act
-        const out = foldIntoQuery({ q, terms: ['demasiado largo', 'sí'] });
+    it('takes the first non-empty term as q when the model gave none', () => {
+        // Arrange / Act
+        const out = pickQuery({ q: undefined, terms: ['  ', 'karaoke', 'jukebox'] });
 
         // Assert
-        expect(out.q).toBe(`${q} sí`);
-        expect(out.q?.length).toBeLessThanOrEqual(100);
-        expect(out.omitted).toEqual(['demasiado largo']);
+        expect(out).toEqual({ q: 'karaoke', unapplied: ['jukebox'] });
     });
 
-    it('cuts a single over-long term only when nothing else would be searched', () => {
+    it('cuts an over-long single term to 100 chars', () => {
         // Arrange / Act
-        const out = foldIntoQuery({ q: undefined, terms: ['x'.repeat(130)] });
+        const out = pickQuery({ q: undefined, terms: ['x'.repeat(130)] });
 
         // Assert
         expect(out.q).toBe('x'.repeat(100));
+        expect(out.unapplied).toEqual([]);
     });
 
     it('is undefined when there is nothing to search', () => {
         // Arrange / Act / Assert
-        expect(foldIntoQuery({ q: undefined, terms: ['  '] })).toEqual({
-            q: undefined,
-            omitted: []
-        });
+        expect(pickQuery({ q: undefined, terms: [] })).toEqual({ q: undefined, unapplied: [] });
     });
 });
 

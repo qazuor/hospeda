@@ -46,8 +46,11 @@ export interface ResolveListingTurnOutput {
     readonly params: ListingSearchParams;
     /** Terms that matched no filter, in the order they were found. */
     readonly degradedTerms: readonly string[];
-    /** Degraded terms left out of `q` by the length policy ({@link foldIntoQuery}). */
-    readonly omittedTerms: readonly string[];
+    /**
+     * Degraded terms that did not become `q` either ({@link pickQuery}): the
+     * client tells the user they could not be applied.
+     */
+    readonly unappliedTerms: readonly string[];
     /** Param keys the vertical's list schema rejected (dropped). */
     readonly rejectedParams: readonly string[];
 }
@@ -58,42 +61,39 @@ function slugToWords(slug: string): string {
 }
 
 /**
- * Folds every term that matched no filter into the free-text query.
+ * Picks the single free-text query of a turn and lists what is left over.
  *
- * Policy (HOS-3049 ronda 2):
- * - the model's own `q` goes first and is never cut;
- * - each degraded term is appended in the order it was found, separated by one
- *   space, whitespace collapsed;
- * - a term already contained in the query (case-insensitive) is skipped;
- * - a term that would push the query past {@link MAX_Q_LENGTH} is left out
- *   WHOLE (never cut mid-word) and reported in `omitted`; later, shorter terms
- *   may still fit;
- * - only when the query would otherwise be empty is a single over-long term
- *   cut to {@link MAX_Q_LENGTH}, so an unmappable request never searches nothing.
+ * The public list endpoints match `q` as ONE contiguous substring
+ * (`safeIlike`), so joining several terms would search for a phrase no listing
+ * contains. Policy (HOS-3049 ronda 3, owner decision):
+ * - the model's own `q` wins when present;
+ * - otherwise the first non-empty degraded term becomes `q` (cut to
+ *   {@link MAX_Q_LENGTH}, whitespace collapsed);
+ * - every other degraded term is returned as unapplied, deduplicated
+ *   case-insensitively and never equal to the chosen `q`.
  *
  * @param input.q - The model's `q`, if any.
- * @param input.terms - Degraded terms, in order.
- * @returns The effective query (`undefined` when there is nothing to search)
- *   and the terms the length policy left out.
+ * @param input.terms - Degraded terms, in the order they were found.
+ * @returns The effective single-term `q` (`undefined` when there is none) and
+ *   the unapplied terms.
  */
-export function foldIntoQuery(input: {
+export function pickQuery(input: {
     readonly q: string | undefined;
     readonly terms: readonly string[];
-}): { readonly q: string | undefined; readonly omitted: readonly string[] } {
-    let query = (input.q ?? '').replace(/\s+/g, ' ').trim();
-    const omitted: string[] = [];
-    for (const raw of input.terms) {
-        const term = raw.replace(/\s+/g, ' ').trim();
-        if (term === '' || query.toLowerCase().includes(term.toLowerCase())) continue;
-        if (query === '') {
-            query = term.slice(0, MAX_Q_LENGTH);
-            continue;
-        }
-        const next = `${query} ${term}`;
-        if (next.length <= MAX_Q_LENGTH) query = next;
-        else omitted.push(term);
+}): { readonly q: string | undefined; readonly unapplied: readonly string[] } {
+    const clean = (value: string): string => value.replace(/\s+/g, ' ').trim();
+    const candidates = input.terms.map(clean).filter((term) => term !== '');
+    const own = input.q === undefined ? '' : clean(input.q);
+    const q = own === '' ? candidates[0]?.slice(0, MAX_Q_LENGTH) : own;
+    const seen = new Set<string>(q === undefined ? [] : [q.toLowerCase()]);
+    const unapplied: string[] = [];
+    for (const term of own === '' ? candidates.slice(1) : candidates) {
+        const key = term.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unapplied.push(term.slice(0, MAX_Q_LENGTH));
     }
-    return { q: query === '' ? undefined : query, omitted };
+    return { q, unapplied };
 }
 
 /**
@@ -160,9 +160,9 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         else intent.city = city;
     }
 
-    const folded = foldIntoQuery({ q: intent.q, terms: degradedTerms });
-    if (folded.q === undefined) delete intent.q;
-    else intent.q = folded.q;
+    const picked = pickQuery({ q: intent.q, terms: degradedTerms });
+    if (picked.q === undefined) delete intent.q;
+    else intent.q = picked.q;
 
     const { params, rejected } = validateListingParams({
         definition,
@@ -178,7 +178,7 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         intent,
         params,
         degradedTerms,
-        omittedTerms: folded.omitted,
+        unappliedTerms: picked.unapplied,
         rejectedParams: rejected
     };
 }

@@ -209,6 +209,7 @@ function filtersFrame(frames: ReadonlyArray<{ event: string; data: string }>): {
     vertical: string;
     params: Record<string, unknown>;
     intent: Record<string, unknown>;
+    unappliedTerms?: string[];
 } {
     const frame = frames.find((f) => f.event === 'filters');
     if (!frame) throw new Error('no filters frame');
@@ -356,6 +357,28 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             expect(res.status).toBe(200);
             expect(filters.params).toEqual({ q: 'menu sin sal' });
             expect(filters.intent).toEqual({ q: 'menu sin sal' });
+            expect(filters).not.toHaveProperty('unappliedTerms');
+        });
+
+        it('keeps a single-term q and reports the rest in the filters frame', async () => {
+            // Arrange: model q + an unknown slug + a city that resolves nowhere.
+            destinationRows.current = [];
+            nextGenerateObject.current = {
+                confidence: 0.7,
+                entities: { q: 'pizza', featureSlugs: ['pet_spa'], city: 'Villa Imaginaria' }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({ vertical: 'venue' })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ q: 'pizza' });
+            expect(filters.unappliedTerms).toEqual(['pet spa', 'Villa Imaginaria']);
         });
     });
 
