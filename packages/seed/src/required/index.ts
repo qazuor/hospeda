@@ -1,3 +1,5 @@
+import { withTransaction } from '@repo/db';
+import { grantExperienceDepartures } from '../data-migrations/0227-hos-1040-experience-departures-grant.js';
 import { describeError } from '../utils/errorSerialization.js';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';
@@ -104,6 +106,12 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
         // 1. Seed the reserved system user — must be first because downstream seeds
         //    (INTERNAL tags, SYSTEM tags, PostTags) reference SYSTEM_USER_ID as assignedById.
         { name: 'SystemUser', run: () => seedSystemUser() },
+        {
+            name: 'ExperienceDepartureGrants',
+            run: async () => {
+                await withTransaction(async (db) => grantExperienceDepartures({ db }));
+            }
+        },
         {
             name: 'WhatsNewNewsletter',
             run: async () => {
