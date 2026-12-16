@@ -110,6 +110,7 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
         it.each([
             ['another owner holds the venue', { ownerId: crypto.randomUUID() }, {}],
             ['the listing is gone', null, {}],
+            ['the listing is purged', { ownerId: OWNER_ID, publicationStatus: 'PURGED' }, {}],
             [
                 'the inquiry is still unverified',
                 { ownerId: OWNER_ID },
@@ -176,7 +177,9 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
             expect(result.data).toEqual(row);
             expect(dbModule.readOwnedListingConversation).toHaveBeenCalledWith({
                 conversationId: CONVERSATION_ID,
-                ownerId: OWNER_ID
+                ownerId: OWNER_ID,
+                includeDeleted: true,
+                excludePurged: true
             });
         });
 
@@ -195,6 +198,30 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
             // Assert
             expectSuccess(result);
             expect(result.data).toBeNull();
+        });
+    });
+
+    describe('owner unread badge (HOS-3109)', () => {
+        it('scopes the all-verticals count to non-purged listings and excludes deleted ones', async () => {
+            // Arrange
+            const where = vi.fn().mockResolvedValue([]);
+            vi.mocked(dbModule.getDb).mockReturnValue({
+                select: () => ({ from: () => ({ where }) })
+            } as never);
+
+            // Act
+            const result = await service.getUnreadCount(
+                ownerActor([PermissionEnum.CONVERSATION_VIEW_OWN]),
+                { actorId: OWNER_ID, actorSide: 'OWNER', allVerticals: true }
+            );
+
+            // Assert
+            expectSuccess(result);
+            expect(dbModule.conversationOwnerScope).toHaveBeenCalledWith({
+                db: expect.anything(),
+                ownerId: OWNER_ID,
+                excludePurged: true
+            });
         });
     });
 

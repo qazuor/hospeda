@@ -90,6 +90,7 @@ router.get('/', async (c) => {
             userId: actor.id,
             accommodationIds: [],
             listingScope: 'own',
+            excludePurged: true,
             page,
             pageSize,
             status,
@@ -173,6 +174,7 @@ router.get('/', async (c) => {
                 return {
                     ...item,
                     accommodationName: acc?.name ?? null,
+                    listingDeleted: acc?.deletedAt != null,
                     guestName,
                     lastMessageExcerpt: rawExcerpt.slice(0, 200) || null,
                     unreadCount: unreadCountMap.get(item.id) ?? 0

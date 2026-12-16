@@ -173,7 +173,12 @@ router.get('/:id', async (c) => {
         // Leave guestName null when unresolved; the UI applies a localized
         // fallback label (no hardcoded server-side string).
 
-        const enrichedConversation = { ...convRaw, accommodationName, guestName };
+        const enrichedConversation = {
+            ...convRaw,
+            accommodationName,
+            guestName,
+            listingDeleted: accRow?.deletedAt != null
+        };
 
         // Whether the owner can still write about this listing (HOS-1492, row 28).
         const listingAvailability = resolveConversationListingAvailability({
