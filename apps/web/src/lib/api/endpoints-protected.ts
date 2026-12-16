@@ -882,6 +882,7 @@ export const protectedConversationsApi = {
 
 /** Conversation summary item in the owner inbox */
 export interface OwnerConversationInboxItem {
+    readonly listingDeleted?: boolean;
     readonly id: string;
     readonly accommodationId: string;
     readonly accommodationName: string;
@@ -900,6 +901,7 @@ export interface OwnerConversationInboxItem {
 
 /** Conversation detail for the owner thread view */
 export interface OwnerConversationDetail {
+    readonly listingDeleted?: boolean;
     readonly id: string;
     readonly accommodationId: string;
     readonly accommodationName: string;
@@ -2490,16 +2492,19 @@ export const hostAnalyticsApi = {
      */
     getResponseRate(params?: {
         readonly vertical: ConversationVertical;
-        readonly listingId: string;
+        readonly listingId?: string;
+        readonly cookieHeader?: string;
     }): Promise<
         ApiResult<{
             readonly responseRatePct: number;
             readonly avgResponseTimeMinutes: number | null;
         }>
     > {
+        const { cookieHeader, ...scope } = params ?? {};
         return apiClient.getProtected({
             path: `${PROTECTED}/conversations/me/response-rate`,
-            ...(params ? { params } : {})
+            params: scope,
+            cookieHeader
         });
     },
 
@@ -2517,11 +2522,13 @@ export const hostAnalyticsApi = {
      */
     getInquiryTrend({
         months = 6,
+        cookieHeader,
         ...scope
     }: {
         readonly months?: number;
         readonly vertical?: ConversationVertical;
         readonly listingId?: string;
+        readonly cookieHeader?: string;
     } = {}): Promise<
         ApiResult<{
             readonly months: readonly { readonly month: string; readonly count: number }[];
@@ -2529,7 +2536,8 @@ export const hostAnalyticsApi = {
     > {
         return apiClient.getProtected({
             path: `${PROTECTED}/conversations/me/monthly-inquiries`,
-            params: { months, ...scope }
+            params: { months, ...scope },
+            cookieHeader
         });
     },
 
