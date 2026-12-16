@@ -20,6 +20,7 @@ import type { Context } from 'hono';
 import { notifyListingReviewPublished } from '../../../lib/listing-review-notifications';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
 import { getActorFromContext } from '../../../utils/actor';
+import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createProtectedRoute } from '../../../utils/route-factory';
@@ -79,6 +80,11 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
         body: Record<string, unknown>
     ) => {
         const actor = getActorFromContext(ctx);
+        await enforceUserGate({
+            userId: actor.id,
+            vertical: VerticalEnum.TOURIST,
+            keys: ['write_reviews']
+        });
         const input = {
             ...(body as z.infer<typeof ExperienceReviewCreateInputSchema>),
             experienceId: params.experienceId as string

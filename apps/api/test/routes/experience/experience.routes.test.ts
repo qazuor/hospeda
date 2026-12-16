@@ -57,6 +57,13 @@ const { experienceSvc, reviewSvc, faqHelpers } = vi.hoisted(() => {
     return { experienceSvc, reviewSvc, faqHelpers };
 });
 
+// The write_reviews entitlement gate (HOS-3116) is covered in commercial-gates.listing-reviews.test.ts.
+vi.mock('../../../src/utils/listing-access/user-gate', async (importOriginal) => {
+    const actual =
+        await importOriginal<typeof import('../../../src/utils/listing-access/user-gate')>();
+    return { ...actual, enforceUserGate: vi.fn().mockResolvedValue(undefined) };
+});
+
 vi.mock('@repo/service-core', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
     return {
