@@ -28,6 +28,7 @@
  * @module spec-239-venue-listing.integration.test
  */
 
+import { venueReviewModel } from '@repo/db';
 import {
     ModerationStatusEnum,
     PermissionEnum,
@@ -388,6 +389,7 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
             expect(rejectResult.error).toBeUndefined();
             const venueRejected = await venueService.getById(adminActor, venueId, ctx);
             expect(venueRejected.data?.reviewsCount).toBe(0);
+            expect(Number(venueRejected.data?.averageRating)).toBe(0);
         });
     });
 
@@ -503,6 +505,43 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
                 ctx
             );
             expect(forbidden.error?.code).toBe('FORBIDDEN');
+
+            // Arrange: a second review the filter held, forced to PENDING.
+            const heldUserId = await seedTouristUser(tx);
+            const heldResult = await reviewService.create(
+                createTouristActor(heldUserId),
+                { venueId, overallRating: 2, title: 'Held for moderation' },
+                ctx
+            );
+            expect(heldResult.error).toBeUndefined();
+            const heldId = (heldResult.data as Record<string, unknown>).id as string;
+            await venueReviewModel.update(
+                { id: heldId },
+                { moderationState: ModerationStatusEnum.PENDING },
+                tx
+            );
+
+            // Assert: the held review is in the PENDING queue and not in APPROVED.
+            const pendingAfter = await reviewService.listForModeration(
+                adminActor,
+                { moderationState: ModerationStatusEnum.PENDING },
+                ctx
+            );
+            const pendingAfterIds = (pendingAfter.data?.items ?? []).map(
+                (r) => (r as Record<string, unknown>).id
+            );
+            expect(pendingAfterIds).toContain(heldId);
+            expect(pendingAfterIds).not.toContain(reviewId);
+            const approvedAfter = await reviewService.listForModeration(
+                adminActor,
+                { moderationState: ModerationStatusEnum.APPROVED },
+                ctx
+            );
+            const approvedAfterIds = (approvedAfter.data?.items ?? []).map(
+                (r) => (r as Record<string, unknown>).id
+            );
+            expect(approvedAfterIds).not.toContain(heldId);
+            expect(approvedAfterIds).toContain(reviewId);
         });
     });
 });

@@ -44,6 +44,7 @@
  * @module spec-240-experience-listing.integration.test
  */
 
+import { experienceReviewModel } from '@repo/db';
 import {
     ExperiencePriceUnitEnum,
     ExperienceTypeEnum,
@@ -393,6 +394,7 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
                 ctx
             );
             expect(experienceRejected.data?.reviewsCount).toBe(0);
+            expect(Number(experienceRejected.data?.averageRating)).toBe(0);
         });
     });
 
@@ -415,6 +417,11 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
             const touristActor = createTouristActor(touristUserId);
             const ctx: ServiceContext = { tx };
 
+            const countBefore = await reviewService.getPendingCount(adminActor, ctx);
+            expect(countBefore.error).toBeUndefined();
+            const baseline = countBefore.data?.count ?? -1;
+            expect(baseline).toBeGreaterThanOrEqual(0);
+
             const createResult = await reviewService.create(
                 touristActor,
                 {
@@ -432,7 +439,7 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
             // moderator's pending tally does not need it and the public read has it.
             const pendingCount = await reviewService.getPendingCount(adminActor, ctx);
             expect(pendingCount.error).toBeUndefined();
-            expect(pendingCount.data?.count).toBeGreaterThanOrEqual(0);
+            expect(pendingCount.data?.count).toBe(baseline);
 
             const afterCreate = await reviewService.listByExperience(
                 experienceId,
@@ -443,6 +450,15 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
             expect(
                 (afterCreate.data?.reviews ?? []).map((r) => (r as Record<string, unknown>).id)
             ).toContain(reviewId);
+
+            // A review the filter held (forced to PENDING) does count.
+            await experienceReviewModel.update(
+                { id: reviewId },
+                { moderationState: ModerationStatusEnum.PENDING },
+                tx
+            );
+            const heldCount = await reviewService.getPendingCount(adminActor, ctx);
+            expect(heldCount.data?.count).toBe(baseline + 1);
 
             // Act: an admin rejects it, then the public per-listing read hides it.
             const moderateResult = await reviewService.moderateReview(
