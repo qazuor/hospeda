@@ -481,3 +481,18 @@ export const PRODUCTION_PLAN_PROMOTIONS_GRANTS = [
         limit: { key: 'max_active_promotions', value: UNLIMITED_LIMIT_VALUE }
     }
 ] as const;
+
+/**
+ * HOS-2705, the free / VIP model of HOS-2589 on experiences: every sellable experience plan
+ * may publish «Solo VIP» promotions on day one, like the accommodation and venue plans do
+ * (`PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_GRANTS`, D-4). Without the key the hourly pause
+ * sweep (D-8) would pause every «Solo VIP» experience promotion. Read by data-migration
+ * 0223, which grants it to EVERY version of these plans. Kept apart from the 0191 list on
+ * purpose: a migration that already ran in a live environment still runs for real on a fresh
+ * database, so extending the old list would make the OLD migration publish it too.
+ */
+export const PRODUCTION_PLAN_EXPERIENCE_VIP_ONLY_PROMOTIONS_GRANTS = [
+    { vertical: 'experience', slug: 'experience-basico' },
+    { vertical: 'experience', slug: 'experience-pro' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;

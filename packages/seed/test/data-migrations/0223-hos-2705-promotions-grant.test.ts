@@ -44,7 +44,11 @@ describe('0223-hos-2705-promotions-grant', () => {
 
     it('grants the entitlement and the limit through the additive lane, skipping holders', async () => {
         // Arrange
-        const { ctx, statements } = makeCtx({ entitlements_inserted: 8, limits_inserted: 8 });
+        const { ctx, statements } = makeCtx({
+            entitlements_inserted: 8,
+            limits_inserted: 8,
+            vip_only_inserted: 5
+        });
 
         // Act
         const result = await migration.up(ctx);
@@ -56,8 +60,14 @@ describe('0223-hos-2705-promotions-grant', () => {
         );
         expect(grant).toContain('create_promotions');
         expect(grant).toContain('plan_version_limit');
+        expect(grant).toContain('vip_only_promotions');
+        expect(grant).toContain('experience-premium');
         expect(grant).toContain('not exists');
         expect(statements[2]).toContain("set_config('hospeda.catalog_additive_grant', '', true)");
-        expect(result.counts).toEqual({ entitlementsInserted: 8, limitsInserted: 8 });
+        expect(result.counts).toEqual({
+            entitlementsInserted: 8,
+            limitsInserted: 8,
+            vipOnlyInserted: 5
+        });
     });
 });

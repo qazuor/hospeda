@@ -17,7 +17,10 @@ import type { Actor } from '@repo/service-core';
 import { config as loadEnv } from 'dotenv';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PRODUCTION_PLAN_PROMOTIONS_GRANTS } from '../../src/catalog/next-version-entitlements.js';
+import {
+    PRODUCTION_PLAN_EXPERIENCE_VIP_ONLY_PROMOTIONS_GRANTS,
+    PRODUCTION_PLAN_PROMOTIONS_GRANTS
+} from '../../src/catalog/next-version-entitlements.js';
 import * as migration from '../../src/data-migrations/0223-hos-2705-promotions-grant.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
@@ -112,6 +115,21 @@ async function wrongVersions(
     return Number(row?.n ?? -1);
 }
 
+/** Versions of an experience plan that do NOT hold `vip_only_promotions`. */
+async function versionsWithoutVipOnly(tx: DrizzleClient, slug: string): Promise<number> {
+    const [row] = await rows(
+        tx,
+        sql`select count(*)::int as n from plan_version pv
+            join plan p on p.id = pv.plan_id and p.vertical = pv.vertical
+            where pv.vertical = 'experience' and p.slug = ${slug}
+              and not exists (
+                  select 1 from plan_version_entitlement e
+                  where e.plan_version_id = pv.id and e.key = 'vip_only_promotions'
+              )`
+    );
+    return Number(row?.n ?? -1);
+}
+
 /** The limit values of a plan across its versions, as a sorted distinct list. */
 async function limitValues(tx: DrizzleClient, vertical: string, slug: string): Promise<number[]> {
     const result = await rows(
@@ -171,6 +189,10 @@ describe('HOS-2705: 0223-hos-2705-promotions-grant (integration)', () => {
             expect(await limitValues(tx, 'accommodation', 'owner-pro')).toEqual(
                 accommodationBefore
             );
+            // Free / VIP model: every version of the three experience plans may publish «Solo VIP».
+            for (const plan of PRODUCTION_PLAN_EXPERIENCE_VIP_ONLY_PROMOTIONS_GRANTS) {
+                expect(await versionsWithoutVipOnly(tx, plan.slug)).toBe(0);
+            }
             const [setting] = await rows(
                 tx,
                 sql`select current_setting('hospeda.catalog_additive_grant', true) as value`
@@ -188,7 +210,11 @@ describe('HOS-2705: 0223-hos-2705-promotions-grant (integration)', () => {
             const second = await migration.up(buildCtx(tx));
 
             // Assert
-            expect(second.counts).toEqual({ entitlementsInserted: 0, limitsInserted: 0 });
+            expect(second.counts).toEqual({
+                entitlementsInserted: 0,
+                limitsInserted: 0,
+                vipOnlyInserted: 0
+            });
         });
     });
 });
