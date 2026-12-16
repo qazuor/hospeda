@@ -86,6 +86,8 @@ export async function seedPausePrincipal(input: {
     readonly status?: string;
     readonly userId?: string;
     readonly succeedsId?: string;
+    /** Defaults to `accommodation`. */
+    readonly vertical?: string;
 }): Promise<{
     readonly subscriptionId: string;
     readonly userId: string;
@@ -107,7 +109,7 @@ export async function seedPausePrincipal(input: {
         if (!input.userId) seededUsers.push(userId);
         const { planVersionId, billingOptionId } = await seedCoveragePlanVersion(
             tx,
-            'accommodation'
+            input.vertical ?? 'accommodation'
         );
         if (input.cycle === 'annual')
             await tx
@@ -118,7 +120,7 @@ export async function seedPausePrincipal(input: {
             .insert(subscriptions)
             .values({
                 userId,
-                vertical: 'accommodation',
+                vertical: input.vertical ?? 'accommodation',
                 planVersionId,
                 billingOptionId,
                 paymentMethod: input.paymentMethod ?? 'CARD',

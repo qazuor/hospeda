@@ -8,6 +8,7 @@ import {
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { useEffect, useRef, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -273,6 +274,15 @@ function ReferralRow({
                         <span className="block text-muted-foreground text-xs">
                             {t(`admin-billing.referrals.rewardStatus.${reward.status}`)}
                         </span>
+                        {reward.needsReview ? (
+                            <Badge
+                                data-testid="referral-needs-review"
+                                variant="destructive"
+                                title={t('admin-billing.referrals.needsReview.hint')}
+                            >
+                                {t('admin-billing.referrals.needsReview.label')}
+                            </Badge>
+                        ) : null}
                     </>
                 ) : (
                     t('admin-billing.referrals.noReward')

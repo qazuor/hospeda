@@ -138,7 +138,7 @@ describe('HOS-3057 referral void on refund or chargeback of the first charge (AC
         expect(await readReferral(referralId)).toEqual(before);
     });
 
-    it('a refund of the SECOND charge does not void, and then the hold is met by that charge', async () => {
+    it('a refund of the SECOND charge does not void, but that charge then no longer meets the hold (HOS-3060)', async () => {
         // Arrange
         const { fixture, referralId, paymentId: first } = await qualifiedReferee();
         fixture.clock.advance({ ms: DAY_MS });
@@ -157,8 +157,30 @@ describe('HOS-3057 referral void on refund or chargeback of the first charge (AC
             { clock: fixture.clock }
         );
 
-        // Assert
+        // Assert: refunding both charges inside the hold voids; a refunded second
+        // charge is not a paying customer.
         expect(afterSecondRefund).toEqual(before);
+        expect(await readReferral(referralId)).toMatchObject({
+            status: 'VOIDED',
+            voidedReason: 'REFUNDED'
+        });
+    });
+
+    it('a clean SECOND charge meets the hold: a later refund of the first does not void', async () => {
+        // Arrange
+        const { fixture, referralId, paymentId: first } = await qualifiedReferee();
+        fixture.clock.advance({ ms: DAY_MS });
+        const second = await pendingPayment(fixture);
+        await credit(fixture, second);
+        const before = await readReferral(referralId);
+
+        // Act
+        await applyExecutedRefund(
+            { refundId: await executedRefund(first, 1000, fixture.clock.now()) },
+            { clock: fixture.clock }
+        );
+
+        // Assert
         expect(await readReferral(referralId)).toEqual(before);
     });
 
@@ -395,10 +417,9 @@ describe('HOS-3057 security review: the hold is judged at the event, by the righ
         });
     });
 
-    it('a PRINCIPAL charge credited after the first charge meets the hold', async () => {
-        // Arrange
+    it('a PRINCIPAL charge on ANOTHER subscription does not meet the hold (HOS-3060 M4)', async () => {
+        // Arrange: only a renewal of the first charge's own subscription counts.
         const { fixture, referralId, paymentId } = await qualifiedReferee();
-        const before = await readReferral(referralId);
         await creditedChargeOn(fixture, {
             subscriptionClass: 'PRINCIPAL',
             creditedAt: new Date(fixture.clock.now().getTime() + DAY_MS)
@@ -412,6 +433,9 @@ describe('HOS-3057 security review: the hold is judged at the event, by the righ
         );
 
         // Assert
-        expect(await readReferral(referralId)).toEqual(before);
+        expect(await readReferral(referralId)).toMatchObject({
+            status: 'VOIDED',
+            voidedReason: 'REFUNDED'
+        });
     });
 });

@@ -27,6 +27,7 @@ export const REFERRAL_ADMIN_REJECTIONS = [
     'REFERRAL_REWARD_NOT_FOUND',
     'REFERRAL_NOT_VOIDABLE',
     'REFERRAL_REWARD_NOT_VOIDABLE',
+    'REFERRAL_REWARD_IN_FLIGHT',
     'REFERRAL_PROGRAM_STALE',
     'INVALID_REFERRAL_PROGRAM_INPUT'
 ] as const;
@@ -71,6 +72,8 @@ export const AdminReferralRewardSummarySchema = z.object({
     status: ReferralRewardStatusSchema,
     months: z.number().int().positive(),
     lastRefusalReason: z.string().nullable(),
+    /** The reward is stuck in an unresolved in-flight claim and needs manual review. */
+    needsReview: z.boolean(),
     appliedAt: z.string().datetime().nullable(),
     voidedAt: z.string().datetime().nullable()
 });

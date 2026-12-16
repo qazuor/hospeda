@@ -178,37 +178,135 @@ through a public redirect endpoint; the child issue picks one and records why).
   refunded or charged back becomes `VOIDED` (`REFUNDED` / `CHARGEBACK`).
 - Prior subscription check: if the referee had any subscription before the one
   being charged, the referral becomes `VOIDED` (`PRIOR_SUBSCRIBER`).
+- **Hold shortcut by a second charge (decision of the HOS-3060 review, M4).** The
+  second credited charge that meets the hold early must be a **renewal of the
+  same subscription** as the first charge: same `subscription_id`, a later
+  covered period credited after `first_charge_at`, `SUCCEEDED` with
+  `refunded_amount = 0`, no `EXECUTED` refund and no `CONTRACARGO` mark. A charge
+  on another subscription, even another PRINCIPAL, no longer meets the hold early:
+  the referral waits for `hold_days`. `readHasSecondCharge` is the single reader,
+  used by this void window and by the sweep's hold step, so both agree. A refund
+  or chargeback of the second charge while the referral is still `QUALIFYING`
+  takes that charge out of the hold; the sweep re-evaluates every `QUALIFYING`
+  referral each run. Once `QUALIFIED`/`REWARDED`, later events change nothing (D4).
 
 ### 7.4 Reward engine (HOS-3060)
 
 New cron `referral-qualification-sweep` (registered in
-`apps/api/src/cron/schedules.manifest.ts`, file named after the job), hourly:
+`apps/api/src/cron/schedules.manifest.ts`, file named after the job), hourly at
+minute 43 (`43 * * * *`, `exclusive`: it reaches Mercado Pago, so it owns a free
+minute in the MP stagger guard). Code: `sweepReferrals` in
+`packages/service-core/src/services/billing/referral/referral-reward-engine.service.ts`.
+Each item runs in its own transaction; one failure is logged and retried next
+run. Every pass re-reads the status under the `referral` row lock (`FOR NO KEY
+UPDATE`) and writes conditionally on it, so two sweeps never act twice.
 
+0. **Reconcile** what the HOS-3057 savepoint isolation can lose:
+   - a `SIGNED_UP` referral whose referee has a credited PRINCIPAL charge credited
+     after the referral existed is qualified as P1 would have done
+     (`QUALIFYING`, `first_charge_at` = that charge's credit instant), or voided
+     `PRIOR_SUBSCRIBER` when another subscription was paid before it;
+   - a `QUALIFYING` referral whose first charge has an executed refund or a
+     `CONTRACARGO` mark is passed through `voidReferralForPayment`, judged at the
+     event time (so a refund inside the hold voids even when the sweep runs after
+     it).
+   The `SIGNED_UP` repair only lists referrals the repair would act on (the
+   referee's earliest PRINCIPAL charge since the referral is the first charge of
+   its subscription), credited within the last 90 days
+   (`REFERRAL_QUALIFICATION_REPAIR_WINDOW_DAYS`); an older loss needs an operator.
 1. **Hold**: `QUALIFYING` → `QUALIFIED` when the referee has a second credited
-   charge, or `first_charge_at + hold_days` has passed with no refund or
-   chargeback on the first charge.
-2. **Cap**: count the referrer's rewards created in the last 365 days (excluding
-   `VOIDED`). If `count * reward_months >= annual_cap_months`, the reward is
-   created as `OVER_CAP` and nothing is granted.
-3. **Grant** (one transaction per referral, row-locked):
-   - Referrer has an active trial and no paid subscription → `extendTrial`
-     by `reward_months * 30` days, `redemptionKey = referral:<id>` →
-     `TRIAL_EXTENSION`, `APPLIED`.
-   - Referrer has an eligible subscription → `grantTemporaryCourtesy({ months:
-     reward_months, grantedBy: <system user>, reason: 'referral:<id>' })`.
-     `GRANTED`/`EXTENDED` → `COURTESY_MONTH`, `APPLIED`, store
-     `courtesy_grant_id`. `LOST_RACE` → leave for the next run.
-     `REFUSED`/`NOT_APPLIED` → `BANKED_MONTH`, `PENDING_APPLICATION` with the
-     refusal reason.
-   - Referrer has neither → `BANKED_MONTH`, `PENDING_APPLICATION`.
-   - The referral becomes `REWARDED` in the same transaction, and the
-     `referral.reward-earned` email is enqueued with
-     `dedupKey = referral-reward:<referralId>`.
-4. **Retry banked**: every `PENDING_APPLICATION` reward is retried with the same
-   rules; on success it becomes `APPLIED` (kind updated to what was applied).
+   charge that is a renewal of the first charge's subscription and whose money
+   stayed (§7.3, M4), or `first_charge_at + hold_days` has passed. The hold is
+   measured by time, never by the cron having run.
+2. **Eligibility and cap** (one transaction per referral: `referral` lock, then a
+   per-referrer advisory lock that serializes cap decisions):
+   - D2 is re-checked with `ReferralEligibilityReader.readFacts` (`@repo/db`),
+     plus "the referrer is neither soft-deleted nor under a live ban". An
+     ineligible referrer gets nothing written: the referral stays `QUALIFIED` and
+     is re-evaluated every run, so it is rewarded once the referrer is eligible
+     again and consumes no cap meanwhile. A referrer whose subscription is paused
+     by a live courtesy reads as not paying and waits like this.
+   - Cap: the `months` of the referrer's `referral_reward` rows created in the
+     last 365 days, excluding `VOIDED` **and** `OVER_CAP` (counting `OVER_CAP`
+     would extend the block another 365 days for each over-cap referral). If
+     `months_in_window + reward_months > annual_cap_months` the reward is created
+     `OVER_CAP` (kind `BANKED_MONTH`, nothing granted, no email). With the seeded
+     values the sixth month is granted and the seventh is `OVER_CAP`.
+   - While `referral_program.enabled` is false no new reward is created;
+     reconciliation, hold and banked retries keep running.
+   - Otherwise the reward is created `BANKED_MONTH` / `PENDING_APPLICATION`
+     (`created_at` = the sweep clock, which the cap window reads). In every
+     created case the referral becomes `REWARDED` in the same transaction.
+3. **Apply** (first attempt right after creation, then every run): reserve →
+   call → confirm. No lock is held across the provider call.
+   - Reserve: lock `referral` then `referral_reward` (`FOR NO KEY UPDATE`),
+     require `PENDING_APPLICATION`, pick the target and write an in-flight claim
+     in `last_refusal_reason`, dated by `last_attempt_at`:
+     `IN_FLIGHT:COURTESY:<subscriptionId>:<liveGrantId|none>:<liveGrantMonths>:<nonce>`
+     or `IN_FLIGHT:TRIAL:<vertical>:<nonce>`. The courtesy claim records a
+     snapshot of the courtesy grant live on the subscription; the nonce makes
+     every claim distinct. A fresh claim (younger than 30 minutes) makes a
+     concurrent sweep skip the row, and an admin void is refused with 409
+     `REFERRAL_REWARD_IN_FLIGHT` while it is fresh.
+   - The claim is a **fenced lease** (security review). The call is bounded by
+     `REFERRAL_CALL_TIMEOUT_MS` (5 minutes, at most a third of the 30-minute
+     stale window) counted from the claim; the engine stops waiting after it
+     and keeps the claim. `grantTemporaryCourtesy` gets the same instant as
+     `deadlineAt`: past it, it neither starts the MercadoPago pause nor commits
+     (checked under the subscription row lock right before its writes).
+     Invariant: **stale ⇒ the original call has finished or been fenced.** The
+     HTTP pause itself cannot be aborted (`PaymentProvider.pause` takes no
+     signal); a pause MercadoPago applied after the fence stays unrecorded,
+     with a reconciliation mark, and the month stays banked until it resolves.
+   - Target, candidates in order (review M3): (1) the first PRINCIPAL the
+     courtesy preflight accepts (`preflightTemporaryCourtesy`, the same checks
+     `grantTemporaryCourtesy` runs: monthly `ACTIVE` with no open pause, or
+     already paused by a courtesy with a live grant, S34) →
+     `grantTemporaryCourtesy({ months: reward_months, grantedBy: SYSTEM_USER_ID,
+     reason: 'referral:<referralId>' })`; (2) the running trial → `extendTrial`
+     by `reward_months * 30` days with `redemptionKey = referral:<referralId>`;
+     (3) nothing: stays banked without a call, with the first PRINCIPAL's
+     refusal (`COURTESY_REFUSED:<reason>`), `NO_SUBSCRIPTION` or
+     `REFERRER_INACTIVE`. So an annual PRINCIPAL never hides a monthly one in
+     another vertical, and a PRINCIPAL in grace never hides a running trial.
+   - Confirm: same locks; `UPDATE … WHERE status = 'PENDING_APPLICATION' AND
+     last_refusal_reason = <our claim>`. `GRANTED`/`EXTENDED` → `COURTESY_MONTH`,
+     `APPLIED`, `courtesy_grant_id`; `ACCEPTED` → `TRIAL_EXTENSION`, `APPLIED`,
+     `trial_id`. `REFUSED` (every reason), `NOT_APPLIED`, `LOST_RACE` or a trial
+     rejection → stays `BANKED_MONTH`, `PENDING_APPLICATION`,
+     `last_refusal_reason` = the reason, retried next run. A call that **throws**
+     keeps its claim (review M2): the outcome is unknown, so the target is never
+     released for a re-pick; the claim is resumed once stale. An admin void over
+     a claim that went stale during the call wins: the outcome is logged, not
+     written.
+   - A claim older than 30 minutes belongs to a dead or failed sweep and always
+     resumes the target it recorded. A trial claim calls `extendTrial` again with
+     the same key (idempotent). A courtesy claim (review H2) is confirmed from the
+     grant whose reason is `referral:<referralId>` if one exists; retried on the
+     same subscription when the state proves nothing was applied (an S9 snapshot
+     with no open pause); otherwise, and always for an S34 snapshot (the
+     extension carries no key of ours, so unchanged months cannot prove a slow
+     call will not still land), it becomes `STUCK_IN_FLIGHT:<claim>`, is never retried, and the
+     admin referrals list flags it "needs review". Granting twice is worse than a
+     month settled by hand.
+   - Rotation (review H1): every list is capped at the batch size and ordered
+     least recently evaluated first. Referrals rotate by `updated_at`, which the
+     sweep stamps on every evaluation, no-ops included; pending rewards rotate by
+     `last_attempt_at ASC NULLS FIRST`, stamped on every attempt. Rows that never
+     resolve cannot starve fresh ones. The cron stops starting new items on its
+     signal or 30 s before its deadline and reports the partial counts.
+4. **Email**: `referral.reward-earned` is enqueued in the transaction that writes
+   the reward's first durable outcome (applied, trial or banked variant; a
+   transient `NOT_APPLIED`/`LOST_RACE` bank sends nothing yet, so it never uses
+   up the dedup key before the retry that applies the month), with
+   `buildReferralRewardEarnedDedupKey({ referrerUserId, referralId })`. Later
+   retries enqueue against the same key, so the referrer gets exactly one email
+   per referral. The referee is named by `maskFirstName`, falling back to a
+   neutral "someone" per locale. The courtesy's resume date is the Argentine
+   calendar day (`America/Argentina/Buenos_Aires`).
 
-The system user is a seeded, non-login user (`system@hospeda.internal` style,
-deterministic id) used only as `grantedBy`. The exception to DEC-GRANT-002 is
+The system user is the seeded `SYSTEM_USER_ID` (`a0000000-0000-4000-8000-000000000001`);
+the sweep refuses to start if it is missing. The exception to DEC-GRANT-002 is
 recorded as a new decision in
 `.specs/HOS-1352-billing-verticals-redesign/spec-consolidada/01-decisiones-vigentes.md`.
 

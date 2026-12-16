@@ -7,8 +7,11 @@ import {
     inArray,
     ne,
     payments,
+    reconciliationMarkPayments,
+    reconciliationMarks,
     referralPrograms,
     referrals,
+    refunds,
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
@@ -18,6 +21,7 @@ import {
     ReferralVoidReasonSchema,
     ServiceErrorCode
 } from '@repo/schemas';
+import { notExists } from 'drizzle-orm';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import {
@@ -33,12 +37,11 @@ const logger = createLogger('referral-void');
 const REFERRAL_PROGRAM_ID = 1;
 
 /**
- * The payment states that count as a second credited charge for the hold. A
- * second charge refunded in full does not prove a paying customer, so it does
- * not meet the hold. A chargeback leaves the payment in one of these states, but
- * it voids the referral on its own path before the hold is met.
+ * The only payment state that counts as a second credited charge for the hold.
+ * A second charge refunded in full or in part does not prove a paying customer,
+ * so `PARTIALLY_REFUNDED` and `REFUNDED` do not meet the hold.
  */
-const SECOND_CHARGE_STATUSES = ['SUCCEEDED', 'PARTIALLY_REFUNDED'];
+const SECOND_CHARGE_STATUS = 'SUCCEEDED';
 
 /** The void reasons a payment event can carry (spec §7.3). */
 export type PaymentVoidReason = Extract<ReferralVoidReason, 'REFUNDED' | 'CHARGEBACK'>;
@@ -109,15 +112,26 @@ async function readHoldDays(input: {
 
 /**
  * Whether the referee has a second credited charge that meets the hold: a
- * provider payment on a PRINCIPAL subscription of the referee (any vertical),
- * still credited, whose covered period was credited strictly after the
- * referral's `first_charge_at`. Both instants are P1's credit time
+ * RENEWAL OF THE SAME SUBSCRIPTION as the first charge (same
+ * `subscription_id`, HOS-3060 review decision M4), still credited, whose
+ * covered period was credited strictly after the referral's `first_charge_at`.
+ * A charge on another subscription, even another PRINCIPAL of the referee, no
+ * longer meets the hold early: the referral waits for the hold days instead. Both instants are P1's credit time
  * (`covered_period.credited_at` and `first_charge_at` are the same
  * `clock.now()` of their credit), so the comparison is consistent.
  *
  * Not counted: add-on charges (one-time instances have no subscription, a
- * COMPLEMENTO is not PRINCIPAL), so a cheap add-on cannot meet the hold; and
- * any charge credited before or with the first one.
+ * COMPLEMENTO is not PRINCIPAL), so a cheap add-on cannot meet the hold; any
+ * charge credited before or with the first one; and any charge whose money did
+ * not stay (HOS-3060 security review): one refunded in full or in part (status
+ * other than `SUCCEEDED`, `refunded_amount > 0`, or an `EXECUTED` refund row)
+ * or charged back (hung on a `CONTRACARGO` reconciliation mark). Otherwise a
+ * referee could pay twice, meet the hold, then refund or charge back both.
+ *
+ * The read is the charge's state now. A referral still `SIGNED_UP` or
+ * `QUALIFYING` has not been granted anything, so a refund of the second charge
+ * while it waits takes that charge out of the hold. Once the referral is
+ * `QUALIFIED` or `REWARDED` this is never read again for it (D4).
  *
  * @param input.tx - The caller's transaction
  * @param input.refereeUserId - The referee
@@ -131,6 +145,12 @@ export async function readHasSecondCharge(input: {
     readonly firstChargePaymentId: string;
     readonly firstChargeAt: Date;
 }): Promise<{ readonly hasSecondCharge: boolean }> {
+    const [first] = await input.tx
+        .select({ subscriptionId: payments.subscriptionId })
+        .from(payments)
+        .where(eq(payments.id, input.firstChargePaymentId))
+        .limit(1);
+    if (!first?.subscriptionId) return { hasSecondCharge: false };
     const [row] = await input.tx
         .select({ id: payments.id })
         .from(payments)
@@ -138,11 +158,36 @@ export async function readHasSecondCharge(input: {
         .innerJoin(coveredPeriods, eq(coveredPeriods.paymentId, payments.id))
         .where(
             and(
+                eq(payments.subscriptionId, first.subscriptionId),
                 eq(subscriptions.userId, input.refereeUserId),
                 eq(subscriptions.class, 'PRINCIPAL'),
                 ne(payments.id, input.firstChargePaymentId),
-                inArray(payments.status, SECOND_CHARGE_STATUSES),
-                gt(coveredPeriods.creditedAt, input.firstChargeAt)
+                eq(payments.status, SECOND_CHARGE_STATUS),
+                eq(payments.refundedAmount, 0),
+                gt(coveredPeriods.creditedAt, input.firstChargeAt),
+                notExists(
+                    input.tx
+                        .select({ id: refunds.id })
+                        .from(refunds)
+                        .where(
+                            and(eq(refunds.paymentId, payments.id), eq(refunds.status, 'EXECUTED'))
+                        )
+                ),
+                notExists(
+                    input.tx
+                        .select({ id: reconciliationMarkPayments.paymentId })
+                        .from(reconciliationMarkPayments)
+                        .innerJoin(
+                            reconciliationMarks,
+                            eq(reconciliationMarks.id, reconciliationMarkPayments.markId)
+                        )
+                        .where(
+                            and(
+                                eq(reconciliationMarkPayments.paymentId, payments.id),
+                                eq(reconciliationMarks.reason, 'CONTRACARGO')
+                            )
+                        )
+                )
             )
         )
         .limit(1);

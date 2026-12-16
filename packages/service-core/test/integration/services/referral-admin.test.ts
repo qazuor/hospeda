@@ -21,6 +21,7 @@ const systemActor: Actor = {
     _isSystemActor: true
 };
 const referralIds: string[] = [];
+const CLAIM = 'IN_FLIGHT:COURTESY:00000000-0000-4000-8000-000000000000:none:0:nonce';
 let admin: Actor;
 let adminId = '';
 let originalProgram: typeof referralPrograms.$inferSelect | undefined;
@@ -42,6 +43,8 @@ async function makeUser(label: string): Promise<string> {
 async function makeReferral(input: {
     readonly status: string;
     readonly rewardStatus?: 'PENDING_APPLICATION' | 'APPLIED' | 'OVER_CAP';
+    readonly lastRefusalReason?: string;
+    readonly lastAttemptAt?: Date;
 }) {
     const referrerId = await makeUser('referrer');
     const refereeId = await makeUser('referee');
@@ -69,6 +72,8 @@ async function makeReferral(input: {
                 kind: 'COURTESY_MONTH',
                 status: input.rewardStatus,
                 months: 1,
+                lastRefusalReason: input.lastRefusalReason ?? null,
+                lastAttemptAt: input.lastAttemptAt ?? null,
                 appliedAt: input.rewardStatus === 'APPLIED' ? now : null
             })
             .returning();
@@ -188,6 +193,35 @@ describe('HOS-3059 referral admin service', () => {
         });
     });
 
+    describe('listReferrals needsReview', () => {
+        it('flags a STUCK_IN_FLIGHT reward and nothing else', async () => {
+            const stuck = await makeReferral({
+                status: 'QUALIFIED',
+                rewardStatus: 'PENDING_APPLICATION',
+                lastRefusalReason: 'STUCK_IN_FLIGHT:TRIAL:ACCOMMODATION:n1'
+            });
+            const claimed = await makeReferral({
+                status: 'QUALIFIED',
+                rewardStatus: 'PENDING_APPLICATION',
+                lastRefusalReason: 'IN_FLIGHT:TRIAL:ACCOMMODATION:n2'
+            });
+            const plain = await makeReferral({
+                status: 'QUALIFIED',
+                rewardStatus: 'PENDING_APPLICATION'
+            });
+            const flag = async (referrerId: string) =>
+                (
+                    await listReferrals({
+                        actor: admin,
+                        query: { page: 1, pageSize: 20, referrerUserId: referrerId }
+                    })
+                ).items[0]?.reward?.needsReview;
+            expect(await flag(stuck.referrerId)).toBe(true);
+            expect(await flag(claimed.referrerId)).toBe(false);
+            expect(await flag(plain.referrerId)).toBe(false);
+        });
+    });
+
     describe('voidReferral', () => {
         it.each([
             'SIGNED_UP',
@@ -259,6 +293,39 @@ describe('HOS-3059 referral admin service', () => {
             expect(reward?.status).toBe('APPLIED');
         });
 
+        it('refuses while the reward has a fresh in-flight claim and leaves both rows untouched', async () => {
+            const { referralId, rewardId } = await makeReferral({
+                status: 'QUALIFIED',
+                rewardStatus: 'PENDING_APPLICATION',
+                lastRefusalReason: CLAIM,
+                lastAttemptAt: new Date(now.getTime() - 5 * 60 * 1000)
+            });
+            await expect(
+                voidReferral({ actor: admin, referralId }, { clock })
+            ).rejects.toMatchObject({ reason: 'REFERRAL_REWARD_IN_FLIGHT' });
+            const [referral] = await getDb()
+                .select()
+                .from(referrals)
+                .where(eq(referrals.id, referralId));
+            const [reward] = await getDb()
+                .select()
+                .from(referralRewards)
+                .where(eq(referralRewards.id, rewardId as string));
+            expect(referral?.status).toBe('QUALIFIED');
+            expect(reward?.status).toBe('PENDING_APPLICATION');
+        });
+
+        it('voids the referral and its reward when the in-flight claim is stale', async () => {
+            const { referralId } = await makeReferral({
+                status: 'QUALIFIED',
+                rewardStatus: 'PENDING_APPLICATION',
+                lastRefusalReason: CLAIM,
+                lastAttemptAt: new Date(now.getTime() - 31 * 60 * 1000)
+            });
+            const result = await voidReferral({ actor: admin, referralId }, { clock });
+            expect(result.rewardVoided).toBe(true);
+        });
+
         it('answers REFERRAL_NOT_FOUND for an unknown id', async () => {
             await expect(
                 voidReferral({ actor: admin, referralId: crypto.randomUUID() }, { clock })
@@ -292,6 +359,37 @@ describe('HOS-3059 referral admin service', () => {
                 .from(referralRewards)
                 .where(eq(referralRewards.id, rewardId as string));
             expect(reward).toMatchObject({ status: rewardStatus, voidedAt: null, voidedBy: null });
+        });
+
+        it('refuses a reward whose in-flight claim is fresh and leaves it untouched', async () => {
+            const { rewardId } = await makeReferral({
+                status: 'QUALIFIED',
+                rewardStatus: 'PENDING_APPLICATION',
+                lastRefusalReason: CLAIM,
+                lastAttemptAt: new Date(now.getTime() - 5 * 60 * 1000)
+            });
+            await expect(
+                voidReferralReward({ actor: admin, rewardId: rewardId as string }, { clock })
+            ).rejects.toMatchObject({ reason: 'REFERRAL_REWARD_IN_FLIGHT' });
+            const [reward] = await getDb()
+                .select()
+                .from(referralRewards)
+                .where(eq(referralRewards.id, rewardId as string));
+            expect(reward).toMatchObject({ status: 'PENDING_APPLICATION', voidedAt: null });
+        });
+
+        it('voids a reward whose in-flight claim is older than 30 minutes', async () => {
+            const { rewardId } = await makeReferral({
+                status: 'QUALIFIED',
+                rewardStatus: 'PENDING_APPLICATION',
+                lastRefusalReason: CLAIM,
+                lastAttemptAt: new Date(now.getTime() - 31 * 60 * 1000)
+            });
+            const result = await voidReferralReward(
+                { actor: admin, rewardId: rewardId as string },
+                { clock }
+            );
+            expect(result.rewardId).toBe(rewardId);
         });
 
         it('answers REFERRAL_REWARD_NOT_FOUND for an unknown id', async () => {

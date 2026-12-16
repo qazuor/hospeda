@@ -3021,6 +3021,10 @@
             "CHARGEBACK": "Chargeback",
             "ADMIN": "Voided by an admin"
         },
+        "needsReview": {
+            "label": "Needs review",
+            "hint": "The engine could not tell whether the benefit was applied. Check the referrer's courtesy grants and void or settle it by hand."
+        },
         "rewardStatus": {
             "PENDING_APPLICATION": "Pending application",
             "APPLIED": "Applied",
@@ -3066,6 +3070,7 @@
             "REFERRAL_REWARD_NOT_FOUND": "The reward does not exist.",
             "REFERRAL_NOT_VOIDABLE": "This referral can no longer be voided.",
             "REFERRAL_REWARD_NOT_VOIDABLE": "This reward can no longer be voided.",
+            "REFERRAL_REWARD_IN_FLIGHT": "The reward is being applied right now. Try again in a few minutes.",
             "REFERRAL_PROGRAM_STALE": "Another admin changed the program values. We loaded the current ones: review them and apply your change again.",
             "INVALID_REFERRAL_PROGRAM_INPUT": "The program values are not valid."
         },

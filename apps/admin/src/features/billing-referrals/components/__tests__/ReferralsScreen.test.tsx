@@ -56,6 +56,7 @@ const qualified = {
         status: 'PENDING_APPLICATION',
         months: 1,
         lastRefusalReason: null,
+        needsReview: false,
         appliedAt: null,
         voidedAt: null
     }
@@ -65,6 +66,17 @@ const rewarded = {
     id: '55555555-5555-4555-8555-555555555555',
     status: 'REWARDED',
     reward: { ...qualified.reward, id: '66666666-6666-4666-8666-666666666666', status: 'APPLIED' }
+};
+const stuck = {
+    ...base,
+    id: '77777777-7777-4777-8777-777777777777',
+    status: 'QUALIFIED',
+    reward: {
+        ...qualified.reward,
+        id: '88888888-8888-4888-8888-888888888888',
+        lastRefusalReason: 'STUCK_IN_FLIGHT:TRIAL:ACCOMMODATION:n1',
+        needsReview: true
+    }
 };
 const program = {
     rewardMonths: 1,
@@ -121,6 +133,28 @@ describe('HOS-3059 ReferralsScreen', () => {
         expect(screen.getAllByTestId('referral-reward-void')).toHaveLength(1);
         fireEvent.click(screen.getByTestId('referral-void'));
         expect(await screen.findByTestId('referral-void-dialog')).toBeInTheDocument();
+    });
+
+    it('shows the needs-review badge only on a stuck reward', async () => {
+        fetchApi.mockImplementation(async ({ path }: { path: string }) => {
+            if (path.includes('/program')) return { data: { data: program } };
+            return {
+                data: {
+                    data: {
+                        items: [qualified, stuck],
+                        pagination: { page: 1, pageSize: 20, total: 2, totalPages: 1 }
+                    }
+                }
+            };
+        });
+        renderScreen();
+        const rows = await screen.findAllByTestId('referral-row');
+        expect(rows[0]).not.toHaveTextContent('Requiere revisión');
+        expect(screen.getAllByTestId('referral-needs-review')).toHaveLength(1);
+        const badge = screen.getByTestId('referral-needs-review');
+        expect(rows[1]).toContainElement(badge);
+        expect(badge).toHaveTextContent('Requiere revisión');
+        expect(badge).toHaveAttribute('title', expect.stringContaining('El motor no pudo'));
     });
 
     it('sends the status filter and only a well-formed referrer id to the list endpoint', async () => {

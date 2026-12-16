@@ -14,6 +14,13 @@ describe('HOS-3059 referral admin rejection contract', () => {
         }
     });
 
+    it('answers an in-flight reward with a 409 conflict', () => {
+        expect(REFERRAL_ADMIN_REJECTION_ANSWERS.REFERRAL_REWARD_IN_FLIGHT).toEqual({
+            status: 409,
+            code: 'ALREADY_EXISTS'
+        });
+    });
+
     it('keeps the Zod mirror aligned with the tuple', () => {
         expect(ReferralAdminRejectionSchema.options).toEqual([...REFERRAL_ADMIN_REJECTIONS]);
     });

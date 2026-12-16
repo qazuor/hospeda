@@ -17,6 +17,7 @@ import {
     assertReferralAdminPermitted,
     referralAdminRejection
 } from './referral-admin-authorization.js';
+import { isReferralClaimFresh, isReferralRewardStuck } from './referral-reward-claim.js';
 
 /** Statuses a referral can be voided from by an admin (spec §7.6). */
 export const REFERRAL_ADMIN_VOIDABLE_STATUSES = ['SIGNED_UP', 'QUALIFYING', 'QUALIFIED'] as const;
@@ -28,6 +29,11 @@ export interface ReferralAdminRewardView {
     readonly status: ReferralRewardStatus;
     readonly months: number;
     readonly lastRefusalReason: string | null;
+    /**
+     * True when the reward is stuck in an in-flight claim the engine could not
+     * resolve safely (`STUCK_IN_FLIGHT:`); an operator must settle it by hand.
+     */
+    readonly needsReview: boolean;
     readonly appliedAt: Date | null;
     readonly voidedAt: Date | null;
 }
@@ -113,6 +119,7 @@ export async function listReferrals(input: {
                       status: reward.status as ReferralRewardStatus,
                       months: reward.months,
                       lastRefusalReason: reward.lastRefusalReason,
+                      needsReview: isReferralRewardStuck(reward.lastRefusalReason),
                       appliedAt: reward.appliedAt,
                       voidedAt: reward.voidedAt
                   }
@@ -125,7 +132,9 @@ export async function listReferrals(input: {
 /**
  * Voids a referral from `SIGNED_UP`, `QUALIFYING` or `QUALIFIED` (voided reason
  * `ADMIN`). A reward still `PENDING_APPLICATION` is voided with it, so the sweep
- * cannot grant it later. A reward already `APPLIED` blocks the void (AC-21).
+ * cannot grant it later. A reward already `APPLIED` blocks the void (AC-21), and so
+ * does a reward whose in-flight claim is fresh (`REFERRAL_REWARD_IN_FLIGHT`): a sweep
+ * may be mid-call to the provider.
  *
  * Lock order is the contract every writer of these rows must follow, HOS-3060's
  * reward sweep included: `referral` first, `referral_reward` second. The referral
@@ -181,6 +190,18 @@ export async function voidReferral(
         const voidedAt = ports.clock.now();
         let rewardVoided = false;
         if (reward?.status === 'PENDING_APPLICATION') {
+            if (
+                isReferralClaimFresh({
+                    lastRefusalReason: reward.lastRefusalReason,
+                    lastAttemptAt: reward.lastAttemptAt,
+                    now: voidedAt
+                })
+            ) {
+                throw referralAdminRejection({
+                    reason: 'REFERRAL_REWARD_IN_FLIGHT',
+                    message: 'The reward is being applied right now and cannot be voided'
+                });
+            }
             await tx
                 .update(referralRewards)
                 .set({ status: 'VOIDED', voidedAt, voidedBy: actor.id, updatedAt: voidedAt })
@@ -203,7 +224,8 @@ export async function voidReferral(
 
 /**
  * Voids a reward that is still `PENDING_APPLICATION`. Any other status, an
- * `APPLIED` reward above all (AC-21), is refused.
+ * `APPLIED` reward above all (AC-21), is refused, and so is a reward with a fresh
+ * in-flight claim (`REFERRAL_REWARD_IN_FLIGHT`).
  * @param input.actor - Must hold `BILLING_MANAGE_REFERRALS`.
  * @param input.rewardId - The reward to void.
  * @param ports.clock - Injected clock.
@@ -239,6 +261,18 @@ export async function voidReferralReward(
             });
         }
         const voidedAt = ports.clock.now();
+        if (
+            isReferralClaimFresh({
+                lastRefusalReason: reward.lastRefusalReason,
+                lastAttemptAt: reward.lastAttemptAt,
+                now: voidedAt
+            })
+        ) {
+            throw referralAdminRejection({
+                reason: 'REFERRAL_REWARD_IN_FLIGHT',
+                message: 'The reward is being applied right now and cannot be voided'
+            });
+        }
         await tx
             .update(referralRewards)
             .set({ status: 'VOIDED', voidedAt, voidedBy: actor.id, updatedAt: voidedAt })
