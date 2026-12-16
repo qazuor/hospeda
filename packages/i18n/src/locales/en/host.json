@@ -667,7 +667,7 @@
                 "connect": "Connect Google Calendar",
                 "connecting": "Connecting...",
                 "reconnect": "Reconnect",
-                "connectedBanner": "Your Google Calendar is connected. We'll sync your busy dates shortly.",
+                "connectedBanner": "Your Google Calendar is connected and we already synced your busy dates. Choose below which calendar to use.",
                 "connectErrorBanner": "We couldn't connect your Google Calendar. Please try again.",
                 "loading": "Loading connections...",
                 "statusOk": "Connected and synced",
@@ -692,7 +692,23 @@
                 "connectIcalError": "We couldn't connect that calendar. Double-check the URL and try again.",
                 "icalErrorPrefix": "We couldn't read that calendar:",
                 "reconnectIcal": "Reconnect",
-                "reconnectIcalHelp": "Paste the corrected calendar URL to reconnect it."
+                "reconnectIcalHelp": "Paste the corrected calendar URL to reconnect it.",
+                "connectingSyncing": "Connecting and syncing...",
+                "picker": {
+                    "title": "Choose which calendar to sync",
+                    "loading": "Loading your calendars...",
+                    "loadError": "We could not read your Google calendars. Please try again.",
+                    "saveError": "We could not save the chosen calendar. Please try again.",
+                    "save": "Use this calendar",
+                    "saving": "Saving and syncing...",
+                    "cancel": "Cancel",
+                    "change": "Change calendar",
+                    "currentLabel": "Synced calendar:",
+                    "primaryName": "Primary calendar",
+                    "primaryBadge": "Primary",
+                    "noReservations": "We did not find any bookings in this calendar. Is it the right one?",
+                    "syncError": "We saved the calendar, but we could not sync it. Please try again in a moment."
+                }
             },
             "group": {
                 "property": "The property",

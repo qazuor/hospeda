@@ -48,6 +48,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'accommodation/protected/calendarConnectIcal.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarDisconnect.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarExport.ts': { operation: 'EDIT' },
+    'accommodation/protected/calendarGoogleSelectCalendar.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarSync.ts': { operation: 'EDIT' },
     'accommodation/protected/compare.ts': {
         exempt: 'Comparador del turista (POST de lectura); su gate es AC:V5:28 (V5.13).'

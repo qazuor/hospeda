@@ -358,7 +358,7 @@ const ACCESS_OPERATION =
 /**
  * Freeze every vertical write route and its coverage-step decision (AC:V5:9, TEST:V5:10).
  * The resolver keeps section step 4b before coverage step 5; the discovered write routes
- * of the three verticals are exactly the frozen 154; the `listingAccess` matcher is
+ * of the three verticals are exactly the frozen 155; the `listingAccess` matcher is
  * instrumented on a known route; and each route declares its frozen operation or is
  * exempt with a reason and declares none.
  */
@@ -387,8 +387,8 @@ const coverageStepCoverage: ApiStaticRule = {
         );
         // HOS-3066: venue|experience protected/videoUploads.ts (EDIT) and admin/videoModeration.ts (exempt).
         // HOS-3048: venue|experience admin/verify.ts (exempt, as accommodation's).
-        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 156)
-            violations.push('the frozen inventory must hold 156 routes');
+        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 157)
+            violations.push('the frozen inventory must hold 157 routes');
         if (
             ACCESS_OPERATION.exec(tree.read(`${ROUTES}/accommodation/admin/addFaq.ts`))?.[1] !==
             'EDIT'

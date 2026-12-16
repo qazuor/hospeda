@@ -40,6 +40,23 @@ import type { Dispatcher } from 'undici';
 import { Agent, request as undiciRequest } from 'undici';
 import { isBlockedAddress } from './safe-fetch-ip';
 
+/**
+ * User-Agent sent when the caller supplies none. undici's `request` (unlike the
+ * global `fetch`) sends NO `User-Agent`, and many servers reject that: the
+ * Hospeda API itself answers 400 `MISSING_REQUIRED_HEADER` (HOS-3114), and
+ * Cloudflare's browser-integrity check blocks it too.
+ */
+const DEFAULT_USER_AGENT = 'Hospeda-SafeFetch/1.0 (+https://hospeda.com.ar)';
+
+/**
+ * Returns `headers` with a default `User-Agent` added when none is present
+ * (header name compared case-insensitively).
+ */
+function withDefaultUserAgent(headers: Readonly<Record<string, string>>): Record<string, string> {
+    const hasUserAgent = Object.keys(headers).some((name) => name.toLowerCase() === 'user-agent');
+    return hasUserAgent ? { ...headers } : { ...headers, 'user-agent': DEFAULT_USER_AGENT };
+}
+
 // ---------------------------------------------------------------------------
 // Result types
 // ---------------------------------------------------------------------------
@@ -549,7 +566,7 @@ async function _doFetch(params: FetchParams): Promise<SafeFetchResult | SafeFetc
             try {
                 response = await undiciRequest(href, {
                     method: 'GET',
-                    headers: { ...headers },
+                    headers: withDefaultUserAgent(headers),
                     // maxRedirections defaults to 0 in undici 7 and 8 — we
                     // handle redirects manually so auto-follow is intentionally
                     // off.

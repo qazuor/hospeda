@@ -175,3 +175,25 @@ describe('accommodation search filter ledger (HOS-1922)', () => {
         expect(render({ allowsPets: false })).toBe(baseline);
     });
 });
+
+describe('occupancy availability ignores past days (HOS-3115)', () => {
+    it('only matches blocked rows INSIDE the requested [checkIn, checkOut) range', () => {
+        // Arrange: external-calendar syncs now also store past days.
+        const where = buildAccommodationSearchWhere({
+            params: {
+                checkIn: new Date('2026-12-20T00:00:00Z'),
+                checkOut: new Date('2026-12-23T00:00:00Z')
+            }
+        });
+        if (!where) throw new Error('builder returned no WHERE');
+
+        // Act
+        const { sql, params } = dialect.sqlToQuery(where);
+
+        // Assert: both bounds are present, so a row dated before checkIn
+        // (any past day) can never block a future search.
+        expect(sql).toContain('ao.date >= $');
+        expect(sql).toContain('ao.date < $');
+        expect(params).toEqual(expect.arrayContaining(['2026-12-20', '2026-12-23']));
+    });
+});
