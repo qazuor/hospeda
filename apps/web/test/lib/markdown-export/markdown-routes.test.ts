@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
     buildMarkdownPath,
+    isMarkdownTwinPath,
     MARKDOWN_ENTITY_ROUTES,
     matchMarkdownDetailPath,
     negotiateMarkdownRedirect,
@@ -130,12 +131,39 @@ describe('negotiateMarkdownRedirect', () => {
     });
 });
 
-describe('isStaticAssetRoute and .md', () => {
-    it('lets the .md endpoints bypass the trailing-slash redirect', () => {
-        expect(isStaticAssetRoute({ path: '/es/alojamientos/casa-del-rio.md' })).toBe(true);
+describe('isMarkdownTwinPath', () => {
+    it.each([
+        '/es/alojamientos/casa-del-rio.md',
+        '/en/comer-y-salir/parrilla.md',
+        '/pt/experiencias/kayak-2.md',
+        '/es/destinos/colon.md',
+        '/es/eventos/fiesta.md',
+        '/es/publicaciones/guia.md'
+    ])('matches the twin %s', (path) => {
+        expect(isMarkdownTwinPath({ path })).toBe(true);
     });
 
-    it('still runs the middleware on the HTML detail URL', () => {
-        expect(isStaticAssetRoute({ path: '/es/alojamientos/casa-del-rio/' })).toBe(false);
+    it.each([
+        '/es/mi-cuenta/x.md',
+        '/es/auth/signin.md',
+        '/es/alojamientos/casa/x.md',
+        '/fr/alojamientos/casa.md',
+        '/es/alojamientos/Casa.md',
+        '/es/alojamientos/casa.md/',
+        '/es/alojamientos/.md',
+        '/es/alojamientos/casa.mdx',
+        '/x/es/alojamientos/casa.md'
+    ])('does not match %s', (path) => {
+        expect(isMarkdownTwinPath({ path })).toBe(false);
+    });
+});
+
+describe('isStaticAssetRoute never bypasses .md (security review, HOS-962)', () => {
+    it.each([
+        '/es/mi-cuenta/x.md',
+        '/es/alojamientos/casa-del-rio.md',
+        '/README.md'
+    ])('runs the middleware for %s', (path) => {
+        expect(isStaticAssetRoute({ path })).toBe(false);
     });
 });

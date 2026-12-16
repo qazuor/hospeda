@@ -27,7 +27,7 @@
  */
 
 import type { SupportedLocale } from '@/lib/i18n';
-import { isValidLocale } from '@/lib/i18n';
+import { isValidLocale, SUPPORTED_LOCALES } from '@/lib/i18n';
 import type { MarkdownEntityType } from './public-fields';
 
 /**
@@ -48,6 +48,33 @@ export const MARKDOWN_ENTITY_ROUTES: Readonly<
     event: { segment: 'eventos', reserved: ['agenda', 'categoria', 'en', 'page'] },
     post: { segment: 'publicaciones', reserved: ['categoria', 'etiqueta', 'page'] }
 };
+
+/**
+ * Exactly the URLs the six `[slug].md.ts` endpoints serve: a supported locale,
+ * one of the six detail segments and a lowercase kebab-case slug. Built from
+ * {@link SUPPORTED_LOCALES} and {@link MARKDOWN_ENTITY_ROUTES}, so a new locale
+ * or segment cannot drift from the endpoints.
+ */
+const MARKDOWN_TWIN_PATH = new RegExp(
+    `^/(?:${SUPPORTED_LOCALES.join('|')})/(?:${Object.values(MARKDOWN_ENTITY_ROUTES)
+        .map((route) => route.segment)
+        .join('|')})/[a-z0-9]+(?:-[a-z0-9]+)*\\.md$`
+);
+
+/**
+ * Whether a path is a Markdown twin URL (`/es/alojamientos/casa.md`).
+ *
+ * The middleware exempts exactly these from its trailing-slash redirect (an
+ * extension route never resolves with a slash) and runs every other step on
+ * them. Anything else ending in `.md`, such as `/es/mi-cuenta/x.md`, is an
+ * ordinary path and gets no exemption at all.
+ *
+ * @param params.path - URL pathname.
+ * @returns `true` only for a twin URL.
+ */
+export function isMarkdownTwinPath({ path }: { readonly path: string }): boolean {
+    return MARKDOWN_TWIN_PATH.test(path);
+}
 
 /** The Markdown media type and the `Content-Type` the twins are served with. */
 export const MARKDOWN_CONTENT_TYPE = 'text/markdown; charset=utf-8';

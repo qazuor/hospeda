@@ -61,6 +61,7 @@ import { initIconSprite } from './lib/icon-sprite';
 import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
 import {
+    isMarkdownTwinPath,
     matchMarkdownDetailPath,
     negotiateMarkdownRedirect
 } from './lib/markdown-export/markdown-routes';
@@ -353,26 +354,33 @@ async function runMiddlewarePipeline(
     // a chance to resolve the alias, forcing a SECOND request to discover
     // it. Checking here first means the fully-resolved destination is used
     // directly, so even a slash-missing legacy link takes exactly one hop.
+    //
+    // HOS-962: the Markdown twins (`/es/alojamientos/casa.md`) are the one
+    // exemption. An extension route never resolves with a slash, and this is
+    // the ONLY step they skip: an exact matcher, never "any path ending in
+    // `.md`", so every other guard below still runs on them.
     if (path !== '/' && !path.endsWith('/')) {
-        const search = context.url.search;
-        const pathWithSlash = `${path}/`;
-        const legacyRedirect = resolveLegacyRedirectTarget({ path: pathWithSlash });
-        // HOS-2359 (OD-6): every redirect below that copies `search` goes
-        // through `buildRedirectResponse`, which marks it no-store when the
-        // query is non-empty — a cached redirect would replay one visitor's
-        // UTMs to the next.
-        if (legacyRedirect) {
+        if (!isMarkdownTwinPath({ path })) {
+            const search = context.url.search;
+            const pathWithSlash = `${path}/`;
+            const legacyRedirect = resolveLegacyRedirectTarget({ path: pathWithSlash });
+            // HOS-2359 (OD-6): every redirect below that copies `search` goes
+            // through `buildRedirectResponse`, which marks it no-store when the
+            // query is non-empty — a cached redirect would replay one visitor's
+            // UTMs to the next.
+            if (legacyRedirect) {
+                return buildRedirectResponse({
+                    context,
+                    location: `${legacyRedirect.target}${search}`,
+                    status: legacyRedirect.status
+                });
+            }
             return buildRedirectResponse({
                 context,
-                location: `${legacyRedirect.target}${search}`,
-                status: legacyRedirect.status
+                location: `${pathWithSlash}${search}`,
+                status: 301
             });
         }
-        return buildRedirectResponse({
-            context,
-            location: `${pathWithSlash}${search}`,
-            status: 301
-        });
     }
 
     // Step 3.1: Legacy URL aliases (the position ordinary, already-slashed

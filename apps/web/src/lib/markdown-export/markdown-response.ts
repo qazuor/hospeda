@@ -16,8 +16,9 @@
  * `X-Robots-Tag: noindex` and `Link: <…/es/…md>; rel="canonical"`, exactly the
  * decision the HTML page publishes through `<meta robots>` and its canonical.
  *
- * Caching: these responses bypass the middleware (the `.md` extension
- * short-circuits `isStaticAssetRoute`), so they build their own headers with
+ * Caching: these responses run the full middleware (only its trailing-slash
+ * redirect is skipped, see `isMarkdownTwinPath`), but an endpoint never feeds
+ * the page cache-tag collector, so they build their own headers with
  * `buildStaticCacheHeaders` — the `detail` class budget and the SAME entity
  * tags as the HTML page, so one purge evicts both. Collection tags are never
  * used: a detail document is not a listing.
