@@ -29,6 +29,7 @@ import { buildVenueContactBlock } from '@/lib/listing-contact/listing-contact-bl
 import { buildVenueLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
 import VenueSummary from '@/components/venue/VenueSummary.astro';
 import VenueDailySpecials from '@/components/venue/VenueDailySpecials.astro';
@@ -56,7 +57,7 @@ import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.clie
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
-import { toVenueDetailPageProps } from '@/lib/api/transforms';
+import { faqsInPageLanguage, toVenueDetailPageProps } from '@/lib/api/transforms';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
@@ -120,6 +121,10 @@ if (!result.ok) {
 }
 
 const raw = result.data as unknown as Record<string, unknown>;
+// HOS-3081: an /en/ or /pt/ page is indexable only when the entity is really
+// translated; otherwise it is noindex, canonical to /es/ and out of the
+// hreflang cluster. Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: raw, locale, kind: 'venue' });
 
 // --- Publication gate (HOS-1641) ---
 // There is no second gate here on purpose: the public read answers ONLY a
@@ -192,8 +197,9 @@ const reviews: readonly VenueReviewPublicItem[] =
 const totalReviews: number =
     reviewsResult?.ok ? reviewsResult.data.pagination.total : venue.reviewsCount;
 
-// FAQs: prefer inline entity FAQs, fall back to standalone endpoint
-const faqs: readonly DetailFaq[] =
+// FAQs: prefer inline entity FAQs, fall back to standalone endpoint. HOS-3081:
+// only the FAQs translated into the page language are shown or marked up.
+const loadedFaqs: readonly DetailFaq[] =
     venue.faqs.length > 0
         ? venue.faqs
         : faqsResult?.ok && Array.isArray(faqsResult.data)
@@ -204,6 +210,7 @@ const faqs: readonly DetailFaq[] =
                 category: faq.category ? String(faq.category) : null
             }))
           : [];
+const faqs = faqsInPageLanguage(loadedFaqs, locale);
 
 // --- FAQPage JSON-LD when FAQs exist (HOS-2579 §6.6, same helper as accommodation) ---
 const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSections({
@@ -528,6 +535,7 @@ const headerProps = buildVenueHeader({
     ogSubtitle={venue.destinationName}
     ogRating={venue.averageRating > 0 ? venue.averageRating.toFixed(1) : undefined}
     analyticsTag={venue.id}
+    translation={translation}
 >
     <VenueJsonLd
         slot="head-extra"

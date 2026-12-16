@@ -43,6 +43,29 @@ describe('faqsInPageLanguage (HOS-616)', () => {
         expect(faqsInPageLanguage([faq('mixed', 'es')], 'pt')).toHaveLength(0);
     });
 
+    it('counts a FAQ without resolvedLocale as Spanish (HOS-3081)', () => {
+        // The standalone FAQ endpoints return the plain Spanish columns, which
+        // the venue page maps without a resolvedLocale.
+        const legacy = { id: 'legacy', question: 'P', answer: 'R', category: null };
+        expect(faqsInPageLanguage([legacy], 'es')).toHaveLength(1);
+        expect(faqsInPageLanguage([legacy], 'en')).toHaveLength(0);
+    });
+
+    it.each([
+        [
+            'alojamientos/[slug].astro',
+            'const pageFaqs = faqsInPageLanguage(accommodation.faqs, locale);'
+        ],
+        ['comer-y-salir/[slug].astro', 'const faqs = faqsInPageLanguage(loadedFaqs, locale);'],
+        ['experiencias/[slug].astro', 'const faqs = faqsInPageLanguage(secondary.faqs, locale);']
+    ])('is WIRED into %s too: one FAQ criterion for every page (HOS-3081)', (page, line) => {
+        const source = readFileSync(
+            resolve(__dirname, `../../../src/pages/[lang]/${page}`),
+            'utf8'
+        );
+        expect(source).toContain(line);
+    });
+
     it('returns an empty array rather than throwing when there are no FAQs', () => {
         expect(faqsInPageLanguage([], 'en')).toEqual([]);
     });

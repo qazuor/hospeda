@@ -68,6 +68,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { type I18nTextLike, resolveI18nTextWithLegacyFallback } from '@/lib/resolve-i18n-text';
 import { pickLocalizedSeo } from '@/lib/seo';
+import { resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { buildUrl } from '@/lib/urls';
 import { AlertTriangleIcon } from '@repo/icons';
 import { renderContent } from '@/lib/render-content';
@@ -93,6 +94,11 @@ const result = segments.length === 1
 if (!result.ok) return new Response(null, { status: result.error.status === 410 ? 410 : 404 });
 
 const dest = result.data as Record<string, unknown>;
+// HOS-3081: an /en/ or /pt/ page is indexable only when the destination prose
+// (summary + description; the name is a proper noun) is really translated;
+// otherwise it is noindex, canonical to /es/ and out of the hreflang cluster.
+// Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: dest, locale, kind: 'destination' });
 // Destination names are proper nouns — never translated. Keep the plain value.
 const name = String(dest.name || '');
 // HOS-117: resolve localized summary/description prose (parity with the other
@@ -604,6 +610,7 @@ const isThinContent = resolveDestinationNoindex({
 	showBreadcrumbs={true}
 	showSidebar={true}
 	noindex={isThinContent}
+	translation={translation}
 >
 	<PlaceJsonLd
 		slot="head-extra"
