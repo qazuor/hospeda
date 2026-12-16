@@ -29,6 +29,7 @@ import { buildVenueContactBlock } from '@/lib/listing-contact/listing-contact-bl
 import { buildVenueLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { resolveRetiredSlugRedirect } from '@/lib/seo/slug-redirect';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
 import VenueSummary from '@/components/venue/VenueSummary.astro';
 import VenueDailySpecials from '@/components/venue/VenueDailySpecials.astro';
@@ -113,6 +114,18 @@ if (!slug) return new Response(null, { status: 404 });
 // --- Fetch main record ---
 const result = await venueApi.getBySlug({ slug });
 
+if (!result.ok && result.error.status === 404) {
+    // HOS-3080: a renamed entity's old slug answers 301 to its current URL.
+    const retiredSlugRedirect = await resolveRetiredSlugRedirect({
+        entityType: 'venue',
+        slug: slug,
+        locale,
+        locals: Astro.locals,
+        headers: Astro.response.headers,
+        search: Astro.url.search
+    });
+    if (retiredSlugRedirect) return retiredSlugRedirect;
+}
 if (!result.ok) {
     // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers
     // deindex the URL fast (HOS-117 T-022); any other failure stays 404.
