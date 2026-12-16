@@ -13,8 +13,9 @@
 import { VerticalEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockTrySend, mockLimit, mockLocale, mockSelect, claims } = vi.hoisted(() => ({
+const { mockTrySend, mockLimit, mockLocale, mockSelect, claims, releases } = vi.hoisted(() => ({
     claims: { accommodation: vi.fn(), venue: vi.fn(), experience: vi.fn() },
+    releases: { accommodation: vi.fn(), venue: vi.fn(), experience: vi.fn() },
     mockTrySend: vi.fn(),
     mockLimit: vi.fn(),
     mockLocale: vi.fn(),
@@ -33,9 +34,15 @@ vi.mock('drizzle-orm', () => ({
 vi.mock('@repo/db', () => ({
     getDb: () => ({ select: mockSelect }),
     accommodations: { name: 'accommodations.name', id: 'accommodations.id', tag: 'accommodations' },
-    accommodationReviewModel: { claimOwnerNotice: claims.accommodation },
-    venueReviewModel: { claimOwnerNotice: claims.venue },
-    experienceReviewModel: { claimOwnerNotice: claims.experience },
+    accommodationReviewModel: {
+        claimOwnerNotice: claims.accommodation,
+        releaseOwnerNotice: releases.accommodation
+    },
+    venueReviewModel: { claimOwnerNotice: claims.venue, releaseOwnerNotice: releases.venue },
+    experienceReviewModel: {
+        claimOwnerNotice: claims.experience,
+        releaseOwnerNotice: releases.experience
+    },
     venues: { name: 'venues.name', id: 'venues.id', tag: 'venues' },
     experiences: { name: 'experiences.name', id: 'experiences.id', tag: 'experiences' },
     users: { id: 'users.id' }
@@ -73,6 +80,7 @@ const LISTING_KEY = {
     [VerticalEnum.VENUE]: 'venueId',
     [VerticalEnum.EXPERIENCE]: 'experienceId'
 } as const;
+const CLAIMED_AT = new Date('2026-12-16T10:00:00.000Z');
 const VERTICALS = [
     VerticalEnum.ACCOMMODATION,
     VerticalEnum.VENUE,
@@ -81,13 +89,19 @@ const VERTICALS = [
 
 /** The claim of `vertical` wins once, with a 4.5 rating. */
 function winClaim(vertical: (typeof VERTICALS)[number]) {
-    claims[vertical].mockResolvedValue({ averageRating: 4.5, [LISTING_KEY[vertical]]: LISTING_ID });
+    claims[vertical].mockResolvedValue({
+        averageRating: 4.5,
+        [LISTING_KEY[vertical]]: LISTING_ID,
+        claimedAt: CLAIMED_AT
+    });
 }
 
 beforeEach(() => {
     vi.clearAllMocks();
     mockLimit.mockResolvedValue([OWNER_ROW]);
     mockLocale.mockResolvedValue('es');
+    mockTrySend.mockResolvedValue({ delivered: true, disposition: 'sent' });
+    for (const vertical of VERTICALS) releases[vertical].mockResolvedValue(true);
     for (const vertical of VERTICALS) claims[vertical].mockResolvedValue(null);
     // select().from(table).innerJoin().where().limit() -> rows. `from` records the table.
     mockSelect.mockImplementation(() => ({
@@ -216,12 +230,82 @@ describe('notifyListingReviewPublished', () => {
     });
 });
 
+describe('giving the claim back after a known non-delivery', () => {
+    const run = (vertical: (typeof VERTICALS)[number] = VerticalEnum.VENUE) =>
+        notifyListingReviewPublished({ vertical, reviewId: REVIEW_ID });
+
+    it.each(
+        VERTICALS
+    )('%s: releases the claim it wrote when the transport answers send-failed', async (vertical) => {
+        winClaim(vertical);
+        mockTrySend.mockResolvedValue({ delivered: false, disposition: 'send-failed' });
+
+        await run(vertical);
+
+        expect(releases[vertical]).toHaveBeenCalledTimes(1);
+        expect(releases[vertical]).toHaveBeenCalledWith({ id: REVIEW_ID, claimedAt: CLAIMED_AT });
+    });
+
+    it('releases the claim when the owner cannot be resolved', async () => {
+        winClaim(VerticalEnum.VENUE);
+        mockLimit.mockResolvedValue([]);
+
+        await run();
+
+        expect(releases.venue).toHaveBeenCalledWith({ id: REVIEW_ID, claimedAt: CLAIMED_AT });
+    });
+
+    it('keeps the claim when the send THROWS (the mail may have gone out)', async () => {
+        winClaim(VerticalEnum.VENUE);
+        mockTrySend.mockRejectedValue(new Error('timeout'));
+
+        await run();
+
+        expect(releases.venue).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        'error',
+        'unavailable',
+        'skipped',
+        'sent'
+    ] as const)('keeps the claim for the %s outcome', async (disposition) => {
+        winClaim(VerticalEnum.VENUE);
+        mockTrySend.mockResolvedValue({ delivered: disposition === 'sent', disposition });
+
+        await run();
+
+        expect(releases.venue).not.toHaveBeenCalled();
+    });
+
+    it('keeps the claim of a PURGED listing (deliberately not announced)', async () => {
+        winClaim(VerticalEnum.VENUE);
+        mockLimit.mockResolvedValue([{ ...OWNER_ROW, publicationStatus: 'PURGED' }]);
+
+        await run();
+
+        expect(releases.venue).not.toHaveBeenCalled();
+    });
+
+    it('never fails the request when the release itself fails', async () => {
+        winClaim(VerticalEnum.VENUE);
+        mockTrySend.mockResolvedValue({ delivered: false, disposition: 'send-failed' });
+        releases.venue.mockRejectedValue(new Error('db down'));
+
+        await expect(run()).resolves.toBeUndefined();
+    });
+});
+
 describe('a review announced twice', () => {
     it('sends exactly one notice: only the caller that won the conditional claim notifies', async () => {
         // Arrange: the claim answers a row to the first caller only (create path, then an
         // admin approval; or two concurrent approvals)
         claims.venue
-            .mockResolvedValueOnce({ averageRating: 4.5, venueId: LISTING_ID })
+            .mockResolvedValueOnce({
+                averageRating: 4.5,
+                venueId: LISTING_ID,
+                claimedAt: CLAIMED_AT
+            })
             .mockResolvedValue(null);
         const announce = () =>
             notifyListingReviewPublished({ vertical: VerticalEnum.VENUE, reviewId: REVIEW_ID });

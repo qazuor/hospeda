@@ -131,10 +131,15 @@ export class AccommodationReviewModel extends BaseModelImpl<AccommodationReview>
     async claimOwnerNotice(
         input: { readonly id: string },
         tx?: DrizzleClient
-    ): Promise<{ readonly averageRating: number; readonly accommodationId: string } | null> {
+    ): Promise<{
+        readonly averageRating: number;
+        readonly accommodationId: string;
+        readonly claimedAt: Date;
+    } | null> {
+        const claimedAt = new Date();
         const [claimed] = await this.getClient(tx)
             .update(accommodationReviews)
-            .set({ ownerNotifiedAt: new Date() })
+            .set({ ownerNotifiedAt: claimedAt })
             .where(
                 and(
                     eq(accommodationReviews.id, input.id),
@@ -148,7 +153,35 @@ export class AccommodationReviewModel extends BaseModelImpl<AccommodationReview>
                 averageRating: accommodationReviews.averageRating,
                 accommodationId: accommodationReviews.accommodationId
             });
-        return claimed ?? null;
+        return claimed ? { ...claimed, claimedAt } : null;
+    }
+
+    /**
+     * Gives the owner notice back (HOS-3116): `owner_notified_at` returns to NULL, but
+     * ONLY while it still holds the value `claimOwnerNotice` wrote. Used when the send
+     * is KNOWN not to have been delivered, so a later approval can announce the review.
+     * A thrown error or a timeout must NOT release it (the mail may have gone out).
+     *
+     * @param input.id - The review.
+     * @param input.claimedAt - The `claimedAt` that `claimOwnerNotice` returned.
+     * @param tx - Optional transaction client.
+     * @returns `true` when this call released the claim.
+     */
+    async releaseOwnerNotice(
+        input: { readonly id: string; readonly claimedAt: Date },
+        tx?: DrizzleClient
+    ): Promise<boolean> {
+        const released = await this.getClient(tx)
+            .update(accommodationReviews)
+            .set({ ownerNotifiedAt: null })
+            .where(
+                and(
+                    eq(accommodationReviews.id, input.id),
+                    eq(accommodationReviews.ownerNotifiedAt, input.claimedAt)
+                )
+            )
+            .returning({ id: accommodationReviews.id });
+        return released.length > 0;
     }
 }
 

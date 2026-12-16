@@ -17,6 +17,11 @@
  * that is not public. A review whose listing is deleted or PURGED is claimed but
  * not announced (the same rule that hides it from the public pages).
  *
+ * RELEASE. If the send comes back as a KNOWN non-delivery (`send-failed`) or the owner cannot
+ * be resolved, the claim is given back (conditioned on the value this call wrote) so a later
+ * approval can announce the review. A thrown error or a timeout never releases it, since the
+ * mail may have gone out and a release would risk a duplicate.
+ *
  * FIRE-AND-FORGET. The review is already committed, so a missing owner row or a
  * transport outage resolves to silence and never turns the request into a failure.
  *
@@ -53,7 +58,12 @@ interface VerticalSources {
     readonly claim: (input: { readonly id: string }) => Promise<{
         readonly averageRating: number;
         readonly listingId: string;
+        readonly claimedAt: Date;
     } | null>;
+    readonly release: (input: {
+        readonly id: string;
+        readonly claimedAt: Date;
+    }) => Promise<boolean>;
 }
 
 /**
@@ -67,23 +77,42 @@ const SOURCES: Readonly<Record<ReviewNoticeVertical, () => VerticalSources>> = {
         claim: async (input) => {
             const row = await accommodationReviewModel.claimOwnerNotice(input);
             return row
-                ? { averageRating: row.averageRating, listingId: row.accommodationId }
+                ? {
+                      averageRating: row.averageRating,
+                      listingId: row.accommodationId,
+                      claimedAt: row.claimedAt
+                  }
                 : null;
-        }
+        },
+        release: (input) => accommodationReviewModel.releaseOwnerNotice(input)
     }),
     [VerticalEnum.VENUE]: () => ({
         table: venues,
         claim: async (input) => {
             const row = await venueReviewModel.claimOwnerNotice(input);
-            return row ? { averageRating: row.averageRating, listingId: row.venueId } : null;
-        }
+            return row
+                ? {
+                      averageRating: row.averageRating,
+                      listingId: row.venueId,
+                      claimedAt: row.claimedAt
+                  }
+                : null;
+        },
+        release: (input) => venueReviewModel.releaseOwnerNotice(input)
     }),
     [VerticalEnum.EXPERIENCE]: () => ({
         table: experiences,
         claim: async (input) => {
             const row = await experienceReviewModel.claimOwnerNotice(input);
-            return row ? { averageRating: row.averageRating, listingId: row.experienceId } : null;
-        }
+            return row
+                ? {
+                      averageRating: row.averageRating,
+                      listingId: row.experienceId,
+                      claimedAt: row.claimedAt
+                  }
+                : null;
+        },
+        release: (input) => experienceReviewModel.releaseOwnerNotice(input)
     })
 };
 
@@ -125,7 +154,16 @@ export async function notifyListingReviewPublished(input: {
         const sources = SOURCES[vertical]();
         const claimed = await sources.claim({ id: reviewId });
         if (!claimed) return;
-        const { listingId, averageRating } = claimed;
+        const { listingId, averageRating, claimedAt } = claimed;
+
+        /** Gives the notice back after a KNOWN non-delivery, so a later approval can retry. */
+        const release = async (reason: string): Promise<void> => {
+            const released = await sources.release({ id: reviewId, claimedAt });
+            apiLogger.warn(
+                { vertical, reviewId, reason, released },
+                '[listing-review-notifications] notice not delivered, claim released'
+            );
+        };
 
         const table = sources.table;
         const [row] = await getDb()
@@ -140,11 +178,14 @@ export async function notifyListingReviewPublished(input: {
             .innerJoin(users, eq(users.id, table.ownerId))
             .where(and(eq(table.id, listingId), isNull(table.deletedAt)))
             .limit(1);
-        if (!row?.ownerEmail) return;
+        if (!row?.ownerEmail) {
+            await release('recipient-unresolvable');
+            return;
+        }
         if (row.publicationStatus === PublicationStatusEnum.PURGED) return;
 
         const locale = await resolveRecipientLocale({ userId: row.ownerId });
-        await trySendNotification({
+        const outcome = await trySendNotification({
             type: NotificationType.LISTING_REVIEW_RECEIVED,
             recipientEmail: row.ownerEmail,
             recipientName: row.ownerName ?? '',
@@ -158,6 +199,10 @@ export async function notifyListingReviewPublished(input: {
             averageRating,
             panelUrl: buildListingReviewsPanelUrl({ vertical, listingId, locale })
         });
+        // Only a KNOWN non-delivery gives the claim back. A thrown error or a timeout
+        // (`error`, `unavailable`) may still have delivered, and `skipped` is the owner's
+        // own preference: all of those stay claimed, so no owner gets a duplicate.
+        if (outcome.disposition === 'send-failed') await release('send-failed');
     } catch (error) {
         apiLogger.warn(
             { error, vertical, reviewId },
