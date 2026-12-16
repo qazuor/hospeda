@@ -29,7 +29,10 @@ export const REFERRAL_ADMIN_REJECTIONS = [
     'REFERRAL_REWARD_NOT_VOIDABLE',
     'REFERRAL_REWARD_IN_FLIGHT',
     'REFERRAL_PROGRAM_STALE',
-    'INVALID_REFERRAL_PROGRAM_INPUT'
+    'INVALID_REFERRAL_PROGRAM_INPUT',
+    'REFERRAL_REWARD_NOT_STUCK',
+    'REFERRAL_REWARD_RETRY_UNSAFE',
+    'REFERRAL_REWARD_CLAIM_UNREADABLE'
 ] as const;
 
 /** A typed rejection reason produced by a referral admin act. */
@@ -116,6 +119,33 @@ export const AdminReferralRewardVoidResponseSchema = z.object({
     voidedBy: z.string().uuid()
 });
 export type AdminReferralRewardVoidResponse = z.infer<typeof AdminReferralRewardVoidResponseSchema>;
+
+/**
+ * Body of resolving a stuck reward (HOS-3105), by marking it applied or by
+ * retrying it: the reason is required and goes to the audit log.
+ */
+export const AdminReferralRewardResolveRequestSchema = z.strictObject({
+    reason: z.string().trim().min(1).max(REFERRAL_ADMIN_VOID_NOTE_MAX_LENGTH)
+});
+export type AdminReferralRewardResolveRequest = z.infer<
+    typeof AdminReferralRewardResolveRequestSchema
+>;
+
+/**
+ * Response of resolving a stuck reward (HOS-3105). `status` is `APPLIED` after
+ * "mark applied" and `PENDING_APPLICATION` after "retry".
+ */
+export const AdminReferralRewardResolveResponseSchema = z.object({
+    rewardId: z.string().uuid(),
+    referralId: z.string().uuid(),
+    status: ReferralRewardStatusSchema.extract(['APPLIED', 'PENDING_APPLICATION']),
+    kind: ReferralRewardKindSchema,
+    resolvedAt: z.string().datetime(),
+    resolvedBy: z.string().uuid()
+});
+export type AdminReferralRewardResolveResponse = z.infer<
+    typeof AdminReferralRewardResolveResponseSchema
+>;
 
 /** The program values plus who last edited them. */
 export const AdminReferralProgramSchema = ReferralProgramShapeSchema.extend({
