@@ -18,6 +18,10 @@ import { Section } from '@/components/account/ui/Section';
 import { Select } from '@/components/account/ui/Select';
 import { Textarea } from '@/components/account/ui/Textarea';
 import { TextInput } from '@/components/account/ui/TextInput';
+import {
+    PlanEntitlementGate,
+    PlanEntitlementHint
+} from '@/components/host/editor/PlanEntitlementGate.client';
 import { RichTextEditor } from '@/components/host/editor/RichTextEditor.client';
 import type { DestinationOption } from '@/components/listing/destination-option';
 import { BusinessLinesField } from '@/components/listing/editor/BusinessLinesField.client';
@@ -27,6 +31,8 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { LISTING_VERTICAL_FORM_CONFIG } from '@/lib/listing/listing-vertical-form-config';
 import type { VenueOrExperience } from '@/lib/listing/owner-listings';
+import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { buildUrl } from '@/lib/urls';
 import { LISTING_FIELD_PREFIX } from './field-ids';
 import type { ListingEditData, ListingFieldChange } from './listing-edit-data';
 import styles from './listing-section.module.css';
@@ -276,33 +282,53 @@ export function BasicInfoSection({
                 </div>
 
                 {/* HOS-371: TipTap, persisted as Markdown (the stored shape is
-                    unchanged). Deliberately NOT behind `PlanEntitlementGate`: that
-                    gate reads the ACCOMMODATION entitlement set, so gating a
-                    listing field on it would deny it to every listing owner.
+                    unchanged). HOS-2729: the formatted description is a Pro and Premium
+                    perk in the three verticals, as in accommodation, so the editor sits
+                    behind the gate of the listing's own vertical. Basico keeps the plain
+                    "Descripción" above and sees the upgrade nudge instead.
                     HOS-829: no `placeholder`, the owner asked for the hint to go. */}
-                <div className={styles.full}>
-                    <Field
-                        locale={locale}
-                        id={RICH_DESCRIPTION_ID}
-                        label={t(
-                            'listing.owner.editor.sections.richDescription',
-                            'Descripción ampliada'
-                        )}
-                    >
-                        <RichTextEditor
-                            id={RICH_DESCRIPTION_ID}
+                <PlanEntitlementGate
+                    entitlementKey="can_use_rich_description"
+                    locale={locale}
+                    vertical={vertical}
+                    fallback={
+                        <div className={styles.full}>
+                            <PlanEntitlementHint
+                                entitlementKey="can_use_rich_description"
+                                locale={locale}
+                                vertical={vertical}
+                                upgradeUrl={buildUrl({
+                                    locale,
+                                    path: PRICING_PAGE_PATH_BY_AUDIENCE[vertical]
+                                })}
+                            />
+                        </div>
+                    }
+                >
+                    <div className={styles.full}>
+                        <Field
                             locale={locale}
-                            value={data.richDescription}
-                            ariaLabel={t(
+                            id={RICH_DESCRIPTION_ID}
+                            label={t(
                                 'listing.owner.editor.sections.richDescription',
                                 'Descripción ampliada'
                             )}
-                            onChange={(value) => {
-                                onFieldChange('richDescription', value);
-                            }}
-                        />
-                    </Field>
-                </div>
+                        >
+                            <RichTextEditor
+                                id={RICH_DESCRIPTION_ID}
+                                locale={locale}
+                                value={data.richDescription}
+                                ariaLabel={t(
+                                    'listing.owner.editor.sections.richDescription',
+                                    'Descripción ampliada'
+                                )}
+                                onChange={(value) => {
+                                    onFieldChange('richDescription', value);
+                                }}
+                            />
+                        </Field>
+                    </div>
+                </PlanEntitlementGate>
             </div>
         </Section>
     );

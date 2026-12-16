@@ -77,7 +77,17 @@ interface SectionCatalogPresentation {
  * the build here, before the table can silently omit it.
  */
 const VENUE_CATALOG_PRESENTATION = {
-    basicInfo: {},
+    basicInfo: {
+        // HOS-2729: the formatted description is a Pro and Premium perk, as in accommodation.
+        traits: {
+            richDescription: {
+                rowId: 'richDescription',
+                labelKey: 'billing.comparison.row.richDescription',
+                descKey: 'billing.comparison.rowDesc.richDescription',
+                icon: COMPARISON_ROW_ICONS.richDescription
+            }
+        }
+    },
     location: {},
     openingHours: {},
     price: {},
@@ -155,7 +165,17 @@ const VENUE_CATALOG_PRESENTATION = {
 
 /** Experience presentation, exhaustive over the catalog's section ids. */
 const EXPERIENCE_CATALOG_PRESENTATION = {
-    basicInfo: {},
+    basicInfo: {
+        // HOS-2729: the formatted description is a Pro and Premium perk, as in accommodation.
+        traits: {
+            richDescription: {
+                rowId: 'richDescription',
+                labelKey: 'billing.comparison.row.richDescription',
+                descKey: 'billing.comparison.rowDesc.richDescription',
+                icon: COMPARISON_ROW_ICONS.richDescription
+            }
+        }
+    },
     meetingPoint: {
         traits: {
             directions: {

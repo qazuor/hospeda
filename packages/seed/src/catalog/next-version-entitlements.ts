@@ -477,3 +477,21 @@ export const PRODUCTION_PLAN_AI_CHAT_QUOTA_RAISES = [
         limit: { key: 'max_ai_chat_experience_per_month', value: 250 }
     }
 ] as const;
+
+/**
+ * HOS-2729 (owner decision, 2026-11-30): the formatted (rich) description is a Professional
+ * and Premium perk in the three verticals, with accommodation as the base. Accommodation
+ * carries `can_use_rich_description` on Pro and Premium in the 0144 baseline; venue and
+ * experience carried it nowhere and published their formatted text on every plan. The
+ * `basicInfo.richDescription` trait of the listing catalog now gates it, and this list grants
+ * the key to the Pro and Premium plans of both verticals. Read by data-migration 0222, which
+ * grants it to EVERY version of these plans through the bounded additive-grant lane, so live
+ * subscribers (pinned to their version) keep it. Basico and the trial plans are deliberately
+ * absent (the trial takes Premium's entitlements by derivation), as for accommodation.
+ */
+export const PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS = [
+    { vertical: 'venue', slug: 'venue-pro', key: 'can_use_rich_description' },
+    { vertical: 'venue', slug: 'venue-premium', key: 'can_use_rich_description' },
+    { vertical: 'experience', slug: 'experience-pro', key: 'can_use_rich_description' },
+    { vertical: 'experience', slug: 'experience-premium', key: 'can_use_rich_description' }
+] as const;
