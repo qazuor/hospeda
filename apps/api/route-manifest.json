@@ -1274,6 +1274,10 @@
             "path": "/api/v1/admin/experiences/:id/purge"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/verify"
+        },
+        {
             "method": "PATCH",
             "path": "/api/v1/admin/experiences/:id/videos/:assetId/moderation"
         },
@@ -2844,6 +2848,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/venues/:id/purge"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/:id/verify"
         },
         {
             "method": "PATCH",

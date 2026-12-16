@@ -1,0 +1,44 @@
+---
+/**
+ * Static "Verificado" chip for the venue and experience cards (HOS-3048).
+ *
+ * The accommodation card shows the same fact as a `CardTooltip` button. The
+ * experience card is wrapped in a link, where a nested button is invalid, so
+ * this chip carries no popover: icon and label only. The server has already
+ * applied the owner's HAS_VERIFICATION_BADGE gate, so rendering it is the whole
+ * decision.
+ */
+import { CheckCircleIcon } from '@repo/icons';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<span class="listing-verified-chip" data-testid="listing-verified-chip">
+    <CheckCircleIcon size={14} aria-hidden="true" />
+    <span>{t('home.accommodations.badge.verified')}</span>
+</span>
+
+<style>
+    .listing-verified-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-block-size: 1.75rem;
+        padding-inline: 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-pill);
+        background: var(--muted);
+        color: var(--info);
+        font-size: var(--text-caption);
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+    }
+</style>

@@ -1,5 +1,5 @@
 {
-  "contentHash": "482121f3ec553ae2cfbb0d56da0a1dbcba19cb4f4cab944f18ba318fe6f4eb1c",
+  "contentHash": "c78f6ecdbd65f39fb58b4029ee49dfde4b36bfef5c4887717391c51d2531af98",
   "locales": {
     "es": [
       {
@@ -1267,6 +1267,7 @@
           "venue"
         ],
         "covers": [
+          "entitlement:has_verification_badge",
           "file:apps/web/src/components/listing/editor/BasicInfoSection.client.tsx"
         ],
         "destinations": [
@@ -1311,7 +1312,9 @@
           "cambiar la descripcion de mi experiencia",
           "descripcion ampliada",
           "rubros",
-          "categoria"
+          "categoria",
+          "verificado",
+          "insignia verificado"
         ],
         "locale": "es",
         "public": false,
@@ -1336,7 +1339,7 @@
               "Tocá «Guardar cambios»."
             ]
           },
-          "notExpect": "- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.\n- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.\n- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.",
+          "notExpect": "- Marcar tu comercio o experiencia como verificado: la insignia «Verificado» la pone el equipo de Hospeda, no se pide desde este editor, y se muestra al público solo si tu plan la incluye.\n- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.\n- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.\n- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.",
           "troubleshooting": "### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.\n\n### No veo «Rubros» {#sin-rubros}\n\nLos rubros son solo de los comercios: una experiencia no los tiene."
         },
         "summary": "Cómo cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio o experiencia, y qué pasa con la dirección web al renombrarlo.",

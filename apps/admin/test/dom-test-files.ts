@@ -40,6 +40,7 @@ export const DOM_TEST_FILES: readonly string[] = [
     'src/features/host-trades/__tests__/useHostTradeQuery.test.ts',
     'src/features/listing/hooks/__tests__/useListingMedia.test.ts',
     'src/features/listing/hooks/__tests__/useModerateListingMutation.test.ts',
+    'src/features/listing/hooks/__tests__/useVerifyMutation.test.ts',
     'src/features/listing/hooks/__tests__/usePurgeListingOnRequestMutation.test.ts',
     'src/features/partners/hooks/__tests__/usePartnerEmptyPresenceMutation.test.ts',
     'src/features/partners/hooks/__tests__/usePartnerManualPayments.test.ts',

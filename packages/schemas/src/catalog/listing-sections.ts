@@ -29,6 +29,13 @@ export const LISTING_SECTIONS = {
                     id: 'richDescription',
                     entitlementKey: K.CAN_USE_RICH_DESCRIPTION,
                     fields: ['richDescription', 'richDescriptionI18n']
+                },
+                // HOS-3048: `isVerified` is read-only for the owner (an admin sets it) but its
+                // public exposure is gated by the owner's key, as for accommodation (Q-1).
+                {
+                    id: 'verification',
+                    entitlementKey: K.HAS_VERIFICATION_BADGE,
+                    fields: ['isVerified']
                 }
             ],
             order: 1,
@@ -219,6 +226,13 @@ export const LISTING_SECTIONS = {
                     id: 'richDescription',
                     entitlementKey: K.CAN_USE_RICH_DESCRIPTION,
                     fields: ['richDescription', 'richDescriptionI18n']
+                },
+                // HOS-3048: `isVerified` is read-only for the owner (an admin sets it) but its
+                // public exposure is gated by the owner's key, as for accommodation (Q-1).
+                {
+                    id: 'verification',
+                    entitlementKey: K.HAS_VERIFICATION_BADGE,
+                    fields: ['isVerified']
                 }
             ],
             order: 1,
@@ -370,6 +384,8 @@ export const LISTING_SECTIONS = {
                     entitlementKey: K.CAN_USE_RICH_DESCRIPTION,
                     fields: ['richDescription', 'richDescriptionI18n']
                 },
+                // HOS-3048: `isVerified` is read-only for the owner (an admin sets it) but its
+                // public exposure is gated by the owner's key, as for accommodation (Q-1).
                 {
                     id: 'verification',
                     entitlementKey: K.HAS_VERIFICATION_BADGE,

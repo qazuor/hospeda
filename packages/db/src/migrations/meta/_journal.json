@@ -2115,6 +2115,20 @@
       "when": 1797418984060,
       "tag": "0300_hos2705_experience_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1797418343582,
+      "tag": "0300_hos3048_listing_verified_badge",
+      "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1797418344582,
+      "tag": "0301_hos3048_listing_verify_permissions",
+      "breakpoints": true
     }
   ]
 }

@@ -15,6 +15,7 @@ import { getVenueTypeIcon } from '@/lib/venue-type-icons';
 import { VenueOpenNowBadge } from '@/components/venue/VenueOpenNowBadge.client';
 import CardPromotionPills from '@/components/shared/cards/CardPromotionPills.astro';
 import CardPriceFooter from '@/components/shared/cards/CardPriceFooter.astro';
+import ListingVerifiedChip from '@/components/shared/cards/ListingVerifiedChip.astro';
 import { selectCardPhotoBadge } from '@/components/shared/cards/utils/card-photo-badge';
 import { resolveVenuePromoBadges } from '@/lib/promotions/promotion-badges';
 import { Image } from 'astro:assets';
@@ -207,6 +208,7 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
             <!-- Price range + CTA row -->
             <CardPriceFooter locale={locale} href={detailUrl} listingName={data.name} price={priceRangeLabel} cta={t('common.card.viewVenue')}>
                 <Fragment slot="meta">
+                    {data.isVerified && <ListingVerifiedChip locale={locale} />}
                     {data.openingHours && <VenueOpenNowBadge client:idle variant="inline" locale={locale} openingHours={data.openingHours} />}
                 </Fragment>
             </CardPriceFooter>

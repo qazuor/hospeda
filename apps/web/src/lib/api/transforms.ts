@@ -2780,6 +2780,8 @@ export function toVenueCardProps({
         averageRating: Number(item.averageRating ?? 0),
         reviewsCount: Number(item.reviewsCount ?? 0),
         isFeatured: Boolean(item.isFeatured),
+        // HOS-3048: the owner's HAS_VERIFICATION_BADGE gate is already applied server-side.
+        isVerified: Boolean(item.isVerified),
         promoBadge: VenuePromoBadgeSchema.safeParse(item.promoBadge).data,
         openingHours: normalizeOpeningHours(item.openingHours),
         createdAt: item.createdAt ? String(item.createdAt) : null,
@@ -3284,6 +3286,8 @@ export function toExperienceCardProps({
         isFeatured: Boolean(item.isFeatured),
         // HOS-2705: presence-only promotion marker, like the venue's.
         promoBadge: ExperiencePromoBadgeSchema.safeParse(item.promoBadge).data,
+        // HOS-3048: the owner's HAS_VERIFICATION_BADGE gate is already applied server-side.
+        isVerified: Boolean(item.isVerified),
         // Experience reuses the venue structured-hours normalizer (shared
         // OpeningHoursSchema source); see normalizeOpeningHours (Bug B8 fix).
         openingHours: normalizeOpeningHours(item.openingHours),

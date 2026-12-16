@@ -216,6 +216,9 @@ export function buildVenueHeader(input: BuildVenueHeaderInput): ListingHeaderPro
     if (venue.isFeatured) {
         badges.push({ kind: 'featured', label: t('venue.card.featured', 'Destacado') });
     }
+    if (venue.isVerified) {
+        badges.push({ kind: 'verified', label: t('accommodations.detail.badges.verified') });
+    }
     if (isNew) {
         badges.push({ kind: 'new', label: t('home.accommodations.badge.new', 'Nuevo') });
     }
@@ -273,6 +276,9 @@ export function buildExperienceHeader(input: BuildExperienceHeaderInput): Listin
     ];
     if (experience.isFeatured) {
         badges.push({ kind: 'featured', label: t('experience.card.featured', 'Destacada') });
+    }
+    if (experience.isVerified) {
+        badges.push({ kind: 'verified', label: t('accommodations.detail.badges.verified') });
     }
     if (isNew) {
         badges.push({ kind: 'new', label: t('home.accommodations.badge.new', 'Nuevo') });
