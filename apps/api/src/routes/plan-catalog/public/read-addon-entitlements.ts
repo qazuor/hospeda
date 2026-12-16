@@ -1,0 +1,36 @@
+import { addonProducts, addonVersionEntitlements, getDb } from '@repo/db';
+import { and, eq, gt, isNull } from 'drizzle-orm';
+
+/**
+ * HOS-3121: the entitlement keys a vertical's owner can buy through a PRICED, live add-on.
+ *
+ * The public plan table says «con complemento» for an entitlement a plan does not include only
+ * when this list names it, so the claim comes from the catalog (`addon_product` rows that are
+ * not retired and carry a positive price, compatible with the vertical) and never from a map in
+ * code. An add-on shipped without a product row (not yet priced) contributes nothing.
+ *
+ * @param args - `{ vertical }`, the catalog vertical being read.
+ * @returns The distinct, sorted entitlement keys sold by a priced add-on in that vertical.
+ */
+export async function readPricedAddonEntitlements(args: {
+    readonly vertical: string;
+}): Promise<string[]> {
+    const rows = await getDb()
+        .select({
+            key: addonVersionEntitlements.key,
+            compatibleVerticals: addonProducts.compatibleVerticals
+        })
+        .from(addonProducts)
+        .innerJoin(
+            addonVersionEntitlements,
+            eq(addonVersionEntitlements.addonVersionId, addonProducts.versionId)
+        )
+        .where(and(isNull(addonProducts.retiredAt), gt(addonProducts.price, 0)));
+    return [
+        ...new Set(
+            rows
+                .filter((row) => row.compatibleVerticals.includes(args.vertical))
+                .map(({ key }) => key)
+        )
+    ].sort();
+}

@@ -17,3 +17,12 @@
 .comparison-scroll[data-at-end="true"] + .comparison-table__scroll-hint {
     visibility: hidden;
 }
+
+/* HOS-3121: «con complemento», a short phrase that wraps inside a narrow plan column. */
+.comparison-table__addon-value {
+    display: inline-block;
+    font-size: var(--text-small, 0.875rem);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--core-foreground);
+}

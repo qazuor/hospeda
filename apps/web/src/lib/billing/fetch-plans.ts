@@ -43,6 +43,11 @@ export interface PublicPlanData {
     readonly entitlements: readonly string[];
     readonly limits: Readonly<Record<string, number>>;
     readonly billingOptions?: { readonly monthly: string; readonly annual: string | null };
+    /**
+     * Entitlement keys the vertical sells through a priced, live add-on (HOS-3121), as the
+     * catalog reports them. Absent when the API predates the field: nothing is promised.
+     */
+    readonly addonEntitlements?: readonly string[];
 }
 
 export type FetchPlansResult =
@@ -75,7 +80,8 @@ function mapSellablePlan(
         billingOptions: { id: string; cycle: string; amount: number }[];
     },
     vertical: PublicPlanCatalogVertical,
-    trialOffer: TrialOffer
+    trialOffer: TrialOffer,
+    addonEntitlements: readonly string[]
 ): PublicPlanData | null {
     const monthly = plan.billingOptions.find((option) => option.cycle === 'monthly');
     if (!monthly) return null;
@@ -97,7 +103,8 @@ function mapSellablePlan(
         inheritsTouristVip: plan.inheritsTouristVip,
         entitlements: plan.entitlements,
         limits: plan.limits,
-        billingOptions: { monthly: monthly.id, annual: annual?.id ?? null }
+        billingOptions: { monthly: monthly.id, annual: annual?.id ?? null },
+        addonEntitlements
     };
 }
 
@@ -179,10 +186,12 @@ export async function fetchPublicPlans({
 
         // An absent offer (an API older than HOS-1967) promises nothing.
         const trialOffer: TrialOffer = parsed.data.trialOffer ?? null;
+        // Likewise an absent list sells no add-on (HOS-3121).
+        const addonEntitlements = parsed.data.addonEntitlements ?? [];
         const plans = parsed.data.plans
             .slice()
             .sort((left, right) => left.pricingOrder - right.pricingOrder || left.rank - right.rank)
-            .map((plan) => mapSellablePlan(plan, vertical, trialOffer))
+            .map((plan) => mapSellablePlan(plan, vertical, trialOffer, addonEntitlements))
             .filter((plan): plan is PublicPlanData => plan !== null);
         const floor = parsed.data.floor ? mapFloor(parsed.data.floor, vertical) : null;
         return { ok: true, plans: floor ? [floor, ...plans] : plans };

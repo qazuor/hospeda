@@ -78,6 +78,13 @@ export const PublicPlanCatalogResponseSchema = z.object({
      * the wire only so a web deployed ahead of the API parses an older
      * response; an absent value means "no offer", never "unknown, assume yes".
      */
-    trialOffer: PublicPlanCatalogTrialOfferSchema.nullable().optional()
+    trialOffer: PublicPlanCatalogTrialOfferSchema.nullable().optional(),
+    /**
+     * Entitlement keys the vertical sells through a priced, live add-on (HOS-3121). The
+     * comparison table shows «con complemento» for a key only when it is listed here. Optional
+     * on the wire so a web deployed ahead of the API parses an older response; absent means
+     * "no add-on is sold", never "unknown, assume yes".
+     */
+    addonEntitlements: z.array(z.string()).optional()
 });
 export type PublicPlanCatalogResponse = z.infer<typeof PublicPlanCatalogResponseSchema>;
