@@ -1,7 +1,6 @@
 import {
     DYNAMIC_SOURCES_BY_ENTITY_TYPE,
     ENABLED_DYNAMIC_ENTITY_TYPES,
-    isDynamicSourceReserved,
     NewsletterDynamicEntityTypeEnum
 } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
@@ -24,9 +23,7 @@ describe('dynamic registry completeness', () => {
                 expect(CARD_LOADERS[entity]).toBeTypeOf('function');
             }
             expect(Object.keys(SOURCE_RESOLVERS[entity]).sort()).toEqual(
-                DYNAMIC_SOURCES_BY_ENTITY_TYPE[entity]
-                    .filter((source) => !isDynamicSourceReserved({ entityType: entity, source }))
-                    .sort()
+                [...DYNAMIC_SOURCES_BY_ENTITY_TYPE[entity]].sort()
             );
         } else {
             expect(SOURCE_RESOLVERS[entity]).toEqual({});

@@ -17,6 +17,7 @@ const config = {
 describe('applyDynamicBlockDefaults', () => {
     it.each([
         [NewsletterDynamicSourceEnum.NEWEST, 0, false, {}],
+        [NewsletterDynamicSourceEnum.FEATURED, 0, false, {}],
         [NewsletterDynamicSourceEnum.MOST_VIEWED, 2, true, { windowDays: 30 }],
         [NewsletterDynamicSourceEnum.TOP_RATED, 3, true, { minReviews: 3 }]
     ] as const)('applies %s source defaults', (source, excludeRecentEditions, fillWithRepeats, params) => {
@@ -90,14 +91,5 @@ describe('applyDynamicBlockDefaults', () => {
 
     it.each([0, -1, 1.5])('rejects invalid document block count %s', (dynamicBlockCount) => {
         expect(() => applyDynamicBlockDefaults({ config, dynamicBlockCount })).toThrow(ZodError);
-    });
-
-    it('does not enable featured by defaulting its config', () => {
-        expect(() =>
-            applyDynamicBlockDefaults({
-                config: { ...config, source: NewsletterDynamicSourceEnum.FEATURED },
-                dynamicBlockCount: 1
-            })
-        ).toThrow('FEATURED_SOURCE_DISABLED');
     });
 });

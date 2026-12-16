@@ -149,7 +149,7 @@ describe('DynamicBlockConfigPanel', () => {
         );
     });
 
-    it('filters sources by entity and keeps featured disabled', () => {
+    it('shows featured for accommodations and no sources for disabled entities', () => {
         const { rerender } = render(
             <DynamicBlockConfigPanel
                 selection={selection}
@@ -158,7 +158,7 @@ describe('DynamicBlockConfigPanel', () => {
             />
         );
         expect(screen.getByLabelText('source').querySelectorAll('option')).toHaveLength(4);
-        expect(screen.getByRole('option', { name: /featured/ })).toBeDisabled();
+        expect(screen.getByRole('option', { name: 'featured' })).toBeEnabled();
         rerender(
             <DynamicBlockConfigPanel
                 key="post"
@@ -175,6 +175,31 @@ describe('DynamicBlockConfigPanel', () => {
             />
         );
         expect(screen.getByLabelText('source').querySelectorAll('option')).toHaveLength(0);
+    });
+
+    it('saves featured for the default accommodation entity', async () => {
+        const onSave = vi.fn();
+        render(
+            <DynamicBlockConfigPanel
+                selection={selection}
+                dynamicBlockCount={1}
+                onSave={onSave}
+            />
+        );
+
+        fireEvent.change(screen.getByLabelText('source'), { target: { value: 'featured' } });
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        await waitFor(() =>
+            expect(onSave).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    config: expect.objectContaining({
+                        entityType: 'ACCOMMODATION',
+                        source: 'featured'
+                    })
+                })
+            )
+        );
     });
 
     it('applies source defaults and only shows relevant source parameters', async () => {
