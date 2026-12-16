@@ -1,6 +1,7 @@
 import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
+    check,
     index,
     integer,
     pgTable,
@@ -9,6 +10,7 @@ import {
     uuid
 } from 'drizzle-orm/pg-core';
 import { accommodations } from '../accommodation/accommodation.dbschema.ts';
+import { experiences } from '../experience/experiences.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 
 /**
@@ -32,9 +34,12 @@ export const touristPriceAlerts = pgTable(
         userId: uuid('user_id')
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
-        accommodationId: uuid('accommodation_id')
-            .notNull()
-            .references(() => accommodations.id, { onDelete: 'cascade' }),
+        accommodationId: uuid('accommodation_id').references(() => accommodations.id, {
+            onDelete: 'cascade'
+        }),
+        experienceId: uuid('experience_id').references(() => experiences.id, {
+            onDelete: 'cascade'
+        }),
         /**
          * Price snapshot (integer centavos) taken at subscription time. Used as
          * the baseline for computing the percentage drop against the
@@ -53,6 +58,14 @@ export const touristPriceAlerts = pgTable(
         deletedAt: timestamp('deleted_at', { withTimezone: true })
     },
     (table) => ({
+        exactlyOneListing: check(
+            'tourist_price_alerts_exactly_one_listing',
+            sql`(${table.accommodationId} IS NULL) <> (${table.experienceId} IS NULL)`
+        ),
+        experienceIdx: index('touristPriceAlerts_experienceId_idx').on(table.experienceId),
+        userExperienceUnique: uniqueIndex('idx_tourist_price_alerts_user_experience_active_unique')
+            .on(table.userId, table.experienceId)
+            .where(sql`deleted_at IS NULL AND experience_id IS NOT NULL`),
         touristPriceAlerts_userId_idx: index('touristPriceAlerts_userId_idx').on(table.userId),
         touristPriceAlerts_accommodationId_idx: index('touristPriceAlerts_accommodationId_idx').on(
             table.accommodationId
@@ -89,5 +102,9 @@ export const touristPriceAlertsRelations = relations(touristPriceAlerts, ({ one 
     accommodation: one(accommodations, {
         fields: [touristPriceAlerts.accommodationId],
         references: [accommodations.id]
+    }),
+    experience: one(experiences, {
+        fields: [touristPriceAlerts.experienceId],
+        references: [experiences.id]
     })
 }));
