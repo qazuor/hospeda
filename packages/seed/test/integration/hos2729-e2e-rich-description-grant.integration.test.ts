@@ -50,7 +50,23 @@ afterAll(async () => {
 describe('E2E fixture ensureRichDescriptionGrants (HOS-2729)', () => {
     it('grants only the four Pro and Premium plans once per version, idempotently', async () => {
         if (!scratch) throw new Error('scratch database was not initialized');
+        // A historical version (`current = false`) of a granted plan, without the key: the
+        // fixture must reach EVERY version of the four plans, as migration 0222 does, because
+        // subscribers stay pinned to older versions.
+        const historical = await scratch.query<{ id: string }>(
+            `INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, grace_days,
+                                      trial_days, allows_pause, inherits_tourist_vip, payment_methods)
+             SELECT v.plan_id, v.vertical, v.rank, v.sellable, false, v.grace_days,
+                    v.trial_days, v.allows_pause, v.inherits_tourist_vip, v.payment_methods
+               FROM plan_version v
+               JOIN plan p ON p.id = v.plan_id AND p.vertical = v.vertical
+              WHERE p.slug = 'venue-pro' AND v.current
+          RETURNING id`
+        );
+        const historicalId = historical.rows[0]?.id;
+        if (!historicalId) throw new Error('historical venue-pro version was not created');
         const before = await grantsByVersion(scratch);
+        expect(before.get(historicalId)).toEqual({ slug: 'venue-pro', granted: 0 });
 
         await ensureRichDescriptionGrants(scratch);
         const first = await grantsByVersion(scratch);
@@ -59,6 +75,10 @@ describe('E2E fixture ensureRichDescriptionGrants (HOS-2729)', () => {
 
         expect(second).toEqual(first);
         expect(first.size).toBe(before.size);
+        expect(first.get(historicalId), 'historical version gets exactly one grant').toEqual({
+            slug: 'venue-pro',
+            granted: 1
+        });
         const slugs = new Set([...first.values()].map(({ slug }) => slug));
         for (const slug of [...ALLOWED_SLUGS, ...BASICO_SLUGS])
             expect(slugs.has(slug), `${slug} has versions`).toBe(true);
