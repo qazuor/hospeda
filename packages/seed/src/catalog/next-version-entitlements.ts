@@ -408,7 +408,7 @@ export const PRODUCTION_PLAN_ADVANCED_STATS_GRANTS = [
  * HOS-3048 (owner decision, 2026-12-16): the three listing verticals work alike, so the
  * verification badge (`has_verification_badge`) that Premium carries for accommodation in the
  * V2.4b baseline also belongs to the Premium plans of venue and experience. Read by
- * data-migration 0222, which grants the key to EVERY version of these plans through the
+ * data-migration 0228, which grants the key to EVERY version of these plans through the
  * bounded additive-grant lane, so live subscribers (pinned to their version) receive it too.
  * Basico, Pro and the trial plans are absent, as for accommodation.
  */

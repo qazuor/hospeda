@@ -12,7 +12,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Required additive migration metadata. */
 export const meta = {
-    name: '0221-hos-3048-listing-verify-permissions',
+    name: '0227-hos-3048-listing-verify-permissions',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
