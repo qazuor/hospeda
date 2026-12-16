@@ -43,9 +43,25 @@ export const SITEMAP_LOCALES = [
     { code: 'pt', prefix: '/pt' }
 ] as const;
 
+/** Locale code of a sitemap entry (`es` | `en` | `pt`). */
+export type SitemapLocaleCode = (typeof SITEMAP_LOCALES)[number]['code'];
+
 /** URL prefix of the default locale, and the `x-default` hreflang target. */
 export const SITEMAP_DEFAULT_LOCALE_PREFIX =
     SITEMAP_LOCALES.find((locale) => locale.code === 'es')?.prefix ?? '';
+
+/**
+ * The sitemap locales to emit, in `SITEMAP_LOCALES` order, restricted to
+ * `locales` when given.
+ *
+ * @param locales - Locales to keep (omit for all).
+ * @returns The matching `SITEMAP_LOCALES` entries.
+ */
+function selectSitemapLocales(
+    locales: readonly SitemapLocaleCode[] | undefined
+): readonly (typeof SITEMAP_LOCALES)[number][] {
+    return locales ? SITEMAP_LOCALES.filter(({ code }) => locales.includes(code)) : SITEMAP_LOCALES;
+}
 
 /**
  * Build the pre-rendered `<xhtml:link>` hreflang block shared by every locale
@@ -55,24 +71,35 @@ export const SITEMAP_DEFAULT_LOCALE_PREFIX =
  * annotations must be reciprocal, so each variant advertises the full set
  * including itself. `x-default` points at the Spanish URL (SPEC-157 REQ-12).
  *
+ * HOS-3081: `locales` narrows the set to the locales the page is really
+ * translated into. A set of fewer than two locales has no alternate to declare
+ * and yields an empty block, mirroring `resolveHreflangCluster` in `SEOHead`.
+ *
  * @param path - Locale-agnostic path with leading and trailing slash (e.g. `/nosotros/`)
  * @param siteUrl - Absolute site origin, without a trailing slash
+ * @param locales - Locales of the cluster (defaults to every sitemap locale)
  * @returns The block, one indented link per line, terminated by a newline
  */
 export function buildAlternatesBlock({
     path,
-    siteUrl
+    siteUrl,
+    locales
 }: {
     readonly path: string;
     readonly siteUrl: string;
+    readonly locales?: readonly SitemapLocaleCode[];
 }): string {
-    const links = SITEMAP_LOCALES.map(
+    const clusterLocales = selectSitemapLocales(locales);
+    if (clusterLocales.length < 2) return '';
+    const links = clusterLocales.map(
         ({ code, prefix }) =>
             `    <xhtml:link rel="alternate" hreflang="${code}" href="${siteUrl}${prefix}${path}"/>`
     );
-    links.push(
-        `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${SITEMAP_DEFAULT_LOCALE_PREFIX}${path}"/>`
-    );
+    if (clusterLocales.some(({ code }) => code === 'es')) {
+        links.push(
+            `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${SITEMAP_DEFAULT_LOCALE_PREFIX}${path}"/>`
+        );
+    }
 
     return `${links.join('\n')}\n`;
 }
@@ -116,23 +143,28 @@ ${alternates}  </url>`;
  * @param lastmod - Optional ISO date string applied to all locale variants
  * @param changefreq - Sitemap `changefreq` value
  * @param priority - Sitemap priority
+ * @param locales - HOS-3081: only these locale URLs are emitted (the locales the
+ *   page is really translated into, from `resolveTranslatedLocales`). Omit for
+ *   pages that exist in every locale.
  */
 export function buildLocalizedUrlEntries({
     path,
     siteUrl,
     lastmod,
     changefreq,
-    priority
+    priority,
+    locales
 }: {
     readonly path: string;
     readonly siteUrl: string;
     readonly lastmod?: string;
     readonly changefreq: string;
     readonly priority: number;
+    readonly locales?: readonly SitemapLocaleCode[];
 }): string[] {
-    const alternates = buildAlternatesBlock({ path, siteUrl });
+    const alternates = buildAlternatesBlock({ path, siteUrl, locales });
 
-    return SITEMAP_LOCALES.map(({ prefix }) =>
+    return selectSitemapLocales(locales).map(({ prefix }) =>
         buildUrlEntry({
             loc: `${siteUrl}${prefix}${path}`,
             lastmod,

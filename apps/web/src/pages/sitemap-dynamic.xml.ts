@@ -3,7 +3,9 @@
  * Dynamic sitemap endpoint emitting XML for all published entities.
  *
  * Fetches accommodations, destinations, events, posts and authors in parallel.
- * Generates one <url> entry per entity per supported locale (es, en, pt).
+ * Generates one <url> entry per entity per supported locale (es, en, pt) —
+ * since HOS-3081, only for the locales the entity is really translated into
+ * (`resolveTranslatedLocales`, shared with the detail page).
  * Partial results are returned if one or more fetches fail — the whole
  * sitemap is never blocked by a single failing entity type.
  *
@@ -38,6 +40,10 @@ import {
     destinationListItemCounts,
     isThinDestination
 } from '../lib/seo/thin-destination';
+import {
+    resolveTranslatedLocales,
+    type TranslatableEntityKind
+} from '../lib/seo/translation-indexability';
 
 export const prerender = false;
 
@@ -133,19 +139,25 @@ async function fetchAllEntities(
  * @param pathFn - Function to build the path segment from an entity's slug
  * @param changefreq - Sitemap changefreq
  * @param priority - Sitemap priority
+ * @param translationKind - HOS-3081: when set, each item lists only the locale
+ *   URLs it is really translated into (`resolveTranslatedLocales`, the SAME
+ *   predicate its detail page uses to decide noindex + hreflang). Omit for
+ *   entities whose page content is not translatable entity prose.
  */
 function buildEntriesForEntity({
     items,
     siteUrl,
     pathFn,
     changefreq,
-    priority
+    priority,
+    translationKind
 }: {
     readonly items: readonly EntityItem[];
     readonly siteUrl: string;
     readonly pathFn: (slug: string) => string;
     readonly changefreq: string;
     readonly priority: number;
+    readonly translationKind?: TranslatableEntityKind;
 }): string[] {
     const entries: string[] = [];
 
@@ -160,7 +172,10 @@ function buildEntriesForEntity({
                 siteUrl,
                 lastmod: item.updatedAt ?? item.updated_at,
                 changefreq,
-                priority
+                priority,
+                locales: translationKind
+                    ? resolveTranslatedLocales({ entity: item, kind: translationKind })
+                    : undefined
             })
         );
     }
@@ -373,7 +388,8 @@ export const GET: APIRoute = async () => {
             siteUrl,
             pathFn: ENTITY_PUBLIC_PATHS.accommodation,
             changefreq: 'weekly',
-            priority: 0.8
+            priority: 0.8,
+            translationKind: 'accommodation'
         })
     );
 
@@ -393,7 +409,8 @@ export const GET: APIRoute = async () => {
             siteUrl,
             pathFn: ENTITY_PUBLIC_PATHS.destination,
             changefreq: 'weekly',
-            priority: 0.8
+            priority: 0.8,
+            translationKind: 'destination'
         })
     );
 
@@ -404,7 +421,8 @@ export const GET: APIRoute = async () => {
             siteUrl,
             pathFn: ENTITY_PUBLIC_PATHS.event,
             changefreq: 'weekly',
-            priority: 0.8
+            priority: 0.8,
+            translationKind: 'event'
         })
     );
 
@@ -415,7 +433,8 @@ export const GET: APIRoute = async () => {
             siteUrl,
             pathFn: ENTITY_PUBLIC_PATHS.post,
             changefreq: 'weekly',
-            priority: 0.8
+            priority: 0.8,
+            translationKind: 'post'
         })
     );
 
@@ -426,7 +445,8 @@ export const GET: APIRoute = async () => {
             siteUrl,
             pathFn: ENTITY_PUBLIC_PATHS.venue,
             changefreq: 'weekly',
-            priority: 0.8
+            priority: 0.8,
+            translationKind: 'venue'
         })
     );
 
@@ -437,7 +457,8 @@ export const GET: APIRoute = async () => {
             siteUrl,
             pathFn: ENTITY_PUBLIC_PATHS.experience,
             changefreq: 'weekly',
-            priority: 0.8
+            priority: 0.8,
+            translationKind: 'experience'
         })
     );
 
