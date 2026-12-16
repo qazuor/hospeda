@@ -136,6 +136,24 @@ describe('entity_id / entity_type on view and contact events (HOS-2119 T-016)', 
         });
     });
 
+    describe.each([
+        AnalyticsEvents.contactOwnerStarted,
+        AnalyticsEvents.contactOwnerCompleted,
+        AnalyticsEvents.contactOwnerFailed
+    ] as const)('%s entity_type set (HOS-3107)', (name) => {
+        const shape = AnalyticsEventSchemas[name] as unknown as {
+            shape: { entity_type: { unwrap: () => { options: readonly string[] } } };
+        };
+
+        it('should accept exactly the three listing verticals with a contact surface', () => {
+            expect([...shape.shape.entity_type.unwrap().options].sort()).toEqual([
+                'ACCOMMODATION',
+                'EXPERIENCE',
+                'VENUE'
+            ]);
+        });
+    });
+
     it('should keep accommodation_id required on accommodation_viewed', () => {
         const result = AnalyticsEventSchemas.accommodation_viewed.safeParse({
             accommodation_slug: 'x',
