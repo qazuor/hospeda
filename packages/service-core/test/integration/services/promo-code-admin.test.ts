@@ -125,6 +125,39 @@ describe('TEST:B9b:9 (support) AC:B9b:9 HOS-1591 admin action 21 creates and clo
         ).toHaveLength(0);
     });
 
+    it('HOS-3104 reserves a DISCOUNT for the referral program and returns the purpose', async () => {
+        const reserved = await create(
+            createInput(`REF-${crypto.randomUUID()}`, { systemPurpose: 'REFERRAL_REFEREE' })
+        );
+        const plain = await create(createInput(`PLN-${crypto.randomUUID()}`));
+        expect(reserved.systemPurpose).toBe('REFERRAL_REFEREE');
+        expect(plain.systemPurpose).toBeNull();
+        const [row] = await getDb()
+            .select({ systemPurpose: promoCodes.systemPurpose })
+            .from(promoCodes)
+            .where(eq(promoCodes.id, reserved.id));
+        expect(row?.systemPurpose).toBe('REFERRAL_REFEREE');
+    });
+
+    it('HOS-3104 refuses a system purpose on a trial extension (CHECK) and writes nothing', async () => {
+        const code = `RTE-${crypto.randomUUID()}`;
+        await expect(
+            createPromoCode(
+                {
+                    actor,
+                    input: createInput(code, {
+                        effect: { kind: 'TRIAL_EXTENSION', extensionDays: 7 },
+                        systemPurpose: 'REFERRAL_REFEREE'
+                    })
+                },
+                { clock }
+            )
+        ).rejects.toMatchObject({ reason: 'INVALID_PROMO_CODE_INPUT' });
+        expect(
+            await getDb().select().from(promoCodes).where(eq(promoCodes.code, code))
+        ).toHaveLength(0);
+    });
+
     it('(d) denies adjacent permissions and system actors before any write', async () => {
         const neighbors: Actor = {
             ...actor,

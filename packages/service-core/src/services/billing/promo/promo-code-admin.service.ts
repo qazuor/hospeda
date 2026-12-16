@@ -1,6 +1,6 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import type { SelectPromoCode } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
+import { type PromoSystemPurpose, PromoSystemPurposeSchema, ServiceErrorCode } from '@repo/schemas';
 import { count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
@@ -33,6 +33,8 @@ export interface PromoCodeCreateInput {
     readonly validUntil: Date | null;
     readonly stackable: boolean;
     readonly usableWithAnotherActive: boolean;
+    /** HOS-3104: reserve the code for a system flow (a DISCOUNT only); omitted = typed by people. */
+    readonly systemPurpose?: PromoSystemPurpose | null;
 }
 
 /** Administrative view of a code and its computed availability. */
@@ -47,6 +49,7 @@ export interface PromoCodeAdminView {
     readonly validUntil: Date | null;
     readonly stackable: boolean;
     readonly usableWithAnotherActive: boolean;
+    readonly systemPurpose: PromoSystemPurpose | null;
     readonly closedAt: Date | null;
     readonly closedBy: string | null;
     readonly createdAt: Date;
@@ -82,7 +85,8 @@ export async function createPromoCode(
                 validFrom: input.input.validFrom ?? ports.clock.now(),
                 validUntil: input.input.validUntil,
                 stackable: input.input.stackable,
-                usableWithAnotherActive: input.input.usableWithAnotherActive
+                usableWithAnotherActive: input.input.usableWithAnotherActive,
+                systemPurpose: input.input.systemPurpose ?? null
             })
             .returning();
         if (!row) throw new Error('Promo code insert returned no row');
@@ -233,6 +237,8 @@ function toPromoCodeAdminView(input: {
         validUntil: row.validUntil,
         stackable: row.stackable,
         usableWithAnotherActive: row.usableWithAnotherActive,
+        systemPurpose:
+            row.systemPurpose === null ? null : PromoSystemPurposeSchema.parse(row.systemPurpose),
         closedAt: row.closedAt,
         closedBy: row.closedBy,
         createdAt: row.createdAt,

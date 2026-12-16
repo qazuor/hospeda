@@ -34,7 +34,8 @@ function isPromoEffectKind(value: string): value is PromoEffectKind {
  * @param input - The user id, promo code string, and vertical.
  * @param ports - The payment provider, wall-clock, and vertical trial-extension port.
  * @returns The typed redemption result (discount or trial extension).
- * @throws ServiceError NOT_FOUND `PROMO_CODE_NOT_FOUND` when the code does not exist;
+ * @throws ServiceError NOT_FOUND `PROMO_CODE_NOT_FOUND` when the code does not exist or is a
+ *   system code (HOS-3104);
  *   INTERNAL_ERROR when the effect kind is unrecognised.
  */
 export async function redeemPromoCode(
@@ -46,11 +47,12 @@ export async function redeemPromoCode(
     }
 ): Promise<RedeemResult> {
     const [promo] = await getDb()
-        .select({ effectKind: promoCodes.effectKind })
+        .select({ effectKind: promoCodes.effectKind, systemPurpose: promoCodes.systemPurpose })
         .from(promoCodes)
         .where(eq(promoCodes.code, input.code.trim()))
         .limit(1);
-    if (!promo) {
+    // HOS-3104: a system code is never redeemed by typing it; it reads as unknown.
+    if (!promo || promo.systemPurpose !== null) {
         throw new ServiceError(
             ServiceErrorCode.NOT_FOUND,
             PromoRedemptionReason.PROMO_CODE_NOT_FOUND,
