@@ -141,4 +141,42 @@ describe('EntitySlugHistoryModel', () => {
             expect(result).toBeNull();
         });
     });
+    describe('lockCurrentSlug', () => {
+        it('reads the slug under FOR UPDATE through the given transaction', async () => {
+            // Arrange
+            const execute = vi.fn().mockResolvedValue({ rows: [{ slug: 'current' }] });
+            const tx = { execute } as unknown as DrizzleClient;
+
+            // Act
+            const result = await model.lockCurrentSlug({
+                table: entitySlugHistory,
+                id: ENTITY_ID,
+                tx
+            });
+
+            // Assert
+            expect(result).toBe('current');
+            expect(execute).toHaveBeenCalledTimes(1);
+            const query = execute.mock.calls[0]?.[0] as {
+                queryChunks: ReadonlyArray<{ value?: unknown }>;
+            };
+            const text = query.queryChunks
+                .flatMap((chunk) => (Array.isArray(chunk.value) ? chunk.value : []))
+                .join('');
+            expect(text).toContain('FOR UPDATE');
+            expect(query.queryChunks).toContain(ENTITY_ID);
+        });
+
+        it('returns null when the row does not exist', async () => {
+            // Arrange
+            const tx = {
+                execute: vi.fn().mockResolvedValue({ rows: [] })
+            } as unknown as DrizzleClient;
+
+            // Act / Assert
+            await expect(
+                model.lockCurrentSlug({ table: entitySlugHistory, id: ENTITY_ID, tx })
+            ).resolves.toBeNull();
+        });
+    });
 });

@@ -1,5 +1,5 @@
 import type { SlugRedirectEntityTypeEnum } from '@repo/schemas';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type Table } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     entitySlugHistory,
@@ -11,10 +11,11 @@ import type { DrizzleClient } from '../../types.ts';
  * Model over `entity_slug_history` (HOS-3080): the retired slugs of the six
  * slug-addressed content entities.
  *
- * Two operations and nothing else. The write is an UPSERT on
+ * Three operations. The write is an UPSERT on
  * `(entity_type, old_slug)` so a slug retired twice — by two different entities
  * of the same type — ends up owned by the most recent one; the read is the
- * resolver's single-row lookup on that same key.
+ * resolver's single-row lookup on that same key. {@link lockCurrentSlug}
+ * serializes concurrent renames of one entity.
  */
 export class EntitySlugHistoryModel extends BaseModelImpl<SelectEntitySlugHistory> {
     protected table = entitySlugHistory;
@@ -22,6 +23,35 @@ export class EntitySlugHistoryModel extends BaseModelImpl<SelectEntitySlugHistor
 
     protected getTableName(): string {
         return 'entitySlugHistory';
+    }
+
+    /**
+     * Locks one slug-addressed entity row and returns the slug it holds NOW.
+     *
+     * Runs `SELECT slug ... FOR UPDATE` on the entity's own table inside the
+     * rename's transaction. Two concurrent renames of the same entity (`a→b`
+     * and `b→c`) therefore take turns: the second one blocks until the first
+     * commits and then reads `b`, so each records the slug it really replaced
+     * instead of both recording the `a` they read before writing.
+     *
+     * @param params.table - The entity table (must have `id` and `slug` columns).
+     * @param params.id - The entity id.
+     * @param params.tx - The rename's transaction; the lock lives until it ends.
+     * @returns The current slug, or `null` when the row does not exist.
+     */
+    async lockCurrentSlug({
+        table,
+        id,
+        tx
+    }: {
+        readonly table: Table;
+        readonly id: string;
+        readonly tx: DrizzleClient;
+    }): Promise<string | null> {
+        const result = await tx.execute(sql`SELECT slug FROM ${table} WHERE id = ${id} FOR UPDATE`);
+        const rows = (result as unknown as { rows?: ReadonlyArray<{ slug?: unknown }> }).rows;
+        const slug = rows?.[0]?.slug;
+        return typeof slug === 'string' ? slug : null;
     }
 
     /**
