@@ -16,6 +16,10 @@ import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/hooks/use-translations';
 import { useReferrals } from '../hooks/useReferrals';
 import { ReferralProgramCard } from './ReferralProgramCard';
+import {
+    ReferralStuckRewardDialog,
+    type ReferralStuckRewardTarget
+} from './ReferralStuckRewardDialog';
 import { ReferralVoidDialog, type ReferralVoidTarget } from './ReferralVoidDialog';
 
 const PAGE_SIZE = 20;
@@ -23,7 +27,10 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 /** Statuses an admin can still void a referral from. */
 const VOIDABLE: readonly ReferralStatus[] = ['SIGNED_UP', 'QUALIFYING', 'QUALIFIED'];
 
-/** Referral admin: program values, filtered list and void actions (HOS-3059). */
+/**
+ * Referral admin: program values, filtered list, void actions (HOS-3059) and the
+ * two actions on a stuck reward, mark applied and retry (HOS-3105).
+ */
 export function ReferralsScreen() {
     // Announces hydration with `data-hydrated`, same pattern as PromoCodesScreen (HOS-1889).
     const screenRef = useRef<HTMLDivElement>(null);
@@ -59,6 +66,7 @@ function ReferralsBody() {
     const [status, setStatus] = useState<ReferralStatus | ''>('');
     const [referrerInput, setReferrerInput] = useState('');
     const [voiding, setVoiding] = useState<ReferralVoidTarget | null>(null);
+    const [resolving, setResolving] = useState<ReferralStuckRewardTarget | null>(null);
     const referrerUserId = UUID_PATTERN.test(referrerInput.trim())
         ? referrerInput.trim()
         : undefined;
@@ -188,6 +196,13 @@ function ReferralsBody() {
                                             referral.reward &&
                                             setVoiding({ kind: 'reward', id: referral.reward.id })
                                         }
+                                        onResolveStuck={(operation) =>
+                                            referral.reward &&
+                                            setResolving({
+                                                rewardId: referral.reward.id,
+                                                operation
+                                            })
+                                        }
                                     />
                                 ))}
                             </tbody>
@@ -226,6 +241,12 @@ function ReferralsBody() {
                         if (!open) setVoiding(null);
                     }}
                 />
+                <ReferralStuckRewardDialog
+                    target={resolving}
+                    onOpenChange={(open) => {
+                        if (!open) setResolving(null);
+                    }}
+                />
             </CardContent>
         </Card>
     );
@@ -237,7 +258,8 @@ function ReferralRow({
     t,
     tPlural,
     onVoidReferral,
-    onVoidReward
+    onVoidReward,
+    onResolveStuck
 }: {
     readonly referral: AdminReferral;
     readonly locale: string;
@@ -245,10 +267,12 @@ function ReferralRow({
     readonly tPlural: (key: string, count: number) => string;
     readonly onVoidReferral: () => void;
     readonly onVoidReward: () => void;
+    readonly onResolveStuck: (operation: ReferralStuckRewardTarget['operation']) => void;
 }) {
     const reward = referral.reward;
     const canVoidReferral = VOIDABLE.includes(referral.status);
     const canVoidReward = reward?.status === 'PENDING_APPLICATION';
+    const canResolveStuck = canVoidReward && reward?.needsReview === true;
     return (
         <tr
             data-testid="referral-row"
@@ -298,6 +322,24 @@ function ReferralRow({
                     >
                         {t('admin-billing.referrals.voidReferral.button')}
                     </Button>
+                ) : null}
+                {canResolveStuck ? (
+                    <>
+                        <Button
+                            data-testid="referral-reward-mark-applied"
+                            variant="outline"
+                            onClick={() => onResolveStuck('mark-applied')}
+                        >
+                            {t('admin-billing.referrals.markApplied.button')}
+                        </Button>
+                        <Button
+                            data-testid="referral-reward-retry"
+                            variant="outline"
+                            onClick={() => onResolveStuck('retry')}
+                        >
+                            {t('admin-billing.referrals.retryReward.button')}
+                        </Button>
+                    </>
                 ) : null}
                 {canVoidReward ? (
                     <Button

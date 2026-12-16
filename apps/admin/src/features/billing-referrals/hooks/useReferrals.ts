@@ -2,6 +2,7 @@ import type {
     AdminReferral,
     AdminReferralProgram,
     AdminReferralProgramUpdate,
+    AdminReferralRewardResolveResponse,
     AdminReferralRewardVoidResponse,
     AdminReferralVoidResponse,
     ReferralStatus
@@ -89,6 +90,36 @@ export function useVoidReferralRewardMutation() {
                 path: `${BASE}/rewards/${rewardId}/void`,
                 method: 'POST',
                 body: reason ? { reason } : {}
+            });
+            return response.data.data;
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: referralsQueryKey })
+    });
+}
+
+/** The two operator actions on a stuck reward (HOS-3105). */
+export type StuckReferralRewardOperation = 'mark-applied' | 'retry';
+
+/**
+ * Resolves a stuck reward by marking it applied or by retrying it, with a
+ * required reason, then refreshes the list.
+ */
+export function useResolveStuckReferralRewardMutation() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({
+            rewardId,
+            operation,
+            reason
+        }: {
+            readonly rewardId: string;
+            readonly operation: StuckReferralRewardOperation;
+            readonly reason: string;
+        }): Promise<AdminReferralRewardResolveResponse> => {
+            const response = await fetchApi<{ data: AdminReferralRewardResolveResponse }>({
+                path: `${BASE}/rewards/${rewardId}/${operation}`,
+                method: 'POST',
+                body: { reason }
             });
             return response.data.data;
         },
