@@ -52,6 +52,13 @@ const FAQ_FIELDS: PublicFieldAllowlist = {
     answerI18n: true
 };
 
+/**
+ * FAQ items of a listing with an AI chat: the text plus the channel flag that
+ * decides whether an agent may use the FAQ (HOS-393). The flag is read to
+ * filter, never rendered.
+ */
+const LISTING_FAQ_FIELDS: PublicFieldAllowlist = { ...FAQ_FIELDS, isUsableByAi: true };
+
 /** Catalog relation items: the slug resolves to the localized label. */
 const CATALOG_ITEM_FIELDS: PublicFieldAllowlist = { slug: true };
 
@@ -79,7 +86,7 @@ export const MARKDOWN_PUBLIC_FIELDS: Readonly<Record<MarkdownEntityType, PublicF
         price: { price: true, currency: true },
         amenities: CATALOG_ITEM_FIELDS,
         features: CATALOG_ITEM_FIELDS,
-        faqs: FAQ_FIELDS,
+        faqs: LISTING_FAQ_FIELDS,
         averageRating: true,
         reviewsCount: true
     },
@@ -97,7 +104,7 @@ export const MARKDOWN_PUBLIC_FIELDS: Readonly<Record<MarkdownEntityType, PublicF
         priceRange: true,
         openingHours: true,
         amenities: CATALOG_ITEM_FIELDS,
-        faqs: FAQ_FIELDS,
+        faqs: LISTING_FAQ_FIELDS,
         averageRating: true,
         reviewsCount: true
     },
@@ -123,7 +130,7 @@ export const MARKDOWN_PUBLIC_FIELDS: Readonly<Record<MarkdownEntityType, PublicF
         whatToBring: true,
         requirements: true,
         amenities: CATALOG_ITEM_FIELDS,
-        faqs: FAQ_FIELDS,
+        faqs: LISTING_FAQ_FIELDS,
         averageRating: true,
         reviewsCount: true
     },

@@ -51,10 +51,10 @@ export function buildDestinationMarkdown({ payload, context }: ContentMarkdownIn
     return buildMarkdownDocument({
         title: readString(payload, 'name'),
         summary,
-        meta: buildMetaLines({ context, updatedAt: undefined }),
+        meta: buildMetaLines({ context, payload }),
         sections: [
             buildDescriptionSection({ context, body: description }),
-            buildFaqSection({ context, payload }),
+            buildFaqSection({ context }),
             buildReviewsSection({ context, payload })
         ]
     });
@@ -172,7 +172,7 @@ export function buildEventMarkdown(input: ContentMarkdownInput): string {
     return buildMarkdownDocument({
         title: name,
         summary,
-        meta: buildMetaLines({ context, updatedAt: undefined }),
+        meta: buildMetaLines({ context, payload }),
         sections: [
             {
                 key: 'dates',
@@ -233,7 +233,7 @@ export function buildPostMarkdown({ payload, context }: ContentMarkdownInput): s
     return buildMarkdownDocument({
         title,
         summary,
-        meta: buildMetaLines({ context, updatedAt: payload.updatedAt ?? payload.publishedAt }),
+        meta: buildMetaLines({ context, payload }),
         sections: [
             {
                 key: 'details',

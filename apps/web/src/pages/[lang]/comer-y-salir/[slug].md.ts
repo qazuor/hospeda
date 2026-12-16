@@ -12,6 +12,7 @@
 import type { APIRoute } from 'astro';
 import { venueApi } from '@/lib/api/endpoints';
 import { serveEntityMarkdown } from '@/lib/markdown-export/markdown-response';
+import { createListingFaqSupplement } from '@/lib/markdown-export/markdown-supplements';
 
 export const prerender = false;
 
@@ -21,5 +22,8 @@ export const GET: APIRoute = ({ params, request }) =>
         lang: params.lang,
         slug: params.slug,
         request,
-        fetchDetail: ({ slug }) => venueApi.getBySlug({ slug })
+        fetchDetail: ({ slug }) => venueApi.getBySlug({ slug }),
+        loadSupplement: createListingFaqSupplement({
+            fetchFaqs: ({ id }) => venueApi.getFaqs({ id })
+        })
     });

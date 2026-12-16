@@ -48,12 +48,21 @@ import {
     type ListingMarkdownInput
 } from './listing-markdown';
 import { buildMarkdownUrl, MARKDOWN_CONTENT_TYPE } from './markdown-routes';
+import type { MarkdownSupplement, MarkdownSupplementLoader } from './markdown-supplements';
 import { type MarkdownEntityType, pickPublicFields } from './public-fields';
-import type { MarkdownRenderContext } from './render-context';
+import { type MarkdownRenderContext, resolveDocumentFaqs } from './render-context';
 
 /** Result of a public detail fetch (the subset of `ApiResult` read here). */
 export type MarkdownDetailFetchResult =
-    | { readonly ok: true; readonly data: unknown }
+    | {
+          readonly ok: true;
+          readonly data: unknown;
+          /**
+           * The API answered 2xx with `no-store`: its degraded state (HOS-2009,
+           * e.g. the owner's effective set failed to resolve). Never cached.
+           */
+          readonly degraded?: true;
+      }
     | { readonly ok: false; readonly error: { readonly status: number } };
 
 /** Fetches the public detail payload of one entity by slug. */
@@ -91,21 +100,43 @@ export interface ServeEntityMarkdownInput {
     readonly request: Request;
     /** Fetches the public detail payload. */
     readonly fetchDetail: MarkdownDetailFetcher;
-    /** Render time; injectable for tests. */
-    readonly now?: Date;
+    /** The extra reads the entity's HTML page makes (FAQs, destination counts). */
+    readonly loadSupplement?: MarkdownSupplementLoader;
 }
 
-/** The `X-Robots-Tag` value, or `null` when the document is indexable. */
+/**
+ * The `X-Robots-Tag` value, or `null` when the document is indexable: a
+ * staging host never indexes; an untranslated locale (HOS-3081) or a page the
+ * HTML marks `noindex` for its content (a thin destination) does not either.
+ */
 function resolveRobotsTag({
     request,
-    translated
+    translated,
+    contentNoindex
 }: {
     readonly request: Request;
     readonly translated: boolean;
+    readonly contentNoindex: boolean;
 }): string | null {
     const host = (request.headers.get('host') ?? new URL(request.url).host).toLowerCase();
     if (NOINDEX_HOSTS.includes(host)) return 'noindex, nofollow';
-    return translated ? null : 'noindex, follow';
+    return translated && !contentNoindex ? null : 'noindex, follow';
+}
+
+/** Runs the supplement loader; a loader that throws degrades, never fails, the twin. */
+async function loadSupplementSafely({
+    loadSupplement,
+    payload
+}: {
+    readonly loadSupplement: MarkdownSupplementLoader | undefined;
+    readonly payload: Readonly<Record<string, unknown>>;
+}): Promise<MarkdownSupplement> {
+    if (loadSupplement === undefined) return {};
+    try {
+        return await loadSupplement({ payload });
+    } catch {
+        return { degraded: true };
+    }
 }
 
 /** Cache headers of a response purged by the entity's tags. */
@@ -167,7 +198,7 @@ export async function serveEntityMarkdown({
     slug,
     request,
     fetchDetail,
-    now = new Date()
+    loadSupplement
 }: ServeEntityMarkdownInput): Promise<Response> {
     if (!lang || !isValidLocale(lang) || !slug) {
         return new Response(null, { status: 404, headers: NO_STORE_HEADERS });
@@ -193,6 +224,12 @@ export async function serveEntityMarkdown({
         return new Response(null, { status: 404, headers: NO_STORE_HEADERS });
     }
     const rawPayload = raw as Readonly<Record<string, unknown>>;
+    const supplement = await loadSupplementSafely({ loadSupplement, payload: rawPayload });
+    const projected = pickPublicFields({ entityType, payload: rawPayload });
+    const fetchedFaqs =
+        supplement.fetchedFaqs === undefined
+            ? undefined
+            : pickPublicFields({ entityType, payload: { faqs: supplement.fetchedFaqs } }).faqs;
 
     const siteUrl = getSiteUrl();
     // The translation decision reads the FULL payload, exactly as the HTML page
@@ -212,22 +249,27 @@ export async function serveEntityMarkdown({
             siteUrl
         }),
         canonicalMarkdownUrl: translated ? null : spanishUrl,
-        now
+        faqs: resolveDocumentFaqs({ inline: projected.faqs, fetched: fetchedFaqs, locale })
     };
-    const body = RENDERERS[entityType]({
-        payload: pickPublicFields({ entityType, payload: rawPayload }),
-        context
-    });
+    const body = RENDERERS[entityType]({ payload: projected, context });
 
-    const robots = resolveRobotsTag({ request, translated });
+    const robots = resolveRobotsTag({
+        request,
+        translated,
+        contentNoindex: supplement.contentNoindex === true
+    });
     const id = typeof rawPayload.id === 'string' ? rawPayload.id : undefined;
+    // HOS-2009 / HOS-1154: a degraded read (the API's `no-store` 2xx, or a read
+    // the page itself treats as degrading) is never cached, exactly as the HTML
+    // page vetoes its own cache: no shared Cache-Control and no tags.
+    const degraded = result.degraded === true || supplement.degraded === true;
     return new Response(body, {
         status: 200,
         headers: {
             'Content-Type': MARKDOWN_CONTENT_TYPE,
             'X-Content-Type-Options': 'nosniff',
             Link: `<${translated ? selfUrl : spanishUrl}>; rel="canonical"`,
-            ...entityCacheHeaders({ entityType, slug, id }),
+            ...(degraded ? NO_STORE_HEADERS : entityCacheHeaders({ entityType, slug, id })),
             ...(robots !== null && { 'X-Robots-Tag': robots })
         }
     });

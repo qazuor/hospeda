@@ -67,6 +67,7 @@ const FROZEN: Readonly<Record<MarkdownEntityType, readonly string[]>> = {
         'faqs.answer',
         'faqs.questionI18n',
         'faqs.answerI18n',
+        'faqs.isUsableByAi',
         'averageRating',
         'reviewsCount'
     ],
@@ -89,6 +90,7 @@ const FROZEN: Readonly<Record<MarkdownEntityType, readonly string[]>> = {
         'faqs.answer',
         'faqs.questionI18n',
         'faqs.answerI18n',
+        'faqs.isUsableByAi',
         'averageRating',
         'reviewsCount'
     ],
@@ -119,6 +121,7 @@ const FROZEN: Readonly<Record<MarkdownEntityType, readonly string[]>> = {
         'faqs.answer',
         'faqs.questionI18n',
         'faqs.answerI18n',
+        'faqs.isUsableByAi',
         'averageRating',
         'reviewsCount'
     ],
@@ -227,7 +230,7 @@ describe('pickPublicFields', () => {
             ownerId: 'o',
             contactInfo: { mobilePhone: '1' },
             price: { price: 10, currency: 'ARS', discounts: [{ secret: true }] },
-            faqs: [{ id: 'f', question: 'Q', answer: 'A', isUsableByAi: false }],
+            faqs: [{ id: 'f', question: 'Q', answer: 'A', isUsableByAi: false, category: 'c' }],
             amenities: [{ amenityId: 'a', slug: 'wifi', additionalCost: 5 }],
             cityDestination: { id: 'd', name: 'Colón', slug: 'colon', pathIds: 'p' }
         };
@@ -239,7 +242,7 @@ describe('pickPublicFields', () => {
         expect(projected).toEqual({
             name: 'Casa',
             price: { price: 10, currency: 'ARS' },
-            faqs: [{ question: 'Q', answer: 'A' }],
+            faqs: [{ question: 'Q', answer: 'A', isUsableByAi: false }],
             amenities: [{ slug: 'wifi' }],
             cityDestination: { name: 'Colón', slug: 'colon' }
         });

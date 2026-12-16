@@ -10,8 +10,9 @@
  */
 
 import type { APIRoute } from 'astro';
-import { destinationsApi } from '@/lib/api/endpoints';
+import { accommodationsApi, destinationsApi, eventsApi } from '@/lib/api/endpoints';
 import { serveEntityMarkdown } from '@/lib/markdown-export/markdown-response';
+import { createDestinationSupplement } from '@/lib/markdown-export/markdown-supplements';
 
 export const prerender = false;
 
@@ -21,5 +22,14 @@ export const GET: APIRoute = ({ params, request }) =>
         lang: params.lang,
         slug: params.slug,
         request,
-        fetchDetail: ({ slug }) => destinationsApi.getBySlug({ slug })
+        fetchDetail: ({ slug }) => destinationsApi.getBySlug({ slug }),
+        loadSupplement: createDestinationSupplement({
+            fetchers: {
+                // The same three reads, with the same arguments, as the page.
+                getAccommodations: ({ destinationId }) =>
+                    accommodationsApi.getByDestination({ destinationId }),
+                listEvents: ({ destinationId }) => eventsApi.list({ pageSize: 3, destinationId }),
+                getStats: ({ id }) => destinationsApi.getStats({ id })
+            }
+        })
     });

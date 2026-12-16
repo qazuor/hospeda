@@ -9,8 +9,10 @@
  */
 
 import { isMissingTranslation } from '@repo/i18n/web';
+import type { DetailFaq } from '@/data/types';
 import { faqsInPageLanguage, normalizeOpeningHours, toDestinationFaqs } from '@/lib/api/transforms';
 import { translateAmenityName } from '@/lib/catalog-names';
+import { resolveExperienceFaqs } from '@/lib/experience/experience-faqs';
 import type { PluralTranslationFn, SupportedLocale, TranslationFn } from '@/lib/i18n';
 import { type I18nTextLike, resolveI18nTextWithLegacyFallback } from '@/lib/resolve-i18n-text';
 import { ORDERED_DAY_KEYS } from '@/lib/venue-hours';
@@ -43,8 +45,56 @@ export interface MarkdownRenderContext {
      * really translated (HOS-3081): the document then points at it as canonical.
      */
     readonly canonicalMarkdownUrl: string | null;
-    /** Render time, used as the update date when the payload carries none. */
-    readonly now: Date;
+    /**
+     * The FAQs of this document, from the same source as the HTML page and
+     * already filtered by the agent-channel rule (see {@link resolveDocumentFaqs}).
+     */
+    readonly faqs: readonly DetailFaq[];
+}
+
+/**
+ * Whether an agent channel may use a FAQ: the rule the AI chat applies before
+ * building its context (`accommodation-ai-context.ts`, HOS-393 AC-11). A FAQ
+ * without the flag (rows that predate it) is usable, matching the column default.
+ *
+ * @param params.faq - A public FAQ row.
+ * @returns `false` only when the owner turned the FAQ off for agents.
+ */
+export function isFaqUsableByAgents({ faq }: { readonly faq: ProjectedPayload }): boolean {
+    return faq.isUsableByAi !== false;
+}
+
+/**
+ * The document's FAQs, chosen like the HTML page chooses them: the FAQs the
+ * detail payload embeds, else those of the dedicated endpoint
+ * (`resolveExperienceFaqs`, the venue page's inline equivalent). FAQs turned off
+ * for agents are then dropped, from either source.
+ *
+ * @param params.inline - Projected `faqs` of the detail payload.
+ * @param params.fetched - Projected rows of the dedicated endpoint, if read.
+ * @param params.locale - Document locale.
+ * @returns The FAQs, before the page-language filter.
+ */
+export function resolveDocumentFaqs({
+    inline,
+    fetched,
+    locale
+}: {
+    readonly inline: unknown;
+    readonly fetched: unknown;
+    readonly locale: SupportedLocale;
+}): readonly DetailFaq[] {
+    const usable = (rows: unknown): ProjectedPayload[] =>
+        Array.isArray(rows)
+            ? rows.filter(
+                  (row): row is ProjectedPayload =>
+                      row !== null && typeof row === 'object' && isFaqUsableByAgents({ faq: row })
+              )
+            : [];
+    if (Array.isArray(inline) && inline.length > 0) {
+        return toDestinationFaqs(usable(inline), locale);
+    }
+    return resolveExperienceFaqs({ inlineFaqs: [], fetched: usable(fetched) }).faqs;
 }
 
 /** Reads a field of the projected payload as a record (or `null`). */
@@ -128,20 +178,26 @@ export function translateOr({
 /**
  * The metadata bullet lines under the summary: the HTML page, the update date
  * and, for an untranslated locale, the notice plus the canonical Spanish `.md`.
+ *
+ * The date is the payload's own public `updatedAt`, and only that. When the
+ * public projection carries none (every entity but posts today), the line is
+ * left out: the request time is not when the content changed.
  */
 export function buildMetaLines({
     context,
-    updatedAt
+    payload
 }: {
     readonly context: MarkdownRenderContext;
-    readonly updatedAt: unknown;
+    readonly payload: ProjectedPayload;
 }): readonly string[] {
-    const { t, htmlUrl, canonicalMarkdownUrl, now } = context;
-    const date = formatIsoDate({ value: updatedAt }) ?? formatIsoDate({ value: now }) ?? '';
+    const { t, htmlUrl, canonicalMarkdownUrl } = context;
+    const date = formatIsoDate({ value: payload.updatedAt });
     const lines = [
-        `${escapeMarkdownText({ text: t('common.markdownExport.meta.webPage') })}: ${htmlUrl}`,
-        renderLabelled({ label: t('common.markdownExport.meta.updated'), value: date })
+        `${escapeMarkdownText({ text: t('common.markdownExport.meta.webPage') })}: ${htmlUrl}`
     ];
+    if (date !== null) {
+        lines.push(renderLabelled({ label: t('common.markdownExport.meta.updated'), value: date }));
+    }
     if (canonicalMarkdownUrl !== null) {
         lines.push(
             escapeMarkdownText({ text: t('common.markdownExport.meta.untranslatedNotice') })
@@ -176,16 +232,11 @@ export function buildDescriptionSection({
  * same rule the HTML page and its FAQPage JSON-LD apply (HOS-3081).
  */
 export function buildFaqSection({
-    context,
-    payload
+    context
 }: {
     readonly context: MarkdownRenderContext;
-    readonly payload: ProjectedPayload;
 }): MarkdownSection {
-    const faqs = faqsInPageLanguage(
-        toDestinationFaqs(payload.faqs, context.locale),
-        context.locale
-    );
+    const faqs = faqsInPageLanguage(context.faqs, context.locale);
     const body = faqs
         .filter((faq) => faq.question.trim() && faq.answer.trim())
         .map(

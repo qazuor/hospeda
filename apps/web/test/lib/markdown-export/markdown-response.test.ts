@@ -30,7 +30,6 @@ import type { MarkdownEntityType } from '@/lib/markdown-export/public-fields';
 import { ID, LEAK_STRINGS, PAYLOADS, SEGMENTS, TITLES } from './markdown-fixtures';
 
 const SITE = 'https://hospeda.com.ar';
-const NOW = new Date('2026-12-16T12:00:00Z');
 
 function ok(data: unknown): () => Promise<MarkdownDetailFetchResult> {
     return async () => ({ ok: true, data });
@@ -64,8 +63,7 @@ describe('serveEntityMarkdown — 200 for each of the six entities', () => {
                 lang: 'es',
                 slug,
                 request: request(`/es/${segment}/${slug}.md`),
-                fetchDetail,
-                now: NOW
+                fetchDetail
             });
             const body = await response.text();
 
@@ -75,7 +73,9 @@ describe('serveEntityMarkdown — 200 for each of the six entities', () => {
             expect(fetchDetail).toHaveBeenCalledWith({ slug });
             expect(body.startsWith(`${TITLES[entityType]}\n`)).toBe(true);
             expect(body).toContain(`${SITE}/es/${segment}/${slug}/`);
-            expect(body).toMatch(/\*\*Actualizado:\*\* \d{4}-\d{2}-\d{2}/);
+            // Only a post carries a public update date; no other twin claims one.
+            if (entityType === 'post') expect(body).toContain('**Actualizado:** 2026-12-01');
+            else expect(body).not.toContain('Actualizado');
             expect(body).toMatch(/^## .+ \{#descripcion\}$/m);
             expect(body).not.toMatch(/<[a-z][^>]*>/i);
             expect(response.headers.get('X-Robots-Tag')).toBeNull();
@@ -91,8 +91,7 @@ describe('serveEntityMarkdown — 200 for each of the six entities', () => {
                 lang: 'es',
                 slug,
                 request: request(`/es/${segment}/${slug}.md`),
-                fetchDetail: ok(payload),
-                now: NOW
+                fetchDetail: ok(payload)
             });
             const body = await response.text();
 
@@ -110,8 +109,7 @@ describe('serveEntityMarkdown — 200 for each of the six entities', () => {
                 lang: 'es',
                 slug,
                 request: request(`/es/${segment}/${slug}.md`),
-                fetchDetail: ok(payload),
-                now: NOW
+                fetchDetail: ok(payload)
             });
 
             // Assert
@@ -134,8 +132,7 @@ describe('serveEntityMarkdown — content', () => {
             lang: 'es',
             slug: 'casa-del-rio',
             request: request('/es/alojamientos/casa-del-rio.md'),
-            fetchDetail: ok(PAYLOADS.accommodation),
-            now: NOW
+            fetchDetail: ok(PAYLOADS.accommodation)
         });
         const body = await response.text();
 
@@ -163,8 +160,7 @@ describe('serveEntityMarkdown — content', () => {
                 lang: 'es',
                 slug: 'paseo-en-kayak',
                 request: request('/es/experiencias/paseo-en-kayak.md'),
-                fetchDetail: ok(PAYLOADS.experience),
-                now: NOW
+                fetchDetail: ok(PAYLOADS.experience)
             })
         ).text();
         const disabled = await (
@@ -173,8 +169,7 @@ describe('serveEntityMarkdown — content', () => {
                 lang: 'es',
                 slug: 'paseo-en-kayak',
                 request: request('/es/experiencias/paseo-en-kayak.md'),
-                fetchDetail: ok({ ...PAYLOADS.experience, meetingPointDirectionsEnabled: false }),
-                now: NOW
+                fetchDetail: ok({ ...PAYLOADS.experience, meetingPointDirectionsEnabled: false })
             })
         ).text();
 
@@ -191,8 +186,7 @@ describe('serveEntityMarkdown — content', () => {
                 lang: 'es',
                 slug: 'parrilla-el-puerto',
                 request: request('/es/comer-y-salir/parrilla-el-puerto.md'),
-                fetchDetail: ok(PAYLOADS.venue),
-                now: NOW
+                fetchDetail: ok(PAYLOADS.venue)
             })
         ).text();
 
@@ -208,8 +202,7 @@ describe('serveEntityMarkdown — content', () => {
                 lang: 'es',
                 slug: 'guia-de-termas',
                 request: request('/es/publicaciones/guia-de-termas.md'),
-                fetchDetail: ok(PAYLOADS.post),
-                now: NOW
+                fetchDetail: ok(PAYLOADS.post)
             })
         ).text();
 
@@ -225,8 +218,7 @@ describe('serveEntityMarkdown — translation (HOS-3081)', () => {
             lang: 'pt',
             slug: 'casa-del-rio',
             request: request('/pt/alojamientos/casa-del-rio.md'),
-            fetchDetail: ok(PAYLOADS.accommodation),
-            now: NOW
+            fetchDetail: ok(PAYLOADS.accommodation)
         });
         const body = await response.text();
 
@@ -244,8 +236,7 @@ describe('serveEntityMarkdown — translation (HOS-3081)', () => {
             lang: 'en',
             slug: 'casa-del-rio',
             request: request('/en/alojamientos/casa-del-rio.md'),
-            fetchDetail: ok(PAYLOADS.accommodation),
-            now: NOW
+            fetchDetail: ok(PAYLOADS.accommodation)
         });
 
         expect(response.headers.get('X-Robots-Tag')).toBeNull();
@@ -261,8 +252,7 @@ describe('serveEntityMarkdown — translation (HOS-3081)', () => {
             lang: 'es',
             slug: 'guia-de-termas',
             request: request('/es/publicaciones/guia-de-termas.md', 'staging.hospeda.com.ar'),
-            fetchDetail: ok(PAYLOADS.post),
-            now: NOW
+            fetchDetail: ok(PAYLOADS.post)
         });
 
         expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');

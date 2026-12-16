@@ -126,7 +126,7 @@ export function buildAccommodationMarkdown(input: ListingMarkdownInput): string 
     return buildMarkdownDocument({
         title: name,
         summary,
-        meta: buildMetaLines({ context, updatedAt: undefined }),
+        meta: buildMetaLines({ context, payload }),
         sections: [
             buildDescriptionSection({ context, body }),
             {
@@ -153,7 +153,7 @@ export function buildAccommodationMarkdown(input: ListingMarkdownInput): string 
                 ]
             }),
             { key: 'prices', heading: t('common.markdownExport.sections.prices'), body: prices },
-            buildFaqSection({ context, payload }),
+            buildFaqSection({ context }),
             buildReviewsSection({ context, payload })
         ]
     });
@@ -184,7 +184,7 @@ export function buildVenueMarkdown(input: ListingMarkdownInput): string {
     return buildMarkdownDocument({
         title: name,
         summary,
-        meta: buildMetaLines({ context, updatedAt: undefined }),
+        meta: buildMetaLines({ context, payload }),
         sections: [
             buildDescriptionSection({ context, body }),
             {
@@ -224,7 +224,7 @@ export function buildVenueMarkdown(input: ListingMarkdownInput): string {
                       })
                     : ''
             },
-            buildFaqSection({ context, payload }),
+            buildFaqSection({ context }),
             buildReviewsSection({ context, payload })
         ]
     });
@@ -314,7 +314,7 @@ export function buildExperienceMarkdown(input: ListingMarkdownInput): string {
     return buildMarkdownDocument({
         title: name,
         summary,
-        meta: buildMetaLines({ context, updatedAt: undefined }),
+        meta: buildMetaLines({ context, payload }),
         sections: [
             buildDescriptionSection({ context, body }),
             {
@@ -357,7 +357,7 @@ export function buildExperienceMarkdown(input: ListingMarkdownInput): string {
                     }
                 ]
             }),
-            buildFaqSection({ context, payload }),
+            buildFaqSection({ context }),
             buildReviewsSection({ context, payload })
         ]
     });
