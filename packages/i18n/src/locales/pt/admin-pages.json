@@ -2013,11 +2013,11 @@
         },
         "photoText": {
             "title": "Textos da foto",
-            "description": "Corrija o texto exibido com esta foto na pagina publica.",
+            "description": "Corrija o texto exibido com esta foto na página pública.",
             "fieldAlt": "Texto alternativo",
-            "fieldAltHelp": "O que um leitor de tela anuncia. Descreva a foto; nao repita o nome da propriedade.",
+            "fieldAltHelp": "O que um leitor de tela anuncia. Descreva a foto; não repita o nome da propriedade.",
             "fieldCaption": "Legenda",
-            "fieldDescription": "Descricao",
+            "fieldDescription": "Descrição",
             "emptyHint": "Deixar um campo vazio o apaga.",
             "actions": {
                 "edit": "Editar textos",
@@ -2025,7 +2025,7 @@
                 "cancel": "Cancelar"
             },
             "errors": {
-                "saveFailed": "Nao foi possivel salvar os textos. Tente novamente."
+                "saveFailed": "Não foi possível salvar os textos. Tente novamente."
             }
         }
     },

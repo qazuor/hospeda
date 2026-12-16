@@ -1484,10 +1484,10 @@
                     "cron": "Cron",
                     "dead-letter-retry": "Tentativa"
                 },
-                "loading": "Carregando historico...",
+                "loading": "Carregando histórico...",
                 "pagination": {
                     "previous": "Anterior",
-                    "next": "Proximo"
+                    "next": "Próximo"
                 }
             },
             "userSection": "Usuário",

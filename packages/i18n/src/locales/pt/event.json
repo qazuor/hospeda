@@ -2,12 +2,12 @@
     "title": "Eventos",
     "tagline": "Não perca nada",
     "typeInLocation": "{{type}} em {{location}}",
-    "description": "Descubra eventos emocionantes e atividades unicas. Nao perca as melhores experiencias.",
+    "description": "Descubra eventos emocionantes e atividades únicas. Não perca as melhores experiências.",
     "heading": "Eventos e Atividades",
-    "subheading": "Descubra experiencias unicas e eventos emocionantes que vao tornar a sua viagem inesquecivel",
+    "subheading": "Descubra experiências únicas e eventos emocionantes que vão tornar a sua viagem inesquecível",
     "found": "eventos encontrados",
-    "emptyTitle": "Nenhum evento disponivel",
-    "emptyMessage": "Em breve adicionaremos eventos emocionantes para voce.",
+    "emptyTitle": "Nenhum evento disponível",
+    "emptyMessage": "Em breve adicionaremos eventos emocionantes para você.",
     "categories": {
         "music": "Música",
         "culture": "Cultura",
@@ -21,14 +21,14 @@
     },
     "filters": {
         "all": "Todos",
-        "upcoming": "Proximos",
+        "upcoming": "Próximos",
         "cultural": "Culturais",
         "sports": "Esportivos",
-        "gastronomic": "Gastronomicos"
+        "gastronomic": "Gastronômicos"
     },
     "card": {
         "free": "Gratuito",
-        "checkPrice": "Consultar preco",
+        "checkPrice": "Consultar preço",
         "seeDetails": "Ver detalhes",
         "featured": "Destaque",
         "addToFavorites": "Adicionar {name} aos favoritos",
@@ -51,10 +51,10 @@
     "details": {
         "about": "Sobre o evento",
         "date": "Data",
-        "location": "Localizacao",
+        "location": "Localização",
         "organizer": "Organizador",
         "contact": "Contato",
-        "price": "Preco"
+        "price": "Preço"
     },
     "breadcrumb": {
         "events": "Eventos"

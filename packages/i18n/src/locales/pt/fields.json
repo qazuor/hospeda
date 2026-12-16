@@ -1,68 +1,68 @@
 {
     "name": {
         "title": "Nome",
-        "label": "Nome da acomodacao",
-        "description": "Nome descritivo da acomodacao",
-        "placeholder": "Digite o nome da acomodacao"
+        "label": "Nome da acomodação",
+        "description": "Nome descritivo da acomodação",
+        "placeholder": "Digite o nome da acomodação"
     },
     "slug": {
-        "title": "URL Amigavel",
+        "title": "URL Amigável",
         "label": "Slug",
-        "description": "URL amigavel para a acomodacao",
+        "description": "URL amigável para a acomodação",
         "placeholder": "url-da-acomodacao",
         "help": "teste de ajuda"
     },
     "description": {
-        "title": "Descricao",
-        "label": "Descricao completa",
-        "description": "Descricao detalhada da acomodacao",
-        "placeholder": "Descreva a acomodacao em detalhes"
+        "title": "Descrição",
+        "label": "Descrição completa",
+        "description": "Descrição detalhada da acomodação",
+        "placeholder": "Descreva a acomodação em detalhes"
     },
     "type": {
         "title": "Tipo",
-        "label": "Tipo de acomodacao",
-        "description": "Categoria da acomodacao",
+        "label": "Tipo de acomodação",
+        "description": "Categoria da acomodação",
         "placeholder": "Selecione o tipo"
     },
     "lifecycleState": {
         "title": "Estado do Ciclo de Vida",
         "label": "Estado",
-        "description": "Estado atual da acomodacao",
+        "description": "Estado atual da acomodação",
         "placeholder": "Selecione o estado"
     },
     "visibility": {
         "title": "Visibilidade",
         "label": "Visibilidade",
-        "description": "Nivel de visibilidade da acomodacao",
+        "description": "Nível de visibilidade da acomodação",
         "placeholder": "Selecione a visibilidade"
     },
     "shortDescription": {
-        "title": "Descricao Curta",
+        "title": "Descrição Curta",
         "label": "Resumo",
-        "description": "Descricao breve da acomodacao",
-        "placeholder": "Resumo breve da acomodacao"
+        "description": "Descrição breve da acomodação",
+        "placeholder": "Resumo breve da acomodação"
     },
     "isFeatured": {
         "title": "Destaque",
-        "label": "Acomodacao em destaque",
-        "description": "Marcar como acomodacao em destaque",
+        "label": "Acomodação em destaque",
+        "description": "Marcar como acomodação em destaque",
         "placeholder": "E destaque?"
     },
     "email": {
         "title": "Email",
-        "label": "Endereco de email",
-        "description": "Endereco de email de contato",
+        "label": "Endereço de email",
+        "description": "Endereço de email de contato",
         "placeholder": "exemplo@email.com"
     },
     "phone": {
         "title": "Telefone",
-        "label": "Numero de telefone",
-        "description": "Numero de telefone de contato",
+        "label": "Número de telefone",
+        "description": "Número de telefone de contato",
         "placeholder": "+54 9 11 1234-5678"
     },
     "website": {
         "title": "Site",
-        "label": "Pagina web",
+        "label": "Página web",
         "description": "URL do site oficial",
         "placeholder": "https://exemplo.com"
     },
@@ -75,67 +75,67 @@
     "contactPersonEmail": {
         "title": "Email do Contato",
         "label": "Email da pessoa de contato",
-        "description": "Endereco de email da pessoa de contato",
+        "description": "Endereço de email da pessoa de contato",
         "placeholder": "contato@exemplo.com"
     },
     "contactPersonPhone": {
         "title": "Telefone do Contato",
         "label": "Telefone da pessoa de contato",
-        "description": "Numero de telefone da pessoa de contato",
+        "description": "Número de telefone da pessoa de contato",
         "placeholder": "+54 9 11 1234-5678"
     },
     "whatsapp": {
         "title": "WhatsApp",
-        "label": "Numero de WhatsApp",
-        "description": "Numero de WhatsApp para contato",
+        "label": "Número de WhatsApp",
+        "description": "Número de WhatsApp para contato",
         "placeholder": "+54 9 11 1234-5678"
     },
     "instagram": {
         "title": "Instagram",
-        "label": "Usuario do Instagram",
-        "description": "Nome de usuario ou URL do Instagram",
+        "label": "Usuário do Instagram",
+        "description": "Nome de usuário ou URL do Instagram",
         "placeholder": "@usuario ou https://instagram.com/usuario"
     },
     "facebook": {
         "title": "Facebook",
-        "label": "Pagina do Facebook",
-        "description": "URL da pagina do Facebook",
+        "label": "Página do Facebook",
+        "description": "URL da página do Facebook",
         "placeholder": "https://facebook.com/pagina"
     },
     "destinationId": {
         "title": "Destino",
-        "label": "Destino turistico",
-        "description": "Destino ao qual pertence a acomodacao",
+        "label": "Destino turístico",
+        "description": "Destino ao qual pertence a acomodação",
         "placeholder": "Selecione um destino"
     },
     "address": {
-        "title": "Endereco",
-        "label": "Endereco completo",
-        "description": "Endereco fisico da acomodacao",
+        "title": "Endereço",
+        "label": "Endereço completo",
+        "description": "Endereço físico da acomodação",
         "placeholder": "Rua 123, Cidade"
     },
     "city": {
         "title": "Cidade",
         "label": "Cidade",
-        "description": "Cidade onde esta localizada a acomodacao",
+        "description": "Cidade onde está localizada a acomodação",
         "placeholder": "Buenos Aires"
     },
     "state": {
         "title": "Provincia/Estado",
         "label": "Provincia ou estado",
-        "description": "Provincia ou estado da acomodacao",
+        "description": "Província ou estado da acomodação",
         "placeholder": "Buenos Aires"
     },
     "country": {
-        "title": "Pais",
-        "label": "Pais",
-        "description": "Pais onde esta localizada a acomodacao",
+        "title": "País",
+        "label": "País",
+        "description": "País onde está localizada a acomodação",
         "placeholder": "Argentina"
     },
     "postalCode": {
         "title": "CEP",
-        "label": "Codigo postal",
-        "description": "Codigo postal da acomodacao",
+        "label": "Código postal",
+        "description": "Código postal da acomodação",
         "placeholder": "1234"
     },
     "latitude": {
@@ -151,38 +151,38 @@
         "placeholder": "-58.3816"
     },
     "locationNotes": {
-        "title": "Notas de Localizacao",
+        "title": "Notas de Localização",
         "label": "Notas adicionais",
-        "description": "Informacoes adicionais sobre a localizacao",
-        "placeholder": "Instrucoes especiais para chegar"
+        "description": "Informações adicionais sobre a localização",
+        "placeholder": "Instruções especiais para chegar"
     },
     "moderationState": {
-        "title": "Estado de Moderacao",
-        "label": "Estado de moderacao",
-        "description": "Estado atual da moderacao",
+        "title": "Estado de Moderação",
+        "label": "Estado de moderação",
+        "description": "Estado atual da moderação",
         "placeholder": "Selecione o estado"
     },
     "moderationNotes": {
-        "title": "Notas de Moderacao",
+        "title": "Notas de Moderação",
         "label": "Notas do moderador",
-        "description": "Comentarios do processo de moderacao",
-        "placeholder": "Notas internas de moderacao"
+        "description": "Comentários do processo de moderação",
+        "placeholder": "Notas internas de moderação"
     },
     "assignedUserId": {
-        "title": "Usuario Atribuido",
-        "label": "Usuario responsavel",
-        "description": "Usuario atribuido para gerenciar esta acomodacao",
-        "placeholder": "Selecione um usuario"
+        "title": "Usuário Atribuído",
+        "label": "Usuário responsável",
+        "description": "Usuário atribuído para gerenciar esta acomodação",
+        "placeholder": "Selecione um usuário"
     },
     "viewCount": {
-        "title": "Visualizacoes",
-        "label": "Numero de visualizacoes",
+        "title": "Visualizações",
+        "label": "Número de visualizações",
         "description": "Quantidade de vezes que foi visualizado",
         "placeholder": "0"
     },
     "bookingCount": {
         "title": "Reservas",
-        "label": "Numero de reservas",
+        "label": "Número de reservas",
         "description": "Quantidade total de reservas realizadas",
         "placeholder": "0"
     },
@@ -195,20 +195,20 @@
     "internalTags": {
         "title": "Etiquetas Internas",
         "label": "Etiquetas administrativas",
-        "description": "Etiquetas para classificacao interna",
+        "description": "Etiquetas para classificação interna",
         "placeholder": "etiqueta1, etiqueta2"
     },
     "priority": {
         "title": "Prioridade",
-        "label": "Nivel de prioridade",
-        "description": "Nivel de prioridade da acomodacao",
+        "label": "Nível de prioridade",
+        "description": "Nível de prioridade da acomodação",
         "placeholder": "1-10"
     },
     "ownerId": {
         "title": "Proprietario",
-        "label": "Proprietario da acomodacao",
-        "description": "Usuario proprietario desta acomodacao",
-        "placeholder": "Buscar usuarios..."
+        "label": "Proprietário da acomodação",
+        "description": "Usuário proprietário desta acomodação",
+        "placeholder": "Buscar usuários..."
     },
     "listingOwnerId": {
         "title": "Proprietário",
@@ -219,45 +219,45 @@
     "accommodation": {
         "sections": {
             "basicInfo": {
-                "title": "Informacoes Basicas",
-                "description": "Detalhes principais da acomodacao"
+                "title": "Informações Básicas",
+                "description": "Detalhes principais da acomodação"
             }
         },
         "name": {
             "title": "Nome",
-            "label": "Nome da acomodacao",
-            "description": "Nome descritivo da acomodacao",
-            "placeholder": "Digite o nome da acomodacao"
+            "label": "Nome da acomodação",
+            "description": "Nome descritivo da acomodação",
+            "placeholder": "Digite o nome da acomodação"
         },
         "description": {
-            "title": "Descricao",
-            "label": "Descricao completa",
-            "description": "Descricao detalhada da acomodacao",
-            "placeholder": "Descreva a acomodacao em detalhes"
+            "title": "Descrição",
+            "label": "Descrição completa",
+            "description": "Descrição detalhada da acomodação",
+            "placeholder": "Descreva a acomodação em detalhes"
         },
         "type": {
             "title": "Tipo",
-            "label": "Tipo de acomodacao",
-            "description": "Categoria da acomodacao",
+            "label": "Tipo de acomodação",
+            "description": "Categoria da acomodação",
             "placeholder": "Selecione o tipo"
         },
         "isVerified": {
             "title": "Verificado",
-            "label": "Acomodacao verificada",
+            "label": "Acomodação verificada",
             "description": "Marcar como verificada pela equipe da Hospeda",
             "placeholder": "Esta verificada?"
         },
         "destinationId": {
             "title": "Destino",
-            "label": "Destino turistico",
-            "description": "Destino ao qual pertence a acomodacao",
+            "label": "Destino turístico",
+            "description": "Destino ao qual pertence a acomodação",
             "placeholder": "Selecione um destino"
         },
         "ownerId": {
             "title": "Proprietario",
-            "label": "Proprietario da acomodacao",
-            "description": "Usuario proprietario desta acomodacao",
-            "placeholder": "Buscar usuarios..."
+            "label": "Proprietário da acomodação",
+            "description": "Usuário proprietário desta acomodação",
+            "placeholder": "Buscar usuários..."
         }
     }
 }
