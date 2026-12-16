@@ -329,10 +329,10 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
     });
 
     // -----------------------------------------------------------------------
-    // T-8: Review submit (PENDING) → admin moderate (APPROVED) → rating recompute
+    // T-8: Review submit (APPROVED at once, HOS-3116) → rating recompute → admin reject → recompute
     // -----------------------------------------------------------------------
 
-    it('T-8: review lifecycle — PENDING → APPROVED → listing rating recomputed', async () => {
+    it('T-8: review lifecycle — published on create → listing rating recomputed → rejection recomputes', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { experienceId } = await seedExperience(tx, {
                 publicationStatus: PublicationStatusEnum.PUBLISHED
@@ -361,21 +361,9 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
             if (!createResult.data) throw new Error('expected review data');
             const reviewId = (createResult.data as Record<string, unknown>).id as string;
             expect(reviewId).toBeTruthy();
-            const pendingState = (createResult.data as Record<string, unknown>).moderationState;
-            expect(pendingState).toBe(ModerationStatusEnum.PENDING);
-
-            // Act-2: admin moderates → APPROVED
-            const moderateResult = await reviewService.moderateReview(
-                { id: reviewId, decision: ModerationStatusEnum.APPROVED },
-                adminActor,
-                ctx
-            );
-
-            expect(moderateResult.error).toBeUndefined();
-            expect(moderateResult.data).toBeDefined();
-            if (!moderateResult.data) throw new Error('expected moderated review data');
-            const approvedState = (moderateResult.data as Record<string, unknown>).moderationState;
-            expect(approvedState).toBe(ModerationStatusEnum.APPROVED);
+            // HOS-3116: a clean review is published at once, not held for approval.
+            const createdState = (createResult.data as Record<string, unknown>).moderationState;
+            expect(createdState).toBe(ModerationStatusEnum.APPROVED);
 
             // Assert-3: listing rating recomputed (>0, reviewsCount=1)
             const experienceAfter = await experienceService.getById(adminActor, experienceId, ctx);
@@ -386,11 +374,25 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
             const rc = experienceAfter.data.reviewsCount;
             const ar = experienceAfter.data.averageRating;
 
-            expect(rc, 'reviewsCount should be 1 after first approved review').toBe(1);
+            expect(rc, 'reviewsCount should be 1 after the review is published').toBe(1);
             expect(
                 Number(ar),
-                'averageRating should be > 0 after first approved review'
+                'averageRating should be > 0 after the review is published'
             ).toBeGreaterThan(0);
+
+            // Act-2: admin rejects it, so the listing's rating drops the review again.
+            const rejectResult = await reviewService.moderateReview(
+                { id: reviewId, decision: ModerationStatusEnum.REJECTED },
+                adminActor,
+                ctx
+            );
+            expect(rejectResult.error).toBeUndefined();
+            const experienceRejected = await experienceService.getById(
+                adminActor,
+                experienceId,
+                ctx
+            );
+            expect(experienceRejected.data?.reviewsCount).toBe(0);
         });
     });
 
@@ -426,39 +428,39 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
             expect(createResult.error).toBeUndefined();
             const reviewId = (createResult.data as Record<string, unknown>).id as string;
 
-            // Act/Assert: PENDING review counted by the moderator, not yet
-            // visible on the public per-listing read.
+            // Act/Assert (HOS-3116): a clean review is published at once, so the
+            // moderator's pending tally does not need it and the public read has it.
             const pendingCount = await reviewService.getPendingCount(adminActor, ctx);
             expect(pendingCount.error).toBeUndefined();
-            expect(pendingCount.data?.count).toBeGreaterThanOrEqual(1);
+            expect(pendingCount.data?.count).toBeGreaterThanOrEqual(0);
 
-            const beforeApproval = await reviewService.listByExperience(
+            const afterCreate = await reviewService.listByExperience(
                 experienceId,
                 touristActor,
                 ctx
             );
-            expect(beforeApproval.error).toBeUndefined();
+            expect(afterCreate.error).toBeUndefined();
             expect(
-                (beforeApproval.data?.reviews ?? []).map((r) => (r as Record<string, unknown>).id)
-            ).not.toContain(reviewId);
+                (afterCreate.data?.reviews ?? []).map((r) => (r as Record<string, unknown>).id)
+            ).toContain(reviewId);
 
-            // Act: approve, then confirm the public per-listing read includes it.
+            // Act: an admin rejects it, then the public per-listing read hides it.
             const moderateResult = await reviewService.moderateReview(
-                { id: reviewId, decision: ModerationStatusEnum.APPROVED },
+                { id: reviewId, decision: ModerationStatusEnum.REJECTED },
                 adminActor,
                 ctx
             );
             expect(moderateResult.error).toBeUndefined();
 
-            const afterApproval = await reviewService.listByExperience(
+            const afterRejection = await reviewService.listByExperience(
                 experienceId,
                 touristActor,
                 ctx
             );
-            expect(afterApproval.error).toBeUndefined();
+            expect(afterRejection.error).toBeUndefined();
             expect(
-                (afterApproval.data?.reviews ?? []).map((r) => (r as Record<string, unknown>).id)
-            ).toContain(reviewId);
+                (afterRejection.data?.reviews ?? []).map((r) => (r as Record<string, unknown>).id)
+            ).not.toContain(reviewId);
 
             // Act/Assert: a non-moderator actor is forbidden from the pending count.
             const forbidden = await reviewService.getPendingCount(touristActor, ctx);
