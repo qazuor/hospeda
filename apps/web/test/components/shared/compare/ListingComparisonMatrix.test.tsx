@@ -241,6 +241,34 @@ describe('ListingComparisonMatrix (HOS-3128)', () => {
         expect(within(table).queryByTestId(`best-value-price-${B}`)).toBeNull();
     });
 
+    it('does not crown a price winner when the unit of the amounts is unknown', async () => {
+        // Arrange
+        getCompareStore('experience').add(A);
+        getCompareStore('experience').add(B);
+        mocks.experienceCompare.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    experience(A, { priceUnit: null }),
+                    experience(B, { priceFrom: 100, priceUnit: null })
+                ]
+            }
+        });
+
+        // Act
+        render(
+            <ListingComparisonMatrix
+                vertical="experience"
+                locale="es"
+            />
+        );
+        const table = await screen.findByRole('table');
+
+        // Assert
+        expect(within(table).queryByTestId(`best-value-price-${A}`)).toBeNull();
+        expect(within(table).queryByTestId(`best-value-price-${B}`)).toBeNull();
+    });
+
     it('shades a differing row and clears the shading with the toggle', async () => {
         // Arrange
         getCompareStore('venue').add(A);

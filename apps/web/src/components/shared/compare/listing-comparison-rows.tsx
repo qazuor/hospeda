@@ -268,7 +268,7 @@ export function buildVenueRows({
  * amenities, features, location, rating and reviews.
  *
  * The price row only names a "best value" when every priced experience bills
- * the same unit: comparing a per-person price with a per-group one would crown a
+ * the same KNOWN unit: comparing a per-person price with a per-group one would crown a
  * meaningless winner.
  *
  * @param input - Compared experiences, translator and locale.
@@ -284,8 +284,13 @@ export function buildExperienceRows({
     const na = t(k('matrix.notAvailable'), 'N/D');
     const shared = sharedRows({ items, t, vertical, na });
     const units = new Set(items.flatMap((e) => (e.priceCents === null ? [] : [e.priceUnit])));
+    // Only a KNOWN unit shared by every priced experience makes prices comparable: an unknown
+    // (null) unit says nothing about what the amount is per.
+    const [sharedUnit] = units;
     const bestPrice = new Set(
-        units.size === 1 ? bestIdsBy({ items, pick: (e) => e.priceCents, prefer: 'min' }) : []
+        units.size === 1 && sharedUnit !== null
+            ? bestIdsBy({ items, pick: (e) => e.priceCents, prefer: 'min' })
+            : []
     );
     return [
         {
