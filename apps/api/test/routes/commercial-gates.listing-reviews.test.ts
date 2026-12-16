@@ -22,8 +22,7 @@ const mocks = vi.hoisted(() => ({
     effectiveSet: vi.fn(),
     venueReview: vi.fn(),
     experienceReview: vi.fn(),
-    venueWritable: vi.fn(),
-    experienceWritable: vi.fn()
+    assertWritable: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importOriginal) => {
@@ -32,12 +31,11 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         ...actual,
         VenueReviewService: class {
             create = mocks.venueReview;
-            assertListingWritable = mocks.venueWritable;
         },
         ExperienceReviewService: class {
             create = mocks.experienceReview;
-            assertListingWritable = mocks.experienceWritable;
-        }
+        },
+        assertListingWritable: mocks.assertWritable
     };
 });
 vi.mock('../../src/utils/listing-access/ports', () => ({
@@ -85,8 +83,7 @@ beforeEach(() => {
                         : []
             })
     );
-    mocks.venueWritable.mockResolvedValue(undefined);
-    mocks.experienceWritable.mockResolvedValue(undefined);
+    mocks.assertWritable.mockResolvedValue(undefined);
     mocks.venueReview.mockResolvedValue({
         error: { code: ServiceErrorCode.ALREADY_EXISTS, message: 'Review already exists' }
     });
@@ -100,18 +97,16 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
         {
             name: 'venue',
             route: protectedCreateVenueReviewRoute,
-            service: mocks.venueReview,
-            writable: mocks.venueWritable
+            service: mocks.venueReview
         },
         {
             name: 'experience',
             route: protectedCreateExperienceReviewRoute,
-            service: mocks.experienceReview,
-            writable: mocks.experienceWritable
+            service: mocks.experienceReview
         }
     ] as const;
 
-    for (const { name, route, service, writable } of cases) {
+    for (const { name, route, service } of cases) {
         it(`${name}: refuses 403 ENTITLEMENT_REQUIRED without write_reviews, before the service`, async () => {
             const app = buildApp({ route, userId: IDS.denied });
 
@@ -136,7 +131,7 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
         });
 
         it(`${name}: answers 404 (not 403) for a missing or hidden listing even without write_reviews`, async () => {
-            writable.mockRejectedValue(
+            mocks.assertWritable.mockRejectedValue(
                 new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found')
             );
             const app = buildApp({ route, userId: IDS.denied });

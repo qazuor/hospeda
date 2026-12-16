@@ -15,7 +15,7 @@ import {
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { ExperienceReviewService, ServiceError } from '@repo/service-core';
+import { assertListingWritable, ExperienceReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { notifyListingReviewPublished } from '../../../lib/listing-review-notifications';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
@@ -87,7 +87,11 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
 
         const service = new ExperienceReviewService({ logger: apiLogger });
         // Error-contract order: existence/visibility (404) first, then the entitlement gate.
-        await service.assertListingWritable({ actor, experienceId: input.experienceId });
+        await assertListingWritable({
+            vertical: 'experience',
+            actor,
+            listingId: input.experienceId
+        });
         await enforceUserGate({
             userId: actor.id,
             vertical: VerticalEnum.TOURIST,

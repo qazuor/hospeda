@@ -611,22 +611,3 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
         expect(recompute).toHaveBeenCalledWith(VENUE_ID, [], undefined);
     });
 });
-
-describe('VenueReviewService.assertListingWritable (error-contract step 5)', () => {
-    it('resolves for a published listing', async () => {
-        const service = makeService();
-
-        await expect(
-            service.assertListingWritable({ actor: staffActor, venueId: VENUE_ID })
-        ).resolves.toBeUndefined();
-    });
-
-    it('throws NOT_FOUND for a missing listing', async () => {
-        const service = makeService();
-        (service as AnyService)._venueModel.findById.mockResolvedValue(null);
-
-        await expect(
-            service.assertListingWritable({ actor: staffActor, venueId: VENUE_ID })
-        ).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
-    });
-});

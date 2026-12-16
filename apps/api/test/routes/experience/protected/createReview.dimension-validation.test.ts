@@ -94,7 +94,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         }
     }
 
-    return { ...orig, ExperienceReviewService };
+    return { ...orig, ExperienceReviewService, assertListingWritable: async () => undefined };
 });
 
 const actorHeaders = {

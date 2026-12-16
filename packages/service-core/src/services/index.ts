@@ -426,6 +426,7 @@ export * from './integration';
 export * from './listing';
 export type { ListingHookState } from './listing/listing.types';
 export * from './listing/listing-discovery.service';
+export * from './listing/listing-review-writable';
 export * from './listing-traffic-stats';
 export * from './listingEngagement/index.js';
 export * from './listingReview/listingReviewReply.service';

@@ -103,7 +103,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         }
     }
 
-    return { ...orig, VenueReviewService };
+    return { ...orig, VenueReviewService, assertListingWritable: async () => undefined };
 });
 
 const actorHeaders = {

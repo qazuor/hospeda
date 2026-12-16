@@ -15,7 +15,7 @@ import {
     VenueReviewSchema,
     VerticalEnum
 } from '@repo/schemas';
-import { ServiceError, VenueReviewService } from '@repo/service-core';
+import { assertListingWritable, ServiceError, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { notifyListingReviewPublished } from '../../../lib/listing-review-notifications';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
@@ -87,7 +87,7 @@ export const protectedCreateVenueReviewRoute = createProtectedRoute({
 
         const service = new VenueReviewService({ logger: apiLogger });
         // Error-contract order: existence/visibility (404) first, then the entitlement gate.
-        await service.assertListingWritable({ actor, venueId: input.venueId });
+        await assertListingWritable({ vertical: 'venue', actor, listingId: input.venueId });
         await enforceUserGate({
             userId: actor.id,
             vertical: VerticalEnum.TOURIST,

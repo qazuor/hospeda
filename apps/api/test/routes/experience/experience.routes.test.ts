@@ -57,7 +57,6 @@ const { experienceSvc, reviewSvc, faqHelpers } = vi.hoisted(() => {
     return { experienceSvc, reviewSvc, faqHelpers };
 });
 
-// The write_reviews entitlement gate (HOS-3116) is covered in commercial-gates.listing-reviews.test.ts.
 vi.mock('../../../src/utils/listing-access/user-gate', async (importOriginal) => {
     const actual =
         await importOriginal<typeof import('../../../src/utils/listing-access/user-gate')>();
@@ -87,7 +86,6 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         ExperienceReviewService: vi.fn().mockImplementation(function () {
             return {
                 listByExperience: (...args: unknown[]) => reviewSvc.listByExperience(...args),
-                assertListingWritable: async () => undefined,
                 create: (...args: unknown[]) => reviewSvc.create(...args),
                 getById: (...args: unknown[]) => reviewSvc.getById(...args),
                 update: (...args: unknown[]) => reviewSvc.update(...args),
@@ -96,6 +94,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
                 moderateReview: (...args: unknown[]) => reviewSvc.moderateReview(...args)
             };
         }),
+        assertListingWritable: async () => undefined,
         listExperienceFaqs: (...args: unknown[]) => faqHelpers.listExperienceFaqs(...args),
         listPublicExperienceFaqs: (...args: unknown[]) =>
             faqHelpers.listPublicExperienceFaqs(...args),
