@@ -45,6 +45,7 @@ import { webLogger } from '@/lib/logger';
 import { CalendarProviderRow, type ProviderRowBusy } from './CalendarProviderRow.client';
 import { CalendarSyncMessage } from './CalendarSyncMessage.client';
 import styles from './CalendarSyncPanel.module.css';
+import { useGoogleCalendarPicker } from './use-google-calendar-picker';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,6 +55,12 @@ import styles from './CalendarSyncPanel.module.css';
 export interface CalendarSyncPanelProps {
     readonly locale: SupportedLocale;
     readonly accommodationId: string;
+    /**
+     * Called whenever a sync finished (auto-sync on connect, "Sync now", or a
+     * calendar change) so the occupancy grid can refetch without a page reload
+     * (HOS-3113).
+     */
+    readonly onSynced?: () => void;
 }
 
 type Banner = { readonly kind: 'success' | 'error' | 'info'; readonly message: string };
@@ -85,7 +92,7 @@ const PROVIDER_TOKEN: Record<OccupancySourceEnum, CalendarProviderToken> = {
 /**
  * External calendar connect/sync/disconnect panel — one row per provider.
  */
-export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanelProps) {
+export function CalendarSyncPanel({ locale, accommodationId, onSynced }: CalendarSyncPanelProps) {
     // Memoize so `t` keeps a stable identity across renders. The mount effect
     // below depends on `t`; without this, `createTranslations` returns a fresh
     // `t` every render, re-running the effect → re-fetching status → infinite
@@ -110,6 +117,10 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
     >({});
 
     const panelRef = useRef<HTMLElement>(null);
+    // Set when the page was just reloaded by the Google consent redirect: once
+    // the status is loaded, refresh the grid (the API already synced) and open
+    // the calendar picker.
+    const [returnedFromGoogle, setReturnedFromGoogle] = useState(false);
 
     // --- Scroll to this panel when the URL already carries #calendar-sync
     // (e.g. arriving from the broken-feed notification email link) ---
@@ -137,6 +148,17 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
         setConnections(next);
     }, [accommodationId]);
 
+    // --- Google calendar picker (HOS-3112) ---
+    const picker = useGoogleCalendarPicker({
+        accommodationId,
+        t,
+        onSaved: async () => {
+            await refreshStatus();
+            onSynced?.();
+        }
+    });
+    const openPicker = picker.open;
+
     // --- On mount: read the OAuth callback result flag, then load status ---
     useEffect(() => {
         // Read + clear the ?calendarSync result flag left by the Google OAuth callback.
@@ -144,11 +166,12 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
             const params = new URLSearchParams(window.location.search);
             const flag = params.get('calendarSync');
             if (flag === 'connected') {
+                setReturnedFromGoogle(true);
                 setOauthBanner({
                     kind: 'success',
                     message: t(
                         'host.properties.editor.calendarSync.connectedBanner',
-                        'Tu Google Calendar quedó conectado. Ya vamos a sincronizar tus fechas ocupadas.'
+                        'Tu Google Calendar quedó conectado y ya sincronizamos tus fechas ocupadas. Elegí abajo qué calendario usar.'
                     )
                 });
             } else if (flag === 'error') {
@@ -181,6 +204,14 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
             cancelled = true;
         };
     }, [refreshStatus, t]);
+
+    // After the consent redirect: refresh the grid and offer the calendar choice.
+    useEffect(() => {
+        if (!returnedFromGoogle || isLoading) return;
+        setReturnedFromGoogle(false);
+        onSynced?.();
+        void openPicker();
+    }, [returnedFromGoogle, isLoading, onSynced, openPicker]);
 
     // --- Connect (Google): full-page navigate to Google's consent screen ---
     const handleConnectGoogle = useCallback(async () => {
@@ -224,7 +255,9 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
             });
 
             if (result.ok) {
+                // The API ran the first sync as part of connecting: show it.
                 await refreshStatus();
+                onSynced?.();
             } else {
                 setRowError((prev) => ({
                     ...prev,
@@ -238,7 +271,7 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
             }
             setRowBusy((prev) => ({ ...prev, [provider]: null }));
         },
-        [accommodationId, refreshStatus, t]
+        [accommodationId, onSynced, refreshStatus, t]
     );
 
     // --- Sync now ---
@@ -302,9 +335,11 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
                 }));
             }
             await refreshStatus();
+            // Whatever the outcome, rows may have changed: refresh the grid.
+            onSynced?.();
             setRowBusy((prev) => ({ ...prev, [provider]: null }));
         },
-        [accommodationId, refreshStatus, t]
+        [accommodationId, onSynced, refreshStatus, t]
     );
 
     // --- Disconnect ---
@@ -396,6 +431,11 @@ export function CalendarSyncPanel({ locale, accommodationId }: CalendarSyncPanel
                             busy={rowBusy[provider] ?? null}
                             inlineError={rowError[provider] ?? null}
                             inlineInfo={rowInfo[provider] ?? null}
+                            googlePicker={
+                                provider === OccupancySourceEnum.GOOGLE_CALENDAR
+                                    ? picker
+                                    : undefined
+                            }
                             onConnectGoogle={handleConnectGoogle}
                             onConnectIcal={(feedUrl) => handleConnectIcal(provider, feedUrl)}
                             onSync={() => handleSync(provider)}

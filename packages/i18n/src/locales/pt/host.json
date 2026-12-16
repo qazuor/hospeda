@@ -667,7 +667,7 @@
                 "connect": "Conectar Google Calendar",
                 "connecting": "Conectando...",
                 "reconnect": "Reconectar",
-                "connectedBanner": "Seu Google Calendar foi conectado. Vamos sincronizar suas datas ocupadas em breve.",
+                "connectedBanner": "Seu Google Calendar foi conectado e já sincronizamos suas datas ocupadas. Escolha abaixo qual calendário usar.",
                 "connectErrorBanner": "Não conseguimos conectar seu Google Calendar. Tente novamente.",
                 "loading": "Carregando conexões...",
                 "statusOk": "Conectado e sincronizado",
@@ -692,7 +692,22 @@
                 "connectIcalError": "Não conseguimos conectar esse calendário. Verifique a URL e tente novamente.",
                 "icalErrorPrefix": "Não conseguimos ler esse calendário:",
                 "reconnectIcal": "Reconectar",
-                "reconnectIcalHelp": "Cole novamente a URL corrigida do calendário para reconectá-lo."
+                "reconnectIcalHelp": "Cole novamente a URL corrigida do calendário para reconectá-lo.",
+                "connectingSyncing": "Conectando e sincronizando...",
+                "picker": {
+                    "title": "Escolha qual calendário sincronizar",
+                    "loading": "Carregando seus calendários...",
+                    "loadError": "Não conseguimos ler seus calendários do Google. Tente novamente.",
+                    "saveError": "Não conseguimos salvar o calendário escolhido. Tente novamente.",
+                    "save": "Usar este calendário",
+                    "saving": "Salvando e sincronizando...",
+                    "cancel": "Cancelar",
+                    "change": "Alterar calendário",
+                    "currentLabel": "Calendário sincronizado:",
+                    "primaryName": "Calendário principal",
+                    "primaryBadge": "Principal",
+                    "noReservations": "Não encontramos reservas neste calendário. É o correto?"
+                }
             },
             "group": {
                 "property": "A propriedade",
