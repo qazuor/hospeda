@@ -1,5 +1,6 @@
 import {
     buildSearchCondition,
+    type DrizzleClient,
     EventMediaModel,
     EventModel,
     eventLocations as eventLocationsTable,
@@ -49,7 +50,6 @@ import type { SQL } from 'drizzle-orm';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
-import { getRevalidationService } from '../../revalidation/revalidation-init.js';
 import { diffTranslatableFields } from '../../translation/diff-translatable-fields';
 import { getTranslationService } from '../../translation/translation-init';
 import type {
@@ -83,13 +83,17 @@ import {
     checkCanUpdateEvent,
     checkCanViewEvent
 } from './event.permissions';
+import { scheduleEventRevalidation, schedulePredecessorRevalidation } from './event.revalidation';
 import {
     attachPublishedSuccessors,
-    createDbEventSuccessionReader,
     type EventSuccessionReader,
-    schedulePredecessorRevalidation,
     validateSuccessionLink
 } from './event.succession';
+import {
+    createEventSuccessionReader,
+    withPublishedSuccessor,
+    writeWithSuccessionCheck
+} from './event.succession-write';
 import type { EventHookState } from './event.types';
 
 /** Entity-specific filter fields for event admin search. */
@@ -180,11 +184,6 @@ export class EventService extends BaseCrudService<
      * media-composition hooks below.
      */
     private readonly eventMediaModel: EventMediaModel;
-
-    /**
-     * Database port of the edition-succession logic (HOS-3086). Injectable so
-     * unit tests can drive chains without Postgres.
-     */
     private readonly successionReader: EventSuccessionReader;
 
     /**
@@ -200,6 +199,7 @@ export class EventService extends BaseCrudService<
         ctx: ServiceConfig & {
             model?: EventModel;
             eventMediaModel?: EventMediaModel;
+            /** HOS-3086: edition-succession port; injectable for unit tests. */
             successionReader?: EventSuccessionReader;
         },
         mediaProvider?: ImageProvider | null
@@ -209,7 +209,7 @@ export class EventService extends BaseCrudService<
         this.adminSearchSchema = EventAdminSearchSchema;
         this.mediaProvider = mediaProvider ?? null;
         this.eventMediaModel = ctx.eventMediaModel ?? new EventMediaModel();
-        this.successionReader = ctx.successionReader ?? createDbEventSuccessionReader();
+        this.successionReader = ctx.successionReader ?? createEventSuccessionReader();
     }
 
     /**
@@ -395,14 +395,11 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         _ctx: ServiceContext
     ): Promise<Partial<Event>> {
-        // HOS-3086: a new row has no predecessors, so only the target is checked.
-        if (input.succeededByEventId) {
-            await validateSuccessionLink({
-                successorId: input.succeededByEventId,
-                reader: this.successionReader
-            });
-        }
         const normalized = await normalizeCreateInput(input);
+        // HOS-3086: a new row has no predecessors, so only its successor's chain is checked.
+        const successorId = input.succeededByEventId;
+        if (successorId)
+            await validateSuccessionLink({ successorId, reader: this.successionReader });
 
         // Only generate a slug if one is not already provided
         if (!normalized.slug) {
@@ -469,15 +466,6 @@ export class EventService extends BaseCrudService<
             };
         }
 
-        // HOS-3086: no self-link, no cycle, the successor must exist.
-        if (input.succeededByEventId) {
-            await validateSuccessionLink({
-                eventId: entityId,
-                successorId: input.succeededByEventId,
-                reader: this.successionReader
-            });
-        }
-
         return normalizeUpdateInput(input);
     }
 
@@ -486,18 +474,7 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         _ctx: ServiceContext
     ): Promise<Event> {
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: entity.slug,
-                id: entity.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({ slug: entity.slug, id: entity.id });
 
         // SPEC-212: fire-and-forget auto-translation
         const translationService = getTranslationService();
@@ -525,20 +502,11 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         ctx: ServiceContext<EventHookState>
     ): Promise<Event> {
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: entity.slug,
-                id: entity.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
-
-        this.revalidatePredecessors(entity.id);
+        scheduleEventRevalidation({
+            slug: entity.slug,
+            id: entity.id,
+            reader: this.successionReader
+        });
 
         // SPEC-212 AC-5: fire-and-forget auto-translation for changed fields only.
         // previousTranslatableFields was captured by _beforeUpdate; diff to skip
@@ -571,19 +539,11 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         _ctx: ServiceContext
     ): Promise<Event> {
-        this.revalidatePredecessors(entity.id);
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: entity.slug,
-                id: entity.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({
+            slug: entity.slug,
+            id: entity.id,
+            reader: this.successionReader
+        });
         return entity;
     }
 
@@ -608,19 +568,11 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const restored = ctx.hookState?.restoredEvent;
-        this.revalidatePredecessors(restored?.id);
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: restored?.slug,
-                id: restored?.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({
+            slug: restored?.slug,
+            id: restored?.id,
+            reader: this.successionReader
+        });
         return result;
     }
 
@@ -642,19 +594,11 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const deleted = ctx.hookState?.deletedEvent;
-        this.revalidatePredecessors(deleted?.id);
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: deleted?.slug,
-                id: deleted?.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({
+            slug: deleted?.slug,
+            id: deleted?.id,
+            reader: this.successionReader
+        });
         return result;
     }
 
@@ -668,8 +612,7 @@ export class EventService extends BaseCrudService<
             ctx.hookState.deletedEvent = { slug: entity.slug, id: entity.id };
             ctx.hookState.deletedEntityId = id;
         }
-        // HOS-3086: looked up BEFORE the delete, because the FK's ON DELETE SET
-        // NULL unlinks the predecessors and they could not be found after it.
+        // HOS-3086: before the delete, whose ON DELETE SET NULL unlinks the predecessors.
         await schedulePredecessorRevalidation({ eventId: id, reader: this.successionReader });
         return id;
     }
@@ -680,18 +623,7 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const deleted = ctx.hookState?.deletedEvent;
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: deleted?.slug,
-                id: deleted?.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({ slug: deleted?.slug, id: deleted?.id });
         // Best-effort Cloudinary cleanup after confirmed hard delete
         if (result.count > 0 && ctx.hookState?.deletedEntityId && this.mediaProvider) {
             const env = resolveEnvironment();
@@ -706,6 +638,27 @@ export class EventService extends BaseCrudService<
             }
         }
         return result;
+    }
+
+    /** HOS-3086: lets a superseded edition 301 and the sitemap skip it; no query without links. */
+    private withSuccessors(items: Event[]): Promise<Event[]> {
+        return attachPublishedSuccessors({ items, reader: this.successionReader });
+    }
+
+    /** HOS-3086: setting a successor is validated and written under row locks, atomically. */
+    protected override _updateRecordingRetiredSlug(params: {
+        readonly where: { readonly id: string };
+        readonly payload: Partial<Event>;
+        readonly tx: DrizzleClient | undefined;
+    }): Promise<Event | null> {
+        return writeWithSuccessionCheck({
+            eventId: params.where.id,
+            payload: params.payload,
+            tx: params.tx,
+            reader: this.successionReader,
+            runInTransaction: (run) => this._runSlugChangeInTransaction(run),
+            write: (tx) => super._updateRecordingRetiredSlug({ ...params, tx })
+        });
     }
 
     /**
@@ -726,16 +679,6 @@ export class EventService extends BaseCrudService<
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
-    }
-
-    /**
-     * HOS-3086: purges the cached public pages of the editions whose chain
-     * passes through `eventId`, whose 301-or-200 answer this change may flip.
-     * Fire-and-forget; see {@link schedulePredecessorRevalidation}.
-     */
-    private revalidatePredecessors(eventId: string | undefined): void {
-        if (!eventId) return;
-        void schedulePredecessorRevalidation({ eventId, reader: this.successionReader });
     }
 
     // -----------------------------------------------------------------------
@@ -772,13 +715,8 @@ export class EventService extends BaseCrudService<
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
-        if (!composed) return composed;
         // HOS-3086: the published successor the public page answers 301 to.
-        const [withSuccessor] = await attachPublishedSuccessors({
-            items: [composed],
-            reader: this.successionReader
-        });
-        return withSuccessor ?? composed;
+        return withPublishedSuccessor({ entity: composed, reader: this.successionReader });
     }
 
     /**
@@ -791,18 +729,12 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext
     ): Promise<PaginatedListOutput<Event>> {
         if (!result?.items) return result;
-        const composed = await attachComposedEventMediaList({
+        const items = await attachComposedEventMediaList({
             items: result.items,
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
-        // HOS-3086: lets the sitemap leave out superseded editions. No query
-        // when no item names a successor.
-        const items = await attachPublishedSuccessors({
-            items: composed,
-            reader: this.successionReader
-        });
-        return { ...result, items };
+        return { ...result, items: await this.withSuccessors(items) };
     }
 
     /**
@@ -815,18 +747,12 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext
     ): Promise<PaginatedListOutput<Event>> {
         if (!result?.items) return result;
-        const composed = await attachComposedEventMediaList({
+        const items = await attachComposedEventMediaList({
             items: result.items,
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
-        // HOS-3086: lets the sitemap leave out superseded editions. No query
-        // when no item names a successor.
-        const items = await attachPublishedSuccessors({
-            items: composed,
-            reader: this.successionReader
-        });
-        return { ...result, items };
+        return { ...result, items: await this.withSuccessors(items) };
     }
 
     /**
@@ -1616,21 +1542,11 @@ export class EventService extends BaseCrudService<
                 // the public predicate (APPROVED + PUBLIC + ACTIVE), so the
                 // cached page is stale either way. Best-effort: a revalidation
                 // failure must not undo a committed state change.
-                try {
-                    getRevalidationService()?.scheduleRevalidation({
-                        entityType: 'event',
-                        slug: updated.slug,
-                        id: updated.id
-                    });
-                } catch (error) {
-                    EventService.revalidationLogger.warn(
-                        { error, entityType: 'event' },
-                        'Revalidation scheduling failed (non-blocking)'
-                    );
-                }
-                // HOS-3086: publishing or hiding an edition flips its
-                // predecessors between 301 and 200.
-                this.revalidatePredecessors(updated.id);
+                scheduleEventRevalidation({
+                    slug: updated.slug,
+                    id: updated.id,
+                    reader: this.successionReader
+                });
 
                 return updated as Event;
             }

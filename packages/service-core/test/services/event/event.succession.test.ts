@@ -1,96 +1,19 @@
+import type { DrizzleClient } from '@repo/db';
 import {
+    EVENT_SUCCESSION_MAX_DEPTH,
     EventSuccessionErrorReason,
-    LifecycleStatusEnum,
-    ModerationStatusEnum,
     ServiceErrorCode,
     VisibilityEnum
 } from '@repo/schemas';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-const scheduleRevalidation = vi.fn();
-let revalidationAvailable = true;
-vi.mock('../../../src/revalidation/revalidation-init.js', () => ({
-    getRevalidationService: () => (revalidationAvailable ? { scheduleRevalidation } : undefined)
-}));
-
+import { describe, expect, it } from 'vitest';
 import {
-    attachPublishedSuccessors,
-    type EventEditionRow,
-    type EventSuccessionReader,
-    isPublishedEdition,
-    resolvePublishedSuccessors,
-    schedulePredecessorRevalidation,
+    lockSuccessionNeighbourhood,
     validateSuccessionLink
 } from '../../../src/services/event/event.succession';
-import { ServiceError } from '../../../src/types';
+import { captureError, chain, chainId, edition, ID, makeReader } from './succession-fixtures';
 
-const ID = {
-    e2026: '00000000-0000-4000-8000-000000002026',
-    e2027: '00000000-0000-4000-8000-000000002027',
-    e2028: '00000000-0000-4000-8000-000000002028',
-    e2029: '00000000-0000-4000-8000-000000002029'
-} as const;
-
-const published = {
-    moderationState: ModerationStatusEnum.APPROVED,
-    visibility: VisibilityEnum.PUBLIC,
-    lifecycleState: LifecycleStatusEnum.ACTIVE,
-    deletedAt: null
-} as const;
-
-const edition = (
-    id: string,
-    succeededByEventId: string | null,
-    overrides: Partial<EventEditionRow> = {}
-): EventEditionRow => ({
-    id,
-    slug: `fiesta-${id.slice(-4)}`,
-    succeededByEventId,
-    ...published,
-    ...overrides
-});
-
-/** In-memory reader over a fixed set of editions; counts its queries. */
-const makeReader = (rows: readonly EventEditionRow[]) => {
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    const calls = { findEditions: 0, findPredecessors: 0 };
-    const reader: EventSuccessionReader = {
-        findEditions: async ({ ids }) => {
-            calls.findEditions++;
-            return ids.flatMap((id) => {
-                const row = byId.get(id);
-                return row ? [row] : [];
-            });
-        },
-        findPredecessors: async ({ ids }) => {
-            calls.findPredecessors++;
-            return rows
-                .filter(
-                    (row) =>
-                        row.deletedAt === null &&
-                        row.succeededByEventId !== null &&
-                        ids.includes(row.succeededByEventId)
-                )
-                .map(({ id, slug }) => ({ id, slug }));
-        }
-    };
-    return { reader, calls };
-};
-
-const captureError = async (promise: Promise<unknown>): Promise<ServiceError> => {
-    try {
-        await promise;
-    } catch (error) {
-        if (error instanceof ServiceError) return error;
-        throw error;
-    }
-    throw new Error('expected a ServiceError');
-};
-
-afterEach(() => {
-    scheduleRevalidation.mockReset();
-    revalidationAvailable = true;
-});
+/** The lock only forwards `tx` to the reader; the fake reader ignores it. */
+const tx = {} as DrizzleClient;
 
 describe('validateSuccessionLink (HOS-3086)', () => {
     it('rejects a self-link with a typed 400', async () => {
@@ -171,196 +94,146 @@ describe('validateSuccessionLink (HOS-3086)', () => {
         ).resolves.toBeUndefined();
     });
 
-    it('stops on a pre-existing loop that does not involve the event', async () => {
-        // Arrange: 2028 <-> 2029 is already corrupt; linking 2027 -> 2028 adds no cycle.
+    it('fails closed on a pre-existing loop that does not involve the event', async () => {
+        // Arrange: 2028 <-> 2029 is already corrupt; the walk cannot prove the link safe.
         const { reader } = makeReader([
             edition(ID.e2027, null),
             edition(ID.e2028, ID.e2029),
             edition(ID.e2029, ID.e2028)
         ]);
 
+        // Act
+        const error = await captureError(
+            validateSuccessionLink({ eventId: ID.e2027, successorId: ID.e2028, reader })
+        );
+
+        // Assert
+        expect(error.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(error.reason).toBe(EventSuccessionErrorReason.CYCLE);
+    });
+});
+
+describe('validateSuccessionLink depth cap (HOS-3086)', () => {
+    const fresh = '00000000-0000-4000-9000-000000000001';
+
+    it('accepts a link that makes the chain exactly MAX_DEPTH links long', async () => {
+        // Arrange: the successor heads a chain of MAX-1 links; the new hop makes MAX.
+        const { reader } = makeReader([
+            edition(fresh, null),
+            ...chain(EVENT_SUCCESSION_MAX_DEPTH - 1)
+        ]);
+
         // Act + Assert
         await expect(
-            validateSuccessionLink({ eventId: ID.e2027, successorId: ID.e2028, reader })
+            validateSuccessionLink({ eventId: fresh, successorId: chainId(0), reader })
         ).resolves.toBeUndefined();
     });
-});
 
-describe('resolvePublishedSuccessors (HOS-3086)', () => {
-    it('resolves a chain 2026 -> 2027 -> 2028 to the last published edition in one hop', async () => {
-        // Arrange
-        const { reader } = makeReader([edition(ID.e2027, ID.e2028), edition(ID.e2028, null)]);
+    it('refuses, with a typed 400, a link one past the cap ahead of the event', async () => {
+        // Arrange: the successor heads a chain of MAX links; the new hop makes MAX+1.
+        const { reader } = makeReader([edition(fresh, null), ...chain(EVENT_SUCCESSION_MAX_DEPTH)]);
 
         // Act
-        const result = await resolvePublishedSuccessors({
-            editions: [{ id: ID.e2026, succeededByEventId: ID.e2027 }],
-            reader
-        });
+        const error = await captureError(
+            validateSuccessionLink({ eventId: fresh, successorId: chainId(0), reader })
+        );
 
         // Assert
-        expect(result.get(ID.e2026)).toEqual({ id: ID.e2028, slug: 'fiesta-2028' });
+        expect(error.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(error.reason).toBe(EventSuccessionErrorReason.TOO_DEEP);
     });
 
-    it('returns nothing when the successor is not published', async () => {
+    it('refuses a successor chain the walk cannot even finish within the cap', async () => {
         // Arrange
         const { reader } = makeReader([
-            edition(ID.e2028, null, { moderationState: ModerationStatusEnum.PENDING })
+            edition(fresh, null),
+            ...chain(EVENT_SUCCESSION_MAX_DEPTH + 5)
         ]);
 
         // Act
-        const result = await resolvePublishedSuccessors({
-            editions: [{ id: ID.e2027, succeededByEventId: ID.e2028 }],
-            reader
-        });
+        const error = await captureError(
+            validateSuccessionLink({ eventId: fresh, successorId: chainId(0), reader })
+        );
 
         // Assert
-        expect(result.has(ID.e2027)).toBe(false);
+        expect(error.reason).toBe(EventSuccessionErrorReason.TOO_DEEP);
     });
 
-    it('falls back to the last PUBLISHED edition when the newest is unpublished', async () => {
+    it('counts the predecessors too: the tail of a MAX-1 chain may link once more', async () => {
         // Arrange
+        const tail = chainId(EVENT_SUCCESSION_MAX_DEPTH - 1);
         const { reader } = makeReader([
-            edition(ID.e2027, ID.e2028),
-            edition(ID.e2028, null, { visibility: VisibilityEnum.PRIVATE })
+            ...chain(EVENT_SUCCESSION_MAX_DEPTH - 1),
+            edition(fresh, null)
         ]);
 
+        // Act + Assert
+        await expect(
+            validateSuccessionLink({ eventId: tail, successorId: fresh, reader })
+        ).resolves.toBeUndefined();
+    });
+
+    it('refuses the tail of a MAX chain linking one more edition', async () => {
+        // Arrange
+        const tail = chainId(EVENT_SUCCESSION_MAX_DEPTH);
+        const { reader } = makeReader([...chain(EVENT_SUCCESSION_MAX_DEPTH), edition(fresh, null)]);
+
         // Act
-        const result = await resolvePublishedSuccessors({
-            editions: [{ id: ID.e2026, succeededByEventId: ID.e2027 }],
-            reader
-        });
+        const error = await captureError(
+            validateSuccessionLink({ eventId: tail, successorId: fresh, reader })
+        );
 
         // Assert
-        expect(result.get(ID.e2026)?.id).toBe(ID.e2027);
+        expect(error.reason).toBe(EventSuccessionErrorReason.TOO_DEEP);
     });
 
-    it('never answers a deleted or archived successor', async () => {
+    it('checks only the successor chain on create (no event id)', async () => {
         // Arrange
-        const { reader } = makeReader([
-            edition(ID.e2028, null, { deletedAt: new Date('2026-01-01') }),
-            edition(ID.e2029, null, { lifecycleState: LifecycleStatusEnum.ARCHIVED })
-        ]);
+        const { reader, calls } = makeReader(chain(EVENT_SUCCESSION_MAX_DEPTH - 1));
 
         // Act
-        const result = await resolvePublishedSuccessors({
-            editions: [
-                { id: ID.e2026, succeededByEventId: ID.e2028 },
-                { id: ID.e2027, succeededByEventId: ID.e2029 }
-            ],
-            reader
-        });
-
-        // Assert
-        expect(result.size).toBe(0);
-    });
-
-    it('terminates on a corrupted loop', async () => {
-        // Arrange
-        const { reader } = makeReader([edition(ID.e2027, ID.e2028), edition(ID.e2028, ID.e2027)]);
-
-        // Act
-        const result = await resolvePublishedSuccessors({
-            editions: [{ id: ID.e2027, succeededByEventId: ID.e2028 }],
-            reader
-        });
-
-        // Assert: the walk never returns the starting edition itself.
-        expect(result.get(ID.e2027)?.id).toBe(ID.e2028);
-    });
-
-    it('makes no query when no edition names a successor', async () => {
-        // Arrange
-        const { reader, calls } = makeReader([]);
-
-        // Act
-        await resolvePublishedSuccessors({
-            editions: [{ id: ID.e2026 }, { id: ID.e2027, succeededByEventId: null }],
-            reader
-        });
-
-        // Assert
-        expect(calls.findEditions).toBe(0);
-    });
-});
-
-describe('attachPublishedSuccessors (HOS-3086)', () => {
-    it('adds successor only to items that have a published one', async () => {
-        // Arrange
-        const { reader } = makeReader([edition(ID.e2028, null)]);
-        const plain = { id: ID.e2026 };
-
-        // Act
-        const [linked, untouched] = await attachPublishedSuccessors({
-            items: [{ id: ID.e2027, succeededByEventId: ID.e2028 }, plain],
-            reader
-        });
-
-        // Assert
-        expect(linked?.successor).toEqual({ id: ID.e2028, slug: 'fiesta-2028' });
-        expect(untouched).toBe(plain);
-        expect(untouched).not.toHaveProperty('successor');
-    });
-});
-
-describe('isPublishedEdition (HOS-3086)', () => {
-    it('requires the whole public read floor and no deletion', () => {
-        // Assert
-        expect(isPublishedEdition({ edition: edition(ID.e2028, null) })).toBe(true);
-        expect(
-            isPublishedEdition({
-                edition: edition(ID.e2028, null, { visibility: VisibilityEnum.PRIVATE })
-            })
-        ).toBe(false);
-    });
-});
-
-describe('schedulePredecessorRevalidation (HOS-3086)', () => {
-    it('purges every edition whose chain passes through the changed one', async () => {
-        // Arrange
-        const { reader } = makeReader([
-            edition(ID.e2026, ID.e2027),
-            edition(ID.e2027, ID.e2028),
-            edition(ID.e2028, null)
-        ]);
-
-        // Act
-        await schedulePredecessorRevalidation({ eventId: ID.e2028, reader });
-
-        // Assert
-        const purgedIds = scheduleRevalidation.mock.calls.map(([arg]) => arg.id);
-        expect(purgedIds.sort()).toEqual([ID.e2026, ID.e2027].sort());
-        expect(scheduleRevalidation).toHaveBeenCalledWith({
-            entityType: 'event',
-            slug: 'fiesta-2027',
-            id: ID.e2027
-        });
-    });
-
-    it('does nothing without a revalidation service', async () => {
-        // Arrange
-        revalidationAvailable = false;
-        const { reader, calls } = makeReader([edition(ID.e2027, ID.e2028)]);
-
-        // Act
-        await schedulePredecessorRevalidation({ eventId: ID.e2028, reader });
+        await validateSuccessionLink({ successorId: chainId(0), reader });
 
         // Assert
         expect(calls.findPredecessors).toBe(0);
-        expect(scheduleRevalidation).not.toHaveBeenCalled();
+    });
+});
+
+describe('lockSuccessionNeighbourhood (HOS-3086)', () => {
+    it('locks the event, the successor chain and the predecessors, in id order', async () => {
+        // Arrange: 2026 -> 2027 (being linked) ; 2028 -> 2029.
+        const { reader, locked } = makeReader([
+            edition(ID.e2026, ID.e2027),
+            edition(ID.e2027, null),
+            edition(ID.e2028, ID.e2029),
+            edition(ID.e2029, null)
+        ]);
+
+        // Act
+        await lockSuccessionNeighbourhood({
+            eventId: ID.e2027,
+            successorId: ID.e2028,
+            reader,
+            tx
+        });
+
+        // Assert: one round locked everything, sorted ascending; the next found nothing new.
+        expect(locked).toEqual([[ID.e2026, ID.e2027, ID.e2028, ID.e2029]]);
     });
 
-    it('swallows a reader failure', async () => {
+    it('never locks the same row twice', async () => {
         // Arrange
-        const reader: EventSuccessionReader = {
-            findEditions: async () => [],
-            findPredecessors: async () => {
-                throw new Error('db down');
-            }
-        };
+        const { reader, locked } = makeReader([edition(ID.e2027, null), edition(ID.e2028, null)]);
 
-        // Act + Assert
-        await expect(
-            schedulePredecessorRevalidation({ eventId: ID.e2028, reader })
-        ).resolves.toBeUndefined();
+        // Act
+        await lockSuccessionNeighbourhood({
+            eventId: ID.e2027,
+            successorId: ID.e2028,
+            reader,
+            tx
+        });
+
+        // Assert
+        expect(locked.flat()).toEqual([ID.e2027, ID.e2028]);
     });
 });
