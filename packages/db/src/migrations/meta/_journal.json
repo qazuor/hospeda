@@ -2094,6 +2094,13 @@
       "when": 1797398123676,
       "tag": "0299_hos3048_listing_verified_badge",
       "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1797398533625,
+      "tag": "0300_hos3048_listing_verify_permissions",
+      "breakpoints": true
     }
   ]
 }
