@@ -32,7 +32,7 @@ it('builds the experience price alert schema from the real migration journal', a
 
 it('preserves a legacy accommodation alert when applying the experience expansion', async () => {
     const migration = readFileSync(
-        new URL('../../src/migrations/0300_lonely_gunslinger.sql', import.meta.url),
+        new URL('../../src/migrations/0301_lonely_gunslinger.sql', import.meta.url),
         'utf8'
     );
 

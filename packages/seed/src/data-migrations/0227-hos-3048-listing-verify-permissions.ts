@@ -2,7 +2,7 @@
  * @fileoverview
  * HOS-3048: grants the venue and experience verify permissions (`venue.verify`,
  * `experience.verify`) to SUPER_ADMIN and ADMIN, mirroring `accommodation.verify`. Run
- * `db:migrate` (0301) first or the new enum values fail with
+ * `db:migrate` (0304) first or the new enum values fail with
  * `invalid input value for enum permission_enum`. The baseline
  * (`rolePermissions.seed.ts`) carries the same grants for fresh DBs (dual-write rule).
  */
@@ -17,7 +17,7 @@ export const meta = {
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
 
-/** Exact grants paired with structural migration 0301. */
+/** Exact grants paired with structural migration 0304. */
 export const GRANTS: Array<{ role: RoleEnum; permission: PermissionEnum }> = [
     RoleEnum.SUPER_ADMIN,
     RoleEnum.ADMIN

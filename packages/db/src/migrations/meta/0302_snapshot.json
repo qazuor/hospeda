@@ -1,6 +1,6 @@
 {
-  "id": "290f6261-3535-4d56-be6c-2f5f4fb34b5e",
-  "prevId": "9dd77359-220f-43c4-88e4-bf73bd2212ab",
+  "id": "e9817368-6b59-4e11-bed5-84d976da94a2",
+  "prevId": "383a53d9-4275-429e-bdbf-125bfea02ed9",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4790,7 +4790,13 @@
           "name": "accommodation_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "experience_id": {
+          "name": "experience_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "base_price_snapshot": {
           "name": "base_price_snapshot",
@@ -4833,6 +4839,43 @@
         }
       },
       "indexes": {
+        "touristPriceAlerts_experienceId_idx": {
+          "name": "touristPriceAlerts_experienceId_idx",
+          "columns": [
+            {
+              "expression": "experience_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_tourist_price_alerts_user_experience_active_unique": {
+          "name": "idx_tourist_price_alerts_user_experience_active_unique",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "experience_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "deleted_at IS NULL AND experience_id IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "touristPriceAlerts_userId_idx": {
           "name": "touristPriceAlerts_userId_idx",
           "columns": [
@@ -4927,12 +4970,30 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "tourist_price_alerts_experience_id_experiences_id_fk": {
+          "name": "tourist_price_alerts_experience_id_experiences_id_fk",
+          "tableFrom": "tourist_price_alerts",
+          "tableTo": "experiences",
+          "columnsFrom": [
+            "experience_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tourist_price_alerts_exactly_one_listing": {
+          "name": "tourist_price_alerts_exactly_one_listing",
+          "value": "(\"tourist_price_alerts\".\"accommodation_id\" IS NULL) <> (\"tourist_price_alerts\".\"experience_id\" IS NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.alliance_leads": {
