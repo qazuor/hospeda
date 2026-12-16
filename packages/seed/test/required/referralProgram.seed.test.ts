@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { referralProgramBaseline } from '../../src/data/required/referral-program.js';
+import { referralRefereePromoCodeBaseline } from '../../src/data/required/referral-referee-promo-code.js';
 import { seedReferralProgram } from '../../src/required/referralProgram.seed.js';
 
 /** A transaction stub recording the inserted values; `returned` is what RETURNING yields. */
@@ -18,7 +19,9 @@ describe('seedReferralProgram (HOS-3055)', () => {
             holdDays: 30,
             annualCapMonths: 6,
             cookieDays: 30,
-            enabled: true
+            enabled: true,
+            // HOS-3104: the program points at the seeded referee discount code.
+            refereePromoCodeId: referralRefereePromoCodeBaseline.id
         });
     });
 
