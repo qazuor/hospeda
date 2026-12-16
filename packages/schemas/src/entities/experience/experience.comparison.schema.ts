@@ -26,6 +26,7 @@ export const ExperienceComparisonRequestSchema = z.object({
         .min(MIN_COMPARE_REQUEST_IDS, 'At least 2 experience IDs are required to compare')
         .max(MAX_COMPARE_REQUEST_IDS, 'Too many experience IDs for a single comparison')
 });
+/** Inferred type of {@link ExperienceComparisonRequestSchema}: the experience UUIDs to compare. */
 export type ExperienceComparisonRequest = z.infer<typeof ExperienceComparisonRequestSchema>;
 
 /**
@@ -52,10 +53,12 @@ export const ExperienceComparisonItemSchema = ExperiencePublicListItemSchema.pic
     amenities: true,
     features: true
 });
+/** Inferred type of {@link ExperienceComparisonItemSchema}: one compared experience in its public projection. */
 export type ExperienceComparisonItem = z.infer<typeof ExperienceComparisonItemSchema>;
 
 /** Response body: the matched experiences, ordered to match the request IDs. */
 export const ExperienceComparisonResponseSchema = z.object({
     items: z.array(ExperienceComparisonItemSchema)
 });
+/** Inferred type of {@link ExperienceComparisonResponseSchema}: the matched experiences, ordered to match the request. */
 export type ExperienceComparisonResponse = z.infer<typeof ExperienceComparisonResponseSchema>;

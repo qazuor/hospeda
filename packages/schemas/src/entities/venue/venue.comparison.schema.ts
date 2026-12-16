@@ -26,6 +26,7 @@ export const VenueComparisonRequestSchema = z.object({
         .min(MIN_COMPARE_REQUEST_IDS, 'At least 2 venue IDs are required to compare')
         .max(MAX_COMPARE_REQUEST_IDS, 'Too many venue IDs for a single comparison')
 });
+/** Inferred type of {@link VenueComparisonRequestSchema}: the venue UUIDs to compare. */
 export type VenueComparisonRequest = z.infer<typeof VenueComparisonRequestSchema>;
 
 /**
@@ -54,10 +55,12 @@ export const VenueComparisonItemSchema = VenuePublicListItemSchema.pick({
     amenities: true,
     features: true
 });
+/** Inferred type of {@link VenueComparisonItemSchema}: one compared venue in its public projection. */
 export type VenueComparisonItem = z.infer<typeof VenueComparisonItemSchema>;
 
 /** Response body: the matched venues, ordered to match the request IDs. */
 export const VenueComparisonResponseSchema = z.object({
     items: z.array(VenueComparisonItemSchema)
 });
+/** Inferred type of {@link VenueComparisonResponseSchema}: the matched venues, ordered to match the request. */
 export type VenueComparisonResponse = z.infer<typeof VenueComparisonResponseSchema>;
