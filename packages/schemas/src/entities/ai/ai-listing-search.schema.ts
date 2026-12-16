@@ -92,12 +92,18 @@ export const AiListingSearchParamValueSchema = z.union([
  *   centavos, like the endpoint expects.
  * @property intent - The accumulated slot bag; echoed back next turn.
  * @property confidence - Model's self-assessed extraction confidence in [0, 1].
+ * @property unappliedTerms - Request parts that became neither a filter nor `q`.
  */
 export const AiListingSearchFiltersEventSchema = z.object({
     vertical: AiListingSearchVerticalSchema,
     params: z.record(z.string(), AiListingSearchParamValueSchema),
     intent: AiListingSearchIntentSchema,
-    confidence: z.number().min(0).max(1).optional()
+    confidence: z.number().min(0).max(1).optional(),
+    /**
+     * HOS-3049: parts of the request that could not be applied as a filter nor
+     * as the (single-term) free-text query. The panel tells the user about them.
+     */
+    unappliedTerms: z.array(z.string().trim().min(1).max(100)).max(20).optional()
 });
 
 /** Inferred type of {@link AiListingSearchFiltersEventSchema}. */

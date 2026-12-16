@@ -102,4 +102,23 @@ describe('AiListingSearchFiltersEventSchema (HOS-3049)', () => {
         // Assert
         expect(result.success).toBe(true);
     });
+
+    it('carries the terms that could not be applied, and rejects empty ones', () => {
+        // Arrange
+        const base = { vertical: 'venue', params: { q: 'pizza' }, intent: { q: 'pizza' } };
+
+        // Act
+        const ok = AiListingSearchFiltersEventSchema.safeParse({
+            ...base,
+            unappliedTerms: ['pet spa', 'Villa Imaginaria']
+        });
+        const empty = AiListingSearchFiltersEventSchema.safeParse({
+            ...base,
+            unappliedTerms: [' ']
+        });
+
+        // Assert
+        expect(ok.success).toBe(true);
+        expect(empty.success).toBe(false);
+    });
 });
