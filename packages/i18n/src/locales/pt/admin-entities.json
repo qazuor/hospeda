@@ -1421,5 +1421,16 @@
         "revokeConflict": "Não é possível remover: o anúncio está publicado e outro anúncio publicado do mesmo dono ocupa o mesmo endereço.",
         "revokeConflictLink": "Ver o anúncio em conflito",
         "genericError": "Não foi possível concluir a ação."
+    },
+    "eventSuccession": {
+        "label": "Continua na edição",
+        "description": "Próxima edição deste evento recorrente. Quando essa edição for publicada, a página deste evento redireciona (301) para ela. Remover o vínculo desfaz o redirecionamento.",
+        "placeholder": "Busque a próxima edição",
+        "errors": {
+            "EVENT_SUCCESSION_SELF_LINK": "Um evento não pode continuar em si mesmo. Escolha outra edição.",
+            "EVENT_SUCCESSION_CYCLE": "Essa edição já continua, direta ou indiretamente, neste evento. Vinculá-la criaria um ciclo.",
+            "EVENT_SUCCESSION_TARGET_NOT_FOUND": "A edição escolhida não existe ou foi excluída.",
+            "EVENT_SUCCESSION_TOO_DEEP": "A cadeia de edições passaria do máximo de {max} vínculos."
+        }
     }
 }
