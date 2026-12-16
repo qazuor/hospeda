@@ -62,7 +62,7 @@ describe('SearchResultsPreview', () => {
                 state={{ kind: 'idle' }}
             />
         );
-        const link = screen.getByRole('link', { name: 'Ver todos' });
+        const link = screen.getByRole('link', { name: 'Ver tudo' });
         link.focus();
 
         rerender(
