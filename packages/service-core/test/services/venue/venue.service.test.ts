@@ -909,3 +909,83 @@ describe('VenueService._executeSearch — BETA-119 regression (sort forwarded fr
         expect(paginationArg.sortOrder).toBeUndefined();
     });
 });
+
+// ---------------------------------------------------------------------------
+// verifyListing: the admin verification badge (HOS-3048, mirrors
+// AccommodationService.verifyAccommodation)
+// ---------------------------------------------------------------------------
+
+describe('VenueService.verifyListing', () => {
+    const verifierActor: Actor = {
+        id: 'verifier-uuid-1',
+        roles: [RoleEnum.ADMIN],
+        permissions: [PermissionEnum.VENUE_VERIFY]
+    };
+
+    it('verifies: stamps isVerified, verifiedAt and the actor id', async () => {
+        // Arrange
+        const service = makeService(makeVenueEntity());
+        const model = (service as AnyService).model;
+
+        // Act
+        const result = await service.verifyListing(verifierActor, ENTITY_ID, true);
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(model.update).toHaveBeenCalledTimes(1);
+        const patch = model.update.mock.calls[0][1];
+        expect(patch.isVerified).toBe(true);
+        expect(patch.verifiedAt).toBeInstanceOf(Date);
+        expect(patch.verifiedById).toBe(verifierActor.id);
+    });
+
+    it('unverifies: clears isVerified, verifiedAt and verifiedById', async () => {
+        // Arrange
+        const service = makeService(makeVenueEntity({ isVerified: true }));
+        const model = (service as AnyService).model;
+
+        // Act
+        const result = await service.verifyListing(verifierActor, ENTITY_ID, false);
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(model.update.mock.calls[0][1]).toMatchObject({
+            isVerified: false,
+            verifiedAt: null,
+            verifiedById: null
+        });
+    });
+
+    it('refuses an owner and the other vertical verify permission with FORBIDDEN', async () => {
+        // Arrange
+        const service = makeService(makeVenueEntity());
+        const model = (service as AnyService).model;
+        const otherVerticalActor: Actor = {
+            id: 'verifier-uuid-2',
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.EXPERIENCE_VERIFY]
+        };
+
+        // Act
+        const asOwner = await service.verifyListing(ownerActor, ENTITY_ID, true);
+        const asOtherVertical = await service.verifyListing(otherVerticalActor, ENTITY_ID, true);
+
+        // Assert
+        expect(asOwner.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+        expect(asOtherVertical.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+        expect(model.update).not.toHaveBeenCalled();
+    });
+
+    it('returns NOT_FOUND when the listing does not exist', async () => {
+        // Arrange
+        const service = makeService(null);
+        const model = (service as AnyService).model;
+
+        // Act
+        const result = await service.verifyListing(verifierActor, ENTITY_ID, true);
+
+        // Assert
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(model.update).not.toHaveBeenCalled();
+    });
+});
