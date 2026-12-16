@@ -1,8 +1,8 @@
 import {
     DYNAMIC_SOURCES_BY_ENTITY_TYPE,
     ENABLED_DYNAMIC_ENTITY_TYPES,
-    NewsletterDynamicEntityTypeEnum,
-    NewsletterDynamicSourceEnum
+    isDynamicSourceReserved,
+    NewsletterDynamicEntityTypeEnum
 } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
@@ -25,7 +25,7 @@ describe('dynamic registry completeness', () => {
             }
             expect(Object.keys(SOURCE_RESOLVERS[entity]).sort()).toEqual(
                 DYNAMIC_SOURCES_BY_ENTITY_TYPE[entity]
-                    .filter((source) => source !== NewsletterDynamicSourceEnum.FEATURED)
+                    .filter((source) => !isDynamicSourceReserved({ entityType: entity, source }))
                     .sort()
             );
         } else {

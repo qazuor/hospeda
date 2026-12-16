@@ -24,7 +24,12 @@ describe('Dynamic newsletter enum contracts', () => {
     });
 
     it('enables accommodations and the static What’s New catalog', () => {
-        expect(ENABLED_DYNAMIC_ENTITY_TYPES).toEqual(['ACCOMMODATION', 'WHATS_NEW']);
+        expect(ENABLED_DYNAMIC_ENTITY_TYPES).toEqual([
+            'ACCOMMODATION',
+            'VENUE',
+            'EXPERIENCE',
+            'WHATS_NEW'
+        ]);
         for (const value of ENABLED_DYNAMIC_ENTITY_TYPES) {
             expect(Object.values(NewsletterDynamicEntityTypeEnum)).toContain(value);
         }

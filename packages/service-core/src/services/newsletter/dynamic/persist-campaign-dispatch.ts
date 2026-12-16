@@ -1,15 +1,12 @@
-import { accommodations, newsletterCampaignDeliveries, newsletterCampaigns } from '@repo/db';
-import {
-    DynamicBlockConfigSchema,
-    NewsletterDynamicEntityTypeEnum,
-    ServiceErrorCode
-} from '@repo/schemas';
+import { newsletterCampaignDeliveries, newsletterCampaigns } from '@repo/db';
+import { DynamicBlockConfigSchema, ServiceErrorCode } from '@repo/schemas';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { ServiceContext } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
 import { withServiceTransaction } from '../../../utils/transaction.js';
 import type { ResolvedNewsletterContent } from './campaign-content.js';
-import { eligibleAccommodationPredicate } from './eligible-accommodation.predicate.js';
+import { eligibleListingPredicate } from './eligible-listing.predicate.js';
+import { findDynamicListingTable } from './listing-tables.js';
 
 async function assertPinnedListings(input: {
     readonly tx: NonNullable<ServiceContext['tx']>;
@@ -19,14 +16,15 @@ async function assertPinnedListings(input: {
         if (node.type !== 'dynamicBlock') continue;
         const block = DynamicBlockConfigSchema.parse(JSON.parse(String(node.attrs?.config)));
         // The static catalog is revalidated by its port before this transaction.
-        if (block.entityType !== NewsletterDynamicEntityTypeEnum.ACCOMMODATION) continue;
+        const table = findDynamicListingTable(block);
+        if (!table) continue;
         const selection = input.content.blocks.find(({ blockKey }) => blockKey === block.blockKey);
         if (!selection || selection.hidden || !selection.itemIds.length) continue;
         const ids = [...new Set(selection.itemIds)];
         const eligible = await input.tx
-            .select({ id: accommodations.id })
-            .from(accommodations)
-            .where(and(inArray(accommodations.id, ids), eligibleAccommodationPredicate({ block })));
+            .select({ id: table.id })
+            .from(table)
+            .where(and(inArray(table.id, ids), eligibleListingPredicate({ block })));
         if (eligible.length !== ids.length) {
             throw new ServiceError(
                 ServiceErrorCode.ALREADY_EXISTS,

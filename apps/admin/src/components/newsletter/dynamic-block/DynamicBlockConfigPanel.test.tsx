@@ -32,7 +32,7 @@ const selection = {
 };
 
 describe('DynamicBlockConfigPanel', () => {
-    it('offers What’s New and its source among seven entity types, with five disabled', async () => {
+    it('offers What’s New and its source among seven entity types, with three disabled', async () => {
         render(
             <DynamicBlockConfigPanel
                 selection={selection}
@@ -48,14 +48,50 @@ describe('DynamicBlockConfigPanel', () => {
         );
         expect(
             entities.filter((option) => option.getAttribute('aria-disabled') === 'true')
-        ).toHaveLength(5);
-        expect(screen.getAllByText('Próximamente')).toHaveLength(5);
+        ).toHaveLength(3);
+        expect(screen.getAllByText('Próximamente')).toHaveLength(3);
+        for (const type of ['POST', 'EVENT', 'PARTNER']) {
+            expect(screen.getByRole('option', { name: new RegExp(type) })).toHaveAttribute(
+                'aria-disabled',
+                'true'
+            );
+        }
         const news = screen.getByRole('option', { name: 'WHATS_NEW' });
         expect(news).not.toHaveAttribute('aria-disabled', 'true');
         fireEvent.click(news);
         expect(screen.getByLabelText('source')).toHaveValue('published_since_last_edition');
         expect(screen.getByRole('option', { name: 'published_since_last_edition' })).toBeEnabled();
         expect(entities).toHaveLength(7);
+    });
+
+    it.each([
+        'VENUE',
+        'EXPERIENCE'
+    ])('selects %s and saves its featured source', async (entityType) => {
+        const onSave = vi.fn();
+        render(
+            <DynamicBlockConfigPanel
+                selection={selection}
+                dynamicBlockCount={1}
+                onSave={onSave}
+            />
+        );
+
+        fireEvent.click(screen.getByLabelText('entityType'));
+        const option = await screen.findByRole('option', { name: entityType });
+        expect(option).not.toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(option);
+        expect(screen.getByRole('option', { name: 'featured' })).toBeEnabled();
+        fireEvent.change(screen.getByLabelText('source'), { target: { value: 'featured' } });
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        await waitFor(() =>
+            expect(onSave).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    config: expect.objectContaining({ entityType, source: 'featured' })
+                })
+            )
+        );
     });
 
     it('fixes the What’s New minimum and skip policy even after switching from a manual policy', async () => {

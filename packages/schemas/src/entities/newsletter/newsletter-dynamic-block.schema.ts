@@ -10,28 +10,38 @@ import {
 import { NewsletterDynamicSourceEnum } from '../../enums/newsletter-dynamic-source.enum.js';
 import { NewsletterIfBelowMinEnum } from '../../enums/newsletter-if-below-min.enum.js';
 
-/**
- * Declared source support by entity type. Featured is supported in the contract
- * for accommodations but independently disabled until its implementation ships.
- */
+const listingSources = [
+    NewsletterDynamicSourceEnum.MOST_VIEWED,
+    NewsletterDynamicSourceEnum.NEWEST,
+    NewsletterDynamicSourceEnum.TOP_RATED,
+    NewsletterDynamicSourceEnum.FEATURED
+] as const;
+
+/** Declared source support, including the reserved accommodation featured option. */
 export const DYNAMIC_SOURCES_BY_ENTITY_TYPE: Readonly<
     Record<NewsletterDynamicEntityTypeEnum, readonly NewsletterDynamicSourceEnum[]>
 > = {
-    [NewsletterDynamicEntityTypeEnum.ACCOMMODATION]: [
-        NewsletterDynamicSourceEnum.MOST_VIEWED,
-        NewsletterDynamicSourceEnum.NEWEST,
-        NewsletterDynamicSourceEnum.TOP_RATED,
-        NewsletterDynamicSourceEnum.FEATURED
-    ],
-    [NewsletterDynamicEntityTypeEnum.VENUE]: [],
+    [NewsletterDynamicEntityTypeEnum.ACCOMMODATION]: listingSources,
+    [NewsletterDynamicEntityTypeEnum.VENUE]: listingSources,
     [NewsletterDynamicEntityTypeEnum.POST]: [],
     [NewsletterDynamicEntityTypeEnum.EVENT]: [],
-    [NewsletterDynamicEntityTypeEnum.EXPERIENCE]: [],
+    [NewsletterDynamicEntityTypeEnum.EXPERIENCE]: listingSources,
     [NewsletterDynamicEntityTypeEnum.PARTNER]: [],
     [NewsletterDynamicEntityTypeEnum.WHATS_NEW]: [
         NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
     ]
 };
+
+/** Whether a declared source is reserved but not yet implemented for this type. */
+export function isDynamicSourceReserved(input: {
+    readonly entityType: NewsletterDynamicEntityTypeEnum;
+    readonly source: NewsletterDynamicSourceEnum;
+}): boolean {
+    return (
+        input.entityType === NewsletterDynamicEntityTypeEnum.ACCOMMODATION &&
+        input.source === NewsletterDynamicSourceEnum.FEATURED
+    );
+}
 
 /** Configuration stored inline in campaign documents and template block versions. */
 export const DynamicBlockConfigSchema = z
@@ -75,7 +85,7 @@ export const DynamicBlockConfigSchema = z
                 message: 'minItems must not exceed count'
             });
         }
-        if (config.source === NewsletterDynamicSourceEnum.FEATURED) {
+        if (isDynamicSourceReserved(config)) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['source'],
