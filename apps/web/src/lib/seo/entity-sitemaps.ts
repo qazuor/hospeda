@@ -71,7 +71,7 @@ const entities = {
 /** The entity names shared by the index and its child endpoint. */
 export const ENTITY_SITEMAP_KINDS = Object.keys(entities) as (keyof typeof entities)[];
 type SitemapKind = (typeof ENTITY_SITEMAP_KINDS)[number];
-type Resource = SitemapKind | 'event-locations';
+type Resource = SitemapKind | 'event-locations' | 'event-details';
 type Items = readonly SitemapCatalogItem[];
 type ReadCatalog = (resource: Resource) => Promise<Items>;
 
@@ -118,7 +118,10 @@ function buildGroupEntries({
             : [];
 
     return async (kind: SitemapKind): Promise<string[]> => {
-        const items = await read(kind);
+        const [items, eventDetails] = await Promise.all([
+            read(kind),
+            kind === 'events' ? read('event-details') : undefined
+        ]);
         const config = entities[kind];
         if (!('kind' in config)) {
             if (kind === 'attractions') {
@@ -155,7 +158,7 @@ function buildGroupEntries({
 
         const { kind: entityKind } = config;
         const entries = listing(config.listing, items);
-        for (const item of items) {
+        for (const item of eventDetails ?? items) {
             if (!item.slug) continue;
             if (entityKind === 'destination' && isThinDestination(destinationListItemCounts(item)))
                 continue;
@@ -200,7 +203,7 @@ function buildGroupEntries({
             if (agenda.degraded) throw new Error('Sitemap annual agenda discovery failed');
             for (const year of agenda.years)
                 entries.push(...listing(annualAgendaPath({ year }), [], 'weekly', 0.8));
-            // Use the same public event search default as the destination and location pages.
+            // Match the public event search default used by destination, location and category pages.
             const byDestination = groupSitemapCollection({
                 items,
                 keyOf: (item) => item.location?.destinationId
@@ -264,8 +267,13 @@ export async function renderEntitySitemap({
             if (existing) return existing;
             const pending = fetchSitemapCatalog({
                 apiUrl,
-                resource,
-                filters: resource === 'destinations' ? { includeEventCount: 'true' } : undefined
+                resource: resource === 'event-details' ? 'events' : resource,
+                filters:
+                    resource === 'event-details'
+                        ? { startDateAfter: '1970-01-01T00:00:00.000Z' }
+                        : resource === 'destinations'
+                          ? { includeEventCount: 'true' }
+                          : undefined
             });
             reads.set(resource, pending);
             return pending;

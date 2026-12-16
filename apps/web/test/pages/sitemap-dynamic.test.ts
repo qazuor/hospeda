@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACCOMMODATION_TYPE_SLUG_BY_ENUM } from '../../src/lib/facet-slugs';
-import { isListingIndexable } from '../../src/lib/seo/listing-indexability';
 import { GET as child } from '../../src/pages/sitemap-[kind].xml';
 import { GET as aggregate } from '../../src/pages/sitemap-dynamic.xml';
 
@@ -58,10 +57,7 @@ describe('Dynamic sitemaps', () => {
         expect(response.status).toBe(200);
         expect(source).toContain('noindex={!isListingIndexable({ fetchOk, total })}');
         for (const [type, slug] of types) {
-            const pageIndexable = isListingIndexable({
-                fetchOk: true,
-                total: items.filter((item) => item.type === type).length
-            });
+            const pageIndexable = items.some((item) => item.type === type);
             for (const locale of ['es', 'en', 'pt']) {
                 expect(xml.includes(url(`/alojamientos/tipo/${slug}/`, locale))).toBe(
                     pageIndexable
@@ -109,15 +105,9 @@ describe('Dynamic sitemaps', () => {
             );
             expect(page).toContain('noindex={!isListingIndexable({ fetchOk, total })}');
             expect(page).toMatch(/description=\{t\('[\w.]+MetaDescription'/);
-            for (const [path, total] of [
-                [populated, 1],
-                [empty, 0]
-            ] as const) {
-                for (const locale of ['es', 'en', 'pt']) {
-                    expect(xml.includes(url(path, locale))).toBe(
-                        isListingIndexable({ fetchOk: true, total })
-                    );
-                }
+            for (const locale of ['es', 'en', 'pt']) {
+                expect(xml).toContain(url(populated, locale));
+                expect(xml).not.toContain(url(empty, locale));
             }
         }
         expect(xml).toContain(url('/eventos/agenda/2026/'));
@@ -253,20 +243,52 @@ describe('Dynamic sitemaps', () => {
         expect((await child(context('posts'))).status).toBe(200);
     });
 
-    it('preserves the public endpoint date policy and does not filter returned past events', async () => {
-        const fetch = mockCatalog((resource) =>
-            resource === 'events'
-                ? list([{ slug: 'past', date: { start: '2020-01-01T00:00:00Z' } }])
-                : undefined
-        );
+    it('uses the epoch date bound only for event details', async () => {
+        const fetch = mockCatalog(() => undefined);
 
-        const xml = await (await child(context('events'))).text();
+        const response = await child(context('events'));
+        const eventQueries = fetch.mock.calls
+            .map(([target]) => new URL(target))
+            .filter(({ pathname }) => pathname === '/api/v1/public/events')
+            .map(({ searchParams }) => Object.fromEntries(searchParams));
 
+        expect(response.status).toBe(200);
+        expect(eventQueries).toHaveLength(2);
+        expect(eventQueries).toContainEqual({ page: '1', pageSize: '100' });
+        expect(eventQueries).toContainEqual({
+            startDateAfter: '1970-01-01T00:00:00.000Z',
+            page: '1',
+            pageSize: '100'
+        });
+    });
+
+    it('includes a past event detail without counting it in upcoming listings', async () => {
+        mockCatalog((resource, params) => {
+            if (resource === 'destinations') return list([{ id: 'town', slug: 'past-town' }]);
+            if (resource === 'event-locations') {
+                return list([{ destinationId: 'town', slug: 'past-hall' }]);
+            }
+            if (resource !== 'events' || !params.has('startDateAfter')) return undefined;
+            return list([
+                {
+                    slug: 'past',
+                    date: { start: '2020-01-01T00:00:00Z' },
+                    updatedAt: '2020-01-02T00:00:00Z',
+                    location: { destinationId: 'town' },
+                    category: 'MUSIC'
+                }
+            ]);
+        });
+
+        const response = await child(context('events'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
         expect(xml).toContain(url('/eventos/past/'));
-        expect(
-            fetch.mock.calls
-                .map(([target]) => target)
-                .filter((target) => target.includes('/events?'))
-        ).toEqual(['https://api.hospeda.test/api/v1/public/events?page=1&pageSize=100']);
+        expect(xml).not.toContain(url('/destinos/past-town/eventos/'));
+        expect(xml).not.toContain(url('/eventos/en/past-hall/'));
+        const category = entryFor(xml, '/eventos/categoria/musica/');
+        expect(category).toContain(url('/eventos/categoria/musica/'));
+        expect(category).not.toContain('<lastmod>');
     });
 });
