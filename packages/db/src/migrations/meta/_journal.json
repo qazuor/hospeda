@@ -2108,6 +2108,13 @@
       "when": 1797429422633,
       "tag": "0301_hos3080_entity_slug_history",
       "breakpoints": true
+    },
+    {
+      "idx": 302,
+      "version": "7",
+      "when": 1797439965668,
+      "tag": "0302_hos3086_event_succession",
+      "breakpoints": true
     }
   ]
 }
