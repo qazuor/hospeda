@@ -53,7 +53,8 @@ import {
     ExperienceUpdateInputSchema,
     PermissionEnum,
     PublicationStatusEnum,
-    ServiceErrorCode
+    ServiceErrorCode,
+    SlugRedirectEntityTypeEnum
 } from '@repo/schemas';
 import type { CrudNormalizersFromSchemas } from '../../base/base.crud.types';
 import type {
@@ -129,6 +130,8 @@ export class ExperienceService extends BaseListingService<
     static readonly ENTITY_NAME = 'experience';
 
     protected readonly entityName = ExperienceService.ENTITY_NAME;
+    /** HOS-3080: a slug change records the retired slug, so the old URL can 301. */
+    protected override readonly slugHistoryEntityType = SlugRedirectEntityTypeEnum.EXPERIENCE;
 
     protected readonly model: ExperienceModel;
     protected readonly createSchema = ExperienceAdminCreateInputSchema;

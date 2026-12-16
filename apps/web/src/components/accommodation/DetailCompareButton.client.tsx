@@ -56,6 +56,12 @@ import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import {
+    type CompareVertical,
+    compareKey,
+    comparePagePath,
+    DEFAULT_COMPARE_VERTICAL
+} from '@/store/compare-verticals';
 import { addToast } from '@/store/toast-store';
 import styles from './DetailCompareButton.module.css';
 
@@ -67,6 +73,12 @@ export interface DetailCompareButtonProps {
     readonly accommodationName: string;
     /** Thumbnail URL stored alongside the selection for the compare-bar preview. */
     readonly accommodationThumbnailUrl?: string;
+    /**
+     * Vertical the listing belongs to (HOS-3128). Defaults to accommodation. The
+     * `accommodation*` prop names predate the venue and experience comparators
+     * and carry the id/name/thumbnail of whichever listing the page shows.
+     */
+    readonly vertical?: CompareVertical;
     /** Locale for label and toast messaging. Defaults to `es`. */
     readonly locale?: SupportedLocale;
     /**
@@ -120,6 +132,7 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     accommodationId,
     accommodationName,
     accommodationThumbnailUrl,
+    vertical = DEFAULT_COMPARE_VERTICAL,
     locale = 'es',
     planName = null,
     planCapacity,
@@ -129,8 +142,9 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     compact = false,
     labels
 }) => {
+    const k = (key: string): string => compareKey({ vertical, key });
     const { t, tPlural } = createTranslations(locale);
-    const { isInList, isLoading, maxItems, count, canCompare, toggle } = useCompareGuard();
+    const { isInList, isLoading, maxItems, count, canCompare, toggle } = useCompareGuard(vertical);
     // Same session source as the favorite heart next to it. `user === null` is a
     // guest only once the session is settled: a failed `/auth/me` also leaves it
     // null, and a signed-in VIP must never be invited to create an account.
@@ -151,7 +165,7 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     // The first catalog plan that beats the viewer's OWN cap (not the floor's).
     const upgradePlan = hasUsage ? pickCompareUpgrade({ upgrades, current: maxItems }) : undefined;
     const upgrade = upgradePlan
-        ? compareUpgradeHint({ t, tPlural, upgrade: upgradePlan })
+        ? compareUpgradeHint({ t, tPlural, upgrade: upgradePlan, vertical })
         : undefined;
 
     const selected = isInList(accommodationId);
@@ -160,10 +174,10 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     const planGate = gated && isResolved && user !== null && !isLoading;
     const guestMessage =
         freeCapacity === 'unlimited'
-            ? t('accommodations.comparison.gate.signUpBenefitUnlimited')
+            ? t(k('gate.signUpBenefitUnlimited'))
             : freeCapacity
-              ? tPlural('accommodations.comparison.gate.signUpBenefit', freeCapacity)
-              : t('accommodations.comparison.gate.authMessage');
+              ? tPlural(k('gate.signUpBenefit'), freeCapacity)
+              : t(k('gate.authMessage'));
 
     /** What the button says about the viewer's comparison: the `title` and an sr-only sentence. */
     const description = usage
@@ -171,7 +185,7 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
         : guestGate
           ? guestMessage
           : planGate && planName
-            ? comparisonBenefit({ t, tPlural, planName, planCapacity })
+            ? comparisonBenefit({ t, tPlural, planName, planCapacity, vertical })
             : undefined;
 
     /** The visible chip of the labeled (header) form. */
@@ -190,7 +204,7 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
             </>
         );
     } else if (guestGate && freeCapacity) {
-        chip = t('accommodations.comparison.detail.free', 'Gratis');
+        chip = t(k('detail.free'), 'Gratis');
     } else if (planGate && planName) {
         chip = (
             <>
@@ -204,7 +218,7 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
         );
     }
 
-    const comparePageHref = `/${locale}/alojamientos/comparar/`;
+    const comparePageHref = `/${locale}/${comparePagePath(vertical)}/`;
     // Compare is a tourist feature → tourist plans page, not owner plans (BETA-200).
     // The path comes from the shared map (HOS-1032) rather than being spelled in
     // this template literal: it had gone stale twice already through two moves
@@ -216,8 +230,8 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
             : `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
     const label = selected
-        ? (labels?.remove ?? t('accommodations.comparison.detail.added', 'En comparación'))
-        : (labels?.add ?? t('accommodations.comparison.detail.add', 'Agregar a comparación'));
+        ? (labels?.remove ?? t(k('detail.added'), 'En comparación'))
+        : (labels?.add ?? t(k('detail.add'), 'Agregar a comparación'));
 
     const handleClick = (): void => {
         // Defer while entitlements are still loading (guard fails closed until known).
@@ -243,9 +257,9 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
         if (result.action === 'added') {
             addToast({
                 type: 'success',
-                message: t('accommodations.comparison.toast.added', 'Agregado a la comparación'),
+                message: t(k('toast.added'), 'Agregado a la comparación'),
                 action: {
-                    label: t('accommodations.comparison.toast.view', 'Comparar ahora'),
+                    label: t(k('toast.view'), 'Comparar ahora'),
                     href: comparePageHref
                 }
             });
@@ -255,7 +269,7 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
         if (result.action === 'removed') {
             addToast({
                 type: 'success',
-                message: t('accommodations.comparison.toast.removed', 'Quitado de la comparación')
+                message: t(k('toast.removed'), 'Quitado de la comparación')
             });
             return;
         }
@@ -270,7 +284,8 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
             tPlural,
             maxItems,
             upgrades,
-            pricingHref
+            pricingHref,
+            vertical
         });
         addToast({ type: 'warning', message, ...(action && { action }) });
     };
@@ -342,11 +357,11 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
             {upsellOpen && planGate && (
                 <CompareUpsellPopover
                     anchorRef={buttonRef}
-                    message={comparisonBenefit({ t, tPlural, planName, planCapacity })}
-                    ctaLabel={t('accommodations.comparison.gate.upsellCta', 'Ver planes')}
+                    message={comparisonBenefit({ t, tPlural, planName, planCapacity, vertical })}
+                    ctaLabel={t(k('gate.upsellCta'), 'Ver planes')}
                     ctaHref={pricingHref}
                     onClose={() => setUpsellOpen(false)}
-                    dialogLabel={t('accommodations.comparison.upsell.title')}
+                    dialogLabel={t(k('upsell.title'))}
                     closeLabel={t('common.auth.close')}
                     dismissLabel={t('common.vipGate.notNow')}
                 />

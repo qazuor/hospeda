@@ -129,6 +129,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'aiSearch.lowConfidenceMessage',
     'aiSearch.nearbyDestinations',
     'aiSearch.panelTitle',
+    'aiSearch.preview',
     'aiSearch.quotaExhausted',
     'aiSearch.rateLimitError',
     'aiSearch.serviceError',
@@ -208,6 +209,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // print a raw key on an /en/ or /pt/ page: it silently prints Spanish
     // instead, which is the failure this list exists to prevent.
     'experience.certificate',
+    // HOS-3128 — the venue and experience comparators (bar, buttons, matrix).
+    'experience.comparison',
     'account.changePassword',
     // HOS-1492 — the row 30 "I fixed it" island (`ReportFixedButton.client.tsx`)
     // renders `listing.notices.fixRequest.*`, and imports the notices module.
@@ -305,6 +308,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'experience.priceFrom',
     'experience.priceUnit',
     'experience.priceOnRequest',
+    'experience.listing',
     'home.accommodations',
     'external-reputation.aggregate',
     'external-reputation.errors',
@@ -334,6 +338,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // `venue.card.openNow` / `opensAt` / `closedNow` in the browser.
     'venue.card',
     'venue.collections',
+    'venue.comparison',
     // HOS-1787 leaf 5.1 — `NightInfoSection.client.tsx` reuses the approved
     // public `venue.detail.nightInfo.*` labels. The two-segment ancestor is what
     // the guard derives from a literal under that subtree; the three-segment

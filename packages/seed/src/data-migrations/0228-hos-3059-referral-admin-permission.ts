@@ -14,7 +14,7 @@ export const meta = {
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
 
-/** Exact grant paired with structural migration 0302 (SUPER_ADMIN only). */
+/** Exact grant paired with structural migration 0303 (SUPER_ADMIN only). */
 export const GRANTS: Array<{ role: RoleEnum; permission: PermissionEnum }> = [
     { role: RoleEnum.SUPER_ADMIN, permission: PermissionEnum.BILLING_MANAGE_REFERRALS }
 ];

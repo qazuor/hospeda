@@ -8,7 +8,7 @@
  * seed uses, so a fresh DB and a migrated DB end identical (dual-write, HOS-25).
  *
  * The pointer is written only while it is still NULL: a value an admin set is
- * never overwritten. Needs structural migration 0303 (`promo_code.system_purpose`,
+ * never overwritten. Needs structural migration 0304 (`promo_code.system_purpose`,
  * `referral_program.referee_promo_code_id`).
  */
 import { and, eq, isNull, referralPrograms } from '@repo/db';

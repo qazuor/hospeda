@@ -175,6 +175,9 @@ export * from './role-grant-action.enum.js';
 export * from './role-grant-action.schema.js';
 export * from './service-error-code.enum.js';
 export * from './service-error-code.schema.js';
+// Retired-slug redirects (HOS-3080)
+export * from './slug-redirect-entity-type.enum.js';
+export * from './slug-redirect-entity-type.schema.js';
 // Social media publish enums (SPEC-254)
 export * from './social-approval-status.enum.js';
 export * from './social-approval-status.schema.js';

@@ -22,6 +22,7 @@ import type {
     ConversationListingAvailability,
     ConversationVertical,
     DestinationReviewListItem,
+    ExperienceComparisonResponse,
     HostTradeBenefitTypeEnum,
     HostTradeCategoryRef,
     HostTradeOwnerUpdate,
@@ -55,6 +56,7 @@ import type {
     UserProtected,
     UserPublic,
     UserStatsResponse,
+    VenueComparisonResponse,
     VenueListingStats,
     VenuePromotionListOutput,
     VenueStatsWindow,
@@ -2936,6 +2938,22 @@ export const protectedVenuesApi = {
             path: `${PROTECTED}/venues/${id}/whatsapp`,
             cookieHeader
         });
+    },
+
+    /**
+     * Hydrate a side-by-side venue comparison (HOS-3128).
+     *
+     * Same contract as {@link protectedAccommodationsApi.compare}: the server
+     * re-validates the tourist `can_compare_accommodations` entitlement and the
+     * `max_compare_items` cap, and omits venues the caller cannot view.
+     *
+     * @param body - The venue IDs to compare (min 2, max 10).
+     * @returns The matched venues, ordered to match the request, in `items`.
+     */
+    compare(body: {
+        readonly ids: readonly string[];
+    }): Promise<ApiResult<VenueComparisonResponse>> {
+        return apiClient.postProtected({ path: `${PROTECTED}/venues/compare`, body });
     }
 };
 
@@ -2965,6 +2983,22 @@ export const protectedExperiencesApi = {
             path: `${PROTECTED}/experiences/${id}/whatsapp`,
             cookieHeader
         });
+    },
+
+    /**
+     * Hydrate a side-by-side experience comparison (HOS-3128).
+     *
+     * Same contract as {@link protectedAccommodationsApi.compare}: the server
+     * re-validates the tourist `can_compare_accommodations` entitlement and the
+     * `max_compare_items` cap, and omits experiences the caller cannot view.
+     *
+     * @param body - The experience IDs to compare (min 2, max 10).
+     * @returns The matched experiences, ordered to match the request, in `items`.
+     */
+    compare(body: {
+        readonly ids: readonly string[];
+    }): Promise<ApiResult<ExperienceComparisonResponse>> {
+        return apiClient.postProtected({ path: `${PROTECTED}/experiences/compare`, body });
     }
 };
 

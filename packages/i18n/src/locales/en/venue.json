@@ -542,5 +542,120 @@
             "intro": "Places to eat in {{destino}}.",
             "ogTagline": "Where to eat"
         }
+    },
+    "comparison": {
+        "button": {
+            "add": "Compare",
+            "remove": "Remove from comparison",
+            "addAriaLabel": "Add {{name}} to comparison",
+            "removeAriaLabel": "Remove {{name}} from comparison",
+            "inListLabel": "In comparison",
+            "contextualAdd": "Add",
+            "contextualAdded": "Added"
+        },
+        "mode": {
+            "toggleLabel": "Compare venues",
+            "activeLabel": "Exit comparison",
+            "on": "Comparison mode on",
+            "off": "Comparison mode off",
+            "bannerHint": "Choose the venues you want to compare"
+        },
+        "gate": {
+            "authMessage": "Sign in to compare venues.",
+            "upsellMessage": "Compare venues side by side.",
+            "benefit_one": "Compare up to {{count}} venue side by side with {{plan}}.",
+            "benefit_other": "Compare up to {{count}} venues side by side with {{plan}}.",
+            "upsellCta": "View plans",
+            "signUpBenefitUnlimited": "Create a free account and compare unlimited venues.",
+            "signUpBenefit_one": "Create a free account and compare up to {{count}} venue.",
+            "signUpBenefit_other": "Create a free account and compare up to {{count}} venues.",
+            "upgradeHintUnlimited": "With {{plan}} you compare unlimited.",
+            "upgradeHint_one": "With {{plan}} you compare up to {{count}}.",
+            "upgradeHint_other": "With {{plan}} you compare up to {{count}}."
+        },
+        "toast": {
+            "added": "Added to comparison",
+            "removed": "Removed from comparison",
+            "view": "Compare now"
+        },
+        "upsell": {
+            "title": "Venue comparison",
+            "message_one": "Venue comparison is available on the {{plans}} plan.",
+            "message_other": "Venue comparison is available on the {{plans}} plans.",
+            "messageNoPlans": "Venue comparison is not included in your current plan.",
+            "cta": "View plans"
+        },
+        "limit": {
+            "title": "You've reached the maximum",
+            "message_one": "Your plan lets you compare up to {{max}} venue at a time.",
+            "message_other": "Your plan lets you compare up to {{max}} venues at a time.",
+            "hint": "Remove one to add another."
+        },
+        "bar": {
+            "title": "Compare venues",
+            "count_one": "{{count}} venue selected",
+            "count_other": "{{count}} venues selected",
+            "compareNow": "Compare now",
+            "clear": "Clear",
+            "removeItemAriaLabel": "Remove {{name}} from comparison",
+            "minRequired": "Pick at least {{min}} to compare",
+            "counter": "Comparing {{current}} of {{max}}",
+            "emptySlot": "Empty",
+            "guidance": "Add at least one more to compare",
+            "viewComparison": "View comparison"
+        },
+        "page": {
+            "metaTitle": "Compare venues",
+            "metaDescription": "Compare venues side by side: type, price range, hours, amenities and more.",
+            "tagline": "Compare better",
+            "heading": "Venue comparison",
+            "subtitle": "We highlight the differences so you can decide more easily",
+            "breadcrumbLabel": "Compare",
+            "backToListing": "Back to eat and drink",
+            "count_one": "Comparing {{count}} venue",
+            "count_other": "Comparing {{count}} venues"
+        },
+        "empty": {
+            "suggestions": "Suggested venues to compare",
+            "title": "No venues to compare",
+            "message": "Add venues from the listing to see them side by side.",
+            "cta": "Browse venues"
+        },
+        "loadFailure": {
+            "title": "We couldn't load the comparison",
+            "message": "Something went wrong loading the venues. Please try again.",
+            "retry": "Retry"
+        },
+        "detail": {
+            "add": "Add to comparison",
+            "added": "In comparison",
+            "addAriaLabel": "Add {{name}} to comparison",
+            "removeAriaLabel": "Remove {{name}} from comparison",
+            "free": "Free"
+        },
+        "matrix": {
+            "attribute": "Attribute",
+            "photo": "Photo",
+            "name": "Name",
+            "location": "Location",
+            "rating": "Rating",
+            "reviews": "Reviews",
+            "viewDetails": "View details",
+            "notAvailable": "N/A",
+            "highlightDifferences": "Highlight differences",
+            "bestValue": "Best value",
+            "bestValueAriaLabel": "Best value for {{attribute}}",
+            "scrollHint": "Swipe to see more →",
+            "amenities": "Amenities",
+            "features": "Features",
+            "type": "Category",
+            "priceRange": "Price range",
+            "entryPrice": "Entry",
+            "entryFree": "Free",
+            "entryVaries": "Varies",
+            "entryPaid": "Paid",
+            "entryPaidFrom": "From {{price}}",
+            "hours": "Opening hours"
+        }
     }
 }

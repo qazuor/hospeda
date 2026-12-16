@@ -33,7 +33,9 @@ vi.mock('@repo/icons', () => ({
 vi.mock('../../../../src/store/compare-store', () => ({
     useCompareStore: () => mockStore.value,
     removeFromCompare: vi.fn(),
-    clearCompare: vi.fn()
+    clearCompare: vi.fn(),
+    // HOS-3128: the bar reaches its vertical's store through `getCompareStore`.
+    getCompareStore: () => ({ remove: vi.fn(), clear: vi.fn() })
 }));
 vi.mock('../../../../src/hooks/useCompareGuard', () => ({
     useCompareGuard: () => ({ maxItems: 2, isLoading: false })

@@ -46,6 +46,7 @@ const venue = (over: Partial<VenueDetailData> = {}): VenueDetailData =>
         averageRating: 0,
         reviewsCount: 0,
         destinationName: 'Concepción del Uruguay',
+        featuredImage: { url: 'https://img/venue-cover.jpg' },
         openingHours: null,
         ...over
     }) as unknown as VenueDetailData;
@@ -60,6 +61,7 @@ const experience = (over: Partial<ExperienceDetailData> = {}): ExperienceDetailD
         averageRating: 0,
         reviewsCount: 0,
         destinationName: 'Gualeguaychú',
+        featuredImage: { url: 'https://img/exp-cover.jpg' },
         ...over
     }) as unknown as ExperienceDetailData;
 
@@ -177,7 +179,7 @@ describe('buildVenueHeader', () => {
         expect(buildVenueHeader({ ...base, venue: venue() }).location?.href).toBeNull();
     });
 
-    it('never offers compare and puts open-now last in the badge row (AC-11, HOS-2257)', () => {
+    it('offers compare with the cover thumbnail and puts open-now last in the badge row (AC-11, HOS-2257, HOS-3128)', () => {
         const props = buildVenueHeader({
             ...base,
             venue: venue({
@@ -188,7 +190,7 @@ describe('buildVenueHeader', () => {
                 } as unknown as VenueDetailData['openingHours']
             })
         });
-        expect(props.compare).toBeNull();
+        expect(props.compare).toEqual({ thumbnailUrl: 'https://img/venue-cover.jpg' });
         expect(props.backHref).toBe('/es/comer-y-salir/');
         expect(props.share.campaign).toBe('venue');
         expect(props.badges.map((b) => b.kind)).toEqual(['type', 'featured', 'new', 'openNow']);
@@ -206,7 +208,7 @@ describe('buildExperienceHeader', () => {
         expect(props.badges[0]).toMatchObject({ kind: 'type', experienceType: 'TOUR' });
     });
 
-    it('maps the experience without compare, price or duration', () => {
+    it('maps the experience with compare but without price or duration (HOS-3128)', () => {
         const props = buildExperienceHeader({
             ...base,
             experience: experience({
@@ -215,7 +217,7 @@ describe('buildExperienceHeader', () => {
                 reviewsCount: 5
             })
         });
-        expect(props.compare).toBeNull();
+        expect(props.compare).toEqual({ thumbnailUrl: 'https://img/exp-cover.jpg' });
         expect(props.backHref).toBe('/es/experiencias/');
         expect(props.location).toEqual({
             name: 'Gualeguaychú',

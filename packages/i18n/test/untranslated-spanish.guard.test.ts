@@ -250,7 +250,17 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Premiado: ['pt'],
     Reembolsado: ['pt'],
     // Optional-reason field label; «Motivo (opcional)» is idiomatic Portuguese.
-    'Motivo (opcional)': ['pt']
+    'Motivo (opcional)': ['pt'],
+    // HOS-3128 comparison matrix labels: same spelling in Brazilian Portuguese, and the
+    // duration unit abbreviations are shared by all three locales.
+    Atributo: ['pt'],
+    Foto: ['pt'],
+    'N/D': ['pt'],
+    Características: ['pt'],
+    Entrada: ['pt'],
+    d: ['en', 'pt'],
+    h: ['en', 'pt'],
+    min: ['en', 'pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */

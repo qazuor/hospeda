@@ -30,34 +30,11 @@ describe('experiencias/index.astro', () => {
     });
 
     describe('API calls', () => {
-        it('imports and calls experiencesApi.list for the listing', () => {
-            expect(src).toContain('experiencesApi');
-            expect(src).toContain('experiencesApi.list');
-        });
-
-        it('passes page and pageSize to experiencesApi.list', () => {
-            expect(src).toContain('page,');
-            expect(src).toContain('pageSize,');
-        });
-
-        it('passes the q (search) filter', () => {
-            expect(src).toContain('q,');
-        });
-
-        it('passes destinationId filter', () => {
-            expect(src).toContain('destinationId,');
-        });
-
-        it('passes type filter', () => {
-            expect(src).toContain('type,');
-        });
-
-        it('passes isFeatured filter', () => {
-            expect(src).toContain('isFeatured,');
-        });
-
-        it('passes minRating filter', () => {
-            expect(src).toContain('minRating,');
+        it('passes the shared URL-derived query to the public endpoint unchanged', () => {
+            expect(src).toContain(
+                'const { query, sortKey, priceFilter } = readExperienceListingQuery({ url });'
+            );
+            expect(src).toContain('experiencesApi.list(query)');
         });
 
         it('fetches destinations for the filter dropdown', () => {

@@ -68,7 +68,8 @@ export {
     checkVenueCanHardDelete,
     checkVenueCanModerateReview,
     checkVenueCanRestore,
-    checkVenueCanView
+    checkVenueCanView,
+    checkVenueCanViewEntity
 } from './venue.permissions';
 // Projection utilities
 export {

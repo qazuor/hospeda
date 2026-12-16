@@ -17,6 +17,7 @@ import BaseLayout from './BaseLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import WaveHeader from '@/components/shared/ui/WaveHeader.astro';
 import { CompareBar } from '@/components/shared/compare/CompareBar.client';
+import type { CompareVertical } from '@/store/compare-verticals';
 
 interface Props {
 	/** Smaller content gap below the same listing hero. */
@@ -54,6 +55,12 @@ interface Props {
 	readonly resultKind?: ListingKind;
 	readonly facetLabel?: string;
 	readonly sortOptions?: readonly { readonly value: string; readonly label: string }[];
+	/**
+	 * Vertical whose floating compare bar this page mounts (HOS-3128). Defaults to
+	 * accommodation, the behavior every listing page had before venues and
+	 * experiences got a comparator.
+	 */
+	readonly compareVertical?: CompareVertical;
 }
 
 const {
@@ -71,6 +78,7 @@ const {
 	resultKind = 'results',
 	facetLabel,
 	sortOptions,
+	compareVertical = 'accommodation',
 } = Astro.props;
 
 const siteBase = getSiteUrl();
@@ -164,9 +172,9 @@ const showSort = Boolean(totalCount && sortOptions?.length);
 	</div>
 	</WaveHeader>
 
-	<!-- Floating accommodation comparison bar (SPEC-288). Fixed-position island;
-	     renders nothing until the user selects accommodations to compare. -->
-	<CompareBar locale={locale} client:idle />
+	<!-- Floating comparison bar of the page's vertical (SPEC-288, HOS-3128). Fixed-position
+	     island; renders nothing until the user selects listings to compare. -->
+	<CompareBar locale={locale} vertical={compareVertical} client:idle />
 </BaseLayout>
 <SmartSticky />
 

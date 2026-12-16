@@ -2,11 +2,10 @@
  * @file useListingSearchChat.ts
  * @description State of the venue / experience AI search panel (HOS-3049).
  *
- * The accommodation panel (`useSearchChat`) fetches results inside the panel.
- * The venue and experience panels do not: each turn's `filters` event carries
+ * Each venue and experience turn's `filters` event carries
  * the params of the vertical's public list, and this hook turns them into the
  * URL of the listing page with those filters applied (via the web registry).
- * The listing page itself shows the results, its own filter chips and counts.
+ * The panel uses that same URL to load a compact public preview.
  *
  * The transport (`streamSearchChat`), the error classification and the
  * analytics event are the same as the accommodation search.

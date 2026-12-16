@@ -72,8 +72,9 @@ const actionBarRule: WebContractRule = {
             if (/Astro\.locals|session|user\b|isFavorited|entitle/i.test(props)) {
                 out.push(`${page}: a per-viewer value crosses into the bar`);
             }
-            if (/compare=\{/.test(props) !== (vertical === 'accommodation')) {
-                out.push(`${page}: only the accommodation bar carries Comparar`);
+            // HOS-3128: every vertical has a comparator, so every bar carries Comparar.
+            if (!/compare=\{/.test(props)) {
+                out.push(`${page}: the bar misses its Comparar control`);
             }
         }
         return out;

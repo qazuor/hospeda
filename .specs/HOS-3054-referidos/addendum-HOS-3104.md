@@ -70,7 +70,7 @@ row already holds, before the new key is minted.
   `usableWithAnotherActive=false`) and points the program at it, as baseline and as
   data-migration `0229-hos-3104-referee-promo-code` (dual-write). The columns and the
   `referral_referee_redemption` table come from structural migration
-  `0303_empty_silvermane.sql`.
+  `0304_empty_silvermane.sql`.
 - To change the discount, the admin creates another code with the "referral program"
   purpose in the promo admin and repoints the program in the referral admin form. The
   program update refuses a pointer at anything else (`INVALID_REFERRAL_PROGRAM_INPUT`).

@@ -37,6 +37,7 @@ import {
 import { createActor, createAdminActor } from '../../factories/actorFactory';
 import { createMockBaseModel } from '../../factories/baseServiceFactory';
 import { FAKE_SERVICE_TX } from '../../helpers/owner-act-doubles';
+import { type SlugHistoryStub, stubSlugHistory } from '../../helpers/slug-history-doubles';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 
 // HOS-296: `_afterUpdate` grants the owner the HOST hat when a listing becomes
@@ -83,6 +84,7 @@ beforeEach(() => {
 describe('AccommodationService.update', () => {
     let service: AccommodationService;
     let model: ReturnType<typeof createMockBaseModel>;
+    let slugHistory: SlugHistoryStub;
     beforeEach(() => {
         model = createMockBaseModel();
         service = new AccommodationService({ logger: mockLogger }, model as AccommodationModel);
@@ -93,6 +95,8 @@ describe('AccommodationService.update', () => {
             findById: vi.fn().mockResolvedValue({ destinationType: DestinationTypeEnum.CITY })
         };
         vi.clearAllMocks();
+        // HOS-3080: a slug-changing update records the retired slug; no DB here.
+        slugHistory = stubSlugHistory({ service });
     });
 
     it('should update an accommodation when permissions and input are valid', async () => {
@@ -214,6 +218,61 @@ describe('AccommodationService.update', () => {
             expect.objectContaining({ name: 'Nombre nuevo', slug: 'house-nombre-nuevo' }),
             FAKE_SERVICE_TX
         );
+    });
+
+    it('records the retired slug in the update transaction when the slug changes (HOS-3080)', async () => {
+        // Arrange
+        const actor = createAdminActor();
+        const id = 'renamed-accommodation-id';
+        const existing = createMockAccommodation({
+            id,
+            name: 'Nombre original',
+            slug: 'house-nombre-original',
+            type: AccommodationTypeEnum.HOUSE,
+            publicationStatus: PublicationStatusEnum.DRAFT
+        });
+        vi.spyOn(helpers, 'generateSlug').mockResolvedValueOnce('house-nombre-nuevo');
+        (model.findById as Mock).mockResolvedValue(existing);
+        (model.update as Mock).mockResolvedValue({
+            ...existing,
+            name: 'Nombre nuevo',
+            slug: 'house-nombre-nuevo'
+        });
+
+        // Act
+        const result = await service.update(actor, id, { name: 'Nombre nuevo' });
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(slugHistory.recordRetiredSlug).toHaveBeenCalledTimes(1);
+        expect(slugHistory.recordRetiredSlug).toHaveBeenCalledWith({
+            entityType: 'accommodation',
+            entityId: id,
+            oldSlug: 'house-nombre-original',
+            tx: FAKE_SERVICE_TX
+        });
+        // The accommodation already writes inside its own transaction: no second one.
+        expect(slugHistory.runSlugChangeInTransaction).not.toHaveBeenCalled();
+    });
+
+    it('does not record a retired slug when the update keeps the slug (HOS-3080)', async () => {
+        // Arrange
+        const actor = createAdminActor();
+        const id = 'same-slug-accommodation-id';
+        const existing = createMockAccommodation({
+            id,
+            slug: 'house-igual',
+            publicationStatus: PublicationStatusEnum.PUBLISHED
+        });
+        (model.findById as Mock).mockResolvedValue(existing);
+        (model.update as Mock).mockResolvedValue({ ...existing, summary: 'Nuevo resumen' });
+
+        // Act
+        const result = await service.update(actor, id, { slug: 'house-igual' });
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(slugHistory.recordRetiredSlug).not.toHaveBeenCalled();
     });
 
     it('does not regenerate the slug when a published accommodation is renamed', async () => {

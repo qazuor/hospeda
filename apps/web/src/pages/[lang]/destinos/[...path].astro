@@ -25,6 +25,7 @@ import EventCardHorizontal from '@/components/shared/cards/EventCardHorizontal.a
 import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
+import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import type { DestinationCountReads } from '@/lib/seo/destination-noindex';
 import { LocationMap } from '@/components/maps/LocationMap.client';
 import DestinationDetailHeader from '@/components/destination/DestinationDetailHeader.astro';
@@ -91,7 +92,16 @@ const result = segments.length === 1
 
 // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers deindex
 // the URL fast (HOS-117 T-022); any other failure (never existed) stays 404.
-if (!result.ok) return new Response(null, { status: result.error.status === 410 ? 410 : 404 });
+// HOS-3080: 410 stays 410; a 404 first asks whether the slug was retired (301).
+if (!result.ok) return respondToMissingDetail({
+	status: result.error.status,
+	entityType: 'destination',
+	slug: segments.length === 1 ? segments[0] : undefined,
+	locale,
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	search: Astro.url.search
+});
 
 const dest = result.data as Record<string, unknown>;
 // Destination names are proper nouns — never translated. Keep the plain value.

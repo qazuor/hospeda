@@ -26,8 +26,9 @@ describe('publicaciones/[slug].astro — 404/410 handling', () => {
     });
 
     it('propagates 410 (GONE) for soft-deleted posts, 404 otherwise', () => {
-        expect(src).toContain(
-            'if (!result.ok) return new Response(null, { status: result.error.status === 410 ? 410 : 404 });'
-        );
+        // HOS-3080: the 410/404 decision lives in `respondToMissingDetail`
+        // (test/lib/seo/slug-redirect.test.ts); the page hands it the status.
+        expect(src).toContain('if (!result.ok) return respondToMissingDetail({');
+        expect(src).toContain('status: result.error.status,');
     });
 });

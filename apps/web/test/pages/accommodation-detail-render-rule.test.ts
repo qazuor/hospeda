@@ -59,9 +59,10 @@ describe('accommodation detail 404/410 handling — HOS-117 T-022', () => {
     });
 
     it('propagates 410 (GONE) for soft-deleted entities, 404 otherwise', () => {
-        expect(PAGE_SRC).toContain(
-            'if (!result.ok) return new Response(null, { status: result.error.status === 410 ? 410 : 404 });'
-        );
+        // HOS-3080: the 410/404 decision lives in `respondToMissingDetail`
+        // (test/lib/seo/slug-redirect.test.ts); the page hands it the status.
+        expect(PAGE_SRC).toContain('if (!result.ok) return respondToMissingDetail({');
+        expect(PAGE_SRC).toContain('status: result.error.status,');
     });
 
     it('returns 404 when the slug resolves to no data', () => {

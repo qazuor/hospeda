@@ -69,9 +69,9 @@ export interface ListingHeaderShare {
 }
 
 /**
- * The compare control. Accommodation only: the compare page exists only for
- * accommodations (HOS-2579 NG-6), so the venue and experience builders always
- * return `null`.
+ * The compare control. Every vertical has a comparison page since HOS-3128
+ * (before it, accommodation only, HOS-2579 NG-6), so the three builders return
+ * it.
  */
 export interface ListingHeaderCompare {
     readonly thumbnailUrl: string | undefined;

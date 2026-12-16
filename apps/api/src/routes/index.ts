@@ -214,6 +214,8 @@ import { revalidationRouter } from './revalidation';
 import { robotsRoute } from './robots';
 import { protectedSearchHistoryRoutes } from './search-history';
 import { adminSessionRecordingRoutes } from './session-recording/admin/index.js';
+// Retired-slug redirects (HOS-3080): old detail URLs answer 301 to the current slug
+import { publicSlugRedirectRoutes } from './slug-redirect/index.js';
 import {
     adminGetGptActionSchemaRoute,
     adminGetMakeWebhookSchemaRoute,
@@ -434,6 +436,11 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // attribution cookie (lifetime from `referral_program`) and 302s to the
         // signup page. Deliberately uncached — the response carries Set-Cookie.
         app.route('/api/v1/public/referrals', publicReferralRoutes);
+
+        // Retired-slug resolver (HOS-3080): the web detail pages ask it after a
+        // not-found and answer 301 to the entity's current slug. Not in the
+        // in-process cache — see the route's own header.
+        app.route('/api/v1/public/slug-redirects', publicSlugRedirectRoutes);
 
         // Exchange rates (public read-only — consumed by the web frontend
         // for USD/ARS price conversion).

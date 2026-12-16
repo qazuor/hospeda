@@ -415,5 +415,14 @@
         "owner": "another record",
         "inPurged": "untouched: edition history of what a recurring newsletter sent; the content resolver only selects published listings, so a purged one is never selected again",
         "spec": ".specs/HOS-2635-newsletters-recurrentes/F2-motor-recurrencia.md:26"
+    },
+    {
+        "table": "entity_slug_history",
+        "specTable": "entity_slug_history",
+        "hangsBy": "entity_type",
+        "owner": "another record",
+        "inPurged": "untouched: the slug redirect resolver only answers with an entity a guest can read, so a purged listing's retired slugs resolve to nothing and the old URL keeps its 404",
+        "spec": "HOS-3080 (Linear issue, no .specs folder): entity_slug_history",
+        "addedBy": "HOS-3080"
     }
 ]

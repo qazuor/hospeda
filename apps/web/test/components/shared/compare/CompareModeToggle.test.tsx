@@ -8,7 +8,9 @@ const { toggle, load } = vi.hoisted(() => ({ toggle: vi.fn(), load: vi.fn() }));
 vi.mock('@/store/compare-store', () => ({
     useCompareMode: () => state.active,
     toggleCompareMode: toggle,
-    loadCompareModeFromStorage: load
+    loadCompareModeFromStorage: load,
+    // HOS-3128: the toggle reaches its vertical's store through `getCompareStore`.
+    getCompareStore: () => ({ toggleMode: toggle, loadCompareModeFromStorage: load })
 }));
 vi.mock('@/hooks/useCompareGuard', () => ({ useCompareGuard: () => state }));
 

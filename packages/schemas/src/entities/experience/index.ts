@@ -10,6 +10,8 @@ export * from './experience.access.schema.js';
 export * from './experience.admin-search.schema.js'; // Admin-specific search with extended filters
 // Batch operations
 export * from './experience.batch.schema.js'; // Batch request and response schemas
+// Side-by-side comparison (HOS-3128)
+export * from './experience.comparison.schema.js';
 // CRUD operations
 export * from './experience.crud.schema.js'; // Create, Update, Delete, Restore schemas
 // HTTP operations

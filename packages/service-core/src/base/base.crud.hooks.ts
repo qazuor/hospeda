@@ -1,8 +1,23 @@
-import { MediaSchema, ServiceErrorCode, type VisibilityEnum } from '@repo/schemas';
+import { EntitySlugHistoryModel } from '@repo/db';
+import {
+    MediaSchema,
+    ServiceErrorCode,
+    type SlugRedirectEntityTypeEnum,
+    type VisibilityEnum
+} from '@repo/schemas';
 import type { ZodObject, z } from 'zod';
-import type { Actor, BaseModel, ListOptions, PaginatedListOutput, ServiceContext } from '../types';
+import type {
+    Actor,
+    BaseModel,
+    DrizzleClient,
+    ListOptions,
+    PaginatedListOutput,
+    ServiceContext
+} from '../types';
 import { ServiceError } from '../types';
+import { withServiceTransaction } from '../utils/transaction';
 import { BaseCrudPermissions } from './base.crud.permissions';
+import { type SlugHistoryWriter, writeRecordingRetiredSlug } from './base.crud.slug-history';
 
 /**
  * Abstract base class providing default lifecycle hook implementations for CRUD operations.
@@ -36,6 +51,69 @@ export abstract class BaseCrudHooks<
     TUpdateSchema extends ZodObject,
     TSearchSchema extends ZodObject
 > extends BaseCrudPermissions<TEntity, TModel, TCreateSchema, TUpdateSchema, TSearchSchema> {
+    /**
+     * Opt-in for retired-slug recording (HOS-3080): `update` records the slug a
+     * write replaces, so the old URL answers `301`. `undefined` records nothing.
+     */
+    protected readonly slugHistoryEntityType?: SlugRedirectEntityTypeEnum;
+
+    /** Lazily created slug-history model; see {@link _getSlugHistoryModel}. */
+    private _slugHistoryModel?: EntitySlugHistoryModel;
+
+    /** @returns The slug history bound to this entity's table (seam for unit tests). */
+    protected _getSlugHistoryModel(): SlugHistoryWriter {
+        this._slugHistoryModel ??= new EntitySlugHistoryModel();
+        const history = this._slugHistoryModel;
+        return {
+            lockCurrentSlug: ({ id, tx }) =>
+                history.lockCurrentSlug({ table: this.model.getTable(), id, tx }),
+            recordRetiredSlug: (input) => history.recordRetiredSlug(input)
+        };
+    }
+
+    /**
+     * Opens the transaction a slug-changing write needs when the caller gave
+     * none (HOS-3080). Overridable seam for unit tests.
+     *
+     * @param run - The write, receiving the transaction client.
+     * @returns Whatever `run` returns.
+     */
+    protected async _runSlugChangeInTransaction<T>(
+        run: (tx: DrizzleClient) => Promise<T>
+    ): Promise<T> {
+        return withServiceTransaction(async (txCtx) => {
+            // biome-ignore lint/style/noNonNullAssertion: withServiceTransaction always populates tx (see its JSDoc).
+            return run(txCtx.tx!);
+        });
+    }
+
+    /**
+     * `update`'s row write, recording a replaced slug in the same transaction
+     * under a row lock (HOS-3080, {@link writeRecordingRetiredSlug}).
+     *
+     * @param params - `where` `{ id }`, the final `payload`, the caller's `tx`.
+     * @returns The written row, or `null` when nothing matched.
+     */
+    protected _updateRecordingRetiredSlug({
+        where,
+        payload,
+        tx
+    }: {
+        readonly where: { readonly id: string };
+        readonly payload: Partial<TEntity>;
+        readonly tx: DrizzleClient | undefined;
+    }): Promise<TEntity | null> {
+        return writeRecordingRetiredSlug({
+            entityType: this.slugHistoryEntityType,
+            entityId: where.id,
+            payload: payload as Record<string, unknown>,
+            history: () => this._getSlugHistoryModel(),
+            tx,
+            runInTransaction: (run) => this._runSlugChangeInTransaction(run),
+            writeRow: (writeTx) => this.model.update({ ...where }, payload, writeTx)
+        });
+    }
+
     /**
      * Validates the shape of the `media` field in a payload when present.
      *
