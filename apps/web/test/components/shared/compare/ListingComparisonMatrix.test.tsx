@@ -31,14 +31,18 @@ vi.mock('../../../../src/lib/api/endpoints-protected', () => ({
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
 
+/** The API shape of `openingHours` (`OpeningHoursSchema`): ISO day abbreviations. */
 const week = (open: string, close: string) => ({
-    monday: { isOpen: true, shifts: [{ open, close }] },
-    tuesday: { isOpen: true, shifts: [{ open, close }] },
-    wednesday: { isOpen: true, shifts: [{ open, close }] },
-    thursday: { isOpen: true, shifts: [{ open, close }] },
-    friday: { isOpen: true, shifts: [{ open, close }] },
-    saturday: { isOpen: true, shifts: [{ open, close }] },
-    sunday: { isOpen: false, shifts: [] }
+    timezone: 'America/Argentina/Buenos_Aires',
+    days: {
+        mon: { closed: false, shifts: [{ open, close }] },
+        tue: { closed: false, shifts: [{ open, close }] },
+        wed: { closed: false, shifts: [{ open, close }] },
+        thu: { closed: false, shifts: [{ open, close }] },
+        fri: { closed: false, shifts: [{ open, close }] },
+        sat: { closed: false, shifts: [{ open, close }] },
+        sun: { closed: true, shifts: [] }
+    }
 });
 
 const venue = (id: string, over: Record<string, unknown> = {}) => ({
