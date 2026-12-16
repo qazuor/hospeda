@@ -614,7 +614,7 @@ export class EventService extends BaseCrudService<
     }
 
     /** HOS-3086: a create naming a successor runs in one transaction, so its chain lock lasts to the insert. */
-    protected override _createWithSchema(
+    protected override async _createWithSchema(
         actor: Actor,
         data: EventCreateInput,
         schema: z.ZodType<EventCreateInput>,
@@ -622,9 +622,16 @@ export class EventService extends BaseCrudService<
     ): Promise<ServiceOutput<Event>> {
         if (!data.succeededByEventId || ctx?.tx)
             return super._createWithSchema(actor, data, schema, ctx);
-        return this._runSlugChangeInTransaction((tx) =>
-            super._createWithSchema(actor, data, schema, { ...ctx, tx })
-        );
+        // Inside a transaction the base THROWS a refusal so the tx rolls back; the
+        // caller passed none, so it gets the usual `{ error }` result back.
+        try {
+            return await this._runSlugChangeInTransaction((tx) =>
+                super._createWithSchema(actor, data, schema, { ...ctx, tx })
+            );
+        } catch (error) {
+            if (error instanceof ServiceError) return { error };
+            throw error;
+        }
     }
 
     /** HOS-3086: setting a successor is validated and written under row locks, atomically. */

@@ -21,7 +21,7 @@ import type {
     EventSuccessionReader
 } from '../../../src/services/event/event.succession';
 import { createActor } from '../../factories/actorFactory';
-import { createMockEvent } from '../../factories/eventFactory';
+import { createMockEvent, createMockEventCreateInput } from '../../factories/eventFactory';
 import { expectSuccess } from '../../helpers/assertions';
 import { FAKE_SLUG_HISTORY_TX, stubSlugHistory } from '../../helpers/slug-history-doubles';
 import {
@@ -232,6 +232,35 @@ describe('EventService edition succession wiring (HOS-3086)', () => {
         expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
         expect(result.error?.reason).toBe(EventSuccessionErrorReason.TOO_DEEP);
         expect(modelMock.update).not.toHaveBeenCalled();
+    });
+
+    it('a create naming a too-deep successor returns the typed 400, it does not throw', async () => {
+        // Arrange: the successor already heads MAX links. The create runs in its own
+        // transaction, where the base throws refusals so the tx rolls back.
+        const ahead = Array.from({ length: EVENT_SUCCESSION_MAX_DEPTH + 1 }, (_, n) =>
+            editionRow(`00000000-0000-4000-9000-${String(n).padStart(12, '0')}`, {
+                succeededByEventId:
+                    n < EVENT_SUCCESSION_MAX_DEPTH
+                        ? `00000000-0000-4000-9000-${String(n + 1).padStart(12, '0')}`
+                        : null
+            })
+        );
+        const log: unknown[][] = [];
+        const service = makeService(readerOver(ahead, log));
+        const creator = createActor({
+            permissions: [PermissionEnum.EVENT_CREATE, PermissionEnum.EVENT_UPDATE]
+        });
+
+        // Act
+        const result = await service.create(creator, {
+            ...createMockEventCreateInput(),
+            succeededByEventId: ahead[0]?.id
+        } as never);
+
+        // Assert: a result, not a rejection; the chain was locked in the create's tx.
+        expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(result.error?.reason).toBe(EventSuccessionErrorReason.TOO_DEEP);
+        expect(log[0]?.[2]).toBe(FAKE_SLUG_HISTORY_TX);
     });
 
     it('hard delete purges the predecessors, found before the FK unlinks them', async () => {
