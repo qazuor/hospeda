@@ -27,13 +27,37 @@ type Element = DefaultTreeAdapterMap['element'];
 const MARKDOWN_SPECIALS = /([\\`*_[\]<>|])/g;
 
 /**
- * Escapes text so it is read literally by a Markdown parser.
+ * Escapes the marker that would make a LINE a block of its own: an ATX heading
+ * (`## x`), a list item (`- x`, `+ x`, `1. x`), a setext underline (`===`,
+ * `---`) or a code fence (`` ``` ``, `~~~`). `>`, `*`, `|` and backticks are
+ * already escaped wherever they appear by {@link escapeMarkdownText}.
+ *
+ * A backslash before ASCII punctuation is always a literal in CommonMark, so
+ * escaping is safe even where the marker would not have mattered.
+ *
+ * @param params.line - One line of escaped inline text.
+ * @returns The line, read as paragraph text by any Markdown parser.
+ */
+export function neutralizeBlockStart({ line }: { readonly line: string }): string {
+    const ordered = /^(\s*\d{1,9})([.)])(?=\s|$)/.exec(line);
+    if (ordered) return `${ordered[1]}\\${ordered[2]}${line.slice(ordered[0].length)}`;
+    if (/^\s*(?:#{1,6}|[-+*])(?=\s|$)/.test(line) || /^\s*(?:=+|-+)\s*$/.test(line)) {
+        return line.replace(/^(\s*)(\S)/, '$1\\$2');
+    }
+    if (/^\s*(?:`{3,}|~{3,})/.test(line)) return line.replace(/^(\s*)(\S)/, '$1\\$2');
+    return line;
+}
+
+/**
+ * Escapes text so it is read literally by a Markdown parser, including a
+ * leading block marker (see {@link neutralizeBlockStart}).
  *
  * @param params.text - Plain text.
  * @returns The escaped text, with whitespace runs collapsed.
  */
 export function escapeMarkdownText({ text }: { readonly text: string }): string {
-    return text.replace(/\s+/g, ' ').replace(MARKDOWN_SPECIALS, '\\$1');
+    const escaped = text.replace(/\s+/g, ' ').replace(MARKDOWN_SPECIALS, '\\$1');
+    return neutralizeBlockStart({ line: escaped });
 }
 
 /** Tag name of an element node, or `null` for text/comment nodes. */
@@ -94,13 +118,20 @@ function renderInline(node: Node): string {
     }
 }
 
-/** Collapses the whitespace a block's inline rendering may carry. */
+/**
+ * Collapses the whitespace a block's inline rendering may carry and keeps every
+ * line of it inside its block.
+ *
+ * A `<br>` starts a new line inside a paragraph, and a line that opens with a
+ * block marker (`## Horarios`, `- lunes`, `===`) would otherwise become a block
+ * of its own: a rogue heading at the level of the document's own sections.
+ */
 function tidy(text: string): string {
     // Leading spaces would turn a line into an indented code block; trailing
     // double spaces are the hard breaks `<br>` produced, so they stay.
     return text
         .split('\n')
-        .map((line) => line.replace(/^ +/, ''))
+        .map((line) => neutralizeBlockStart({ line: line.replace(/^ +/, '') }))
         .join('\n')
         .trim();
 }
@@ -151,7 +182,9 @@ function renderBlocks(nodes: readonly Node[], headingOffset: number): string[] {
         if (headingMatch) {
             flush();
             const level = Math.min(6, Number(headingMatch[1]) + headingOffset);
-            const text = tidy(renderInline(node));
+            // A heading is one line: a `<br>` inside it would end the heading
+            // and leave the rest as a stray paragraph.
+            const text = tidy(renderInline(node).replace(/ {2}\n/g, ' '));
             if (text) blocks.push(`${'#'.repeat(level)} ${text}`);
             continue;
         }
