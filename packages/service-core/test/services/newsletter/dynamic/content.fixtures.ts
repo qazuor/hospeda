@@ -1,3 +1,4 @@
+import { NewsletterDynamicEntityTypeEnum } from '@repo/schemas';
 import type { TiptapDocument } from '@repo/utils';
 import type { DynamicSourcePort } from '../../../../src/services/newsletter/dynamic/dynamic-source.port.js';
 
@@ -46,6 +47,7 @@ export function frozenContent() {
         blocks: [
             {
                 blockKey: dynamicConfig.blockKey,
+                entityType: NewsletterDynamicEntityTypeEnum.ACCOMMODATION,
                 hidden: false,
                 itemIds: ['item-b', 'item-a'],
                 cards: { 'item-b': frozenCards, 'item-a': frozenCards }
