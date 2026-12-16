@@ -190,6 +190,7 @@ describe('POST /venues/:id/menu/translations/ai', () => {
         );
         expect(mocks.persist).not.toHaveBeenCalled();
         expect(mocks.replace).not.toHaveBeenCalled();
+        expect(mocks.release).not.toHaveBeenCalled();
     });
 
     it('orders authentication, permission and validation before lookup', async () => {
@@ -296,17 +297,34 @@ describe('POST /venues/:id/menu/translations/ai', () => {
         });
     });
 
-    it('keeps the unit when the click succeeds', async () => {
+    it('keeps the unit and records the spend when a paid response is rejected', async () => {
         mocks.translate.mockResolvedValue({
             provider: 'test',
             model: 'test',
-            promptTokens: 1,
-            completionTokens: 1,
-            translations: []
+            promptTokens: 0,
+            completionTokens: 0,
+            failedSpend: {
+                provider: 'test',
+                model: 'test',
+                promptTokens: 30,
+                completionTokens: 12
+            },
+            translations: [
+                { fieldType: 'menu.name.0', locale: 'en', translatedText: '', success: false }
+            ]
         });
 
-        await propose({ body: { operationId: OPERATION, rows } });
+        const res = await propose({ body: { operationId: OPERATION, rows } });
 
+        expect(res.status).toBeGreaterThanOrEqual(400);
+        expect(mocks.meter).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                status: 'error',
+                countsTowardQuota: false,
+                promptTokens: 30,
+                completionTokens: 12
+            })
+        );
         expect(mocks.release).not.toHaveBeenCalled();
     });
 });
