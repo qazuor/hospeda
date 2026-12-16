@@ -80,6 +80,41 @@ export class VenueReviewModel extends BaseModelImpl<VenueReview> {
         // DRIZZLE-LIMITATION: same row-type gap as above.
         return current ? { row: current as unknown as VenueReview, changed: false } : null;
     }
+
+    /**
+     * Claims the one owner notice of a review (HOS-3116) with ONE conditional write:
+     * `owner_notified_at` moves from NULL to now only for a live, APPROVED, ACTIVE
+     * review, so of N callers (the create path, an admin approval, two concurrent
+     * approvals) exactly one gets `true` and a review is announced once for life,
+     * whatever its moderation state does afterwards.
+     *
+     * @param input.id - The review.
+     * @param tx - Optional transaction client.
+     * @returns The review's `averageRating` when THIS call claimed the notice, `null`
+     *   when it was already claimed, is not public, or does not exist.
+     */
+    async claimOwnerNotice(
+        input: { readonly id: string },
+        tx?: DrizzleClient
+    ): Promise<{ readonly averageRating: number; readonly venueId: string } | null> {
+        const [claimed] = await this.getClient(tx)
+            .update(venueReviews)
+            .set({ ownerNotifiedAt: new Date() })
+            .where(
+                and(
+                    eq(venueReviews.id, input.id),
+                    isNull(venueReviews.deletedAt),
+                    isNull(venueReviews.ownerNotifiedAt),
+                    eq(venueReviews.moderationState, 'APPROVED'),
+                    eq(venueReviews.lifecycleState, 'ACTIVE')
+                )
+            )
+            .returning({
+                averageRating: venueReviews.averageRating,
+                venueId: venueReviews.venueId
+            });
+        return claimed ?? null;
+    }
 }
 
 /** Singleton instance of VenueReviewModel for use across the application. */

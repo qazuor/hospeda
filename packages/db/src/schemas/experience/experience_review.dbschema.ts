@@ -67,7 +67,13 @@ export const experienceReviews = pgTable(
         /** Timestamp of the last moderation action. */
         moderatedAt: timestamp('moderated_at', { withTimezone: true }),
         /** Free-text reason for the moderation decision. */
-        moderationReason: text('moderation_reason')
+        moderationReason: text('moderation_reason'),
+        /**
+         * When the owner was told this review is public (HOS-3116). One claim per review:
+         * the owner notice is sent only by the caller that moves this from NULL, so a
+         * review is announced exactly once however its moderation state moves afterwards.
+         */
+        ownerNotifiedAt: timestamp('owner_notified_at', { withTimezone: true })
     },
     (table) => ({
         experience_reviews_experienceId_idx: index('experience_reviews_experienceId_idx').on(

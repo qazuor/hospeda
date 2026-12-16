@@ -1,6 +1,6 @@
 import type { AccommodationReview } from '@repo/schemas';
 import type { AnyColumn, SQL } from 'drizzle-orm';
-import { and } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodationReviews } from '../../schemas/accommodation/accommodation_review.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -114,6 +114,41 @@ export class AccommodationReviewModel extends BaseModelImpl<AccommodationReview>
             } catch {}
             throw new DbError(this.entityName, 'findAllWithUser', logContext, err.message);
         }
+    }
+
+    /**
+     * Claims the one owner notice of a review (HOS-3116) with ONE conditional write:
+     * `owner_notified_at` moves from NULL to now only for a live, APPROVED, ACTIVE
+     * review, so of N callers (the create path, an admin approval, two concurrent
+     * approvals) exactly one gets `true` and a review is announced once for life,
+     * whatever its moderation state does afterwards.
+     *
+     * @param input.id - The review.
+     * @param tx - Optional transaction client.
+     * @returns The review's `averageRating` when THIS call claimed the notice, `null`
+     *   when it was already claimed, is not public, or does not exist.
+     */
+    async claimOwnerNotice(
+        input: { readonly id: string },
+        tx?: DrizzleClient
+    ): Promise<{ readonly averageRating: number; readonly accommodationId: string } | null> {
+        const [claimed] = await this.getClient(tx)
+            .update(accommodationReviews)
+            .set({ ownerNotifiedAt: new Date() })
+            .where(
+                and(
+                    eq(accommodationReviews.id, input.id),
+                    isNull(accommodationReviews.deletedAt),
+                    isNull(accommodationReviews.ownerNotifiedAt),
+                    eq(accommodationReviews.moderationState, 'APPROVED'),
+                    eq(accommodationReviews.lifecycleState, 'ACTIVE')
+                )
+            )
+            .returning({
+                averageRating: accommodationReviews.averageRating,
+                accommodationId: accommodationReviews.accommodationId
+            });
+        return claimed ?? null;
     }
 }
 
