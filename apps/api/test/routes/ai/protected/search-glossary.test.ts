@@ -96,6 +96,12 @@ describe('buildSearchGlossary', () => {
         expect(terms).toEqual(expect.arrayContaining(['casa quinta', 'country house', 'chácara']));
     });
 
+    it('still recognizes the pt country-house word typed without its accent (HOS-3081)', () => {
+        const terms = getAccommodationTypeTerms({ type: AccommodationTypeEnum.COUNTRY_HOUSE });
+        expect(terms).toContain('chacara');
+        expect(terms).toContain('chácara');
+    });
+
     it('gives every word a single meaning across accommodation types', () => {
         const seen = new Map<string, AccommodationTypeEnum>();
         for (const type of Object.values(AccommodationTypeEnum)) {
