@@ -245,7 +245,7 @@ export function richTextToMarkdown({
 }): string {
     if (typeof raw !== 'string' || raw.trim().length === 0) return '';
     const html = renderContent({ raw, siteOrigin });
-    const nodes = childrenOf(parseFragment(html) as unknown as Node);
+    const nodes = childrenOf(parseFragment(html));
     const top = topHeadingLevel(nodes);
     const offset = top === null ? 0 : Math.max(0, baseLevel - top);
     return renderBlocks(nodes, offset).join('\n\n');
