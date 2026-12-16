@@ -1,5 +1,5 @@
 {
-  "contentHash": "3c4e65ed953b0fb56a101b2821ff988f44af216195fb9bff5e77ffb2553d21a1",
+  "contentHash": "0d1b5e097de8f44548216f810d1a43c7050593df782ad18f662fe3036aa77845",
   "locales": {
     "es": [
       {
@@ -1096,7 +1096,8 @@
           "publish-requirements",
           "change-plan",
           "pause-resume",
-          "featured-listing"
+          "featured-listing",
+          "referrals"
         ],
         "reviewedAt": "2026-12-16",
         "sections": {
@@ -1992,6 +1993,74 @@
         },
         "summary": "Los datos obligatorios de cada rubro, la cobertura de plan y la regla de una dirección por publicación.",
         "title": "Qué hace falta para publicar y por qué no me deja",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "page:mi-cuenta/referidos"
+        ],
+        "destinations": [
+          {
+            "kind": "page",
+            "label": "Referidos",
+            "page": "referrals"
+          }
+        ],
+        "entryFor": [
+          "page:mi-cuenta/referidos"
+        ],
+        "folder": "common",
+        "id": "referrals",
+        "keywords": [
+          "referidos",
+          "referido",
+          "referir",
+          "recomendar",
+          "invitar",
+          "invitar a un amigo",
+          "enlace de referido",
+          "link de referido",
+          "codigo de referido",
+          "mes gratis",
+          "mes guardado",
+          "tope anual"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "free-trial",
+          "change-plan"
+        ],
+        "reviewedAt": "2026-12-15",
+        "sections": {
+          "canDo": "Invitar a otras personas a Hospeda con tu enlace personal y ganar un mes gratis por cada una que se vuelva cliente. Todo está en {{link:page:referrals|Referidos}}, dentro de «Mi cuenta». El programa es para quien tiene una suscripción activa o una prueba en curso.",
+          "expect": "- Un mes gratis por cada referido cuyo pago queda firme. Se aplica a tu suscripción sin cobrarte ese mes.\n- Si todavía estás en tu prueba gratis y no tenés una suscripción paga, en vez del mes tu prueba se extiende: lo ves como «Prueba extendida».\n- Si el mes no se puede aplicar en ese momento (por ejemplo, porque tu plan es anual, tu suscripción está pausada o no tenés ninguna activa), queda guardado como «Mes guardado» y figura en «Meses por aplicar». Lo volvemos a intentar solos y se aplica apenas se pueda: un mes ganado no se pierde.\n- Hay un tope anual de meses que podés ganar, contado sobre los últimos doce meses corridos. El texto de arriba de la sección te dice cuánto da cada referido y cuál es el tope, y «Disponibles este año» cuántos meses te quedan.\n- De cada referido ves solo su primer nombre, o «Persona sin nombre» si no lo cargó. Nunca su correo ni su apellido.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a «Referidos» en «Mi cuenta». Arriba está tu enlace de referido, con tu código debajo.",
+              "Copiá el enlace, o tocá «Compartir» si tu teléfono o navegador lo permite, y mandáselo a quien quieras invitar.",
+              "La otra persona abre tu enlace, se registra en Hospeda y se suscribe a un plan.",
+              "Esperá a que su pago quede firme: pasa cuando se le acredita un segundo cobro, o cuando pasa un tiempo desde el primero sin reembolso ni contracargo. Mientras tanto la ves en «Tus referidos» como «Registrado» o «Primer pago recibido».",
+              "Cuando su pago queda firme, el referido pasa a «Calificado» y después a «Recompensado», y tu mes gratis se aplica solo, sin que tengas que pedirlo.",
+              "Seguí tus meses en «Tus meses»: los aplicados, los que quedan por aplicar y los que todavía podés ganar este año."
+            ]
+          },
+          "notExpect": "- Ganar un mes por alguien que solo se registró: el mes llega cuando se suscribe y su pago queda firme.\n- Pasar el tope anual: un referido que llega con el tope alcanzado figura como «Fuera del tope anual» y no suma un mes, ni ahora ni más adelante.\n- Recibir el mes si al referido se le reembolsa o contracarga el primer pago antes de que quede firme: ese referido figura como «Anulado».\n- Usar el programa si no tenés una suscripción activa ni una prueba en curso: la sección te muestra que el programa es para clientes y te lleva a los planes.",
+          "troubleshooting": "### No veo mi enlace {#sin-enlace}\n\nEl enlace aparece solo si tenés una suscripción activa o una prueba en curso. Si no tenés ninguna, mirá los planes de {{link:plans:accommodation|alojamientos}}, {{link:plans:venue|comercios}} o {{link:plans:experience|experiencias}}, o {{article:free-trial|cómo funciona la prueba gratis}}.\n\n### Alguien se registró con mi enlace y no aparece {#no-aparece}\n\nTiene que abrir tu enlace antes de registrarse, y registrarse poco después desde ese mismo navegador. Si se registró sin pasar por tu enlace, no queda como tu referido.\n\n### Tengo un mes por aplicar y no se aplica {#mes-por-aplicar}\n\nUn «Mes guardado» espera a que tu suscripción lo pueda recibir: por ejemplo, que vuelva a estar activa si la pausaste. Se aplica solo en cuanto se pueda; no tenés que hacer nada.\n\n### Un referido dice «Fuera del tope anual» {#fuera-del-tope}\n\nYa ganaste el tope de meses del último año. Ese referido queda registrado, pero no suma un mes. «Disponibles este año» vuelve a subir a medida que tus meses ganados quedan fuera del último año."
+        },
+        "summary": "Compartí tu enlace: cuando alguien se suscribe con él y su pago queda firme, ganás un mes gratis (o más días de prueba si todavía estás en tu prueba).",
+        "title": "Cómo funciona el programa de referidos",
         "translation": null,
         "verticals": [
           "accommodation",

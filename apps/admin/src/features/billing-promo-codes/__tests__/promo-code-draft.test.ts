@@ -1,10 +1,11 @@
-import { VerticalEnum } from '@repo/schemas';
+import { type AdminPromoCode, VerticalEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     describePromoCodeDraft,
     fromMinorUnits,
     type PromoCodeDraft,
     promoCodeRejectionLabel,
+    promoCodeToDraft,
     toMinorUnits
 } from '../promo-code-draft';
 
@@ -27,7 +28,8 @@ const messages: Record<string, string> = {
     'admin-billing.promoCodes.editor.uses.unlimited': 'sin tope de canjes, uno por persona',
     'admin-billing.promoCodes.editor.validity.now': 'ahora',
     'admin-billing.promoCodes.editor.validity.range': 'desde {{from}} hasta {{until}}',
-    'admin-billing.promoCodes.editor.validity.noEnd': 'desde {{from}}, sin fecha de fin'
+    'admin-billing.promoCodes.editor.validity.noEnd': 'desde {{from}}, sin fecha de fin',
+    'admin-billing.promoCodes.editor.systemPurpose.REFERRAL_REFEREE': 'referidos'
 };
 const t = (key: string) => messages[key] ?? key;
 const tPlural = (key: string, count: number, params: Record<string, unknown> = {}) => {
@@ -193,5 +195,62 @@ describe('AC:B9b:9 HOS-1591 promo code draft and TEST:B9b:9 (support)', () => {
         expect(promoCodeRejectionLabel({ reason: 'UNRECOGNIZED_REASON', t })).toBe(
             'admin-billing.promoCodes.editor.rejections.generic'
         );
+    });
+});
+
+describe('HOS-3104 the draft carries the system purpose', () => {
+    const locale = 'es-AR';
+
+    it('describes a reserved code with its localized purpose', () => {
+        // Arrange
+        const reserved = draft({ systemPurpose: 'REFERRAL_REFEREE' });
+        // Act
+        const summary = describePromoCodeDraft({ draft: reserved, locale, t, tPlural });
+        // Assert
+        expect(summary.purpose).toBe('referidos');
+    });
+
+    it.each([
+        ['null', draft({ systemPurpose: null })],
+        ['absent', draft()]
+    ])('has no purpose when the system purpose is %s', (_label, plain) => {
+        // Act
+        const summary = describePromoCodeDraft({ draft: plain, locale, t, tPlural });
+        // Assert
+        expect(summary.purpose).toBeNull();
+    });
+
+    it('promoCodeToDraft copies the system purpose of a stored code', () => {
+        // Arrange
+        const stored = {
+            id: '33333333-3333-4333-8333-333333333333',
+            code: 'REFEREE50',
+            effect: {
+                kind: 'DISCOUNT',
+                discountKind: 'PERCENTAGE',
+                value: 50,
+                durationKind: 'FIRST_CHARGE',
+                durationCharges: null
+            },
+            allVerticals: true,
+            verticals: null,
+            totalQuota: null,
+            validFrom: '2026-01-01T00:00:00.000Z',
+            validUntil: null,
+            stackable: false,
+            usableWithAnotherActive: false,
+            systemPurpose: 'REFERRAL_REFEREE',
+            closedAt: null,
+            closedBy: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            redemptionCount: 0,
+            availability: 'OPEN'
+        } as AdminPromoCode;
+        // Act
+        const result = promoCodeToDraft({ promoCode: stored });
+        const unreserved = promoCodeToDraft({ promoCode: { ...stored, systemPurpose: null } });
+        // Assert
+        expect(result.systemPurpose).toBe('REFERRAL_REFEREE');
+        expect(unreserved.systemPurpose).toBeNull();
     });
 });

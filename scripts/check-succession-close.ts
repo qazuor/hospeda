@@ -6,6 +6,7 @@
  * that `succeededById` is only ever written non-null by S18's `linkClosedPredecessor` and never
  * cleared by anyone: the column means «closed succession» and nothing else.
  * Exit 0 is clean; exit 1 reports `G-R1-C: <rule>: <file>:<line> <detail>`.
+ * c5 exempts exactly one writer, `carryRedemption` (HOS-3104, see PROMO_CARRY_WRITER).
  * What it does NOT see:
  * - Properties supplied through spreads.
  * - Runtime-built SQL.
@@ -298,6 +299,24 @@ function anchorChecks(root: string): Finding[] {
         );
     return findings;
 }
+/**
+ * HOS-3104 (owner decision, Linear HOS-3104 «Alcance redefinido por el dueño», point 3):
+ * an abandoned checkout must not consume a code, so `carryRedemption` moves an UNUSED
+ * redemption from a dead, never-charged pending attempt (no covered period, no ledger row)
+ * to the user's new attempt. That row was never a succession predecessor (a predecessor has
+ * covered periods), so c5's rule, «a closed succession's promos stay where they are», is
+ * untouched. Only this function of this file is exempt; any other writer stays red.
+ */
+export const PROMO_CARRY_WRITER = {
+    file: 'packages/service-core/src/services/billing/promo/carriable-redemptions.ts',
+    name: 'carryRedemption'
+} as const;
+function isPromoCarryWriter(input: { readonly file: string; readonly call: ts.Node }): boolean {
+    return (
+        input.file === PROMO_CARRY_WRITER.file &&
+        topLevelName(input.call) === PROMO_CARRY_WRITER.name
+    );
+}
 /** Run G-R1-C over a production tree; fixtures may lower the scanned-file floor. */
 export function run(args: { readonly root?: string; readonly minScannedFiles?: number } = {}): {
     readonly exitCode: number;
@@ -371,7 +390,8 @@ export function run(args: { readonly root?: string; readonly minScannedFiles?: n
                 if (
                     write.kind === 'set' &&
                     write.table === 'promoRedemptions' &&
-                    property(write.object, 'subscriptionId')
+                    property(write.object, 'subscriptionId') &&
+                    !isPromoCarryWriter({ file, call: write.call })
                 )
                     findings.push(
                         finding(

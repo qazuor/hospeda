@@ -1906,7 +1906,8 @@
                 "uses": "Uses",
                 "validity": "Validity",
                 "status": "Status",
-                "actions": "Actions"
+                "actions": "Actions",
+                "purpose": "System use"
             },
             "availability": {
                 "open": "Open",
@@ -1969,7 +1970,9 @@
                 "noEndDate": "Leave empty for no end date.",
                 "stackable": "Can stack with another active promo",
                 "usableWithAnother": "Usable with another active promo",
-                "stackableHelp": "These options apply only between promos; they do not configure combinations with courtesy grants."
+                "stackableHelp": "These options apply only between promos; they do not configure combinations with courtesy grants.",
+                "referralReferee": "Reserve for the referral program",
+                "referralRefereeHelp": "Customers cannot type it; the referral program applies it. Discounts only."
             },
             "rejections": {
                 "forbidden": "Only a SUPER_ADMIN can create or close codes.",
@@ -1984,6 +1987,9 @@
                 "createError": "Could not create the promo code.",
                 "closed": "Promo code closed.",
                 "closeError": "Could not close the promo code."
+            },
+            "systemPurpose": {
+                "REFERRAL_REFEREE": "Referrals"
             }
         }
     },
@@ -2976,5 +2982,149 @@
         "notSettleable": "This payment cannot take a refund settlement: its status is \"{{status}}\".",
         "settleNoPermission": "You do not have permission to record refunds made outside the system.",
         "settled": "Refund {{refundId}} recorded with status {{status}}."
+    },
+    "referrals": {
+        "title": "Referrals",
+        "description": "Referral list, voids and program values.",
+        "loading": "Loading referrals...",
+        "loadError": "Could not load the referrals.",
+        "retry": "Retry",
+        "empty": "No referrals match these filters.",
+        "pagination": "Pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "cancel": "Cancel",
+        "noReward": "No reward",
+        "total": "Total",
+        "columns": {
+            "referrer": "Referrer",
+            "referee": "Referee",
+            "code": "Code",
+            "status": "Status",
+            "reward": "Reward",
+            "createdAt": "Signed up",
+            "actions": "Actions"
+        },
+        "filters": {
+            "status": "Status",
+            "allStatuses": "All statuses",
+            "referrer": "Referrer ID",
+            "referrerPlaceholder": "User UUID",
+            "clear": "Clear",
+            "referrerInvalid": "Enter a valid UUID: until then the filter is not applied."
+        },
+        "status": {
+            "SIGNED_UP": "Signed up",
+            "QUALIFYING": "Qualifying",
+            "QUALIFIED": "Qualified",
+            "REWARDED": "Rewarded",
+            "VOIDED": "Voided"
+        },
+        "voidReason": {
+            "SELF": "Self-referral",
+            "PRIOR_SUBSCRIBER": "Already a subscriber",
+            "REFUNDED": "Refunded",
+            "CHARGEBACK": "Chargeback",
+            "ADMIN": "Voided by an admin"
+        },
+        "needsReview": {
+            "label": "Needs review",
+            "hint": "The system could not tell whether the benefit was applied. Check MercadoPago, then mark it applied, retry it or void it."
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Pending application",
+            "APPLIED": "Applied",
+            "VOIDED": "Voided",
+            "OVER_CAP": "Over cap"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Courtesy month",
+            "TRIAL_EXTENSION": "Trial extension",
+            "BANKED_MONTH": "Banked month"
+        },
+        "months_one": "{{count}} month",
+        "months_other": "{{count}} months",
+        "voidReferral": {
+            "button": "Void referral",
+            "title": "Void referral",
+            "description": "The referral is voided and earns no reward. A pending reward is voided with it.",
+            "reasonLabel": "Reason",
+            "reasonPlaceholder": "Why it is voided",
+            "reasonRequired": "The reason is required.",
+            "confirm": "Void referral"
+        },
+        "voidReward": {
+            "button": "Void reward",
+            "title": "Void reward",
+            "description": "Only a reward that has not been applied yet can be voided.",
+            "reasonLabel": "Reason (optional)",
+            "reasonPlaceholder": "Why it is voided",
+            "confirm": "Void reward"
+        },
+        "markApplied": {
+            "button": "Mark applied",
+            "title": "Mark reward applied",
+            "description": "Confirm you checked in MercadoPago that the courtesy or the trial extension was applied. The reward becomes applied, counts toward the annual cap, and the reward email is sent if it has not been yet.",
+            "reasonLabel": "Reason",
+            "reasonPlaceholder": "What you checked and where",
+            "confirm": "Mark applied"
+        },
+        "retryReward": {
+            "button": "Retry",
+            "title": "Retry reward",
+            "description": "The reward is released so the automatic process applies it again. Allowed only when it is proven the previous attempt applied nothing.",
+            "reasonLabel": "Reason",
+            "reasonPlaceholder": "Why it is retried",
+            "confirm": "Retry"
+        },
+        "stuckReward": {
+            "reasonRequired": "The reason is required."
+        },
+        "toasts": {
+            "referralVoidedTitle": "Referral voided",
+            "referralVoidedMessage": "The referral is voided and earns no reward.",
+            "rewardVoidedTitle": "Reward voided",
+            "rewardVoidedMessage": "The pending reward is voided.",
+            "programSavedTitle": "Program updated",
+            "programSavedMessage": "The program values were saved.",
+            "error": "The action could not be completed.",
+            "rewardMarkedAppliedTitle": "Reward applied",
+            "rewardMarkedAppliedMessage": "The reward was marked as applied.",
+            "rewardRetriedTitle": "Reward released",
+            "rewardRetriedMessage": "The automatic process will apply the reward again."
+        },
+        "rejections": {
+            "REFERRAL_ADMIN_FORBIDDEN": "You do not have permission for this action.",
+            "REFERRAL_NOT_FOUND": "The referral does not exist.",
+            "REFERRAL_REWARD_NOT_FOUND": "The reward does not exist.",
+            "REFERRAL_NOT_VOIDABLE": "This referral can no longer be voided.",
+            "REFERRAL_REWARD_NOT_VOIDABLE": "This reward can no longer be voided.",
+            "REFERRAL_REWARD_IN_FLIGHT": "The reward is being applied right now. Try again in a few minutes.",
+            "REFERRAL_PROGRAM_STALE": "Another admin changed the program values. We loaded the current ones: review them and apply your change again.",
+            "INVALID_REFERRAL_PROGRAM_INPUT": "The program values are not valid.",
+            "REFERRAL_REWARD_NOT_STUCK": "This reward is no longer stuck. Reload the list.",
+            "REFERRAL_REWARD_RETRY_UNSAFE": "It cannot be retried: it is unknown whether the benefit was already applied. Check it in MercadoPago and use \"Mark applied\", or void the reward.",
+            "REFERRAL_REWARD_CLAIM_UNREADABLE": "The stuck attempt cannot be read. Void the reward."
+        },
+        "program": {
+            "title": "Program values",
+            "description": "These values apply to new referrals and to the reward sweep.",
+            "loading": "Loading values...",
+            "loadError": "Could not load the program values.",
+            "rewardMonths": "Reward months per referral",
+            "holdDays": "Hold days after the first charge",
+            "annualCapMonths": "Months cap per year",
+            "cookieDays": "Cookie lifetime in days",
+            "enabled": "Program enabled",
+            "save": "Save values",
+            "invalid": "Check the values: numbers must be positive integers (the hold may be 0).",
+            "updatedAt": "Last edited: {{date}}",
+            "noChanges": "There are no changes to save.",
+            "refereePromoCodeId": "Referee discount code",
+            "refereePromoCodeNone": "None (no referee discount)",
+            "refereePromoCodeHint": "Applied on the referee's first monthly charge.",
+            "refereePromoCodeClosed": "{{code}} (closed)",
+            "refereePromoCodesError": "Could not load the discount codes."
+        }
     }
 }

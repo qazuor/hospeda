@@ -7,6 +7,7 @@ import { ServiceError } from '../../../types/index.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
 import { redeemDiscountCode } from './redeem-discount-code.service.js';
 import { redeemTrialExtensionCode } from './redeem-trial-extension-code.service.js';
+import { isTypeablePromoCode } from './typeable-code.js';
 
 type PromoEffectKind = (typeof PROMO_EFFECT_KINDS)[number];
 type DiscountResult = Awaited<ReturnType<typeof redeemDiscountCode>>;
@@ -34,7 +35,8 @@ function isPromoEffectKind(value: string): value is PromoEffectKind {
  * @param input - The user id, promo code string, and vertical.
  * @param ports - The payment provider, wall-clock, and vertical trial-extension port.
  * @returns The typed redemption result (discount or trial extension).
- * @throws ServiceError NOT_FOUND `PROMO_CODE_NOT_FOUND` when the code does not exist;
+ * @throws ServiceError NOT_FOUND `PROMO_CODE_NOT_FOUND` when the code does not exist or is a
+ *   system code (HOS-3104);
  *   INTERNAL_ERROR when the effect kind is unrecognised.
  */
 export async function redeemPromoCode(
@@ -46,11 +48,12 @@ export async function redeemPromoCode(
     }
 ): Promise<RedeemResult> {
     const [promo] = await getDb()
-        .select({ effectKind: promoCodes.effectKind })
+        .select({ effectKind: promoCodes.effectKind, systemPurpose: promoCodes.systemPurpose })
         .from(promoCodes)
         .where(eq(promoCodes.code, input.code.trim()))
         .limit(1);
-    if (!promo) {
+    // HOS-3104: a system code is never redeemed by typing it; it reads as unknown.
+    if (!promo || !isTypeablePromoCode(promo)) {
         throw new ServiceError(
             ServiceErrorCode.NOT_FOUND,
             PromoRedemptionReason.PROMO_CODE_NOT_FOUND,

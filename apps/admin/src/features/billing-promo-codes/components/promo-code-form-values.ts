@@ -17,6 +17,8 @@ export type PromoCodeFormValues = {
     validUntil: string;
     stackable: boolean;
     usableWithAnotherActive: boolean;
+    /** HOS-3104: reserve the code for the referral program (only valid for a discount). */
+    referralReferee: boolean;
 };
 
 export const initialPromoCodeFormValues: PromoCodeFormValues = {
@@ -33,7 +35,8 @@ export const initialPromoCodeFormValues: PromoCodeFormValues = {
     validFrom: '',
     validUntil: '',
     stackable: false,
-    usableWithAnotherActive: false
+    usableWithAnotherActive: false,
+    referralReferee: false
 };
 
 /** Builds the request shape from the fields shown in the create form. */
@@ -71,6 +74,9 @@ export function makePromoCodeCreateRequest(value: PromoCodeFormValues) {
                 : value.validUntil
             : null,
         stackable: value.stackable,
-        usableWithAnotherActive: value.usableWithAnotherActive
+        usableWithAnotherActive: value.usableWithAnotherActive,
+        ...(value.kind === 'DISCOUNT' && value.referralReferee
+            ? { systemPurpose: 'REFERRAL_REFEREE' as const }
+            : {})
     };
 }

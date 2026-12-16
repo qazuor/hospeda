@@ -235,6 +235,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Run S37 on due retirement migration rows seven days before their application date (HOS-1614, AC:B12:4-5).'
     },
     {
+        name: 'referral-qualification-sweep',
+        displayName: 'Barrido de referidos y premios',
+        category: 'billing',
+        schedule: '43 * * * *',
+        description:
+            'Qualify referrals past the hold, grant referral rewards and retry banked months (HOS-3060).'
+    },
+    {
         name: 'billing-reconciliation-summary',
         displayName: 'Resumen de conciliación',
         category: 'billing',

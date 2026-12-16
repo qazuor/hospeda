@@ -271,7 +271,10 @@ describe('TEST:B3:6 ten simultaneous signups of one user + vertical', () => {
             )
         );
 
-        await waitUntil(() => rejected === 9);
+        // The nine losers are refused as soon as the winner COMMITS its pending row; the
+        // winner then still prices the amount (HOS-3104: live promos) before it enters
+        // authorize. Wait for both real conditions, never for one as a proxy of the other.
+        await waitUntil(() => rejected === 9 && authorize.mock.calls.length > 0);
         expect(authorize).toHaveBeenCalledOnce();
         release();
         const results = await Promise.all(calls);
