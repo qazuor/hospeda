@@ -303,6 +303,13 @@ export const experiences = pgTable(
          * `venues.featuredByEntitlement`.
          */
         featuredByEntitlement: boolean('featured_by_entitlement').notNull().default(false),
+        showExternalReputation: boolean('show_external_reputation').notNull().default(false),
+        externalReputationToggleDecidedAt: timestamp('external_reputation_toggle_decided_at', {
+            withTimezone: true
+        }),
+        externalReputationAutoEnabledAt: timestamp('external_reputation_auto_enabled_at', {
+            withTimezone: true
+        }),
         // Denormalized aggregate stats (updated by trigger / service)
         reviewsCount: integer('reviews_count').notNull().default(0),
         /** Average rating across all review criteria (0.00–5.00). mode:'number' for JS coercion. */
