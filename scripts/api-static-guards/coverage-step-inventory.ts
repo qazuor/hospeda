@@ -124,6 +124,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/admin/videoModeration.ts': {
         exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
     },
+    'experience/protected/compare.ts': {
+        exempt: 'Comparador del turista (POST de lectura, HOS-3128); mismo gate que el de alojamiento (can_compare_accommodations + max_compare_items).'
+    },
     'experience/protected/addFaq.ts': { operation: 'EDIT' },
     'experience/protected/addFeaturedMedia.ts': { operation: 'EDIT' },
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
@@ -184,6 +187,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/admin/updateMedia.ts': { operation: 'EDIT' },
     'venue/admin/videoModeration.ts': {
         exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
+    },
+    'venue/protected/compare.ts': {
+        exempt: 'Comparador del turista (POST de lectura, HOS-3128); mismo gate que el de alojamiento (can_compare_accommodations + max_compare_items).'
     },
     'venue/protected/addFaq.ts': { operation: 'EDIT' },
     'venue/protected/addFeaturedMedia.ts': { operation: 'EDIT' },
