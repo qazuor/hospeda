@@ -8,6 +8,27 @@ vi.mock('@/lib/auth-client', () => ({
     useSession: () => ({ data: auth.signedIn ? { user: {} } : null })
 }));
 
+describe('PromotionCards place links (HOS-2705)', () => {
+    it.each([
+        ['venue', 'Ver local', '/es/comer-y-salir/casa-rio/'],
+        ['experience', 'Ver experiencia', '/es/experiencias/casa-rio/']
+    ] as const)('links a %s promotion to its own public section', (entityType, label, href) => {
+        // Arrange + Act
+        render(
+            <PromotionCards
+                locale="es"
+                items={[visibleItem({ entityType })]}
+                freeQuota={3}
+                vipPlanName={null}
+                showPlace
+            />
+        );
+
+        // Assert
+        expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+    });
+});
+
 describe('PromotionCards', () => {
     it('shows benefit conditions and a consistent place link', () => {
         render(

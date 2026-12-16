@@ -21,6 +21,7 @@ import {
 // HOS-2184: +1 (ai-connection/protected/list.ts, owner-scoped, no write permission).
 // HOS-2119: +1 (views/protected/traffic-stats.ts, owner-scoped via enforceUserGate, no write permission).
 // HOS-2270: +1 (venue/protected/listPromotions.ts, owner-scoped READ_OWN, OWNER_PROMOTION_VIEW_OWN).
+// HOS-2705: +1 (experience/protected/listPromotions.ts, the same owner-scoped READ_OWN read for experiences).
 // HOS-2256: +1 (venue/protected/getWhatsapp.ts, per-visitor read of a number the owner chose to share, no write permission).
 // HOS-2348: +1 (ai-connection/protected/activity.ts, scope forced to the session user, no permission).
 // HOS-2261: +1 (venue/protected/stats.ts, owner-scoped READ_OWN advanced metrics).
@@ -42,7 +43,7 @@ import {
 // HOS-3066: +2 (venue|experience/protected/getVideoUpload.ts GET, READ_OWN, no permission).
 // HOS-3050: +1 (user/protected/received-listing-reviews.ts, scoped in SQL to venues|experiences.owner_id = actor.id, no write permission).
 // HOS-3112: +1 (accommodation/protected/calendarGoogleCalendars.ts GET, lists the connected Google account's calendars, owner-scoped via assertOccupancyManageAccess, no write permission).
-const EXPECTED_GET_PROTECTED_COUNT = 131;
+const EXPECTED_GET_PROTECTED_COUNT = 132;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

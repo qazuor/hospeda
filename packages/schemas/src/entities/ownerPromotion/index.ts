@@ -3,6 +3,7 @@ export * from './owner-promotion.access.schema.js';
 // Admin search
 export * from './owner-promotion.admin-search.schema.js';
 export * from './owner-promotion.crud.schema.js';
+export * from './owner-promotion.experience.schema.js';
 
 // HTTP schemas
 export * from './owner-promotion.http.schema.js';

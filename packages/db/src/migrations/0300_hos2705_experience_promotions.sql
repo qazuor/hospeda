@@ -1,0 +1,3 @@
+-- HOS-2705: experiences get promotions. The new enum label is only added here, never used in this transaction. The CHECK deliberately avoids naming it.
+ALTER TYPE "public"."owner_promotion_entity_type_enum" ADD VALUE 'experience';--> statement-breakpoint
+ALTER TABLE "owner_promotions" ADD CONSTRAINT "owner_promotions_listing_requires_entity_check" CHECK ("owner_promotions"."entity_type" = 'accommodation' OR "owner_promotions"."entity_id" IS NOT NULL);

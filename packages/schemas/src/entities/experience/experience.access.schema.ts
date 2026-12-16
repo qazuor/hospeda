@@ -10,6 +10,7 @@ import {
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
+import { ExperiencePromoBadgeSchema } from '../ownerPromotion/owner-promotion.experience.schema.js';
 import { ExperienceSchema } from './experience.schema.js';
 
 /**
@@ -300,7 +301,9 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
      * `.optional()` because list payloads never resolve it — only the two
      * public detail routes do.
      */
-    meetingPointDirectionsEnabled: z.boolean().optional()
+    meetingPointDirectionsEnabled: z.boolean().optional(),
+    /** HOS-2705: presence-only promotion summary, attached to list and detail payloads. */
+    promoBadge: ExperiencePromoBadgeSchema.optional()
 });
 
 /**

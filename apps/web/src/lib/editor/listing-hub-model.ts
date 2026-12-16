@@ -110,7 +110,7 @@ export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubV
     },
     experience: {
         hasInbox: false,
-        promotions: null,
+        promotions: { kind: 'section', sectionId: 'promotions' },
         dashboard: {
             path: 'mi-cuenta/tablero-experiencias',
             area: 'experience',

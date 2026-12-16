@@ -34,6 +34,11 @@ describe('buildExperienceEditorSections: the vertical split', () => {
         expect(extra).toEqual(['meetingPoint', 'practicalInfo']);
     });
 
+    it('should give an experience the shared promotions section (HOS-2705)', () => {
+        expect(experience.map((section) => section.id)).toContain('promotions');
+        expect(venue.map((section) => section.id)).toContain('promotions');
+    });
+
     it('should place them right after basic info', () => {
         const ids = experience.map((section) => section.id);
 

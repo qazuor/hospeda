@@ -115,7 +115,9 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },
         { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
         { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
-        { table: 'experience_certificates', fk: 'experience_id' }
+        { table: 'experience_certificates', fk: 'experience_id' },
+        // HOS-2705: experience promotions hang from the polymorphic pair, no FK.
+        { table: 'owner_promotions', fk: 'entity_id', entityType: 'experience' }
     ]
 };
 

@@ -61,7 +61,9 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
     // HOS-3066 added two more, `venue|experience/protected/getVideoUpload.ts` (53): the same
     // READ_OWN owner read as the accommodation one, kept apart from their `videoUploads.ts`
     // (which read VENUE_EDIT_* / EXPERIENCE_EDIT_*) for the same reason.
-    it('instruments the current 53 declarations and six route-read permissions', () => {
+    // HOS-2705 added one more, `experience/protected/listPromotions.ts` (54): the owner's
+    // promotions read declares READ_OWN, `ExperiencePromotionService.list` checks the permission.
+    it('instruments the current 54 declarations and six route-read permissions', () => {
         const permissions = [
             ...new Set(
                 closedListRows.flatMap(({ text }) =>
@@ -71,7 +73,7 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
                 )
             )
         ].sort();
-        expect(closedListRows).toHaveLength(53);
+        expect(closedListRows).toHaveLength(54);
         expect(closedListRows.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',

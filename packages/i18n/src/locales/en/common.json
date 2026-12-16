@@ -364,6 +364,7 @@
         "viewPlans": "View plans",
         "viewVenue": "View venue",
         "viewAccommodation": "View accommodation",
+        "viewExperience": "View experience",
         "guestPrompt": "Create a free account or sign in to see promotions",
         "visibleStatus_one": "You can see {{visible}} of {{total}} promotion",
         "visibleStatus_other": "You can see {{visible}} of {{total}} promotions",

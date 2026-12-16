@@ -51,7 +51,11 @@ import {
     ownerListPath,
     ownerReviewsPath
 } from '@/lib/listing/owner-list-vertical';
-import { AI_ASSISTANTS_PATH, VENUE_PROMOTIONS_ENTRY_PATH } from '@/lib/routes';
+import {
+    AI_ASSISTANTS_PATH,
+    EXPERIENCE_PROMOTIONS_ENTRY_PATH,
+    VENUE_PROMOTIONS_ENTRY_PATH
+} from '@/lib/routes';
 
 /**
  * The three surfaces that can render a subset of the account navigation:
@@ -398,6 +402,19 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 i18nKey: 'account.nav.receivedReviews',
                 href: ownerReviewsPath({ vertical: 'experience' }),
                 icon: StarIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
+                // HOS-2705: experience promos live in each experience's editor, like
+                // the venue ones; the entry route redirects there (or to the list).
+                id: 'experiencePromotions',
+                requiredAllOf: [
+                    PUBLISHER_ACCESS.experience.requiredPermissions,
+                    PUBLISHER_ACCESS.promotions.requiredPermissions
+                ],
+                i18nKey: 'account.nav.promotions',
+                href: EXPERIENCE_PROMOTIONS_ENTRY_PATH,
+                icon: MegaphoneIcon,
                 surfaces: FULL_SURFACES
             }
         ]

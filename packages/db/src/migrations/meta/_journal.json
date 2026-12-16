@@ -2108,6 +2108,13 @@
       "when": 1797419544585,
       "tag": "0300_lonely_gunslinger",
       "breakpoints": true
+    },
+    {
+      "idx": 302,
+      "version": "7",
+      "when": 1797418984060,
+      "tag": "0300_hos2705_experience_promotions",
+      "breakpoints": true
     }
   ]
 }

@@ -105,7 +105,11 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
             await tx.execute(sql`ROLLBACK TO SAVEPOINT before_bad_insert`);
             // The driver error rides in `cause` (23514 = check_violation).
             expect(failure?.cause?.code).toBe('23514');
-            expect(failure?.cause?.constraint).toBe('owner_promotions_venue_requires_entity_check');
+            // HOS-2705 added the general `owner_promotions_listing_requires_entity_check`, which
+            // Postgres may report before the older venue-only one: either is the right refusal.
+            expect(failure?.cause?.constraint).toMatch(
+                /^owner_promotions_(venue|listing)_requires_entity_check$/
+            );
 
             await expect(
                 insertPromotion(tx, { ownerId: owner.id, entityType: 'venue', entityId: venue.id })

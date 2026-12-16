@@ -1,4 +1,8 @@
-import { type ProtectedEffectiveSetResponse, VenuePromoBadgeSchema } from '@repo/schemas';
+import {
+    ExperiencePromoBadgeSchema,
+    type ProtectedEffectiveSetResponse,
+    VenuePromoBadgeSchema
+} from '@repo/schemas';
 /**
  * Centralized API response to card component prop transformations.
  *
@@ -3278,6 +3282,8 @@ export function toExperienceCardProps({
         averageRating: Number(item.averageRating ?? 0),
         reviewsCount: Number(item.reviewsCount ?? 0),
         isFeatured: Boolean(item.isFeatured),
+        // HOS-2705: presence-only promotion marker, like the venue's.
+        promoBadge: ExperiencePromoBadgeSchema.safeParse(item.promoBadge).data,
         // Experience reuses the venue structured-hours normalizer (shared
         // OpeningHoursSchema source); see normalizeOpeningHours (Bug B8 fix).
         openingHours: normalizeOpeningHours(item.openingHours),

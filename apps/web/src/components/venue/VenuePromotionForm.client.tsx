@@ -47,11 +47,13 @@ interface Props {
     readonly setWindowStart: Dispatch<SetStateAction<string>>;
     readonly windowEnd: string;
     readonly setWindowEnd: Dispatch<SetStateAction<string>>;
+    /** Whether the weekly window fieldset is offered (venue yes, experience no). Default `true`. */
+    readonly showWindow?: boolean;
     /** HOS-2589: the «Para todos» / «Solo VIP» radio group, built by the manager. */
     readonly audienceField?: ReactNode;
 }
 
-/** Owner editor form for a venue promotion and its optional weekly window. */
+/** Owner editor form for a venue or experience promotion (venue adds an optional weekly window). */
 export function VenuePromotionForm({
     locale,
     titleInputRef,
@@ -80,6 +82,7 @@ export function VenuePromotionForm({
     setWindowStart,
     windowEnd,
     setWindowEnd,
+    showWindow = true,
     audienceField
 }: Props) {
     const { t } = createTranslations(locale);
@@ -195,85 +198,87 @@ export function VenuePromotionForm({
                     onChange={(event) => setValidUntil(event.target.value)}
                 />
             </Field>
-            <fieldset className={fieldStyles.section}>
-                <legend>
-                    {t(
-                        'venue.owner.editor.promotionsManager.window.title',
-                        'Solo en ciertos días y horas'
-                    )}
-                </legend>
-                <Checkbox
-                    label={t('venue.owner.editor.promotionsManager.window.enable')}
-                    checked={windowEnabled}
-                    onChange={(event) => setWindowEnabled(event.target.checked)}
-                />
-                {windowEnabled && (
-                    <>
-                        <div className={styles.weekdays}>
-                            {[1, 2, 3, 4, 5, 6, 0].map((weekday, index) => (
-                                <Checkbox
-                                    key={weekday}
-                                    label={t(`venue.detail.promotions.window.days.${index}`)}
-                                    checked={windowWeekdays.includes(weekday)}
-                                    onChange={(event) =>
-                                        setWindowWeekdays((current) =>
-                                            event.target.checked
-                                                ? [...current, weekday]
-                                                : current.filter((day) => day !== weekday)
-                                        )
-                                    }
+            {showWindow ? (
+                <fieldset className={fieldStyles.section}>
+                    <legend>
+                        {t(
+                            'venue.owner.editor.promotionsManager.window.title',
+                            'Solo en ciertos días y horas'
+                        )}
+                    </legend>
+                    <Checkbox
+                        label={t('venue.owner.editor.promotionsManager.window.enable')}
+                        checked={windowEnabled}
+                        onChange={(event) => setWindowEnabled(event.target.checked)}
+                    />
+                    {windowEnabled && (
+                        <>
+                            <div className={styles.weekdays}>
+                                {[1, 2, 3, 4, 5, 6, 0].map((weekday, index) => (
+                                    <Checkbox
+                                        key={weekday}
+                                        label={t(`venue.detail.promotions.window.days.${index}`)}
+                                        checked={windowWeekdays.includes(weekday)}
+                                        onChange={(event) =>
+                                            setWindowWeekdays((current) =>
+                                                event.target.checked
+                                                    ? [...current, weekday]
+                                                    : current.filter((day) => day !== weekday)
+                                            )
+                                        }
+                                    />
+                                ))}
+                            </div>
+                            <Field
+                                locale={locale}
+                                label={t('venue.owner.editor.promotionsManager.window.start')}
+                            >
+                                <TextInput
+                                    type="time"
+                                    value={windowStart}
+                                    onChange={(event) => setWindowStart(event.target.value)}
                                 />
-                            ))}
-                        </div>
-                        <Field
-                            locale={locale}
-                            label={t('venue.owner.editor.promotionsManager.window.start')}
-                        >
-                            <TextInput
-                                type="time"
-                                value={windowStart}
-                                onChange={(event) => setWindowStart(event.target.value)}
-                            />
-                        </Field>
-                        <Field
-                            locale={locale}
-                            label={t('venue.owner.editor.promotionsManager.window.end')}
-                        >
-                            <TextInput
-                                type="time"
-                                value={windowEnd}
-                                onChange={(event) => setWindowEnd(event.target.value)}
-                            />
-                        </Field>
-                        {windowStart && windowEnd && windowEnd <= windowStart && (
-                            <small className={fieldStyles.hint}>
-                                {t(
-                                    'venue.owner.editor.promotionsManager.window.overnight',
-                                    'Termina después de la medianoche, el día siguiente'
-                                )}
-                            </small>
-                        )}
-                        {windowWeekdays.length > 0 && windowStart && windowEnd && (
-                            <small className={fieldStyles.hint}>
-                                {formatPromotionWindow({
-                                    window: {
-                                        weekdays: windowWeekdays,
-                                        startTime: windowStart,
-                                        endTime: windowEnd
-                                    },
-                                    locale
-                                })}
-                            </small>
-                        )}
-                    </>
-                )}
-                <small className={fieldStyles.hint}>
-                    {t(
-                        'venue.owner.editor.promotionsManager.window.eventsHint',
-                        'Si es una entrada fija de tu agenda, cargala en Eventos. Acá va el beneficio.'
+                            </Field>
+                            <Field
+                                locale={locale}
+                                label={t('venue.owner.editor.promotionsManager.window.end')}
+                            >
+                                <TextInput
+                                    type="time"
+                                    value={windowEnd}
+                                    onChange={(event) => setWindowEnd(event.target.value)}
+                                />
+                            </Field>
+                            {windowStart && windowEnd && windowEnd <= windowStart && (
+                                <small className={fieldStyles.hint}>
+                                    {t(
+                                        'venue.owner.editor.promotionsManager.window.overnight',
+                                        'Termina después de la medianoche, el día siguiente'
+                                    )}
+                                </small>
+                            )}
+                            {windowWeekdays.length > 0 && windowStart && windowEnd && (
+                                <small className={fieldStyles.hint}>
+                                    {formatPromotionWindow({
+                                        window: {
+                                            weekdays: windowWeekdays,
+                                            startTime: windowStart,
+                                            endTime: windowEnd
+                                        },
+                                        locale
+                                    })}
+                                </small>
+                            )}
+                        </>
                     )}
-                </small>
-            </fieldset>
+                    <small className={fieldStyles.hint}>
+                        {t(
+                            'venue.owner.editor.promotionsManager.window.eventsHint',
+                            'Si es una entrada fija de tu agenda, cargala en Eventos. Acá va el beneficio.'
+                        )}
+                    </small>
+                </fieldset>
+            ) : null}
             {audienceField}
             <div className={styles.formActions}>
                 <Button

@@ -395,9 +395,9 @@ export class PromoOfferEvaluatorService {
             const { items } = await this.ownerPromotionModel.findAll(
                 {
                     lifecycleState: LifecycleStatusEnum.ACTIVE,
-                    // HOS-2270: a venue promotion must never reach this scan, or a venue
-                    // would trigger "offer on your accommodation" emails (it would read
-                    // as owner-wide). Only accommodation promotions are evaluated.
+                    // HOS-2270, HOS-2705: a venue or experience promotion must never reach
+                    // this scan, or it would trigger "offer on your accommodation" emails
+                    // (it would read as owner-wide). Only accommodation promotions are evaluated.
                     entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
                     deletedAt: null
                 },
@@ -405,7 +405,11 @@ export class PromoOfferEvaluatorService {
             );
             // Defence in depth: the filter above is the primary guard.
             promotions.push(
-                ...items.filter((item) => item.entityType !== OwnerPromotionEntityTypeEnum.VENUE)
+                ...items.filter(
+                    (item) =>
+                        item.entityType !== OwnerPromotionEntityTypeEnum.VENUE &&
+                        item.entityType !== OwnerPromotionEntityTypeEnum.EXPERIENCE
+                )
             );
 
             if (items.length < SCAN_PAGE_SIZE) {

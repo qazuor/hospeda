@@ -3722,6 +3722,26 @@
             "path": "/api/v1/protected/experiences/:id/photo-allowance"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/publish"
         },
@@ -4872,6 +4892,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/experiences/:experienceId/faqs"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/:experienceId/promotions"
         },
         {
             "method": "GET",

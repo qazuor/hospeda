@@ -6,6 +6,7 @@ import type { DrizzleClient } from '../../types.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import { warnUnknownRelationKeys } from '../../utils/relations-validator.ts';
+import { OwnerPromotionExperienceModel } from './ownerPromotion.experience.model.ts';
 import { OwnerPromotionVenueModel } from './ownerPromotion.venue.model.ts';
 
 /**
@@ -59,6 +60,7 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
     protected table = ownerPromotions;
     public entityName = 'ownerPromotions';
     private readonly venueQueries = new OwnerPromotionVenueModel();
+    private readonly experienceQueries = new OwnerPromotionExperienceModel();
 
     protected override readonly validRelationKeys = [
         'owner',
@@ -75,6 +77,48 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
     /** Find current venue promotion badges for a batch of venue ids. */
     async findVenueIdsWithActivePromo({ venueIds }: { readonly venueIds: readonly string[] }) {
         return this.venueQueries.findVenueIdsWithActivePromo({ venueIds });
+    }
+
+    /** Find current experience promotion badges for a batch of experience ids (HOS-2705). */
+    async findExperienceIdsWithActivePromo({
+        experienceIds
+    }: {
+        readonly experienceIds: readonly string[];
+    }) {
+        return this.experienceQueries.findExperienceIdsWithActivePromo({ experienceIds });
+    }
+
+    /** Find current public PLUS promotions for a published experience detail (HOS-2705). */
+    async findActiveForExperience({
+        experienceId
+    }: {
+        readonly experienceId: string;
+    }): Promise<OwnerPromotion[]> {
+        return this.experienceQueries.findActiveForExperience({ experienceId });
+    }
+
+    /** Counts the owner's active experience promotions that occupy quota slots (HOS-2705). */
+    async countActiveForExperienceOwner(
+        { ownerId }: { readonly ownerId: string },
+        tx?: DrizzleClient
+    ): Promise<number> {
+        return this.experienceQueries.countActiveForExperienceOwner({ ownerId }, tx);
+    }
+
+    /** Lists every non-deleted promotion for one experience, newest first (HOS-2705). */
+    async findByExperience(
+        { experienceId }: { readonly experienceId: string },
+        tx?: DrizzleClient
+    ): Promise<OwnerPromotion[]> {
+        return this.experienceQueries.findByExperience({ experienceId }, tx);
+    }
+
+    /** Finds one non-deleted promotion only when it hangs from the given experience (HOS-2705). */
+    async findOneOfExperience(
+        { promotionId, experienceId }: { promotionId: string; experienceId: string },
+        tx?: DrizzleClient
+    ): Promise<OwnerPromotion | null> {
+        return this.experienceQueries.findOneOfExperience({ promotionId, experienceId }, tx);
     }
 
     /** Find current public PLUS promotions for a published venue detail. */

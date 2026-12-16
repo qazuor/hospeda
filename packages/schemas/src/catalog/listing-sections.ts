@@ -296,11 +296,28 @@ export const LISTING_SECTIONS = {
             group: 'content'
         },
         {
+            // HOS-2705: the experience's promotions. Like the venue ones (HOS-2270) they are
+            // NOT part of the experience payload: they have their own routes
+            // (`/experiences/{id}/promotions`) and their own public read, so no field is
+            // listed. The public projector therefore never hides them when the section is
+            // locked, and they stay in force after a plan downgrade (the owner keeps what
+            // they loaded; only creating, editing and re-activating are gated, by
+            // `create_promotions`).
+            id: 'promotions',
+            vertical: 'experience',
+            common: true,
+            entitlementKey: K.CREATE_PROMOTIONS,
+            fields: [],
+            readOnlyFields: [],
+            order: 9,
+            group: 'content'
+        },
+        {
             id: 'faqs',
             vertical: 'experience',
             common: true,
             fields: ['faqs'],
-            order: 9,
+            order: 10,
             group: 'content'
         },
         {
@@ -308,7 +325,7 @@ export const LISTING_SECTIONS = {
             vertical: 'experience',
             common: true,
             fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
-            order: 10,
+            order: 11,
             group: 'management'
         },
         {
@@ -316,7 +333,7 @@ export const LISTING_SECTIONS = {
             vertical: 'experience',
             common: true,
             fields: ['seo'],
-            order: 11,
+            order: 12,
             group: 'management'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'experience'>[],

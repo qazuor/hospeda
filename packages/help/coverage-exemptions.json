@@ -78,6 +78,7 @@
 {"anchor":"page:mi-cuenta/comercio/nuevo","kind":"no-user-surface","reason":"301 to /mi-cuenta/publica/ (inventory part A, catalog §4.1; HOS-2602)."},
 {"anchor":"page:mi-cuenta/comercio/nuevo/[vertical]","kind":"no-user-surface","reason":"301 to /publicar/<vertical>/ (inventory part A, catalog §4.1)."},
 {"anchor":"page:mi-cuenta/comercio/promociones","kind":"no-user-surface","reason":"HOS-2770: redirect-only entry of «Mis promociones» in «Comer y salir»; it sends to the venue editor promos section or the venue list."},
+{"anchor":"page:mi-cuenta/comercio/promociones-experiencias","kind":"no-user-surface","reason":"HOS-2705: redirect-only entry of «Mis promociones» in «Experiencias»; it sends to the experience editor promos section or the experience list."},
 {"anchor":"page:mi-cuenta/completar-perfil","kind":"pending-content","reason":"HOS-2941: an onboarding gate the middleware sends the user to before the account (BaseLayout, no «?»), so no article claims it in entryFor (apps/web/test/pages/help-pages.test.ts). The edit-profile article explains and links it.","plannedArticle":"edit-profile"},
 {"anchor":"page:mi-cuenta/consultas","kind":"out-of-scope","reason":"Guest inbox (NG-1); the owner inbox is mi-cuenta/consultas-propietario."},
 {"anchor":"page:mi-cuenta/consultas-propietario/[conversationId]","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"inquiries"},

@@ -495,3 +495,59 @@ export const PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS = [
     { vertical: 'experience', slug: 'experience-pro', key: 'can_use_rich_description' },
     { vertical: 'experience', slug: 'experience-premium', key: 'can_use_rich_description' }
 ] as const;
+
+/**
+ * Sentinel the catalog uses for "no cap" on a limit (accommodation Premium and the venue
+ * plans of HOS-2282 already store it for `max_active_promotions`).
+ */
+export const UNLIMITED_LIMIT_VALUE = 2147483647;
+
+/**
+ * HOS-2705 (owner decision, 2026-12-16): promotions on Comer y salir and Experiencias, with
+ * the accommodation quota: 2 active promotions on Basico, 5 on Pro, unlimited on Premium.
+ * Each entry grants the boolean `create_promotions` entitlement plus the
+ * `max_active_promotions` limit of the plan.
+ *
+ * Read by data-migration 0223, which grants both keys to EVERY version of these plans
+ * through the bounded additive-grant lane, so live subscribers (pinned to their version)
+ * receive them too. `venue-pro` and `venue-premium` are deliberately absent: HOS-2282
+ * (data-migration 0187) already granted them 5 and unlimited. The trial and floor plans
+ * are absent too: the trial derives its entitlements from Premium (`trial-ratchet.ts`).
+ */
+export const PRODUCTION_PLAN_PROMOTIONS_GRANTS = [
+    {
+        vertical: 'venue',
+        slug: 'venue-basico',
+        limit: { key: 'max_active_promotions', value: 2 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-basico',
+        limit: { key: 'max_active_promotions', value: 2 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-pro',
+        limit: { key: 'max_active_promotions', value: 5 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-premium',
+        limit: { key: 'max_active_promotions', value: UNLIMITED_LIMIT_VALUE }
+    }
+] as const;
+
+/**
+ * HOS-2705, the free / VIP model of HOS-2589 on experiences: every sellable experience plan
+ * may publish «Solo VIP» promotions on day one, like the accommodation and venue plans do
+ * (`PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_GRANTS`, D-4). Without the key the hourly pause
+ * sweep (D-8) would pause every «Solo VIP» experience promotion. Read by data-migration
+ * 0223, which grants it to EVERY version of these plans. Kept apart from the 0191 list on
+ * purpose: a migration that already ran in a live environment still runs for real on a fresh
+ * database, so extending the old list would make the OLD migration publish it too.
+ */
+export const PRODUCTION_PLAN_EXPERIENCE_VIP_ONLY_PROMOTIONS_GRANTS = [
+    { vertical: 'experience', slug: 'experience-basico' },
+    { vertical: 'experience', slug: 'experience-pro' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;
