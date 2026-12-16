@@ -38,6 +38,8 @@ import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
 import { sourceFallbackLabel, sourceKeySuffix } from './CalendarDayCell.client';
 import { CalendarSyncMessage } from './CalendarSyncMessage.client';
 import styles from './CalendarSyncPanel.module.css';
+import { GoogleCalendarDetails } from './GoogleCalendarDetails.client';
+import type { UseGoogleCalendarPickerResult } from './use-google-calendar-picker';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -59,6 +61,8 @@ export interface CalendarProviderRowProps {
     readonly inlineError: string | null;
     /** Inline result message from a successful sync/disconnect action, if any. */
     readonly inlineInfo: { readonly kind: 'success' | 'info'; readonly message: string } | null;
+    /** Google only (HOS-3112) — the calendar picker state. */
+    readonly googlePicker?: UseGoogleCalendarPickerResult;
     /** Google only — starts the OAuth round-trip. */
     readonly onConnectGoogle: () => void;
     /** iCal providers only — connects the given feed URL. */
@@ -190,6 +194,7 @@ export function CalendarProviderRow({
     busy,
     inlineError,
     inlineInfo,
+    googlePicker,
     onConnectGoogle,
     onConnectIcal,
     onSync,
@@ -312,6 +317,15 @@ export function CalendarProviderRow({
                         </p>
                     )}
 
+                    {isGoogle && connection && googlePicker && (
+                        <GoogleCalendarDetails
+                            t={t}
+                            connection={connection}
+                            picker={googlePicker}
+                            disabled={busy !== null}
+                        />
+                    )}
+
                     {isIcalBroken && (
                         <p
                             className={styles.rowError}
@@ -384,8 +398,8 @@ export function CalendarProviderRow({
                                 'Reconectar'
                             )}
                             submitBusyLabel={t(
-                                'host.properties.editor.calendarSync.connecting',
-                                'Conectando...'
+                                'host.properties.editor.calendarSync.connectingSyncing',
+                                'Conectando y sincronizando...'
                             )}
                             helpText={t(
                                 'host.properties.editor.calendarSync.reconnectIcalHelp',
@@ -424,8 +438,8 @@ export function CalendarProviderRow({
                     busy={busy}
                     submitLabel={t('host.properties.editor.calendarSync.connectIcal', 'Conectar')}
                     submitBusyLabel={t(
-                        'host.properties.editor.calendarSync.connecting',
-                        'Conectando...'
+                        'host.properties.editor.calendarSync.connectingSyncing',
+                        'Conectando y sincronizando...'
                     )}
                     helpText={t(
                         'host.properties.editor.calendarSync.feedUrlHelp',

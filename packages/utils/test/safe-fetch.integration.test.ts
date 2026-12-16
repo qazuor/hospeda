@@ -112,6 +112,20 @@ beforeAll(
             server = https.createServer(
                 { key: testKey, cert: testCert },
                 (req: http.IncomingMessage, res: http.ServerResponse) => {
+                    if (req.url === '/needs-ua') {
+                        // Mimics the Hospeda API's validation middleware, which
+                        // answers 400 MISSING_REQUIRED_HEADER when `user-agent`
+                        // is absent (HOS-3114).
+                        if (!req.headers['user-agent']) {
+                            res.writeHead(400, { 'Content-Type': 'application/json' });
+                            res.end('{"success":false,"error":{"code":"MISSING_REQUIRED_HEADER"}}');
+                            return;
+                        }
+                        res.writeHead(200, { 'Content-Type': 'text/plain' });
+                        res.end(`ua:${req.headers['user-agent']}`);
+                        return;
+                    }
+
                     if (req.url === '/hello') {
                         res.writeHead(200, { 'Content-Type': 'text/plain' });
                         res.end('world');
@@ -367,5 +381,37 @@ describe('safeExternalFetch — undici-7 integration (real dispatcher)', () => {
         if (!result.ok) {
             expect(result.blocked).toBe(true);
         }
+    });
+});
+
+describe('safeExternalFetch — default User-Agent (HOS-3114)', () => {
+    it('sends a default User-Agent so UA-requiring servers (the Hospeda API) answer 200', async () => {
+        // Arrange
+        const url = `https://127.0.0.1:${port}/needs-ua`;
+
+        // Act
+        const result = await safeExternalFetch({ url, timeoutMs: 5_000 });
+
+        // Assert
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.status).toBe(200);
+            expect(result.body).toMatch(/^ua:Hospeda/);
+        }
+    });
+
+    it('keeps a caller-supplied User-Agent (case-insensitive header name)', async () => {
+        // Arrange
+        const url = `https://127.0.0.1:${port}/needs-ua`;
+
+        // Act
+        const result = await safeExternalFetch({
+            url,
+            timeoutMs: 5_000,
+            headers: { 'User-Agent': 'custom-agent/1' }
+        });
+
+        // Assert
+        expect(result.ok && result.body).toBe('ua:custom-agent/1');
     });
 });

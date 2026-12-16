@@ -299,14 +299,16 @@ describe('H-131 — a birthday is not a booking', () => {
             );
         });
 
-        it('opens the window 24 months after the start of today in the market zone', async () => {
+        it('opens the window at the first of the current month (HOS-3115) and closes it 24 months after today', async () => {
             mockListEvents.mockResolvedValue({ items: [] });
 
             await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
 
             const call = firstListEventsCall();
-            const expectedStart = new Date('2026-03-15T00:00:00-03:00');
-            const expectedEnd = new Date(expectedStart);
+            // timeMin reaches back to the 1st of the month (HOS-3115); timeMax stays
+            // 24 months after TODAY.
+            const expectedStart = new Date('2026-03-01T00:00:00-03:00');
+            const expectedEnd = new Date('2026-03-15T00:00:00-03:00');
             expectedEnd.setMonth(expectedEnd.getMonth() + 24);
 
             expect(call.timeMin).toBe(expectedStart.toISOString());

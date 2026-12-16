@@ -4,8 +4,9 @@
  * Orchestrates one sync run for a single accommodation's Google Calendar
  * connection as a DECLARATIVE full-window reconcile:
  *
- * 1. Fetch ALL live events from start-of-today forward (a bounded full fetch —
- *    no incremental syncToken).
+ * 1. Fetch ALL live events from the first of the current month forward (a
+ *    bounded full fetch — no incremental syncToken). Past days are imported too
+ *    (HOS-3115) but append-only: only rows from today forward are ever replaced.
  * 2. Compute the DESIRED set of blocked dates: map every non-cancelled event to
  *    the dates it occupies and collapse them to one entry per date (first event
  *    to cover a date wins its provenance).
@@ -68,7 +69,9 @@ import { addCalendarMonths } from '@repo/utils';
 import { apiLogger } from '../../utils/logger.js';
 import {
     enumerateHalfOpenDates,
+    getMonthStartInMarketTimezone,
     getTodayInMarketTimezone,
+    isImportableDate,
     MARKET_TIMEZONE,
     MAX_EVENT_DAYS,
     markerToDate
@@ -318,8 +321,13 @@ export const syncAccommodationCalendar = async (params: {
     //    are extracted (both in SYNC_RESPONSE_TIMEZONE). See
     //    `getTodayInMarketTimezone`'s doc for why UTC would be wrong here.
     const fromDate = getTodayInMarketTimezone();
+    // HOS-3115: the fetch (and the import) reaches back to the first of the
+    // month so already-finished stays of this month show up; Google returns an
+    // event whose END is after `timeMin` with its real start, so a stay that
+    // began last month is imported whole. Deletion still starts at `fromDate`.
+    const importFromDate = getMonthStartInMarketTimezone({ today: fromDate });
     const windowStart = new Date(`${fromDate}T00:00:00-03:00`);
-    const timeMin = windowStart.toISOString();
+    const timeMin = new Date(`${importFromDate}T00:00:00-03:00`).toISOString();
     // Upper bound: without it, `singleEvents=true` expands a yearly recurrence
     // for the life of its rule — decades of blocked days (H-131).
     // Advanced in UTC rather than with setMonth(), which reads the month in the
@@ -388,34 +396,55 @@ export const syncAccommodationCalendar = async (params: {
         // is varchar(500) — Postgres counts code points, so this always fits.
         const title =
             trimmedSummary.length > 0 ? Array.from(trimmedSummary).slice(0, 500).join('') : null;
+        const eventEndDate = markerToDate(event.end);
         for (const date of mapEventToDates(event, accommodationId)) {
+            if (
+                eventEndDate !== undefined &&
+                !isImportableDate({
+                    date,
+                    endDate: eventEndDate,
+                    monthStart: importFromDate,
+                    today: fromDate
+                })
+            ) {
+                continue;
+            }
             if (!desired.has(date)) {
                 desired.set(date, { id: event.id, title });
             }
         }
     }
-    // Clamp to the reconcile window: an in-progress event (started before today,
-    // still ongoing) is returned in full by Google (timeMin filters by event END),
-    // so its past dates land in `desired`. The model's DELETE only clears
-    // `date >= fromDate`, so a past date here would be INSERTED and never cleaned
-    // up. Dropping `date < fromDate` keeps the "past rows are never touched"
-    // invariant intact on the insert side too.
-    const rows = [...desired]
-        .filter(([date]) => date >= fromDate)
-        .map(([date, { id, title }]) => ({ date, externalEventId: id, eventTitle: title }));
+    // HOS-3115: past days ARE imported now, so there is no clamp to `fromDate`.
+    // This is safe for the "past rows are never touched" invariant because the
+    // model only DELETES `date >= fromDate` and inserts with ON CONFLICT DO
+    // NOTHING: a past row that already exists is neither removed nor rewritten,
+    // and only the missing ones are added.
+    const rows = [...desired].map(([date, { id, title }]) => ({
+        date,
+        externalEventId: id,
+        eventTitle: title
+    }));
 
     // 5. Atomically replace all future GOOGLE_CALENDAR rows with the desired
     //    set (never touches MANUAL rows).
     let removed: number;
     let inserted: number;
     try {
-        ({ removed, inserted } = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
+        const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
             source: PROVIDER,
             fromDate,
             rows,
-            createdById: credential.createdById
-        }));
+            createdById: credential.createdById,
+            // HOS-3112: only write if the host did not switch calendar while this
+            // run was fetching; otherwise the old calendar's days would be
+            // re-inserted and (past rows being append-only) kept forever.
+            onlyIfCalendarId: calendarId
+        });
+        if (written.aborted === true) {
+            return { status: 'skipped', reason: 'calendar-changed' };
+        }
+        ({ removed, inserted } = written);
     } catch (error) {
         return recordFailure(
             accommodationId,

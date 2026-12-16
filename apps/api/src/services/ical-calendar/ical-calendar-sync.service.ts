@@ -78,7 +78,10 @@ import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
 import { sendNotification } from '../../utils/notification-helper.js';
-import { getTodayInMarketTimezone } from '../calendar-sync/date-range.js';
+import {
+    getMonthStartInMarketTimezone,
+    getTodayInMarketTimezone
+} from '../calendar-sync/date-range.js';
 import { getIcalCredential, type IcalProvider } from './ical-credential.repository.js';
 import { fetchAndParseIcsFeed, type IcalParseFailure } from './ical-parser.js';
 
@@ -276,9 +279,19 @@ export const syncAccommodationIcalCalendar = async (params: {
 
     // Same "today in the AR market zone" anchor Google Calendar sync uses —
     // see `getTodayInMarketTimezone`'s doc for why UTC would be wrong here.
+    // `fromDate` bounds what is REPLACED (deleted + re-inserted): today forward.
+    // `importFromDate` bounds what is IMPORTED (HOS-3115): the first of the
+    // month, plus every day of a stay still in progress. Past rows are
+    // append-only: the model never deletes before `fromDate`, and inserts with
+    // ON CONFLICT DO NOTHING, so an existing past row is never rewritten.
     const fromDate = getTodayInMarketTimezone();
+    const importFromDate = getMonthStartInMarketTimezone({ today: fromDate });
 
-    const parseResult = await fetchAndParseIcsFeed({ feedUrl: credential.feedUrl, fromDate });
+    const parseResult = await fetchAndParseIcsFeed({
+        feedUrl: credential.feedUrl,
+        fromDate: importFromDate,
+        today: fromDate
+    });
 
     if (!parseResult.ok) {
         // Read the PRE-failure status before recordFailure overwrites it —

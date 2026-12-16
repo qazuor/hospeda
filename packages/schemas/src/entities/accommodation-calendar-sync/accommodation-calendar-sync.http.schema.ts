@@ -102,7 +102,19 @@ export const CalendarProviderConnectionSchema = z.object({
     /** Outcome of the most recent sync attempt. */
     lastSyncStatus: CalendarSyncStatusEnumSchema,
     /** Error detail from the most recent failed sync attempt, if any. */
-    lastErrorMessage: z.string().nullable()
+    lastErrorMessage: z.string().nullable(),
+    /**
+     * Google only (HOS-3112): the external calendar being read. `null`/absent for
+     * iCal providers. The stored alias `primary` is returned as-is.
+     */
+    externalCalendarId: z.string().nullable().optional(),
+    /** Google only (HOS-3112): display name of that calendar, when Google could be asked. */
+    externalCalendarName: z.string().nullable().optional(),
+    /**
+     * Google only (HOS-3112): `true` when the last sync succeeded but left no
+     * occupancy row from this calendar, so the host should check it is the right one.
+     */
+    noOccupancyFound: z.boolean().optional()
 });
 
 /** TypeScript type for {@link CalendarProviderConnectionSchema}. */

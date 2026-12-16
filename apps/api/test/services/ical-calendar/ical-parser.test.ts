@@ -453,6 +453,58 @@ describe('ical-parser', () => {
         });
     });
 
+    describe('parseIcsToRows - past days (HOS-3115)', () => {
+        // Synced on 16 Dec 2026: the import floor is 1 Dec, "today" is 16 Dec.
+        const fromDate = '2026-12-01';
+        const today = '2026-12-16';
+
+        it('imports the 14th and 15th of a stay that began on the 14th', async () => {
+            const icsText = buildIcs(
+                allDayEvent({ uid: 'gisela@booking', dtstart: '20261214', dtend: '20261218' })
+            );
+            const result = await parseIcsToRows({ icsText, fromDate, today });
+            expect(result.ok && result.rows.map((r) => r.date)).toEqual([
+                '2026-12-14',
+                '2026-12-15',
+                '2026-12-16',
+                '2026-12-17'
+            ]);
+        });
+
+        it('imports an in-progress stay from its real start even when it began last month', async () => {
+            const icsText = buildIcs(
+                allDayEvent({ uid: 'long@airbnb', dtstart: '20261128', dtend: '20261220' })
+            );
+            const result = await parseIcsToRows({ icsText, fromDate, today });
+            expect(result.ok && result.rows[0]?.date).toBe('2026-11-28');
+        });
+
+        it('clips a finished stay at the first of the month and drops one that ended earlier', async () => {
+            const icsText = buildIcs(
+                [
+                    allDayEvent({ uid: 'done@x', dtstart: '20261129', dtend: '20261203' }),
+                    allDayEvent({ uid: 'old@x', dtstart: '20261105', dtend: '20261108' })
+                ].join('\n')
+            );
+            const result = await parseIcsToRows({ icsText, fromDate, today });
+            expect(result.ok && result.rows.map((r) => r.date)).toEqual([
+                '2026-12-01',
+                '2026-12-02'
+            ]);
+        });
+
+        it('keeps the old behaviour (clip at fromDate) when no `today` is given', async () => {
+            const icsText = buildIcs(
+                allDayEvent({ uid: 'gisela@booking', dtstart: '20261214', dtend: '20261218' })
+            );
+            const result = await parseIcsToRows({ icsText, fromDate: '2026-12-16' });
+            expect(result.ok && result.rows.map((r) => r.date)).toEqual([
+                '2026-12-16',
+                '2026-12-17'
+            ]);
+        });
+    });
+
     describe('fetchAndParseIcsFeed', () => {
         beforeEach(() => {
             mockFetch.mockReset();
@@ -460,6 +512,29 @@ describe('ical-parser', () => {
 
         afterEach(() => {
             vi.clearAllMocks();
+        });
+
+        it('maps a non-2xx response to fetch_error with the status instead of a parse_error (HOS-3114)', async () => {
+            // Arrange
+            mockFetch.mockResolvedValue({
+                ok: true,
+                status: 400,
+                body: '{"success":false,"error":{"code":"MISSING_REQUIRED_HEADER"}}',
+                finalUrl: 'https://staging-api.example.test/feed.ics'
+            });
+
+            // Act
+            const result = await fetchAndParseIcsFeed({
+                feedUrl: 'https://staging-api.example.test/feed.ics',
+                fromDate: '2026-07-01'
+            });
+
+            // Assert
+            expect(result).toEqual({
+                ok: false,
+                kind: 'fetch_error',
+                message: 'The feed responded with HTTP 400'
+            });
         });
 
         it('should fetch through safeExternalFetch and delegate to parseIcsToRows on success', async () => {

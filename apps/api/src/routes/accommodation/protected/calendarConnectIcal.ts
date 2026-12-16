@@ -71,6 +71,32 @@ const ICAL_PROVIDER_BY_TOKEN: Record<'airbnb' | 'booking' | 'other', IcalProvide
     other: OccupancySourceEnum.OTHER
 };
 
+/** `error.reason` when the feed URL could not be retrieved (web translates it). */
+const ICAL_FEED_UNREACHABLE_REASON = 'ICAL_FEED_UNREACHABLE';
+
+/** `error.reason` when the URL answered but the body is not iCalendar data. */
+const ICAL_FEED_NOT_CALENDAR_REASON = 'ICAL_FEED_NOT_CALENDAR';
+
+/** Hostname of a feed URL, or `undefined` when it does not parse. Never the path/query (secret). */
+function safeHostOf(feedUrl: string): string | undefined {
+    try {
+        return new URL(feedUrl).hostname;
+    } catch {
+        return undefined;
+    }
+}
+
+/** Replaces every occurrence of the (secret) feed URL in a message. */
+function redactFeedUrl({
+    message,
+    feedUrl
+}: {
+    readonly message: string;
+    readonly feedUrl: string;
+}): string {
+    return message.split(feedUrl).join('[redacted-url]');
+}
+
 /**
  * POST /api/v1/protected/accommodations/:id/calendar-sync/connect-ical
  *
@@ -125,10 +151,25 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
         const fromDate = getTodayInMarketTimezone();
         const probeResult = await fetchAndParseIcsFeed({ feedUrl, fromDate });
         if (!probeResult.ok) {
+            // The feed URL is a secret (it embeds a token), so the log carries
+            // only the host and a message with every URL occurrence redacted.
+            apiLogger.warn(
+                {
+                    accommodationId,
+                    provider,
+                    kind: probeResult.kind,
+                    feedHost: safeHostOf(feedUrl),
+                    error: redactFeedUrl({ message: probeResult.message, feedUrl })
+                },
+                'calendarConnectIcal: feed probe failed (nothing saved)'
+            );
             throw new ServiceError(
                 ServiceErrorCode.VALIDATION_ERROR,
                 'We could not read that calendar feed. Double-check the URL and try again.',
-                { kind: probeResult.kind }
+                { kind: probeResult.kind },
+                probeResult.kind === 'fetch_error'
+                    ? ICAL_FEED_UNREACHABLE_REASON
+                    : ICAL_FEED_NOT_CALENDAR_REASON
             );
         }
 
