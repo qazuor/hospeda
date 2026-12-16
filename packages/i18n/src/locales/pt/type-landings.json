@@ -2,9 +2,9 @@
     "choosingTitle": "Como escolher",
     "faqTitle": "Dúvidas frequentes",
     "inventory": {
-        "complete": "Resultados no Hospeda: {{count}}. Os destinos com mais anúncios são {{places}}.",
-        "visible": "Resultados no Hospeda: {{count}}. Entre os destinos que mais aparecem nesta página estão {{places}}.",
-        "countOnly": "Resultados no Hospeda para esta busca: {{count}}. Confira a localização em cada anúncio."
+        "complete": "Hoje temos {{count}} opções no Hospeda. Você encontra opções em destinos como {{places}}.",
+        "single": "Hoje temos {{count}} opção no Hospeda. Confira os detalhes e veja se combina com seus planos.",
+        "countOnly": "Hoje temos {{count}} opções no Hospeda. Veja qual combina mais com seus planos."
     },
     "accommodation": {
         "APARTMENT": {

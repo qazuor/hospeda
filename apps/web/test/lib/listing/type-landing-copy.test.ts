@@ -36,7 +36,7 @@ describe('type landing copy', () => {
         expect(copy).toBeNull();
     });
 
-    it('ranks destinations by actual counts and names the scope of a complete set', () => {
+    it('names real destinations from a complete set without claiming a ranking', () => {
         const destinations = ['Colón', 'Paraná', ' Paraná ', 'Concordia', 'Paraná'];
 
         const copy = resolveTypeLandingCopy({
@@ -48,11 +48,11 @@ describe('type landing copy', () => {
         });
 
         expect(copy?.intro[2]).toBe(
-            'Resultados en Hospeda: 5. Donde se concentran más fichas: Paraná, Colón y Concordia.'
+            'Hoy tenemos 5 opciones en Hospeda. Podés explorar, por ejemplo, las de estos destinos: Paraná, Colón y Concordia.'
         );
     });
 
-    it('formats the API total and qualifies places from a partial page', () => {
+    it('formats the API total without naming places from a partial response', () => {
         const copy = resolveTypeLandingCopy({
             vertical: 'event',
             type: 'MUSIC',
@@ -62,7 +62,7 @@ describe('type landing copy', () => {
         });
 
         expect(copy?.intro[2]).toBe(
-            'Hospeda results: 1,234. Destinations appearing most often on this page include Colón.'
+            'We have 1,234 options on Hospeda right now. See what fits your plans.'
         );
     });
 
@@ -76,8 +76,21 @@ describe('type landing copy', () => {
         });
 
         expect(copy?.intro[2]).toBe(
-            'Resultados no Hospeda para esta busca: 2. Confira a localização em cada anúncio.'
+            'Hoje temos 2 opções no Hospeda. Veja qual combina mais com seus planos.'
         );
+    });
+
+    it.each([
+        ['es', 'Hoy tenemos 1 opción en Hospeda. Mirá los detalles para ver si va con tu plan.'],
+        ['en', 'We have 1 option on Hospeda right now. Take a look and see if it fits your plans.'],
+        [
+            'pt',
+            'Hoje temos 1 opção no Hospeda. Confira os detalhes e veja se combina com seus planos.'
+        ]
+    ] as const)('uses singular copy in %s', (locale, expected) => {
+        const copy = resolveTypeLandingCopy({ vertical: 'venue', type: 'food', locale, total: 1 });
+
+        expect(copy?.intro[2]).toBe(expected);
     });
 
     it('keeps the editorial intro without adding a fictitious inventory paragraph', () => {

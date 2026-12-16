@@ -2,9 +2,9 @@
     "choosingTitle": "Cómo elegir",
     "faqTitle": "Preguntas frecuentes",
     "inventory": {
-        "complete": "Resultados en Hospeda: {{count}}. Donde se concentran más fichas: {{places}}.",
-        "visible": "Resultados en Hospeda: {{count}}. Entre los destinos que más aparecen en esta página están {{places}}.",
-        "countOnly": "Resultados en Hospeda para esta búsqueda: {{count}}. Consultá cada ficha para ver su ubicación."
+        "complete": "Hoy tenemos {{count}} opciones en Hospeda. Podés explorar, por ejemplo, las de estos destinos: {{places}}.",
+        "single": "Hoy tenemos {{count}} opción en Hospeda. Mirá los detalles para ver si va con tu plan.",
+        "countOnly": "Hoy tenemos {{count}} opciones en Hospeda. Mirá cuál va mejor con tu plan."
     },
     "accommodation": {
         "APARTMENT": {
@@ -30,7 +30,7 @@
             "answer1": "Depende de las reglas de la casa. Avisá cuántos serían y consultá antes de organizar una reunión.",
             "question2": "¿Hay que llevar ropa de cama?",
             "answer2": "Confirmá qué provee el alojamiento, sobre todo para los sofás cama y las camas adicionales.",
-            "question3": "¿Qué miro si viajo con criaturas?",
+            "question3": "¿Qué miro si viajo con chicos?",
             "answer3": "Pedí detalles sobre cercos, escaleras y acceso a la pileta antes de reservar."
         },
         "COUNTRY_HOUSE": {

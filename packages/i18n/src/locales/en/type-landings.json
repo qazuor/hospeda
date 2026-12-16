@@ -2,9 +2,9 @@
     "choosingTitle": "How to choose",
     "faqTitle": "Frequently asked questions",
     "inventory": {
-        "complete": "Hospeda results: {{count}}. The destinations with the most listings are {{places}}.",
-        "visible": "Hospeda results: {{count}}. Destinations appearing most often on this page include {{places}}.",
-        "countOnly": "Hospeda results for this search: {{count}}. Check each listing for its location."
+        "complete": "We have {{count}} options on Hospeda right now. You'll find options in places like {{places}}.",
+        "single": "We have {{count}} option on Hospeda right now. Take a look and see if it fits your plans.",
+        "countOnly": "We have {{count}} options on Hospeda right now. See what fits your plans."
     },
     "accommodation": {
         "APARTMENT": {

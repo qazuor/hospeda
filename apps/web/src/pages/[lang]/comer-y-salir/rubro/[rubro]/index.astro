@@ -140,7 +140,7 @@ markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 const destinations = destinationsResult.ok ? destinationsResult.data.items : [];
 const destinationName = destinations.find(({ id }) => id === destinationId)?.name ?? ORGANIZATION_INFO.areaServed.name;
 const collectionCopy = resolveVenueCollectionCopy({ businessLine: collection.businessLine, destinationName, t });
-const { pageTitle, description, heading, ogTagline } = collectionCopy;
+const { pageTitle, description, heading, intro, ogTagline } = collectionCopy;
 const amenityCatalog = amenitiesResult.ok ? amenitiesResult.data.items : [];
 const featureCatalog = featuresResult.ok ? featuresResult.data.items : [];
 
@@ -296,6 +296,7 @@ const itemListEntries = cards.map((card) => ({
         locale={locale}
         tagline={t('venue.listing.title')}
         title={heading}
+        subtitle={intro}
     />
 
     <CompareModeControls slot="page-header" locale={locale} vertical="venue" />

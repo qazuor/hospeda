@@ -73,15 +73,15 @@ export function resolveTypeLandingCopy({
         Number.isSafeInteger(total) &&
         total > 0
     ) {
-        const { places, allLocated } = summarizeDestinations({ destinations, locale });
-        const scope = places
-            ? allLocated && destinations.length === total
-                ? 'complete'
-                : 'visible'
-            : 'countOnly';
+        // A partial response cannot tell us which destinations represent the collection.
+        const complete =
+            total > 1 && destinations.length === total
+                ? summarizeDestinations({ destinations, locale })
+                : undefined;
+        const scope = total === 1 ? 'single' : complete?.allLocated ? 'complete' : 'countOnly';
         const inventory = t(`type-landings.inventory.${scope}`, missing, {
             count: formatNumber({ value: total, locale }),
-            places
+            places: complete?.places ?? ''
         });
         if (inventory !== missing && inventory.trim()) intro.push(inventory);
     }
