@@ -74,6 +74,7 @@ const { t } = createTranslations(locale);
 const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
 const notIncludedLabel = t('billing.comparison.notIncluded', 'No incluido');
 const includedLabel = t('billing.comparison.included', 'Incluido');
+const withAddonLabel = t('billing.comparison.withAddon', 'Con complemento');
 const upcomingLabel = t('billing.comparison.upcoming', 'Próximamente');
 
 const isAccommodationAudience = audience === 'owner' || audience === 'tourist';
@@ -155,6 +156,8 @@ const groups = getComparisonGroups(audience);
 										<span class="comparison-table__icon comparison-table__icon--not-included" role="img" aria-label={notIncludedLabel}>
 											<MinusIcon size="sm" weight="regular" color="currentColor" />
 										</span>
+									) : result === 'addon' ? (
+										<span class="comparison-table__addon-value">{withAddonLabel}</span>
 									) : (
 										<span class:list={['comparison-table__limit-value', { 'comparison-table__limit-value--unlimited': result === 'unlimited' }]}>
 											{result === 'unlimited' ? unlimitedLabel : result}

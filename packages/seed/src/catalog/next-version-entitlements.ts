@@ -440,3 +440,58 @@ export const PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT = {
     entitlement: { key: 'can_compare_accommodations' },
     limit: { key: 'max_compare_items', value: 2 }
 } as const;
+
+/**
+ * HOS-2730 (owner decision, 2026-11-30): the AI listing-chat quota of the venue and experience
+ * Basic and Pro plans equals accommodation's (Basic 50, Pro 250; Premium already carries 1.250
+ * everywhere). Read by data-migration 0225, which publishes a new version of each plan that
+ * copies the current one with the `ai_chat` entitlement quota and the vertical's chat limit
+ * raised, and re-anchors the live subscriptions pinned to older versions. The migration never
+ * lowers a value that is already at or above the target. `trialQuota` is 50 on every rank, the
+ * catalog convention (accommodation: 50 on Basic, Pro and Premium); the trial reads the Basic
+ * limit row, so it follows by itself.
+ */
+export const PRODUCTION_PLAN_AI_CHAT_QUOTA_RAISES = [
+    {
+        vertical: 'venue',
+        slug: 'venue-basico',
+        entitlement: { key: 'ai_chat', planQuota: 50, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_venue_per_month', value: 50 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'venue-pro',
+        entitlement: { key: 'ai_chat', planQuota: 250, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_venue_per_month', value: 250 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-basico',
+        entitlement: { key: 'ai_chat', planQuota: 50, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_experience_per_month', value: 50 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-pro',
+        entitlement: { key: 'ai_chat', planQuota: 250, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_experience_per_month', value: 250 }
+    }
+] as const;
+
+/**
+ * HOS-2729 (owner decision, 2026-11-30): the formatted (rich) description is a Professional
+ * and Premium perk in the three verticals, with accommodation as the base. Accommodation
+ * carries `can_use_rich_description` on Pro and Premium in the 0144 baseline; venue and
+ * experience carried it nowhere and published their formatted text on every plan. The
+ * `basicInfo.richDescription` trait of the listing catalog now gates it, and this list grants
+ * the key to the Pro and Premium plans of both verticals. Read by data-migration 0226, which
+ * grants it to EVERY version of these plans through the bounded additive-grant lane, so live
+ * subscribers (pinned to their version) keep it. Basico and the trial plans are deliberately
+ * absent (the trial takes Premium's entitlements by derivation), as for accommodation.
+ */
+export const PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS = [
+    { vertical: 'venue', slug: 'venue-pro', key: 'can_use_rich_description' },
+    { vertical: 'venue', slug: 'venue-premium', key: 'can_use_rich_description' },
+    { vertical: 'experience', slug: 'experience-pro', key: 'can_use_rich_description' },
+    { vertical: 'experience', slug: 'experience-premium', key: 'can_use_rich_description' }
+] as const;

@@ -707,6 +707,7 @@
     "comparison": {
         "unlimited": "Unlimited",
         "notIncluded": "Not included",
+        "withAddon": "With add-on",
         "included": "Included",
         "upcoming": "Coming soon",
         "complexTeaser": "Special plans for complexes and hotels — coming soon",
@@ -765,6 +766,7 @@
             "venueMenu": "Menu loaded into Hospeda and link to your menu",
             "venueDailySpecial": "Dish of the day",
             "venueEvents": "Venue events",
+            "ownVideo": "Own video (MP4)",
             "venueVideos": "Videos on the listing",
             "menuItemPhotos": "Photos per dish",
             "multilingualMenu": "Menu in several languages",
@@ -815,6 +817,7 @@
             "venueMenu": "Load your menu into Hospeda and add the link to your menu so it shows on your venue page.",
             "venueDailySpecial": "Show the dish of the day on your listing and change it whenever you like.",
             "venueEvents": "Announce the events you host on your venue's page.",
+            "ownVideo": "Upload your own MP4 video to your listing, on top of video links.",
             "venueVideos": "Add YouTube, Vimeo or Dailymotion videos to your venue page.",
             "menuItemPhotos": "Add a photo to every dish on your menu.",
             "multilingualMenu": "Offer your menu in several languages for visitors from other countries.",

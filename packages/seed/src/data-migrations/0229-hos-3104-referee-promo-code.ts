@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Data migration: 0224-hos-3104-referee-promo-code
+ * Data migration: 0229-hos-3104-referee-promo-code
  *
  * HOS-3104: inserts the referral program's referee discount code (a system
  * promo code, 50% of the first charge) and points the singleton
@@ -8,7 +8,7 @@
  * seed uses, so a fresh DB and a migrated DB end identical (dual-write, HOS-25).
  *
  * The pointer is written only while it is still NULL: a value an admin set is
- * never overwritten. Needs structural migration 0302 (`promo_code.system_purpose`,
+ * never overwritten. Needs structural migration 0303 (`promo_code.system_purpose`,
  * `referral_program.referee_promo_code_id`).
  */
 import { and, eq, isNull, referralPrograms } from '@repo/db';
@@ -17,7 +17,7 @@ import { seedReferralRefereePromoCode } from '../required/referralRefereePromoCo
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 export const meta = {
-    name: '0224-hos-3104-referee-promo-code',
+    name: '0229-hos-3104-referee-promo-code',
     group: 'required',
     destructive: false,
     requiresColumns: [

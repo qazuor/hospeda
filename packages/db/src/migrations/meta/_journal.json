@@ -2098,22 +2098,29 @@
     {
       "idx": 300,
       "version": "7",
-      "when": 1797428640166,
-      "tag": "0300_hos3055_referral_program",
+      "when": 1797398364140,
+      "tag": "0300_hos3120_venue_experience_video_addon_product",
       "breakpoints": true
     },
     {
       "idx": 301,
       "version": "7",
-      "when": 1797428641166,
-      "tag": "0301_hos3059_referral_admin_permission",
+      "when": 1797429843114,
+      "tag": "0301_hos3055_referral_program",
       "breakpoints": true
     },
     {
       "idx": 302,
       "version": "7",
-      "when": 1797428642166,
-      "tag": "0302_empty_silvermane",
+      "when": 1797429844114,
+      "tag": "0302_hos3059_referral_admin_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1797429845114,
+      "tag": "0303_empty_silvermane",
       "breakpoints": true
     }
   ]

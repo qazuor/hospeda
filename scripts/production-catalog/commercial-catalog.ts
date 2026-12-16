@@ -205,7 +205,7 @@ const advancedStatsAddon = (input: {
 
 /**
  * Production add-ons: ten migrated offers, two listing photo packs, the unpriced WhatsApp
- * assistant, the unpriced accommodation video upload and the three advanced-statistics packs.
+ * assistant, the three own-video uploads and the three advanced-statistics packs.
  */
 export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
     limitPack({
@@ -362,9 +362,9 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
      * HOS-3066 (owner decision, 2026-12-15): the own-MP4 upload of a venue and of an
      * experience, sold as an add-on for Basico exactly as `accommodation-video-upload` is
      * (Pro and Premium carry the key in their plan versions, seed data-migration 0220).
-     * Scope LISTING, valid while the subscription lives. Shipped WITHOUT a product, as the
-     * accommodation add-on was by 0278: the owner sets the price, and a later migration adds
-     * the product row (price and compatible_verticals).
+     * Scope LISTING, valid while the subscription lives. Shipped WITHOUT a product by 0298 (as
+     * 0278 did for accommodation); HOS-3120 (owner decision, 2026-12-16) prices both at ARS 7.000
+     * a month, like HOS-2957, and migration 0300 adds the product rows.
      */
     {
         slug: 'venue-video-upload',
@@ -377,7 +377,12 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
             entitlements: ['can_upload_venue_video'],
             limits: []
         },
-        product: null
+        product: {
+            price: ars({ pesos: 7_000 }),
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: ['venue']
+        }
     },
     {
         slug: 'experience-video-upload',
@@ -390,7 +395,12 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
             entitlements: ['can_upload_experience_video'],
             limits: []
         },
-        product: null
+        product: {
+            price: ars({ pesos: 7_000 }),
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: ['experience']
+        }
     },
     /*
      * HOS-2938 (owner decision, 2026-12-09): advanced statistics as an add-on in each of the

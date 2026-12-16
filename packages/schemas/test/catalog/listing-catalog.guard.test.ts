@@ -24,7 +24,13 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
  * remove the entry then, so rule r6 covers it again.
  */
 // create_promotions: HOS-2270 ships the venue promotions section before HOS-2282 grants it.
-const KEYS_PENDING_PLAN_GRANT: readonly string[] = ['can_embed_video', 'create_promotions'];
+// can_use_rich_description: HOS-2729 gates the venue and experience formatted description before
+// data-migration 0226 grants it to Pro and Premium (the accommodation plans carry it in 0144).
+const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
+    'can_embed_video',
+    'create_promotions',
+    'can_use_rich_description'
+];
 type Catalog = typeof LISTING_SECTIONS;
 type Section = {
     id: string;

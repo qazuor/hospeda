@@ -21,6 +21,16 @@ export const LISTING_SECTIONS = {
                 'tags',
                 'rating'
             ],
+            // HOS-2729: the formatted description is a Professional and Premium perk in the
+            // three verticals, as in accommodation (field traits, HOS-1809): `richDescription`
+            // and its i18n sibling are one gate, never two.
+            traits: [
+                {
+                    id: 'richDescription',
+                    entitlementKey: K.CAN_USE_RICH_DESCRIPTION,
+                    fields: ['richDescription', 'richDescriptionI18n']
+                }
+            ],
             order: 1,
             group: 'property'
         },
@@ -200,6 +210,16 @@ export const LISTING_SECTIONS = {
                 'adminInfo',
                 'tags',
                 'rating'
+            ],
+            // HOS-2729: the formatted description is a Professional and Premium perk in the
+            // three verticals, as in accommodation (field traits, HOS-1809): `richDescription`
+            // and its i18n sibling are one gate, never two.
+            traits: [
+                {
+                    id: 'richDescription',
+                    entitlementKey: K.CAN_USE_RICH_DESCRIPTION,
+                    fields: ['richDescription', 'richDescriptionI18n']
+                }
             ],
             order: 1,
             group: 'property'

@@ -4,7 +4,7 @@ import { referralRefereePromoCodeBaseline } from '../data/required/referral-refe
 /**
  * Inserts the referral program's referee discount code (HOS-3104) unless a row
  * with its id already exists. An existing row is never touched. Shared by the
- * required seed and data-migration `0224-hos-3104-referee-promo-code`.
+ * required seed and data-migration `0229-hos-3104-referee-promo-code`.
  *
  * @param input.tx - Optional transaction (the data-migration passes its own)
  * @returns Whether this call inserted the code

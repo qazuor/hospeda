@@ -1,6 +1,6 @@
 {
-  "id": "e19bc1bb-d485-4b05-9c25-0d4d2d3c5758",
-  "prevId": "8c343415-9f47-4bd7-9eb5-78798d2ba1f2",
+  "id": "8c343415-9f47-4bd7-9eb5-78798d2ba1f2",
+  "prevId": "b91439f7-6da1-4ca0-a586-139f666ff828",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -37231,12 +37231,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "system_purpose": {
-          "name": "system_purpose",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "closed_at": {
           "name": "closed_at",
           "type": "timestamp with time zone",
@@ -37323,10 +37317,6 @@
         "ck_promo_code_duration_charges": {
           "name": "ck_promo_code_duration_charges",
           "value": "(\"promo_code\".\"duration_kind\" = 'N_CHARGES') = (\"promo_code\".\"duration_charges\" IS NOT NULL) AND (\"promo_code\".\"duration_charges\" IS NULL OR \"promo_code\".\"duration_charges\" >= 1)"
-        },
-        "ck_promo_code_system_purpose": {
-          "name": "ck_promo_code_system_purpose",
-          "value": "\"promo_code\".\"system_purpose\" IS NULL OR (\"promo_code\".\"system_purpose\" IN ('REFERRAL_REFEREE') AND \"promo_code\".\"effect_kind\" = 'DISCOUNT')"
         },
         "ck_promo_code_close_together": {
           "name": "ck_promo_code_close_together",
@@ -41583,12 +41573,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "referee_promo_code_id": {
-          "name": "referee_promo_code_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -41605,19 +41589,6 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "referral_program_referee_promo_code_id_promo_code_id_fk": {
-          "name": "referral_program_referee_promo_code_id_promo_code_id_fk",
-          "tableFrom": "referral_program",
-          "tableTo": "promo_code",
-          "columnsFrom": [
-            "referee_promo_code_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "referral_program_updated_by_users_id_fk": {
           "name": "referral_program_updated_by_users_id_fk",
           "tableFrom": "referral_program",
@@ -42126,113 +42097,6 @@
           "value": "(\"referral\".\"status\" = 'VOIDED') = (\"referral\".\"voided_at\" IS NOT NULL) AND (\"referral\".\"voided_at\" IS NULL) = (\"referral\".\"voided_reason\" IS NULL)"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.referral_referee_redemption": {
-      "name": "referral_referee_redemption",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "referral_id": {
-          "name": "referral_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "promo_redemption_id": {
-          "name": "promo_redemption_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "referral_referee_redemption_user_id_users_id_fk": {
-          "name": "referral_referee_redemption_user_id_users_id_fk",
-          "tableFrom": "referral_referee_redemption",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "referral_referee_redemption_referral_id_referral_id_fk": {
-          "name": "referral_referee_redemption_referral_id_referral_id_fk",
-          "tableFrom": "referral_referee_redemption",
-          "tableTo": "referral",
-          "columnsFrom": [
-            "referral_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "referral_referee_redemption_promo_redemption_id_promo_redemption_id_fk": {
-          "name": "referral_referee_redemption_promo_redemption_id_promo_redemption_id_fk",
-          "tableFrom": "referral_referee_redemption",
-          "tableTo": "promo_redemption",
-          "columnsFrom": [
-            "promo_redemption_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "uq_referral_referee_redemption_user_id": {
-          "name": "uq_referral_referee_redemption_user_id",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
-        },
-        "uq_referral_referee_redemption_referral_id": {
-          "name": "uq_referral_referee_redemption_referral_id",
-          "nullsNotDistinct": false,
-          "columns": [
-            "referral_id"
-          ]
-        },
-        "uq_referral_referee_redemption_promo_redemption_id": {
-          "name": "uq_referral_referee_redemption_promo_redemption_id",
-          "nullsNotDistinct": false,
-          "columns": [
-            "promo_redemption_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

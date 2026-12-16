@@ -9,12 +9,12 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Required additive migration metadata. */
 export const meta = {
-    name: '0223-hos-3059-referral-admin-permission',
+    name: '0228-hos-3059-referral-admin-permission',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
 
-/** Exact grant paired with structural migration 0301 (SUPER_ADMIN only). */
+/** Exact grant paired with structural migration 0302 (SUPER_ADMIN only). */
 export const GRANTS: Array<{ role: RoleEnum; permission: PermissionEnum }> = [
     { role: RoleEnum.SUPER_ADMIN, permission: PermissionEnum.BILLING_MANAGE_REFERRALS }
 ];

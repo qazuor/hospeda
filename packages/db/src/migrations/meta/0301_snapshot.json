@@ -1,6 +1,6 @@
 {
-  "id": "8c343415-9f47-4bd7-9eb5-78798d2ba1f2",
-  "prevId": "b91439f7-6da1-4ca0-a586-139f666ff828",
+  "id": "b91439f7-6da1-4ca0-a586-139f666ff828",
+  "prevId": "497ec09a-a846-4005-951d-557211b7b2e5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -43408,7 +43408,6 @@
         "billing.migratePlan",
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
-        "billing.manageReferrals",
         "user.update.self",
         "ai.settings.manage",
         "aiConversation.viewAny",

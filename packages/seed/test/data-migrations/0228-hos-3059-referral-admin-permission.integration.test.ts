@@ -1,5 +1,5 @@
 /**
- * @fileoverview HOS-3059: migration 0223 against a real database. The unit test
+ * @fileoverview HOS-3059: migration 0228 against a real database. The unit test
  * stubs `ctx.db`, which cannot show that the second run is a no-op under the real
  * composite primary key, nor that the row lands in `role_permission`.
  *
@@ -21,10 +21,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { loadMigrationByNumber } from './__helpers__/load-migration.js';
 
-const migration = await loadMigrationByNumber({ number: '0223' });
+const migration = await loadMigrationByNumber({ number: '0228' });
 
 const STUB_ACTOR: Actor = {
-    id: 'actor-stub-hos3059-0223',
+    id: 'actor-stub-hos3059-0228',
     role: RoleEnum.SUPER_ADMIN,
     permissions: []
 };
@@ -48,7 +48,7 @@ async function withRollback(fn: (tx: DrizzleClient) => Promise<void>): Promise<v
 const ctxFor = (tx: DrizzleClient) =>
     ({ db: tx, actor: STUB_ACTOR }) as unknown as SeedMigrationCtx;
 
-describe('HOS-3059 0223 referral admin permission (real database)', () => {
+describe('HOS-3059 0228 referral admin permission (real database)', () => {
     beforeAll(() => {
         if (!process.env.HOSPEDA_DATABASE_URL) {
             throw new Error(

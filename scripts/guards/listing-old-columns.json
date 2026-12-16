@@ -316,14 +316,14 @@
             "reason": "Gallery image fixtures keep their own moderationState."
         },
         {
-            "file": "apps/web/test/components/listing/ListingEditor.test.tsx",
+            "file": "apps/web/test/components/listing/ListingEditor.identity.test.tsx",
             "name": "moderationState",
             "count": 2,
             "table": "none (absence assertion)",
             "reason": "Asserts the editor payload does NOT carry visibility/moderationState."
         },
         {
-            "file": "apps/web/test/components/listing/ListingEditor.test.tsx",
+            "file": "apps/web/test/components/listing/ListingEditor.identity.test.tsx",
             "name": "visibility",
             "count": 2,
             "table": "none (absence assertion)",
