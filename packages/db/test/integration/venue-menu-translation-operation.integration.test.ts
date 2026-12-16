@@ -296,12 +296,28 @@ describe('persisted menu translation admission', () => {
                         () => 'no-quota' as const
                     );
                 const first = order === 'refund-first' ? refund() : admission();
-                await untilWaiting(1);
-                const second = order === 'refund-first' ? admission() : refund();
-                await untilWaiting(2);
-                unlock();
-                await holder;
-                const outcomes = await Promise.all([first, second]);
+                let second: ReturnType<typeof refund> | ReturnType<typeof admission> | undefined;
+                let outcomes: unknown[] = [];
+                let holderFailure: unknown;
+                try {
+                    await untilWaiting(1);
+                    second = order === 'refund-first' ? admission() : refund();
+                    await untilWaiting(2);
+                } finally {
+                    // Always release the gate and drain what was started, so a failed
+                    // wait cannot leave the holder or the queued work hanging the pool.
+                    unlock();
+                    const settled = await Promise.allSettled([
+                        holder,
+                        first,
+                        ...(second ? [second] : [])
+                    ]);
+                    if (settled[0]?.status === 'rejected') holderFailure = settled[0].reason;
+                    outcomes = settled
+                        .slice(1)
+                        .map((entry) => (entry.status === 'fulfilled' ? entry.value : undefined));
+                }
+                if (holderFailure) throw holderFailure;
                 const admitted = outcomes.find((value) => typeof value === 'string');
                 result = {
                     admission: admitted as 'admitted' | 'no-quota',
