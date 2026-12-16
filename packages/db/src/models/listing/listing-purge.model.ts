@@ -107,6 +107,7 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'owner_promotions', fk: 'entity_id', entityType: 'venue' }
     ],
     experience: [
+        { table: 'experience_departures', fk: 'experience_id' },
         { table: 'experience_faqs', fk: 'experience_id' },
         { table: 'r_experience_amenity', fk: 'experience_id' },
         { table: 'r_experience_feature', fk: 'experience_id' },
