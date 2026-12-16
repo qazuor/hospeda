@@ -21,6 +21,7 @@ import AccountLayout from '@/layouts/AccountLayout.astro';
 import { PageHeader } from '@/components/account/ui';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { ListingReviewsPanel } from '@/components/account/ListingReviewsPanel.client';
+import { readReviewsInitialFilter } from '@/lib/account/reviews-initial-filter';
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
 import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
 import { getAccountSectionLabel } from '@/lib/account-nav-model';
@@ -46,7 +47,7 @@ if (denied) return denied;
 
 const vertical = OwnerListVerticalSchema.parse(Astro.params.vertical);
 // The pending item «reseñas por responder» links here with ?filtro=sin-responder.
-const initialFilter = Astro.url.searchParams.get('filtro') === 'sin-responder' ? 'unanswered' : 'all';
+const initialFilter = readReviewsInitialFilter({ url: Astro.url });
 const { t } = createTranslations(locale);
 const accountSection = ownerReviewsSectionKey({ vertical });
 const title = t('account.pages.receivedReviews.title', 'Reseñas recibidas');
