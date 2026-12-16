@@ -1906,7 +1906,8 @@
                 "uses": "Usos",
                 "validity": "Validade",
                 "status": "Status",
-                "actions": "Ações"
+                "actions": "Ações",
+                "purpose": "Uso do sistema"
             },
             "availability": {
                 "open": "Aberto",
@@ -1969,7 +1970,9 @@
                 "noEndDate": "Deixe vazio para não definir uma data final.",
                 "stackable": "Pode acumular com outra promo ativa",
                 "usableWithAnother": "Usável com outra promo ativa",
-                "stackableHelp": "Estas opções valem somente entre promos; não configuram combinações com cortesias ou grants."
+                "stackableHelp": "Estas opções valem somente entre promos; não configuram combinações com cortesias ou grants.",
+                "referralReferee": "Reservar para o programa de indicações",
+                "referralRefereeHelp": "Os clientes não podem digitá-lo; o programa de indicações o aplica. Somente para descontos."
             },
             "rejections": {
                 "forbidden": "Somente uma pessoa SUPER_ADMIN pode criar ou fechar códigos.",
@@ -1984,6 +1987,9 @@
                 "createError": "Não foi possível criar o código promocional.",
                 "closed": "Código promocional fechado.",
                 "closeError": "Não foi possível fechar o código promocional."
+            },
+            "systemPurpose": {
+                "REFERRAL_REFEREE": "Indicações"
             }
         }
     },
@@ -2976,5 +2982,149 @@
         "notSettleable": "Este pagamento não admite registrar um reembolso: está no estado «{{status}}».",
         "settleNoPermission": "Você não tem permissão para registrar reembolsos feitos fora do sistema.",
         "settled": "Reembolso {{refundId}} registrado com status {{status}}."
+    },
+    "referrals": {
+        "title": "Indicações",
+        "description": "Lista de indicações, anulações e valores do programa.",
+        "loading": "Carregando indicações...",
+        "loadError": "Não foi possível carregar as indicações.",
+        "retry": "Tentar novamente",
+        "empty": "Não há indicações para estes filtros.",
+        "pagination": "Paginação",
+        "previous": "Anterior",
+        "next": "Próxima",
+        "cancel": "Cancelar",
+        "noReward": "Sem prêmio",
+        "total": "Total",
+        "columns": {
+            "referrer": "Quem indica",
+            "referee": "Indicado",
+            "code": "Código",
+            "status": "Estado",
+            "reward": "Prêmio",
+            "createdAt": "Cadastro",
+            "actions": "Ações"
+        },
+        "filters": {
+            "status": "Estado",
+            "allStatuses": "Todos os estados",
+            "referrer": "ID de quem indica",
+            "referrerPlaceholder": "UUID do usuário",
+            "clear": "Limpar",
+            "referrerInvalid": "Informe um UUID válido: até lá o filtro não é aplicado."
+        },
+        "status": {
+            "SIGNED_UP": "Cadastrado",
+            "QUALIFYING": "Em espera",
+            "QUALIFIED": "Qualificado",
+            "REWARDED": "Premiado",
+            "VOIDED": "Anulado"
+        },
+        "voidReason": {
+            "SELF": "Autoindicação",
+            "PRIOR_SUBSCRIBER": "Já era assinante",
+            "REFUNDED": "Reembolsado",
+            "CHARGEBACK": "Estorno",
+            "ADMIN": "Anulado por um admin"
+        },
+        "needsReview": {
+            "label": "Requer revisão",
+            "hint": "O sistema não conseguiu determinar se o benefício foi aplicado. Verifique no MercadoPago e marque como aplicado, tente novamente ou anule."
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Pendente de aplicação",
+            "APPLIED": "Aplicado",
+            "VOIDED": "Anulado",
+            "OVER_CAP": "Acima do limite"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Mês de cortesia",
+            "TRIAL_EXTENSION": "Extensão do teste",
+            "BANKED_MONTH": "Mês acumulado"
+        },
+        "months_one": "{{count}} mês",
+        "months_other": "{{count}} meses",
+        "voidReferral": {
+            "button": "Anular indicação",
+            "title": "Anular indicação",
+            "description": "A indicação é anulada e não gera prêmio. Um prêmio pendente também é anulado.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "Por que é anulada",
+            "reasonRequired": "O motivo é obrigatório.",
+            "confirm": "Anular indicação"
+        },
+        "voidReward": {
+            "button": "Anular prêmio",
+            "title": "Anular prêmio",
+            "description": "Só é possível anular um prêmio que ainda não foi aplicado.",
+            "reasonLabel": "Motivo (opcional)",
+            "reasonPlaceholder": "Por que é anulado",
+            "confirm": "Anular prêmio"
+        },
+        "markApplied": {
+            "button": "Marcar como aplicado",
+            "title": "Marcar prêmio aplicado",
+            "description": "Confirme que verificou no MercadoPago que a cortesia ou a extensão do teste foi aplicada. O prêmio fica aplicado, conta para o limite anual e o e-mail de recompensa é enviado se ainda não saiu.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "O que você verificou e onde",
+            "confirm": "Marcar como aplicado"
+        },
+        "retryReward": {
+            "button": "Tentar novamente",
+            "title": "Tentar o prêmio novamente",
+            "description": "O prêmio é liberado para que o processo automático o aplique de novo. Só é permitido quando está comprovado que a tentativa anterior não aplicou nada.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "Por que tentar novamente",
+            "confirm": "Tentar novamente"
+        },
+        "stuckReward": {
+            "reasonRequired": "O motivo é obrigatório."
+        },
+        "toasts": {
+            "referralVoidedTitle": "Indicação anulada",
+            "referralVoidedMessage": "A indicação foi anulada e não gera prêmio.",
+            "rewardVoidedTitle": "Prêmio anulado",
+            "rewardVoidedMessage": "O prêmio pendente foi anulado.",
+            "programSavedTitle": "Programa atualizado",
+            "programSavedMessage": "Os valores do programa foram salvos.",
+            "error": "Não foi possível concluir a ação.",
+            "rewardMarkedAppliedTitle": "Prêmio aplicado",
+            "rewardMarkedAppliedMessage": "O prêmio foi marcado como aplicado.",
+            "rewardRetriedTitle": "Prêmio liberado",
+            "rewardRetriedMessage": "O processo automático vai aplicar o prêmio de novo."
+        },
+        "rejections": {
+            "REFERRAL_ADMIN_FORBIDDEN": "Você não tem permissão para esta ação.",
+            "REFERRAL_NOT_FOUND": "A indicação não existe.",
+            "REFERRAL_REWARD_NOT_FOUND": "O prêmio não existe.",
+            "REFERRAL_NOT_VOIDABLE": "Esta indicação não pode mais ser anulada.",
+            "REFERRAL_REWARD_NOT_VOIDABLE": "Este prêmio não pode mais ser anulado.",
+            "REFERRAL_REWARD_IN_FLIGHT": "O prêmio está sendo aplicado neste momento. Tente novamente em alguns minutos.",
+            "REFERRAL_PROGRAM_STALE": "Outro admin alterou os valores do programa. Carregamos os valores atuais: revise e aplique sua alteração novamente.",
+            "INVALID_REFERRAL_PROGRAM_INPUT": "Os valores do programa não são válidos.",
+            "REFERRAL_REWARD_NOT_STUCK": "Este prêmio não está mais travado. Recarregue a lista.",
+            "REFERRAL_REWARD_RETRY_UNSAFE": "Não é possível tentar novamente: não se sabe se o benefício já foi aplicado. Verifique no MercadoPago e use \"Marcar como aplicado\", ou anule o prêmio.",
+            "REFERRAL_REWARD_CLAIM_UNREADABLE": "Não é possível ler a tentativa travada. Anule o prêmio."
+        },
+        "program": {
+            "title": "Valores do programa",
+            "description": "Estes valores valem para as novas indicações e para a varredura de prêmios.",
+            "loading": "Carregando valores...",
+            "loadError": "Não foi possível carregar os valores do programa.",
+            "rewardMonths": "Meses de prêmio por indicação",
+            "holdDays": "Dias de espera após a primeira cobrança",
+            "annualCapMonths": "Limite de meses por ano",
+            "cookieDays": "Dias de validade do cookie",
+            "enabled": "Programa ativado",
+            "save": "Salvar valores",
+            "invalid": "Confira os valores: os números devem ser inteiros positivos (a espera pode ser 0).",
+            "updatedAt": "Última edição: {{date}}",
+            "noChanges": "Não há alterações para salvar.",
+            "refereePromoCodeId": "Código de desconto do indicado",
+            "refereePromoCodeNone": "Nenhum (sem desconto para o indicado)",
+            "refereePromoCodeHint": "Aplicado na primeira cobrança mensal do indicado.",
+            "refereePromoCodeClosed": "{{code}} (encerrado)",
+            "refereePromoCodesError": "Não foi possível carregar os códigos de desconto."
+        }
     }
 }

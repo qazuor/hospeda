@@ -39,11 +39,13 @@ export function PromoCodeEffectFields({
                             id={field.name}
                             className="h-10 w-full rounded-md border bg-background px-3"
                             value={field.state.value}
-                            onChange={(event) =>
-                                field.handleChange(
-                                    event.target.value as PromoCodeFormValues['kind']
-                                )
-                            }
+                            onChange={(event) => {
+                                const next = event.target.value as PromoCodeFormValues['kind'];
+                                field.handleChange(next);
+                                // A system code only makes sense as a discount.
+                                if (next !== 'DISCOUNT')
+                                    form.setFieldValue('referralReferee', false);
+                            }}
                         >
                             <option value="DISCOUNT">
                                 {t('admin-billing.promoCodes.editor.form.discount')}
@@ -183,6 +185,31 @@ export function PromoCodeEffectFields({
                         </form.Field>
                     )
                 }
+            </form.Subscribe>
+            <form.Subscribe selector={(state) => state.values.kind}>
+                {(kind) => (
+                    <form.Field name="referralReferee">
+                        {(field) => (
+                            <div className="space-y-1">
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        data-testid="promo-code-referral-referee"
+                                        disabled={kind !== 'DISCOUNT'}
+                                        checked={kind === 'DISCOUNT' && field.state.value}
+                                        onChange={(event) =>
+                                            field.handleChange(event.target.checked)
+                                        }
+                                    />
+                                    {t('admin-billing.promoCodes.editor.form.referralReferee')}
+                                </label>
+                                <p className="text-muted-foreground text-sm">
+                                    {t('admin-billing.promoCodes.editor.form.referralRefereeHelp')}
+                                </p>
+                            </div>
+                        )}
+                    </form.Field>
+                )}
             </form.Subscribe>
         </>
     );

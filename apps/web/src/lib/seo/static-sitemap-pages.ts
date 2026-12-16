@@ -109,7 +109,6 @@ export const STATIC_SITEMAP_PAGES: readonly StaticSitemapPage[] = [
     // HOS-2589: the public promotions listing. Listed as a shell only: the
     // promotions are filled per visitor by a client island, so the indexed HTML
     // carries the heading and description and no promotion content.
-    { path: '/promociones/', changefreq: 'daily', priority: 0.6 },
 
     // Partner / collaborator acquisition.
     { path: '/sumate/partner/', changefreq: 'monthly', priority: 0.6 },
@@ -170,7 +169,7 @@ export type StaticSitemapExclusionReason =
  * would never reach the entries.
  */
 export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExclusionReason>> = {
-    // Listing pages: emitted with fresh `lastmod` by the dynamic sitemap.
+    // Listing pages: emitted by the corresponding entity sitemaps.
     '/alojamientos/': 'in-dynamic-sitemap',
     '/destinos/': 'in-dynamic-sitemap',
     '/eventos/': 'in-dynamic-sitemap',
@@ -179,6 +178,7 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
     '/publicaciones/': 'in-dynamic-sitemap',
 
     // Utility views that declare `noindex={true}`.
+    '/promociones/': 'noindex', // Offers render client-side only until SSR is available.
     // HOS-609: the admin redirects here when an authenticated user lacks
     // ACCESS_PANEL_ADMIN. Nobody navigates to it on purpose and it says
     // nothing to a crawler.

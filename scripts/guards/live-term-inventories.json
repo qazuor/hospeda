@@ -586,6 +586,20 @@
             "subject": "courtesy_grant"
         },
         {
+            "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+            "symbol": "preflightTemporaryCourtesy",
+            "row": null,
+            "why": "The read-only checks extracted from grantTemporaryCourtesy (HOS-3060): S34 reads balanceMonths null to recognise the non-deferred live courtesy grant on this subscription (AC:B9b:8).",
+            "subject": "courtesy_grant"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/referral/referral-reward-store.ts",
+            "symbol": "readLiveCourtesyGrant",
+            "row": null,
+            "why": "The referral engine snapshots the non-deferred live courtesy grant (balanceMonths null) a claim may extend, so a stale claim can be resolved (HOS-3060); it decides nothing with the term.",
+            "subject": "courtesy_grant"
+        },
+        {
             "file": "packages/service-core/src/services/billing/subscription/forfeit-courtesy-pause.service.ts",
             "symbol": "forfeitCourtesyAndPause",
             "row": null,

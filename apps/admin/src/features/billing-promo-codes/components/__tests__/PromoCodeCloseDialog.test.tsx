@@ -44,6 +44,7 @@ describe('AC:B9b:9 HOS-1591 PromoCodeCloseDialog TEST:B9b:9 (support)', () => {
                         validUntil: null,
                         stackable: false,
                         usableWithAnotherActive: false,
+                        systemPurpose: null,
                         closedAt: null,
                         closedBy: null,
                         createdAt: '2026-01-01T00:00:00.000Z',

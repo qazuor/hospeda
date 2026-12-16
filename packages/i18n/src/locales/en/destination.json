@@ -223,6 +223,7 @@
         },
         "faq": {
             "generalCategory": "General",
+            "keyTitle": "Key questions for your visit",
             "title": "Frequently asked questions"
         },
         "gallery": {

@@ -21,6 +21,7 @@ import * as indexMod from '../../src/pages/sitemap-index.xml.js';
 import * as staticMod from '../../src/pages/sitemap-static.xml.js';
 
 vi.mock('../../src/lib/env', () => ({
+    isLoggingEnabled: () => false,
     getApiUrl: vi.fn(() => 'http://api.test'),
     getSiteUrl: vi.fn(() => 'https://hospeda.test/')
 }));
@@ -56,31 +57,33 @@ describe('sitemap-index.xml', () => {
         expect(xml).not.toContain('<urlset');
     });
 
-    it('registers the dynamic sitemap as a CHILD SITEMAP, never as a page URL', () => {
-        // The exact regression: `customPages` emitted `<url><loc>…dynamic.xml`,
-        // which makes a crawler fetch the file as content instead of parsing it
-        // as a sitemap.
-        expect(xml).toContain('<sitemap>\n    <loc>https://hospeda.test/sitemap-dynamic.xml</loc>');
+    it('lists the static sitemap first and registers each entity child exactly once', () => {
+        const children = [
+            ...xml.matchAll(/<sitemap>\s*<loc>https:\/\/hospeda\.test\/sitemap-(.+?)\.xml<\/loc>/g)
+        ].map((match) => match[1]);
+        expect(children).toEqual([
+            'static',
+            'accommodations',
+            'destinations',
+            'events',
+            'posts',
+            'venues',
+            'experiences',
+            'attractions',
+            'points-of-interest',
+            'authors',
+            'partners'
+        ]);
         expect(xml).not.toContain('<url>');
-    });
-
-    it('lists both child sitemaps, static first', () => {
-        const staticAt = xml.indexOf('/sitemap-static.xml');
-        const dynamicAt = xml.indexOf('/sitemap-dynamic.xml');
-
-        expect(staticAt).toBeGreaterThan(-1);
-        expect(dynamicAt).toBeGreaterThan(-1);
-        expect(staticAt).toBeLessThan(dynamicAt);
+        expect(xml).not.toContain('/sitemap-dynamic.xml');
     });
 
     it('never doubles the slash when the site URL has a trailing one', () => {
         expect(xml).not.toContain('hospeda.test//');
     });
 
-    it('stamps every child with a lastmod date', () => {
-        const lastmods = xml.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? [];
-
-        expect(lastmods).toHaveLength(2);
+    it('does not advertise the generation date as the last content edit', () => {
+        expect(xml).not.toContain('<lastmod>');
     });
 });
 
@@ -149,5 +152,9 @@ describe('sitemap-static.xml', () => {
         for (const prefix of ['/mi-cuenta/', '/auth/', '/feedback/', '/checkout/']) {
             expect(xml, `${prefix} leaked into the sitemap`).not.toContain(prefix);
         }
+    });
+
+    it('omits the client-only promotions page', () => {
+        expect(xml).not.toContain('/promociones/');
     });
 });

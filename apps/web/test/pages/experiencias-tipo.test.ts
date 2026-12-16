@@ -17,7 +17,7 @@ const read = (path: string): string => readFileSync(resolve(__dirname, '../../sr
 const src = read('pages/[lang]/experiencias/tipo/[type]/index.astro');
 const shim = read('pages/[lang]/experiencias/tipo/[type]/page/[page].astro');
 const listing = read('pages/[lang]/experiencias/index.astro');
-const sitemap = read('pages/sitemap-dynamic.xml.ts');
+const sitemap = read('lib/seo/entity-sitemaps.ts');
 
 /** Text of the balanced `(...)` group that opens right after `marker`. */
 function callArgs(source: string, marker: string): string {
@@ -179,6 +179,6 @@ describe('experiencias/index.astro (HOS-3040 / HOS-3052)', () => {
 
 describe('sitemap-dynamic.xml.ts', () => {
     it('advertises populated collections (venue + experience types) through one reader', () => {
-        expect(sitemap).toContain('fetchPopulatedCollectionPaths({ apiUrl })');
+        expect(sitemap).toContain('resolveExperienceTypeSitemapCollections({ items })');
     });
 });

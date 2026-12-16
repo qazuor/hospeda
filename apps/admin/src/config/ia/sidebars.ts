@@ -658,6 +658,15 @@ const comercialSidebar: SidebarInput = {
         },
         {
             type: 'link',
+            id: 'referrals',
+            label: { es: 'Referidos', en: 'Referrals', pt: 'Indicações' },
+            icon: 'UsersIcon',
+            route: '/billing/referrals',
+            permissions: ['BILLING_MANAGE_REFERRALS'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
             id: 'deadlines',
             label: { es: 'Plazos', en: 'Deadlines', pt: 'Prazos' },
             icon: 'ClockIcon',

@@ -177,6 +177,17 @@ export function PromoCodeCreateDialog({
                                         {summary.validity}
                                     </span>
                                 </p>
+                                {summary.purpose ? (
+                                    <p>
+                                        <strong>
+                                            {key('admin-billing.promoCodes.editor.columns.purpose')}
+                                            :
+                                        </strong>{' '}
+                                        <span data-testid="promo-code-confirmation-purpose">
+                                            {summary.purpose}
+                                        </span>
+                                    </p>
+                                ) : null}
                                 {apiError ? <p role="alert">{apiError}</p> : null}
                             </div>
                         </div>

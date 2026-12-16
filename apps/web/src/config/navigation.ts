@@ -40,6 +40,7 @@ import {
     SparkleIcon,
     StarIcon,
     UserIcon,
+    UsersIcon,
     VenueIcon,
     WrenchIcon
 } from '@repo/icons';
@@ -129,6 +130,14 @@ export const AI_ASSISTANTS_NAV_ITEM_ID = 'aiAssistants';
 /** Subscription-only active add-ons summary entry. */
 export const ADDONS_NAV_ITEM_ID = 'addons';
 
+/**
+ * The referrals entry (HOS-3058). Not gated here: eligibility (a paying title
+ * or a running trial, D2) is not a permission, and the sidebar is rendered on
+ * the server, so the page's island draws the locked state for whoever may not
+ * refer.
+ */
+export const REFERRALS_NAV_ITEM_ID = 'referrals';
+
 /** Id of the «Comer y salir» business area (HOS-2559). */
 export const VENUE_LISTINGS_GROUP_ID = 'comercio-venue';
 
@@ -194,6 +203,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 i18nKey: 'account.nav.addons',
                 href: 'mi-cuenta/complementos',
                 icon: PackageIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
+                id: REFERRALS_NAV_ITEM_ID,
+                i18nKey: 'account.nav.referrals',
+                href: 'mi-cuenta/referidos',
+                icon: UsersIcon,
                 surfaces: FULL_SURFACES
             },
             {

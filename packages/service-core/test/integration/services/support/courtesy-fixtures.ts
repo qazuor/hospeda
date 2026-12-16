@@ -33,6 +33,7 @@ export async function seedCourtesyPrincipal(
         readonly onPause?: () => Promise<void>;
         readonly onResume?: () => Promise<void>;
         readonly userId?: string;
+        readonly vertical?: string;
     } = {}
 ) {
     const harness = providerHarness({
@@ -45,7 +46,8 @@ export async function seedCourtesyPrincipal(
         harness,
         cycle: input.annual ? 'annual' : 'monthly',
         paymentMethod: input.manual ? 'MANUAL' : 'CARD',
-        userId: input.userId
+        userId: input.userId,
+        ...(input.vertical ? { vertical: input.vertical } : {})
     });
     courtesyUserIds.push(principal.userId);
     const calls: string[] = [];

@@ -1,4 +1,4 @@
-import { VerticalEnum } from '@repo/schemas';
+import { PROMO_SYSTEM_PURPOSE_VALUES, VerticalEnum } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import {
     boolean,
@@ -17,6 +17,12 @@ import { subscriptions } from './subscription.dbschema.ts';
 export const PROMO_DISCOUNT_KINDS = ['PERCENTAGE', 'FIXED'] as const;
 export const PROMO_DURATION_KINDS = ['FIRST_CHARGE', 'N_CHARGES', 'FOREVER'] as const;
 export const PROMO_EFFECT_KINDS = ['DISCOUNT', 'TRIAL_EXTENSION'] as const;
+/**
+ * HOS-3104: a code reserved for a system flow (`@repo/schemas`
+ * PROMO_SYSTEM_PURPOSE_VALUES). A system code is never redeemed by typing it;
+ * the system applies it on its own.
+ */
+export const PROMO_SYSTEM_PURPOSES = PROMO_SYSTEM_PURPOSE_VALUES;
 /**
  * Why a writer ended a redemption before its charges ran out (HOS-2352):
  * `DOWNGRADE` is a queued customer downgrade, `PLAN_RETIREMENT` is the S37
@@ -66,6 +72,11 @@ export const promoCodes = pgTable(
         durationKind: varchar('duration_kind', { length: 16 }),
         /** cantidad de cobros */
         durationCharges: integer('duration_charges'),
+        /**
+         * HOS-3104: the system flow that owns the code, NULL for a code people type.
+         * One of PROMO_SYSTEM_PURPOSES.
+         */
+        systemPurpose: varchar('system_purpose', { length: 32 }),
         /** cerrado_en */
         closedAt: timestamp('closed_at', { withTimezone: true }),
         /** cerrado_por */
@@ -100,6 +111,10 @@ export const promoCodes = pgTable(
         durationChargesCheck: check(
             'ck_promo_code_duration_charges',
             sql`(${t.durationKind} = 'N_CHARGES') = (${t.durationCharges} IS NOT NULL) AND (${t.durationCharges} IS NULL OR ${t.durationCharges} >= 1)`
+        ),
+        systemPurposeCheck: check(
+            'ck_promo_code_system_purpose',
+            sql`${t.systemPurpose} IS NULL OR (${t.systemPurpose} IN (${quotedList(PROMO_SYSTEM_PURPOSES)}) AND ${t.effectKind} = 'DISCOUNT')`
         ),
         closeTogether: check(
             'ck_promo_code_close_together',
