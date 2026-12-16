@@ -65,6 +65,15 @@ interface Props {
 	readonly description?: string;
 	/** Entity id rendered as the Umami page tag (`<meta name="umami-tag">`, detail pages only). */
 	readonly analyticsTag?: string;
+	/**
+	 * Language the page's main content is actually written in, when it differs
+	 * from `locale` (HOS-3081: an untranslated entity shown under /en/ or /pt/
+	 * renders its Spanish source). `<html lang>` keeps the UI locale, because the
+	 * header, footer and every `t()` label really are in that language, and
+	 * the main landmark declares the content language (WCAG 3.1.2, language
+	 * of parts).
+	 */
+	readonly contentLocale?: SupportedLocale;
 }
 
 const {
@@ -72,7 +81,12 @@ const {
 	title = 'Hospeda',
 	description = 'Descubrí alojamientos en el Litoral Entrerriano',
 	analyticsTag,
+	contentLocale,
 } = Astro.props;
+
+/** `lang` of the main landmark: only set when the content language differs from the UI locale. */
+const mainLang =
+	contentLocale && contentLocale !== locale ? toRegionalLocaleTag({ locale: contentLocale }) : undefined;
 
 const cookiesPolicyUrl = buildUrl({ locale, path: 'legal/cookies' });
 
@@ -268,7 +282,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		<slot name="chrome-header"><Header locale={locale} /></slot>
 		<GlobalAnnouncements locale={locale} />
 
-		<main id="main-content">
+		<main id="main-content" lang={mainLang}>
 			<slot />
 		</main>
 
