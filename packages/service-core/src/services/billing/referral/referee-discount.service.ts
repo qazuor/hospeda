@@ -36,14 +36,18 @@ export interface RefereeProgramCode {
  * the code is a `DISCOUNT` reserved for `REFERRAL_REFEREE`, and its availability
  * is `OPEN` (not closed, inside its window). A quota is not read here: a system
  * code has none by design, and the checkout re-checks it under the code lock.
+ * Given a `vertical`, the code must also be valid for it (`all_verticals`, or
+ * the vertical is listed); without one (the public offer) it is not judged.
  *
  * @param input.tx - Optional transaction
  * @param input.now - The instant the availability is judged at
+ * @param input.vertical - The vertical of the attempt the code would apply to
  * @returns The code and its public offer, or `null` when there is none
  */
 export async function readRefereeProgramCode(input: {
     readonly tx?: DrizzleClient;
     readonly now: Date;
+    readonly vertical?: string;
 }): Promise<RefereeProgramCode | null> {
     const db = input.tx ?? getDb();
     const [row] = await db
@@ -70,6 +74,12 @@ export async function readRefereeProgramCode(input: {
         now: input.now
     });
     if (availability !== 'OPEN') return null;
+    if (
+        input.vertical !== undefined &&
+        !promo.allVerticals &&
+        !(promo.verticals ?? []).includes(input.vertical)
+    )
+        return null;
     return {
         promo,
         offer: {

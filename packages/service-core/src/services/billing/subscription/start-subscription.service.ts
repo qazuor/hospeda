@@ -380,6 +380,7 @@ async function startCardSubscription(
     // HOS-3104: a code that can never be redeemed is refused before any attempt is touched.
     if (promoCode)
         await assertTypedCodeRedeemable({
+            userId: input.userId,
             code: promoCode,
             vertical: choice.vertical,
             now: ports.clock.now()
@@ -410,20 +411,18 @@ async function startCardSubscription(
                 })))
         )
             return resolution.result;
+        const attachTyped = (dryRun: boolean) =>
+            promoCode
+                ? attachPromoToKeptPending({
+                      subscription: existing.subscription,
+                      promoCode,
+                      now: ports.clock.now(),
+                      dryRun
+                  })
+                : Promise.resolve();
         if (resolution.kind === 'RECREATE') {
-            // HOS-3104: attach first, so a refused code leaves no fresh key behind.
-            if (
-                promoCode &&
-                !(await pendingCarriesCode({
-                    subscriptionId: existing.subscription.id,
-                    code: promoCode
-                }))
-            )
-                await attachPromoToKeptPending({
-                    subscription: existing.subscription,
-                    promoCode,
-                    now: ports.clock.now()
-                });
+            // HOS-3104: attach first (judged with the row's promos), so a refused code leaves no fresh key behind.
+            await attachTyped(false);
             const minted = await subscriptionModel.mintKeyAfterRejectedCreation({
                 subscriptionId: existing.subscription.id,
                 rejectedKey: resolution.rejectedKey,
@@ -441,6 +440,8 @@ async function startCardSubscription(
                 paymentToken: input.paymentToken
             });
         }
+        // HOS-3104 review L1: a code the replacement would refuse is refused before the live preapproval is cancelled.
+        await attachTyped(true);
         await replacePendingAttempt({ commitment: existing, userId: input.userId }, ports);
     }
 

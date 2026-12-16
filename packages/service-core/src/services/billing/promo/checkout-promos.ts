@@ -20,11 +20,12 @@ import {
     carryRedemption,
     readCarriableRedemptions
 } from './carriable-redemptions.js';
+import { readCheckoutPromoCode } from './checkout-promo-code.js';
+import { readLivePromos } from './live-promos.js';
 import { assertPromoCodeAvailable } from './promo-availability.js';
 import { composePromoAmount, type PromoDiscount } from './promo-composition.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
 import { PROVIDER_AMOUNT_FLOOR_MINOR } from './provider-amount-floor.js';
-import { readPromoCode } from './redeem-discount-eligibility.js';
 
 const logger = createLogger('checkout-promos');
 
@@ -112,7 +113,11 @@ function meetsFloor(input: {
  * 3. **Typed**: the code the person entered, validated like any discount code.
  *
  * Every newcomer goes through the existing combination rule and the provider
- * floor against what is already attached, and the option must be in ARS. A
+ * floor against what is already attached, and the option must be in ARS. On a
+ * row that already holds promos (the pending row S1 keeps after a rejected
+ * creation, HOS-3104 review H1), "already attached" starts with that row's live
+ * promos, because `authorizePendingSubscription` composes ALL of them. A typed
+ * code the row already holds is idempotent: nothing is judged or written. A
  * system promo that fails any of them is skipped silently (nobody asked for it);
  * a typed one is refused with its reason, which rolls the attempt back.
  *
@@ -134,7 +139,7 @@ export async function attachCheckoutPromos(input: {
     const { tx, option, now } = input;
     const typedCode = input.typedCode?.trim() || undefined;
     const typed = typedCode
-        ? await readPromoCode({ tx, code: typedCode, vertical: input.vertical })
+        ? await readCheckoutPromoCode({ tx, code: typedCode, vertical: input.vertical })
         : null;
     const isArs = option.currency === 'ARS';
     if (typed && !isArs)
@@ -142,7 +147,10 @@ export async function attachCheckoutPromos(input: {
     if (!isArs) return { attached: [] };
 
     const isMonthly = option.cycle === REFEREE_DISCOUNT_CYCLE;
-    const accepted: Candidate[] = [];
+    // H1: the row's own live promos are part of what every newcomer must fit with.
+    const held = await readLivePromos({ subscriptionId: input.subscriptionId, executor: tx });
+    const accepted: Candidate[] = [...held];
+    const heldCodeIds = new Set(held.map((promo) => promo.promoCodeId));
     const attached: AttachedCheckoutPromo[] = [];
     const fits = (candidate: Candidate): boolean =>
         isCombinable({ live: accepted, newcomer: candidate }) &&
@@ -173,7 +181,12 @@ export async function attachCheckoutPromos(input: {
 
     // 2. Referral: only on a monthly plan; a held-but-unused one is carried over.
     if (isMonthly) {
-        const referee = await readRefereeOffering({ tx, userId: input.userId, now });
+        const referee = await readRefereeOffering({
+            tx,
+            userId: input.userId,
+            vertical: input.vertical,
+            now
+        });
         if (referee.kind === 'CARRY' && fits(referee.redemption)) await carry(referee.redemption);
         if (referee.kind === 'NEW' && fits(referee.candidate)) {
             const redemptionId = await insertRefereeRedemption({
@@ -192,8 +205,8 @@ export async function attachCheckoutPromos(input: {
         }
     }
 
-    // 3. Typed.
-    if (typed && !carriedCodeIds.has(typed.id)) {
+    // 3. Typed. A code the row holds or that was just carried is already there (L2).
+    if (typed && !carriedCodeIds.has(typed.id) && !heldCodeIds.has(typed.id)) {
         const [existing] = await tx
             .select({ id: promoRedemptions.id })
             .from(promoRedemptions)
@@ -311,13 +324,14 @@ type RefereeOffering =
 
 /**
  * Step 2's decision: nothing, carry the referee discount the user left unused on
- * a dead attempt (of any vertical), or redeem the program's code for the first
+ * a dead attempt (of any vertical whose preapproval is known cancelled), or redeem the program's code for the first
  * time. Once held, a referee discount is never redeemed again (once per user,
  * ever): when it is spent or parked on a live attempt, the answer is nothing.
  */
 async function readRefereeOffering(input: {
     readonly tx: DrizzleClient;
     readonly userId: string;
+    readonly vertical: string;
     readonly now: Date;
 }): Promise<RefereeOffering> {
     const { tx } = input;
@@ -325,11 +339,17 @@ async function readRefereeOffering(input: {
     if (!eligible || !referralId) return { kind: 'NONE' };
     const held = await readRefereeRedemption({ tx, userId: input.userId });
     if (held) {
-        const carriable = await readCarriableRedemptions({ tx, userId: input.userId });
+        // M2: from another vertical only off an attempt whose preapproval is known cancelled.
+        const carriable = await readCarriableRedemptions({
+            tx,
+            userId: input.userId,
+            vertical: input.vertical,
+            acrossVerticals: true
+        });
         const redemption = carriable.find((item) => item.redemptionId === held.promoRedemptionId);
         return redemption ? { kind: 'CARRY', redemption } : { kind: 'NONE' };
     }
-    const code = await readRefereeProgramCode({ tx, now: input.now });
+    const code = await readRefereeProgramCode({ tx, now: input.now, vertical: input.vertical });
     if (!code) return { kind: 'NONE' };
     return {
         kind: 'NEW',
