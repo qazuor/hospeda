@@ -100,6 +100,49 @@ describe('HOS-3080 — retired slug recording and resolution (real DB)', () => {
         });
     });
 
+    it('records the slug each of two CONCURRENT renames really replaced (a→b, then b→c)', async () => {
+        // Committed data on purpose: the two renames run in two real
+        // transactions, which a rolled-back test transaction cannot host. The
+        // worker database is dropped at teardown; the rows are removed anyway.
+        const db = getServiceTestDb();
+        const uid = crypto.randomUUID().slice(0, 8);
+        const [a, b, c] = [`hos3080-ca-${uid}`, `hos3080-cb-${uid}`, `hos3080-cc-${uid}`];
+        const { postId, authorId } = await seedPost(db);
+        await db.update(posts).set({ slug: a }).where(eq(posts.id, postId));
+        const admin = await seedAdmin(db);
+
+        try {
+            // T1 renames a→b inside a transaction it keeps open; T2 starts its
+            // own rename while T1 is uncommitted, so T2's validation read sees
+            // `a`. T2 must then wait for T1's row lock and record `b`.
+            let secondRename: Promise<unknown> | undefined;
+            await db.transaction(async (tx) => {
+                const first = await postService.update(
+                    admin,
+                    postId,
+                    { slug: b },
+                    { tx: tx as unknown as DrizzleClient }
+                );
+                expect(first.error).toBeUndefined();
+                secondRename = postService.update(admin, postId, { slug: c });
+                await new Promise((resolve) => setTimeout(resolve, 500));
+            });
+            const second = (await secondRename) as { error?: unknown };
+            expect(second.error).toBeUndefined();
+
+            const rows = await db
+                .select()
+                .from(entitySlugHistory)
+                .where(eq(entitySlugHistory.entityId, postId));
+            expect(rows.map((row) => row.oldSlug).sort()).toEqual([a, b].sort());
+        } finally {
+            await db.delete(entitySlugHistory).where(eq(entitySlugHistory.entityId, postId));
+            await db.delete(posts).where(eq(posts.id, postId));
+            await db.delete(users).where(eq(users.id, admin.id));
+            await db.delete(users).where(eq(users.id, authorId));
+        }
+    });
+
     it('records nothing when an update keeps the slug', async () => {
         await withServiceTestTransaction(async (tx) => {
             const uid = crypto.randomUUID().slice(0, 8);

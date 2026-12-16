@@ -17,6 +17,12 @@ export const FAKE_SLUG_HISTORY_TX = { __fakeSlugHistoryTx: true } as const;
 export interface SlugHistoryStub {
     /** Stand-in for `EntitySlugHistoryModel.recordRetiredSlug`. */
     readonly recordRetiredSlug: Mock;
+    /**
+     * Stand-in for `EntitySlugHistoryModel.lockCurrentSlug`. By default it
+     * answers the slug the service's mocked `model.findById` holds, which is
+     * what the locked row would hold in a database with no concurrent writer.
+     */
+    readonly lockCurrentSlug: Mock;
     /** Stand-in for the service's `_runSlugChangeInTransaction`. */
     readonly runSlugChangeInTransaction: Mock;
 }
@@ -29,12 +35,18 @@ export interface SlugHistoryStub {
  */
 export function stubSlugHistory({ service }: { readonly service: object }): SlugHistoryStub {
     const recordRetiredSlug = vi.fn().mockResolvedValue(undefined);
+    const lockCurrentSlug = vi.fn(async ({ id }: { readonly id: string }) => {
+        const model = (service as { readonly model?: { findById?: (id: string) => unknown } })
+            .model;
+        const row = (await model?.findById?.(id)) as { readonly slug?: unknown } | null | undefined;
+        return typeof row?.slug === 'string' ? row.slug : null;
+    });
     const runSlugChangeInTransaction = vi.fn(async (run: (tx: unknown) => Promise<unknown>) =>
         run(FAKE_SLUG_HISTORY_TX)
     );
     Object.assign(service, {
-        _getSlugHistoryModel: () => ({ recordRetiredSlug }),
+        _getSlugHistoryModel: () => ({ recordRetiredSlug, lockCurrentSlug }),
         _runSlugChangeInTransaction: runSlugChangeInTransaction
     });
-    return { recordRetiredSlug, runSlugChangeInTransaction };
+    return { recordRetiredSlug, lockCurrentSlug, runSlugChangeInTransaction };
 }

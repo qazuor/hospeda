@@ -6,13 +6,15 @@
  * services only declare `slugHistoryEntityType`; their own update suites assert
  * the wiring (accommodation, destination, event).
  */
+
+import type { BaseModel } from '@repo/db';
 import type { ListRelationsConfig } from '@repo/schemas';
 import { RoleEnum, SlugRedirectEntityTypeEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { BaseCrudService } from '../../src/base/base.crud.service';
 import { resolveRetiredSlug } from '../../src/base/base.crud.slug-history';
-import type { Actor, DrizzleClient, ServiceConfig } from '../../src/types';
+import type { Actor, DrizzleClient, PaginatedListOutput, ServiceConfig } from '../../src/types';
 import { FAKE_SERVICE_TX } from '../helpers/owner-act-doubles';
 import {
     FAKE_SLUG_HISTORY_TX,
@@ -26,38 +28,54 @@ vi.mock('../../src/utils/transaction', async () => {
     return { withServiceTransaction: vi.fn(doubles.fakeWithServiceTransaction) };
 });
 
-class MockModel {
-    entityName = 'mock_entity';
-    findAll = vi.fn();
-    findById = vi.fn();
-    findOne = vi.fn();
-    count = vi.fn();
-    create = vi.fn();
-    update = vi.fn();
-    updateById = vi.fn();
-    softDelete = vi.fn();
-    restore = vi.fn();
-    hardDelete = vi.fn();
-    findAllWithRelations = vi.fn();
-    findWithRelations = vi.fn();
-    findOneWithRelations = vi.fn();
-    findByIds = vi.fn();
-    raw = vi.fn();
-    getTable = vi.fn();
+/** The entity the minimal service manages. */
+type SluggedEntity = {
+    readonly id: string;
+    readonly slug?: string;
+    readonly name?: string;
+    readonly deletedAt?: Date | null;
+};
+
+const createSchema = z.object({ name: z.string() });
+const updateSchema = z.object({
+    name: z.string().optional(),
+    slug: z.string().optional()
+});
+const searchSchema = z.object({ q: z.string().optional() });
+
+/** Spies for the model calls `update` makes. */
+function createModel() {
+    return {
+        entityName: 'slugged_entity',
+        findById: vi.fn<(id: string) => Promise<SluggedEntity | null>>(),
+        update: vi.fn<
+            (
+                where: Record<string, unknown>,
+                payload: Partial<SluggedEntity>,
+                tx?: DrizzleClient
+            ) => Promise<SluggedEntity | null>
+        >(),
+        getTable: vi.fn(() => ({ __table: 'slugged' }))
+    };
 }
+type SpyModel = ReturnType<typeof createModel>;
 
-class SluggedService extends BaseCrudService<any, MockModel, any, any, any> {
-    protected readonly model: MockModel;
-    protected readonly createSchema = z.object({ name: z.string() });
-    protected readonly updateSchema = z.object({
-        name: z.string().optional(),
-        slug: z.string().optional()
-    });
-    protected readonly searchSchema = z.object({ q: z.string().optional() });
+class SluggedService extends BaseCrudService<
+    SluggedEntity,
+    BaseModel<SluggedEntity>,
+    typeof createSchema,
+    typeof updateSchema,
+    typeof searchSchema
+> {
+    protected readonly model: BaseModel<SluggedEntity>;
+    protected readonly createSchema = createSchema;
+    protected readonly updateSchema = updateSchema;
+    protected readonly searchSchema = searchSchema;
 
-    constructor(model: MockModel) {
+    constructor(model: SpyModel) {
         super({ logger: undefined } as unknown as ServiceConfig, 'slugged_entity');
-        this.model = model;
+        // The spies cover every model call `update` makes.
+        this.model = model as unknown as BaseModel<SluggedEntity>;
     }
 
     protected getDefaultListRelations(): ListRelationsConfig {
@@ -74,8 +92,8 @@ class SluggedService extends BaseCrudService<any, MockModel, any, any, any> {
     protected _canSearch(): void {}
     protected _canCount(): void {}
     protected _canUpdateVisibility(): void {}
-    protected async _executeSearch(): Promise<any> {
-        return { data: [], pagination: { page: 1, pageSize: 10, total: 0, totalPages: 1 } };
+    protected async _executeSearch(): Promise<PaginatedListOutput<SluggedEntity>> {
+        return { items: [], total: 0 };
     }
     protected async _executeCount(): Promise<{ count: number }> {
         return { count: 0 };
@@ -96,13 +114,13 @@ const ENTITY_ID = '22222222-2222-4222-8222-222222222222';
 const CALLER_TX = { __callerTx: true } as unknown as DrizzleClient;
 
 describe('BaseCrudWrite.update — retired slug recording (HOS-3080)', () => {
-    let model: MockModel;
+    let model: SpyModel;
     let service: OptedInService;
     let slugHistory: SlugHistoryStub;
 
     beforeEach(() => {
         vi.clearAllMocks();
-        model = new MockModel();
+        model = createModel();
         service = new OptedInService(model);
         slugHistory = stubSlugHistory({ service });
         model.findById.mockResolvedValue({ id: ENTITY_ID, slug: 'old-slug', deletedAt: null });
@@ -142,18 +160,47 @@ describe('BaseCrudWrite.update — retired slug recording (HOS-3080)', () => {
         );
     });
 
-    it.each([
-        ['the payload carries no slug', { name: 'Renamed' }],
-        ['the payload repeats the current slug', { slug: 'old-slug' }]
-    ])('records nothing when %s', async (_label, input) => {
+    it('records nothing, and opens no transaction, when the payload carries no slug', async () => {
         // Act
-        const result = await service.update(ACTOR, ENTITY_ID, input);
+        const result = await service.update(ACTOR, ENTITY_ID, { name: 'Renamed' });
 
         // Assert
         expect(result.error).toBeUndefined();
+        expect(slugHistory.lockCurrentSlug).not.toHaveBeenCalled();
         expect(slugHistory.recordRetiredSlug).not.toHaveBeenCalled();
         expect(slugHistory.runSlugChangeInTransaction).not.toHaveBeenCalled();
         expect(model.update.mock.calls[0]?.[2]).toBeUndefined();
+    });
+
+    it('records nothing when the payload repeats the slug the locked row holds', async () => {
+        // Act
+        const result = await service.update(ACTOR, ENTITY_ID, { slug: 'old-slug' });
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(slugHistory.lockCurrentSlug).toHaveBeenCalledTimes(1);
+        expect(slugHistory.recordRetiredSlug).not.toHaveBeenCalled();
+    });
+
+    it('records the slug read under the row lock, not the one read before (concurrent rename)', async () => {
+        // Arrange — validation read `old-slug`, but a concurrent rename committed
+        // `mid-slug` before this write took the row lock.
+        slugHistory.lockCurrentSlug.mockResolvedValue('mid-slug');
+
+        // Act
+        await service.update(ACTOR, ENTITY_ID, { slug: 'new-slug' });
+
+        // Assert
+        expect(slugHistory.lockCurrentSlug).toHaveBeenCalledWith({
+            id: ENTITY_ID,
+            tx: FAKE_SLUG_HISTORY_TX
+        });
+        expect(slugHistory.lockCurrentSlug.mock.invocationCallOrder[0]).toBeLessThan(
+            model.update.mock.invocationCallOrder[0] ?? 0
+        );
+        expect(slugHistory.recordRetiredSlug).toHaveBeenCalledWith(
+            expect.objectContaining({ oldSlug: 'mid-slug' })
+        );
     });
 
     it('records nothing when the row update wrote nothing', async () => {
@@ -183,7 +230,10 @@ describe('BaseCrudWrite.update — retired slug recording (HOS-3080)', () => {
         // Arrange — only the model seam is replaced; the real runner is kept.
         const real = new OptedInService(model);
         const recordRetiredSlug = vi.fn().mockResolvedValue(undefined);
-        Object.assign(real, { _getSlugHistoryModel: () => ({ recordRetiredSlug }) });
+        const lockCurrentSlug = vi.fn().mockResolvedValue('old-slug');
+        Object.assign(real, {
+            _getSlugHistoryModel: () => ({ recordRetiredSlug, lockCurrentSlug })
+        });
 
         // Act
         const result = await real.update(ACTOR, ENTITY_ID, { slug: 'new-slug' });
