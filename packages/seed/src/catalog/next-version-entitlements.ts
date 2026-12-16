@@ -440,3 +440,40 @@ export const PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT = {
     entitlement: { key: 'can_compare_accommodations' },
     limit: { key: 'max_compare_items', value: 2 }
 } as const;
+
+/**
+ * HOS-2730 (owner decision, 2026-11-30): the AI listing-chat quota of the venue and experience
+ * Basic and Pro plans equals accommodation's (Basic 50, Pro 250; Premium already carries 1.250
+ * everywhere). Read by data-migration 0221, which publishes a new version of each plan that
+ * copies the current one with the `ai_chat` entitlement quota and the vertical's chat limit
+ * raised, and re-anchors the live subscriptions pinned to older versions. The migration never
+ * lowers a value that is already at or above the target. `trialQuota` is 50 on every rank, the
+ * catalog convention (accommodation: 50 on Basic, Pro and Premium); the trial reads the Basic
+ * limit row, so it follows by itself.
+ */
+export const PRODUCTION_PLAN_AI_CHAT_QUOTA_RAISES = [
+    {
+        vertical: 'venue',
+        slug: 'venue-basico',
+        entitlement: { key: 'ai_chat', planQuota: 50, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_venue_per_month', value: 50 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'venue-pro',
+        entitlement: { key: 'ai_chat', planQuota: 250, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_venue_per_month', value: 250 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-basico',
+        entitlement: { key: 'ai_chat', planQuota: 50, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_experience_per_month', value: 50 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-pro',
+        entitlement: { key: 'ai_chat', planQuota: 250, trialQuota: 50 },
+        limit: { key: 'max_ai_chat_experience_per_month', value: 250 }
+    }
+] as const;
