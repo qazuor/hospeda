@@ -33,6 +33,7 @@ import { exit } from 'node:process';
 import { Pool } from 'pg';
 import { ensureListingContactFixtures } from '../fixtures/listing-contact-fixtures.ts';
 import { ensureListingOwnerTrial } from '../fixtures/listing-owner-trial.ts';
+import { ensureRichDescriptionGrants } from '../fixtures/rich-description-grant.ts';
 
 /**
  * Default DB URL precedence:
@@ -170,6 +171,8 @@ async function main(): Promise<void> {
     try {
         // E2E-only listings for the contact bar specs; never in @repo/seed (dual-write rule).
         await ensureListingContactFixtures(fixturePool);
+        // Must precede the trials: they floor on the plan versions granted here.
+        await ensureRichDescriptionGrants(fixturePool);
         await seedListingOwnerTrials(fixturePool);
     } finally {
         await fixturePool.end();
