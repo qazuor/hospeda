@@ -3,7 +3,7 @@
  * and their reviews (HOS-2861).
  */
 
-import type { ExperienceMediaModel, VenueMediaModel } from '@repo/db';
+import type { ExperienceDepartureModel, ExperienceMediaModel, VenueMediaModel } from '@repo/db';
 import {
     LifecycleStatusEnum,
     ModerationStatusEnum,
@@ -13,6 +13,7 @@ import {
 } from '@repo/schemas';
 import { ExperienceReviewService } from '../../../src/services/experience/experience.review.service';
 import { ExperienceService } from '../../../src/services/experience/experience.service';
+import { ExperienceDepartureService } from '../../../src/services/experience/experience-departure.service';
 import { VenueReviewService } from '../../../src/services/venue/venue.review.service';
 import { VenueService } from '../../../src/services/venue/venue.service';
 import { createLoggerMock } from '../../utils/modelMockFactory';
@@ -39,6 +40,9 @@ const LISTING_LIST_RELATIONS = { owner: true, destination: true } as const;
 
 const LISTING_CREATE =
     'create is overridden by BaseListingService to run inside its own write transaction (needs a DB); covered by test/services/listing/base-listing.create-for-owner.test.ts.';
+
+const PARENT_SCOPED =
+    'Generic writes and lists are denied: departures are only reachable through the parent-scoped owner methods, covered by test/services/experience/experience-departure.test.ts.';
 
 const listingRow = (extra: Record<string, unknown>) =>
     asEntity({
@@ -144,6 +148,36 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
         notApplicable: {
             'softDelete.ownerDenied':
                 'The review author may delete their own review without VENUE_EDIT_ALL (_canSoftDelete).'
+        }
+    },
+    {
+        name: 'ExperienceDepartureService',
+        makeService: ({ model }) =>
+            new ExperienceDepartureService(
+                logger(),
+                {
+                    enforce: async () => undefined,
+                    allowance: async () => ({ enabled: true, limit: null })
+                },
+                asModel<ExperienceDepartureModel>(model)
+            ),
+        makeValidInput: () => ({}),
+        makeEntity: () => asEntity({ id: LISTING_ID, deletedAt: null }),
+        makeActor: makePlainActor,
+        permissions: {
+            create: null,
+            view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
+            list: null,
+            softDelete: null,
+            restore: null
+        },
+        getByIdRelations: {},
+        listRelations: null,
+        notApplicable: {
+            create: PARENT_SCOPED,
+            list: PARENT_SCOPED,
+            softDelete: PARENT_SCOPED,
+            restore: PARENT_SCOPED
         }
     },
     {
