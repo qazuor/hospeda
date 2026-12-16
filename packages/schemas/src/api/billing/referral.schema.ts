@@ -98,7 +98,12 @@ export const ReferralProgramShapeSchema = z.strictObject({
     holdDays: z.number().int().nonnegative().max(REFERRAL_PROGRAM_BOUNDS.holdDaysMax),
     annualCapMonths: z.number().int().positive().max(REFERRAL_PROGRAM_BOUNDS.annualCapMonthsMax),
     cookieDays: z.number().int().positive().max(REFERRAL_PROGRAM_BOUNDS.cookieDaysMax),
-    enabled: z.boolean()
+    enabled: z.boolean(),
+    /**
+     * HOS-3104: the system promo code (`systemPurpose = 'REFERRAL_REFEREE'`) an
+     * attributed referee gets on the first payment of a monthly plan; null = none.
+     */
+    refereePromoCodeId: z.uuid().nullable()
 });
 
 /**

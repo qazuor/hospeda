@@ -25,6 +25,7 @@ import { trials } from '../trial/trial.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { courtesyGrants } from './courtesy-grant.dbschema.ts';
 import { payments } from './payment.dbschema.ts';
+import { promoCodes, promoRedemptions } from './promo.dbschema.ts';
 import { quotedList } from './quoted-list.ts';
 
 /**
@@ -48,6 +49,13 @@ export const referralPrograms = pgTable(
         cookieDays: integer('cookie_days').notNull(),
         /** Program switch. */
         enabled: boolean('enabled').notNull(),
+        /**
+         * HOS-3104: the system promo code (`system_purpose = 'REFERRAL_REFEREE'`) a
+         * referee gets on the first payment of a monthly plan. NULL = no referee
+         * discount. Changing the discount means creating another code and pointing
+         * here, never editing a code in force.
+         */
+        refereePromoCodeId: uuid('referee_promo_code_id').references(() => promoCodes.id),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
         /** Admin who last edited the values; NULL for the seeded row. */
         updatedBy: uuid('updated_by').references(() => users.id)
@@ -201,6 +209,35 @@ export const referralRewards = pgTable(
     })
 );
 
+/**
+ * HOS-3104: the referee's discount, once per user and ever (unique `user_id`),
+ * tied to the referral that earned it and to the redemption that carries it.
+ * A redemption moved from an abandoned attempt to a new one keeps this row.
+ */
+export const referralRefereeRedemptions = pgTable(
+    'referral_referee_redemption',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        userId: uuid('user_id')
+            .notNull()
+            .references(() => users.id),
+        referralId: uuid('referral_id')
+            .notNull()
+            .references(() => referrals.id),
+        promoRedemptionId: uuid('promo_redemption_id')
+            .notNull()
+            .references(() => promoRedemptions.id),
+        createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+    },
+    (t) => ({
+        userUnique: unique('uq_referral_referee_redemption_user_id').on(t.userId),
+        referralUnique: unique('uq_referral_referee_redemption_referral_id').on(t.referralId),
+        redemptionUnique: unique('uq_referral_referee_redemption_promo_redemption_id').on(
+            t.promoRedemptionId
+        )
+    })
+);
+
 /** Insert shape for the referral program row. */
 export type InsertReferralProgram = typeof referralPrograms.$inferInsert;
 /** Select shape for the referral program row. */
@@ -217,3 +254,7 @@ export type SelectReferral = typeof referrals.$inferSelect;
 export type InsertReferralReward = typeof referralRewards.$inferInsert;
 /** Select shape for a referral reward. */
 export type SelectReferralReward = typeof referralRewards.$inferSelect;
+/** Insert shape for a referee discount record. */
+export type InsertReferralRefereeRedemption = typeof referralRefereeRedemptions.$inferInsert;
+/** Select shape for a referee discount record. */
+export type SelectReferralRefereeRedemption = typeof referralRefereeRedemptions.$inferSelect;
