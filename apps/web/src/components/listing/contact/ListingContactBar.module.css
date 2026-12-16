@@ -33,6 +33,12 @@
         --listing-bar-label-room: var(--space-4);
     }
 
+    :global([data-mobile-dock-slot="contact"]):has(.bar [data-menu-and-inquiry]) {
+        display: flex;
+        flex: 1 1 0;
+        min-inline-size: 0;
+    }
+
     /* HOS-2607: on listing pages the dock is OPAQUE in both themes (the shared
        frosted surface, card at 72% + blur, let the page bleed through and melted
        into it). It takes the card surface, a top hairline in the foreground ink

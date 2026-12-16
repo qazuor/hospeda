@@ -28,49 +28,70 @@ const after: TiptapNode = { type: 'paragraph', content: [{ type: 'text', text: '
 
 describe('renderNewsletterEmail', () => {
     it.each([
-        {
-            entityType: 'VENUE',
-            path: 'comer-y-salir',
-            locale: 'en',
-            summary: 'Riverside · ★ 4.5/5'
-        },
-        {
-            entityType: 'EXPERIENCE',
-            path: 'experiencias',
-            locale: 'pt',
-            summary: 'Margem · ★ 4,5/5'
-        }
-    ] as const)('renders a localized linked card for $entityType', async ({
-        entityType,
-        path,
-        locale,
-        summary
-    }) => {
+        ['ACCOMMODATION', 'alojamientos', 'es', 'Ver alojamiento'],
+        ['ACCOMMODATION', 'alojamientos', 'en', 'View accommodation'],
+        ['ACCOMMODATION', 'alojamientos', 'pt', 'Ver hospedagem'],
+        ['VENUE', 'comer-y-salir', 'es', 'Ver local'],
+        ['VENUE', 'comer-y-salir', 'en', 'View venue'],
+        ['VENUE', 'comer-y-salir', 'pt', 'Ver estabelecimento'],
+        ['EXPERIENCE', 'experiencias', 'es', 'Ver experiencia'],
+        ['EXPERIENCE', 'experiencias', 'en', 'View experience'],
+        ['EXPERIENCE', 'experiencias', 'pt', 'Ver experiência']
+    ] as const)('links the name and CTA for %s in %s (%s)', async (entityType, path, locale, cta) => {
         const url = `https://example.com/${locale}/${path}/riverside/`;
-        const imageUrl = 'https://images.example.com/cover.jpg';
-        const card = { name: 'Riverside & Co.', summary, imageUrl, url };
+        const card = { name: 'Riverside & Co.', summary: 'By the river', imageUrl: null, url };
+
+        const result = await renderNewsletterEmail({
+            doc: { type: 'doc', content: [dynamic] },
+            resolvedBlocks: [{ ...block, entityType, cards: { one: { [locale]: card } } }],
+            locale
+        });
+
+        const links = Array.from(result.bodyHtml.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g));
+        expect(result.unresolvedBlockKeys).toEqual([]);
+        expect(links.map(([, href, text]) => ({ href, text }))).toEqual([
+            { href: url, text: 'Riverside &amp; Co.' },
+            { href: url, text: `${cta} →` }
+        ]);
+    });
+
+    it('uses the document entity type for a legacy snapshot', async () => {
         const node = {
             ...dynamic,
-            attrs: { ...dynamic.attrs, config: JSON.stringify({ entityType }) }
+            attrs: { ...dynamic.attrs, config: JSON.stringify({ entityType: 'VENUE' }) }
         };
 
         const result = await renderNewsletterEmail({
             doc: { type: 'doc', content: [node] },
-            resolvedBlocks: [
-                { ...block, cards: { one: { es: block.cards.one?.es, [locale]: card } } }
-            ],
-            locale
+            resolvedBlocks: [block],
+            locale: 'en'
         });
 
-        expect(result.unresolvedBlockKeys).toEqual([]);
-        expect(result.bodyHtml).toContain(`src="${imageUrl}"`);
-        expect(result.bodyHtml).toContain(summary);
-        expect(result.bodyHtml).toMatch(
-            /<h3[^>]*><a[^>]*data-utm-content="dynamic-card"[^>]*>Riverside &amp; Co\.<\/a><\/h3>/
-        );
-        expect(result.bodyHtml).toContain(`href="${url}"`);
-        expect(result.bodyHtml).not.toContain('Resolved house');
-        expect(result.bodyHtml).not.toMatch(/View accommodation|Ver hospedagem/);
+        expect(result.bodyHtml).toContain('View venue →');
+        expect(result.bodyHtml).not.toContain('View accommodation');
+    });
+
+    it.each([
+        ['ACCOMMODATION', ''],
+        ['VENUE', 'http://example.com/venue/'],
+        ['EXPERIENCE', '/es/experiencias/riverside/']
+    ])('renders %s without links when the URL is not HTTPS', async (entityType, url) => {
+        const card = {
+            name: 'Riverside',
+            summary: 'By the river',
+            imageUrl: 'https://example.com/cover.jpg',
+            url
+        };
+
+        const result = await renderNewsletterEmail({
+            doc: { type: 'doc', content: [dynamic] },
+            resolvedBlocks: [{ ...block, entityType, cards: { one: { en: card } } }],
+            locale: 'en'
+        });
+
+        expect(result.bodyHtml).toMatch(/<h3[^>]*>Riverside<\/h3>/);
+        expect(result.bodyHtml).toContain('https://example.com/cover.jpg');
+        expect(result.bodyHtml).not.toMatch(/<a\b|View .* →/);
     });
 
     it('renders rich card bodies with email-safe markup', async () => {

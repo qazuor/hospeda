@@ -2098,8 +2098,15 @@
     {
       "idx": 300,
       "version": "7",
-      "when": 1797422658982,
-      "tag": "0300_hos3080_entity_slug_history",
+      "when": 1797398364140,
+      "tag": "0300_hos3120_venue_experience_video_addon_product",
+      "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1797429422633,
+      "tag": "0301_hos3080_entity_slug_history",
       "breakpoints": true
     }
   ]

@@ -10,6 +10,7 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DrizzleDynamicSource } from '../../../src/services/newsletter/dynamic/drizzle-dynamic-source.js';
+import { resolveBlocks } from '../../../src/services/newsletter/dynamic/resolve-blocks.js';
 import { closeServiceTestPool, seedAccommodation, withServiceTestTransaction } from './helpers.js';
 
 const now = new Date('2026-11-26T12:00:00Z');
@@ -53,6 +54,53 @@ async function fixtures(input: { readonly tx: DrizzleClient }) {
 
 describe('newsletter dynamic sources against PostgreSQL', () => {
     afterAll(closeServiceTestPool);
+
+    it('only selects and revalidates published featured accommodations in the requested destination', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ids, destinationId } = await fixtures({ tx });
+            const [featured, unfeatured, deleted] = ids;
+            if (!featured || !unfeatured || !deleted) throw new Error('Expected three fixtures');
+            const { accommodationId: elsewhere } = await seedAccommodation(tx);
+            await tx
+                .update(accommodations)
+                .set({ featuredByEntitlement: true })
+                .where(inArray(accommodations.id, [featured, deleted, elsewhere]));
+            await tx
+                .update(accommodations)
+                .set({ deletedAt: now })
+                .where(eq(accommodations.id, deleted));
+            const source = port({ tx });
+            const block = config({
+                source: NewsletterDynamicSourceEnum.FEATURED,
+                params: { destinationId }
+            });
+
+            const selected = await source.fetchCandidates({ block, now, excludeIds: [], limit: 3 });
+            const checked = await source.revalidate({ block, now, ids: [...ids, elsewhere] });
+
+            expect(selected).toEqual([featured]);
+            expect(checked.validIds).toEqual([featured]);
+
+            await tx
+                .update(accommodations)
+                .set({ publicationStatus: PublicationStatusEnum.DRAFT })
+                .where(eq(accommodations.id, featured));
+            const empty = await resolveBlocks({
+                blocks: [block],
+                phase: 'send',
+                now,
+                port: source,
+                history: [],
+                locales: ['es']
+            });
+
+            expect(empty.blocks[0]).toMatchObject({ itemIds: [], hidden: true });
+            expect(empty.report.blocks[0]).toMatchObject({
+                belowMin: true,
+                action: block.ifBelowMin
+            });
+        });
+    });
 
     it('newest orders by creation date and ID, applies destination, exclusions and limit', async () => {
         await withServiceTestTransaction(async (tx) => {

@@ -29,19 +29,11 @@ describe('DynamicBlockConfigSchema', () => {
         expect(DynamicBlockConfigSchema.safeParse({ ...validConfig, source }).success).toBe(true);
     });
 
-    it('rejects featured with its stable code and field path (AC-F1-3)', () => {
-        const result = DynamicBlockConfigSchema.safeParse({ ...validConfig, source: 'featured' });
-        expect(result.success).toBe(false);
-        expect(result.error?.issues).toEqual([
-            expect.objectContaining({
-                code: 'custom',
-                path: ['source'],
-                message: 'FEATURED_SOURCE_DISABLED'
-            })
-        ]);
-    });
-
-    it.each(['VENUE', 'EXPERIENCE'])('accepts all four listing sources for %s', (entityType) => {
+    it.each([
+        'ACCOMMODATION',
+        'VENUE',
+        'EXPERIENCE'
+    ])('accepts all four listing sources for %s', (entityType) => {
         for (const source of ['newest', 'most_viewed', 'top_rated', 'featured']) {
             expect(DynamicBlockConfigSchema.parse({ ...validConfig, entityType, source })).toEqual({
                 ...validConfig,

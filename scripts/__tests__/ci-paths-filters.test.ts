@@ -51,6 +51,7 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
     ['apps/admin/src/routes/x.tsx', ['admin', 'code']],
     ['apps/mobile/app/index.tsx', ['code']],
     ['apps/e2e/tests/x.spec.ts', ['code']],
+    ['apps/e2e/fixtures/rich-description-grant.ts', ['code', 'packages']],
     ['apps/web/package.json', ['code', 'scripts_tests', 'web']],
     ['apps/web/vitest.config.ts', ['code', 'scripts_tests', 'web']],
     ['apps/api/src/data/whats-new/whats-new.ts', ['api', 'code', 'scripts_tests']],

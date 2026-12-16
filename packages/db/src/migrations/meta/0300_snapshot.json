@@ -1,5 +1,5 @@
 {
-  "id": "9b6a31fd-d3ac-4565-bc1e-4a1d9c679677",
+  "id": "497ec09a-a846-4005-951d-557211b7b2e5",
   "prevId": "9dd77359-220f-43c4-88e4-bf73bd2212ab",
   "version": "7",
   "dialect": "postgresql",
@@ -23821,95 +23821,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.entity_slug_history": {
-      "name": "entity_slug_history",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "entity_type": {
-          "name": "entity_type",
-          "type": "slug_redirect_entity_type_enum",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity_id": {
-          "name": "entity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "old_slug": {
-          "name": "old_slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "entitySlugHistory_type_old_slug_uniq": {
-          "name": "entitySlugHistory_type_old_slug_uniq",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "old_slug",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entitySlugHistory_entity_idx": {
-          "name": "entitySlugHistory_entity_idx",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entity_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.social_ai_requests": {
       "name": "social_ai_requests",
       "schema": "",
@@ -43121,18 +43032,6 @@
         "USER",
         "GUEST",
         "SYSTEM"
-      ]
-    },
-    "public.slug_redirect_entity_type_enum": {
-      "name": "slug_redirect_entity_type_enum",
-      "schema": "public",
-      "values": [
-        "accommodation",
-        "destination",
-        "event",
-        "post",
-        "venue",
-        "experience"
       ]
     },
     "public.social_approval_status_enum": {

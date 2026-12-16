@@ -106,8 +106,9 @@ describe('HOS-2037 fresh database (migrate, seed, data-migrate)', () => {
     }, 60_000);
 
     // HOS-2077 rides the same fresh-database run: 0156 is `contentOnly`, so a fresh database
-    // must end with chat on venue/experience Basic (20) and Pro (100), not baseline-stamp it.
-    it('ends with chat on venue and experience Basic (20) and Pro (100) through the real runner', async () => {
+    // must end with chat on venue/experience Basic and Pro, not baseline-stamp it. HOS-2730 then
+    // raised both through the plan-version lane (0225): the converged quotas are 50 / 250 / 1250.
+    it('ends with chat on venue and experience Basic (50), Pro (250) and Premium (1250) through the real runner', async () => {
         if (!scratch) throw new Error('scratch database was not initialized');
         const rows = await scratch.query<{ slug: string; quota: string | null; limit: string }>(
             `SELECT p.slug,
@@ -122,11 +123,11 @@ describe('HOS-2037 fresh database (migrate, seed, data-migrate)', () => {
         );
         const bySlug = new Map(rows.rows.map((row) => [row.slug, row]));
         for (const [slug, quota] of [
-            ['venue-basico', '20'],
-            ['venue-pro', '100'],
+            ['venue-basico', '50'],
+            ['venue-pro', '250'],
             ['venue-premium', '1250'],
-            ['experience-basico', '20'],
-            ['experience-pro', '100'],
+            ['experience-basico', '50'],
+            ['experience-pro', '250'],
             ['experience-premium', '1250']
         ] as const) {
             expect(bySlug.get(slug)?.quota, slug).toBe(quota);

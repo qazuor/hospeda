@@ -82,12 +82,13 @@ function buildApp(): Hono<AppBindings> {
 
 async function post(
     app: Hono<AppBindings>,
-    extraHeaders: Record<string, string> = {}
+    extraHeaders: Record<string, string> = {},
+    key = 'accommodationId'
 ): Promise<Response> {
     return app.request('/initiate/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...extraHeaders },
-        body: JSON.stringify({ accommodationId: ACCOMMODATION_ID, message: 'Hello there!' })
+        body: JSON.stringify({ [key]: ACCOMMODATION_ID, message: 'Hello there!' })
     });
 }
 
@@ -113,7 +114,8 @@ describe('POST /api/v1/protected/conversations/initiate analytics', () => {
                 distinctId: ACTOR_ID,
                 name: 'contact_owner_completed',
                 properties: expect.objectContaining({
-                    accommodation_id: ACCOMMODATION_ID,
+                    listing_id: ACCOMMODATION_ID,
+                    vertical: 'accommodation',
                     destination_id: 'dest-1',
                     owner_id: 'owner-1',
                     conversation_flow: 'authenticated',
@@ -121,6 +123,36 @@ describe('POST /api/v1/protected/conversations/initiate analytics', () => {
                 })
             })
         );
+    });
+
+    it.each([
+        ['accommodation', 'accommodationId'],
+        ['venue', 'venueId'],
+        ['experience', 'experienceId']
+    ])('captures one start and one terminal event per %s request', async (vertical, key) => {
+        mocks.initiateAuthenticated
+            .mockResolvedValueOnce({ data: { conversationId: CONVERSATION_ID, isNew: true } })
+            .mockResolvedValueOnce({ error: { code: 'NOT_FOUND', message: 'Missing' } });
+        mocks.getMessages.mockResolvedValueOnce({ data: { messages: [] } });
+        const app = buildApp();
+
+        expect((await post(app, {}, key)).status).toBe(201);
+        expect((await post(app, {}, key)).status).toBe(404);
+
+        expect(mocks.capture.mock.calls.map(([event]) => event.name)).toEqual([
+            'contact_owner_started',
+            'contact_owner_completed',
+            'contact_owner_started',
+            'contact_owner_failed'
+        ]);
+        for (const [event] of mocks.capture.mock.calls) {
+            expect(event.properties).toMatchObject({
+                listing_id: ACCOMMODATION_ID,
+                vertical,
+                is_authenticated: true
+            });
+            expect(event.properties).not.toHaveProperty('accommodation_id');
+        }
     });
 
     it('captures contact_owner_completed for a message appended to an existing conversation', async () => {
@@ -223,8 +255,9 @@ describe('POST /api/v1/protected/conversations/initiate analytics', () => {
 
             await post(buildApp());
 
-            expect(mocks.capture).toHaveBeenCalledTimes(1);
-            expect(mocks.capture.mock.calls[0]?.[0]).not.toHaveProperty('visitor');
+            expect(mocks.capture).toHaveBeenCalledTimes(2);
+            for (const [event] of mocks.capture.mock.calls)
+                expect(event).not.toHaveProperty('visitor');
         });
     });
 });

@@ -4,6 +4,7 @@
  * Tests all three rendering modes, accessibility features, and error paths.
  */
 
+import { AnalyticsEventSchemas } from '@repo/analytics';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContactHost } from '../../../src/components/accommodation/ContactHost.client';
@@ -950,6 +951,107 @@ describe('ContactHost', () => {
             });
         });
 
+        describe.each([
+            'accommodation',
+            'venue',
+            'experience'
+        ] as const)('%s inquiry funnel', (vertical) => {
+            it.each([
+                { isAuthenticated: false, succeeds: true },
+                { isAuthenticated: false, succeeds: false },
+                { isAuthenticated: true, succeeds: true },
+                { isAuthenticated: true, succeeds: false }
+            ])('captures one start and one terminal event ($isAuthenticated, $succeeds)', async ({
+                isAuthenticated,
+                succeeds
+            }) => {
+                const id = '550e8400-e29b-41d4-a716-446655440000';
+                const status = succeeds ? (isAuthenticated ? 201 : 200) : 404;
+                const data = isAuthenticated
+                    ? { conversationId: id }
+                    : { status: 'pending_verification' };
+                const fetchMock = vi
+                    .fn()
+                    .mockResolvedValue(new Response(JSON.stringify({ data }), { status }));
+                vi.stubGlobal('fetch', fetchMock);
+                arrangeSession(isAuthenticated);
+                render(
+                    <ContactHost
+                        vertical={vertical}
+                        accommodation={{
+                            ...ACTIVE_ACCOMMODATION,
+                            id,
+                            destinationId: '',
+                            ownerId: ''
+                        }}
+                        locale={LOCALE}
+                        initialMessage="Is it available?"
+                    />
+                );
+                if (!isAuthenticated) {
+                    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Ana' } });
+                    fireEvent.change(screen.getByLabelText(/email/i), {
+                        target: { value: 'ana@test.com' }
+                    });
+                }
+
+                await act(async () => fireEvent.submit(document.querySelector('form')!));
+
+                const terminal = succeeds ? 'contact_owner_completed' : 'contact_owner_failed';
+                expect(trackEventSpy.mock.calls.map(([name]) => name)).toEqual([
+                    'contact_owner_started',
+                    terminal
+                ]);
+                const expected = {
+                    listing_id: id,
+                    vertical,
+                    is_authenticated: isAuthenticated,
+                    entity_type: vertical.toUpperCase()
+                };
+                for (const [index, name] of (
+                    ['contact_owner_started', terminal] as const
+                ).entries()) {
+                    const props = trackEventSpy.mock.calls[index]?.[1];
+                    expect(props).toMatchObject(expected);
+                    expect(props).not.toHaveProperty('accommodation_id');
+                    expect(AnalyticsEventSchemas[name].safeParse(props).success).toBe(true);
+                }
+                expect(fetchMock).toHaveBeenCalledWith(
+                    expect.stringContaining(
+                        `/api/v1/${isAuthenticated ? 'protected' : 'public'}/conversations/initiate`
+                    ),
+                    expect.anything()
+                );
+            });
+        });
+
+        it('reports a network failure with the shared listing properties and no accommodation_id', async () => {
+            const id = '550e8400-e29b-41d4-a716-446655440000';
+            vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+            arrangeSession(true);
+            render(
+                <ContactHost
+                    vertical="venue"
+                    accommodation={{ ...ACTIVE_ACCOMMODATION, id }}
+                    locale={LOCALE}
+                    initialMessage="Is it available?"
+                />
+            );
+
+            await act(async () => fireEvent.submit(document.querySelector('form')!));
+
+            const failed = trackEventSpy.mock.calls.find(
+                ([name]) => name === 'contact_owner_failed'
+            )?.[1];
+            expect(failed).toMatchObject({
+                listing_id: id,
+                vertical: 'venue',
+                failure_reason: 'request_error'
+            });
+            expect(failed).not.toHaveProperty('accommodation_id');
+            expect(AnalyticsEventSchemas.contact_owner_failed.safeParse(failed).success).toBe(true);
+        });
+
         it('Mode A: shows the verification notice after an anonymous send (HOS-2615)', async () => {
             vi.stubGlobal(
                 'fetch',
@@ -1030,7 +1132,8 @@ describe('ContactHost', () => {
                 (call) => call[0] === 'contact_owner_completed'
             );
             expect(bookingRequestCall?.[1]).toEqual({
-                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                listing_id: ACTIVE_ACCOMMODATION.id,
+                vertical: 'accommodation',
                 entity_id: ACTIVE_ACCOMMODATION.id,
                 entity_type: 'ACCOMMODATION',
                 destination_id: 'dest-colon',
@@ -1115,7 +1218,8 @@ describe('ContactHost', () => {
                 (call) => call[0] === 'contact_owner_completed'
             );
             expect(bookingRequestCall?.[1]).toEqual({
-                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                listing_id: ACTIVE_ACCOMMODATION.id,
+                vertical: 'accommodation',
                 entity_id: ACTIVE_ACCOMMODATION.id,
                 entity_type: 'ACCOMMODATION',
                 destination_id: 'dest-colon',
@@ -1173,7 +1277,8 @@ describe('ContactHost', () => {
                 (call) => call[0] === 'contact_owner_failed'
             );
             expect(duplicateCall?.[1]).toEqual({
-                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                listing_id: ACTIVE_ACCOMMODATION.id,
+                vertical: 'accommodation',
                 entity_id: ACTIVE_ACCOMMODATION.id,
                 entity_type: 'ACCOMMODATION',
                 destination_id: 'dest-colon',
@@ -1227,7 +1332,8 @@ describe('ContactHost', () => {
                 (call) => call[0] === 'contact_owner_failed'
             );
             expect(rateLimitedCall?.[1]).toEqual({
-                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                listing_id: ACTIVE_ACCOMMODATION.id,
+                vertical: 'accommodation',
                 entity_id: ACTIVE_ACCOMMODATION.id,
                 entity_type: 'ACCOMMODATION',
                 destination_id: 'dest-colon',

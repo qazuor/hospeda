@@ -33,6 +33,7 @@ const propsSchema = z
                     .object({
                         kind: z.literal('menu'),
                         href: z.string().url(),
+                        alsoInquire: z.boolean().optional(),
                         /** HOS-2607: fork and knife (`food`) or a drink (`nightlife`). */
                         glyph: venueMenuGlyphSchema.default('food')
                     })

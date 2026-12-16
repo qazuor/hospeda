@@ -17,7 +17,7 @@ const listingSources = [
     NewsletterDynamicSourceEnum.FEATURED
 ] as const;
 
-/** Declared source support, including the reserved accommodation featured option. */
+/** Supported sources for each newsletter entity type. */
 export const DYNAMIC_SOURCES_BY_ENTITY_TYPE: Readonly<
     Record<NewsletterDynamicEntityTypeEnum, readonly NewsletterDynamicSourceEnum[]>
 > = {
@@ -31,17 +31,6 @@ export const DYNAMIC_SOURCES_BY_ENTITY_TYPE: Readonly<
         NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
     ]
 };
-
-/** Whether a declared source is reserved but not yet implemented for this type. */
-export function isDynamicSourceReserved(input: {
-    readonly entityType: NewsletterDynamicEntityTypeEnum;
-    readonly source: NewsletterDynamicSourceEnum;
-}): boolean {
-    return (
-        input.entityType === NewsletterDynamicEntityTypeEnum.ACCOMMODATION &&
-        input.source === NewsletterDynamicSourceEnum.FEATURED
-    );
-}
 
 /** Configuration stored inline in campaign documents and template block versions. */
 export const DynamicBlockConfigSchema = z
@@ -83,13 +72,6 @@ export const DynamicBlockConfigSchema = z
                 code: 'custom',
                 path: ['minItems'],
                 message: 'minItems must not exceed count'
-            });
-        }
-        if (isDynamicSourceReserved(config)) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['source'],
-                message: 'FEATURED_SOURCE_DISABLED'
             });
         }
         if (!ENABLED_DYNAMIC_ENTITY_TYPES.includes(config.entityType)) {

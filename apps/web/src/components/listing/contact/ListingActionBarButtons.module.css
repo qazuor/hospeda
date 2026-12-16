@@ -32,6 +32,22 @@
     margin-block-start: var(--space-1);
 }
 
+/* Keep direct touch targets when the dock also has to reserve room for AI chat. */
+.menuAndInquiry {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+}
+
+.menuAndInquiry > :is([data-action="primary"], [data-action="inquire"]) {
+    inline-size: 4rem;
+    margin-block-end: var(--space-7);
+}
+
+.menuAndInquiry > :is([data-action="primary"], [data-action="inquire"]) > .label {
+    max-inline-size: 100%;
+    white-space: normal;
+}
+
 .primary,
 .action {
     display: inline-flex;

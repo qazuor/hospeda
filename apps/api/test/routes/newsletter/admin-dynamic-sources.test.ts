@@ -38,12 +38,7 @@ describe('GET /dynamic-sources', () => {
                 {
                     entityType: 'ACCOMMODATION',
                     enabled: true,
-                    sources: [
-                        { source: 'most_viewed', enabled: true },
-                        { source: 'newest', enabled: true },
-                        { source: 'top_rated', enabled: true },
-                        { source: 'featured', enabled: false }
-                    ]
+                    sources: featuredListingSources
                 },
                 { entityType: 'VENUE', enabled: true, sources: featuredListingSources },
                 { entityType: 'POST', enabled: false, sources: [] },

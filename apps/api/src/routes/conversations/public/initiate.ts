@@ -8,8 +8,6 @@
  * - Email: 5 requests / hour (keyed by the normalized guest email)
  * - Email + accommodation: 3 requests / hour (HOS-2568)
  */
-import { AnalyticsEvents } from '@repo/analytics';
-import { accommodations, eq, getDb } from '@repo/db';
 import type { CreateConversationAnon } from '@repo/schemas';
 import {
     CreateConversationAnonSchema,
@@ -20,7 +18,7 @@ import {
 import { ConversationService, createSystemActor } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { captureServerAnalyticsEvent } from '../../../lib/analytics-client';
+import { startContactInquiryAnalytics } from '../../../lib/contact-inquiry-analytics';
 import { createConversationMailer } from '../../../lib/conversation-mailer';
 import {
     createKeyedRateLimitMiddleware,
@@ -59,25 +57,6 @@ function buildConversationService(): ConversationService {
             mailer: createConversationMailer()
         }
     );
-}
-
-async function resolveAccommodationAnalyticsContext(accommodationId?: string | null): Promise<{
-    readonly destinationId?: string;
-    readonly ownerId?: string;
-}> {
-    if (!accommodationId) return {};
-    const db = getDb();
-    const row = await db
-        .select({ destinationId: accommodations.destinationId, ownerId: accommodations.ownerId })
-        .from(accommodations)
-        .where(eq(accommodations.id, accommodationId))
-        .limit(1);
-
-    const found = row[0];
-    return {
-        destinationId: found?.destinationId ?? undefined,
-        ownerId: found?.ownerId ?? undefined
-    };
 }
 
 /**
@@ -198,8 +177,10 @@ async function handler(c: Context): Promise<Response> {
         const body = (c as unknown as Record<string, unknown>)
             ._validatedBody as CreateConversationAnon;
 
-        const analyticsContext = await resolveAccommodationAnalyticsContext(body.accommodationId);
-        const visitor = getVisitorContext(c);
+        const analytics = await startContactInquiryAnalytics({
+            body,
+            visitor: getVisitorContext(c)
+        });
 
         const conversationSvc = buildConversationService();
 
@@ -207,21 +188,7 @@ async function handler(c: Context): Promise<Response> {
 
         if (result.error) {
             if (result.error.code === ServiceErrorCode.ALREADY_EXISTS) {
-                if (body.accommodationId)
-                    captureServerAnalyticsEvent({
-                        distinctId: `anon:${body.accommodationId}`,
-                        name: AnalyticsEvents.contactOwnerFailed,
-                        properties: {
-                            accommodation_id: body.accommodationId,
-                            destination_id: analyticsContext.destinationId,
-                            owner_id: analyticsContext.ownerId,
-                            contact_method: 'platform_message',
-                            failure_reason: result.error.reason ?? 'conversation_duplicate',
-                            is_authenticated: false,
-                            locale: body.locale
-                        },
-                        ...(visitor ? { visitor } : {})
-                    });
+                analytics?.fail({ reason: result.error.reason ?? 'conversation_duplicate' });
 
                 return createErrorResponse(
                     {
@@ -234,21 +201,7 @@ async function handler(c: Context): Promise<Response> {
                 );
             }
             if (result.error.code === ServiceErrorCode.NOT_FOUND) {
-                if (body.accommodationId)
-                    captureServerAnalyticsEvent({
-                        distinctId: `anon:${body.accommodationId}`,
-                        name: AnalyticsEvents.contactOwnerFailed,
-                        properties: {
-                            accommodation_id: body.accommodationId,
-                            destination_id: analyticsContext.destinationId,
-                            owner_id: analyticsContext.ownerId,
-                            contact_method: 'platform_message',
-                            failure_reason: result.error.reason ?? 'accommodation_deleted',
-                            is_authenticated: false,
-                            locale: body.locale
-                        },
-                        ...(visitor ? { visitor } : {})
-                    });
+                analytics?.fail({ reason: result.error.reason ?? 'not_found' });
 
                 return createErrorResponse(
                     {
@@ -261,21 +214,7 @@ async function handler(c: Context): Promise<Response> {
                 );
             }
 
-            if (body.accommodationId)
-                captureServerAnalyticsEvent({
-                    distinctId: `anon:${body.accommodationId}`,
-                    name: AnalyticsEvents.contactOwnerFailed,
-                    properties: {
-                        accommodation_id: body.accommodationId,
-                        destination_id: analyticsContext.destinationId,
-                        owner_id: analyticsContext.ownerId,
-                        contact_method: 'platform_message',
-                        failure_reason: result.error.reason ?? result.error.code.toLowerCase(),
-                        is_authenticated: false,
-                        locale: body.locale
-                    },
-                    ...(visitor ? { visitor } : {})
-                });
+            analytics?.fail({ reason: result.error.reason ?? result.error.code.toLowerCase() });
 
             return createErrorResponse(
                 {
@@ -288,21 +227,7 @@ async function handler(c: Context): Promise<Response> {
             );
         }
 
-        if (body.accommodationId)
-            captureServerAnalyticsEvent({
-                distinctId: `anon:${body.accommodationId}`,
-                name: AnalyticsEvents.contactOwnerCompleted,
-                properties: {
-                    accommodation_id: body.accommodationId,
-                    destination_id: analyticsContext.destinationId,
-                    owner_id: analyticsContext.ownerId,
-                    contact_method: 'platform_message',
-                    conversation_flow: 'anonymous',
-                    is_authenticated: false,
-                    locale: body.locale
-                },
-                ...(visitor ? { visitor } : {})
-            });
+        analytics?.complete();
 
         return createResponse(
             {

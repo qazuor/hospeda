@@ -46,7 +46,12 @@ export type ListingActionBarVertical = 'accommodation' | 'experience' | 'venue';
  */
 export type ListingActionBarPrimary =
     | { readonly kind: 'inquire' }
-    | { readonly kind: 'menu'; readonly href: string; readonly glyph?: VenueMenuGlyph }
+    | {
+          readonly kind: 'menu';
+          readonly href: string;
+          readonly glyph?: VenueMenuGlyph;
+          readonly alsoInquire?: boolean;
+      }
     | null;
 
 /**
@@ -111,6 +116,7 @@ export function ListingActionBarButtons({
     compare
 }: ListingActionBarButtonsProps) {
     const { t } = createTranslations(locale);
+    const alsoInquire = vertical === 'venue' && primary?.kind === 'menu' && primary.alsoInquire;
     const action = useListingConversationAction({
         accommodationId: vertical === 'accommodation' ? listingId : undefined,
         locale,
@@ -132,7 +138,7 @@ export function ListingActionBarButtons({
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         // Channel-only verticals have no form: opening their panel is not a channel,
         // so only a WhatsApp intent (or the links inside the panel) is reported.
-        if (vertical === 'accommodation' || focus === 'whatsapp') {
+        if (vertical === 'accommodation' || alsoInquire || focus === 'whatsapp') {
             trackEvent(WebEvents.ListingContactClicked, {
                 listing_id: listingId,
                 vertical,
@@ -160,8 +166,9 @@ export function ListingActionBarButtons({
 
     return (
         <div
-            className={styles.row}
+            className={alsoInquire ? `${styles.row} ${styles.menuAndInquiry}` : styles.row}
             data-action-row
+            data-menu-and-inquiry={alsoInquire || undefined}
         >
             {primary?.kind === 'menu' && (
                 <a
@@ -191,21 +198,25 @@ export function ListingActionBarButtons({
                         />
                     )}
                     <span className={styles.label}>
-                        {t('accommodations.detail.listingContact.bar.dockMenu')}
+                        {t(
+                            alsoInquire
+                                ? 'accommodations.detail.listingContact.bar.actions.viewMenu'
+                                : 'accommodations.detail.listingContact.bar.dockMenu'
+                        )}
                     </span>
                 </a>
             )}
-            {primary?.kind === 'inquire' && (
+            {(primary?.kind === 'inquire' || alsoInquire) && (
                 <a
                     href={action.href}
-                    className={styles.primary}
+                    className={alsoInquire ? styles.action : styles.primary}
                     aria-label={
                         action.hasConversation
                             ? action.label
                             : t('accommodations.detail.listingContact.bar.actions.inquire')
                     }
                     aria-haspopup={!action.hasConversation && panelReady ? 'dialog' : undefined}
-                    data-action="primary"
+                    data-action={alsoInquire ? 'inquire' : 'primary'}
                     onClick={
                         action.hasConversation
                             ? undefined
@@ -221,7 +232,11 @@ export function ListingActionBarButtons({
                         className={styles.label}
                         aria-hidden="true"
                     >
-                        {t('accommodations.detail.listingContact.bar.dockChat')}
+                        {t(
+                            alsoInquire
+                                ? 'accommodations.detail.listingContact.bar.actions.inquire'
+                                : 'accommodations.detail.listingContact.bar.dockChat'
+                        )}
                     </span>
                 </a>
             )}

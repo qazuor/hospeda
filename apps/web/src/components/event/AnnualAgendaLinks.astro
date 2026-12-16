@@ -1,0 +1,25 @@
+---
+/** SSR navigation to agenda years with published events. */
+import { annualAgendaPath } from '@/lib/events/annual-agenda';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
+import styles from './AnnualAgenda.module.css';
+
+interface Props {
+    readonly locale: SupportedLocale;
+    readonly years: readonly number[];
+}
+
+const { locale, years } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+{years.length > 0 && (
+    <nav class={styles.links} aria-label={t('events.annualAgenda.nav')}>
+        {years.map((year) => (
+            <a class="btn-gradient btn-gradient--outline-primary btn-gradient--sm" href={buildUrl({ locale, path: annualAgendaPath({ year }) })}>
+                {t('events.annualAgenda.title', undefined, { year })}
+            </a>
+        ))}
+    </nav>
+)}

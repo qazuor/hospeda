@@ -72,6 +72,7 @@ export function simulationSnapshot({
             ? [
                   {
                       blockKey: block.blockKey,
+                      entityType: block.entityType,
                       hidden: block.hidden,
                       itemIds: [...block.itemIds],
                       cards: Object.fromEntries(block.cards)
