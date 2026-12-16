@@ -46,6 +46,7 @@ export function frozenContent() {
         blocks: [
             {
                 blockKey: dynamicConfig.blockKey,
+                entityType: dynamicConfig.entityType,
                 hidden: false,
                 itemIds: ['item-b', 'item-a'],
                 cards: { 'item-b': frozenCards, 'item-a': frozenCards }
