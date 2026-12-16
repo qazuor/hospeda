@@ -8,7 +8,8 @@
  * |------------------------|---------------------------------------------------|
  * | `/sitemap-index.xml`   | The `<sitemapindex>` robots.txt points at         |
  * | `/sitemap-static.xml`  | Hand-curated marketing/informational pages        |
- * | `/sitemap-dynamic.xml` | Published entities + facet landings (DB-driven)   |
+ * | `/sitemap-{kind}.xml`  | Published entities and their listing landings    |
+ * | `/sitemap-dynamic.xml` | Compatibility aggregate for direct submissions |
  *
  * There is deliberately NO `@astrojs/sitemap` integration. That integration
  * only enumerates routes emitted as static HTML at build time, and this app
@@ -27,6 +28,47 @@
 import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import type { CacheTagList } from '../cache/response-cache.js';
 import { buildStaticCacheHeaders } from '../cache/response-cache.js';
+import { buildCanonicalUrl } from './canonical-url';
+
+function escapeXml(value: string): string {
+    return value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&apos;');
+}
+
+function localizedLoc({
+    siteUrl,
+    prefix,
+    path
+}: {
+    siteUrl: string;
+    prefix: string;
+    path: string;
+}) {
+    return escapeXml(buildCanonicalUrl({ path: `${prefix}${path}`, siteUrl }));
+}
+
+/** Return the newest valid source timestamp in UTC, or omit it when unknown. */
+export function latestSitemapLastmod({
+    items
+}: {
+    readonly items: readonly {
+        readonly updatedAt?: string | null;
+        readonly updated_at?: string | null;
+    }[];
+}): string | undefined {
+    let max = Number.NEGATIVE_INFINITY;
+    for (const item of items) {
+        const timestamp = item.updatedAt ?? item.updated_at;
+        if (!timestamp || !/T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(timestamp)) continue;
+        const date = Date.parse(timestamp);
+        if (Number.isFinite(date)) max = Math.max(max, date);
+    }
+    return Number.isFinite(max) ? new Date(max).toISOString() : undefined;
+}
 
 /**
  * Supported locales and their URL prefix, ordered es/en/pt.
@@ -93,11 +135,11 @@ export function buildAlternatesBlock({
     if (clusterLocales.length < 2) return '';
     const links = clusterLocales.map(
         ({ code, prefix }) =>
-            `    <xhtml:link rel="alternate" hreflang="${code}" href="${siteUrl}${prefix}${path}"/>`
+            `    <xhtml:link rel="alternate" hreflang="${code}" href="${localizedLoc({ siteUrl, prefix, path })}"/>`
     );
     if (clusterLocales.some(({ code }) => code === 'es')) {
         links.push(
-            `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${SITEMAP_DEFAULT_LOCALE_PREFIX}${path}"/>`
+            `    <xhtml:link rel="alternate" hreflang="x-default" href="${localizedLoc({ siteUrl, prefix: SITEMAP_DEFAULT_LOCALE_PREFIX, path })}"/>`
         );
     }
 
@@ -118,20 +160,26 @@ export function buildUrlEntry({
     lastmod,
     changefreq,
     priority,
-    alternates
+    alternates,
+    images = []
 }: {
     readonly loc: string;
     readonly lastmod?: string;
     readonly changefreq: string;
     readonly priority: number;
     readonly alternates: string;
+    readonly images?: readonly string[];
 }): string {
-    const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : '';
+    const timestamp = latestSitemapLastmod({ items: [{ updatedAt: lastmod }] });
+    const lastmodTag = timestamp ? `\n    <lastmod>${timestamp}</lastmod>` : '';
+    const imageTags = images
+        .map((url) => `    <image:image><image:loc>${escapeXml(url)}</image:loc></image:image>\n`)
+        .join('');
     return `  <url>
     <loc>${loc}</loc>${lastmodTag}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority.toFixed(1)}</priority>
-${alternates}  </url>`;
+${alternates}${imageTags}  </url>`;
 }
 
 /**
@@ -153,7 +201,8 @@ export function buildLocalizedUrlEntries({
     lastmod,
     changefreq,
     priority,
-    locales
+    locales,
+    images
 }: {
     readonly path: string;
     readonly siteUrl: string;
@@ -161,16 +210,18 @@ export function buildLocalizedUrlEntries({
     readonly changefreq: string;
     readonly priority: number;
     readonly locales?: readonly SitemapLocaleCode[];
+    readonly images?: readonly string[];
 }): string[] {
     const alternates = buildAlternatesBlock({ path, siteUrl, locales });
 
     return selectSitemapLocales(locales).map(({ prefix }) =>
         buildUrlEntry({
-            loc: `${siteUrl}${prefix}${path}`,
+            loc: localizedLoc({ siteUrl, prefix, path }),
             lastmod,
             changefreq,
             priority,
-            alternates
+            alternates,
+            images
         })
     );
 }
@@ -182,7 +233,7 @@ export function buildLocalizedUrlEntries({
  */
 export function buildUrlsetDocument(entries: readonly string[]): string {
     return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"${entries.some((entry) => entry.includes('<image:image>')) ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : ''}>
 ${entries.join('\n')}
 </urlset>`;
 }
@@ -195,19 +246,15 @@ ${entries.join('\n')}
  * in a `<url><loc>` inside a `<urlset>`.
  *
  * @param locations - Absolute URLs of the child sitemaps
- * @param lastmod - ISO date string stamped on every child entry
  */
 export function buildSitemapIndexDocument({
-    locations,
-    lastmod
+    locations
 }: {
     readonly locations: readonly string[];
-    readonly lastmod: string;
 }): string {
     const entries = locations.map(
         (loc) => `  <sitemap>
-    <loc>${loc}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${escapeXml(loc)}</loc>
   </sitemap>`
     );
 
@@ -251,12 +298,24 @@ const SITEMAP_CACHE_TAGS: CacheTagList = [
  *
  * @returns The exact header pairs each sitemap endpoint should send.
  */
-export function getSitemapResponseHeaders(): Readonly<Record<string, string>> {
+export function getSitemapResponseHeaders({
+    tags = SITEMAP_CACHE_TAGS
+}: {
+    readonly tags?: CacheTagList;
+} = {}): Readonly<Record<string, string>> {
     return {
         'Content-Type': 'application/xml; charset=utf-8',
         ...buildStaticCacheHeaders({
             cacheControl: 'public, max-age=86400, stale-while-revalidate=86400',
-            tags: SITEMAP_CACHE_TAGS
+            tags
         })
     };
+}
+
+/** Send a retryable failure without retaining an incomplete sitemap. */
+export function sitemapUnavailable(): Response {
+    return new Response('<!-- sitemap temporarily unavailable -->', {
+        status: 503,
+        headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' }
+    });
 }

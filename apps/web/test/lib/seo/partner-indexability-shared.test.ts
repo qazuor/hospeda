@@ -23,7 +23,7 @@ const root = resolve(__dirname, '../../..');
 
 const CONSUMERS = [
     { label: 'the detail page', path: 'src/pages/[lang]/partners/[slug].astro' },
-    { label: 'the dynamic sitemap', path: 'src/pages/sitemap-dynamic.xml.ts' }
+    { label: 'the dynamic sitemap', path: 'src/lib/seo/entity-sitemaps.ts' }
 ] as const;
 
 /**

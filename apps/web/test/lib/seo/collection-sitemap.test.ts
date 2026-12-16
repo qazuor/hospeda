@@ -1,37 +1,23 @@
-/**
- * @file collection-sitemap.test.ts
- * @description The combined sitemap reader returns venue collections and
- * experience types, and one failing family never hides the other.
- */
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchPopulatedCollectionPaths } from '../../../src/lib/seo/collection-sitemap';
+import { describe, expect, it } from 'vitest';
+import { listExperienceTypeCollections } from '../../../src/lib/experience/experience-type-collection';
+import { resolveExperienceTypeSitemapCollections } from '../../../src/lib/seo/experience-type-sitemap';
 
-afterEach(() => {
-    vi.unstubAllGlobals();
-});
+describe('Experience type sitemap collections', () => {
+    it('retains all rows for populated types and omits empty types', () => {
+        const [first, second] = listExperienceTypeCollections();
+        expect(first).toBeDefined();
+        expect(second).toBeDefined();
+        if (!first || !second) throw new Error('Expected multiple experience types');
+        const items = [
+            { slug: 'first', type: first.type },
+            { slug: 'second', type: first.type }
+        ];
 
-describe('fetchPopulatedCollectionPaths', () => {
-    it('returns paths from both the venue and the experience readers', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn((input: string | URL) => {
-                const url = String(input);
-                const populated = url.includes('/venues?') || url.includes('type=EXCURSION');
-                return Promise.resolve(
-                    new Response(
-                        JSON.stringify({
-                            success: true,
-                            data: { pagination: { total: populated ? 1 : 0 } }
-                        }),
-                        { status: 200 }
-                    )
-                );
-            })
+        const collections = resolveExperienceTypeSitemapCollections({ items });
+
+        expect(collections).toEqual([{ path: `/experiencias/tipo/${first.urlSlug}/`, items }]);
+        expect(collections.map(({ path }) => path)).not.toContain(
+            `/experiencias/tipo/${second.urlSlug}/`
         );
-
-        const paths = await fetchPopulatedCollectionPaths({ apiUrl: 'http://api.test' });
-
-        expect(paths).toContain('/experiencias/tipo/excursiones/');
-        expect(paths.some((p) => p.startsWith('/comer-y-salir/rubro/'))).toBe(true);
     });
 });
