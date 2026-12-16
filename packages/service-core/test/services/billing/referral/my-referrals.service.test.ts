@@ -35,7 +35,13 @@ interface Row {
 }
 
 function makeDeps(
-    overrides: { program?: Program; paying?: boolean; trial?: boolean; rows?: Row[] } = {}
+    overrides: {
+        program?: Program;
+        paying?: boolean;
+        trial?: boolean;
+        courtesyPaused?: boolean;
+        rows?: Row[];
+    } = {}
 ) {
     const program: Program =
         overrides.program === undefined
@@ -47,13 +53,16 @@ function makeDeps(
         hasPayingSubscription: overrides.paying ?? false,
         hasRunningTrial: overrides.trial ?? false
     }));
+    const readCourtesyPauseFact = vi.fn(async () => ({
+        hasCourtesyPausedSubscription: overrides.courtesyPaused ?? false
+    }));
     const deps = {
         referralProgramModel: { getProgram: vi.fn(async () => ({ program })) },
         referralModel: { listForReferrer },
-        eligibilityReader: { readFacts },
+        eligibilityReader: { readFacts, readCourtesyPauseFact },
         getOrCreateCode
     } as unknown as MyReferralsDeps;
-    return { deps, getOrCreateCode, listForReferrer, readFacts };
+    return { deps, getOrCreateCode, listForReferrer, readFacts, readCourtesyPauseFact };
 }
 
 function row(overrides: Partial<Row> = {}): Row {
@@ -97,6 +106,46 @@ describe('getMyReferrals — eligibility (D2, AC-19)', () => {
         expect(result).toEqual({ eligible: false });
         expect(getOrCreateCode).not.toHaveBeenCalled();
         expect(listForReferrer).not.toHaveBeenCalled();
+    });
+
+    it('is eligible while the PRINCIPAL is PAUSED by an open courtesy (the reward month)', async () => {
+        // Arrange: the referral reward paused the referrer's subscription, so the
+        // shared D2 facts see neither a paying title nor a trial.
+        const { deps, getOrCreateCode, readCourtesyPauseFact } = makeDeps({
+            courtesyPaused: true
+        });
+
+        // Act
+        const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
+
+        // Assert
+        expect(result.eligible).toBe(true);
+        expect(readCourtesyPauseFact).toHaveBeenCalledWith({ userId: USER });
+        expect(getOrCreateCode).toHaveBeenCalledWith({ userId: USER });
+    });
+
+    it('stays not eligible without a courtesy pause (a customer pause reads as false)', async () => {
+        // Arrange: the reader answers false for a CUSTOMER_REQUEST pause.
+        const { deps, getOrCreateCode, readCourtesyPauseFact } = makeDeps({
+            courtesyPaused: false
+        });
+
+        // Act
+        const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
+
+        // Assert
+        expect(result).toEqual({ eligible: false });
+        expect(readCourtesyPauseFact).toHaveBeenCalledWith({ userId: USER });
+        expect(getOrCreateCode).not.toHaveBeenCalled();
+    });
+
+    it('does not read the courtesy pause when the D2 facts already make the user eligible', async () => {
+        const { deps, readCourtesyPauseFact } = makeDeps({ paying: true });
+
+        const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
+
+        expect(result.eligible).toBe(true);
+        expect(readCourtesyPauseFact).not.toHaveBeenCalled();
     });
 
     it.each([

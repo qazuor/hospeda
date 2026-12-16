@@ -121,7 +121,8 @@ describe('GET /api/v1/protected/referrals/me', () => {
                 })
             },
             eligibilityReader: {
-                readFacts: async () => ({ hasPayingSubscription: false, hasRunningTrial: true })
+                readFacts: async () => ({ hasPayingSubscription: false, hasRunningTrial: true }),
+                readCourtesyPauseFact: async () => ({ hasCourtesyPausedSubscription: false })
             },
             getOrCreateCode: async () => ({ code: 'AB3K9X2Q' }),
             referralModel: {
