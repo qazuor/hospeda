@@ -146,7 +146,20 @@ function isPositiveAmount(value: number | null | undefined): value is number {
     return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-/** Formats a real min-max range or point price in a locale-independent currency format. */
+/**
+ * Builds the accommodation's schema.org `priceRange` (HOS-878, HOS-3100).
+ *
+ * - Two positive bounds with `priceFrom < priceTo`: emit a real range, e.g. `ARS 42000-60000`.
+ * - One publishable amount: emit a point price, e.g. `ARS 42000`. If the bounds do not
+ *   form a range, prefer the point price, then the first valid bound; never invent a range.
+ * - No finite, positive amount: omit `priceRange`.
+ *
+ * Use an uppercase currency code (default `ARS`) and raw numbers rather than localized
+ * currency symbols or grouping separators. Schema.org accepts a single value as free text.
+ *
+ * @param input.price - Optional price block with currency, point price and any known bounds.
+ * @returns A price string under 100 characters, or undefined if no valid value can be emitted.
+ */
 export function buildLodgingPriceRange({
     price
 }: {

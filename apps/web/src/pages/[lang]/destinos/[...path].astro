@@ -606,7 +606,6 @@ const isThinContent = resolveDestinationNoindex({
 	ogRating={stats.averageRating > 0 ? stats.averageRating.toFixed(1) : undefined}
 	showBreadcrumbs={true}
 	showSidebar={true}
-	canonicalPath={new URL(placeUrl).pathname}
 	noindex={isThinContent}
 >
 	<PlaceJsonLd

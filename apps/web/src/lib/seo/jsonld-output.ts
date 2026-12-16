@@ -61,7 +61,13 @@ function cleanValue({
     return value;
 }
 
-/** Serializes JSON-LD without blank strings and escapes it for an HTML script element. */
+/**
+ * Serializes JSON-LD without blank strings and escapes it for an HTML script element.
+ *
+ * @param input.data - JSON-LD node, including any nested arrays or objects.
+ * @param input.siteUrl - Configured site URL used to resolve public media.
+ * @returns Script-safe JSON with supported media URLs normalized to the site origin.
+ */
 export function serializeJsonLd({
     data,
     siteUrl

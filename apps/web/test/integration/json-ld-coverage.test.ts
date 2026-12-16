@@ -46,10 +46,14 @@ describe('Serialized JSON-LD URLs and graph links (HOS-3084 / HOS-3100)', () => 
             '@id': `${siteUrl}/#website`,
             publisher: { '@id': id }
         });
-        expect(fixtures.article).toMatchObject({
-            author: { '@id': id },
+        const article = JSON.parse(serializeJsonLd({ data: fixtures.article, siteUrl }));
+        expect(article).toMatchObject({
+            author: { '@type': 'Organization', '@id': id, name: 'Hospeda', url: `${siteUrl}/` },
             publisher: {
+                '@type': 'Organization',
                 '@id': id,
+                name: 'Hospeda',
+                url: `${siteUrl}/`,
                 logo: { '@type': 'ImageObject', url: fixtures.organization.logo }
             },
             mainEntityOfPage: { '@type': 'WebPage', '@id': fixtures.article.url },
