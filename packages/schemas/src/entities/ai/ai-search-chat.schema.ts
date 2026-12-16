@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AccommodationSearchHttpSchema } from '../accommodation/accommodation.http.schema.js';
 import { LanguageEnumSchema } from '../user/user.settings.schema.js';
 import { AI_CHAT_MAX_MESSAGES, AiChatMessageSchema } from './ai-chat.schema.js';
+import { AiListingSearchIntentSchema, AiSearchVerticalSchema } from './ai-listing-search.schema.js';
 import { SearchIntentEntitiesSchema } from './ai-search-intent.schema.js';
 
 /**
@@ -35,13 +36,19 @@ import { SearchIntentEntitiesSchema } from './ai-search-intent.schema.js';
  * @property currentFilters - The accumulated filter slots from prior turns. Absent on the first turn.
  * @property locale - Reply + amenity-allowlist language. Defaults to `'es'`.
  * @property conversationId - Server conversation id from a previous turn's `done` event, when continuing. Nullable/optional because persistence is best-effort.
+ * @property vertical - Which listing the conversation searches (HOS-3049). Absent means
+ *   `'accommodation'`, so every pre-existing client keeps its behavior.
+ * @property listingFilters - Accumulated slots of a venue / experience conversation
+ *   (HOS-3049). Ignored by the accommodation search, which uses `currentFilters`.
  */
 export const AiSearchChatRequestSchema = z
     .object({
         messages: z.array(AiChatMessageSchema).min(1).max(AI_CHAT_MAX_MESSAGES),
         currentFilters: SearchIntentEntitiesSchema.optional(),
         locale: LanguageEnumSchema.optional().default('es'),
-        conversationId: z.string().uuid().nullable().optional()
+        conversationId: z.string().uuid().nullable().optional(),
+        vertical: AiSearchVerticalSchema.optional(),
+        listingFilters: AiListingSearchIntentSchema.optional()
     })
     .strict();
 

@@ -1,0 +1,59 @@
+---
+/**
+ * Listing toolbar of the venue and experience listings (HOS-3049): the inline
+ * list/map toggle on the left and the AI search entry on the right, the same
+ * row the accommodation listing has.
+ *
+ * Session-blind: the entry island resolves the session in the browser, so the
+ * page that renders this stays cacheable.
+ */
+import type { AiListingSearchVertical } from '@repo/schemas';
+import ListingViewToggle from '@/components/shared/layout/ListingViewToggle.astro';
+import { getApiUrl } from '@/lib/env';
+import type { SupportedLocale } from '@/lib/i18n';
+import { AiSearchEntry } from './AiSearchEntry.client';
+
+interface Props {
+    /** Active locale. */
+    readonly locale: SupportedLocale;
+    /** Which listing the AI search searches. */
+    readonly vertical: AiListingSearchVertical;
+    /** Map view href for the inline toggle. */
+    readonly mapHref: string;
+    /** Whether the inline list/map toggle is shown (only with results). */
+    readonly showViewToggle: boolean;
+    /** Accessible name of the toolbar group. */
+    readonly ariaLabel: string;
+}
+
+const { locale, vertical, mapHref, showViewToggle, ariaLabel } = Astro.props;
+---
+
+<div class="listing-toolbar" role="group" aria-label={ariaLabel}>
+    {showViewToggle && <ListingViewToggle locale={locale} active="list" mapHref={mapHref} variant="inline" />}
+    <div class="ai-search-slot">
+        <AiSearchEntry
+            client:load
+            locale={locale}
+            apiUrl={getApiUrl()}
+            currentUrl={`${Astro.url.pathname}${Astro.url.search}`}
+            listingVertical={vertical}
+        />
+    </div>
+</div>
+
+<style>
+    /* Same row as the accommodation listing toolbar: on mobile the toggle
+       lives in the dock, so the entry spans the full width. */
+    .listing-toolbar {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4, 16px);
+        margin: var(--space-5, 20px) 0 var(--space-6, 24px);
+    }
+
+    .ai-search-slot {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+</style>

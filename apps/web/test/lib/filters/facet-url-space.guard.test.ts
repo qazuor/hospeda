@@ -79,6 +79,7 @@ const FACET_CSV_WRITERS: readonly string[] = [
     'components/sections/SearchBar.client.tsx',
     'components/account/search-history/search-history-url.ts',
     'components/ai-search/useSearchChat.ts',
+    'lib/ai-search/listing-search-verticals.ts',
     'pages/[lang]/destinos/index.astro',
     'pages/[lang]/alojamientos/index.astro',
     'pages/[lang]/alojamientos/tipo/[type]/index.astro',

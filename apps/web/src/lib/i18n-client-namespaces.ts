@@ -119,6 +119,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'aiSearch.chat',
     'aiSearch.chips',
     'aiSearch.examples',
+    'aiSearch.listing',
     'aiSearch.loginPromptCta',
     'aiSearch.loginPromptMessage',
     'aiSearch.loginPromptRegisterCta',
