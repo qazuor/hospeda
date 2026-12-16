@@ -32,7 +32,9 @@ const HOSTILE = [
     '<img src=x onerror=alert(1)> <https://evil.example>',
     '[click](https://evil.example "t") ![img](https://evil.example/i.png)',
     'line ## sep - item\r\n> quote',
-    '\\[escaped\\](https://evil.example)'
+    '\\[escaped\\](https://evil.example)',
+    '**bold** __bold__ *em* _em_ ***both*** ~~del~~ ~del~',
+    'snake_case_word 2*3*4 a~b~c x__y__z'
 ] as const;
 
 function hostileEntities(prefix: string): readonly LlmsEntity[] {
@@ -112,6 +114,12 @@ function assertSkeleton({ body, headings }: { readonly body: string; readonly he
         expect(isAllowedHref(href), href).toBe(true);
     }
 
+    // No inline formatting anywhere: entity text never renders as bold,
+    // italic or struck through.
+    for (const forbidden of ['strong', 'em', 'del']) {
+        expect(all.filter((token) => token.type === forbidden)).toEqual([]);
+    }
+
     // Every list item of an ENTITY section is exactly one link to the site.
     const lists = rest.filter((token): token is Tokens.List => token.type === 'list');
     const entityLists = lists.slice(1); // [0] is Organization (repository-owned copy).
@@ -121,6 +129,14 @@ function assertSkeleton({ body, headings }: { readonly body: string; readonly he
                 (token): token is Tokens.Link => token.type === 'link'
             );
             expect(links, item.raw).toHaveLength(item.raw.startsWith('- (') ? 0 : 1);
+            // Label, place and summary are text and nothing else.
+            const inline = flatten(item.tokens).filter(
+                (token) => !['text', 'escape', 'link', 'paragraph'].includes(token.type)
+            );
+            expect(
+                inline.map((token) => token.type),
+                item.raw
+            ).toEqual([]);
         }
     }
     return { top, all };

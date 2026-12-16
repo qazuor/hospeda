@@ -11,13 +11,14 @@
  *      become a space — so it can never start a heading, list item or fence;
  *   2. backslash-escaped for every character that opens inline structure:
  *      link brackets, angle brackets (autolink / HTML), backticks (code spans
- *      and fences) and the backslash itself; labels and places also escape
- *      parentheses;
+ *      and fences), `*` / `_` (emphasis), `~` (strikethrough) and the
+ *      backslash itself; labels and places also escape parentheses;
  *   3. stripped of bare-URL autolinks (GFM `https://…`, `www.…` and emails),
  *      which a GFM consumer would otherwise turn into links of its own.
  *
  * Verified against `marked` (already a dependency of `apps/web`): the escaped
- * text yields no `link`, `codespan`, `code` or `html` token
+ * text yields only `text` / `escape` tokens: no `link`, `codespan`, `code`,
+ * `html`, `strong`, `em` or `del`
  * (`test/lib/seo/llms-markdown-structure.test.ts`).
  */
 
@@ -28,10 +29,10 @@
 const UNSAFE_WHITESPACE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029\s]+/g;
 
 /** Characters escaped in every field. */
-const INLINE_SPECIALS = /([[\]\\<>`])/g;
+const INLINE_SPECIALS = /([[\]\\<>`*_~])/g;
 
 /** Characters escaped in link labels and places (adds parentheses). */
-const LABEL_SPECIALS = /([[\]\\<>`()])/g;
+const LABEL_SPECIALS = /([[\]\\<>`*_~()])/g;
 
 /**
  * Collapses every control character, line break (including U+2028/U+2029)
