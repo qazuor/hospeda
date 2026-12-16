@@ -715,7 +715,7 @@ describe('ExperienceReviewService public page revalidation (HOS-3116)', () => {
     it.each([
         ModerationStatusEnum.APPROVED,
         ModerationStatusEnum.REJECTED
-    ])('purges the listing page after an admin decision (%s)', async (decision) => {
+    ] as const)('purges the listing page after an admin decision (%s)', async (decision) => {
         const service = arrange(listing());
 
         await service.moderateReview({ id: REVIEW_ID, decision }, staffActor);
