@@ -1,6 +1,7 @@
 import {
     DYNAMIC_SOURCES_BY_ENTITY_TYPE,
     ENABLED_DYNAMIC_ENTITY_TYPES,
+    isDynamicSourceReserved,
     NewsletterDynamicEntityTypeEnum,
     NewsletterDynamicSourceEnum,
     PermissionEnum
@@ -39,7 +40,7 @@ export const adminDynamicSourcesRoute = createAdminRoute({
                 source,
                 enabled:
                     ENABLED_DYNAMIC_ENTITY_TYPES.includes(entityType) &&
-                    source !== NewsletterDynamicSourceEnum.FEATURED
+                    !isDynamicSourceReserved({ entityType, source })
             }))
         }))
     })

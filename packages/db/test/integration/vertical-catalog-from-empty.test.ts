@@ -305,11 +305,43 @@ describe('listing photo packs after db:migrate from empty', () => {
             }
         ]);
     });
+
+    it('ships the venue and experience video upload add-ons listing-scoped, with their grant and NO product yet (HOS-3066)', async () => {
+        const { rows } = await scratch.query(`
+            SELECT a.slug, v.validity, v.scope_type,
+                   (SELECT array_agg(e.key) FROM addon_version_entitlement e WHERE e.addon_version_id = v.id) AS entitlements,
+                   (SELECT array_agg(l.key) FROM addon_version_limit l WHERE l.addon_version_id = v.id) AS limits,
+                   (SELECT count(*)::int FROM addon_product p WHERE p.addon_id = a.id) AS products
+            FROM addon a
+            JOIN addon_version v ON v.addon_id = a.id
+            WHERE a.slug IN ('venue-video-upload', 'experience-video-upload')
+            ORDER BY a.slug
+        `);
+
+        expect(rows).toEqual([
+            {
+                slug: 'experience-video-upload',
+                validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                scope_type: 'LISTING',
+                entitlements: ['can_upload_experience_video'],
+                limits: null,
+                products: 0
+            },
+            {
+                slug: 'venue-video-upload',
+                validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                scope_type: 'LISTING',
+                entitlements: ['can_upload_venue_video'],
+                limits: null,
+                products: 0
+            }
+        ]);
+    });
 });
 
 // withCleanSlate discards the commercial catalog, so inspect reference offers first.
 describe('reference rows survive the integration clean slate', () => {
-    it('keeps the 5 verticals and the 91 keys after withCleanSlate', async () => {
+    it('keeps the 5 verticals and the 93 keys after withCleanSlate', async () => {
         await withCleanSlate(async () => {
             const verticals = await getTestPool().query('SELECT 1 FROM vertical');
             const keys = await getTestPool().query('SELECT 1 FROM catalog_key');
@@ -322,7 +354,8 @@ describe('reference rows survive the integration clean slate', () => {
             // + whatsapp_assistant_access + max_whatsapp_interactions_per_month (HOS-2185 T-039)
             // + max_whatsapp_interactions_per_trial (HOS-2783).
             // + can_upload_accommodation_video (HOS-2033).
-            expect(keys.rowCount).toBe(91);
+            // + can_upload_venue_video + can_upload_experience_video (HOS-3066).
+            expect(keys.rowCount).toBe(93);
         });
     });
 });

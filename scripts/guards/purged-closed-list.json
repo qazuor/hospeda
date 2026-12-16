@@ -48,6 +48,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:797"
     },
     {
+        "table": "venue_video_asset",
+        "specTable": "venue_video_asset",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "hidden and queued for provider removal in the purge transaction (the row stays until the provider acknowledges)",
+        "spec": ".specs/HOS-2033-mp4-video-upload/spec.md:76"
+    },
+    {
         "table": "venue_faqs",
         "specTable": "venue_faqs",
         "hangsBy": "fk",
@@ -110,6 +118,14 @@
         "owner": "listing owner",
         "inPurged": "deleted with the content (photos: marked, remote copy deleted after commit)",
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:797"
+    },
+    {
+        "table": "experience_video_asset",
+        "specTable": "experience_video_asset",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "hidden and queued for provider removal in the purge transaction (the row stays until the provider acknowledges)",
+        "spec": ".specs/HOS-2033-mp4-video-upload/spec.md:76"
     },
     {
         "table": "experience_faqs",

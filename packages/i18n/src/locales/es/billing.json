@@ -639,6 +639,8 @@
         "can_use_rich_description": "Descripciones enriquecidas",
         "can_embed_video": "Videos en tu publicación",
         "can_upload_accommodation_video": "Subir un video propio (MP4)",
+        "can_upload_venue_video": "Subir un video propio a tu local (MP4)",
+        "can_upload_experience_video": "Subir un video propio a tu experiencia (MP4)",
         "can_use_calendar": "Calendario de disponibilidad",
         "can_sync_external_calendar": "Sincronizar calendarios externos",
         "can_contact_whatsapp_display": "Mostrar contacto por WhatsApp",
@@ -937,6 +939,14 @@
         "accommodation-video-upload": {
             "name": "Video propio para tu alojamiento",
             "description": "Subí un video MP4 propio a tu alojamiento. Se muestra con una imagen de portada y lo reproduce quien quiera, después de que lo revise el equipo."
+        },
+        "venue-video-upload": {
+            "name": "Video propio para tu local",
+            "description": "Subí un video MP4 propio a tu local de Comer y salir. Se muestra con una imagen de portada y lo reproduce quien quiera, después de que lo revise el equipo."
+        },
+        "experience-video-upload": {
+            "name": "Video propio para tu experiencia",
+            "description": "Subí un video MP4 propio a tu experiencia. Se muestra con una imagen de portada y lo reproduce quien quiera, después de que lo revise el equipo."
         },
         "advanced-stats-accommodation": {
             "name": "Estadísticas avanzadas para alojamientos",

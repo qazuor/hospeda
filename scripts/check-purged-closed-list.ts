@@ -7,8 +7,13 @@
  * the TypeScript AST, takes every `pgTable('<name>', ...)` that
  * (a) has a `references(() => <listing>.<column>)` to `accommodations`, `venues` or
  *     `experiences`, however the formatter splits it across lines;
- * (b) declares a `foreignKey({ foreignColumns: [<listing>.<column>, ...] })`; or
- * (c) has a column whose SQL name is the literal `'entity_type'`, whatever its constructor.
+ * (b) declares a `foreignKey({ foreignColumns: [<listing>.<column>, ...] })`;
+ * (c) has a column whose SQL name is the literal `'entity_type'`, whatever its constructor; or
+ * (d) passes a listing column reference `() => <listing>.<column>` anywhere inside its
+ *     `pgTable(...)` call, e.g. as an argument to a shared column builder that calls
+ *     `references()` itself (`listingVideoAssetColumns({ listingRef: () => venues.id })`,
+ *     HOS-3066). The builder's own file references no listing, so the reference is only
+ *     visible where the table is declared.
  * It fails when one of those tables has no row in the closed list.
  *
  * What it does NOT verify:
@@ -92,6 +97,16 @@ function calleeName(call: ts.CallExpression): string | null {
     return null;
 }
 
+/**
+ * A function inside a `pgTable(...)` call that returns a listing column (`() => venues.id`)
+ * is a foreign key to that listing, whoever ends up calling `references()` with it.
+ */
+function referenceThunkOf(node: ts.Node): HangingReason | null {
+    if (!ts.isArrowFunction(node) && !ts.isFunctionExpression(node)) return null;
+    const target = listingOf(arrowTarget(node));
+    return target ? { kind: 'fk', target } : null;
+}
+
 function reasonOf(call: ts.CallExpression): HangingReason | null {
     const name = calleeName(call);
     if (name === 'references') {
@@ -152,6 +167,9 @@ export function findHangingTables(args: {
                 const reason = reasonOf(node);
                 if (reason) record(current, node, reason);
             }
+        } else if (current) {
+            const reason = referenceThunkOf(node);
+            if (reason) record(current, node, reason);
         }
         ts.forEachChild(node, (child) => visit(child, current));
     }

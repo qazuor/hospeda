@@ -3,13 +3,14 @@
  * Returns a single experience listing projected through ExperiencePublicSchema.
  * Returns 404 when the listing is not visible (non-existent, soft-deleted, or non-public).
  */
-import { ExperiencePublicSchema } from '@repo/schemas';
+import { ExperiencePublicSchema, VerticalEnum } from '@repo/schemas';
 import { ExperienceService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { withPublicIsFeatured } from '../../../utils/accommodation-featured';
 import { getActorFromContext } from '../../../utils/actor';
 import { withPublicVisibleFaqs } from '../../../utils/listing-faq-visibility';
+import { resolvePublicListingHostedVideo } from '../../../utils/listing-video/public-hosted-video';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
@@ -52,7 +53,14 @@ export const publicGetExperienceByIdRoute = createPublicRoute({
             onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store'),
             listings: [withPublicIsFeatured(withPublicVisibleFaqs(experience))]
         });
-        return projected;
+        if (!projected) return projected;
+        // HOS-3066: the own MP4, owner-derived and fail-closed.
+        const hostedVideo = await resolvePublicListingHostedVideo({
+            vertical: VerticalEnum.EXPERIENCE,
+            listingId: experience.id,
+            ownerId: experience.ownerId
+        });
+        return hostedVideo ? { ...projected, hostedVideo } : projected;
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

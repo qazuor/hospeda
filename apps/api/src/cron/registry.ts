@@ -40,6 +40,7 @@ import {
     listingInactivityArchiveJob,
     listingRemoteDeletionRetryJob,
     listingRetentionPassJob,
+    listingVideoCleanupJob,
     manualGraceExpiryJob,
     manualInstallmentOpenJob,
     mcpAuditRetentionJob,
@@ -149,6 +150,8 @@ export const cronJobs: CronJobDefinition[] = [
     listingRetentionPassJob,
     // HOS-2033: provider cleanup of deleted, failed and abandoned hosted videos.
     accommodationVideoCleanupJob,
+    // HOS-3066: the same cleanup for venue and experience hosted videos.
+    listingVideoCleanupJob,
     // HOS-2101: the host AI questions panel's 12-month retention and weekly digest.
     aiListingQuestionsRetentionJob,
     aiQuestionsWeeklyDigestJob,

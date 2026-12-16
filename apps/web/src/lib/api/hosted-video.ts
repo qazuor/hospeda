@@ -1,6 +1,7 @@
 /**
  * @file hosted-video.ts
- * @description Reads the API's `hostedVideo` projection of an accommodation (HOS-2033).
+ * @description Reads the API's `hostedVideo` projection of a listing: accommodation (HOS-2033),
+ * venue and experience (HOS-3066) share it.
  *
  * Its own file on purpose: the `https:` check below gates a media `src` and `poster`, never
  * an `href`, so it is the one narrow exemption of the outbound-href scheme guard instead of a

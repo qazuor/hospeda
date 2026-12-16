@@ -1,6 +1,7 @@
 /**
  * @file HostedVideoSection.client.tsx
- * @description Own-MP4 upload block of the accommodation «Fotos» editor (HOS-2033).
+ * @description Own-MP4 upload block of the «Fotos» editor of every listing vertical
+ * (accommodation HOS-2033, venue and experience HOS-3066).
  *
  * Shows transfer progress while the file is sent, then the processing and review state the
  * server reports (pending, approved, rejected). The server enforces every limit; the checks
@@ -12,39 +13,63 @@ import {
     ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
     ACCOMMODATION_VIDEO_MIME_TYPE
 } from '@repo/media';
-import type { AccommodationVideoAssetOwner } from '@repo/schemas';
+import type { ListingVideoAssetOwner } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button } from '@/components/account/ui';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import {
-    deleteAccommodationVideo,
-    getAccommodationVideo,
-    uploadAccommodationVideo
-} from '@/lib/media/accommodation-video-api';
+    deleteListingVideo,
+    getListingVideo,
+    type ListingVideoVertical,
+    uploadListingVideo
+} from '@/lib/media/listing-video-api';
 import styles from './HostedVideoSection.module.css';
 
 /** Props of {@link HostedVideoSection}. */
 export interface HostedVideoSectionProps {
     readonly locale: SupportedLocale;
-    readonly accommodationId: string;
+    /** The listing's vertical; picks the API collection and the vertical's own wording. */
+    readonly vertical: ListingVideoVertical;
+    readonly listingId: string;
 }
 
 type Phase = 'loading' | 'idle' | 'uploading' | 'processing' | 'removing';
 
 const MB = Math.round(ACCOMMODATION_VIDEO_MAX_BYTES / (1024 * 1024));
 
-/** Own-MP4 block of the accommodation editor. */
-export function HostedVideoSection({ locale, accommodationId }: HostedVideoSectionProps) {
+/**
+ * «This listing already has a video», in each vertical's own word for its listing. A map,
+ * not a comparison on the vertical (G1b).
+ */
+const QUOTA_REACHED_COPY: Readonly<
+    Record<ListingVideoVertical, { readonly key: string; readonly fallback: string }>
+> = {
+    accommodation: {
+        key: 'host.properties.editor.hostedVideo.quotaReached',
+        fallback: 'Esta propiedad ya tiene un video.'
+    },
+    venue: {
+        key: 'host.properties.editor.hostedVideo.quotaReachedVenue',
+        fallback: 'Este local ya tiene un video.'
+    },
+    experience: {
+        key: 'host.properties.editor.hostedVideo.quotaReachedExperience',
+        fallback: 'Esta experiencia ya tiene un video.'
+    }
+};
+
+/** Own-MP4 block of the listing editor. */
+export function HostedVideoSection({ locale, vertical, listingId }: HostedVideoSectionProps) {
     const { t, tPlural } = createTranslations(locale);
     const inputRef = useRef<HTMLInputElement>(null);
     const [phase, setPhase] = useState<Phase>('loading');
-    const [video, setVideo] = useState<AccommodationVideoAssetOwner | null>(null);
+    const [video, setVideo] = useState<ListingVideoAssetOwner | null>(null);
     const [percent, setPercent] = useState(0);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         let alive = true;
-        void getAccommodationVideo({ accommodationId }).then((result) => {
+        void getListingVideo({ vertical, listingId }).then((result) => {
             if (!alive) return;
             if (result.ok) setVideo(result.data);
             setPhase('idle');
@@ -52,7 +77,7 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
         return () => {
             alive = false;
         };
-    }, [accommodationId]);
+    }, [vertical, listingId]);
 
     const describeError = useCallback(
         (reason: string): string => {
@@ -63,10 +88,8 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
                 );
             }
             if (reason === 'VIDEO_QUOTA_REACHED') {
-                return t(
-                    'host.properties.editor.hostedVideo.quotaReached',
-                    'Esta propiedad ya tiene un video.'
-                );
+                const copy = QUOTA_REACHED_COPY[vertical];
+                return t(copy.key, copy.fallback);
             }
             const params = { mb: MB, seconds: ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS };
             switch (reason) {
@@ -129,7 +152,7 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
                     );
             }
         },
-        [t, tPlural]
+        [t, tPlural, vertical]
     );
 
     const handleSelect = useCallback(
@@ -148,9 +171,10 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
             }
             setPercent(0);
             setPhase('uploading');
-            const result = await uploadAccommodationVideo({
+            const result = await uploadListingVideo({
                 file,
-                accommodationId,
+                vertical,
+                listingId,
                 onProgress: (value) => {
                     setPercent(value);
                     if (value >= 100) setPhase('processing');
@@ -163,21 +187,21 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
             }
             setPhase('idle');
         },
-        [accommodationId, describeError]
+        [vertical, listingId, describeError]
     );
 
     const handleRemove = useCallback(async () => {
         if (!video) return;
         setError(null);
         setPhase('removing');
-        const result = await deleteAccommodationVideo({ accommodationId, assetId: video.id });
+        const result = await deleteListingVideo({ vertical, listingId, assetId: video.id });
         if (result.ok) {
             setVideo(null);
         } else {
             setError(describeError(result.reason));
         }
         setPhase('idle');
-    }, [accommodationId, describeError, video]);
+    }, [vertical, listingId, describeError, video]);
 
     const busy = phase !== 'idle';
     const status = video?.moderationState;

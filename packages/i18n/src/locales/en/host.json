@@ -806,6 +806,8 @@
                 "removed": "Video deleted.",
                 "notEntitled": "Your plan does not include uploading your own video. Add it with the add-on or move to a Professional or Premium plan.",
                 "quotaReached": "This property already has a video. Delete it to upload another.",
+                "quotaReachedVenue": "This venue already has a video. Delete it to upload another.",
+                "quotaReachedExperience": "This experience already has a video. Delete it to upload another.",
                 "errors": {
                     "FILE_TOO_LARGE": "The video is larger than {{mb}} MB.",
                     "INVALID_TYPE": "The file must be an MP4 video.",

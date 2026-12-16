@@ -121,6 +121,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/admin/update.ts': { operation: 'EDIT' },
     'experience/admin/updateFaq.ts': { operation: 'EDIT' },
     'experience/admin/updateMedia.ts': { operation: 'EDIT' },
+    'experience/admin/videoModeration.ts': {
+        exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
+    },
     'experience/protected/addFaq.ts': { operation: 'EDIT' },
     'experience/protected/addFeaturedMedia.ts': { operation: 'EDIT' },
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
@@ -145,6 +148,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/setFeaturedMedia.ts': { operation: 'EDIT' },
     'experience/protected/updateFaq.ts': { operation: 'EDIT' },
     'experience/protected/updateMedia.ts': { operation: 'EDIT' },
+    'experience/protected/videoUploads.ts': { operation: 'EDIT' },
     'experience/reviews/admin/delete.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },
@@ -178,6 +182,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/admin/update.ts': { operation: 'EDIT' },
     'venue/admin/updateFaq.ts': { operation: 'EDIT' },
     'venue/admin/updateMedia.ts': { operation: 'EDIT' },
+    'venue/admin/videoModeration.ts': {
+        exempt: 'HOS-3066: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts y el de alojamiento); la cola no es una escritura sobre una ficha concreta.'
+    },
     'venue/protected/addFaq.ts': { operation: 'EDIT' },
     'venue/protected/addFeaturedMedia.ts': { operation: 'EDIT' },
     'venue/protected/addMedia.ts': { operation: 'EDIT' },
@@ -211,6 +218,7 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/protected/updateFaq.ts': { operation: 'EDIT' },
     'venue/protected/updateMedia.ts': { operation: 'EDIT' },
     'venue/protected/uploadMenuFile.ts': { operation: 'EDIT' },
+    'venue/protected/videoUploads.ts': { operation: 'EDIT' },
     'venue/protected/uploadMenuItemPhoto.ts': { operation: 'EDIT' },
     'venue/reviews/admin/delete.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'

@@ -50,6 +50,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    declaresDeletedById,
+    exemptionChecks,
+    FACTORY_PARAMETER_EXEMPTIONS
+} from './check-soft-delete-actor.bindings';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..');
@@ -85,6 +90,7 @@ export const EXEMPT_TABLES: readonly ExemptTable[] = [
         external: false,
         reason: 'HOS-2033: a hosted video is hidden by its owner, by a failed upload or by a listing purge, and its removal is tracked by provider_deletion_* columns; it has no deleted_by_id'
     },
+    ...FACTORY_PARAMETER_EXEMPTIONS,
     {
         table: 'featureFlags',
         external: false,
@@ -371,14 +377,14 @@ export function validateExemptions(root: string): string[] {
     };
     walk(schemaDir);
 
-    for (const entry of EXEMPT_TABLES) {
-        const declaration = new RegExp(`export\\s+const\\s+${entry.table}\\s*=\\s*pgTable\\(`, 'm');
+    for (const { entry, name } of exemptionChecks(EXEMPT_TABLES)) {
+        const declaration = new RegExp(`export\\s+const\\s+${name}\\s*=\\s*pgTable\\(`, 'm');
         const owner = schemaFiles.find((f) => declaration.test(readFileSync(f, 'utf8')));
 
         if (!owner) {
             if (!entry.external) {
                 errors.push(
-                    `  ${entry.table}: declared as ours but no "export const ${entry.table} = pgTable(" ` +
+                    `  ${name}: declared as ours but no "export const ${name} = pgTable(" ` +
                         `exists under ${SCHEMA_DIR}. Mark it external:true or fix the name.`
                 );
             }
@@ -387,7 +393,7 @@ export function validateExemptions(root: string): string[] {
 
         if (entry.external) {
             errors.push(
-                `  ${entry.table}: declared external, but it IS defined in ${relative(root, owner)}.`
+                `  ${name}: declared external, but it IS defined in ${relative(root, owner)}.`
             );
             continue;
         }
@@ -398,9 +404,9 @@ export function validateExemptions(root: string): string[] {
         const body = readFileSync(owner, 'utf8');
         const start = body.search(declaration);
         const block = readArgList(body, body.indexOf('(', start)) ?? '';
-        if (/\bdeletedById\b/.test(block)) {
+        if (declaresDeletedById({ block, schemaFiles })) {
             errors.push(
-                `  ${entry.table}: exemption is INVALID — ${relative(root, owner)} declares ` +
+                `  ${name}: exemption is INVALID — ${relative(root, owner)} declares ` +
                     'deletedById. Pass the actor at the call site instead of exempting the table.'
             );
         }

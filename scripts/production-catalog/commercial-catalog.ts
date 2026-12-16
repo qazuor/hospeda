@@ -359,6 +359,40 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         }
     },
     /*
+     * HOS-3066 (owner decision, 2026-12-15): the own-MP4 upload of a venue and of an
+     * experience, sold as an add-on for Basico exactly as `accommodation-video-upload` is
+     * (Pro and Premium carry the key in their plan versions, seed data-migration 0220).
+     * Scope LISTING, valid while the subscription lives. Shipped WITHOUT a product, as the
+     * accommodation add-on was by 0278: the owner sets the price, and a later migration adds
+     * the product row (price and compatible_verticals).
+     */
+    {
+        slug: 'venue-video-upload',
+        name: 'Comer y salir Video Upload',
+        description: 'Upload your own MP4 video (up to 60 seconds) to a Comer y salir listing.',
+        version: {
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'LISTING',
+            entitlements: ['can_upload_venue_video'],
+            limits: []
+        },
+        product: null
+    },
+    {
+        slug: 'experience-video-upload',
+        name: 'Experience Video Upload',
+        description: 'Upload your own MP4 video (up to 60 seconds) to an experience listing.',
+        version: {
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'LISTING',
+            entitlements: ['can_upload_experience_video'],
+            limits: []
+        },
+        product: null
+    },
+    /*
      * HOS-2938 (owner decision, 2026-12-09): advanced statistics as an add-on in each of the
      * three listing verticals, ARS 8.000 a month, for Basico and Pro (Premium includes the key).
      * It covers every listing of the owner in the vertical, never one listing.

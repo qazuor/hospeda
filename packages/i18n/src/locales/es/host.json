@@ -806,6 +806,8 @@
                 "removed": "Video eliminado.",
                 "notEntitled": "Tu plan no incluye subir un video propio. Podés sumarlo con el complemento o pasarte a un plan Profesional o Premium.",
                 "quotaReached": "Esta propiedad ya tiene un video. Eliminalo para subir otro.",
+                "quotaReachedVenue": "Este local ya tiene un video. Eliminalo para subir otro.",
+                "quotaReachedExperience": "Esta experiencia ya tiene un video. Eliminalo para subir otro.",
                 "errors": {
                     "FILE_TOO_LARGE": "El video pesa más de {{mb}} MB.",
                     "INVALID_TYPE": "El archivo tiene que ser un video MP4.",

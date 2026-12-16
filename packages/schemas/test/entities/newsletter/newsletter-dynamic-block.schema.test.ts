@@ -41,11 +41,19 @@ describe('DynamicBlockConfigSchema', () => {
         ]);
     });
 
+    it.each(['VENUE', 'EXPERIENCE'])('accepts all four listing sources for %s', (entityType) => {
+        for (const source of ['newest', 'most_viewed', 'top_rated', 'featured']) {
+            expect(DynamicBlockConfigSchema.parse({ ...validConfig, entityType, source })).toEqual({
+                ...validConfig,
+                entityType,
+                source
+            });
+        }
+    });
+
     it.each([
-        'VENUE',
         'POST',
         'EVENT',
-        'EXPERIENCE',
         'PARTNER'
     ])('rejects disabled %s and its unsupported source', (entityType) => {
         const result = DynamicBlockConfigSchema.safeParse({
@@ -82,7 +90,7 @@ describe('DynamicBlockConfigSchema', () => {
         expect(result.error?.issues).toEqual([expect.objectContaining({ path: [field] })]);
     });
 
-    it('declares support for every entity, with accommodations and What’s New populated', () => {
+    it('declares support for every entity', () => {
         expect(Object.keys(DYNAMIC_SOURCES_BY_ENTITY_TYPE)).toEqual(
             Object.values(NewsletterDynamicEntityTypeEnum)
         );
@@ -91,14 +99,11 @@ describe('DynamicBlockConfigSchema', () => {
                 (source) => source !== NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
             )
         );
-        for (const entityType of Object.values(NewsletterDynamicEntityTypeEnum)) {
-            if (entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW) {
-                expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType]).toEqual([
-                    NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
-                ]);
-            } else if (entityType !== NewsletterDynamicEntityTypeEnum.ACCOMMODATION) {
-                expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType]).toEqual([]);
-            }
+        expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE.WHATS_NEW).toEqual([
+            NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
+        ]);
+        for (const entityType of ['POST', 'EVENT', 'PARTNER'] as const) {
+            expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType]).toEqual([]);
         }
     });
 

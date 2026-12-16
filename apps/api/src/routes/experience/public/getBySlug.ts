@@ -3,7 +3,7 @@
  * Returns a single experience listing projected through ExperiencePublicSchema.
  * Returns null (404) when the listing is not found or not publicly visible.
  */
-import { ExperiencePublicSchema } from '@repo/schemas';
+import { ExperiencePublicSchema, VerticalEnum } from '@repo/schemas';
 import { ExperienceService, readConfiguredWhatsappNumber, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -14,6 +14,7 @@ import {
     fetchExperienceFeatures
 } from '../../../utils/listing-catalog-relations';
 import { withPublicVisibleFaqs } from '../../../utils/listing-faq-visibility';
+import { resolvePublicListingHostedVideo } from '../../../utils/listing-video/public-hosted-video';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
@@ -63,9 +64,15 @@ export const publicGetExperienceBySlugRoute = createPublicRoute({
         //
         // HOS-1049: keep directions hidden until replacement coverage exists;
         // the meeting point and coordinates remain public.
-        const [amenitiesData, featuresData] = await Promise.all([
+        // HOS-3066: the own MP4, owner-derived and fail-closed, read in the same batch.
+        const [amenitiesData, featuresData, hostedVideo] = await Promise.all([
             fetchExperienceAmenities(experience.id),
-            fetchExperienceFeatures(experience.id)
+            fetchExperienceFeatures(experience.id),
+            resolvePublicListingHostedVideo({
+                vertical: VerticalEnum.EXPERIENCE,
+                listingId: experience.id,
+                ownerId: experience.ownerId
+            })
         ]);
 
         // The gate wraps the WHOLE object rather than being spread into it: it
@@ -92,7 +99,8 @@ export const publicGetExperienceBySlugRoute = createPublicRoute({
                 }
             ]
         });
-        return projected;
+        if (!projected) return projected;
+        return hostedVideo ? { ...projected, hostedVideo } : projected;
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

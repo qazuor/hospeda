@@ -19,6 +19,8 @@ import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { ImageGallery } from '@/components/ImageGallery.client';
 import GalleryTapBridge from '@/components/gallery/GalleryTapBridge.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
+import HostedVideoPlayer from '@/components/listing/HostedVideoPlayer.astro';
+import { resolveGallerySlot } from '@/lib/listing/gallery-slot';
 import VenueJsonLd from '@/components/seo/VenueJsonLd.astro';
 import ListingBreadcrumbRow from '@/components/listing/header/ListingBreadcrumbRow.astro';
 import ListingHeader from '@/components/listing/header/ListingHeader.astro';
@@ -235,7 +237,8 @@ const galleryImages = (() => {
     }
     return [];
 })();
-
+// HOS-3066: own MP4 (sent only while the owner holds the key); it alone opens the gallery slot.
+const gallerySlot = resolveGallerySlot({ rawHostedVideo: raw.hostedVideo, imageCount: galleryImages.length, linkedVideoCount: venue.videos?.length ?? 0 });
 
 // --- SSR bookmark status for header ---
 let bookmarkCount: number | undefined;
@@ -572,7 +575,7 @@ const headerProps = buildVenueHeader({
         <!-- Slot 1: the gallery (the listing's cover) and the videos (HOS-2258:
              linked videos, lazy facade, already gated by the owner's plan
              `can_embed_video` and moderation-filtered). -->
-        {(galleryImages.length > 0 || (venue.videos && venue.videos.length > 0)) && (
+        {gallerySlot.show && (
             <ListingDetailSlot name="galleryHeader">
                 {galleryImages.length > 0 && (
                     <div id={LISTING_SECTION_IDS.photos} class="venue-detail__gallery">
@@ -586,6 +589,7 @@ const headerProps = buildVenueHeader({
                         <GalleryTapBridge />
                     </div>
                 )}
+                <HostedVideoPlayer video={gallerySlot.hostedVideo} locale={locale} scope="venue" />
                 {venue.videos && venue.videos.length > 0 && (
                     <div class="venue-detail__videos">
                         <ListingVideoSection videos={venue.videos} locale={locale} scope="venue" />

@@ -37,6 +37,7 @@ import { protectedGetVenueEventsRoute } from './getEvents';
 import { protectedGetVenueMediaRoute } from './getMedia';
 import { protectedGetVenueMenuRoute } from './getMenu';
 import { protectedGetVenuePhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetVenueVideoRoute } from './getVideoUpload';
 import { protectedGetVenueWhatsappRoute } from './getWhatsapp';
 import { protectedListMyVenueRoute } from './listMine';
 import { protectedListVenuePromotionsRoute } from './listPromotions';
@@ -76,6 +77,7 @@ import { protectedUpdateVenueFaqRoute } from './updateFaq';
 import { protectedUpdateVenueMediaRoute } from './updateMedia';
 import { protectedUploadVenueMenuFileRoute } from './uploadMenuFile';
 import { protectedUploadVenueMenuItemPhotoRoute } from './uploadMenuItemPhoto';
+import { protectedDeleteVenueVideoRoute, protectedUploadVenueVideoRoute } from './videoUploads';
 import { protectedVenueViewStatsRoute } from './viewStats';
 import { protectedVenueViewStatsDailySeriesRoute } from './viewStatsDailySeries';
 
@@ -133,6 +135,11 @@ app.route('/', protectedGetVenueQrCodeRoute);
 app.route('/', protectedGetVenueMenuRoute);
 app.route('/', protectedGetVenueSectionStatesRoute);
 app.route('/', protectedGetVenuePhotoAllowanceRoute);
+// Own MP4 (HOS-3066): GET status, POST upload, DELETE. Static segments, registered before
+// /{id} for the same DEFENSIVE reason as the entries above.
+app.route('/', protectedGetVenueVideoRoute);
+app.route('/', protectedUploadVenueVideoRoute);
+app.route('/', protectedDeleteVenueVideoRoute);
 
 // PUT /{id}/menu — replace the structured carta. Gated on
 // MANAGE_VENUE_MENU (venue-pro and above).
