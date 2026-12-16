@@ -32,13 +32,13 @@ export async function ensureRichDescriptionGrants(pool: Pool): Promise<void> {
         for (const { vertical, slug } of RICH_DESCRIPTION_PLAN_SLUGS) {
             await client.query(
                 `INSERT INTO plan_version_entitlement (id, plan_version_id, key, plan_quota, trial_quota)
-                 SELECT gen_random_uuid(), pv.id, $3, NULL, NULL
+                 SELECT gen_random_uuid(), pv.id, $3::varchar, NULL, NULL
                  FROM plan_version pv
                  JOIN plan p ON p.id = pv.plan_id AND p.vertical = pv.vertical
                  WHERE pv.vertical::text = $1 AND p.slug = $2
                    AND NOT EXISTS (
                        SELECT 1 FROM plan_version_entitlement existing
-                       WHERE existing.plan_version_id = pv.id AND existing.key = $3
+                       WHERE existing.plan_version_id = pv.id AND existing.key = $3::varchar
                    )`,
                 [vertical, slug, RICH_DESCRIPTION_KEY]
             );
