@@ -706,7 +706,8 @@
                     "currentLabel": "Synced calendar:",
                     "primaryName": "Primary calendar",
                     "primaryBadge": "Primary",
-                    "noReservations": "We did not find any bookings in this calendar. Is it the right one?"
+                    "noReservations": "We did not find any bookings in this calendar. Is it the right one?",
+                    "syncError": "We saved the calendar, but we could not sync it. Please try again in a moment."
                 }
             },
             "group": {

@@ -706,7 +706,8 @@
                     "currentLabel": "Calendário sincronizado:",
                     "primaryName": "Calendário principal",
                     "primaryBadge": "Primário",
-                    "noReservations": "Não encontramos reservas neste calendário. É o correto?"
+                    "noReservations": "Não encontramos reservas neste calendário. É o correto?",
+                    "syncError": "Salvamos o calendário, mas não conseguimos sincronizá-lo. Tente novamente em instantes."
                 }
             },
             "group": {

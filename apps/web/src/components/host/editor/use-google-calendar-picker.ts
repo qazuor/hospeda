@@ -97,8 +97,20 @@ export function useGoogleCalendarPicker({
             setIsSaving(false);
             return;
         }
-        setIsOpen(false);
         setIsSaving(false);
+        if (result.data.sync.status === 'error') {
+            // The calendar was saved but its first sync failed: keep the picker
+            // open with the reason instead of closing as if it had worked.
+            setError(
+                t(
+                    'host.properties.editor.calendarSync.picker.syncError',
+                    'Guardamos el calendario, pero no pudimos sincronizarlo. Probá de nuevo en un rato.'
+                )
+            );
+            await onSaved();
+            return;
+        }
+        setIsOpen(false);
         await onSaved();
     }, [accommodationId, draftId, onSaved, t]);
 

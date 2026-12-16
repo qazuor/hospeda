@@ -203,6 +203,40 @@ describe('Google calendar picker (HOS-3112)', () => {
     });
 });
 
+describe('picker save with a failed sync (HOS-3112)', () => {
+    it('keeps the picker open with the reason when the calendar saved but its sync failed', async () => {
+        window.history.replaceState(null, '', '/p/?calendarSync=connected');
+        mockStatus.mockResolvedValue(statusWith(googleConnection()));
+        mockSelect.mockResolvedValue({
+            ok: true,
+            data: {
+                calendarId: 'host@gmail.com',
+                calendarName: 'Host',
+                sync: { status: 'error', kind: 'api', message: 'boom' }
+            }
+        });
+        const onSynced = vi.fn();
+        render(
+            <CalendarSyncPanel
+                locale="es"
+                accommodationId={ACC_ID}
+                onSynced={onSynced}
+            />
+        );
+        await screen.findByText('Elegí qué calendario sincronizar');
+        onSynced.mockClear();
+        await userEvent.click(screen.getByRole('button', { name: 'Usar este calendario' }));
+
+        expect(
+            await screen.findByText(
+                'Guardamos el calendario, pero no pudimos sincronizarlo. Probá de nuevo en un rato.'
+            )
+        ).toBeInTheDocument();
+        expect(screen.getByText('Elegí qué calendario sincronizar')).toBeInTheDocument();
+        expect(onSynced).toHaveBeenCalled();
+    });
+});
+
 describe('auto-sync and live refresh (HOS-3113)', () => {
     it('refreshes the grid after connecting an iCal feed (the API synced on connect)', async () => {
         mockStatus.mockResolvedValue({ ok: true, data: { connections: [] } });
