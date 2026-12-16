@@ -130,6 +130,7 @@ export const AnalyticsEvents = {
     aiSearchLoginPrompted: 'ai_search_login_prompted',
     aiSearchFailed: 'ai_search_failed',
     contributionBannerClicked: 'contribution_banner_clicked',
+    eventNearbyStayClicked: 'event_nearby_stay_clicked',
     contributionReportSubmitted: 'contribution_report_submitted',
     contributionPhotoSubmitted: 'contribution_photo_submitted',
     contributionEditorSubmitted: 'contribution_editor_submitted',
@@ -400,6 +401,11 @@ export const AnalyticsEventSchemas = {
     [AnalyticsEvents.contributionBannerClicked]: z.object({
         contribution_variant: z.string().min(1),
         source_page: z.string().min(1)
+    }),
+    [AnalyticsEvents.eventNearbyStayClicked]: z.object({
+        event_slug: slugSchema,
+        accommodation_slug: slugSchema.optional(),
+        target: z.enum(['accommodation', 'destination_listing'])
     }),
     [AnalyticsEvents.contributionReportSubmitted]: z.object({
         destination_slug: slugSchema.optional(),

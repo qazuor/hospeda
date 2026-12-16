@@ -23,6 +23,8 @@ import CommentThread from '@/components/comments/CommentThread.astro';
 import EventDetailLocationCard from '@/components/event/EventDetailLocationCard.astro';
 import EventDetailOrganizerCard from '@/components/event/EventDetailOrganizerCard.astro';
 import EventDetailTagsRow from '@/components/event/EventDetailTagsRow.astro';
+import EventNearbyStays from '@/components/event/EventNearbyStays.astro';
+import { readNearbyStays } from '@/lib/events/nearby-stays';
 import ImageAttribution from '@/components/shared/ImageAttribution.astro';
 import { eventsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { toEventDetailProps } from '@/lib/api/transforms';
@@ -35,7 +37,7 @@ import { getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
-import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { applyCacheHeaders, markResponseDegraded } from '@/lib/cache/response-cache';
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
 const { slug } = Astro.params;
@@ -99,16 +101,15 @@ applyCacheHeaders({
 	// unpurgeable cached page is worse than an uncached one.
 	cacheable: primaryEventTag !== undefined,
 	cacheClass: 'detail',
-	tags:
-		primaryEventTag !== undefined
-			? [primaryEventTag, ...extraEventTags]
-			: [CACHE_TAG_COLLECTIONS.event]
+	tags: [primaryEventTag ?? CACHE_TAG_COLLECTIONS.event, ...extraEventTags,
+		CACHE_TAG_COLLECTIONS.accommodation, CACHE_TAG_COLLECTIONS.destination]
 });
 
 // --- Auth ---
 
 // --- Bookmark count + favorite status (graceful degradation) ---
 let bookmarkCount: number | undefined;
+const nearbyStaysPromise = readNearbyStays({ location: result.data.location, locale });
 
 if (eventId) {
 	try {
@@ -124,6 +125,9 @@ if (eventId) {
 	}
 
 }
+
+const nearbyStays = await nearbyStaysPromise;
+if (nearbyStays.degraded) markResponseDegraded({ locals: Astro.locals });
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 const canonical = buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() });
@@ -266,6 +270,9 @@ const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
 		{safeDescriptionHtml && (
 			<div class="event-detail__description" set:html={safeDescriptionHtml} />
 		)}
+
+		<EventNearbyStays eventName={name} eventSlug={slug} locale={locale}
+			cards={nearbyStays.cards} fallbackHref={nearbyStays.fallbackHref} />
 
 		<!-- Comment thread (SPEC-165 T-015: AC-30, reuses the post thread component) -->
 		<CommentThread
