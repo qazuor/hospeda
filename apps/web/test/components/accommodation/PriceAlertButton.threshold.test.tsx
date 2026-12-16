@@ -60,9 +60,9 @@ function stubCreate(data: Record<string, unknown>) {
     return fetchMock;
 }
 
-async function openDialog() {
+async function openDialog(props: Parameters<typeof PriceAlertButton>[0] = PROPS) {
     const user = userEvent.setup({ delay: null });
-    render(<PriceAlertButton {...PROPS} />);
+    render(<PriceAlertButton {...props} />);
     const trigger = await screen.findByRole('button', { name: /avisame si baja el precio/i });
     await waitFor(() => expect(trigger).toBeEnabled());
     await user.click(trigger);
@@ -79,6 +79,30 @@ beforeEach(() => {
 });
 
 describe('create dialog, percentage mode', () => {
+    it('creates a per-person experience alert without matching an accommodation with the same ID', async () => {
+        mockAlertsList.mockResolvedValue({
+            ok: true,
+            data: { items: [{ id: 'acc-alert', accommodationId: 'shared-id' }] }
+        });
+        const fetchMock = stubCreate({ id: 'experience-alert', targetPercentDrop: 10 });
+        const user = await openDialog({
+            ...PROPS,
+            accommodationId: undefined,
+            experienceId: 'shared-id'
+        });
+        await user.type(screen.getByRole('spinbutton'), '10');
+        await user.click(screen.getByRole('button', { name: 'Crear alerta' }));
+        expect(fetchMock).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.objectContaining({
+                body: JSON.stringify({
+                    listingType: 'experience',
+                    experienceId: 'shared-id',
+                    targetPercentDrop: 10
+                })
+            })
+        );
+    });
     it('keeps submit disabled until a valid value and previews the resulting price', async () => {
         const user = await openDialog();
         const submit = screen.getByRole('button', { name: 'Crear alerta' });
