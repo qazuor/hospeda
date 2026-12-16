@@ -7,7 +7,7 @@ afterAll(async () => closeTestPool());
 
 it('preserves a legacy accommodation alert when applying the experience expansion', async () => {
     const migration = readFileSync(
-        new URL('../../src/migrations/0299_narrow_brother_voodoo.sql', import.meta.url),
+        new URL('../../src/migrations/0300_lonely_gunslinger.sql', import.meta.url),
         'utf8'
     );
 
