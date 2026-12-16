@@ -542,5 +542,120 @@
             "intro": "Lugares para comer em {{destino}}.",
             "ogTagline": "Onde comer"
         }
+    },
+    "comparison": {
+        "button": {
+            "add": "Comparar",
+            "remove": "Remover da comparação",
+            "addAriaLabel": "Adicionar {{name}} à comparação",
+            "removeAriaLabel": "Remover {{name}} da comparação",
+            "inListLabel": "Em comparação",
+            "contextualAdd": "Adicionar",
+            "contextualAdded": "Adicionado"
+        },
+        "mode": {
+            "toggleLabel": "Comparar locais",
+            "activeLabel": "Sair da comparação",
+            "on": "Modo de comparação ativado",
+            "off": "Modo de comparação desativado",
+            "bannerHint": "Escolha os locais que você quer comparar"
+        },
+        "gate": {
+            "authMessage": "Faça login para comparar locais.",
+            "upsellMessage": "Compare locais lado a lado.",
+            "benefit_one": "Compare até {{count}} local lado a lado com {{plan}}.",
+            "benefit_other": "Compare até {{count}} locais lado a lado com {{plan}}.",
+            "upsellCta": "Ver planos",
+            "signUpBenefitUnlimited": "Crie sua conta grátis e compare locais sem limite.",
+            "signUpBenefit_one": "Crie sua conta grátis e compare até {{count}} local.",
+            "signUpBenefit_other": "Crie sua conta grátis e compare até {{count}} locais.",
+            "upgradeHintUnlimited": "Com {{plan}} você compara sem limite.",
+            "upgradeHint_one": "Com {{plan}} você compara até {{count}}.",
+            "upgradeHint_other": "Com {{plan}} você compara até {{count}}."
+        },
+        "toast": {
+            "added": "Adicionado à comparação",
+            "removed": "Removido da comparação",
+            "view": "Comparar agora"
+        },
+        "upsell": {
+            "title": "Comparação de locais",
+            "message_one": "Comparar locais está disponível no plano {{plans}}.",
+            "message_other": "Comparar locais está disponível nos planos {{plans}}.",
+            "messageNoPlans": "Comparar locais não está incluído no seu plano atual.",
+            "cta": "Ver planos"
+        },
+        "limit": {
+            "title": "Você atingiu o máximo",
+            "message_one": "Seu plano permite comparar até {{max}} local por vez.",
+            "message_other": "Seu plano permite comparar até {{max}} locais por vez.",
+            "hint": "Remova um para adicionar outro."
+        },
+        "bar": {
+            "title": "Comparar locais",
+            "count_one": "{{count}} local selecionado",
+            "count_other": "{{count}} locais selecionados",
+            "compareNow": "Comparar agora",
+            "clear": "Limpar",
+            "removeItemAriaLabel": "Remover {{name}} da comparação",
+            "minRequired": "Escolha pelo menos {{min}} para comparar",
+            "counter": "Comparando {{current}} de {{max}}",
+            "emptySlot": "Vazio",
+            "guidance": "Adicione pelo menos mais um para comparar",
+            "viewComparison": "Ver comparação"
+        },
+        "page": {
+            "metaTitle": "Comparar locais",
+            "metaDescription": "Compare locais lado a lado: categoria, faixa de preço, horários, comodidades e mais.",
+            "tagline": "Compare melhor",
+            "heading": "Comparação de locais",
+            "subtitle": "Destacamos as diferenças para você decidir mais fácil",
+            "breadcrumbLabel": "Comparar",
+            "backToListing": "Voltar para comer e sair",
+            "count_one": "Comparando {{count}} local",
+            "count_other": "Comparando {{count}} locais"
+        },
+        "empty": {
+            "suggestions": "Locais sugeridos para comparar",
+            "title": "Nenhum local para comparar",
+            "message": "Adicione locais a partir da lista para vê-los lado a lado.",
+            "cta": "Explorar locais"
+        },
+        "loadFailure": {
+            "title": "Não foi possível carregar a comparação",
+            "message": "Ocorreu um erro ao carregar os locais. Tente novamente.",
+            "retry": "Tentar de novo"
+        },
+        "detail": {
+            "add": "Adicionar à comparação",
+            "added": "Em comparação",
+            "addAriaLabel": "Adicionar {{name}} à comparação",
+            "removeAriaLabel": "Remover {{name}} da comparação",
+            "free": "Grátis"
+        },
+        "matrix": {
+            "attribute": "Atributo",
+            "photo": "Foto",
+            "name": "Nome",
+            "location": "Localização",
+            "rating": "Avaliação",
+            "reviews": "Avaliações",
+            "viewDetails": "Ver detalhes",
+            "notAvailable": "N/D",
+            "highlightDifferences": "Destacar diferenças",
+            "bestValue": "Melhor custo-benefício",
+            "bestValueAriaLabel": "Melhor custo-benefício em {{attribute}}",
+            "scrollHint": "Deslize para ver mais →",
+            "amenities": "Comodidades",
+            "features": "Características",
+            "type": "Categoria",
+            "priceRange": "Faixa de preço",
+            "entryPrice": "Entrada",
+            "entryFree": "Grátis",
+            "entryVaries": "Varia",
+            "entryPaid": "Paga",
+            "entryPaidFrom": "A partir de {{price}}",
+            "hours": "Horários"
+        }
     }
 }

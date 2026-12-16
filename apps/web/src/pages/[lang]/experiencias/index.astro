@@ -15,6 +15,7 @@ import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import CompareModeControls from '@/components/shared/compare/CompareModeControls.astro';
 import ListingViewToggle from '@/components/shared/layout/ListingViewToggle.astro';
 import ListingAiSearchToolbar from '@/components/ai-search/ListingAiSearchToolbar.astro';
 import { buildListingViewHref } from '@/lib/listing-view-href';
@@ -357,6 +358,7 @@ const itemListEntries = cards.map((card) => ({
     ogTagline={t('experience.listing.subtitle', 'Descubrí las mejores experiencias')}
     totalCount={total}
     resultKind="experiences"
+    compareVertical="experience"
     sortOptions={sortOptions}
 >
     <ItemListJsonLd
@@ -379,6 +381,8 @@ const itemListEntries = cards.map((card) => ({
         tagline={t('experience.listing.subtitle', 'Descubrí las mejores experiencias')}
         title={t('experience.listing.title', 'Experiencias')}
     />
+
+    <CompareModeControls slot="page-header" locale={locale} vertical="experience" />
 
     <FilterSidebar
         slot="filters"

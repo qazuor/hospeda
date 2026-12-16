@@ -69,6 +69,8 @@ import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
+import { CompareBar } from '@/components/shared/compare/CompareBar.client';
+import { readComparePlan } from '@/lib/billing/compare-plan';
 import { ListingChannelsPanel } from '@/components/listing/contact/ListingChannelsPanel.client';
 import {
     buildExperienceChannels,
@@ -238,6 +240,9 @@ const contactPrice = buildExperienceContactPrice({
     isPriceOnRequest: experience.isPriceOnRequest
 });
 const panelId = 'listing-contact-panel';
+// HOS-3128: the action bar's compare control reads the public catalog (plan names and caps), so the
+// page stays session-blind like the accommodation one.
+const barComparePlan = await readComparePlan();
 const barPhoneHref = resolveListingBarPhoneHref({
     phones: [experience.contactInfo?.mobilePhone, experience.contactInfo?.workPhone]
 }).href;
@@ -587,6 +592,9 @@ const headerProps = buildExperienceHeader({
     {/* HOS-2579 §6.10: the bar renders on every experience page (Favorito and
          Compartir always exist), so the mobile dock stays pinned. «Consultar»
          and the panel exist only with a public channel. */}
+    {/* Floating comparison bar of this vertical (HOS-3128). Safe to mount unconditionally:
+         it renders nothing until a selection exists, and is fixed-position. */}
+    <CompareBar locale={locale} vertical="experience" client:idle />
     <ListingContactBar
         client:idle
         vertical="experience"
@@ -599,6 +607,10 @@ const headerProps = buildExperienceHeader({
         whatsapp={experienceWhatsApp}
         phoneHref={barPhoneHref}
         shareUrl={`${siteOrigin}${Astro.url.pathname}`}
+        compare={{
+            thumbnailUrl: experience.featuredImage.url || undefined,
+            ...barComparePlan
+        }}
         panelId={panelId}
         fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
     />

@@ -61,6 +61,8 @@ import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
+import { CompareBar } from '@/components/shared/compare/CompareBar.client';
+import { readComparePlan } from '@/lib/billing/compare-plan';
 import { ListingChannelsPanel } from '@/components/listing/contact/ListingChannelsPanel.client';
 import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
 import { buildVenueChannels, resolveVenueContactMode } from '@/lib/listing-contact/listing-channels';
@@ -320,6 +322,9 @@ const barPrimary =
         ? ({ kind: 'menu', href: contactMode.href, glyph: venueMenuGlyph, alsoInquire: true } as const)
         : ({ kind: 'inquire' } as const);
 const hasChannelsPanel = true;
+// HOS-3128: the action bar's compare control reads the public catalog (plan names and caps), so the
+// page stays session-blind like the accommodation one.
+const barComparePlan = await readComparePlan();
 const barPhoneHref = resolveListingBarPhoneHref({
     phones: [venue.contactInfo?.mobilePhone, venue.contactInfo?.workPhone]
 }).href;
@@ -779,6 +784,9 @@ const headerProps = buildVenueHeader({
     />
     {/* HOS-2579 §6.10: the bar renders on every venue page (Favorito and
          Compartir always exist), so the mobile dock stays pinned. */}
+    {/* Floating comparison bar of this vertical (HOS-3128). Safe to mount unconditionally:
+         it renders nothing until a selection exists, and is fixed-position. */}
+    <CompareBar locale={locale} vertical="venue" client:idle />
     <ListingContactBar
         client:idle
         vertical="venue"
@@ -791,6 +799,10 @@ const headerProps = buildVenueHeader({
         whatsapp={venueWhatsApp ?? null}
         phoneHref={barPhoneHref}
         shareUrl={`${siteOrigin}${Astro.url.pathname}`}
+        compare={{
+            thumbnailUrl: venue.featuredImage.url || undefined,
+            ...barComparePlan
+        }}
         panelId={contactPanelId}
         fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
     />

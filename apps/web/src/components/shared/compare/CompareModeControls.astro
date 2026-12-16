@@ -25,19 +25,23 @@
 
 import type { SupportedLocale } from '@/lib/i18n';
 import { readComparePlan } from '@/lib/billing/compare-plan';
+import type { CompareVertical } from '@/store/compare-verticals';
 import { CompareModeToggle } from './CompareModeToggle.client';
 
 interface Props {
 	/** Locale for the toggle labels. */
 	readonly locale: SupportedLocale;
+	/** Vertical whose compare mode the toggle drives (HOS-3128). Defaults to accommodation. */
+	readonly vertical?: CompareVertical;
 }
 
 const { locale } = Astro.props;
+const vertical = Astro.props.vertical ?? 'accommodation';
 const { planName, planCapacity } = await readComparePlan();
 ---
 
 <div class="compare-mode-controls">
-	<CompareModeToggle client:idle locale={locale} planName={planName} planCapacity={planCapacity} />
+	<CompareModeToggle client:idle locale={locale} vertical={vertical} planName={planName} planCapacity={planCapacity} />
 </div>
 
 <style>

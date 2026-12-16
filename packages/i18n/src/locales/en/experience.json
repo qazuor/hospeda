@@ -262,5 +262,119 @@
         "viewAll": "See all experiences",
         "browseByType": "Browse by experience type",
         "allExperiences": "All experiences"
+    },
+    "comparison": {
+        "button": {
+            "add": "Compare",
+            "remove": "Remove from comparison",
+            "addAriaLabel": "Add {{name}} to comparison",
+            "removeAriaLabel": "Remove {{name}} from comparison",
+            "inListLabel": "In comparison",
+            "contextualAdd": "Add",
+            "contextualAdded": "Added"
+        },
+        "mode": {
+            "toggleLabel": "Compare experiences",
+            "activeLabel": "Exit comparison",
+            "on": "Comparison mode on",
+            "off": "Comparison mode off",
+            "bannerHint": "Choose the experiences you want to compare"
+        },
+        "gate": {
+            "authMessage": "Sign in to compare experiences.",
+            "upsellMessage": "Compare experiences side by side.",
+            "benefit_one": "Compare up to {{count}} experience side by side with {{plan}}.",
+            "benefit_other": "Compare up to {{count}} experiences side by side with {{plan}}.",
+            "upsellCta": "View plans",
+            "signUpBenefitUnlimited": "Create a free account and compare unlimited experiences.",
+            "signUpBenefit_one": "Create a free account and compare up to {{count}} experience.",
+            "signUpBenefit_other": "Create a free account and compare up to {{count}} experiences.",
+            "upgradeHintUnlimited": "With {{plan}} you compare unlimited.",
+            "upgradeHint_one": "With {{plan}} you compare up to {{count}}.",
+            "upgradeHint_other": "With {{plan}} you compare up to {{count}}."
+        },
+        "toast": {
+            "added": "Added to comparison",
+            "removed": "Removed from comparison",
+            "view": "Compare now"
+        },
+        "upsell": {
+            "title": "Experience comparison",
+            "message_one": "Experience comparison is available on the {{plans}} plan.",
+            "message_other": "Experience comparison is available on the {{plans}} plans.",
+            "messageNoPlans": "Experience comparison is not included in your current plan.",
+            "cta": "View plans"
+        },
+        "limit": {
+            "title": "You've reached the maximum",
+            "message_one": "Your plan lets you compare up to {{max}} experience at a time.",
+            "message_other": "Your plan lets you compare up to {{max}} experiences at a time.",
+            "hint": "Remove one to add another."
+        },
+        "bar": {
+            "title": "Compare experiences",
+            "count_one": "{{count}} experience selected",
+            "count_other": "{{count}} experiences selected",
+            "compareNow": "Compare now",
+            "clear": "Clear",
+            "removeItemAriaLabel": "Remove {{name}} from comparison",
+            "minRequired": "Pick at least {{min}} to compare",
+            "counter": "Comparing {{current}} of {{max}}",
+            "emptySlot": "Empty",
+            "guidance": "Add at least one more to compare",
+            "viewComparison": "View comparison"
+        },
+        "page": {
+            "metaTitle": "Compare experiences",
+            "metaDescription": "Compare experiences side by side: price, duration, amenities and more.",
+            "tagline": "Compare better",
+            "heading": "Experience comparison",
+            "subtitle": "We highlight the differences so you can decide more easily",
+            "breadcrumbLabel": "Compare",
+            "backToListing": "Back to experiences",
+            "count_one": "Comparing {{count}} experience",
+            "count_other": "Comparing {{count}} experiences"
+        },
+        "empty": {
+            "suggestions": "Suggested experiences to compare",
+            "title": "No experiences to compare",
+            "message": "Add experiences from the listing to see them side by side.",
+            "cta": "Browse experiences"
+        },
+        "loadFailure": {
+            "title": "We couldn't load the comparison",
+            "message": "Something went wrong loading the experiences. Please try again.",
+            "retry": "Retry"
+        },
+        "detail": {
+            "add": "Add to comparison",
+            "added": "In comparison",
+            "addAriaLabel": "Add {{name}} to comparison",
+            "removeAriaLabel": "Remove {{name}} from comparison",
+            "free": "Free"
+        },
+        "matrix": {
+            "attribute": "Attribute",
+            "photo": "Photo",
+            "name": "Name",
+            "location": "Location",
+            "rating": "Rating",
+            "reviews": "Reviews",
+            "viewDetails": "View details",
+            "notAvailable": "N/A",
+            "highlightDifferences": "Highlight differences",
+            "bestValue": "Best value",
+            "bestValueAriaLabel": "Best value for {{attribute}}",
+            "scrollHint": "Swipe to see more →",
+            "amenities": "Amenities",
+            "features": "Features",
+            "type": "Type",
+            "price": "Price",
+            "priceOnRequest": "Price on request",
+            "duration": "Duration",
+            "durationDayShort": "d",
+            "durationHourShort": "h",
+            "durationMinuteShort": "min"
+        }
     }
 }

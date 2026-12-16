@@ -1,0 +1,151 @@
+---
+/**
+ * @file experiencias/comparar/index.astro
+ * @description Experience comparison page (HOS-3128), the twin of
+ * `alojamientos/comparar` (SPEC-288, HOS-85). Renders the side-by-side
+ * comparison matrix for the client-only selection of this vertical inside the
+ * shared wave header band (breadcrumb + tagline + heading), reusing
+ * {@link DetailLayout} with `showSidebar={false}` and WITHOUT the listing
+ * layout's floating compare bar (the user is already looking at the whole
+ * selection). The matrix island reads this vertical's compare store, hydrates
+ * the listings through its protected compare endpoint and re-validates the
+ * per-plan cap server-side.
+ *
+ * SESSION-BLIND: the page never reads the session. The plan names and the
+ * upgrade facts come from the PUBLIC plan catalog, and everything per-user (the
+ * selection, the entitlement, the cap) lives in the client island, so the
+ * response is identical for every visitor, exactly like the accommodation
+ * comparison page (guard: `cacheable-pages-are-session-blind.guard.test.ts`).
+ *
+ * @route /{lang}/experiencias/comparar/
+ * @rendering SSR (prerender=false); `noindex` (transient utility view).
+ */
+
+import { CompareCount } from '@/components/shared/compare/CompareCount.client';
+import { ListingComparisonMatrix } from '@/components/shared/compare/ListingComparisonMatrix.client';
+import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
+import DetailLayout from '@/layouts/DetailLayout.astro';
+import { ArrowLeftIcon } from '@repo/icons';
+import { EntitlementKeyEnum } from '@repo/schemas';
+import { getGatePlanNames } from '@/lib/billing/gate-plan-names';
+import { readComparePlan } from '@/lib/billing/compare-plan';
+import { experiencesApi } from '@/lib/api/endpoints';
+import { toExperienceCardProps } from '@/lib/api/transforms';
+
+export const prerender = false;
+
+const locale = (Astro.locals.locale ?? 'es') as SupportedLocale;
+const { t } = createTranslations(locale);
+
+const metaTitle = t('experience.comparison.page.metaTitle');
+const metaDescription = t('experience.comparison.page.metaDescription');
+const tagline = t('experience.comparison.page.tagline');
+const heading = t('experience.comparison.page.heading');
+const subtitle = t('experience.comparison.page.subtitle');
+const backLabel = t('experience.comparison.page.backToListing');
+const sectionLabel = breadcrumbLabel({ t, key: 'experiences' });
+
+const listingUrl = buildUrl({ locale, path: 'experiencias' });
+// The compare upsell names the catalog plans that carry comparison (HOS-2554). The catalog is
+// public (not per-user), so reading it here keeps the page session-blind.
+const [compareGatePlanNames, comparePlan, listingResult] = await Promise.all([
+    getGatePlanNames({ entitlement: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS }),
+    readComparePlan(),
+    experiencesApi.list({ page: 1, pageSize: 3 })
+]);
+const suggestions = (listingResult.ok ? listingResult.data.items : []).map((item) => {
+    const { id, slug, name } = toExperienceCardProps({ item: item as unknown as Record<string, unknown>, locale });
+    return { id, slug, name };
+});
+---
+
+<DetailLayout
+	locale={locale}
+	title={metaTitle}
+	description={metaDescription}
+	showSidebar={false}
+	noindex={true}
+>
+	<Breadcrumbs
+		slot="breadcrumbs"
+		locale={locale}
+		jsonLd={false}
+		items={[
+			{ label: sectionLabel, path: 'experiencias' },
+			{ label: breadcrumbLabel({ t, key: 'compare' }) },
+		]}
+	/>
+
+	<ListingPageHeader
+		slot="page-header"
+		locale={locale}
+		tagline={tagline}
+		title={heading}
+		subtitle={subtitle}
+	/>
+
+	<div class="compare-page__meta">
+		<a class="compare-page__back" href={listingUrl}>
+			<ArrowLeftIcon size="sm" weight="bold" aria-hidden="true" />
+			{backLabel}
+		</a>
+		<CompareCount client:only="react" locale={locale} vertical="experience" />
+	</div>
+
+	<section class="compare-page__section">
+		<ListingComparisonMatrix
+			client:only="react"
+			vertical="experience"
+			locale={locale}
+			gatePlanNames={compareGatePlanNames}
+			{...comparePlan}
+			suggestions={suggestions}
+		/>
+	</section>
+</DetailLayout>
+
+<style>
+	.compare-page__meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3, 0.75rem);
+		flex-wrap: wrap;
+		margin-bottom: var(--space-5, 1.25rem);
+	}
+
+	.compare-page__back {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2, 0.5rem);
+		font-family: var(--font-sans);
+		font-size: var(--text-body-sm, 0.875rem);
+		font-weight: 600;
+		color: var(--brand-primary);
+		text-decoration: none;
+		transition: color var(--duration-fast, 0.2s) ease;
+	}
+
+	.compare-page__back:hover,
+	.compare-page__back:focus-visible {
+		color: var(--brand-accent);
+	}
+
+	.compare-page__section {
+		background-color: var(--core-card);
+		border-radius: var(--radius-card);
+		box-shadow: var(--shadow-card);
+		padding: var(--space-6, 1.5rem);
+	}
+
+	@media (max-width: 640px) {
+		.compare-page__section {
+			padding: var(--space-4, 1rem);
+		}
+	}
+</style>
