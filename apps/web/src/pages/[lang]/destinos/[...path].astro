@@ -50,7 +50,8 @@ import {
 } from '@/lib/api/endpoints';
 import { DestinationReviewSidebarCard } from '@/components/destination/DestinationReviewSidebarCard.client';
 import DestinationReviewSignInCta from '@/components/destination/DestinationReviewSignInCta.astro';
-import { getApiUrl } from '@/lib/env';
+import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import {
     faqSetInLanguage,
     faqsInPageLanguage,
@@ -533,7 +534,8 @@ const poiMapCenter =
 		? { lat: destLat, long: destLng }
 		: null;
 
-const placeUrl = `${Astro.site ?? Astro.url.origin}${Astro.url.pathname}`;
+// HOS-3078: `Astro.site` ends in a slash (double slash when joined to the pathname).
+const placeUrl = buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() });
 const placeImage =
 	featuredImageObj.url && !featuredImageObj.url.includes('placeholder')
 		? featuredImageObj.url

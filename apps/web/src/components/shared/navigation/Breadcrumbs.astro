@@ -3,6 +3,8 @@
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { Breadcrumbs } from './Breadcrumbs';
 import { createT, type SupportedLocale } from '@/lib/i18n';
+import { getSiteUrl } from '@/lib/env';
+import { buildSiteOrigin } from '@/lib/seo/canonical-url';
 import { buildBreadcrumbListJsonLd, type BreadcrumbInputItem } from '@/lib/navigation/breadcrumb-trail';
 
 interface Props {
@@ -15,7 +17,8 @@ interface Props {
 
 const { locale, items, class: className, jsonLd = true, includeHome = true } = Astro.props;
 const t = createT(locale);
-const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
+// HOS-3078: the public origin, never the request's (localhost behind the proxy).
+const siteOrigin = buildSiteOrigin({ siteUrl: getSiteUrl() });
 const homeLabel = t('nav.home');
 const structured = jsonLd
     ? buildBreadcrumbListJsonLd({

@@ -55,7 +55,8 @@ import { ListingInteractionTracker } from '@/components/analytics/ListingInterac
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import ListingPriceAlert from '@/components/accommodation/ListingPriceAlert.astro';
-import { getApiUrl } from '@/lib/env';
+import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { readComparePlan } from '@/lib/billing/compare-plan';
 import { resolveListingBarPhoneHref } from '@/lib/listing-contact/listing-action-bar';
 import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro';
@@ -535,6 +536,9 @@ const lodgingAmenities = buildLodgingAmenityNames({
 });
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
+// HOS-3078: JSON-LD `url` is the canonical public URL, never `Astro.url.href`
+// (localhost behind the proxy, and it carries the `?checkIn=` query).
+const jsonLdUrl = buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() });
 
 // --- Sticky section tabs (HOS-2527) ---
 // A tab exists only when its section does.
@@ -607,12 +611,10 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         slot="head-extra"
         name={accommodation.name}
         description={accommodation.summary}
-        url={Astro.url.href}
+        url={jsonLdUrl}
         image={accommodation.featuredImage}
         address={{
-            streetAddress: '',
             addressLocality: accommodation.destination.name,
-            addressRegion: '',
             addressCountry: 'AR',
         }}
         accommodationType={lodgingAccommodationType}

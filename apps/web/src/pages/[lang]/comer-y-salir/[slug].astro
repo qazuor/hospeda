@@ -55,7 +55,8 @@ import { ListingInteractionTracker } from '@/components/analytics/ListingInterac
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { toVenueDetailPageProps } from '@/lib/api/transforms';
-import { getApiUrl } from '@/lib/env';
+import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
 import { ListingChannelsPanel } from '@/components/listing/contact/ListingChannelsPanel.client';
@@ -312,6 +313,8 @@ const barPhoneHref = resolveListingBarPhoneHref({
 }).href;
 
 const canonicalPath = buildUrl({ locale, path: `comer-y-salir/${venue.slug}/` });
+// HOS-3078: JSON-LD needs the ABSOLUTE canonical URL, not the relative path.
+const jsonLdUrl = buildCanonicalUrl({ path: canonicalPath, siteUrl: getSiteUrl() });
 const jsonLdHasMenu = buildRestaurantHasMenu({
     venue,
     locale,
@@ -516,7 +519,7 @@ const headerProps = buildVenueHeader({
         slot="head-extra"
         name={venue.name}
         description={seoDescription}
-        url={canonicalPath}
+        url={jsonLdUrl}
         type={venue.type}
         hasMenu={jsonLdHasMenu}
         image={venue.featuredImage.url}
