@@ -38,6 +38,7 @@ const EXPECTED_ENTITY_TYPE = [
     'entity_favorite_activity_monthly_rollups',
     'entity_interaction_monthly_rollups',
     'entity_interactions',
+    'entity_slug_history',
     'entity_view_monthly_rollups',
     'entity_views',
     'fix_request',
@@ -142,8 +143,9 @@ afterAll(async () => {
 });
 
 describe('TEST:V6:15 the schema walk over a database built from empty', () => {
-    it('finds 33 tables by FK and the 19 expected by entity_type, plus the passage table', () => {
+    it('finds 33 tables by FK and the 20 expected by entity_type, plus the passage table', () => {
         // HOS-3066: +2 (venue_video_asset, experience_video_asset, migration 0297).
+        // HOS-3080: +1 by entity_type (entity_slug_history, migration 0301).
         expect(byFk).toHaveLength(33);
         // The passage table is seen by the catalog walk and excluded by name (see PASSAGE_TABLE).
         expect(byEntityType).toContain(PASSAGE_TABLE);

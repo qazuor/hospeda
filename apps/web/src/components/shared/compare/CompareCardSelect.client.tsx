@@ -66,6 +66,12 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { useCompareMode } from '@/store/compare-store';
+import {
+    type CompareVertical,
+    compareKey,
+    comparePagePath,
+    DEFAULT_COMPARE_VERTICAL
+} from '@/store/compare-verticals';
 import { addToast } from '@/store/toast-store';
 import styles from './CompareCardSelect.module.css';
 
@@ -78,6 +84,12 @@ export interface CompareCardSelectProps {
     /** Thumbnail URL stored alongside the selection for the compare-bar preview. */
     readonly accommodationThumbnailUrl?: string;
     /** Locale for aria-label and toast messaging. Defaults to `es`. */
+    /**
+     * Vertical the listing belongs to (HOS-3128). Defaults to accommodation. The
+     * `accommodation*` prop names predate the venue and experience comparators
+     * and carry the id/name/thumbnail of whichever listing the card shows.
+     */
+    readonly vertical?: CompareVertical;
     readonly locale?: SupportedLocale;
     /**
      * HOS-2554: catalog names of the plans that carry this feature, read server-side and
@@ -115,14 +127,16 @@ export const CompareCardSelect: FC<CompareCardSelectProps> = ({
     accommodationId,
     accommodationName,
     accommodationThumbnailUrl,
+    vertical = DEFAULT_COMPARE_VERTICAL,
     locale = 'es',
     gatePlanNames = [],
     upgrades,
     className
 }) => {
+    const k = (key: string): string => compareKey({ vertical, key });
     const { t, tPlural } = createTranslations(locale);
-    const compareMode = useCompareMode();
-    const { isInList, isLoading, maxItems, toggle } = useCompareGuard();
+    const compareMode = useCompareMode(vertical);
+    const { isInList, isLoading, maxItems, toggle } = useCompareGuard(vertical);
 
     // Render nothing while browsing normally: no overlay, no layout footprint
     // (paired with the `astro-island { display: contents }` rule in
@@ -133,15 +147,15 @@ export const CompareCardSelect: FC<CompareCardSelectProps> = ({
 
     const selected = isInList(accommodationId);
 
-    const comparePageHref = `/${locale}/alojamientos/comparar/`;
+    const comparePageHref = `/${locale}/${comparePagePath(vertical)}/`;
     // Compare is a tourist feature → tourist plans page, not owner plans (BETA-200).
     const pricingHref = `/${locale}/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`;
 
     const ariaLabel = selected
-        ? t('accommodations.comparison.button.removeAriaLabel', 'Quitar de comparación', {
+        ? t(k('button.removeAriaLabel'), 'Quitar de comparación', {
               name: accommodationName
           })
-        : t('accommodations.comparison.button.addAriaLabel', 'Agregar a comparación', {
+        : t(k('button.addAriaLabel'), 'Agregar a comparación', {
               name: accommodationName
           });
 
@@ -158,9 +172,9 @@ export const CompareCardSelect: FC<CompareCardSelectProps> = ({
         if (result.action === 'added') {
             addToast({
                 type: 'success',
-                message: t('accommodations.comparison.toast.added', 'Agregado a la comparación'),
+                message: t(k('toast.added'), 'Agregado a la comparación'),
                 action: {
-                    label: t('accommodations.comparison.toast.view', 'Comparar ahora'),
+                    label: t(k('toast.view'), 'Comparar ahora'),
                     href: comparePageHref
                 }
             });
@@ -170,7 +184,7 @@ export const CompareCardSelect: FC<CompareCardSelectProps> = ({
         if (result.action === 'removed') {
             addToast({
                 type: 'success',
-                message: t('accommodations.comparison.toast.removed', 'Quitado de la comparación')
+                message: t(k('toast.removed'), 'Quitado de la comparación')
             });
             return;
         }
@@ -180,14 +194,14 @@ export const CompareCardSelect: FC<CompareCardSelectProps> = ({
             addToast({
                 type: 'info',
                 message: resolvePlanGateMessage({
-                    keyBase: 'accommodations.comparison.upsell.message',
+                    keyBase: k('upsell.message'),
                     locale,
                     noPlansFallback: 'Comparar alojamientos no está incluido en tu plan actual.',
                     planNames: gatePlanNames,
                     t
                 }),
                 action: {
-                    label: t('accommodations.comparison.upsell.cta', 'Ver planes'),
+                    label: t(k('upsell.cta'), 'Ver planes'),
                     href: pricingHref
                 }
             });
@@ -200,7 +214,8 @@ export const CompareCardSelect: FC<CompareCardSelectProps> = ({
             tPlural,
             maxItems,
             upgrades,
-            pricingHref
+            pricingHref,
+            vertical
         });
         addToast({ type: 'warning', message, ...(action && { action }) });
     };

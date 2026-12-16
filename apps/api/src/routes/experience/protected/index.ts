@@ -29,6 +29,7 @@ import {
     protectedIssueExperienceCertificateRoute,
     protectedListExperienceCertificatesRoute
 } from './certificates';
+import { compareExperiencesRoute } from './compare';
 import { protectedCreateExperienceListingRoute } from './create';
 import { protectedCreateExperiencePromotionRoute } from './createPromotion';
 import { protectedCreateExperienceReviewRoute } from './createReview';
@@ -87,6 +88,10 @@ app.route('/', protectedReorderExperienceFaqsRoute);
 // GET /mine — Owner's own listings. MUST be before /{id} so the literal
 // "mine" segment is not captured as an :id param.
 app.route('/', protectedListMyExperienceRoute);
+
+// POST /compare — Side-by-side comparison for tourists (HOS-3128). A literal segment
+// registered before /{id} so "compare" is never captured as an id.
+app.route('/', compareExperiencesRoute);
 
 // GET /mine/views, /mine/views/daily-series — Basic view stats (HOS-734).
 // Two literal segments under /mine, so ordering relative to /mine and /{id}

@@ -1,0 +1,53 @@
+---
+/**
+ * @file CompareCardOverlay.astro
+ * @description Whole-card compare-selection overlay of the venue and experience
+ * cards (HOS-3128), the twin of the one `AccommodationCard.astro` mounts
+ * (HOS-85). It resolves the public catalog facts the island needs (the plans
+ * that carry comparison, HOS-2554, and the bigger plan named by the limit toast,
+ * HOS-2961), so the card stays session-blind, and mounts {@link CompareCardSelect}.
+ *
+ * The overlay covers the card ONLY while compare mode is active and renders null
+ * otherwise. `client:idle` and not `client:visible`: the island wrapper collapses
+ * to `display: contents`, and an IntersectionObserver-based directive would never
+ * fire against a zero-area target.
+ *
+ * @module components/shared/compare/CompareCardOverlay
+ */
+import { CompareCardSelect } from '@/components/shared/compare/CompareCardSelect.client';
+import { readComparePlan } from '@/lib/billing/compare-plan';
+import { getGatePlanNames } from '@/lib/billing/gate-plan-names';
+import type { SupportedLocale } from '@/lib/i18n';
+import type { CompareVertical } from '@/store/compare-verticals';
+import { EntitlementKeyEnum } from '@repo/schemas';
+
+interface Props {
+	/** Vertical the card belongs to. */
+	readonly vertical: CompareVertical;
+	/** UUID of the listing the card shows. */
+	readonly listingId: string;
+	/** Listing name (aria-label and compare-bar label). */
+	readonly listingName: string;
+	/** Thumbnail stored with the selection for the compare bar. */
+	readonly thumbnailUrl?: string;
+	readonly locale: SupportedLocale;
+}
+
+const { vertical, listingId, listingName, thumbnailUrl, locale } = Astro.props;
+
+const gatePlanNames = await getGatePlanNames({
+	entitlement: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS
+});
+const { upgrades } = await readComparePlan();
+---
+
+<CompareCardSelect
+	client:idle
+	vertical={vertical}
+	accommodationId={listingId}
+	accommodationName={listingName}
+	accommodationThumbnailUrl={thumbnailUrl}
+	locale={locale}
+	gatePlanNames={gatePlanNames}
+	upgrades={upgrades}
+/>

@@ -184,6 +184,8 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
     // nothing to a crawler.
     '/acceso-denegado/': 'noindex',
     '/alojamientos/comparar/': 'noindex',
+    '/comer-y-salir/comparar/': 'noindex',
+    '/experiencias/comparar/': 'noindex',
     '/alojamientos/mapa/': 'noindex',
     '/comer-y-salir/mapa/': 'noindex',
     '/experiencias/mapa/': 'noindex',

@@ -7,7 +7,7 @@
  * apart (a text heart on accommodation, hand-drawn stars on venue and
  * experience, a destination link on one vertical only). The frame is now one
  * component, and the only per-vertical knowledge left is here: which badges a
- * vertical shows, where its back button goes and whether it can be compared.
+ * vertical shows and where its back button goes.
  *
  * Rules every builder keeps:
  * - A rating with zero reviews is no rating (`null`).
@@ -200,7 +200,7 @@ export function buildAccommodationHeader(input: BuildAccommodationHeaderInput): 
  *
  * @param input - The venue detail data plus the shared header inputs.
  * @returns The `ListingHeader` props: type, featured, new and open-now badges,
- * the destination line and no compare control.
+ * the destination line and the compare control.
  */
 export function buildVenueHeader(input: BuildVenueHeaderInput): ListingHeaderProps {
     const { venue, locale } = input;
@@ -245,7 +245,7 @@ export function buildVenueHeader(input: BuildVenueHeaderInput): ListingHeaderPro
             locale
         }).location,
         campaign: 'venue',
-        compare: null
+        compare: { thumbnailUrl: venue.featuredImage.url || undefined }
     });
 }
 
@@ -301,6 +301,6 @@ export function buildExperienceHeader(input: BuildExperienceHeaderInput): Listin
             locale
         }).location,
         campaign: 'experience',
-        compare: null
+        compare: { thumbnailUrl: experience.featuredImage.url || undefined }
     });
 }

@@ -223,11 +223,11 @@ export abstract class BaseCrudWrite<
                     : // TYPE-WORKAROUND: Fallback no-op update payload (audit field only) cannot be typed as Partial<TEntity> in the generic base class.
                       ({ updatedById: validActor.id } as unknown as Partial<TEntity>);
 
-                const updatedEntity = await this.model.update(
-                    where as Record<string, unknown>,
-                    finalPayload,
-                    execCtx?.tx
-                );
+                const updatedEntity = await this._updateRecordingRetiredSlug({
+                    where,
+                    payload: finalPayload,
+                    tx: execCtx?.tx
+                });
 
                 if (!updatedEntity) {
                     const entityExists = await this.model.findById(updateId, execCtx?.tx);

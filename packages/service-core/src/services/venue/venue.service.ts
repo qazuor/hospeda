@@ -46,6 +46,7 @@ import {
     PermissionEnum,
     PublicationStatusEnum,
     ServiceErrorCode,
+    SlugRedirectEntityTypeEnum,
     type Venue,
     type VenueAdminCreateInput,
     VenueAdminCreateInputSchema,
@@ -147,6 +148,8 @@ export class VenueService extends BaseListingService<
     static readonly ENTITY_NAME = 'venue';
 
     protected readonly entityName = VenueService.ENTITY_NAME;
+    /** HOS-3080: a slug change records the retired slug, so the old URL can 301. */
+    protected override readonly slugHistoryEntityType = SlugRedirectEntityTypeEnum.VENUE;
 
     protected readonly model: VenueModel;
     protected readonly createSchema = VenueAdminCreateInputSchema;

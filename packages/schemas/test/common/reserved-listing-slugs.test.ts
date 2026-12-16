@@ -6,8 +6,13 @@ import {
 import { VerticalEnum } from '../../src/enums/vertical.enum.js';
 
 describe('RESERVED_LISTING_SLUGS', () => {
-    it('reserves the map, pagination and rubro segments for venues', () => {
-        expect(RESERVED_LISTING_SLUGS[VerticalEnum.VENUE]).toEqual(['mapa', 'page', 'rubro']);
+    it('reserves the compare, map, pagination and rubro segments for venues (HOS-3128)', () => {
+        expect(RESERVED_LISTING_SLUGS[VerticalEnum.VENUE]).toEqual([
+            'comparar',
+            'mapa',
+            'page',
+            'rubro'
+        ]);
     });
 
     it('reserves the accommodation static siblings', () => {
@@ -22,8 +27,9 @@ describe('RESERVED_LISTING_SLUGS', () => {
         ]);
     });
 
-    it('reserves the map, pagination, rubro and tipo segments for experiences (HOS-3040, HOS-3045)', () => {
+    it('reserves the compare, map, pagination, rubro and tipo segments for experiences (HOS-3040, HOS-3045, HOS-3128)', () => {
         expect(RESERVED_LISTING_SLUGS[VerticalEnum.EXPERIENCE]).toEqual([
+            'comparar',
             'mapa',
             'page',
             'rubro',

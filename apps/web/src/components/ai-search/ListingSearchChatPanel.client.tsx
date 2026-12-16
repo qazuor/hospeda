@@ -6,8 +6,7 @@
  * Same conversation surface as the accommodation panel (`SearchChatPanel`):
  * login gate, thread, streamed reply, error copy, monthly quota counter and
  * composer, all on the same CSS module. The difference is the result: each
- * turn produces a link to the vertical's listing page with the extracted
- * filters applied, built by the web registry, instead of an in-panel grid.
+ * turn previews the first results of the filtered listing page built by the web registry.
  *
  * The session is resolved client-side (`useAccountPermissions`), so host pages
  * stay session-blind.
@@ -26,7 +25,9 @@ import { createTranslations } from '@/lib/i18n';
 import styles from './ListingSearchChatPanel.module.css';
 import { LoginCta } from './LoginCta';
 import panelStyles from './SearchChatPanel.module.css';
+import { SearchResultsPreview } from './SearchResultsPreview';
 import { LOW_CONFIDENCE_THRESHOLD, MAX_CONTENT_LENGTH } from './search-chat-panel.constants';
+import { useListingPreview } from './useListingPreview';
 import { useListingSearchChat } from './useListingSearchChat';
 import { useSearchPanelScroll } from './useSearchPanelScroll';
 
@@ -66,6 +67,11 @@ export function ListingSearchChatPanel({
     const { user } = useAccountPermissions();
     const isAuthenticated = user !== null;
     const chat = useListingSearchChat({ apiUrl, locale, vertical, initialListingFilters });
+    const preview = useListingPreview({
+        href: isAuthenticated ? chat.resultsHref : null,
+        vertical,
+        locale
+    });
     const aiQuota = useAiChatQuota({
         kind: 'search',
         enabled: isAuthenticated,
@@ -235,37 +241,27 @@ export function ListingSearchChatPanel({
                     </output>
                 )}
 
-                {chat.resultsHref !== null && (
-                    <div className={styles.resultsBlock}>
-                        <a
-                            href={chat.resultsHref}
-                            className={styles.resultsLink}
-                            data-testid="ai-search-results-link"
+                <div className={styles.resultsBlock}>
+                    <SearchResultsPreview
+                        locale={locale}
+                        href={chat.resultsHref}
+                        state={preview}
+                    />
+                    {chat.resultsHref !== null && chat.unappliedTerms.length > 0 && (
+                        <p
+                            className={styles.resultsHint}
+                            data-testid="ai-search-unapplied"
                         >
-                            {t(copy.seeResults.key, copy.seeResults.fallback)}
-                        </a>
-                        <p className={styles.resultsHint}>
-                            {t(
-                                'aiSearch.listing.resultsHint',
-                                'Te llevamos al listado con estos filtros aplicados.'
-                            )}
+                            {t('aiSearch.listing.unapplied', 'No pude filtrar por: {{terms}}', {
+                                terms: chat.unappliedTerms.join(', ')
+                            })}
+                            {chat.unappliedTermsOmitted > 0 &&
+                                ` ${t('aiSearch.listing.unappliedMore', 'y {{count}} más', {
+                                    count: chat.unappliedTermsOmitted
+                                })}`}
                         </p>
-                        {chat.unappliedTerms.length > 0 && (
-                            <p
-                                className={styles.resultsHint}
-                                data-testid="ai-search-unapplied"
-                            >
-                                {t('aiSearch.listing.unapplied', 'No pude filtrar por: {{terms}}', {
-                                    terms: chat.unappliedTerms.join(', ')
-                                })}
-                                {chat.unappliedTermsOmitted > 0 &&
-                                    ` ${t('aiSearch.listing.unappliedMore', 'y {{count}} más', {
-                                        count: chat.unappliedTermsOmitted
-                                    })}`}
-                            </p>
-                        )}
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
 
             {aiQuota.quota && (

@@ -21,9 +21,7 @@ const groupsSrc = readFileSync(
 );
 
 describe('experiencias/index.astro catalog filters', () => {
-    it('reads amenities and features from the URL and forwards them to the list call', () => {
-        expect(src).toContain("url.searchParams.get('amenities')");
-        expect(src).toContain("url.searchParams.get('features')");
+    it('seeds the sidebar from the same catalog params as the list query', () => {
         expect(src).toContain('amenities: amenitiesParam');
         expect(src).toContain('features: featuresParam');
     });

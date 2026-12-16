@@ -34,6 +34,7 @@ export * from './post/index.ts';
 export * from './qr-code/index.ts';
 export * from './revalidation/index.ts';
 export * from './seed-migrations/index.ts';
+export * from './slug-history/index.ts';
 export * from './social/index.ts';
 export * from './sponsorship/index.ts';
 export * from './tag/index.ts';

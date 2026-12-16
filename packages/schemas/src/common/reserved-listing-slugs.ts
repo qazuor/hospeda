@@ -46,8 +46,8 @@ export const RESERVED_LISTING_SLUGS: Readonly<Record<VerticalValue, readonly str
         'rubro',
         'tipo'
     ],
-    [VerticalEnum.VENUE]: ['mapa', 'page', 'rubro'],
-    [VerticalEnum.EXPERIENCE]: ['mapa', 'page', 'rubro', 'tipo'],
+    [VerticalEnum.VENUE]: ['comparar', 'mapa', 'page', 'rubro'],
+    [VerticalEnum.EXPERIENCE]: ['comparar', 'mapa', 'page', 'rubro', 'tipo'],
     [VerticalEnum.TOURIST]: [],
     [VerticalEnum.PARTNER]: []
 };

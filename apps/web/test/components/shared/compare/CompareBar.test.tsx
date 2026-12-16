@@ -78,7 +78,12 @@ const mockStore = vi.hoisted(() => ({
 vi.mock('../../../../src/store/compare-store', () => ({
     useCompareStore: () => mockStore.value,
     removeFromCompare: (...args: unknown[]) => mockRemove(...args),
-    clearCompare: (...args: unknown[]) => mockClear(...args)
+    clearCompare: (...args: unknown[]) => mockClear(...args),
+    // HOS-3128: the bar reaches its vertical's store through `getCompareStore`.
+    getCompareStore: () => ({
+        remove: (...args: unknown[]) => mockRemove(...args),
+        clear: (...args: unknown[]) => mockClear(...args)
+    })
 }));
 
 // Mutable guard mock (hoist-safe) — individual tests reshape `value`.

@@ -61,7 +61,7 @@ export type ListingActionBarPrimary =
  */
 export type ListingActionBarWhatsapp = { readonly mode: 'LOGGED_IN_ONLY' } | null;
 
-/** Accommodation compare control (the `CAN_COMPARE_ACCOMMODATIONS` gate stays in the island). */
+/** Listing compare control, any vertical (the `CAN_COMPARE_ACCOMMODATIONS` gate stays in the island). */
 export interface ListingActionBarCompare {
     readonly thumbnailUrl?: string;
     /** Public catalog names of the plans carrying the entitlement (HOS-2554). */
@@ -327,12 +327,13 @@ export function ListingActionBarButtons({
                     {t('accommodations.detail.listingContact.bar.dockShare')}
                 </span>
             </span>
-            {vertical === 'accommodation' && compare && (
+            {compare && (
                 <span
                     className={styles.island}
                     data-action="compare"
                 >
                     <DetailCompareButton
+                        vertical={vertical}
                         accommodationId={listingId}
                         accommodationName={listingName}
                         accommodationThumbnailUrl={compare.thumbnailUrl}

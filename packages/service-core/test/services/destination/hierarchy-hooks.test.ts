@@ -24,6 +24,11 @@ import {
     expectValidationError
 } from '../../helpers/assertions';
 import { createServiceTestInstance } from '../../helpers/serviceTestFactory';
+import {
+    FAKE_SLUG_HISTORY_TX,
+    type SlugHistoryStub,
+    stubSlugHistory
+} from '../../helpers/slug-history-doubles';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 
 const asMock = <T>(fn: T) => fn as unknown as Mock;
@@ -32,6 +37,7 @@ describe('DestinationService hierarchy hooks', () => {
     let service: DestinationService;
     let modelMock: DestinationModel;
     let loggerMock: ServiceLogger;
+    let slugHistory: SlugHistoryStub;
     const actor = createActor({
         permissions: [PermissionEnum.DESTINATION_CREATE, PermissionEnum.DESTINATION_UPDATE]
     });
@@ -48,6 +54,8 @@ describe('DestinationService hierarchy hooks', () => {
         ]);
         loggerMock = createLoggerMock();
         service = createServiceTestInstance(DestinationService, modelMock, loggerMock);
+        // HOS-3080: a slug-changing update records the retired slug; no DB here.
+        slugHistory = stubSlugHistory({ service });
         vi.spyOn(destinationHelpers, 'generateDestinationSlug').mockResolvedValue('mock-slug');
     });
 
@@ -491,6 +499,16 @@ describe('DestinationService hierarchy hooks', () => {
                 '/argentina/litoral/entre-rios/dept/old-slug',
                 '/argentina/litoral/entre-rios/dept/new-slug'
             );
+            // HOS-3080: the retired slug is recorded in the same transaction as
+            // the row update, opened here because the caller supplied none.
+            expect(slugHistory.runSlugChangeInTransaction).toHaveBeenCalledTimes(1);
+            expect(asMock(modelMock.update).mock.calls[0]?.[2]).toBe(FAKE_SLUG_HISTORY_TX);
+            expect(slugHistory.recordRetiredSlug).toHaveBeenCalledWith({
+                entityType: 'destination',
+                entityId: destId,
+                oldSlug: 'old-slug',
+                tx: FAKE_SLUG_HISTORY_TX
+            });
         });
 
         it('should return NOT_FOUND if new parent does not exist', async () => {

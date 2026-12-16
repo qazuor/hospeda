@@ -87,7 +87,7 @@ describe('accommodation detail page — edge cacheability (HOS-369)', () => {
         // Marking an error response `public, s-maxage=300` would pin a 404 at
         // the edge for five minutes. The guards return before this point, so
         // the ordering is the whole protection.
-        const guardIndex = source.indexOf('status: result.error.status === 410 ? 410 : 404');
+        const guardIndex = source.indexOf('if (!result.ok) return respondToMissingDetail({');
         const cacheIndex = source.indexOf('applyCacheHeaders({');
 
         expect(guardIndex).toBeGreaterThan(-1);

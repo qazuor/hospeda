@@ -42,7 +42,13 @@ import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { MIN_TO_COMPARE } from '@/store/compare-limits';
-import { clearCompare, removeFromCompare, useCompareStore } from '@/store/compare-store';
+import { getCompareStore, useCompareStore } from '@/store/compare-store';
+import {
+    type CompareVertical,
+    compareKey,
+    comparePagePath,
+    DEFAULT_COMPARE_VERTICAL
+} from '@/store/compare-verticals';
 import { DockPortal } from '../dock/DockPortal';
 import styles from './CompareBar.module.css';
 
@@ -56,6 +62,8 @@ const GUIDANCE_THRESHOLD = 1;
 export interface CompareBarProps {
     /** Locale for labels and the comparison page link. Defaults to `es`. */
     readonly locale?: SupportedLocale;
+    /** Vertical whose selection the bar shows (HOS-3128). Defaults to accommodation. */
+    readonly vertical?: CompareVertical;
 }
 
 /**
@@ -182,9 +190,14 @@ function computeEmptySlotCount({
  * <CompareBar locale={locale} client:idle />
  * ```
  */
-export const CompareBar: FC<CompareBarProps> = ({ locale = 'es' }) => {
-    const { items } = useCompareStore();
-    const { maxItems, isLoading } = useCompareGuard();
+export const CompareBar: FC<CompareBarProps> = ({
+    locale = 'es',
+    vertical = DEFAULT_COMPARE_VERTICAL
+}) => {
+    const k = (key: string): string => compareKey({ vertical, key });
+    const store = getCompareStore(vertical);
+    const { items } = useCompareStore(vertical);
+    const { maxItems, isLoading } = useCompareGuard(vertical);
     const { t, tPlural } = createTranslations(locale);
     const isVisible = items.length > 0;
     const measureBar = useCallback((bar: HTMLElement | null) => {
@@ -219,17 +232,17 @@ export const CompareBar: FC<CompareBarProps> = ({ locale = 'es' }) => {
 
     const count = items.length;
     const canCompare = count >= MIN_TO_COMPARE;
-    const comparePageHref = `/${locale}/alojamientos/comparar/`;
+    const comparePageHref = `/${locale}/${comparePagePath(vertical)}/`;
 
     const capIsKnown = hasKnownCap({ maxItems, isLoading });
     const emptySlotCount = computeEmptySlotCount({ count, maxItems, capIsKnown });
 
     const counterLabel = capIsKnown
-        ? t('accommodations.comparison.bar.counter', 'Comparás {{current}} de {{max}}', {
+        ? t(k('bar.counter'), 'Comparás {{current}} de {{max}}', {
               current: count,
               max: maxItems
           })
-        : tPlural('accommodations.comparison.bar.count', count);
+        : tPlural(k('bar.count'), count);
 
     const handleCtaClick = (event: MouseEvent<HTMLAnchorElement>): void => {
         // Block navigation until the minimum selection is reached.
@@ -251,17 +264,14 @@ export const CompareBar: FC<CompareBarProps> = ({ locale = 'es' }) => {
                     // by the media query, not by a runtime viewport check.
                     className={cn(styles.bar, styles.barMobile)}
                     data-dock-item
-                    aria-label={t('accommodations.comparison.bar.title', 'Comparar alojamientos')}
+                    aria-label={t(k('bar.title'), 'Comparar alojamientos')}
                 >
                     <div className={styles.inner}>
                         <div className={styles.info}>
                             <p className={styles.count}>{counterLabel}</p>
                             {count === GUIDANCE_THRESHOLD && (
                                 <p className={styles.guidance}>
-                                    {t(
-                                        'accommodations.comparison.bar.guidance',
-                                        'Sumá al menos uno más para comparar'
-                                    )}
+                                    {t(k('bar.guidance'), 'Sumá al menos uno más para comparar')}
                                 </p>
                             )}
                         </div>
@@ -288,9 +298,9 @@ export const CompareBar: FC<CompareBarProps> = ({ locale = 'es' }) => {
                                     <button
                                         type="button"
                                         className={styles.removeBtn}
-                                        onClick={() => removeFromCompare(item.id)}
+                                        onClick={() => store.remove(item.id)}
                                         aria-label={t(
-                                            'accommodations.comparison.bar.removeItemAriaLabel',
+                                            k('bar.removeItemAriaLabel'),
                                             'Quitar de la comparación',
                                             { name: item.name ?? '' }
                                         )}
@@ -311,7 +321,7 @@ export const CompareBar: FC<CompareBarProps> = ({ locale = 'es' }) => {
                                     className={styles.emptySlot}
                                 >
                                     <span className="sr-only">
-                                        {t('accommodations.comparison.bar.emptySlot', 'Vacío')}
+                                        {t(k('bar.emptySlot'), 'Vacío')}
                                     </span>
                                 </li>
                             ))}
@@ -321,9 +331,9 @@ export const CompareBar: FC<CompareBarProps> = ({ locale = 'es' }) => {
                             <button
                                 type="button"
                                 className={styles.clearBtn}
-                                onClick={() => clearCompare()}
+                                onClick={() => store.clear()}
                             >
-                                {t('accommodations.comparison.bar.clear', 'Limpiar')}
+                                {t(k('bar.clear'), 'Limpiar')}
                             </button>
                             <a
                                 href={comparePageHref}
@@ -334,17 +344,14 @@ export const CompareBar: FC<CompareBarProps> = ({ locale = 'es' }) => {
                                     canCompare
                                         ? undefined
                                         : t(
-                                              'accommodations.comparison.bar.minRequired',
+                                              k('bar.minRequired'),
                                               'Elegí al menos 2 para comparar',
                                               { min: MIN_TO_COMPARE }
                                           )
                                 }
                                 onClick={handleCtaClick}
                             >
-                                {t(
-                                    'accommodations.comparison.bar.viewComparison',
-                                    'Ver comparación'
-                                )}
+                                {t(k('bar.viewComparison'), 'Ver comparación')}
                                 <ArrowRightIcon
                                     size={16}
                                     weight="bold"

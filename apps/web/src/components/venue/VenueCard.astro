@@ -24,6 +24,8 @@ import { isCloudinaryDeliveryUrl } from '@/lib/media';
 import { buildUrl } from '@/lib/urls';
 import { ENTITY_PUBLIC_PATHS } from '@/lib/seo/entity-public-urls';
 import { createTranslations } from '@/lib/i18n';
+import CompareCardOverlay from '@/components/shared/compare/CompareCardOverlay.astro';
+
 import type { SupportedLocale } from '@/lib/i18n';
 import type { VenueCardData } from '@/data/types';
 
@@ -64,10 +66,14 @@ const photoBadge = selectCardPhotoBadge(data);
 const featuredLabel = t('venue.card.featured', 'Destacado');
 const promoBadges = resolveVenuePromoBadges({ badge: data.promoBadge });
 const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url);
+
 ---
 
 <article class="venue-card">
     <div class="venue-card__link">
+        <!-- Compare-selection overlay (HOS-3128): renders only while compare mode is on. -->
+        <CompareCardOverlay vertical="venue" listingId={data.id} listingName={data.name} thumbnailUrl={data.featuredImage.url} locale={locale} />
+
         <!-- IMAGE AREA -->
         <div class="venue-card__image-area">
             {data.featuredImage.url && !data.featuredImage.url.includes('placeholder') ? (

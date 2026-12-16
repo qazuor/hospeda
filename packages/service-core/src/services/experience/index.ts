@@ -58,7 +58,8 @@ export {
     checkExperienceCanHardDelete,
     checkExperienceCanModerateReview,
     checkExperienceCanRestore,
-    checkExperienceCanView
+    checkExperienceCanView,
+    checkExperienceCanViewEntity
 } from './experience.permissions';
 // Projection utilities
 export {

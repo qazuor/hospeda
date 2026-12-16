@@ -74,6 +74,7 @@ const comparePlan = compare ? await readComparePlan() : undefined;
     {compare && (
         <DetailCompareButton
             client:load
+            vertical={vertical}
             accommodationId={entityId}
             accommodationName={title}
             accommodationThumbnailUrl={compare.thumbnailUrl}

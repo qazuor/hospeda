@@ -5,11 +5,12 @@ import { useCompareGuard } from '@/hooks/useCompareGuard';
 import { cn } from '@/lib/cn';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { getCompareStore, useCompareMode } from '@/store/compare-store';
 import {
-    loadCompareModeFromStorage,
-    toggleCompareMode,
-    useCompareMode
-} from '@/store/compare-store';
+    type CompareVertical,
+    compareKey,
+    DEFAULT_COMPARE_VERTICAL
+} from '@/store/compare-verticals';
 import styles from './CompareModeToggle.module.css';
 import { CompareUpsellPopover } from './CompareUpsellPopover.client';
 import { comparisonBenefit } from './comparison-benefit';
@@ -17,6 +18,8 @@ import { comparisonBenefit } from './comparison-benefit';
 /** Props for the compare-mode toggle island. Catalog metadata is public. */
 export interface CompareModeToggleProps {
     readonly locale?: SupportedLocale;
+    /** Vertical whose compare mode the toggle drives (HOS-3128). Defaults to accommodation. */
+    readonly vertical?: CompareVertical;
     readonly className?: string;
     readonly planName?: string | null;
     readonly planCapacity?: number;
@@ -25,34 +28,34 @@ export interface CompareModeToggleProps {
 /** Toggle compare mode for entitled visitors, or explain the benefit before any selection. */
 export const CompareModeToggle: FC<CompareModeToggleProps> = ({
     locale = 'es',
+    vertical = DEFAULT_COMPARE_VERTICAL,
     className,
     planName = null,
     planCapacity
 }) => {
+    const k = (key: string): string => compareKey({ vertical, key });
+    const store = getCompareStore(vertical);
     const { t, tPlural } = createTranslations(locale);
-    const mode = useCompareMode();
-    const { canCompare, isLoading } = useCompareGuard();
+    const mode = useCompareMode(vertical);
+    const { canCompare, isLoading } = useCompareGuard(vertical);
     const [isUpsellPopoverOpen, setIsUpsellPopoverOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-        loadCompareModeFromStorage();
-    }, []);
+        store.loadCompareModeFromStorage();
+    }, [store]);
 
     const active = mode;
     const gated = !active && !canCompare;
-    const toggleLabel = t('accommodations.comparison.mode.toggleLabel', 'Comparar alojamientos');
-    const activeLabel = t('accommodations.comparison.mode.activeLabel', 'Salir de comparar');
-    const activeHint = t(
-        'accommodations.comparison.mode.bannerHint',
-        'Elegí los alojamientos que querés comparar'
-    );
-    const benefit = comparisonBenefit({ t, tPlural, planName, planCapacity });
+    const toggleLabel = t(k('mode.toggleLabel'), 'Comparar alojamientos');
+    const activeLabel = t(k('mode.activeLabel'), 'Salir de comparar');
+    const activeHint = t(k('mode.bannerHint'), 'Elegí los alojamientos que querés comparar');
+    const benefit = comparisonBenefit({ t, tPlural, planName, planCapacity, vertical });
 
     const handleClick = (): void => {
         if (active || (!isLoading && canCompare)) {
             setIsUpsellPopoverOpen(false);
-            toggleCompareMode();
+            store.toggleMode();
             return;
         }
         if (isLoading) return;
@@ -86,13 +89,10 @@ export const CompareModeToggle: FC<CompareModeToggleProps> = ({
                 <CompareUpsellPopover
                     anchorRef={buttonRef}
                     message={benefit}
-                    ctaLabel={t('accommodations.comparison.gate.upsellCta', 'Ver planes')}
+                    ctaLabel={t(k('gate.upsellCta'), 'Ver planes')}
                     ctaHref={`/${locale}/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`}
                     onClose={() => setIsUpsellPopoverOpen(false)}
-                    dialogLabel={t(
-                        'accommodations.comparison.upsell.title',
-                        'Comparación de alojamientos'
-                    )}
+                    dialogLabel={t(k('upsell.title'), 'Comparación de alojamientos')}
                     closeLabel={t('common.auth.close', 'Cerrar')}
                     dismissLabel={t('common.vipGate.notNow', 'Ahora no')}
                 />
