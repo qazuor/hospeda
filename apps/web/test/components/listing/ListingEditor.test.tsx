@@ -53,6 +53,19 @@ vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
     })
 }));
 
+// HOS-2729: `richDescription` sits behind `can_use_rich_description`. These tests exercise the
+// editor's dirty-tracking and payload wiring on a plan that holds it; the gate itself is covered
+// by `editor/BasicInfoSection.rich-description-gate.test.tsx`.
+vi.mock('@/hooks/useMyEntitlements', () => ({
+    useMyEntitlements: () => ({
+        has: () => true,
+        limit: () => 0,
+        draftLimit: () => 0,
+        isLoading: false,
+        error: null
+    })
+}));
+
 // HOS-371: `richDescription` is a TipTap editor now, not a `<textarea>`. Booting
 // the real editor in every render here would make this suite an order of
 // magnitude slower for zero added signal — what these tests care about is the

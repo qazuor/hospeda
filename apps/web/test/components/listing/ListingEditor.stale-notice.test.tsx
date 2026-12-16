@@ -85,6 +85,18 @@ vi.mock('../../../src/lib/api/endpoints-protected', () => ({
     }
 }));
 
+// HOS-2729: `richDescription` sits behind `can_use_rich_description`. This suite runs on a plan
+// that holds it; the gate itself is covered by `editor/BasicInfoSection.rich-description-gate.test.tsx`.
+vi.mock('@/hooks/useMyEntitlements', () => ({
+    useMyEntitlements: () => ({
+        has: () => true,
+        limit: () => 0,
+        draftLimit: () => 0,
+        isLoading: false,
+        error: null
+    })
+}));
+
 vi.mock('../../../src/lib/env', () => ({ getApiUrl: () => 'http://api.test' }));
 
 vi.mock('../../../src/lib/logger', () => ({ webLogger: { warn: vi.fn() } }));
