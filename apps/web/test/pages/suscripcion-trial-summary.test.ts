@@ -44,9 +44,12 @@ describe('mi-cuenta/suscripcion — row 4 trial summary (HOS-1492)', () => {
         expect(summary).toBeGreaterThan(header);
     });
 
-    it('TEST:1772:7 — hands TrialSummary the verticals of the live own subscriptions', () => {
+    it('TEST:1772:7 — hands TrialSummary the verticals of the live own subscriptions and permanent grants (HOS-3022)', () => {
         expect(source).toContain(
-            'liveSubscriptionVerticals={ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []}'
+            '...(ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? [])'
+        );
+        expect(source).toContain(
+            '...(ownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? [])'
         );
     });
 
