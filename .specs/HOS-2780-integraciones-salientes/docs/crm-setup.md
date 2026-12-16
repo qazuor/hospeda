@@ -45,6 +45,8 @@ The same operation is available as
 | `HOSPEDA_API_URL` | `https://staging-api.hospeda.com.ar` or `https://api.hospeda.com.ar` |
 | `HOSPEDA_INTEGRATION_KEY` | The API key from step 2 |
 | `HOSPEDA_WEBHOOK_SECRET` | The signing secret from step 2 |
+| `HOSPEDA_INTEGRATION_ENABLED` | `1`. Required: without it the CRM stays off, the webhook answers 503 "Hospeda integration not configured" and neither the feed read nor the processor runs |
+| `HOSPEDA_EARNINGS_START_DATE` | Optional, `YYYY-MM-DD`. The date from which payments generate earnings. Without it, no earnings are generated |
 
 The key goes in the `x-hospeda-integration-key` header of every feed and
 catalog request. The secret verifies `X-Hospeda-Signature` on push.
@@ -148,7 +150,9 @@ What the backfill emits:
 3. With a webhook URL set, the admin **Entregas** tab shows each delivery:
    status, attempts, last HTTP status and error, next attempt. Failed or dead
    deliveries can be requeued from there (one row, or all failed / dead).
-4. **Eventos en cuarentena** lists events that failed contract validation and
+4. A webhook POST to the CRM without a signature answers 401 "Invalid signature",
+   not 503. A 503 means `HOSPEDA_INTEGRATION_ENABLED=1` is missing on the CRM.
+5. **Eventos en cuarentena** lists events that failed contract validation and
    were never served. Report any entry to the Hospeda side.
 
 ## 6. Consumer rules

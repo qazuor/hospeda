@@ -47,19 +47,20 @@ const VIEW_BY_STATUS: Record<TrialStatusEnum, ViewResolver> = {
         hasLiveSubscription
             ? { kind: 'ended_converted', canChoosePlan: false }
             : { kind: 'ended_converted_without_plan', canChoosePlan: true, endsAt: summary.endsAt },
-    [TrialStatusEnum.TRIAL_EXPIRED]: ({ summary }) => ({
-        kind: 'ended_expired',
-        canChoosePlan: true,
-        endsAt: summary.endsAt
-    })
+    // HOS-3022: an expired trial with a live title behind it (subscription or
+    // permanent grant) has nothing left to say; "choose a plan to publish again" would be false.
+    [TrialStatusEnum.TRIAL_EXPIRED]: ({ summary, hasLiveSubscription }) =>
+        hasLiveSubscription
+            ? { kind: 'hidden' }
+            : { kind: 'ended_expired', canChoosePlan: true, endsAt: summary.endsAt }
 };
 
 /**
  * Resolve a trial response without consulting time, formatting dates, or copy.
  *
  * @param params.summary - The response already resolved by the billing core.
- * @param params.hasLiveSubscription - Whether the account holds a live subscription in this
- *   vertical. A converted trial only claims "you have your plan" when this is true (HOS-1772).
+ * @param params.hasLiveSubscription - Whether the account holds a live title (subscription or
+ *   permanent grant) in this vertical. A converted trial only claims "you have your plan" when this is true (HOS-1772).
  * @returns The view state for this vertical's summary.
  */
 export function resolveTrialSummaryView({
