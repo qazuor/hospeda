@@ -263,7 +263,7 @@ const STEP2_LISTING = /listingAccess:\s*\{[^}]*operation:\s*'(REACTIVATE|DELETE|
 
 /**
  * TEST:1692:4: protected closed-list routes declare their step-2 operation. The current
- * instrument is three REACTIVATE, three DELETE and twenty-two GET READ_OWN declarations
+ * instrument is three REACTIVATE, three DELETE and twenty-five GET READ_OWN declarations
  * (HOS-2495 added the three owner photo-allowance reads, HOS-2033 the owner video status
  * read, HOS-2707 the two owner received-reviews reads). REACTIVATE_LISTING and DELETE_LISTING are allowed only with matching listing
  * access.
@@ -286,8 +286,9 @@ const emailUnverifiedDeclarations: ApiStaticRule = {
         if (count('DELETE', false) !== 3)
             violations.push(`expected 3 DELETE routes, found ${count('DELETE', false)}`);
         // HOS-3066: +2 (venue|experience/protected/getVideoUpload.ts).
-        if (count('READ_OWN', true) !== 24)
-            violations.push(`expected 24 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
+        // HOS-2705: +1 (experience/protected/listPromotions.ts, as the venue one).
+        if (count('READ_OWN', true) !== 25)
+            violations.push(`expected 25 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
         const readOwn = rows
             .filter(({ text }) => isGet(text) && access(text) === 'READ_OWN')
             .map(({ file }) => file);
@@ -321,7 +322,9 @@ const emailUnverifiedDeclarations: ApiStaticRule = {
 const FAQ_READ = /\.(getById|getBySlug|getByName|getByField)\(|\blist\w*Faqs\(/;
 const FAQ_GATE_ONLY_READERS: Readonly<Record<string, string>> = {
     'venue/public/getPromotions.ts':
-        'HOS-2271: reads the venue only to require PUBLISHED; responds with promotions, never the venue'
+        'HOS-2271: reads the venue only to require PUBLISHED; responds with promotions, never the venue',
+    'experience/public/getPromotions.ts':
+        'HOS-2705: reads the experience only to require PUBLISHED; responds with promotions, never the experience'
 };
 const FAQ_HELPER_CALL = /\b(?:withPublicVisibleFaqs|filterPublicFaqs)\(\s*([A-Za-z_$][\w$]*)/g;
 

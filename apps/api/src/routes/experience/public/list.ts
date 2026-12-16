@@ -10,6 +10,8 @@
  * Sorting: `featuredFirst` is FORCED to `true` server-side. The client cannot
  * opt out; featured experiences stay ahead of non-featured experiences within any sort.
  */
+
+import { ownerPromotionModel } from '@repo/db';
 import {
     ExperiencePublicListItemSchema,
     type ExperienceSearchHttp,
@@ -86,12 +88,17 @@ export const publicListExperiencesRoute = createPublicListRoute({
         // extra round trips), and `meetingPointDirections` is named on
         // `ExperiencePublicSchema` — so it is withheld here unconditionally,
         // through the same gate the detail routes use.
+        const projected = await projectPublicListings({
+            vertical: 'experience',
+            listings: result.data?.items || [],
+            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        });
+        // HOS-2705: presence-only «Promo» / «VIP» badge, as the venue list does.
+        const badges = await ownerPromotionModel.findExperienceIdsWithActivePromo({
+            experienceIds: projected.map((item) => item.id)
+        });
         const items = withPublicIsFeaturedList(
-            await projectPublicListings({
-                vertical: 'experience',
-                listings: result.data?.items || [],
-                onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
-            })
+            projected.map((item) => ({ ...item, promoBadge: badges.get(item.id) }))
         );
 
         return {

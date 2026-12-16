@@ -129,6 +129,10 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
     'experience/protected/certificates.ts': { operation: 'EDIT' },
     'experience/protected/create.ts': { operation: 'CREATE' },
+    'experience/protected/createPromotion.ts': { operation: 'EDIT' },
+    'experience/protected/deletePromotion.ts': { operation: 'EDIT' },
+    'experience/protected/patchPromotion.ts': { operation: 'EDIT' },
+    'experience/protected/putPromotion.ts': { operation: 'EDIT' },
     'experience/protected/createReview.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },

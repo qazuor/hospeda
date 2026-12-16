@@ -202,7 +202,8 @@ export const RESTRICTION_CATALOG = {
             scope: 'perVertical',
             byVertical: {
                 accommodation: { kind: 'page', page: 'promotions' },
-                venue: { kind: 'editorSection', section: 'promotions' }
+                venue: { kind: 'editorSection', section: 'promotions' },
+                experience: { kind: 'editorSection', section: 'promotions' }
             }
         }
     },

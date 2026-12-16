@@ -272,7 +272,8 @@ describe('list_promotions through the WhatsApp agent schema', () => {
             expect([...(data.ownListings ?? [])].sort((x, y) => x.id.localeCompare(y.id))).toEqual([
                 { id: ACC_ID, vertical: 'accommodation', name: 'Cabañas del Río' },
                 { id: ACC2_ID, vertical: 'accommodation', name: 'Casa del Sol' },
-                { id: VEN_ID, vertical: 'venue', name: 'La Parrilla' }
+                { id: VEN_ID, vertical: 'venue', name: 'La Parrilla' },
+                { id: EXP_ID, vertical: 'experience', name: 'Paseo en kayak' }
             ]);
             expect(data.ownListingsPartial).toBeUndefined();
         });

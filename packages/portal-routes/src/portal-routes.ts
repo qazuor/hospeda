@@ -303,6 +303,7 @@ export const EDITOR_SECTION_SLUGS = {
         amenities: 'servicios',
         media: 'fotos',
         contact: 'contacto',
+        promotions: 'promociones',
         faqs: 'preguntas',
         translations: 'traducciones',
         seo: 'seo'
