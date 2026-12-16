@@ -17,7 +17,7 @@ export const meta = {
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
 
-/** Exact grants paired with structural migration 0300. */
+/** Exact grants paired with structural migration 0301. */
 export const GRANTS: Array<{ role: RoleEnum; permission: PermissionEnum }> = [
     RoleEnum.SUPER_ADMIN,
     RoleEnum.ADMIN
