@@ -1,0 +1,141 @@
+/**
+ * HOS-962 — `.md` URLs and the `Accept: text/markdown` negotiation.
+ */
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+    buildMarkdownPath,
+    MARKDOWN_ENTITY_ROUTES,
+    matchMarkdownDetailPath,
+    negotiateMarkdownRedirect,
+    prefersMarkdown
+} from '@/lib/markdown-export/markdown-routes';
+import { isStaticAssetRoute } from '@/lib/middleware-helpers';
+
+const PAGES_DIR = resolve(__dirname, '../../../src/pages/[lang]');
+
+describe('prefersMarkdown', () => {
+    it.each([
+        ['text/markdown', true],
+        ['text/markdown, text/html;q=0.9', true],
+        ['text/html;q=0.5, text/markdown;q=0.8', true],
+        ['TEXT/MARKDOWN', true]
+    ])('selects Markdown for %s', (accept, expected) => {
+        expect(prefersMarkdown({ accept })).toBe(expected);
+    });
+
+    it.each([
+        // Real browser headers: never Markdown.
+        ['text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8'],
+        ['*/*'],
+        ['text/*'],
+        // A tie keeps HTML.
+        ['text/html, text/markdown'],
+        ['text/markdown;q=0'],
+        ['application/json']
+    ])('keeps HTML for %s', (accept) => {
+        expect(prefersMarkdown({ accept })).toBe(false);
+    });
+
+    it('keeps HTML without an Accept header', () => {
+        expect(prefersMarkdown({ accept: null })).toBe(false);
+    });
+});
+
+describe('matchMarkdownDetailPath', () => {
+    it.each([
+        ['/es/alojamientos/casa-del-rio/', 'accommodation', 'es', 'casa-del-rio'],
+        ['/en/comer-y-salir/parrilla/', 'venue', 'en', 'parrilla'],
+        ['/pt/experiencias/kayak/', 'experience', 'pt', 'kayak'],
+        ['/es/destinos/colon/', 'destination', 'es', 'colon'],
+        ['/es/eventos/fiesta/', 'event', 'es', 'fiesta'],
+        ['/es/publicaciones/guia/', 'post', 'es', 'guia']
+    ])('matches %s', (path, entityType, locale, slug) => {
+        expect(matchMarkdownDetailPath({ path })).toEqual({ entityType, locale, slug });
+    });
+
+    it.each([
+        '/es/alojamientos/',
+        '/es/alojamientos/mapa/',
+        '/es/alojamientos/comparar/',
+        '/es/destinos/entre-rios/colon/',
+        '/es/eventos/agenda/',
+        '/fr/alojamientos/casa/',
+        '/es/mi-cuenta/perfil/',
+        '/es/alojamientos/casa',
+        '/es/alojamientos/casa.md'
+    ])('does not match %s', (path) => {
+        expect(matchMarkdownDetailPath({ path })).toBeNull();
+    });
+
+    it('keeps each reserved list equal to the static siblings in src/pages', () => {
+        for (const { segment, reserved } of Object.values(MARKDOWN_ENTITY_ROUTES)) {
+            const staticSiblings = readdirSync(resolve(PAGES_DIR, segment))
+                .filter((entry) => !entry.startsWith('[') && entry !== 'index.astro')
+                .filter((entry) => !entry.endsWith('.xml.ts'))
+                .map((entry) => entry.replace(/\.astro$/, ''))
+                .sort();
+            expect([...reserved].sort(), segment).toEqual(staticSiblings);
+        }
+    });
+});
+
+describe('buildMarkdownPath', () => {
+    it('encodes the slug and keeps the locale', () => {
+        expect(buildMarkdownPath({ entityType: 'post', locale: 'pt', slug: 'año nuevo' })).toBe(
+            '/pt/publicaciones/a%C3%B1o%20nuevo.md'
+        );
+    });
+});
+
+describe('negotiateMarkdownRedirect', () => {
+    it('answers a non-storable 303 to the .md, with Vary: Accept', () => {
+        const response = negotiateMarkdownRedirect({
+            method: 'GET',
+            path: '/es/alojamientos/casa-del-rio/',
+            accept: 'text/markdown'
+        });
+
+        expect(response?.status).toBe(303);
+        expect(response?.headers.get('Location')).toBe('/es/alojamientos/casa-del-rio.md');
+        expect(response?.headers.get('Vary')).toBe('Accept');
+        expect(response?.headers.get('Cache-Control')).toBe('private, no-store');
+    });
+
+    it('does nothing for a browser, a non-detail page or a POST', () => {
+        const browser =
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8';
+        expect(
+            negotiateMarkdownRedirect({
+                method: 'GET',
+                path: '/es/alojamientos/casa/',
+                accept: browser
+            })
+        ).toBeNull();
+        expect(
+            negotiateMarkdownRedirect({
+                method: 'GET',
+                path: '/es/mi-cuenta/',
+                accept: 'text/markdown'
+            })
+        ).toBeNull();
+        expect(
+            negotiateMarkdownRedirect({
+                method: 'POST',
+                path: '/es/alojamientos/casa/',
+                accept: 'text/markdown'
+            })
+        ).toBeNull();
+    });
+});
+
+describe('isStaticAssetRoute and .md', () => {
+    it('lets the .md endpoints bypass the trailing-slash redirect', () => {
+        expect(isStaticAssetRoute({ path: '/es/alojamientos/casa-del-rio.md' })).toBe(true);
+    });
+
+    it('still runs the middleware on the HTML detail URL', () => {
+        expect(isStaticAssetRoute({ path: '/es/alojamientos/casa-del-rio/' })).toBe(false);
+    });
+});
