@@ -2094,6 +2094,13 @@
       "when": 1797398364139,
       "tag": "0299_menu_translation_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1797418984060,
+      "tag": "0300_hos2705_experience_promotions",
+      "breakpoints": true
     }
   ]
 }
