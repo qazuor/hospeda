@@ -7,7 +7,8 @@
  * Who may refer (owner decision D2): a user with a paying title (a `PRINCIPAL`
  * subscription in a title-emitting state) or a running trial, in any vertical,
  * while `referral_program.enabled`. An ineligible user gets `eligible: false`
- * and nothing else: no code is ever minted for them.
+ * (plus `enabled`, so a client can tell a disabled program from an ineligible
+ * user, HOS-3101) and nothing else: no code is ever minted for them.
  *
  * One addition applies to this view only: a referrer whose `PRINCIPAL` is
  * `PAUSED` by an open courtesy (the referral reward month itself) stays
@@ -173,14 +174,14 @@ export async function getMyReferrals(input: {
 
     const { program } = await deps.referralProgramModel.getProgram();
     if (!program?.enabled) {
-        return { eligible: false };
+        return { eligible: false, enabled: false };
     }
     const facts = await deps.eligibilityReader.readFacts({ userId, now });
     if (!facts.hasPayingSubscription && !facts.hasRunningTrial) {
         const { hasCourtesyPausedSubscription } =
             await deps.eligibilityReader.readCourtesyPauseFact({ userId });
         if (!hasCourtesyPausedSubscription) {
-            return { eligible: false };
+            return { eligible: false, enabled: true };
         }
     }
 
@@ -210,6 +211,7 @@ export async function getMyReferrals(input: {
 
     return {
         eligible: true,
+        enabled: true,
         code,
         link: buildReferralLink({ siteUrl, code }).link,
         program: {

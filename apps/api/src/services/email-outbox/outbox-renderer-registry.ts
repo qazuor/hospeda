@@ -10,13 +10,14 @@
  * @module services/email-outbox/outbox-renderer-registry
  */
 
-import { getDb } from '@repo/db';
+import { getDb, referralProgramModel } from '@repo/db';
 import type {
     ListingNamesReader,
     OutboxMailRenderer,
     PartnerClaimSecretIssuer,
     ReceiptAccessTokenIssuer,
-    ReconciliationSubjectsReader
+    ReconciliationSubjectsReader,
+    ReferralProgramReader
 } from '@repo/notifications';
 import {
     createAiChatQuotaThresholdRenderers,
@@ -70,7 +71,18 @@ export interface BuildOutboxRendererRegistryInput {
     readonly issuePartnerClaimSecret?: PartnerClaimSecretIssuer;
     /** Mints the «Ver recibo» token per send attempt (HOS-2765); the preview omits it. */
     readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
+    /** Reads the referral program for the receipt's invitation (HOS-3101); the preview injects a fake. */
+    readonly readReferralProgram?: ReferralProgramReader;
 }
+
+/**
+ * Production reader of the referral program: its reward months while enabled, `null`
+ * when it is disabled or was never seeded (the receipt then carries no invitation).
+ */
+const readReferralProgramFromDb: ReferralProgramReader = async () => {
+    const { program } = await referralProgramModel.getProgram();
+    return program?.enabled ? { rewardMonths: program.rewardMonths } : null;
+};
 
 /**
  * Builds the outbox renderer registry: shared, trial, renewal, grace, promo,
@@ -149,7 +161,8 @@ export function buildOutboxRendererRegistry(
                         receiptId,
                         userId,
                         now: new Date()
-                    }))
+                    })),
+            readReferralProgram: input.readReferralProgram ?? readReferralProgramFromDb
         }),
         ...createVerticalListingRenderers({
             siteUrl: input.siteUrl,

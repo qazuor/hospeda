@@ -103,7 +103,8 @@ describe('getMyReferrals — eligibility (D2, AC-19)', () => {
 
         const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
 
-        expect(result).toEqual({ eligible: false });
+        // `enabled: true`: the program is on, this user just is not a payer (HOS-3101).
+        expect(result).toEqual({ eligible: false, enabled: true });
         expect(getOrCreateCode).not.toHaveBeenCalled();
         expect(listForReferrer).not.toHaveBeenCalled();
     });
@@ -134,7 +135,7 @@ describe('getMyReferrals — eligibility (D2, AC-19)', () => {
         const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
 
         // Assert
-        expect(result).toEqual({ eligible: false });
+        expect(result).toEqual({ eligible: false, enabled: true });
         expect(readCourtesyPauseFact).toHaveBeenCalledWith({ userId: USER });
         expect(getOrCreateCode).not.toHaveBeenCalled();
     });
@@ -156,7 +157,8 @@ describe('getMyReferrals — eligibility (D2, AC-19)', () => {
 
         const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
 
-        expect(result).toEqual({ eligible: false });
+        // `enabled: false` is what tells a client to show nothing at all (HOS-3101).
+        expect(result).toEqual({ eligible: false, enabled: false });
         expect(readFacts).not.toHaveBeenCalled();
         expect(getOrCreateCode).not.toHaveBeenCalled();
     });
@@ -195,6 +197,7 @@ describe('getMyReferrals — payload (AC-18)', () => {
 
         expect(result).toEqual({
             eligible: true,
+            enabled: true,
             code: 'AB3K9X2Q',
             link: 'https://hospeda.com.ar/r/AB3K9X2Q/',
             program: { rewardMonths: 2, annualCapMonths: 8 },

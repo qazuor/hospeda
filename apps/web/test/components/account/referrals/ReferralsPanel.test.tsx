@@ -24,6 +24,7 @@ const eligible = (referrals: readonly Record<string, unknown>[] = []) => ({
     ok: true,
     data: {
         eligible: true,
+        enabled: true,
         code: 'AB3K9X2Q',
         link: LINK,
         program: { rewardMonths: 1, annualCapMonths: 6 },
@@ -56,6 +57,8 @@ afterEach(() => {
     setShare(undefined);
 });
 
+const WHATSAPP_PREFIX = 'https://wa.me/?text=';
+
 describe('ReferralsPanel (HOS-3058)', () => {
     it('shows the loading state while the read is in flight', () => {
         // Arrange
@@ -84,7 +87,7 @@ describe('ReferralsPanel (HOS-3058)', () => {
     });
 
     it('shows the locked state, with no link, when the user may not refer', async () => {
-        mockGetMine.mockResolvedValue({ ok: true, data: { eligible: false } });
+        mockGetMine.mockResolvedValue({ ok: true, data: { eligible: false, enabled: true } });
         const { container } = render(<ReferralsPanel locale="es" />);
 
         await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'locked'));
@@ -191,5 +194,63 @@ describe('ReferralsPanel (HOS-3058)', () => {
         await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
         expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull();
         expect(screen.getByDisplayValue(LINK)).toBeInTheDocument();
+    });
+    describe('WhatsApp share (HOS-3102)', () => {
+        it.each([
+            ['with the Web Share API', true],
+            ['without the Web Share API', false]
+        ])('shows the WhatsApp link %s, opening a new tab safely', async (_label, hasShare) => {
+            // Arrange
+            setShare(hasShare ? vi.fn(async () => {}) : undefined);
+            mockGetMine.mockResolvedValue(eligible());
+            const { container } = render(<ReferralsPanel locale="es" />);
+            await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+
+            // Act
+            const link = screen.getByTestId('referrals-whatsapp-share');
+
+            // Assert
+            expect(link).toHaveAttribute('target', '_blank');
+            expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+            expect(link).toHaveTextContent('Compartir por WhatsApp');
+            expect(link.querySelector('svg')).not.toBeNull();
+        });
+
+        it('builds wa.me/?text= with the encoded message and the personal link', async () => {
+            mockGetMine.mockResolvedValue(eligible());
+            const { container } = render(<ReferralsPanel locale="es" />);
+            await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+
+            const href = screen.getByTestId('referrals-whatsapp-share').getAttribute('href') ?? '';
+
+            expect(href).toBe(
+                `${WHATSAPP_PREFIX}${encodeURIComponent(`Te invito a Hospeda. Sumate con mi enlace: ${LINK}`)}`
+            );
+            // The link's own `:` and `/` are escaped: it cannot end the parameter early.
+            expect(href).toContain('https%3A%2F%2Fhospeda.com.ar%2Fr%2FAB3K9X2Q%2F');
+            expect(new URL(href).searchParams.get('text')).toBe(
+                `Te invito a Hospeda. Sumate con mi enlace: ${LINK}`
+            );
+        });
+
+        it.each([
+            ['en', 'I invite you to Hospeda. Join with my link:', 'Share on WhatsApp'],
+            [
+                'pt',
+                'Convido você para o Hospeda. Cadastre-se com o meu link:',
+                'Compartilhar no WhatsApp'
+            ]
+        ] as const)('uses the %s copy', async (locale, message, label) => {
+            mockGetMine.mockResolvedValue(eligible());
+            const { container } = render(<ReferralsPanel locale={locale} />);
+            await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+
+            const link = screen.getByTestId('referrals-whatsapp-share');
+
+            expect(link).toHaveTextContent(label);
+            expect(new URL(link.getAttribute('href') ?? '').searchParams.get('text')).toBe(
+                `${message} ${LINK}`
+            );
+        });
     });
 });

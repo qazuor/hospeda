@@ -50,12 +50,19 @@ export type MyReferralsProgram = z.infer<typeof MyReferralsProgramSchema>;
 
 /**
  * Response of `GET /api/v1/protected/referrals/me`. An ineligible user gets
- * `eligible: false` and nothing else: no code is generated for them (AC-19).
+ * `eligible: false` and nothing else but `enabled`: no code is generated for
+ * them (AC-19).
+ *
+ * `enabled` is `referral_program.enabled` (HOS-3101): the visibility surfaces
+ * (Mi Cuenta card, post-payment call to action) show nothing when it is
+ * `false`. An eligible answer is always `enabled: true`, since a disabled
+ * program has no eligible users.
  */
 export const MyReferralsResponseSchema = z.discriminatedUnion('eligible', [
-    z.strictObject({ eligible: z.literal(false) }),
+    z.strictObject({ eligible: z.literal(false), enabled: z.boolean() }),
     z.strictObject({
         eligible: z.literal(true),
+        enabled: z.literal(true),
         code: ReferralCodeValueSchema,
         link: z.url(),
         program: MyReferralsProgramSchema,

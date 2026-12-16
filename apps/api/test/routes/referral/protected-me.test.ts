@@ -49,6 +49,7 @@ function buildApp(actor: unknown): Hono<AppBindings> {
 
 const eligiblePayload = {
     eligible: true,
+    enabled: true,
     code: 'AB3K9X2Q',
     link: 'http://localhost:4321/r/AB3K9X2Q/',
     program: { rewardMonths: 1, annualCapMonths: 6 },
@@ -101,14 +102,14 @@ describe('GET /api/v1/protected/referrals/me', () => {
     });
 
     it('answers eligible:false with no code for an ineligible user', async () => {
-        mockGetMyReferrals.mockResolvedValue({ eligible: false });
+        mockGetMyReferrals.mockResolvedValue({ eligible: false, enabled: true });
         const app = buildApp(userActor);
 
         const res = await app.request('/api/v1/protected/referrals/me');
 
         expect(res.status).toBe(200);
         const body = (await res.json()) as { data: Record<string, unknown> };
-        expect(body.data).toEqual({ eligible: false });
+        expect(body.data).toEqual({ eligible: false, enabled: true });
         expect(body.data).not.toHaveProperty('code');
     });
 
