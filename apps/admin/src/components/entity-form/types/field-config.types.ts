@@ -477,7 +477,7 @@ export type CreateModalConfig = {
 /**
  * Main field configuration type
  */
-export type FieldConfig = import('./field-clear.types').FieldClearBehaviour & {
+export type FieldConfig = {
     id: string;
     type: FieldTypeEnum;
     required?: boolean;
@@ -578,4 +578,4 @@ export type FieldConfig = import('./field-clear.types').FieldClearBehaviour & {
      * test fails if it comes back.
      */
     typeConfig?: FieldTypeConfig;
-};
+} & import('./field-clear.types').FieldClearBehaviour;
