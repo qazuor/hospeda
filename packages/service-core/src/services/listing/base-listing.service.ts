@@ -84,6 +84,7 @@ import {
     fireListingTranslationOnSave,
     readListingTranslationSources
 } from './listing-translation-on-save';
+import { type VerifiableListingModel, verifyListingBadge } from './listing-verify';
 
 /** Resolves the catalog preselection for a create request without validating its options. */
 export function resolveBusinessLinesOnCreate(args: {
@@ -1416,57 +1417,16 @@ export abstract class BaseListingService<
         isVerified: boolean,
         tx?: DrizzleClient
     ): Promise<ServiceOutput<TEntity>> {
-        try {
-            if (!hasListingPermission(actor, 'verify', this._revalidationEntityType)) {
-                return {
-                    error: new ServiceError(
-                        ServiceErrorCode.FORBIDDEN,
-                        `Permission denied: ${verticalPermission(this._revalidationEntityType, 'verify')} required to verify a ${this.entityName}`
-                    )
-                };
-            }
-
-            const existing = await this.model.findById(listingId, tx);
-            if (!existing) {
-                return {
-                    error: new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        `${this.entityName} ${listingId} not found`
-                    )
-                };
-            }
-
-            const verificationPatch = isVerified
-                ? { isVerified: true, verifiedAt: new Date(), verifiedById: actor.id }
-                : { isVerified: false, verifiedAt: null, verifiedById: null };
-
-            const updated = await this.model.update(
-                { id: listingId },
-                // TYPE-WORKAROUND: the verification columns exist on every listing table
-                // but are not provable members of the generic `TEntity`; the partial
-                // update is structurally safe.
-                { ...verificationPatch, updatedById: actor.id } as unknown as Partial<TEntity>,
-                tx
-            );
-            if (!updated) {
-                return {
-                    error: new ServiceError(
-                        ServiceErrorCode.INTERNAL_ERROR,
-                        `Failed to update ${this.entityName} verification status`
-                    )
-                };
-            }
-
-            await this._scheduleListingRevalidation(updated as TEntity);
-            return { data: updated as TEntity };
-        } catch (err) {
-            const error = new ServiceError(
-                ServiceErrorCode.INTERNAL_ERROR,
-                `Failed to verify ${this.entityName} ${listingId}: ${err instanceof Error ? err.message : String(err)}`,
-                err
-            );
-            return { error };
-        }
+        return verifyListingBadge<TEntity>({
+            actor,
+            listingId,
+            isVerified,
+            vertical: this._revalidationEntityType,
+            entityName: this.entityName,
+            model: this.model as unknown as VerifiableListingModel,
+            revalidate: (entity) => this._scheduleListingRevalidation(entity),
+            tx
+        });
     }
 
     // -----------------------------------------------------------------------
