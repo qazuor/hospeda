@@ -1,7 +1,6 @@
 /**
  * @file VenuePromotionsManager.client.tsx
- * @description Owner editor for the venue's (and, since HOS-2705, the experience's)
- * own promotions, on the kit
+ * @description Owner editor for the venue's own promotions (HOS-2705: and the experience's), on the kit
  * (HOS-2504): `Section`, `DataList` rows, `StatusPill`, `LockedState`,
  * `ConfirmDialog` through `useConfirm`, and the editor's auto-save chip.
  *
@@ -11,11 +10,9 @@
 
 import { AddIcon } from '@repo/icons';
 import {
-    ExperiencePromotionCreateRequestSchema,
     LifecycleStatusEnum,
     OwnerPromotionDiscountTypeEnum,
-    TouristAudienceEnum,
-    VenuePromotionCreateRequestSchema
+    TouristAudienceEnum
 } from '@repo/schemas';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { runRetryableEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
@@ -32,7 +29,6 @@ import {
     type PromotionAudience,
     PromotionAudienceField
 } from '@/components/host/PromotionAudienceField';
-import { experiencePromotionsApi, venuePromotionsApi } from '@/lib/api/endpoints-protected';
 import type { ApiError } from '@/lib/api/types';
 import { buildLimitReachedPayloadFromDetails } from '@/lib/billing-limit-error';
 import { getEntitlementsCached } from '@/lib/entitlements-cache';
@@ -48,6 +44,12 @@ import {
     type VenuePromotionLimitPlanOption
 } from '@/lib/venue/section-upsell-plan';
 import { type PromotionRow, toDateInputValue } from './promotion-lifecycle';
+import {
+    omitAudience,
+    type PromotionsVertical,
+    VERTICAL_PROMOTIONS,
+    windowFields
+} from './promotions-vertical';
 import { VenuePromotionForm } from './VenuePromotionForm.client';
 import { VenuePromotionList } from './VenuePromotionList.client';
 import styles from './VenuePromotionsManager.module.css';
@@ -55,26 +57,6 @@ import styles from './VenuePromotionsManager.module.css';
 export { resolvePromotionLifecycleState } from './promotion-lifecycle';
 
 type VenueDiscountType = PromotionRow['discountType'];
-
-/** The verticals whose owner can manage promotions from the editor. */
-export type PromotionsVertical = 'venue' | 'experience';
-
-/**
- * What differs between the verticals. The API is a thunk so the other vertical's
- * client is never touched; only venue promotions carry a weekly window.
- */
-const VERTICAL_PROMOTIONS = {
-    venue: {
-        api: () => venuePromotionsApi,
-        schema: VenuePromotionCreateRequestSchema,
-        hasWindow: true
-    },
-    experience: {
-        api: () => experiencePromotionsApi,
-        schema: ExperiencePromotionCreateRequestSchema,
-        hasWindow: false
-    }
-} as const;
 
 interface Props {
     /** The listing's vertical; venue by default. */
@@ -87,14 +69,6 @@ interface Props {
     readonly sectionState: 'locked' | 'available';
     readonly upsellPlanName: string | null;
     readonly limitPlanOptions: readonly VenuePromotionLimitPlanOption[];
-}
-
-/** The update body without its audience (the create schema defaults it to `plus`). */
-function omitAudience<T extends { readonly touristAudience?: unknown }>(
-    body: T
-): Omit<T, 'touristAudience'> {
-    const { touristAudience: _omitted, ...rest } = body;
-    return rest;
 }
 
 /** Owner editor for a listing's own promotions (venue or experience). */
@@ -268,14 +242,12 @@ export function VenuePromotionsManager({
                 : { discountValue: Number(discountValue) }),
             validFrom,
             validUntil: validUntil || null,
-            // Experience promotions have no weekly window; its schema is strict.
-            ...(hasWindow
-                ? {
-                      window: windowEnabled
-                          ? { weekdays: windowWeekdays, startTime: windowStart, endTime: windowEnd }
-                          : null
-                  }
-                : {}),
+            ...windowFields(
+                hasWindow,
+                windowEnabled
+                    ? { weekdays: windowWeekdays, startTime: windowStart, endTime: windowEnd }
+                    : null
+            ),
             touristAudience: audience
         };
         // AC-2: «Para todos» always stores plus; an unchanged «Solo VIP» on edit is
