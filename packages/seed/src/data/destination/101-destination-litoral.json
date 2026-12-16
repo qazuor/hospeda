@@ -35,6 +35,28 @@
         "keywords": ["Litoral", "Argentina", "rios", "termas", "carnavales"]
     },
     "tagIds": [],
+    "faqs": [
+        {
+            "question": "¿Qué provincias forman el Litoral Argentino?",
+            "answer": "La región abarca Entre Ríos, Corrientes, Misiones, Santa Fe, Chaco y Formosa.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué hacer en el Litoral Argentino?",
+            "answer": "Dos opciones son visitar las cataratas del Iguazú y conocer las termas de Federación.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Dónde se puede ver un carnaval en el Litoral Argentino?",
+            "answer": "En Gualeguaychú, Entre Ríos, se celebra el Carnaval del País en el corsódromo de la ciudad.",
+            "category": "Cultura"
+        },
+        {
+            "question": "¿Qué alojamientos hay en Federación, en el Litoral Argentino?",
+            "answer": "Federación cuenta con hoteles, cabañas, departamentos y campings.",
+            "category": "Servicios"
+        }
+    ],
     "attractionIds": [],
     "visibility": "PUBLIC",
     "accommodationsCount": 0,

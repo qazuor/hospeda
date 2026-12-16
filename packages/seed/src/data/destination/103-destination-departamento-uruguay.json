@@ -35,6 +35,28 @@
         "keywords": ["Departamento Uruguay", "Entre Rios", "turismo", "historia"]
     },
     "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Dónde queda el Departamento Uruguay?",
+            "answer": "Está en Entre Ríos, Argentina, sobre la margen occidental del río Uruguay. Su cabecera es Concepción del Uruguay.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué hacer en el Departamento Uruguay?",
+            "answer": "En Concepción del Uruguay puedes recorrer la Plaza Ramírez y la Basílica de la Inmaculada Concepción, o visitar la Isla del Puerto y el balneario Banco Pelay.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Qué es el Palacio San José y cerca de qué localidad está?",
+            "answer": "Es la antigua residencia de Justo José de Urquiza y hoy funciona como museo. Está cerca de Caseros, localidad ubicada sobre la Ruta Provincial 39.",
+            "category": "Cultura"
+        },
+        {
+            "question": "¿Dónde alojarse en el Departamento Uruguay?",
+            "answer": "Concepción del Uruguay cuenta con alojamientos turísticos. Una opción con piscinas termales en la misma ciudad es el complejo Termas Concepción.",
+            "category": "Servicios"
+        }
+    ],
     "attractionIds": [],
     "visibility": "PUBLIC",
     "accommodationsCount": 0,
