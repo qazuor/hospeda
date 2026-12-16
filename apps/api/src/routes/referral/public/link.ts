@@ -20,7 +20,9 @@
  *
  * ## Behaviour
  *
- * - Valid code, program enabled: `Set-Cookie: <name>=<CODE>` with
+ * - Valid code, program enabled: the signup URL carries `?referral=1` (HOS-3104,
+ *   the page shows the referee discount from the public offer), and
+ *   `Set-Cookie: <name>=<CODE>` with
  *   `Max-Age = cookie_days * 86400`, `HttpOnly`, `SameSite=Lax`, `Secure`
  *   outside local dev, `Domain` shared with Better Auth. A newer link simply
  *   overwrites the cookie: last click wins.
@@ -56,16 +58,28 @@ const ipRateLimiter = createPerRouteRateLimitMiddleware({
 });
 
 /**
+ * The query flag a VALID referral link adds to the signup URL (HOS-3104), so
+ * the signup page can show the referee discount from the public offer read
+ * without reading the HttpOnly attribution cookie or any session.
+ */
+export const REFERRAL_SIGNUP_FLAG = 'referral' as const;
+
+/**
  * Builds the localized web signup URL the visitor is sent to.
  *
  * @param input.locale - A supported locale
+ * @param input.referred - Whether the link was valid and the cookie was set
  * @returns The absolute signup URL
  */
-export function buildReferralSignupUrl(input: { readonly locale: string }): {
+export function buildReferralSignupUrl(input: {
+    readonly locale: string;
+    readonly referred?: boolean;
+}): {
     readonly url: string;
 } {
     const siteUrl = env.HOSPEDA_SITE_URL.replace(/\/$/, '');
-    return { url: `${siteUrl}/${input.locale}/auth/signup/` };
+    const flag = input.referred ? `?${REFERRAL_SIGNUP_FLAG}=1` : '';
+    return { url: `${siteUrl}/${input.locale}/auth/signup/${flag}` };
 }
 
 /**
@@ -75,8 +89,9 @@ export function buildReferralSignupUrl(input: { readonly locale: string }): {
  * @returns A 302 to the signup page, with the cookie when the code is valid
  */
 async function handler(c: Context): Promise<Response> {
-    const { url } = buildReferralSignupUrl({ locale: resolveReturnUrlLocale(c) });
+    const locale = resolveReturnUrlLocale(c);
     c.header('Cache-Control', 'no-store');
+    let referred = false;
 
     try {
         const resolution = await resolveReferralLink({ code: c.req.param('code') });
@@ -87,6 +102,7 @@ async function handler(c: Context): Promise<Response> {
                 resolution.code,
                 buildReferralCookieAttributes({ maxAgeDays: resolution.cookieDays })
             );
+            referred = true;
         }
     } catch (error) {
         apiLogger.warn(
@@ -95,6 +111,8 @@ async function handler(c: Context): Promise<Response> {
         );
     }
 
+    // HOS-3104: a valid link flags the signup page, which shows the referee discount.
+    const { url } = buildReferralSignupUrl({ locale, referred });
     return c.redirect(url, 302);
 }
 
