@@ -11,8 +11,10 @@ import { EventIdSchema } from '../../common/id.schema.js';
  */
 
 /**
- * The longest chain of editions the resolver walks. A real chain is one hop
- * per year; the bound only exists so a corrupted row can never loop a read.
+ * The longest chain of editions, in hops (links), the model allows. A real
+ * chain is one hop per year. Enforced on every write (a link that would make
+ * any chain longer is refused with {@link EventSuccessionErrorReason.TOO_DEEP})
+ * and fail-closed on every read (a chain longer than this resolves to nothing).
  */
 export const EVENT_SUCCESSION_MAX_DEPTH = 20;
 
@@ -27,7 +29,9 @@ export const EventSuccessionErrorReason = {
     /** Following the successor's own chain leads back to this event. */
     CYCLE: 'EVENT_SUCCESSION_CYCLE',
     /** The named successor does not exist or is deleted. */
-    TARGET_NOT_FOUND: 'EVENT_SUCCESSION_TARGET_NOT_FOUND'
+    TARGET_NOT_FOUND: 'EVENT_SUCCESSION_TARGET_NOT_FOUND',
+    /** The link would make a chain longer than {@link EVENT_SUCCESSION_MAX_DEPTH}. */
+    TOO_DEEP: 'EVENT_SUCCESSION_TOO_DEEP'
 } as const;
 
 /** Union of {@link EventSuccessionErrorReason} values. */

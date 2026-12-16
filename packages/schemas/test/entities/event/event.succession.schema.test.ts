@@ -96,7 +96,11 @@ describe('HOS-3086 event succession schemas', () => {
         const reasons = Object.values(EventSuccessionErrorReason);
 
         // Assert
-        expect(new Set(reasons).size).toBe(reasons.length);
-        expect(reasons).toContain('EVENT_SUCCESSION_CYCLE');
+        expect(reasons).toEqual([
+            'EVENT_SUCCESSION_SELF_LINK',
+            'EVENT_SUCCESSION_CYCLE',
+            'EVENT_SUCCESSION_TARGET_NOT_FOUND',
+            'EVENT_SUCCESSION_TOO_DEEP'
+        ]);
     });
 });
