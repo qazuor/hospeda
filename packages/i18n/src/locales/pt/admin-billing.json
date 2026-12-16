@@ -3056,12 +3056,12 @@
             "confirm": "Anular prêmio"
         },
         "markApplied": {
-            "button": "Marcar aplicado",
+            "button": "Marcar como aplicado",
             "title": "Marcar prêmio aplicado",
             "description": "Confirme que verificou no MercadoPago que a cortesia ou a extensão do teste foi aplicada. O prêmio fica aplicado, conta para o limite anual e o e-mail de recompensa é enviado se ainda não saiu.",
             "reasonLabel": "Motivo",
             "reasonPlaceholder": "O que você verificou e onde",
-            "confirm": "Marcar aplicado"
+            "confirm": "Marcar como aplicado"
         },
         "retryReward": {
             "button": "Tentar novamente",
@@ -3097,7 +3097,7 @@
             "REFERRAL_PROGRAM_STALE": "Outro admin alterou os valores do programa. Carregamos os valores atuais: revise e aplique sua alteração novamente.",
             "INVALID_REFERRAL_PROGRAM_INPUT": "Os valores do programa não são válidos.",
             "REFERRAL_REWARD_NOT_STUCK": "Este prêmio não está mais travado. Recarregue a lista.",
-            "REFERRAL_REWARD_RETRY_UNSAFE": "Não é possível tentar novamente: não se sabe se o benefício já foi aplicado. Verifique no MercadoPago e use \"Marcar aplicado\", ou anule o prêmio.",
+            "REFERRAL_REWARD_RETRY_UNSAFE": "Não é possível tentar novamente: não se sabe se o benefício já foi aplicado. Verifique no MercadoPago e use \"Marcar como aplicado\", ou anule o prêmio.",
             "REFERRAL_REWARD_CLAIM_UNREADABLE": "Não é possível ler a tentativa travada. Anule o prêmio."
         },
         "program": {
