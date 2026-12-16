@@ -19,11 +19,11 @@
 import {
     activatePromptVersion,
     createPromptVersion,
+    invalidatePromptCache,
     listPromptVersionsByFeature
 } from '@repo/ai-core';
-import type { AiFeature } from '@repo/schemas';
 import {
-    AiFeatureSchema,
+    AiPromptFeatureSchema,
     AiPromptVersionSchema,
     CreateAiPromptVersionSchema,
     PermissionEnum,
@@ -42,7 +42,7 @@ import { createAdminListRoute, createAdminRoute } from '../../../utils/route-fac
 
 /** Query params for the prompt list endpoint. `feature` is required. */
 const PromptListQuerySchema = z.object({
-    feature: AiFeatureSchema,
+    feature: AiPromptFeatureSchema,
     includeDeleted: z
         .enum(['true', 'false'])
         .transform((v) => v === 'true')
@@ -112,12 +112,13 @@ const createPromptRoute = createAdminRoute({
         const parsed = CreateAiPromptVersionSchema.parse(body);
 
         const row = await createPromptVersion({
-            feature: parsed.feature as AiFeature,
+            feature: parsed.feature,
             content: parsed.content,
             isActive: parsed.isActive,
             rules: parsed.rules,
             actorId: actor.id
         });
+        if (parsed.isActive) invalidatePromptCache(parsed.feature);
 
         return row;
     }
@@ -150,6 +151,8 @@ const activatePromptRoute = createAdminRoute({
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, `Prompt version '${id}' not found`);
         }
 
+        const feature = AiPromptFeatureSchema.safeParse(row.feature);
+        if (feature.success) invalidatePromptCache(feature.data);
         return row;
     }
 });

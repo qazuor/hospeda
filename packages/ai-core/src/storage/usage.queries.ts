@@ -31,7 +31,19 @@
  */
 
 import type { DrizzleClient } from '@repo/db';
-import { aiUsage, and, count, eq, getDb, gte, isNull, lt, or, sql } from '@repo/db';
+import {
+    aiUsage,
+    and,
+    count,
+    eq,
+    getDb,
+    gte,
+    isNull,
+    lt,
+    or,
+    sql,
+    venueMenuTranslationOperation
+} from '@repo/db';
 import { MARKET_TIMEZONE } from '@repo/utils';
 
 /**
@@ -464,10 +476,32 @@ export async function countAiUsageForUserFeatureMonth(
     const featurePlaceholders = features.map((f) => sql`${f}`);
     const featureCondition = sql`${aiUsage.feature} IN (${sql.join(featurePlaceholders, sql`, `)})`;
 
-    const allConditions = [...baseConditions, userCondition, statusCondition, featureCondition];
+    const allConditions = [
+        ...baseConditions,
+        userCondition,
+        statusCondition,
+        featureCondition,
+        eq(aiUsage.countsTowardQuota, true)
+    ];
+    const operations = venueMenuTranslationOperation;
+    // Menu admission reserves one unit before provider work. Only owner-side
+    // translation quotas include these receipts; cost reports still see every batch.
+    const total =
+        keyedBy === 'user' && features.includes('translate')
+            ? sql<number>`count(${aiUsage.id}) + (${db
+                  .select({ total: count() })
+                  .from(operations)
+                  .where(
+                      and(
+                          eq(operations.ownerId, userId),
+                          gte(operations.createdAt, monthStart),
+                          lt(operations.createdAt, monthEnd)
+                      )
+                  )})`
+            : count(aiUsage.id);
 
     const [row] = await db
-        .select({ total: count(aiUsage.id) })
+        .select({ total })
         .from(aiUsage)
         .where(and(...(allConditions as Parameters<typeof and>)));
 

@@ -128,13 +128,17 @@ async function loadTranslationMeta({
  *   or the persistence error (after metering the spend as `error`).
  */
 export function runMeteredTranslation(
-    input: RunMeteredTranslationInput & { readonly proposalOnly: true }
+    input: RunMeteredTranslationInput & {
+        readonly proposalOnly: true;
+        /** Admission has already reserved quota for this menu operation. */
+        readonly quotaReserved?: true;
+    }
 ): Promise<MeteredProposalOutcome>;
 export function runMeteredTranslation(
     input: RunMeteredTranslationInput & { readonly proposalOnly?: false }
 ): Promise<MeteredTranslationOutcome>;
 export async function runMeteredTranslation(
-    input: RunMeteredTranslationInput
+    input: RunMeteredTranslationInput & { readonly quotaReserved?: true }
 ): Promise<MeteredTranslationOutcome | MeteredProposalOutcome> {
     const startedAtMs = Date.now();
     const { trigger, entityType, entityId, vertical, billedUserId, overrideManual = false } = input;
@@ -172,13 +176,14 @@ export async function runMeteredTranslation(
     }
 
     // (3) Throws ServiceError ENTITLEMENT_REQUIRED / LIMIT_REACHED.
-    await enforceAiQuota({
-        userId: billedUserId,
-        vertical,
-        feature: FEATURE,
-        entitlementKey: 'ai_translate',
-        limitKey: 'max_ai_translate_per_month'
-    });
+    if (!input.quotaReserved)
+        await enforceAiQuota({
+            userId: billedUserId,
+            vertical,
+            feature: FEATURE,
+            entitlementKey: 'ai_translate',
+            limitKey: 'max_ai_translate_per_month'
+        });
 
     // (4)
     const result = await translateEntity({
@@ -201,6 +206,7 @@ export async function runMeteredTranslation(
     }
 
     const logContext = { entityType, entityId, trigger };
+    const quotaAttribution = input.quotaReserved ? { countsTowardQuota: false } : {};
     // Paid-but-rejected calls (AC-19) are spend too: billed with the delivered
     // calls on success, metered alone as `error` when nothing was delivered.
     const failedSpend = result.failedSpend;
@@ -224,6 +230,7 @@ export async function runMeteredTranslation(
                 ...spend,
                 latencyMs: Date.now() - startedAtMs,
                 status: 'error',
+                ...quotaAttribution,
                 logContext
             });
         }
@@ -254,6 +261,7 @@ export async function runMeteredTranslation(
                 ...spend,
                 latencyMs: Date.now() - startedAtMs,
                 status: 'error',
+                ...quotaAttribution,
                 logContext
             });
         }
@@ -267,6 +275,7 @@ export async function runMeteredTranslation(
             ...spend,
             latencyMs: Date.now() - startedAtMs,
             status: 'success',
+            ...quotaAttribution,
             logContext
         });
     }

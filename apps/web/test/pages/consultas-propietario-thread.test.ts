@@ -90,7 +90,7 @@ describe('consultas-propietario/[conversationId].astro — row 28 (HOS-1492)', (
 
     it('TEST:V8a:6 — canReply is false once the listing is GONE', () => {
         expect(source).toMatch(
-            /canReply = listingAdmitsMessages && !closedStatuses\.includes\(conversation\.status\.toUpperCase\(\)\);/
+            /canReply =\s*!conversation\.listingDeleted &&\s*listingAdmitsMessages &&\s*!closedStatuses\.includes\(conversation\.status\.toUpperCase\(\)\);/
         );
     });
 
@@ -99,7 +99,7 @@ describe('consultas-propietario/[conversationId].astro — row 28 (HOS-1492)', (
             "import ListingGoneNotice from '@/components/account/ListingGoneNotice.astro';"
         );
         expect(markup).toMatch(
-            /\{!listingAdmitsMessages \? \(\s*<ListingGoneNotice locale=\{locale\} availability=\{thread\.listingAvailability\} \/>\s*\) : canReply \? null/
+            /\{thread\.conversation\.listingDeleted \? \([\s\S]*?\) : !listingAdmitsMessages \? \(\s*<ListingGoneNotice locale=\{locale\} availability=\{thread\.listingAvailability\} \/>\s*\) : canReply \? null/
         );
     });
 

@@ -1274,7 +1274,8 @@ export class ConversationService extends BaseService {
                 }
                 const row = await readOwnedListingConversation({
                     conversationId,
-                    ownerId: validatedActor.id
+                    ownerId: validatedActor.id,
+                    includeDeleted: true
                 });
                 return row?.status === ConversationStatusEnum.PENDING_VERIFICATION ? null : row;
             }
@@ -1707,7 +1708,7 @@ export class ConversationService extends BaseService {
                                 ? conversationOwnerScope({
                                       db,
                                       ownerId: actor.id,
-                                      includeDeleted: true
+                                      excludePurged: true
                                   })
                                 : inArray(
                                       conversations.accommodationId,

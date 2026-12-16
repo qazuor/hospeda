@@ -1,4 +1,5 @@
 import { type AiUsageQuotaKey, getMonthlyCallCount, recordAiUsage } from '@repo/ai-core';
+import type { DrizzleClient } from '@repo/db';
 import { type AiFeature, ServiceErrorCode, type VerticalEnum } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import {
@@ -54,6 +55,7 @@ export async function evaluateAiQuota(args: {
      * (HOS-2674 D-1: the tourist's chat balance spans the three chat features).
      */
     readonly countFeatures?: readonly [AiFeature, ...AiFeature[]];
+    readonly quotaContext?: { readonly tx: DrizzleClient; readonly now: Date };
 }): Promise<AiQuotaDecision> {
     // HOS-2783: this gate counts the calendar month; a trial_period key is a bug.
     assertCalendarMonthCountingWindow({ key: args.limitKey });
@@ -80,7 +82,8 @@ export async function evaluateAiQuota(args: {
     const count = await getMonthlyCallCount({
         userId: args.userId,
         features: args.countFeatures ?? [args.feature],
-        now: new Date(),
+        now: args.quotaContext?.now ?? new Date(),
+        ...(args.quotaContext ? { tx: args.quotaContext.tx } : {}),
         ...(args.countKeyedBy === undefined ? {} : { keyedBy: args.countKeyedBy })
     });
     const requested = count + 1;
@@ -116,6 +119,8 @@ export async function enforceAiQuota(args: {
     readonly countKeyedBy?: AiUsageQuotaKey;
     /** @see evaluateAiQuota */
     readonly countFeatures?: readonly [AiFeature, ...AiFeature[]];
+    /** Use the same transaction and timestamp as the quota reservation. */
+    readonly quotaContext?: { readonly tx: DrizzleClient; readonly now: Date };
     /**
      * Who the rejected attempt's `quota_exceeded` row is attributed to
      * (HOS-2100). Defaults to `{ userId }` with no consumer.
@@ -143,30 +148,35 @@ export async function enforceAiQuota(args: {
         );
     }
 
-    try {
-        await recordAiUsage({
-            userId: args.usageAttribution?.userId ?? args.userId,
-            ...(args.usageAttribution
-                ? { consumerUserId: args.usageAttribution.consumerUserId }
-                : {}),
-            feature: args.feature,
-            provider: 'none',
-            model: 'none',
-            promptTokens: 0,
-            completionTokens: 0,
-            latencyMs: 0,
-            status: 'quota_exceeded'
-        });
-    } catch (error) {
-        apiLogger.warn(
-            {
-                userId: args.userId,
+    const recordRejection = async () => {
+        try {
+            await recordAiUsage({
+                userId: args.usageAttribution?.userId ?? args.userId,
+                ...(args.usageAttribution
+                    ? { consumerUserId: args.usageAttribution.consumerUserId }
+                    : {}),
                 feature: args.feature,
-                error: error instanceof Error ? error.message : String(error)
-            },
-            'ai-quota-gate: failed to record quota_exceeded row (enforcement continues)'
-        );
-    }
+                provider: 'none',
+                model: 'none',
+                promptTokens: 0,
+                completionTokens: 0,
+                latencyMs: 0,
+                status: 'quota_exceeded'
+            });
+        } catch (error) {
+            apiLogger.warn(
+                {
+                    userId: args.userId,
+                    feature: args.feature,
+                    error: error instanceof Error ? error.message : String(error)
+                },
+                'ai-quota-gate: failed to record quota_exceeded row (enforcement continues)'
+            );
+        }
+    };
+    // Do not wait on a second pooled connection while holding a reservation lock.
+    if (args.quotaContext) void recordRejection();
+    else await recordRejection();
 
     throw new ServiceError(ServiceErrorCode.LIMIT_REACHED, args.limitMessage ?? 'Limit reached', {
         limitKey: decision.key,

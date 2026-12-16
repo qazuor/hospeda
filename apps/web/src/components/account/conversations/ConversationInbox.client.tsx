@@ -53,6 +53,7 @@ export interface InboxRow {
     readonly title: string;
     /** Secondary line (the listing, for the owner). */
     readonly meta?: string;
+    readonly listingDeleted?: boolean;
     readonly excerpt: string | null;
     readonly unreadCount: number;
     /** Last activity instant; `null` while the conversation has no message. */
@@ -114,6 +115,7 @@ export async function loadInboxPage({
                 id: item.id,
                 title: item.guestName || guestFallback,
                 meta: item.accommodationName,
+                listingDeleted: item.listingDeleted,
                 excerpt: item.lastMessageExcerpt,
                 unreadCount: item.unreadCount,
                 lastActivityAt: item.lastActivityAt
@@ -282,7 +284,16 @@ export function ConversationInbox({ locale, viewer, page }: ConversationInboxPro
                                             />
                                         }
                                         title={row.title}
-                                        meta={row.meta}
+                                        meta={
+                                            row.listingDeleted
+                                                ? [
+                                                      row.meta,
+                                                      t('conversations.inbox.listingDeleted')
+                                                  ]
+                                                      .filter(Boolean)
+                                                      .join(' · ')
+                                                : row.meta
+                                        }
                                         description={
                                             row.excerpt || t('conversations.inbox.noActivity')
                                         }

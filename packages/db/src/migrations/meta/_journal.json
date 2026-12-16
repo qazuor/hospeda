@@ -2091,8 +2091,15 @@
     {
       "idx": 299,
       "version": "7",
-      "when": 1797405344560,
-      "tag": "0299_hos3080_entity_slug_history",
+      "when": 1797398364139,
+      "tag": "0299_menu_translation_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1797422658982,
+      "tag": "0300_hos3080_entity_slug_history",
       "breakpoints": true
     }
   ]

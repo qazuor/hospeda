@@ -3,6 +3,8 @@
     "section": "Traduzir seção com IA",
     "dish": "Traduzir prato com IA",
     "loading": "Gerando sugestões de tradução…",
+    "operationCap": "É possível traduzir até {{max}} linhas por clique. As linhas restantes exigem outro clique.",
+    "remaining": "Traduzir as linhas restantes com IA",
     "review": "Sugestão de tradução",
     "reviewHint": "Você pode editar as traduções antes de aceitar. As alterações são aplicadas ao salvar o cardápio.",
     "accept": "Aceitar sugestão",

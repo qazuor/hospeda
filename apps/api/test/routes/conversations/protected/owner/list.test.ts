@@ -5,7 +5,7 @@
  * (400), the empty-inbox short circuit and the paginated service response.
  */
 
-import { getDb, MessageModel } from '@repo/db';
+import { getDb, MessageModel, readConversationListing } from '@repo/db';
 import { ConversationService } from '@repo/service-core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../../src/app.js';
@@ -15,6 +15,7 @@ import {
     ACTOR_ID,
     actorHeaders,
     defineModelMethod,
+    makeConversation,
     UA_HEADERS
 } from '../../conversation-route-fixtures.js';
 
@@ -123,6 +124,57 @@ describe('GET /api/v1/protected/conversations/owner', () => {
             expect.anything(),
             expect.objectContaining({ page: 1, pageSize: 10 })
         );
+    });
+
+    it.each([
+        'accommodationId',
+        'venueId',
+        'experienceId'
+    ])('marks a deleted listing in the protected inbox (%s)', async (listingKey) => {
+        const row = makeConversation({
+            accommodationId: null,
+            [listingKey]: ACCOMMODATION_ID,
+            userId: null,
+            anonymousName: 'Guest'
+        });
+        const list = vi.spyOn(ConversationService.prototype, 'listForOwner').mockResolvedValue({
+            data: { items: [row], page: 1, pageSize: 20, total: 1 }
+        } as never);
+        vi.mocked(readConversationListing).mockResolvedValueOnce({
+            name: 'Historic listing',
+            deletedAt: new Date()
+        } as never);
+
+        const res = await get(base);
+
+        const body = await res.json();
+        expect(res.status, JSON.stringify(body)).toBe(200);
+        expect(body.data.items).toMatchObject([
+            { [listingKey]: ACCOMMODATION_ID, listingDeleted: true }
+        ]);
+        expect(list).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ listingScope: 'own' })
+        );
+        expect(list.mock.calls[0]?.[1]).not.toHaveProperty('excludePurged');
+    });
+
+    it('lists the conversation of a PURGED listing read-only, marked as deleted', async () => {
+        const row = makeConversation({ userId: null, anonymousName: 'Guest' });
+        vi.spyOn(ConversationService.prototype, 'listForOwner').mockResolvedValue({
+            data: { items: [row], page: 1, pageSize: 20, total: 1 }
+        } as never);
+        vi.mocked(readConversationListing).mockResolvedValueOnce({
+            name: 'Purged listing',
+            deletedAt: null,
+            publicationStatus: 'PURGED'
+        } as never);
+
+        const res = await get(base);
+
+        const body = await res.json();
+        expect(res.status, JSON.stringify(body)).toBe(200);
+        expect(body.data.items).toMatchObject([{ listingDeleted: true }]);
     });
 
     it('returns 400 VALIDATION_ERROR for an unknown status filter', async () => {

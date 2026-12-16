@@ -207,6 +207,24 @@ describe('ConversationInbox rows', () => {
         expect(screen.getByText('Cabañas del Río')).toBeInTheDocument();
         await waitFor(() => expect(screen.queryByRole('img')).not.toBeInTheDocument());
     });
+
+    it('marks a deleted listing while preserving its link to the thread', async () => {
+        ownerList.mockResolvedValue(page([{ ...ownerItem, listingDeleted: true }]));
+
+        render(
+            <ConversationInbox
+                locale="es"
+                viewer="owner"
+                page={1}
+            />
+        );
+
+        expect(await screen.findByText('Cabañas del Río · Ficha eliminada')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ana Pérez' })).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/consultas-propietario/c9/'
+        );
+    });
 });
 
 /**
