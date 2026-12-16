@@ -17,7 +17,7 @@
  */
 
 import { FullscreenIcon, MinimizeIcon, SearchIcon, SparkleIcon } from '@repo/icons';
-import type { AiListingSearchVertical } from '@repo/schemas';
+import type { AiListingSearchIntent, AiListingSearchVertical } from '@repo/schemas';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DockPortal } from '@/components/shared/dock/DockPortal';
 import { useDialogHistoryBack } from '@/hooks/useDialogHistoryBack';
@@ -90,6 +90,8 @@ export interface AiSearchEntryProps {
      * Absent = the accommodation search, unchanged.
      */
     readonly listingVertical?: AiListingSearchVertical;
+    /** Initial venue or experience filters from the public listing route. */
+    readonly initialListingFilters?: AiListingSearchIntent;
 }
 
 /**
@@ -114,7 +116,8 @@ export function AiSearchEntry({
     currentUrl,
     destinations,
     pageType,
-    listingVertical
+    listingVertical,
+    initialListingFilters
 }: AiSearchEntryProps) {
     const { t } = createTranslations(locale);
     const placeholder =
@@ -346,6 +349,7 @@ export function AiSearchEntry({
                                     apiUrl={apiUrl}
                                     currentUrl={currentUrl}
                                     vertical={listingVertical}
+                                    initialListingFilters={initialListingFilters}
                                 />
                             )}
                         </div>
