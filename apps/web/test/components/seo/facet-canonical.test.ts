@@ -112,10 +112,11 @@ describe('WA-3 — no facet-surface page feeds its query string into the canonic
         });
     }
 
-    it('the destination detail canonical uses only the pathname of the Place URL', () => {
+    it('the destination detail delegates to the request pathname canonical in DetailLayout', () => {
         const src = readFileSync(resolve(PAGES_DIR, 'destinos/[...path].astro'), 'utf8');
-        expect(canonicalPathLines(src).map((line) => line.trim())).toEqual([
-            'canonicalPath={new URL(placeUrl).pathname}'
-        ]);
+
+        // The flat Place identity must not override the query-free self-canonical.
+        expect(src).toMatch(/<DetailLayout\b/);
+        expect(canonicalPathLines(src)).toEqual([]);
     });
 });
