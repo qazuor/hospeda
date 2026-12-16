@@ -544,6 +544,14 @@ export type FieldConfig = {
     // Default value
     defaultValue?: unknown;
 
+    /**
+     * When a field that had a stored value is cleared, send `null` on save
+     * instead of omitting the key (HOS-3086). The edit form sends only changed
+     * fields and skips an `undefined` one, so without this a cleared nullable
+     * reference (an unlinked successor) would silently stay linked.
+     */
+    sendNullWhenCleared?: boolean;
+
     // Help text
     helpText?: string;
     helpTextKey?: string; // i18n key

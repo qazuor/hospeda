@@ -10,6 +10,7 @@
  * Mirrors the structure of `apps/admin/test/accommodation-consolidated.test.ts`.
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     FieldTypeEnum,
@@ -80,6 +81,40 @@ describe('EventConsolidatedConfig', () => {
             expect(features).toContain(RichTextFeatureEnum.HEADING);
             expect(features).toContain(RichTextFeatureEnum.QUOTE);
             expect(features).toContain(RichTextFeatureEnum.LINK);
+        });
+    });
+
+    describe('edition succession field (HOS-3086)', () => {
+        const findField = () =>
+            createEventConsolidatedConfig(mockT)
+                .sections.flatMap((section) => section.fields)
+                .find((field) => field.id === 'succeededByEventId');
+
+        it('offers an event search to pick the next edition', () => {
+            // Act
+            const field = findField();
+
+            // Assert
+            expect(field?.type).toBe(FieldTypeEnum.EVENT_SELECT);
+            expect(field?.label).toBe('Continúa a la edición');
+            expect(field?.required).toBe(false);
+            expect((field?.typeConfig as { searchMode?: string } | undefined)?.searchMode).toBe(
+                'server'
+            );
+        });
+
+        it('is editable with the same permission as editing the event', () => {
+            // Act
+            const field = findField();
+
+            // Assert
+            expect(field?.modes).toEqual(['view', 'edit']);
+            expect(field?.permissions?.edit).toEqual([PermissionEnum.EVENT_UPDATE]);
+        });
+
+        it('sends null when cleared, so unlinking undoes the 301', () => {
+            // Assert
+            expect(findField()?.sendNullWhenCleared).toBe(true);
         });
     });
 });

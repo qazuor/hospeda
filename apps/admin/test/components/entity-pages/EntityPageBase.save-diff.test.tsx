@@ -74,6 +74,13 @@ function Editor() {
             </button>
             <button
                 type="button"
+                data-testid="clear-successor"
+                onClick={() => ctx.setFieldValue('succeededByEventId', undefined)}
+            >
+                clear successor
+            </button>
+            <button
+                type="button"
                 data-testid="edit-location-city"
                 onClick={() => ctx.setFieldValue('location.city', 'Paraná')}
             >
@@ -96,7 +103,8 @@ const mixedSection: SectionConfig = {
         field('lifecycleState'),
         field('location.city'),
         field('location.state'),
-        field('contactInfo')
+        field('contactInfo'),
+        { ...field('succeededByEventId'), sendNullWhenCleared: true }
     ],
     customRender: () => <Editor />
 };
@@ -108,7 +116,8 @@ const entity = {
     visibility: 'PUBLIC',
     lifecycleState: 'ACTIVE',
     location: { city: 'Colón', state: 'Entre Ríos' },
-    contactInfo: { phones: ['+54 3447 000000'], website: 'https://casa.test' }
+    contactInfo: { phones: ['+54 3447 000000'], website: 'https://casa.test' },
+    succeededByEventId: '00000000-0000-4000-8000-000000002028'
 };
 
 function renderPage(mutateAsync: (values: Record<string, unknown>) => Promise<unknown>) {
@@ -257,5 +266,27 @@ describe('EntityPageBase save sends only the changed fields (HOS-1493)', () => {
             })
         );
         expect(entityData.goToView).not.toHaveBeenCalled();
+    });
+});
+
+describe('EntityPageBase save sends null for an opted-in cleared field (HOS-3086)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('sends succeededByEventId: null when the linked successor is cleared', async () => {
+        // Arrange
+        const mutateAsync = vi.fn().mockResolvedValue({});
+        renderPage(mutateAsync);
+
+        // Act
+        act(() => {
+            fireEvent.click(screen.getByTestId('clear-successor'));
+        });
+        await submit();
+
+        // Assert
+        await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+        expect(mutateAsync.mock.calls[0]?.[0]).toStrictEqual({ succeededByEventId: null });
     });
 });

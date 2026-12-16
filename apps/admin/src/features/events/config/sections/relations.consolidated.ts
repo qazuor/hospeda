@@ -72,6 +72,31 @@ export const createRelationsConsolidatedSection = (): ConsolidatedSectionConfig 
                 showAvatar: false,
                 clearable: true
             }
+        },
+        {
+            // HOS-3086: explicit edition succession. Once the linked edition
+            // (or the last published one of its chain) is published, this
+            // event's public page answers 301 to it. Clearing it undoes the
+            // 301, so a cleared value must travel as `null`.
+            id: 'succeededByEventId',
+            type: FieldTypeEnum.EVENT_SELECT,
+            required: false,
+            modes: ['view', 'edit'],
+            label: 'Continúa a la edición',
+            description:
+                'Edición siguiente de este evento recurrente. Cuando esa edición esté publicada, la página de este evento redirige (301) a ella. Quitar el vínculo deshace la redirección.',
+            placeholder: 'Busca la edición siguiente',
+            sendNullWhenCleared: true,
+            permissions: {
+                view: [PermissionEnum.EVENT_VIEW_ALL],
+                edit: [PermissionEnum.EVENT_UPDATE]
+            },
+            typeConfig: {
+                searchMode: 'server',
+                minCharToSearch: 2,
+                searchDebounce: 300,
+                clearable: true
+            }
         }
     ]
 });
