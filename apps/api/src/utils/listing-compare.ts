@@ -1,5 +1,6 @@
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
+import { createGuestActor } from './actor';
 
 /**
  * Error codes a single comparable listing may answer with and still be
@@ -14,6 +15,18 @@ const SILENT_DROP_CODES: ReadonlySet<string> = new Set([
     // id never aborts the batch (and the response says nothing about it).
     ServiceErrorCode.GONE
 ]);
+
+/**
+ * The actor the comparison ROWS are read as: a guest, whoever compares. Rows are
+ * strictly public (no owner drafts, no `*_VIEW_ALL` staff bypass); the authenticated
+ * actor only feeds the tourist plan gate. Kept here, not in the routes, because the
+ * protected-route guard forbids a route from building its own actor.
+ *
+ * @returns A guest actor.
+ */
+export function publicCompareActor(): ReturnType<typeof createGuestActor> {
+    return createGuestActor();
+}
 
 /** Result shape every service `getById` answers with. */
 interface ServiceReadResult<T> {

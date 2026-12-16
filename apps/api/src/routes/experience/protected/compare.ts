@@ -9,13 +9,13 @@ import {
 import { ExperienceService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
-import { createGuestActor, getActorFromContext } from '../../../utils/actor';
+import { getActorFromContext } from '../../../utils/actor';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import {
     fetchExperienceAmenities,
     fetchExperienceFeatures
 } from '../../../utils/listing-catalog-relations';
-import { loadComparableListings } from '../../../utils/listing-compare';
+import { loadComparableListings, publicCompareActor } from '../../../utils/listing-compare';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createProtectedRoute } from '../../../utils/route-factory';
@@ -54,7 +54,7 @@ export const compareExperiencesRoute = createProtectedRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const input = body as { ids: string[] };
-        const publicActor = createGuestActor();
+        const publicActor = publicCompareActor();
         await enforceUserGate({
             userId: actor.id,
             vertical: VerticalEnum.TOURIST,
