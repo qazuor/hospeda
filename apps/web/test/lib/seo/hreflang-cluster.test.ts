@@ -92,4 +92,18 @@ describe('resolveHreflangCluster', () => {
         const result = resolveHreflangCluster({ canonical: ES_URL, locale: 'es', noindex: true });
         expect(result.noindex).toBe(true);
     });
+
+    it('a page noindexed for its own reasons (thin destination) announces no hreflang', () => {
+        // Arrange: fully translated, but the page itself is noindex (the sitemap leaves it out).
+        const result = resolveHreflangCluster({
+            canonical: ES_URL,
+            locale: 'es',
+            translatedLocales: ['es', 'en', 'pt'],
+            noindex: true
+        });
+        // Assert
+        expect(result.alternates).toEqual([]);
+        expect(result.clusterLocales).toEqual([]);
+        expect(result.canonical).toBe(ES_URL);
+    });
 });

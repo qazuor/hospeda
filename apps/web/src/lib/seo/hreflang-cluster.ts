@@ -65,6 +65,9 @@ export function buildLocaleAlternateUrl({
  *   its regional variant each, HOS-585 G-5) and `x-default` → `es`.
  * - The page locale is NOT translated (an `/en/` or `/pt/` URL serving Spanish
  *   content): `noindex`, canonical to the `es` version, and no hreflang at all.
+ * - The page is `noindex` for its own reasons (a thin destination, a search
+ *   page): no hreflang either. The sitemap leaves such pages out, so the head
+ *   must not announce variants of a page the sitemap does not list.
  * - A cluster of one locale emits no hreflang: there is no alternate to declare.
  *
  * @param params.canonical - Absolute canonical URL of the current page.
@@ -90,6 +93,9 @@ export function resolveHreflangCluster({
 
     if (isUntranslatedVariant) {
         return { canonical: esUrl, noindex: true, clusterLocales: [], alternates: [] };
+    }
+    if (noindex) {
+        return { canonical, noindex, clusterLocales: [], alternates: [] };
     }
 
     const clusterLocales = SUPPORTED_LOCALES.filter((l) => translatedLocales.includes(l));
