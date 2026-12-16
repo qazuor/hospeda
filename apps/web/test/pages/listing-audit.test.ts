@@ -83,7 +83,11 @@ describe('listing audit', () => {
     it('keeps type navigation and an exit visible on empty type landings', () => {
         const listing = source('pages/[lang]/alojamientos/tipo/[type]/index.astro');
 
-        expect(listing).toContain('noindex={hasError || total === 0}');
+        // HOS-3085 moved the rule to `lib/seo/accommodation-type-indexable`
+        // (load failed or zero listings → noindex), shared with llms.txt.
+        expect(listing).toContain(
+            'noindex={!isAccommodationTypeLandingIndexable({ loadFailed: hasError, total })}'
+        );
         expect(listing).toContain('actionUrl={allAccommodationsHref}');
         expect(listing.indexOf('<FilterChips')).toBeLessThan(listing.indexOf('<EmptyState'));
         expect(listing).toMatch(

@@ -21,7 +21,8 @@ const WEB_SRC = path.resolve(__dirname, '../../src');
 /** Endpoints that need only the parser and must not load the middleware graph. */
 const LIGHTWEIGHT_ENDPOINTS = [
     'pages/robots.txt.ts',
-    'pages/llms.txt.ts',
+    // HOS-3085: llms.txt and llms-full.txt delegate host policy to this module.
+    'lib/seo/llms-response.ts',
     'pages/api/indexnow.ts'
 ] as const;
 
@@ -69,6 +70,17 @@ describe('lightweight endpoints stay off the middleware graph', () => {
         const source = fs.readFileSync(path.join(WEB_SRC, file), 'utf8');
 
         expect(source).toContain('parseNoindexHosts');
+        expect(MIDDLEWARE_HELPERS_IMPORT.test(source)).toBe(false);
+    });
+
+    it.each([
+        'pages/llms.txt.ts',
+        'pages/llms-full.txt.ts',
+        'lib/seo/llms-catalog.ts',
+        'lib/seo/llms-markdown.ts'
+    ])('%s (llms route graph, HOS-3085) does not import middleware-helpers', (file) => {
+        const source = fs.readFileSync(path.join(WEB_SRC, file), 'utf8');
+
         expect(MIDDLEWARE_HELPERS_IMPORT.test(source)).toBe(false);
     });
 });
