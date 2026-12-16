@@ -53,8 +53,12 @@ describe('account breadcrumb route inventory', () => {
             expect(source).toContain('<CollectionDetailView');
         } else if (path === 'ayuda/[id].astro') {
             expect(source).toContain('<Breadcrumbs');
-        } else if (path.startsWith('comercio/nuevo/') || path === 'comercio/promociones.astro') {
-            // Redirect-only (HOS-2770: the venue promotions entry).
+        } else if (
+            path.startsWith('comercio/nuevo/') ||
+            path === 'comercio/promociones.astro' ||
+            path === 'comercio/promociones-experiencias.astro'
+        ) {
+            // Redirect-only (HOS-2770 / HOS-2705: the promotions entries).
             expect(source).toContain('Astro.redirect(');
             expect(source).not.toContain('<PageHeader');
         } else {

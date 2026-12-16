@@ -28,5 +28,8 @@ describe('OWNER_PROMOTION_SCOPES', () => {
             true
         );
         expect(OWNER_PROMOTION_SCOPES[OwnerPromotionEntityTypeEnum.VENUE].ownerWide).toBe(false);
+        expect(OWNER_PROMOTION_SCOPES[OwnerPromotionEntityTypeEnum.EXPERIENCE].ownerWide).toBe(
+            false
+        );
     });
 });

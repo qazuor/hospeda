@@ -1,11 +1,18 @@
 import { PermissionEnum as P } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { buildAccountNavModel } from '../../src/lib/account-nav-model';
-import { VENUE_PROMOTIONS_ENTRY_PATH } from '../../src/lib/routes';
+import {
+    EXPERIENCE_PROMOTIONS_ENTRY_PATH,
+    VENUE_PROMOTIONS_ENTRY_PATH
+} from '../../src/lib/routes';
 
 const PROMOTIONS_HREF = 'mi-cuenta/promociones';
 /** HOS-2770: the venue item opens the venue's own promotions, never the host page. */
-const PROMOTIONS_HREFS: readonly string[] = [PROMOTIONS_HREF, VENUE_PROMOTIONS_ENTRY_PATH];
+const PROMOTIONS_HREFS: readonly string[] = [
+    PROMOTIONS_HREF,
+    VENUE_PROMOTIONS_ENTRY_PATH,
+    EXPERIENCE_PROMOTIONS_ENTRY_PATH
+];
 
 const shellOf = ({
     permissions,
@@ -83,11 +90,19 @@ describe('promotions live under each vertical that supports them', () => {
         );
     });
 
-    it('an experience-only owner gets no promotions anywhere', () => {
+    it('an experience-only owner sees promotions in the experience group, never the host one (HOS-2705)', () => {
         const permissions = [P.EXPERIENCE_EDIT_OWN, P.OWNER_PROMOTION_VIEW_OWN];
         const business = shellOf({ permissions, activeSection: 'comercio-experience' });
-        expect(promoHrefs(business)).toEqual([]);
+        expect(promoHrefs(business)).toEqual(['comercio-experience']);
         expect(groupItems(business, 'anfitrion')).toEqual([]);
+    });
+
+    it('an experience entry still needs the promotions permission (HOS-2705)', () => {
+        const business = shellOf({
+            permissions: [P.EXPERIENCE_EDIT_OWN],
+            activeSection: 'comercio-experience'
+        });
+        expect(promoHrefs(business)).toEqual([]);
     });
 
     it('the promotions permission alone, without any vertical, shows no group', () => {

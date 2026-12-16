@@ -14,9 +14,10 @@
  * @module services/owner-promotion/ownerPromotion.target
  */
 import { moderateText } from '@repo/content-moderation';
-import type { AccommodationModel, DrizzleClient, VenueModel } from '@repo/db';
+import type { AccommodationModel, DrizzleClient, ExperienceModel, VenueModel } from '@repo/db';
 import {
     ACCOMMODATION_PROMOTION_DISCOUNT_TYPES,
+    EXPERIENCE_PROMOTION_DISCOUNT_TYPES,
     OwnerPromotionDiscountTypeEnum,
     OwnerPromotionEntityTypeEnum,
     ServiceErrorCode,
@@ -45,6 +46,7 @@ export interface PromotionTarget {
  *   the two the caller supplied.
  * - `accommodation` without id: "all of the owner's accommodations"; nothing to check.
  * - `venue`: the venue must exist and be the owner's; there is no legacy column.
+ * - `experience` (HOS-2705): the same rule as a venue, against the experience.
  *
  * A listing that does not exist and one that belongs to somebody else answer the same
  * `NOT_FOUND`, so the id of a foreign listing is never confirmed.
@@ -55,6 +57,7 @@ export interface PromotionTarget {
  * @param args.accommodationId - Legacy target id (accommodation promotions).
  * @param args.accommodationModel - Used to read the accommodation.
  * @param args.venueModel - Used to read the venue.
+ * @param args.experienceModel - Used to read the experience.
  * @param args.tx - Optional transaction client.
  * @returns The normalized pair to persist.
  * @throws {ServiceError} NOT_FOUND when the target is missing or not the owner's;
@@ -67,6 +70,7 @@ export async function resolvePromotionTarget(args: {
     readonly accommodationId?: string | null;
     readonly accommodationModel: Pick<AccommodationModel, 'findById'>;
     readonly venueModel: Pick<VenueModel, 'findById'>;
+    readonly experienceModel: Pick<ExperienceModel, 'findById'>;
     readonly tx?: DrizzleClient;
 }): Promise<PromotionTarget> {
     const entityType = args.entityType ?? OwnerPromotionEntityTypeEnum.ACCOMMODATION;
@@ -80,6 +84,20 @@ export async function resolvePromotionTarget(args: {
         }
         const venue = await args.venueModel.findById(args.entityId, args.tx);
         if (!venue || venue.deletedAt || venue.ownerId !== args.ownerId) {
+            throw entityNotFoundError({ entityName: PROMOTION_ENTITY_NAME });
+        }
+        return { entityType, entityId: args.entityId, accommodationId: null };
+    }
+
+    if (entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE) {
+        if (!args.entityId) {
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'zodError.ownerPromotion.entityId.requiredForExperience'
+            );
+        }
+        const experience = await args.experienceModel.findById(args.entityId, args.tx);
+        if (!experience || experience.deletedAt || experience.ownerId !== args.ownerId) {
             throw entityNotFoundError({ entityName: PROMOTION_ENTITY_NAME });
         }
         return { entityType, entityId: args.entityId, accommodationId: null };
@@ -102,7 +120,7 @@ export async function resolvePromotionTarget(args: {
 }
 
 /**
- * Rejects a benefit type the target does not allow: `special_offer` is venue-only,
+ * Rejects a benefit type the target does not allow: `special_offer` is for venues and experiences,
  * `free_night` is accommodation-only.
  *
  * @param args.entityType - The promotion's target type.
@@ -113,17 +131,26 @@ export function assertDiscountTypeForEntity(args: {
     readonly entityType: OwnerPromotionEntityTypeEnum;
     readonly discountType: OwnerPromotionDiscountTypeEnum;
 }): void {
-    const permittedTypes: readonly string[] =
-        args.entityType === OwnerPromotionEntityTypeEnum.VENUE
-            ? VENUE_PROMOTION_DISCOUNT_TYPES
-            : ACCOMMODATION_PROMOTION_DISCOUNT_TYPES;
-    if (!permittedTypes.includes(args.discountType)) {
-        throw new ServiceError(
-            ServiceErrorCode.VALIDATION_ERROR,
-            args.entityType === OwnerPromotionEntityTypeEnum.VENUE
-                ? 'zodError.ownerPromotion.discountType.notForVenue'
-                : 'zodError.ownerPromotion.discountType.notForAccommodation'
-        );
+    const byType = {
+        [OwnerPromotionEntityTypeEnum.ACCOMMODATION]: {
+            permitted: ACCOMMODATION_PROMOTION_DISCOUNT_TYPES as readonly string[],
+            message: 'zodError.ownerPromotion.discountType.notForAccommodation'
+        },
+        [OwnerPromotionEntityTypeEnum.VENUE]: {
+            permitted: VENUE_PROMOTION_DISCOUNT_TYPES as readonly string[],
+            message: 'zodError.ownerPromotion.discountType.notForVenue'
+        },
+        [OwnerPromotionEntityTypeEnum.EXPERIENCE]: {
+            permitted: EXPERIENCE_PROMOTION_DISCOUNT_TYPES as readonly string[],
+            message: 'zodError.ownerPromotion.discountType.notForExperience'
+        }
+    } as const satisfies Record<
+        OwnerPromotionEntityTypeEnum,
+        { readonly permitted: readonly string[]; readonly message: string }
+    >;
+    const rule = byType[args.entityType];
+    if (!rule.permitted.includes(args.discountType)) {
+        throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, rule.message);
     }
 }
 
@@ -192,6 +219,7 @@ export async function moderatePromotionText(args: { readonly text: string }): Pr
  * @param args.data - The partial update.
  * @param args.accommodationModel - Used to validate a new accommodation target.
  * @param args.venueModel - Passed to {@link resolvePromotionTarget}.
+ * @param args.experienceModel - Passed to {@link resolvePromotionTarget}.
  * @param args.tx - Optional transaction client.
  * @returns Columns to merge into the update (empty when the target is unchanged).
  * @throws {ServiceError} VALIDATION_ERROR or NOT_FOUND, as the rule dictates.
@@ -211,11 +239,16 @@ export async function validatePromotionUpdate(args: {
     };
     readonly accommodationModel: Pick<AccommodationModel, 'findById'>;
     readonly venueModel: Pick<VenueModel, 'findById'>;
+    readonly experienceModel: Pick<ExperienceModel, 'findById'>;
     readonly tx?: DrizzleClient;
 }): Promise<{ readonly entityId?: string | null; readonly accommodationId?: string | null }> {
     const { previous, data } = args;
     const entityType = previous.entityType ?? OwnerPromotionEntityTypeEnum.ACCOMMODATION;
-    const isVenue = entityType === OwnerPromotionEntityTypeEnum.VENUE;
+    // A venue and an experience promotion share every rule below: no `minNights`, no
+    // accommodation target.
+    const isVenue =
+        entityType === OwnerPromotionEntityTypeEnum.VENUE ||
+        entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE;
 
     if (data.discountType !== undefined) {
         assertDiscountTypeForEntity({ entityType, discountType: data.discountType });
@@ -223,13 +256,15 @@ export async function validatePromotionUpdate(args: {
     if (isVenue && data.minNights !== undefined && data.minNights !== null) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
-            'zodError.ownerPromotion.minNights.notForVenue'
+            entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE
+                ? 'zodError.ownerPromotion.minNights.notForExperience'
+                : 'zodError.ownerPromotion.minNights.notForVenue'
         );
     }
     if (isVenue && data.accommodationId) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
-            'A venue promotion cannot target an accommodation'
+            'A venue or experience promotion cannot target an accommodation'
         );
     }
 
@@ -253,6 +288,7 @@ export async function validatePromotionUpdate(args: {
             accommodationId: data.accommodationId,
             accommodationModel: args.accommodationModel,
             venueModel: args.venueModel,
+            experienceModel: args.experienceModel,
             tx: args.tx
         });
         return { entityId: target.entityId, accommodationId: target.accommodationId };

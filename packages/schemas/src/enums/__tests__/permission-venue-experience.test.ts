@@ -46,7 +46,8 @@ describe('HOS-1077 per-vertical permissions', () => {
                 editAll: PermissionEnum.VENUE_EDIT_ALL,
                 delete: PermissionEnum.VENUE_DELETE,
                 moderateReview: PermissionEnum.VENUE_MODERATE_REVIEW,
-                moderationChange: PermissionEnum.VENUE_MODERATION_CHANGE
+                moderationChange: PermissionEnum.VENUE_MODERATION_CHANGE,
+                verify: PermissionEnum.VENUE_VERIFY
             }
         },
         {
@@ -59,7 +60,8 @@ describe('HOS-1077 per-vertical permissions', () => {
                 editAll: PermissionEnum.EXPERIENCE_EDIT_ALL,
                 delete: PermissionEnum.EXPERIENCE_DELETE,
                 moderateReview: PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
-                moderationChange: PermissionEnum.EXPERIENCE_MODERATION_CHANGE
+                moderationChange: PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
+                verify: PermissionEnum.EXPERIENCE_VERIFY
             }
         }
     ] as const;
@@ -70,11 +72,11 @@ describe('HOS-1077 per-vertical permissions', () => {
                 expect(vertical.category).toBe(vertical.name.toUpperCase());
             });
 
-            it('has exactly 7 members, mirroring the retired shared family', () => {
+            it('has exactly 8 members: the retired shared family plus verify (HOS-3048)', () => {
                 const values = Object.values(PermissionEnum).filter((v) =>
                     v.startsWith(`${vertical.name}.`)
                 );
-                expect(values).toHaveLength(7);
+                expect(values).toHaveLength(8);
             });
 
             it('spells every value as two camelCase segments, not a dotted third', () => {
@@ -86,7 +88,7 @@ describe('HOS-1077 per-vertical permissions', () => {
                 }
             });
 
-            it('slots map onto the retired shared family one for one', () => {
+            it('every slot maps onto its `<vertical>.<slot>` value', () => {
                 for (const [slot, value] of Object.entries(vertical.permissions)) {
                     expect(value).toBe(`${vertical.name}.${slot}`);
                 }

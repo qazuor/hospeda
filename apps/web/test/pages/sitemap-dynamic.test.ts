@@ -55,7 +55,8 @@ describe('Dynamic sitemaps', () => {
         const xml = await response.text();
 
         expect(response.status).toBe(200);
-        expect(source).toContain('noindex={!isListingIndexable({ fetchOk, total })}');
+        expect(source).toContain('const noindex = !isListingIndexable({ fetchOk, total });');
+        expect(source).toMatch(/<ListingLayout[^>]*noindex=\{noindex\}/);
         for (const [type, slug] of types) {
             const pageIndexable = items.some((item) => item.type === type);
             for (const locale of ['es', 'en', 'pt']) {

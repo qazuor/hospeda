@@ -376,7 +376,7 @@ describe('VenueReviewService._beforeCreate', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
-    it('should return moderationState PENDING when no duplicate exists', async () => {
+    it('should return moderationState APPROVED when no duplicate exists and there is no text', async () => {
         const service = makeService();
         (service as AnyService).model.findOne.mockResolvedValue(null);
 
@@ -385,7 +385,7 @@ describe('VenueReviewService._beforeCreate', () => {
             hookState: {}
         });
 
-        expect(patch.moderationState).toBe(ModerationStatusEnum.PENDING);
+        expect(patch.moderationState).toBe(ModerationStatusEnum.APPROVED);
         expect(patch.userId).toBe(REVIEWER_ID);
     });
 });

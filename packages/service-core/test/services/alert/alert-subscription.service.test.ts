@@ -13,9 +13,9 @@
  * AAA pattern throughout. One behaviour per test.
  */
 
-import type { AccommodationModel, TouristPriceAlertModel } from '@repo/db';
+import type { AccommodationModel, ExperienceModel, TouristPriceAlertModel } from '@repo/db';
 import type { PriceAlert } from '@repo/schemas';
-import { PermissionEnum } from '@repo/schemas';
+import { ExperiencePriceUnitEnum, PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertSubscriptionService } from '../../../src/services/alert/alert-subscription.service';
 import { createActor, createAdminActor, createHostActor } from '../../factories/actorFactory';
@@ -69,15 +69,17 @@ function makeAlert(overrides: Partial<PriceAlert> = {}): PriceAlert {
 function makeService() {
     const modelMock = createModelMock();
     const accommodationModelMock = { findById: vi.fn() };
+    const experienceModelMock = { findById: vi.fn() };
     const loggerMock = createLoggerMock();
 
     const service = new AlertSubscriptionService({
         logger: loggerMock,
         model: modelMock as unknown as TouristPriceAlertModel,
-        accommodationModel: accommodationModelMock as unknown as AccommodationModel
+        accommodationModel: accommodationModelMock as unknown as AccommodationModel,
+        experienceModel: experienceModelMock as unknown as ExperienceModel
     });
 
-    return { service, modelMock, accommodationModelMock, loggerMock };
+    return { service, modelMock, accommodationModelMock, experienceModelMock, loggerMock };
 }
 
 describe('AlertSubscriptionService.create', () => {
@@ -401,5 +403,85 @@ describe('AlertSubscriptionService — unsupported operations', () => {
 
         // Assert
         expect(result.error?.code).toBe('FORBIDDEN');
+    });
+});
+
+const EXPERIENCE_ID = '8f72a456-085d-42c9-9223-622e4936ae3a';
+
+function makeExperience(overrides: Record<string, unknown> = {}) {
+    return {
+        id: EXPERIENCE_ID,
+        name: 'Kayak',
+        priceFrom: 2_000_000,
+        priceUnit: ExperiencePriceUnitEnum.PER_PERSON,
+        isPriceOnRequest: false,
+        publicationStatus: PublicationStatusEnum.PUBLISHED,
+        deletedAt: null,
+        ...overrides
+    };
+}
+
+describe('AlertSubscriptionService.create for experiences', () => {
+    it('snapshots the per-person price in centavos with no unit conversion', async () => {
+        const { service, modelMock, experienceModelMock } = makeService();
+        experienceModelMock.findById.mockResolvedValue(makeExperience());
+        modelMock.findOne.mockResolvedValue(null);
+        modelMock.create.mockResolvedValue(makeAlert({ accommodationId: null }));
+
+        const result = await service.create(createActor({ id: OWNER_ID }), {
+            listingType: 'experience',
+            experienceId: EXPERIENCE_ID
+        });
+
+        expect(result.error).toBeUndefined();
+        const [payload] = modelMock.create.mock.calls[0] as [Record<string, unknown>];
+        expect(payload).toMatchObject({
+            experienceId: EXPERIENCE_ID,
+            basePriceSnapshot: 2_000_000
+        });
+        expect(payload.accommodationId).toBeUndefined();
+    });
+
+    it.each([
+        ['draft', { publicationStatus: PublicationStatusEnum.DRAFT }],
+        ['soft-deleted', { deletedAt: new Date() }]
+    ])('returns NOT_FOUND for a %s experience', async (_label, overrides) => {
+        const { service, modelMock, experienceModelMock } = makeService();
+        experienceModelMock.findById.mockResolvedValue(makeExperience(overrides));
+
+        const result = await service.create(createActor({ id: OWNER_ID }), {
+            listingType: 'experience',
+            experienceId: EXPERIENCE_ID
+        });
+
+        expect(result.error?.code).toBe('NOT_FOUND');
+        expect(modelMock.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['per group', { priceUnit: ExperiencePriceUnitEnum.PER_GROUP }],
+        ['on request', { isPriceOnRequest: true }],
+        ['free', { priceFrom: 0 }]
+    ])('returns PRICE_ALERT_NO_PRICE for a %s experience', async (_label, overrides) => {
+        const { service, modelMock, experienceModelMock } = makeService();
+        experienceModelMock.findById.mockResolvedValue(makeExperience(overrides));
+
+        const result = await service.create(createActor({ id: OWNER_ID }), {
+            listingType: 'experience',
+            experienceId: EXPERIENCE_ID
+        });
+
+        expect(result.error?.code).toBe('PRICE_ALERT_NO_PRICE');
+        expect(modelMock.create).not.toHaveBeenCalled();
+    });
+
+    it('counts active alerts across both listing types for the shared limit', async () => {
+        const { service, modelMock } = makeService();
+        modelMock.count.mockResolvedValue(2);
+
+        await service.countActive(createActor({ id: OWNER_ID }));
+
+        const [filter] = modelMock.count.mock.calls[0] as [Record<string, unknown>];
+        expect(Object.keys(filter).sort()).toEqual(['deletedAt', 'isActive', 'userId']);
     });
 });

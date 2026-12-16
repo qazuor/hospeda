@@ -15,7 +15,11 @@ export class TouristPriceAlertModel extends BaseModelImpl<PriceAlert> {
     protected table = touristPriceAlerts;
     public entityName = 'touristPriceAlerts';
 
-    protected override readonly validRelationKeys = ['user', 'accommodation'] as const;
+    protected override readonly validRelationKeys = [
+        'user',
+        'accommodation',
+        'experience'
+    ] as const;
 
     protected getTableName(): string {
         return 'touristPriceAlerts';

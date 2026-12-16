@@ -167,6 +167,15 @@ const venuePromo = (overrides: Partial<Row> = {}): Row =>
         ...overrides
     });
 
+const experiencePromo = (overrides: Partial<Row> = {}): Row =>
+    promo({
+        entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
+        entityId: EXP_ID,
+        accommodationId: null,
+        title: 'Kayak 2x1',
+        ...overrides
+    });
+
 const ownerWidePromo = (overrides: Partial<Row> = {}): Row =>
     promo({ entityId: null, accommodationId: null, title: 'Todas', ...overrides });
 
@@ -531,6 +540,21 @@ describe('list_promotions', () => {
             );
         });
 
+        it('points an experience result at the promotions section of that experience (HOS-2705)', async () => {
+            arrangePromotions([experiencePromo()]);
+
+            const result = await data({});
+
+            expect(result.items[0]).toMatchObject({
+                vertical: VerticalEnum.EXPERIENCE,
+                title: 'Kayak 2x1',
+                appliesTo: { kind: 'listing', id: EXP_ID, name: 'Paseo en kayak' }
+            });
+            expect(result.action.url).toBe(
+                `${site()}/es/mi-cuenta/comercio/experience/${EXP_ID}/editar/promociones/`
+            );
+        });
+
         it('points an empty answer at the promotions page', async () => {
             const result = await data({});
 
@@ -541,11 +565,23 @@ describe('list_promotions', () => {
 
     describe('refusals', () => {
         it('names the vertical in the refusal of one without promotions (AC-11)', async () => {
-            const outcome = await run({ vertical: 'experience' });
+            // Arrange: every listing vertical has promotions since HOS-2705, so take
+            // experiences out of the registry for this one call, as a vertical that had none.
+            const scopes = OWNER_PROMOTION_SCOPES as Record<string, unknown>;
+            const experienceScope = scopes[OwnerPromotionEntityTypeEnum.EXPERIENCE];
+            delete scopes[OwnerPromotionEntityTypeEnum.EXPERIENCE];
 
-            expect(outcome.ok).toBe(false);
-            expect(JSON.stringify(outcome)).toContain('experience');
-            expect(JSON.stringify(outcome)).toContain('no tiene promociones');
+            try {
+                // Act
+                const outcome = await run({ vertical: 'experience' });
+
+                // Assert
+                expect(outcome.ok).toBe(false);
+                expect(JSON.stringify(outcome)).toContain('experience');
+                expect(JSON.stringify(outcome)).toContain('no tiene promociones');
+            } finally {
+                scopes[OwnerPromotionEntityTypeEnum.EXPERIENCE] = experienceScope;
+            }
         });
 
         it('answers a foreign listing like a missing one, without a link carrying the id (AC-10)', async () => {

@@ -31,7 +31,9 @@ import {
 } from './certificates';
 import { compareExperiencesRoute } from './compare';
 import { protectedCreateExperienceListingRoute } from './create';
+import { protectedCreateExperiencePromotionRoute } from './createPromotion';
 import { protectedCreateExperienceReviewRoute } from './createReview';
+import { protectedDeleteExperiencePromotionRoute } from './deletePromotion';
 import { protectedExperienceEngagementStatsRoute } from './engagementStats';
 import { protectedGetExperienceByIdRoute } from './getById';
 import { protectedGetExperienceMediaRoute } from './getMedia';
@@ -39,11 +41,14 @@ import { protectedGetExperiencePhotoAllowanceRoute } from './getPhotoAllowance';
 import { protectedGetExperienceVideoRoute } from './getVideoUpload';
 import { protectedGetExperienceWhatsappRoute } from './getWhatsapp';
 import { protectedListMyExperienceRoute } from './listMine';
+import { protectedListExperiencePromotionsRoute } from './listPromotions';
 import { protectedExperienceMineStatsRoute } from './mineStats';
 import { protectedPatchExperienceRoute } from './patch';
+import { protectedPatchExperiencePromotionRoute } from './patchPromotion';
 import { protectedPublishExperienceRoute } from './publish';
 import { protectedPurgeExperienceRoute } from './purge';
 import { protectedExperiencePurgePreviewRoute } from './purgePreview';
+import { protectedPutExperiencePromotionRoute } from './putPromotion';
 import { protectedGetExperienceQrCodeRoute } from './qrCode';
 import { protectedGetExperienceQrSheetRoute } from './qrSheet';
 import { protectedReactivateExperienceRoute } from './reactivate';
@@ -124,6 +129,19 @@ app.route('/', protectedGetExperienceQrCodeRoute);
 app.route('/', protectedGetExperienceCertificatePdfRoute);
 app.route('/', protectedIssueExperienceCertificateRoute);
 app.route('/', protectedListExperienceCertificatesRoute);
+
+// Promotions (HOS-2705) — the owner's promotions of the experience. Registered before
+// /{id} for the same DEFENSIVE reason as the entries above.
+//
+// GET /{id}/promotions — list them. NOT entitlement-gated: reading what the owner
+// loaded is never paid. POST creates (create_promotions + max_active_promotions);
+// PUT and PATCH edit, and PATCH is also the pause; DELETE puts one away, which
+// stays allowed after a plan downgrade.
+app.route('/', protectedListExperiencePromotionsRoute);
+app.route('/', protectedCreateExperiencePromotionRoute);
+app.route('/', protectedPutExperiencePromotionRoute);
+app.route('/', protectedPatchExperiencePromotionRoute);
+app.route('/', protectedDeleteExperiencePromotionRoute);
 
 // GET /{id} — Owner view (protected projection).
 app.route('/', protectedPublishExperienceRoute);

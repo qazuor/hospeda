@@ -37,6 +37,7 @@ import { adminSetFeaturedExperienceMediaRoute } from './setFeaturedMedia';
 import { adminUpdateExperienceRoute } from './update';
 import { adminUpdateExperienceFaqRoute } from './updateFaq';
 import { adminUpdateExperienceMediaRoute } from './updateMedia';
+import { adminVerifyExperienceRoute } from './verify';
 import {
     adminListPendingExperienceVideosRoute,
     adminModerateExperienceVideoRoute
@@ -78,6 +79,9 @@ app.route('/', adminPatchExperienceRoute);
 
 // POST /:id/assign-owner - Set/replace listing owner
 app.route('/', adminAssignExperienceOwnerRoute);
+
+// POST /:id/verify - Verify / unverify listing (HOS-3048)
+app.route('/', adminVerifyExperienceRoute);
 
 // POST /:id/moderate - ACC:12 two-level publication moderation; the legacy moderation column was retired by V6.9b.
 app.route('/', adminModerateExperienceRoute);

@@ -67,12 +67,31 @@ export function resolveUnlockingPlanName(input: {
     return plan ? getPlanName({ plan, t: input.t }) : null;
 }
 
-function sectionEntitlement(sectionId: string): string {
-    const section = LISTING_SECTIONS.venue.find((candidate) => candidate.id === sectionId);
+function sectionEntitlement(sectionId: string, vertical: 'venue' | 'experience' = 'venue'): string {
+    const section = LISTING_SECTIONS[vertical].find(
+        (candidate: { readonly id: string }) => candidate.id === sectionId
+    );
     if (!section || !('entitlementKey' in section)) {
-        throw new Error(`Missing entitlement for venue section: ${sectionId}`);
+        throw new Error(`Missing entitlement for ${vertical} section: ${sectionId}`);
     }
     return section.entitlementKey;
+}
+
+/**
+ * Cheapest plan of a vertical's catalog that grants `create_promotions` (the
+ * entitlement of its «Promociones» section), or `null` when no plan grants it.
+ * HOS-2705: shared by the venue and experience editors.
+ */
+export function resolvePromotionsUpsellPlanName(input: {
+    readonly plans: readonly PublicPlanData[];
+    readonly vertical: 'venue' | 'experience';
+    readonly t: Translator;
+}): string | null {
+    return resolveUnlockingPlanName({
+        plans: input.plans,
+        t: input.t,
+        entitlementKey: sectionEntitlement('promotions', input.vertical)
+    });
 }
 
 function traitEntitlement(sectionId: string, traitId: string): string {

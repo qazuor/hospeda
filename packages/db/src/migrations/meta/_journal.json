@@ -2133,8 +2133,43 @@
     {
       "idx": 305,
       "version": "7",
-      "when": 1797453577142,
-      "tag": "0305_hos3086_event_succession",
+      "when": 1797438419363,
+      "tag": "0305_lonely_gunslinger",
+      "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1797438419364,
+      "tag": "0306_hos2705_experience_promotions",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1797438419365,
+      "tag": "0307_hos3048_listing_verified_badge",
+      "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1797438419366,
+      "tag": "0308_hos3048_listing_verify_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 309,
+      "version": "7",
+      "when": 1797438419367,
+      "tag": "0309_motionless_lady_ursula",
+      "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1797463078703,
+      "tag": "0310_hos3086_event_succession",
       "breakpoints": true
     }
   ]

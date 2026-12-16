@@ -24,6 +24,7 @@ import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { isRedundantText } from '@/lib/is-redundant-text';
+import { resolvePromotionPlace } from '@/lib/promotions/promotion-place';
 import { buildUrl } from '@/lib/urls';
 import { formatPromotionWindow } from '@/lib/venue/promotion-window';
 import styles from './PromotionCards.module.css';
@@ -70,7 +71,7 @@ function placeHref(input: {
     readonly item: PromotionVisibleItem;
 }): string | null {
     if (!input.item.place) return null;
-    const section = input.item.entityType === 'venue' ? 'comer-y-salir' : 'alojamientos';
+    const { section } = resolvePromotionPlace({ entityType: input.item.entityType });
     return buildUrl({ locale: input.locale, path: `${section}/${input.item.place.slug}` });
 }
 
@@ -154,11 +155,7 @@ function VisibleCard({
                     className={styles.placeLink}
                     href={href}
                 >
-                    {t(
-                        item.entityType === 'venue'
-                            ? 'common.promotions.viewVenue'
-                            : 'common.promotions.viewAccommodation'
-                    )}
+                    {t(resolvePromotionPlace({ entityType: item.entityType }).viewLabelKey)}
                 </a>
             ) : null}
         </article>

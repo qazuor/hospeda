@@ -119,6 +119,16 @@ export function formatStartsLabel(input: {
 }
 
 /**
+ * The public URL section of each promotion target (HOS-2705). A Record over the enum, so a
+ * new entity type fails to compile here instead of linking to the accommodation section.
+ */
+const PLACE_SECTION_BY_ENTITY_TYPE = {
+    [OwnerPromotionEntityTypeEnum.ACCOMMODATION]: 'alojamientos',
+    [OwnerPromotionEntityTypeEnum.VENUE]: 'comer-y-salir',
+    [OwnerPromotionEntityTypeEnum.EXPERIENCE]: 'experiencias'
+} as const satisfies Record<OwnerPromotionEntityTypeEnum, string>;
+
+/**
  * Absolute link to a place's public page.
  *
  * @param input - Site URL, locale, the place's type and slug.
@@ -132,6 +142,7 @@ export function buildPlaceUrl(input: {
 }): { readonly url: string } {
     const base = input.siteUrl.replace(/\/+$/, '');
     const section =
-        input.entityType === OwnerPromotionEntityTypeEnum.VENUE ? 'comer-y-salir' : 'alojamientos';
+        PLACE_SECTION_BY_ENTITY_TYPE[input.entityType as OwnerPromotionEntityTypeEnum] ??
+        'alojamientos';
     return { url: `${base}/${input.locale}/${section}/${input.slug}/` };
 }

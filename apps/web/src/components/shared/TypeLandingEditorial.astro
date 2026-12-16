@@ -1,0 +1,76 @@
+---
+/** First-page editorial copy with matching visible and structured FAQs. */
+import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
+import FaqAccordion from '@/components/shared/ui/FaqAccordion.astro';
+import { getNoindexHosts } from '@/lib/env';
+import type { SupportedLocale } from '@/lib/i18n';
+import { type TypeLandingVertical, resolveTypeLandingCopy } from '@/lib/listing/type-landing-copy';
+import { parseNoindexHosts } from '@/lib/noindex-hosts';
+
+interface Props {
+    readonly page: number;
+    readonly noindex: boolean;
+    readonly locale: SupportedLocale;
+    readonly vertical: TypeLandingVertical;
+    readonly type: string;
+    readonly total?: number;
+    readonly destinations?: readonly (string | undefined)[];
+}
+
+const { page, noindex, ...input } = Astro.props;
+if (page !== 1) return;
+const copy = resolveTypeLandingCopy(input);
+if (!copy) return;
+const hostNoindex = parseNoindexHosts(getNoindexHosts()).includes(Astro.url.hostname.toLowerCase());
+---
+
+<div class="type-landing-editorial">
+    {copy.intro.length > 0 && (
+        <div class="type-landing-editorial__intro">
+            {copy.intro.map((paragraph) => <p>{paragraph}</p>)}
+        </div>
+    )}
+    <section>
+        <h2>{copy.choosingTitle}</h2>
+        <ul>
+            {copy.tips.map((tip) => <li>{tip}</li>)}
+        </ul>
+    </section>
+    <FaqAccordion groups={[{ items: copy.faqs }]} title={copy.faqTitle} />
+    {!noindex && !hostNoindex && (
+        <FAQPageJsonLd
+            inLanguage={input.locale}
+            sections={copy.faqs.map(({ question, answer }) => ({ heading: question, body: answer }))}
+        />
+    )}
+</div>
+
+<style>
+    .type-landing-editorial {
+        display: grid;
+        gap: var(--space-5);
+        margin-block: var(--space-6);
+        padding: var(--space-5);
+        border-radius: var(--radius-card);
+        background: var(--surface-warm);
+        color: var(--core-foreground);
+    }
+
+    .type-landing-editorial__intro p + p {
+        margin-block-start: var(--space-2);
+    }
+
+    h2 {
+        margin-block: 0 var(--space-3);
+        font-size: var(--text-h4);
+    }
+
+    ul {
+        list-style: disc;
+        padding-inline-start: var(--space-5);
+    }
+
+    li + li {
+        margin-block-start: var(--space-1);
+    }
+</style>

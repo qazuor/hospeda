@@ -437,12 +437,14 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.VENUE_DELETE,
         PermissionEnum.VENUE_MODERATE_REVIEW,
         PermissionEnum.VENUE_MODERATION_CHANGE,
+        PermissionEnum.VENUE_VERIFY, // HOS-3048
         PermissionEnum.EXPERIENCE_CREATE,
         PermissionEnum.EXPERIENCE_VIEW_ALL,
         PermissionEnum.EXPERIENCE_EDIT_ALL,
         PermissionEnum.EXPERIENCE_DELETE,
         PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
         PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
+        PermissionEnum.EXPERIENCE_VERIFY, // HOS-3048
 
         // PARTNER: Partner directory billing + admin management (SPEC-271).
         PermissionEnum.PARTNER_VIEW_ALL,
@@ -843,12 +845,14 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.VENUE_DELETE,
         PermissionEnum.VENUE_MODERATE_REVIEW,
         PermissionEnum.VENUE_MODERATION_CHANGE,
+        PermissionEnum.VENUE_VERIFY, // HOS-3048
         PermissionEnum.EXPERIENCE_CREATE,
         PermissionEnum.EXPERIENCE_VIEW_ALL,
         PermissionEnum.EXPERIENCE_EDIT_ALL,
         PermissionEnum.EXPERIENCE_DELETE,
         PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
         PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
+        PermissionEnum.EXPERIENCE_VERIFY, // HOS-3048
 
         // PARTNER: Partner directory billing + admin management (SPEC-271).
         PermissionEnum.PARTNER_VIEW_ALL,
@@ -1356,7 +1360,18 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // Mi cuenta self-edit (mirrors HOST)
         PermissionEnum.BILLING_VIEW_OWN,
-        PermissionEnum.USER_UPDATE_SELF
+        PermissionEnum.USER_UPDATE_SELF,
+
+        // OWNER_PROMOTION: the same six own-scoped permissions HOST and VENUE_OWNER hold,
+        // so an experience owner can manage the promotions of their experiences
+        // (HOS-2705). They only gate the route; whether the plan includes promotions is
+        // the `create_promotions` entitlement, checked by the listing-access pipeline.
+        PermissionEnum.OWNER_PROMOTION_CREATE,
+        PermissionEnum.OWNER_PROMOTION_VIEW_OWN,
+        PermissionEnum.OWNER_PROMOTION_UPDATE_OWN,
+        PermissionEnum.OWNER_PROMOTION_SOFT_DELETE_OWN,
+        PermissionEnum.OWNER_PROMOTION_RESTORE_OWN,
+        PermissionEnum.OWNER_PROMOTION_UPDATE_VISIBILITY_OWN
     ],
 
     /**

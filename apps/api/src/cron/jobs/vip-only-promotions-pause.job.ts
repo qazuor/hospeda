@@ -125,7 +125,8 @@ export async function runVipOnlyPromotionsPause(input: {
         Record<ActiveVipPromotionRow['entityType'], VerticalEnum>
     > = {
         accommodation: VerticalEnum.ACCOMMODATION,
-        venue: VerticalEnum.VENUE
+        venue: VerticalEnum.VENUE,
+        experience: VerticalEnum.EXPERIENCE
     };
     const { deps, now } = input;
 

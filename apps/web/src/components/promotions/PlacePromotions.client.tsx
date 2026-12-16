@@ -1,6 +1,6 @@
 /**
  * @file PlacePromotions.client.tsx
- * @description Per-reader promotions of one accommodation or venue (HOS-2589 §7.6).
+ * @description Per-reader promotions of one accommodation, venue or experience (HOS-2589 §7.6).
  *
  * The detail pages are session-blind and cached, so they carry no promotion data:
  * this island reads `GET /public/owner-promotions/visible` with the session cookie
@@ -26,7 +26,7 @@ import { useVipPlanName } from './use-promotion-policy';
 export interface PlacePromotionsProps {
     readonly locale: SupportedLocale;
     readonly apiUrl: string;
-    readonly entityType: 'accommodation' | 'venue';
+    readonly entityType: 'accommodation' | 'venue' | 'experience';
     readonly entityId: string;
 }
 

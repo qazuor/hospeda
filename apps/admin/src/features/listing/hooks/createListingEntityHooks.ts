@@ -50,6 +50,12 @@ export type ListingEntityHooksConfig = {
 // Mutation/query input shapes
 // ---------------------------------------------------------------------------
 
+/** Input for the verify mutation (HOS-3048). */
+export type VerifyListingInput = {
+    readonly id: string;
+    readonly isVerified: boolean;
+};
+
 /** Input for the assign-owner mutation. */
 export type AssignOwnerInput = {
     /** ID of the listing entity to update. */
@@ -90,6 +96,7 @@ export type PendingReviewsQueryParams = {
  *
  * The returned object contains all hooks from `createEntityHooks` plus:
  *   - `useAssignOwnerMutation` — reassign the entity owner.
+ *   - `useVerifyMutation` — verify or unverify the listing (HOS-3048).
  *   - `useModerateReviewMutation` — approve or reject a review.
  *   - `usePendingReviewsQuery` — query reviews awaiting moderation.
  *
@@ -143,6 +150,40 @@ export function createListingEntityHooks<TData extends { id: string }, TReview =
                     path: `${apiEndpoint}/${id}/assign-owner`,
                     method: 'POST',
                     body: { ownerId }
+                });
+
+                // Response shape: { success, data: <entity> }
+                return (response.data as { data?: TData }).data as TData;
+            },
+            onSuccess: (_data, variables) => {
+                queryClient.invalidateQueries({ queryKey: queryKeys.detail(variables.id) });
+                queryClient.invalidateQueries({ queryKey: queryKeys.lists() });
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Listing-specific: verification badge (HOS-3048)
+    // ------------------------------------------------------------------
+
+    /**
+     * Mutation hook that verifies or unverifies a listing entity.
+     *
+     * Calls `POST ${apiEndpoint}/${id}/verify` with `{ isVerified }`: the dedicated
+     * endpoint, because `isVerified` is server-managed and never accepted by the
+     * generic update. Invalidates the entity detail and list caches on success.
+     *
+     * @returns A TanStack Query `UseMutationResult`.
+     */
+    function useVerifyMutation() {
+        const queryClient = useQueryClient();
+
+        return useMutation({
+            mutationFn: async ({ id, isVerified }: VerifyListingInput) => {
+                const response = await fetchApi<{ data: TData }>({
+                    path: `${apiEndpoint}/${id}/verify`,
+                    method: 'POST',
+                    body: { isVerified }
                 });
 
                 // Response shape: { success, data: <entity> }
@@ -243,6 +284,7 @@ export function createListingEntityHooks<TData extends { id: string }, TReview =
 
         // Listing-specific hooks
         useAssignOwnerMutation,
+        useVerifyMutation,
         useModerateReviewMutation,
         useReviewsQuery,
         usePendingReviewsQuery,

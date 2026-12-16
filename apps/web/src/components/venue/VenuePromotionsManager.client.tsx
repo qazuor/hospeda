@@ -1,6 +1,6 @@
 /**
  * @file VenuePromotionsManager.client.tsx
- * @description Owner editor for the venue's own promotions, on the kit
+ * @description Owner editor for the venue's own promotions (HOS-2705: and the experience's), on the kit
  * (HOS-2504): `Section`, `DataList` rows, `StatusPill`, `LockedState`,
  * `ConfirmDialog` through `useConfirm`, and the editor's auto-save chip.
  *
@@ -12,8 +12,7 @@ import { AddIcon } from '@repo/icons';
 import {
     LifecycleStatusEnum,
     OwnerPromotionDiscountTypeEnum,
-    TouristAudienceEnum,
-    VenuePromotionCreateRequestSchema
+    TouristAudienceEnum
 } from '@repo/schemas';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { runRetryableEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
@@ -30,7 +29,6 @@ import {
     type PromotionAudience,
     PromotionAudienceField
 } from '@/components/host/PromotionAudienceField';
-import { venuePromotionsApi } from '@/lib/api/endpoints-protected';
 import type { ApiError } from '@/lib/api/types';
 import { buildLimitReachedPayloadFromDetails } from '@/lib/billing-limit-error';
 import { getEntitlementsCached } from '@/lib/entitlements-cache';
@@ -46,6 +44,12 @@ import {
     type VenuePromotionLimitPlanOption
 } from '@/lib/venue/section-upsell-plan';
 import { type PromotionRow, toDateInputValue } from './promotion-lifecycle';
+import {
+    omitAudience,
+    type PromotionsVertical,
+    VERTICAL_PROMOTIONS,
+    windowFields
+} from './promotions-vertical';
 import { VenuePromotionForm } from './VenuePromotionForm.client';
 import { VenuePromotionList } from './VenuePromotionList.client';
 import styles from './VenuePromotionsManager.module.css';
@@ -55,6 +59,8 @@ export { resolvePromotionLifecycleState } from './promotion-lifecycle';
 type VenueDiscountType = PromotionRow['discountType'];
 
 interface Props {
+    /** The listing's vertical; venue by default. */
+    readonly vertical?: PromotionsVertical;
     /** HOS-2589: X and the VIP plan name from the tourist catalog (SSR); `null` if unreadable. */
     readonly freeQuota?: number | null;
     readonly vipPlanName?: string | null;
@@ -65,16 +71,9 @@ interface Props {
     readonly limitPlanOptions: readonly VenuePromotionLimitPlanOption[];
 }
 
-/** The update body without its audience (the create schema defaults it to `plus`). */
-function omitAudience<T extends { readonly touristAudience?: unknown }>(
-    body: T
-): Omit<T, 'touristAudience'> {
-    const { touristAudience: _omitted, ...rest } = body;
-    return rest;
-}
-
-/** Owner editor for the venue's own promotions. */
+/** Owner editor for a listing's own promotions (venue or experience). */
 export function VenuePromotionsManager({
+    vertical = 'venue',
     listingId,
     locale,
     sectionState,
@@ -84,6 +83,7 @@ export function VenuePromotionsManager({
     vipPlanName = null
 }: Props) {
     const { t } = createTranslations(locale);
+    const { api: getApi, schema: createSchema, hasWindow } = VERTICAL_PROMOTIONS[vertical];
     const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
     const titleInputRef = useRef<HTMLInputElement>(null);
     const [items, setItems] = useState<readonly PromotionRow[]>([]);
@@ -123,7 +123,7 @@ export function VenuePromotionsManager({
     useEffect(() => {
         let cancelled = false;
         const check = async (): Promise<void> => {
-            const effectiveSet = await getEntitlementsCached({ vertical: 'venue' });
+            const effectiveSet = await getEntitlementsCached({ vertical });
             if (cancelled) return;
             setVipOnlyAllowed(
                 !effectiveSet.failed && (effectiveSet.entitlements.vip_only_promotions ?? 0) > 0
@@ -133,7 +133,7 @@ export function VenuePromotionsManager({
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [vertical]);
 
     useEffect(() => setNow(Date.now()), []);
 
@@ -163,7 +163,7 @@ export function VenuePromotionsManager({
 
     const load = useCallback(async () => {
         setLoading(true);
-        const result = await venuePromotionsApi.list({ id: listingId });
+        const result = await getApi().list({ id: listingId });
         if (result.ok) {
             setItems(result.data.items);
             setActiveCount(result.data.meta.activeCount);
@@ -171,7 +171,7 @@ export function VenuePromotionsManager({
             setError(false);
         } else setError(true);
         setLoading(false);
-    }, [listingId]);
+    }, [getApi, listingId]);
 
     useEffect(() => {
         void load();
@@ -213,7 +213,7 @@ export function VenuePromotionsManager({
         setDiscountValue(item.discountValue === null ? '' : String(item.discountValue));
         setValidFrom(toDateInputValue(item.validFrom));
         setValidUntil(item.validUntil ? toDateInputValue(item.validUntil) : '');
-        setWindowEnabled(item.window !== null);
+        setWindowEnabled(item.window != null);
         setWindowWeekdays(item.window?.weekdays ?? []);
         setWindowStart(item.window?.startTime ?? '');
         setWindowEnd(item.window?.endTime ?? '');
@@ -242,9 +242,12 @@ export function VenuePromotionsManager({
                 : { discountValue: Number(discountValue) }),
             validFrom,
             validUntil: validUntil || null,
-            window: windowEnabled
-                ? { weekdays: windowWeekdays, startTime: windowStart, endTime: windowEnd }
-                : null,
+            ...windowFields(
+                hasWindow,
+                windowEnabled
+                    ? { weekdays: windowWeekdays, startTime: windowStart, endTime: windowEnd }
+                    : null
+            ),
             touristAudience: audience
         };
         // AC-2: «Para todos» always stores plus; an unchanged «Solo VIP» on edit is
@@ -253,7 +256,7 @@ export function VenuePromotionsManager({
             editing !== null &&
             audience === TouristAudienceEnum.VIP &&
             initialAudience === TouristAudienceEnum.VIP;
-        const parsed = VenuePromotionCreateRequestSchema.safeParse(body);
+        const parsed = createSchema.safeParse(body);
         if (!parsed.success) {
             const { validUntil: dateError } = zodIssuesToFieldErrors(
                 parsed.error.issues,
@@ -277,12 +280,12 @@ export function VenuePromotionsManager({
         await runRetryableEditorAutoSave({
             save: async () => {
                 const result = promotionId
-                    ? await venuePromotionsApi.update({
+                    ? await getApi().update({
                           id: listingId,
                           promotionId,
                           body: keepsVip ? omitAudience(parsed.data) : parsed.data
                       })
-                    : await venuePromotionsApi.create({ id: listingId, body: parsed.data });
+                    : await getApi().create({ id: listingId, body: parsed.data });
                 if (!result.ok) {
                     const errorText = apiErrorMessage(result.error);
                     notify(errorText, 'danger');
@@ -312,7 +315,7 @@ export function VenuePromotionsManager({
         }
         await runRetryableEditorAutoSave({
             save: async () => {
-                const result = await venuePromotionsApi.patch({
+                const result = await getApi().patch({
                     id: listingId,
                     promotionId: item.id,
                     body: { lifecycleState: state }
@@ -337,7 +340,7 @@ export function VenuePromotionsManager({
         if (!confirmed) return;
         await runRetryableEditorAutoSave({
             save: async () => {
-                const result = await venuePromotionsApi.remove({
+                const result = await getApi().remove({
                     id: listingId,
                     promotionId: item.id
                 });
@@ -357,7 +360,7 @@ export function VenuePromotionsManager({
     return (
         <Section
             title={t('venue.owner.editor.promotionsManager.title', 'Promociones')}
-            helpId={sectionHelpId({ vertical: 'venue', slug: 'promociones' })}
+            helpId={sectionHelpId({ vertical, slug: 'promociones' })}
         >
             <div className={styles.stack}>
                 {vipPausedTitles.length > 0 ? (
@@ -398,7 +401,7 @@ export function VenuePromotionsManager({
                                 plans: [{ name: upsellPlanName }],
                                 plansHref: buildUrl({
                                     locale,
-                                    path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
+                                    path: PRICING_PAGE_PATH_BY_AUDIENCE[vertical]
                                 })
                             }}
                         />
@@ -527,11 +530,12 @@ export function VenuePromotionsManager({
                         setWindowStart={setWindowStart}
                         windowEnd={windowEnd}
                         setWindowEnd={setWindowEnd}
+                        showWindow={hasWindow}
                         audienceField={
                             <PromotionAudienceField
                                 locale={locale}
                                 t={t}
-                                name="venue-promotion-touristAudience"
+                                name={`${vertical}-promotion-touristAudience`}
                                 value={audience}
                                 onChange={setAudience}
                                 freeQuota={freeQuota}
@@ -539,7 +543,7 @@ export function VenuePromotionsManager({
                                 vipOnlyAllowed={vipOnlyAllowed}
                                 plansHref={buildUrl({
                                     locale,
-                                    path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
+                                    path: PRICING_PAGE_PATH_BY_AUDIENCE[vertical]
                                 })}
                             />
                         }

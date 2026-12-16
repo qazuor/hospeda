@@ -70,6 +70,20 @@ export async function loadPlacePromotions({
     readonly entityType: OwnerPromotionEntityTypeEnum;
     readonly entityId: string;
 }): Promise<PlacePromotions> {
+    if (entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE) {
+        const places = await ownerPromotionTouristModel.findPublicPlaces({
+            accommodationIds: [],
+            venueIds: [],
+            experienceIds: [entityId]
+        });
+        if (!places.experiences.has(entityId)) {
+            throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Experience not found');
+        }
+        const promotions = await ownerPromotionTouristModel.findActiveForExperienceAllAudiences({
+            experienceId: entityId
+        });
+        return { promotions, places };
+    }
     if (entityType === OwnerPromotionEntityTypeEnum.VENUE) {
         const places = await ownerPromotionTouristModel.findPublicPlaces({
             accommodationIds: [],

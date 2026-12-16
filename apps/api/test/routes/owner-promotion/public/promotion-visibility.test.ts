@@ -25,11 +25,13 @@ const USER_ID = '11111111-1111-4111-8111-111111111111';
 const OWNER_ID = '22222222-2222-4222-8222-222222222222';
 const VENUE_ID = '33333333-3333-4333-8333-333333333333';
 const ACCOMMODATION_ID = '44444444-4444-4444-8444-444444444444';
+const EXPERIENCE_ID = '55555555-5555-4555-8555-555555555555';
 const REAL_NAME = 'Parrilla Don Secreto';
 
 const mocks = vi.hoisted(() => ({
     findPublicPlaces: vi.fn(),
     findActiveForVenueAllAudiences: vi.fn(),
+    findActiveForExperienceAllAudiences: vi.fn(),
     findActiveListingPage: vi.fn(),
     findActiveForAccommodation: vi.fn(),
     findActiveForVenue: vi.fn(),
@@ -70,6 +72,7 @@ vi.mock('@repo/db', async (importActual) => {
         ownerPromotionTouristModel: {
             findPublicPlaces: mocks.findPublicPlaces,
             findActiveForVenueAllAudiences: mocks.findActiveForVenueAllAudiences,
+            findActiveForExperienceAllAudiences: mocks.findActiveForExperienceAllAudiences,
             findActiveListingPage: mocks.findActiveListingPage
         }
     };
@@ -326,6 +329,102 @@ describe('GET /visible', () => {
             touristAudiences: ['plus', 'vip']
         });
         expect(items[0]).toMatchObject({ kind: 'visible', place: { id: ACCOMMODATION_ID } });
+    });
+});
+
+describe('GET /visible for an experience (HOS-2705)', () => {
+    const experienceUrl = `/visible?entityType=experience&entityId=${EXPERIENCE_ID}&seed=seed-abcdef12`;
+    const experiencePlaces = () => ({
+        accommodations: new Map(),
+        venues: new Map(),
+        experiences: new Map([
+            [EXPERIENCE_ID, { id: EXPERIENCE_ID, slug: 'kayak-en-el-rio', name: 'Kayak en el rio' }]
+        ])
+    });
+
+    beforeEach(() => {
+        mocks.findPublicPlaces.mockImplementation(async () => experiencePlaces());
+        mocks.findActiveForExperienceAllAudiences.mockImplementation(async () =>
+            PAGE_P.map((row) => ({
+                ...row,
+                entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
+                entityId: EXPERIENCE_ID
+            }))
+        );
+    });
+
+    it('a VIP reader gets every promotion of the experience, placed on it', async () => {
+        // Arrange
+        setReader('vip');
+
+        // Act
+        const response = await buildApp('vip').request(experienceUrl);
+        const items = await readItems(response);
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(items).toHaveLength(7);
+        expect(items[0]).toMatchObject({
+            kind: 'visible',
+            entityType: 'experience',
+            place: { id: EXPERIENCE_ID, slug: 'kayak-en-el-rio' }
+        });
+        expect(mocks.findActiveForVenueAllAudiences).not.toHaveBeenCalled();
+    });
+
+    it('a free reader gets exactly the quota visible and the rest locked (free / VIP model)', async () => {
+        // Arrange
+        setReader('free');
+
+        // Act
+        const items = await readItems(await buildApp('free').request(experienceUrl));
+
+        // Assert
+        expect(items.filter((item) => item.kind === 'visible')).toHaveLength(FREE_QUOTA);
+        expect(items.filter((item) => item.kind === 'locked')).toHaveLength(7 - FREE_QUOTA);
+    });
+
+    it('404 for an experience that is not published', async () => {
+        // Arrange
+        mocks.findPublicPlaces.mockResolvedValue({
+            accommodations: new Map(),
+            venues: new Map(),
+            experiences: new Map()
+        });
+
+        // Act
+        const response = await buildApp('guest').request(experienceUrl);
+
+        // Assert
+        expect(response.status).toBe(404);
+        expect(mocks.findActiveForExperienceAllAudiences).not.toHaveBeenCalled();
+    });
+
+    it('the listing resolves the place of an experience promotion through experienceIds', async () => {
+        // Arrange
+        setReader('vip');
+        mocks.findActiveListingPage.mockResolvedValue({
+            items: [
+                {
+                    ...promotion('plus'),
+                    entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
+                    entityId: EXPERIENCE_ID
+                }
+            ],
+            total: 1
+        });
+
+        // Act
+        const response = await buildApp('vip').request('/listing?page=1&pageSize=12');
+        const items = await readItems(response);
+
+        // Assert
+        expect(mocks.findPublicPlaces).toHaveBeenCalledWith({
+            accommodationIds: [],
+            venueIds: [],
+            experienceIds: [EXPERIENCE_ID]
+        });
+        expect(items[0]).toMatchObject({ place: { slug: 'kayak-en-el-rio' } });
     });
 });
 

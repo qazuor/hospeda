@@ -77,7 +77,9 @@ describe('ACCOUNT_NAV_GROUPS (config shape)', () => {
             ['experienceDashboard', 'mi-cuenta/tablero-experiencias'],
             ['experience-listings', 'mi-cuenta/comercio?vertical=experience'],
             // HOS-3050: the reviews of all the owner's experiences.
-            ['experienceReceivedReviews', 'mi-cuenta/comercio/experience/resenas']
+            ['experienceReceivedReviews', 'mi-cuenta/comercio/experience/resenas'],
+            // HOS-2705: the experience's own promos, through the entry redirect.
+            ['experiencePromotions', 'mi-cuenta/comercio/promociones-experiencias']
         ]);
     });
 

@@ -19,9 +19,12 @@ import type { ExperienceCardData } from '@/data/types';
 import TypeBadge from '@/components/shared/ui/TypeBadge.astro';
 import { getExperienceTypeIcon } from '@/lib/experience-type-icons';
 import CardPriceFooter from '@/components/shared/cards/CardPriceFooter.astro';
+import ListingVerifiedChip from '@/components/shared/cards/ListingVerifiedChip.astro';
 import { selectCardPhotoBadge } from '@/components/shared/cards/utils/card-photo-badge';
 import { resolveExperiencePriceDisplay } from '@/lib/experience/price-display';
 import { formatPrice } from '@/lib/format-utils';
+import CardPromotionPills from '@/components/shared/cards/CardPromotionPills.astro';
+import { resolveExperiencePromoBadges } from '@/lib/promotions/promotion-badges';
 import CompareCardOverlay from '@/components/shared/compare/CompareCardOverlay.astro';
 interface Props {
     readonly data: ExperienceCardData;
@@ -44,6 +47,8 @@ const detailUrl = buildUrl({ locale, path: `experiencias/${data.slug}/` });
 /** Type label from i18n (e.g. 'KAYAK_RENTAL' → 'Alquiler de kayak'). */
 const TypeIcon = getExperienceTypeIcon({ type: data.type });
 const typeLabel = t(`experience.type.${data.type}`, data.type);
+
+const promoBadges = resolveExperiencePromoBadges({ badge: data.promoBadge });
 
 const fullStars = Math.floor(data.averageRating);
 
@@ -137,6 +142,7 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 <TypeBadge label={typeLabel}>
                     <Fragment slot="icon"><TypeIcon size={12} weight="bold" aria-hidden="true" /></Fragment>
                 </TypeBadge>
+                <CardPromotionPills badges={promoBadges} locale={locale} />
                 <div class="exp-card__location-bar">
                     <LocationIcon size={12} weight="fill" aria-hidden="true" />
                     <span>{data.destinationName}</span>
@@ -182,7 +188,11 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
 
             <!-- Price + CTA row -->
             <CardPriceFooter locale={locale} price={price} cta={t('common.card.viewExperience')}
-                prefix={t('experience.priceFrom')} unit={data.priceUnit ? t(`experience.priceUnit.${data.priceUnit}`) : undefined} />
+                prefix={t('experience.priceFrom')} unit={data.priceUnit ? t(`experience.priceUnit.${data.priceUnit}`) : undefined}>
+                <Fragment slot="meta">
+                    {data.isVerified && <ListingVerifiedChip locale={locale} />}
+                </Fragment>
+            </CardPriceFooter>
         </div>
     </a>
 </article>
@@ -328,8 +338,9 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
     /* Category + location row */
     .exp-card__category-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
+        gap: 6px 10px;
         min-width: 0;
     }
 

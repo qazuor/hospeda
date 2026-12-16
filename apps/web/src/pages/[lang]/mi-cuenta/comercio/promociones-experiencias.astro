@@ -1,0 +1,51 @@
+---
+/**
+ * @file mi-cuenta/comercio/promociones.astro
+ * @description Entry of «Mis promociones» in the «Experiencias» area
+ * (HOS-2705, the twin of `promociones.astro`). It renders nothing: it redirects
+ * to the promos section of the owner's only experience, or to the experience
+ * list when there is not exactly one. The accommodation promos page is never the
+ * target.
+ *
+ * Auth: middleware protects /mi-cuenta/* (session required). Gated by the
+ * experience area's permissions (`PUBLISHER_ACCESS.experience`), never a role.
+ *
+ * @route     /[lang]/mi-cuenta/comercio/promociones-experiencias/
+ * @rendering SSR (prerender = false — owner-scoped redirect)
+ */
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+import { fetchOwnerListings, OwnerListingsUnavailableError } from '@/lib/listing/owner-listings';
+import { ownerListPath } from '@/lib/listing/owner-list-vertical';
+import { webLogger as logger } from '@/lib/logger';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import { buildUrl } from '@/lib/urls';
+import { resolveListingPromotionsTarget } from '@/lib/venue/venue-promotions-entry';
+import type { SupportedLocale } from '@/lib/i18n';
+
+export const prerender = false;
+
+const locale = Astro.locals.locale as SupportedLocale;
+
+const user = Astro.locals.user;
+if (!user) {
+    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+const denied = guardPublisherArea({ astro: Astro, area: 'experience' });
+if (denied) return denied;
+
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+let target = ownerListPath({ vertical: 'experience' });
+try {
+    target = resolveListingPromotionsTarget({
+        vertical: 'experience',
+        listings: await fetchOwnerListings({ cookieHeader })
+    });
+} catch (error) {
+    // The list page renders its own retry state, so a failed read lands there.
+    if (!(error instanceof OwnerListingsUnavailableError)) throw error;
+    logger.warn('[comercio/promociones-experiencias] owner listings read failed');
+}
+
+return Astro.redirect(buildUrl({ locale, path: target }));
+---

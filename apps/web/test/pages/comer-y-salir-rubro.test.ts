@@ -38,7 +38,8 @@ describe('comer-y-salir/rubro/[rubro]/index.astro', () => {
             );
             expect(src).toContain('ORGANIZATION_INFO.areaServed.name');
             expect(src).toContain('title={heading}');
-            expect(src).toContain('subtitle={intro}');
+            expect(src).toMatch(/<TypeLandingEditorial[^>]*type=\{collection.businessLine\}/);
+            expect(src).toMatch(/<ListingPageHeader[^>]*subtitle=\{intro\}/);
             expect(src).toContain('ogTagline={ogTagline}');
             expect(src).not.toContain("t('venue.listing.subtitle')");
         });

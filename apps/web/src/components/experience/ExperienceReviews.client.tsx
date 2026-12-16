@@ -25,6 +25,7 @@ import type { ExperienceReviewPublicItem } from '@/lib/api/endpoints';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { resolveReviewCardRating } from '@/lib/review-card-rating';
+import { type ReviewConfirmation, resolveReviewConfirmation } from '@/lib/review-confirmation';
 
 // API base URL — must be absolute (web app on host A, API on host B)
 const API_BASE = (import.meta.env.PUBLIC_API_URL ?? '').replace(/\/$/, '');
@@ -98,7 +99,9 @@ export function ExperienceReviews({
     const { user } = useAccountPermissions();
     const isAuthenticated = user !== null;
     const [formOpen, setFormOpen] = useState(false);
-    const [submission, setSubmission] = useState<'idle' | 'sending' | 'pending' | 'error'>('idle');
+    const [submission, setSubmission] = useState<'idle' | 'sending' | ReviewConfirmation | 'error'>(
+        'idle'
+    );
     const [ratingInvalid, setRatingInvalid] = useState(false);
     const ratingErrorId = useId();
 
@@ -121,7 +124,9 @@ export function ExperienceReviews({
             path: `/api/v1/protected/experiences/${encodeURIComponent(experienceId)}/reviews`,
             body: { overallRating, ...(content ? { content } : {}) }
         });
-        setSubmission(result.ok ? 'pending' : 'error');
+        // The confirmation follows the state the API persisted (HOS-3116): published at once
+        // unless the content filter held the review.
+        setSubmission(result.ok ? resolveReviewConfirmation({ data: result.data }) : 'error');
     }
 
     const [reviews, setReviews] = useState<readonly ExperienceReviewPublicItem[]>(initialReviews);
@@ -405,8 +410,12 @@ export function ExperienceReviews({
                 empty={totalReviews === 0}
                 onOpen={isAuthenticated ? () => setFormOpen(true) : undefined}
             >
-                {submission === 'pending' ? (
-                    <p role="status">{t('review.venueSidebar.pendingTitle')}</p>
+                {submission === 'published' || submission === 'pending' ? (
+                    <p role="status">
+                        {submission === 'published'
+                            ? t('review.venueSidebar.publishedTitle')
+                            : t('review.venueSidebar.pendingTitle')}
+                    </p>
                 ) : isAuthenticated && formOpen ? (
                     <form onSubmit={submitReview}>
                         <label>

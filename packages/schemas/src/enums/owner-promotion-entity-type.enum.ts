@@ -12,6 +12,7 @@ import { VerticalEnum } from './vertical.enum.js';
  *   accommodations (D-4 of SPEC-285, unchanged behaviour).
  * - `venue`: promotion of that venue; `entityId` is mandatory (there is no
  *   "all venues of the owner" promotion).
+ * - `experience`: promotion of that experience; `entityId` is mandatory too (HOS-2705).
  *
  * Values are lowercase on purpose: they mirror the `owner_promotion_entity_type_enum`
  * Postgres enum, which is unrelated to the uppercase `EntityTypeEnum` used by the
@@ -21,7 +22,9 @@ export enum OwnerPromotionEntityTypeEnum {
     /** The promotion hangs from an accommodation (or from all of the owner's). */
     ACCOMMODATION = 'accommodation',
     /** The promotion hangs from one venue. */
-    VENUE = 'venue'
+    VENUE = 'venue',
+    /** The promotion hangs from one experience (HOS-2705). */
+    EXPERIENCE = 'experience'
 }
 
 /**
@@ -73,6 +76,11 @@ export const OWNER_PROMOTION_SCOPES = {
     },
     [OwnerPromotionEntityTypeEnum.VENUE]: {
         vertical: VerticalEnum.VENUE,
+        ownerWide: false,
+        manage: { kind: 'editor_section', sectionId: 'promotions' }
+    },
+    [OwnerPromotionEntityTypeEnum.EXPERIENCE]: {
+        vertical: VerticalEnum.EXPERIENCE,
         ownerWide: false,
         manage: { kind: 'editor_section', sectionId: 'promotions' }
     }

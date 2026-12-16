@@ -182,10 +182,13 @@ describe('buildListingHubModel: Herramientas', () => {
         expect(model.tools[3]?.href).toContain('tablero-locales');
     });
 
-    it('gives an experience no promotions', () => {
+    it('points an experience to its own promotions section and its board (HOS-2705)', () => {
         const model = experience();
-        expect(ids(model)).toEqual(['qr', 'reviews', 'dashboard']);
-        expect(model.tools[2]?.href).toContain('tablero-experiencias');
+        expect(ids(model)).toEqual(['qr', 'reviews', 'promotions', 'dashboard']);
+        expect(model.tools[2]?.href).toContain(
+            '/mi-cuenta/comercio/experience/abc/editar/promociones'
+        );
+        expect(model.tools[3]?.href).toContain('tablero-experiencias');
     });
 
     it.each([

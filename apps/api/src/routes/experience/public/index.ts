@@ -14,6 +14,7 @@ import { publicGetExperienceByIdRoute } from './getById';
 import { publicGetExperienceBySlugRoute } from './getBySlug';
 import { publicGetExperienceFaqsRoute } from './getFaqs';
 import { publicGetExperienceFilterOptionsRoute } from './getFilterOptions';
+import { publicGetExperiencePromotionsRoute } from './getPromotions';
 import { publicListExperienceReviewsRoute } from './getReviews';
 import { publicListExperiencesRoute } from './list';
 
@@ -47,5 +48,8 @@ app.route('/', publicListExperienceReviewsRoute);
 
 // GET /:experienceId/faqs — List FAQs.
 app.route('/', publicGetExperienceFaqsRoute);
+
+// GET /:experienceId/promotions — Current promotions of a published experience (HOS-2705).
+app.route('/', publicGetExperiencePromotionsRoute);
 
 export { app as publicExperienceRoutes };

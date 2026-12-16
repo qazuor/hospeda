@@ -45,6 +45,7 @@
             "categoryHint": "Rate each category, or expand it to fine-tune each aspect."
         },
         "venue": {
+            "publishedNotice": "Your review is already published and visible on the listing.",
             "pendingNotice": "Your review is pending approval and will be visible once it has been checked.",
             "alreadyReviewed": "You have already submitted a review for this place."
         },
@@ -79,6 +80,8 @@
         "cta": "Leave a review",
         "signInCta": "Sign in to leave a review",
         "signInCtaHint": "You need an account to leave your review.",
+        "publishedTitle": "Review published",
+        "publishedBanner": "Your review is already published. Thanks for sharing your opinion!",
         "pendingTitle": "Review under moderation",
         "pendingBanner": "Your review was submitted and will be published once our team approves it."
     },
