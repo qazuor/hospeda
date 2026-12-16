@@ -199,6 +199,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // fallback, so a missing prefix does not render a raw key on an /en/ or
     // /pt/ page — it silently prints Spanish there instead.
     'listing.brochure',
+    'listing.departures',
     // HOS-1057 — `ExperienceCertificatePanel.client.tsx` names every state it
     // renders with an inline Spanish fallback, so a missing prefix does not
     // print a raw key on an /en/ or /pt/ page: it silently prints Spanish
