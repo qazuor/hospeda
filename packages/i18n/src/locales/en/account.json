@@ -50,7 +50,8 @@
             "promotions": "Promotions",
             "hostPanel": "Host panel",
             "venueBoard": "Venues board",
-            "experienceBoard": "Experiences board"
+            "experienceBoard": "Experiences board",
+            "reviews": "Reviews"
         }
     },
     "editorHub": {
@@ -2995,5 +2996,17 @@
             "feature": "Referral program",
             "description": "The referral program is for customers with an active subscription or a running trial."
         }
+    },
+    "listingReviews": {
+        "title": "Reviews of {{name}}",
+        "description": "See and answer the reviews this listing received on Hospeda.",
+        "breadcrumb": "Reviews",
+        "sectionTitle": "Received reviews",
+        "anonymous": "Customer",
+        "empty": "When someone reviews this listing, you will see it here so you can answer.",
+        "viewListing": "View public page",
+        "errorTitle": "We could not load the reviews",
+        "errorDescription": "Try again in a few seconds.",
+        "retry": "Retry"
     }
 }

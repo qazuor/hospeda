@@ -9,6 +9,10 @@
 
 import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 
+/** Cache only the guest-only discovery reads, not the other listing endpoints. */
+export const PUBLIC_LISTING_DISCOVERY_PATH =
+    /^\/api\/v1\/public\/(?:venues|experiences)\/(?:[^/]+\/(?:similar|nearby-pois)|destination\/[^/]+\/top-rated)\/?$/;
+
 /**
  * Path prefixes served from the API's in-process response cache under a key with
  * no actor in it. Used for read-only endpoints with no per-user data.

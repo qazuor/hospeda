@@ -1,5 +1,5 @@
 {
-  "contentHash": "7f1651d5e3a80e88be3e31ea4aa64932420c5a20adc5cffa82a35e1b13a6a89b",
+  "contentHash": "5ad5fe55cc0bb126355d2daabbf1c2952a2eb59d289e3bd3e3834b2e09b9873f",
   "locales": {
     "es": [
       {
@@ -1007,7 +1007,7 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-10",
+        "reviewedAt": "2026-12-15",
         "sections": {
           "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
           "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
@@ -1239,20 +1239,20 @@
           "ai-assistants",
           "calendar"
         ],
-        "reviewedAt": "2026-12-05",
+        "reviewedAt": "2026-12-15",
         "sections": {
-          "canDo": "Leer y responder las conversaciones de tus alojamientos en {{link:inquiries|Mensajes de huéspedes}}.",
+          "canDo": "Leer y responder en {{link:inquiries|Mensajes de huéspedes}} las conversaciones de tus alojamientos, locales y experiencias.",
           "expect": "- Las conversaciones con mensajes sin leer tienen una marca.\n- Un asistente redacta la respuesta y te la muestra antes de enviarla (mirá {{article:ai-assistants|cómo conectarlo}}).",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Mensajes de huéspedes». Ahí están las conversaciones de tus alojamientos, con una marca en las que tienen mensajes sin leer.",
+              "Entrá a «Mensajes de huéspedes». Cada conversación indica la ficha a la que corresponde. Las que tienen mensajes sin leer llevan una marca.",
               "Abrí la conversación que querés responder.",
               "Escribí tu respuesta en el cuadro (hasta 5000 caracteres) y tocá «Enviar».",
-              "También podés pedirle a este asistente que liste tus consultas y redacte una respuesta: te muestra el texto antes de enviarlo y solo se envía si lo confirmás."
+              "Para las consultas de alojamiento, también podés pedirle al asistente que las liste y redacte una respuesta: te muestra el texto antes de enviarlo y solo se envía si lo confirmás."
             ]
           },
-          "notExpect": "- Mensajes de huéspedes en comercios o experiencias.\n- Responder reseñas desde esta bandeja: mirá {{article:reviews|las reseñas}}.",
+          "notExpect": "- Consultas de locales o experiencias en el asistente: respondelas desde la bandeja del portal.\n- Responder reseñas desde esta bandeja: mirá {{article:reviews|las reseñas}}.",
           "troubleshooting": "### No puedo escribir en una conversación {#no-puedo-responder}\n\nLa conversación puede estar cerrada o la publicación ya no existir.\n\n### Los huéspedes preguntan por fechas ocupadas {#fechas}\n\nMantené al día {{article:calendar|tu calendario}}."
         },
         "summary": "Dónde llegan los mensajes de tus huéspedes y cómo se responden, también con un asistente.",
@@ -1721,7 +1721,7 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-11",
+        "reviewedAt": "2026-12-15",
         "sections": {
           "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
@@ -1805,10 +1805,10 @@
           "create-listing",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-07",
+        "reviewedAt": "2026-12-15",
         "sections": {
           "canDo": "Cargar la foto principal y sumar fotos a la galería desde la sección «Fotos» del editor:\n{{link:section:accommodation:fotos|Fotos de tu alojamiento}}, {{link:section:venue:fotos|Fotos de tu comercio}} o {{link:section:experience:fotos|Fotos de tu experiencia}}.\n\nEn los tres tipos de publicación podés reordenar la galería, elegir la portada y escribir el texto de cada foto.",
-          "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.\n- Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.\n- Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.\n- Video propio de un alojamiento: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}), debajo de las fotos aparece el bloque «Video propio (MP4)». El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada alojamiento admite un solo video y podés eliminarlo cuando quieras.\n- Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.",
+          "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.\n- Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.\n- Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.\n- Video propio de un alojamiento: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}), debajo de las fotos aparece el bloque «Video propio (MP4)». El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada alojamiento admite un solo video y podés eliminarlo cuando quieras.\n- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos» aparece el bloque para sumar el enlace de un video. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.\n- Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1969,7 +1969,7 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-10",
+        "reviewedAt": "2026-12-15",
         "sections": {
           "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",
@@ -2102,12 +2102,12 @@
           "inquiries",
           "listing-stats"
         ],
-        "reviewedAt": "2026-12-11",
+        "reviewedAt": "2026-12-15",
         "sections": {
-          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), y responder las de tus alojamientos desde el chat. Con el asistente conectado desde el chat de la IA podés pedirlas filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder». El asistente de WhatsApp, en cambio, trae todas tus reseñas (de todas tus publicaciones y rubros) y arma la respuesta con las que pediste; el único filtro propio es «sin responder».",
+          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. Las de un local o una experiencia se ven y se responden desde la herramienta «Reseñas» de esa publicación. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), y responder las de tus alojamientos, locales y experiencias desde el chat. Con el asistente conectado desde el chat de la IA podés pedirlas filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder». El asistente de WhatsApp, en cambio, trae todas tus reseñas (de todas tus publicaciones y rubros) y arma la respuesta con las que pediste; el único filtro propio es «sin responder».",
           "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
           "howTo": {
-            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.\n\n### Responder con un asistente de IA {#asistente}\n\nPedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas».",
+            "after": "### Reseñas de un local o una experiencia {#locales-experiencias}\n\nEntrá a la publicación (desde «Mis locales» o «Mis experiencias») y tocá «Reseñas» en sus herramientas. Ahí ves las reseñas de esa publicación, podés filtrar «Sin responder» y responder, editar o eliminar tu respuesta igual que en un alojamiento. Cada local y cada experiencia tiene su propia pantalla de reseñas.\n\n### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.\n\n### Responder con un asistente de IA {#asistente}\n\nPedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas» (alojamientos) o «Reseñas» de la publicación (locales y experiencias).",
             "steps": [
               "Entrá a «Reseñas recibidas» en el área anfitrión.",
               "Elegí «Sin responder» para ver solo las reseñas a las que todavía no contestaste.",
@@ -2116,10 +2116,10 @@
               "Cada reseña indica su estado: publicada, pendiente de aprobación o rechazada. Solo las aprobadas se ven en el sitio, y solo esas se pueden responder."
             ]
           },
-          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Editar o eliminar una respuesta con un asistente de IA: eso se hace desde «Reseñas recibidas».\n- Responder con un asistente de IA reseñas de locales o experiencias: por ahora solo se responden las de alojamientos.\n- Responder una reseña que todavía no está aprobada.",
+          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Editar o eliminar una respuesta con un asistente de IA: eso se hace desde la pantalla de reseñas.\n- Responder una reseña que todavía no está aprobada.",
           "troubleshooting": "### «Mis reseñas» no muestra las de mis huéspedes {#mis-resenas}\n\nEsa pantalla lista las reseñas que escribiste vos. Las que recibieron tus alojamientos están en «Reseñas recibidas». Para hablar con un huésped, usá {{article:inquiries|los mensajes de huéspedes}}.\n\n### Mi respuesta no aparece en la ficha {#respuesta-no-aparece}\n\nSi el filtro automático marcó tu texto, la respuesta queda en revisión y solo la ves vos. También puede haberla ocultado un administrador. En ese caso podés eliminarla y escribir una nueva."
         },
-        "summary": "Cómo ver las reseñas que recibieron tus alojamientos y cómo responderlas desde tu cuenta.",
+        "summary": "Cómo ver las reseñas que recibieron tus alojamientos, locales y experiencias y cómo responderlas desde tu cuenta.",
         "title": "Ver las reseñas de mis publicaciones",
         "translation": null,
         "verticals": [

@@ -45,13 +45,19 @@
  */
 
 import { LockIcon } from '@repo/icons';
-import { AdminEffectiveSetResponseSchema, VerticalEnum } from '@repo/schemas';
+import {
+    AdminEffectiveSetResponseSchema,
+    type TrackableEntityType,
+    VerticalEnum
+} from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTranslations } from '@/hooks/use-translations';
+import { buildAdminViewKpis } from '@/lib/analytics/admin-views-kpis';
+import { VIEW_ENTITY_LABEL_KEYS } from '@/lib/analytics/views-entity-types';
 import { fetchApi } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
 import { type TimeWindow, WindowToggle } from '../../views/WindowToggle';
@@ -112,7 +118,7 @@ export interface AdminViewKpi {
 
 /**
  * Admin resolver payload shape.
- * Three KPI tiles (one per entity type) with window label.
+ * One KPI tile per trackable entity type with window label.
  */
 export interface AdminViewsData {
     readonly kpis: ReadonlyArray<AdminViewKpi>;
@@ -268,18 +274,14 @@ function EditorViewsList({ items }: { readonly items: ReadonlyArray<ViewsEntityR
 // ADMIN SUMMARY ROWS (one row per entity type)
 // ============================================================================
 
-/** Spanish labels for entity types in the admin summary card. */
-const ENTITY_TYPE_LABELS_ES: Readonly<Record<string, string>> = {
-    ACCOMMODATION: 'Alojamientos',
-    POST: 'Posts',
-    EVENT: 'Eventos'
-};
-
 /**
  * Renders the platform-wide views summary for the ADMIN variant.
- * Three rows (ACCOMMODATION, POST, EVENT) each showing unique + total.
+ * One row per trackable entity type, each showing unique + total.
  */
 function AdminViewsSummary({ kpis }: { readonly kpis: ReadonlyArray<AdminViewKpi> }) {
+    const { t } = useTranslations();
+    const uniqueLabel = t('admin-pages.analytics.views.labelUnique').toLowerCase();
+    const totalLabel = t('admin-pages.analytics.views.labelTotal').toLowerCase();
     return (
         <ul
             className="divide-y divide-border"
@@ -292,11 +294,15 @@ function AdminViewsSummary({ kpis }: { readonly kpis: ReadonlyArray<AdminViewKpi
                     data-testid="views-admin-row"
                 >
                     <p className="font-medium text-foreground text-sm">
-                        {ENTITY_TYPE_LABELS_ES[kpi.key] ?? kpi.key}
+                        {t(VIEW_ENTITY_LABEL_KEYS[kpi.key as TrackableEntityType])}
                     </p>
                     <div className="flex shrink-0 items-center gap-3 text-muted-foreground text-xs tabular-nums">
-                        <span data-testid="views-unique">{kpi.extra.unique} únicos</span>
-                        <span data-testid="views-total">{kpi.value} totales</span>
+                        <span data-testid="views-unique">
+                            {kpi.extra.unique} {uniqueLabel}
+                        </span>
+                        <span data-testid="views-total">
+                            {kpi.value} {totalLabel}
+                        </span>
                     </div>
                 </li>
             ))}
@@ -353,7 +359,7 @@ interface RawEditorViewsResponse {
 interface RawAdminViewsSummaryResponse {
     readonly success: boolean;
     readonly data?: ReadonlyArray<{
-        readonly entityType: 'ACCOMMODATION' | 'POST' | 'EVENT';
+        readonly entityType: TrackableEntityType;
         readonly unique: number;
         readonly total: number;
     }>;
@@ -503,53 +509,7 @@ async function fetchAdminViewsSummary(window: TimeWindow): Promise<AdminViewsDat
     });
     const items = result.data.data ?? [];
 
-    const ORDER: ReadonlyArray<'ACCOMMODATION' | 'POST' | 'EVENT'> = [
-        'ACCOMMODATION',
-        'POST',
-        'EVENT'
-    ];
-    const byType = new Map(items.map((item) => [item.entityType, item]));
-
-    const kpis = ORDER.map((entityType) => {
-        const stat = byType.get(entityType);
-        return {
-            key: entityType,
-            label: {
-                es:
-                    entityType === 'ACCOMMODATION'
-                        ? 'Alojamientos'
-                        : entityType === 'POST'
-                          ? 'Posts'
-                          : 'Eventos',
-                en:
-                    entityType === 'ACCOMMODATION'
-                        ? 'Accommodations'
-                        : entityType === 'POST'
-                          ? 'Posts'
-                          : 'Events',
-                pt:
-                    entityType === 'ACCOMMODATION'
-                        ? 'Acomodações'
-                        : entityType === 'POST'
-                          ? 'Posts'
-                          : 'Eventos'
-            },
-            value: stat?.total ?? 0,
-            accent:
-                entityType === 'ACCOMMODATION'
-                    ? 'river'
-                    : entityType === 'POST'
-                      ? 'success'
-                      : 'warning',
-            icon:
-                entityType === 'ACCOMMODATION'
-                    ? 'buildings'
-                    : entityType === 'POST'
-                      ? 'article'
-                      : 'calendar',
-            extra: { unique: stat?.unique ?? 0 }
-        };
-    });
+    const kpis = buildAdminViewKpis({ items });
 
     return { kpis, window };
 }

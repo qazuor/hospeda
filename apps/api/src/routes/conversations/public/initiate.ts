@@ -10,7 +10,13 @@
  */
 import { AnalyticsEvents } from '@repo/analytics';
 import { accommodations, eq, getDb } from '@repo/db';
-import { CreateConversationAnonSchema, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import type { CreateConversationAnon } from '@repo/schemas';
+import {
+    CreateConversationAnonSchema,
+    conversationListingRef,
+    PermissionEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { ConversationService, createSystemActor } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -55,10 +61,11 @@ function buildConversationService(): ConversationService {
     );
 }
 
-async function resolveAccommodationAnalyticsContext(accommodationId: string): Promise<{
+async function resolveAccommodationAnalyticsContext(accommodationId?: string | null): Promise<{
     readonly destinationId?: string;
     readonly ownerId?: string;
 }> {
+    if (!accommodationId) return {};
     const db = getDb();
     const row = await db
         .select({ destinationId: accommodations.destinationId, ownerId: accommodations.ownerId })
@@ -123,14 +130,14 @@ const emailAccommodationRateLimiter = createKeyedRateLimitMiddleware({
     windowMs: 60 * 60 * 1000,
     keyPrefix: 'conv:initiate:email-accommodation',
     keyExtractor: (c: Context) => {
-        const body = c.get('_validatedBody' as never) as
-            | { guestEmail?: string; accommodationId?: string }
-            | undefined;
-        if (!body?.guestEmail || !body.accommodationId) return null;
+        const body = c.get('_validatedBody' as never) as CreateConversationAnon | undefined;
+        const ref = body && conversationListingRef(body);
+        if (!body?.guestEmail || !ref) return null;
         const email = body.guestEmail.toLowerCase().trim();
         // UUIDs are case-insensitive in Postgres: normalise so a case variant cannot
         // open a fresh bucket for the same listing.
-        return email.length > 0 ? `${email}|${body.accommodationId.toLowerCase()}` : null;
+        const bucket = ref.vertical === 'accommodation' ? ref.id : `${ref.vertical}:${ref.id}`;
+        return email.length > 0 ? `${email}|${bucket.toLowerCase()}` : null;
     }
 });
 
@@ -188,51 +195,33 @@ async function validateBody(c: Context, next: () => Promise<void>): Promise<Resp
 async function handler(c: Context): Promise<Response> {
     try {
         // TYPE-WORKAROUND: reading the upstream-stored validated body off the ctx; cast aligns the non-standard property with InitiateConversationSchema's parsed output shape.
-        const body = (c as unknown as Record<string, unknown>)._validatedBody as {
-            accommodationId: string;
-            guestName: string;
-            guestEmail: string;
-            guestPhone?: string;
-            message: string;
-            locale?: string;
-            checkIn?: string;
-            checkOut?: string;
-            guests?: number;
-        };
+        const body = (c as unknown as Record<string, unknown>)
+            ._validatedBody as CreateConversationAnon;
 
         const analyticsContext = await resolveAccommodationAnalyticsContext(body.accommodationId);
         const visitor = getVisitorContext(c);
 
         const conversationSvc = buildConversationService();
 
-        const result = await conversationSvc.initiateAnonymous(PUBLIC_SYSTEM_ACTOR, {
-            accommodationId: body.accommodationId,
-            guestName: body.guestName,
-            guestEmail: body.guestEmail,
-            guestPhone: body.guestPhone,
-            message: body.message,
-            locale: body.locale,
-            checkIn: body.checkIn,
-            checkOut: body.checkOut,
-            guests: body.guests
-        });
+        const result = await conversationSvc.initiateAnonymous(PUBLIC_SYSTEM_ACTOR, body);
 
         if (result.error) {
             if (result.error.code === ServiceErrorCode.ALREADY_EXISTS) {
-                captureServerAnalyticsEvent({
-                    distinctId: `anon:${body.accommodationId}`,
-                    name: AnalyticsEvents.contactOwnerFailed,
-                    properties: {
-                        accommodation_id: body.accommodationId,
-                        destination_id: analyticsContext.destinationId,
-                        owner_id: analyticsContext.ownerId,
-                        contact_method: 'platform_message',
-                        failure_reason: result.error.reason ?? 'conversation_duplicate',
-                        is_authenticated: false,
-                        locale: body.locale
-                    },
-                    ...(visitor ? { visitor } : {})
-                });
+                if (body.accommodationId)
+                    captureServerAnalyticsEvent({
+                        distinctId: `anon:${body.accommodationId}`,
+                        name: AnalyticsEvents.contactOwnerFailed,
+                        properties: {
+                            accommodation_id: body.accommodationId,
+                            destination_id: analyticsContext.destinationId,
+                            owner_id: analyticsContext.ownerId,
+                            contact_method: 'platform_message',
+                            failure_reason: result.error.reason ?? 'conversation_duplicate',
+                            is_authenticated: false,
+                            locale: body.locale
+                        },
+                        ...(visitor ? { visitor } : {})
+                    });
 
                 return createErrorResponse(
                     {
@@ -245,20 +234,21 @@ async function handler(c: Context): Promise<Response> {
                 );
             }
             if (result.error.code === ServiceErrorCode.NOT_FOUND) {
-                captureServerAnalyticsEvent({
-                    distinctId: `anon:${body.accommodationId}`,
-                    name: AnalyticsEvents.contactOwnerFailed,
-                    properties: {
-                        accommodation_id: body.accommodationId,
-                        destination_id: analyticsContext.destinationId,
-                        owner_id: analyticsContext.ownerId,
-                        contact_method: 'platform_message',
-                        failure_reason: result.error.reason ?? 'accommodation_deleted',
-                        is_authenticated: false,
-                        locale: body.locale
-                    },
-                    ...(visitor ? { visitor } : {})
-                });
+                if (body.accommodationId)
+                    captureServerAnalyticsEvent({
+                        distinctId: `anon:${body.accommodationId}`,
+                        name: AnalyticsEvents.contactOwnerFailed,
+                        properties: {
+                            accommodation_id: body.accommodationId,
+                            destination_id: analyticsContext.destinationId,
+                            owner_id: analyticsContext.ownerId,
+                            contact_method: 'platform_message',
+                            failure_reason: result.error.reason ?? 'accommodation_deleted',
+                            is_authenticated: false,
+                            locale: body.locale
+                        },
+                        ...(visitor ? { visitor } : {})
+                    });
 
                 return createErrorResponse(
                     {
@@ -271,20 +261,21 @@ async function handler(c: Context): Promise<Response> {
                 );
             }
 
-            captureServerAnalyticsEvent({
-                distinctId: `anon:${body.accommodationId}`,
-                name: AnalyticsEvents.contactOwnerFailed,
-                properties: {
-                    accommodation_id: body.accommodationId,
-                    destination_id: analyticsContext.destinationId,
-                    owner_id: analyticsContext.ownerId,
-                    contact_method: 'platform_message',
-                    failure_reason: result.error.reason ?? result.error.code.toLowerCase(),
-                    is_authenticated: false,
-                    locale: body.locale
-                },
-                ...(visitor ? { visitor } : {})
-            });
+            if (body.accommodationId)
+                captureServerAnalyticsEvent({
+                    distinctId: `anon:${body.accommodationId}`,
+                    name: AnalyticsEvents.contactOwnerFailed,
+                    properties: {
+                        accommodation_id: body.accommodationId,
+                        destination_id: analyticsContext.destinationId,
+                        owner_id: analyticsContext.ownerId,
+                        contact_method: 'platform_message',
+                        failure_reason: result.error.reason ?? result.error.code.toLowerCase(),
+                        is_authenticated: false,
+                        locale: body.locale
+                    },
+                    ...(visitor ? { visitor } : {})
+                });
 
             return createErrorResponse(
                 {
@@ -297,20 +288,21 @@ async function handler(c: Context): Promise<Response> {
             );
         }
 
-        captureServerAnalyticsEvent({
-            distinctId: `anon:${body.accommodationId}`,
-            name: AnalyticsEvents.contactOwnerCompleted,
-            properties: {
-                accommodation_id: body.accommodationId,
-                destination_id: analyticsContext.destinationId,
-                owner_id: analyticsContext.ownerId,
-                contact_method: 'platform_message',
-                conversation_flow: 'anonymous',
-                is_authenticated: false,
-                locale: body.locale
-            },
-            ...(visitor ? { visitor } : {})
-        });
+        if (body.accommodationId)
+            captureServerAnalyticsEvent({
+                distinctId: `anon:${body.accommodationId}`,
+                name: AnalyticsEvents.contactOwnerCompleted,
+                properties: {
+                    accommodation_id: body.accommodationId,
+                    destination_id: analyticsContext.destinationId,
+                    owner_id: analyticsContext.ownerId,
+                    contact_method: 'platform_message',
+                    conversation_flow: 'anonymous',
+                    is_authenticated: false,
+                    locale: body.locale
+                },
+                ...(visitor ? { visitor } : {})
+            });
 
         return createResponse(
             {

@@ -519,12 +519,15 @@
         },
         "views": {
             "title": "Entity Views",
-            "subtitle": "View statistics by accommodation, post, and event",
+            "subtitle": "View statistics by entity type",
             "summaryTitle": "Views Summary",
             "top10Title": "Top 10 by Type",
             "labelAccommodation": "Accommodations",
             "labelPost": "Posts",
             "labelEvent": "Events",
+            "labelVenue": "Food & nightlife",
+            "labelExperience": "Experiences",
+            "labelPartner": "Partners",
             "labelUnique": "Unique",
             "labelTotal": "Total",
             "colRank": "#",
@@ -535,7 +538,10 @@
                 "title": "Daily series (last 30 days)",
                 "accommodation": "Accommodations",
                 "post": "Posts",
-                "event": "Events"
+                "event": "Events",
+                "venue": "Food & nightlife",
+                "experience": "Experiences",
+                "partner": "Partners"
             }
         }
     },
@@ -2607,6 +2613,47 @@
             "ok": "Normal",
             "alert": "Alert",
             "unknown": "No data"
+        }
+    },
+    "experienceQualityScore": {
+        "type": "Activity type specified",
+        "price": "Pricing information specified",
+        "meetingPoint": "Meeting point specified",
+        "duration": "Duration specified"
+    },
+    "listingReviews": {
+        "filter": "Review status",
+        "empty": "No reviews match this filter.",
+        "loadError": "Could not load the reviews.",
+        "moderateError": "Could not save the review decision.",
+        "approve": "Approve review",
+        "reject": "Reject review"
+    },
+    "listingReviewReplies": {
+        "title": "Owner replies",
+        "help": "Review and moderate the replies owners posted on this listing's reviews.",
+        "filterLabel": "Moderation state",
+        "filterAll": "All",
+        "filterPending": "Pending moderation",
+        "filterApproved": "Approved",
+        "filterRejected": "Rejected",
+        "empty": "No owner replies match this filter.",
+        "loadError": "Could not load the owner replies.",
+        "moderateError": "Could not save the moderation decision.",
+        "anonymousReviewer": "Anonymous reviewer",
+        "noReviewText": "Review without text",
+        "reasonLabel": "Reason",
+        "reasonAria": "Moderation reason (optional)",
+        "reasonPlaceholder": "Optional reason",
+        "approve": "Approve",
+        "reject": "Reject",
+        "statePending": "Pending",
+        "stateApproved": "Approved",
+        "stateRejected": "Rejected",
+        "pagination": {
+            "previous": "Previous",
+            "next": "Next",
+            "status": "Page {{page}} of {{total}}"
         }
     }
 }

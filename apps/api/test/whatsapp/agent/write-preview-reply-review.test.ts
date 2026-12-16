@@ -222,7 +222,7 @@ describe('reply_review action label (HOS-2926, AC-25)', () => {
         const note = buildButtonOutcomeNote({ outcome: 'sent', toolName: 'reply_review' });
 
         // Assert
-        const label = 'una respuesta pública a una reseña de un alojamiento';
+        const label = 'una respuesta pública a una reseña de una ficha';
         expect(pending).toContain(`1. ${label}`);
         expect(note).toContain(`(${label})`);
     });

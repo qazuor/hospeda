@@ -21,6 +21,7 @@
  * - Unavailable state (source not found) renders unavailable body.
  */
 
+import { TRACKABLE_ENTITY_TYPES } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -57,7 +58,12 @@ vi.mock('@/hooks/use-translations', () => ({
                 'admin-dashboard.dashboard.host.views.locked.cta': 'Ver planes',
                 'common.window.ariaLabel': 'Período de tiempo',
                 'common.window.7d': '7d',
-                'common.window.30d': '30d'
+                'common.window.30d': '30d',
+                'admin-pages.analytics.views.labelAccommodation': 'Alojamientos',
+                'admin-pages.analytics.views.labelPost': 'Publicaciones',
+                'admin-pages.analytics.views.labelEvent': 'Eventos',
+                'admin-pages.analytics.views.labelUnique': 'Únicos',
+                'admin-pages.analytics.views.labelTotal': 'Totales'
             };
             return MAP[key] ?? key;
         }
@@ -440,7 +446,7 @@ describe('ViewsWidget — ADMIN summary variant', () => {
         mockResolveForScope.mockReturnValue({ found: true, options: adminFoundOptions });
     });
 
-    it('renders three rows for ACCOMMODATION, POST, EVENT', async () => {
+    it('renders one row per trackable type (zero-filled beyond the three returned)', async () => {
         mockFetchApi.mockResolvedValueOnce(
             envelope({
                 success: true,
@@ -464,10 +470,10 @@ describe('ViewsWidget — ADMIN summary variant', () => {
         });
 
         const rows = screen.getAllByTestId('views-admin-row');
-        expect(rows).toHaveLength(3);
+        expect(rows).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
 
         expect(screen.getByText('Alojamientos')).toBeInTheDocument();
-        expect(screen.getByText('Posts')).toBeInTheDocument();
+        expect(screen.getByText('Publicaciones')).toBeInTheDocument();
         expect(screen.getByText('Eventos')).toBeInTheDocument();
 
         // Unique and total values

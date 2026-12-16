@@ -15,7 +15,6 @@ import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { PENDING_ITEMS_CONVERSATION_ACTOR } from '../../../utils/pending-items-conversation-actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
-import { listOwnerInboxAccommodationIds } from '../../conversations/protected/owner/owner-inbox-accommodation-ids';
 
 let cachedService: PendingItemsService | undefined;
 
@@ -38,9 +37,6 @@ function getPendingItemsService(): PendingItemsService {
             conversations: {
                 getUnreadCount: (input) =>
                     conversations.getUnreadCount(PENDING_ITEMS_CONVERSATION_ACTOR, input)
-            },
-            accommodations: {
-                findInboxAccommodationIds: (ownerId) => listOwnerInboxAccommodationIds(ownerId)
             },
             benefitUsages: { countPendingForHost: (actor) => usages.countPendingForHost(actor) },
             reviews: { countUnansweredReceived: (input) => reviews.countUnansweredReceived(input) },

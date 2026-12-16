@@ -50,7 +50,8 @@
             "promotions": "Promoções",
             "hostPanel": "Painel do anfitrião",
             "venueBoard": "Painel de locais",
-            "experienceBoard": "Painel de experiências"
+            "experienceBoard": "Painel de experiências",
+            "reviews": "Avaliações"
         }
     },
     "editorHub": {
@@ -2995,5 +2996,17 @@
             "feature": "Programa de indicações",
             "description": "O programa de indicações é para clientes com uma assinatura ativa ou um teste em andamento."
         }
+    },
+    "listingReviews": {
+        "title": "Avaliações de {{name}}",
+        "description": "Veja e responda às avaliações que esta ficha recebeu no Hospeda.",
+        "breadcrumb": "Avaliações",
+        "sectionTitle": "Avaliações recebidas",
+        "anonymous": "Avaliador",
+        "empty": "Quando alguém avaliar esta ficha, você verá aqui para poder responder.",
+        "viewListing": "Ver página pública",
+        "errorTitle": "Não conseguimos carregar as avaliações",
+        "errorDescription": "Tente novamente em alguns segundos.",
+        "retry": "Tentar novamente"
     }
 }

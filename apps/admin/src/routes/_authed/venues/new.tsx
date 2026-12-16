@@ -2,8 +2,7 @@
  * Venue create page — allows admins to create a new venue listing.
  *
  * Uses `EntityCreatePageBase` with the venue consolidated config.
- * Supports an optional owner assignment via OwnerSelect (existing users only —
- * new-owner provisioning is out of scope for this task).
+ * Requires an owner (existing users only), picked in the identity section.
  * Gate-protected by VENUE_CREATE.
  */
 
@@ -26,8 +25,8 @@ export const Route = createFileRoute('/_authed/venues/new')({
  * Create page for a new venue listing.
  *
  * The create form includes all listing identity fields, venue-specific
- * fields (type, businessLines, priceRange), and operational fields.  An optional
- * owner can be assigned on creation via the ownerId field in the identity
+ * fields (type, businessLines, priceRange), and operational fields.  The owner
+ * is required and is assigned on creation via the ownerId field in the identity
  * section (backed by OwnerSelect in the consolidated config).
  */
 function VenueCreatePage() {

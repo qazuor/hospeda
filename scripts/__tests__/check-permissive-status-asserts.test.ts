@@ -19,6 +19,7 @@ import {
     scanTree,
     stripComments
 } from '../check-permissive-status-asserts.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const count = (source: string) => countPermissiveAsserts({ source });
 
@@ -294,9 +295,12 @@ describe('scanTree and run', () => {
 });
 
 describe('real tree', () => {
-    it('passes with the committed baseline', () => {
-        vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        expect(run({ rootDir: resolve(import.meta.dirname, '..', '..') })).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:permissive-status-asserts' }))(
+        'passes with the committed baseline',
+        () => {
+            vi.spyOn(console, 'log').mockImplementation(() => undefined);
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            expect(run({ rootDir: resolve(import.meta.dirname, '..', '..') })).toBe(0);
+        }
+    );
 });

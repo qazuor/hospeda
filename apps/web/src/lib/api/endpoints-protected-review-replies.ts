@@ -1,6 +1,8 @@
 /** Protected endpoints for the host's reply to a review (HOS-2199). */
 import type {
     AccommodationReviewReplyOwner,
+    ListingReceivedReview,
+    ListingReviewReplyOwner,
     OwnerReceivedReview,
     OwnerReceivedReviewsQuery
 } from '@repo/schemas';
@@ -76,5 +78,86 @@ export const reviewRepliesApi = {
         return apiClient.delete({
             path: `${PROTECTED}/accommodations/${accommodationId}/reviews/${reviewId}/reply`
         });
+    }
+};
+
+/** The verticals whose owners answer reviews listing by listing (HOS-2707). */
+export type ListingReplyVertical = 'venue' | 'experience';
+
+/** API path segment of each vertical. */
+const LISTING_SEGMENT: Readonly<Record<ListingReplyVertical, string>> = {
+    venue: 'venues',
+    experience: 'experiences'
+};
+
+/** One listing's received-reviews page, as the API returns it. */
+export interface ListingReceivedReviewsPage {
+    readonly items: readonly ListingReceivedReview[];
+    readonly total: number;
+    /** Whether the owner's plan sells `respond_reviews`. */
+    readonly canRespond: boolean;
+}
+
+/** Path of one review's reply of a venue or experience. */
+function listingReplyPath(input: {
+    readonly vertical: ListingReplyVertical;
+    readonly listingId: string;
+    readonly reviewId: string;
+}): string {
+    return `${PROTECTED}/${LISTING_SEGMENT[input.vertical]}/${input.listingId}/reviews/${input.reviewId}/reply`;
+}
+
+/** Reviews received on one venue or experience, and the reply write endpoints (HOS-2707). */
+export const listingReviewRepliesApi = {
+    /** List the reviews received on ONE of the caller's listings, with their live reply. */
+    listReceived({
+        vertical,
+        listingId,
+        page,
+        pageSize,
+        unanswered
+    }: {
+        readonly vertical: ListingReplyVertical;
+        readonly listingId: string;
+        readonly page?: number;
+        readonly pageSize?: number;
+        readonly unanswered?: boolean;
+    }): Promise<ApiResult<ListingReceivedReviewsPage>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/${LISTING_SEGMENT[vertical]}/${listingId}/reviews/received`,
+            params: { page, pageSize, unanswered: unanswered ? 'true' : undefined }
+        });
+    },
+
+    /** Publish the owner's reply to a review of an own listing. */
+    create(args: {
+        readonly vertical: ListingReplyVertical;
+        readonly listingId: string;
+        readonly reviewId: string;
+        readonly content: string;
+    }): Promise<ApiResult<ListingReviewReplyOwner>> {
+        return apiClient.postProtected({
+            path: listingReplyPath(args),
+            body: { content: args.content }
+        });
+    },
+
+    /** Rewrite the owner's live reply. */
+    update(args: {
+        readonly vertical: ListingReplyVertical;
+        readonly listingId: string;
+        readonly reviewId: string;
+        readonly content: string;
+    }): Promise<ApiResult<ListingReviewReplyOwner>> {
+        return apiClient.patch({ path: listingReplyPath(args), body: { content: args.content } });
+    },
+
+    /** Soft-delete the owner's live reply. */
+    remove(args: {
+        readonly vertical: ListingReplyVertical;
+        readonly listingId: string;
+        readonly reviewId: string;
+    }): Promise<ApiResult<{ readonly deleted: true }>> {
+        return apiClient.delete({ path: listingReplyPath(args) });
     }
 };

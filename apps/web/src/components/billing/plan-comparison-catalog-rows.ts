@@ -55,7 +55,7 @@ interface CatalogRowPresentation {
     readonly descKey: string;
     /** Decorative icon, resolved from the shared icon table. */
     readonly icon: ComponentType<IconProps> | undefined;
-    /** Omit the row while no plan column grants its entitlement (HOS-2258). */
+    /** Omit the row while none of the loaded plans grants its entitlement. */
     readonly hideUntilGranted?: boolean | undefined;
 }
 
@@ -89,8 +89,7 @@ const VENUE_CATALOG_PRESENTATION = {
                 labelKey: 'billing.comparison.row.venueVideos',
                 descKey: 'billing.comparison.rowDesc.venueVideos',
                 icon: COMPARISON_ROW_ICONS.venueVideos,
-                // HOS-2258: no venue plan grants `can_embed_video` yet
-                // (HOS-2280), so the row stays out of the table until one does.
+                // HOS-3065: show the row once the loaded catalog includes the grant.
                 hideUntilGranted: true
             }
         }
@@ -170,7 +169,18 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
     openingHours: {},
     price: {},
     amenities: {},
-    media: {},
+    media: {
+        traits: {
+            videos: {
+                rowId: 'experienceVideos',
+                labelKey: 'billing.comparison.row.experienceVideos',
+                descKey: 'billing.comparison.rowDesc.experienceVideos',
+                icon: COMPARISON_ROW_ICONS.experienceVideos,
+                // HOS-3065: show the row once the loaded catalog includes the grant.
+                hideUntilGranted: true
+            }
+        }
+    },
     contact: {},
     faqs: {},
     translations: {}

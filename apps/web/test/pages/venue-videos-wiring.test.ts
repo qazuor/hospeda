@@ -24,6 +24,27 @@ describe('venue ficha (HOS-2258)', () => {
     });
 });
 
+describe('experience ficha (HOS-3039)', () => {
+    const page = read('pages/[lang]/experiencias/[slug].astro');
+
+    it('puts videos in the gallery slot before the tabs, even without photos', () => {
+        expect(page).toMatch(/\{\(galleryImages\.length > 0 \|\| videos\.length > 0\) && \(/);
+        const slot =
+            page.match(
+                /<ListingDetailSlot name="galleryHeader">([\s\S]*?)<\/ListingDetailSlot>/
+            )?.[1] ?? '';
+        expect(slot).toMatch(/<ImageGallery[\s\S]*<ListingVideoSection videos=\{videos\}/);
+        expect(page.indexOf('</ListingDetailSlot>')).toBeLessThan(
+            page.indexOf('<ListingSectionTabs')
+        );
+    });
+
+    it('omits the video section when the projected, normalized videos are empty', () => {
+        expect(page).toMatch(/normalizeListingVideos\(\{\s*raw: \(raw\.media[^\n]+\)\?\.videos/);
+        expect(page).toMatch(/\{videos\.length > 0 && \(\s*<ListingVideoSection/);
+    });
+});
+
 describe('listing video block (AC-5)', () => {
     const block = read('components/listing/ListingVideoSection.astro');
 

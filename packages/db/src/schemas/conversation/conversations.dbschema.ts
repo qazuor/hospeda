@@ -1,6 +1,7 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
+    check,
     date,
     index,
     integer,
@@ -12,7 +13,9 @@ import {
 } from 'drizzle-orm/pg-core';
 import { accommodations } from '../accommodation/accommodation.dbschema.ts';
 import { ConversationStatusPgEnum } from '../enums.dbschema.ts';
+import { experiences } from '../experience/experiences.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
+import { venues } from '../venue/venue.dbschema.ts';
 import { conversationAccessTokens } from './conversation_access_tokens.dbschema.ts';
 import { conversationNotificationSchedules } from './conversation_notification_schedules.dbschema.ts';
 import { messages } from './messages.dbschema.ts';
@@ -21,8 +24,7 @@ import { messages } from './messages.dbschema.ts';
  * Conversations table.
  *
  * Represents a 1:1 messaging thread between a guest (anonymous or authenticated)
- * and the owner of a specific accommodation. A conversation is scoped to a single
- * accommodation and cannot be shared across multiple properties.
+ * and the owner of exactly one listing.
  *
  * Partial unique indexes (enforcing 1-conversation-per-identity rules) and the
  * anonymous-email linking index are defined in:
@@ -38,9 +40,13 @@ export const conversations = pgTable(
         id: uuid('id').primaryKey().defaultRandom(),
 
         /** FK → accommodations.id. ON DELETE RESTRICT: prevents accommodation hard-delete while conversations exist. */
-        accommodationId: uuid('accommodation_id')
-            .notNull()
-            .references(() => accommodations.id, { onDelete: 'restrict' }),
+        accommodationId: uuid('accommodation_id').references(() => accommodations.id, {
+            onDelete: 'restrict'
+        }),
+        venueId: uuid('venue_id').references(() => venues.id, { onDelete: 'restrict' }),
+        experienceId: uuid('experience_id').references(() => experiences.id, {
+            onDelete: 'restrict'
+        }),
 
         /** FK → users.id. NULL for anonymous guests until registration linking. ON DELETE SET NULL. */
         userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
@@ -141,6 +147,12 @@ export const conversations = pgTable(
         deletedById: uuid('deleted_by_id').references(() => users.id, { onDelete: 'set null' })
     },
     (table) => ({
+        listingCheck: check(
+            'conversations_exactly_one_listing',
+            sql`num_nonnulls(${table.accommodationId}, ${table.venueId}, ${table.experienceId}) = 1`
+        ),
+        venueIndex: index('conversations_venue_id_idx').on(table.venueId),
+        experienceIndex: index('conversations_experience_id_idx').on(table.experienceId),
         /** Owner inbox query: list all conversations for a given accommodation. */
         conversations_accommodationId_idx: index('conversations_accommodationId_idx').on(
             table.accommodationId

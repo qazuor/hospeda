@@ -1,4 +1,9 @@
 {
+    "discovery": {
+        "similarVenues": "Lugares similares",
+        "similarExperiences": "Experiencias similares",
+        "topRated": "Mejor puntuados"
+    },
     "brochure": {
         "qrHint": "Escaneá el código para ver la ficha completa, con fotos y opiniones.",
         "footer": "Ficha generada por Hospeda — hospeda.com.ar",
@@ -426,7 +431,7 @@
             },
             "video": {
                 "sectionTitle": "Videos",
-                "sectionDescription": "Agregá enlaces a videos de YouTube, Vimeo o Dailymotion que muestren tu local.",
+                "sectionDescription": "Agregá enlaces a videos de YouTube, Vimeo o Dailymotion.",
                 "empty": "Todavía no cargaste ningún video.",
                 "urlLabel": "Enlace del video",
                 "urlPlaceholder": "https://youtube.com/watch?v=...",
@@ -444,7 +449,7 @@
                 "noChanges": "No hay cambios para guardar",
                 "saving": "Guardando...",
                 "unsavedChanges": "Tenés cambios sin guardar. Si salís ahora se pierden. ¿Querés salir igual?",
-                "locked": "Los videos de tu local se incluyen en el plan {{plan}}."
+                "locked": "Los videos se incluyen en el plan {{plan}}."
             }
         },
         "checklist": {

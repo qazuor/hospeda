@@ -47,7 +47,8 @@ import {
     readErrorCode,
     refusedGateOf,
     sameMenuDraft,
-    TRANSLATION_UPSELL_COPY
+    TRANSLATION_UPSELL_COPY,
+    withMenuSectionItems
 } from './venue-menu-draft';
 
 /** What the panel is doing right now. */
@@ -140,7 +141,9 @@ export function useVenueMenu({ listingId, locale, menuUrl, upsellPlans }: UseVen
         (sectionIndex: number, update: (items: readonly MenuItemDraft[]) => MenuItemDraft[]) => {
             setSections((prev) =>
                 prev.map((section, i) =>
-                    i === sectionIndex ? { ...section, items: update(section.items) } : section
+                    i === sectionIndex
+                        ? withMenuSectionItems({ section, items: update(section.items) })
+                        : section
                 )
             );
         },

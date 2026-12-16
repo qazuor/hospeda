@@ -22,6 +22,9 @@ import { FOOD_EVENTS_CATEGORY, slugForEventCategory } from "@/lib/facet-slugs";
 import CtaOwnersSection from "@/components/sections/CtaOwnersSection.astro";
 import DestinationsSection from "@/components/sections/DestinationsSection.astro";
 import FeaturedAccommodationsSection from "@/components/sections/FeaturedAccommodationsSection.astro";
+import FeaturedDiscoverySection from "@/components/sections/FeaturedDiscoverySection.astro";
+import { listHomeDiscovery } from "@/lib/api/discovery-listings";
+import { HOME_FEATURED_ACCOMMODATIONS_LIMIT } from "@/lib/sections/featured-accommodations";
 import HeroSection from "@/components/sections/HeroSection.astro";
 import { HERO_IMAGE_SIZES, HERO_RAW_SLIDES, buildHeroVariants } from "@/components/sections/hero-images";
 import LatestArticlesSection from "@/components/sections/LatestArticlesSection.astro";
@@ -41,8 +44,8 @@ import type { SupportedLocale } from "@/lib/i18n";
 import { buildUrl } from "@/lib/urls";
 import { slugForAccommodationType } from "@/lib/facet-slugs";
 import { AccommodationTypeEnum } from "@repo/schemas";
-import { CACHE_TAG_HOME } from "@repo/cache-tags";
-import { applyCacheHeaders, markResponseDegraded } from "@/lib/cache/response-cache";
+import { CACHE_TAG_COLLECTIONS, CACHE_TAG_HOME } from "@repo/cache-tags";
+import { applyCacheHeaders, markResponseDegraded, markResponseDegradedFromApi } from "@/lib/cache/response-cache";
 
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
@@ -64,7 +67,8 @@ applyCacheHeaders({
 	headers: Astro.response.headers,
 	cacheable: true,
 	cacheClass: 'home',
-	tags: [CACHE_TAG_HOME]
+	// The public venue and experience writes already purge their collection tags.
+	tags: [CACHE_TAG_HOME, CACHE_TAG_COLLECTIONS.venue, CACHE_TAG_COLLECTIONS.experience]
 });
 
 // Site-level structured data (SPEC-157 REQ-5)
@@ -79,9 +83,8 @@ const logoUrl = `${siteUrl}/android-chrome-512x512.png`;
 // resolves to the same resource the hero paints — no duplicate download.
 const heroFirstSlide = await buildHeroVariants({ rawImage: HERO_RAW_SLIDES[0] });
 
-// Fetch city destinations, partners, and platform stats concurrently — these
-// three SSR reads are fully independent of each other (HOS-160 perf shape).
-const [destinationsResult, partnersResult, statsResult] = await Promise.all([
+// Independent public reads run concurrently (HOS-160 perf shape).
+const [destinationsResult, partnersResult, statsResult, venuesResult, experiencesResult] = await Promise.all([
     // Fetch city destinations for the search bar (SSG — fetched at build time)
     destinationsApi.list({
         destinationType: "CITY",
@@ -96,9 +99,11 @@ const [destinationsResult, partnersResult, statsResult] = await Promise.all([
     partnerApi.list({ pageSize: 20 }),
     // Fetch platform stats for the stats section (SSG — fetched at build time)
     statsApi.getPlatformStats(),
+    listHomeDiscovery({ vertical: 'venue', locale, pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
+    listHomeDiscovery({ vertical: 'experience', locale, pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
 ]);
 
-// Any of the three failing means the home renders with a section silently
+// Any of these failing means the home renders with a section silently
 // missing — no banner, no error text, just absence — and the `cacheable: true`
 // above would hand that hollow page to the edge for an hour fresh plus an hour
 // of stale-while-revalidate (HOS-1154 review finding).
@@ -112,9 +117,12 @@ const [destinationsResult, partnersResult, statsResult] = await Promise.all([
 // Fail-soft is still the right BEHAVIOUR — a missing partner marquee must not
 // 500 the home. What was wrong was calling that result cacheable. The four
 // homepage sections below fetch independently and mark themselves the same way.
-if (!destinationsResult.ok || !partnersResult.ok || !statsResult.ok) {
+if (!destinationsResult.ok || !partnersResult.ok || !statsResult.ok || !venuesResult.ok || !experiencesResult.ok) {
     markResponseDegraded({ locals: Astro.locals });
 }
+markResponseDegradedFromApi({ locals: Astro.locals, results: [venuesResult, experiencesResult] });
+const venueDiscovery = venuesResult.ok ? venuesResult.data : undefined;
+const experienceDiscovery = experiencesResult.ok ? experiencesResult.data : undefined;
 
 const destinations = destinationsResult.ok
     ? destinationsResult.data.items.map((d) => ({
@@ -268,6 +276,8 @@ const categoryTiles = [
 
     <!-- 2. Featured Accommodations -->
     <FeaturedAccommodationsSection locale={locale} />
+    {venueDiscovery && <FeaturedDiscoverySection locale={locale} vertical="venue" selection={venueDiscovery} warm={true} />}
+    {experienceDiscovery && <FeaturedDiscoverySection locale={locale} vertical="experience" selection={experienceDiscovery} warm={!venueDiscovery} />}
 
     <!-- 3. Category Tiles -->
     <CategoryTiles

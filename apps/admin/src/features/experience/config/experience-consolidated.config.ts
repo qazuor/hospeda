@@ -357,7 +357,7 @@ export const createExperienceConsolidatedConfig = (
     t: ReturnType<typeof useTranslations>['t']
 ): ConsolidatedEntityConfig => ({
     sections: [
-        createListingIdentitySection('experience'),
+        createListingIdentitySection('experience', t),
         createExperienceSpecificSection(),
         createMeetingPointSection(),
         createPracticalDetailsSection(),

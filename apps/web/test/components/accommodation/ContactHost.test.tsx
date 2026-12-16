@@ -140,6 +140,47 @@ function arrangeConversation(conversationId: string | null = null): void {
 // ---------------------------------------------------------------------------
 
 describe('ContactHost', () => {
+    it.each([
+        ['venue', 'venueId'],
+        ['experience', 'experienceId']
+    ] as const)('submits an anonymous inquiry to the %s FK only', async (vertical, key) => {
+        const fetchMock = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValue(
+                new Response(
+                    JSON.stringify({ success: true, data: { status: 'pending_verification' } }),
+                    { status: 200 }
+                )
+            );
+        render(
+            <ContactHost
+                accommodation={ACTIVE_ACCOMMODATION}
+                locale={LOCALE}
+                vertical={vertical}
+            />
+        );
+        fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Ana' } });
+        fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'ana@example.org' } });
+        fireEvent.change(screen.getByRole('textbox', { name: /message/i }), {
+            target: { value: 'Hola' }
+        });
+
+        const form = screen.getByRole('textbox', { name: /message/i }).closest('form');
+        if (!form) throw new Error('Contact form missing');
+        await act(async () => {
+            fireEvent.submit(form);
+        });
+
+        const [, request] =
+            fetchMock.mock.calls.find(([url]) =>
+                String(url).endsWith('/public/conversations/initiate')
+            ) ?? [];
+        expect(JSON.parse(String(request?.body))).toMatchObject({
+            [key]: ACTIVE_ACCOMMODATION.id,
+            message: 'Hola'
+        });
+        expect(JSON.parse(String(request?.body))).not.toHaveProperty('accommodationId');
+    });
     beforeEach(() => {
         // Default: an anonymous visitor — the variant a cached page must render.
         // Tests covering the signed-in modes call `arrangeSession(true)`.

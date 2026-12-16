@@ -45,6 +45,7 @@ import { protectedGetVenueMenuQrScansRoute } from './menuQrScans';
 import { protectedVenueMineStatsRoute } from './mineStats';
 import { protectedPatchVenueRoute } from './patch';
 import { protectedPatchVenuePromotionRoute } from './patchPromotion';
+import { protectedProposeVenueMenuTranslationRoute } from './proposeMenuTranslation';
 import { protectedPublishVenueRoute } from './publish';
 import { protectedPurgeVenueRoute } from './purge';
 import { protectedVenuePurgePreviewRoute } from './purgePreview';
@@ -60,6 +61,12 @@ import { protectedRemoveVenueMediaRoute } from './removeMedia';
 import { protectedReorderVenueFaqsRoute } from './reorderFaqs';
 import { protectedReorderVenueMediaRoute } from './reorderMedia';
 import { protectedVenueReportFixedRoute } from './reportFixed';
+import {
+    protectedCreateVenueReviewReplyRoute,
+    protectedDeleteVenueReviewReplyRoute,
+    protectedEditVenueReviewReplyRoute,
+    protectedListReceivedVenueReviewsRoute
+} from './reviewReply';
 import { protectedGetVenueSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedVenueMediaRoute } from './setFeaturedMedia';
 import { protectedGetVenueStatsRoute } from './stats';
@@ -130,6 +137,7 @@ app.route('/', protectedGetVenuePhotoAllowanceRoute);
 // PUT /{id}/menu — replace the structured carta. Gated on
 // MANAGE_VENUE_MENU (venue-pro and above).
 app.route('/', protectedPutVenueMenuRoute);
+app.route('/', protectedProposeVenueMenuTranslationRoute);
 
 // POST /{id}/menu-file — upload the photo/PDF alternative. Gated on
 // MANAGE_VENUE_MENU, same as PUT /{id}/menu (HOS-895 PR2 — owner
@@ -225,6 +233,13 @@ app.route('/', protectedRemoveVenueFaqRoute);
 
 // POST /{venueId}/reviews — Tourist creates a review.
 app.route('/', protectedCreateVenueReviewRoute);
+
+// GET /{id}/reviews/received and POST|PATCH|DELETE /{id}/reviews/{reviewId}/reply
+// — the owner's reply to a review (HOS-2707).
+app.route('/', protectedListReceivedVenueReviewsRoute);
+app.route('/', protectedCreateVenueReviewReplyRoute);
+app.route('/', protectedEditVenueReviewReplyRoute);
+app.route('/', protectedDeleteVenueReviewReplyRoute);
 
 // Media management (HOS-372) — gated on VENUE_EDIT_OWN/VENUE_EDIT_ALL
 // inside the service layer via checkVenueCanEditMedia.

@@ -17,6 +17,7 @@ import CompareModeControls from '@/components/shared/compare/CompareModeControls
 import EmptyState from '@/components/shared/feedback/EmptyState.astro';
 import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
 import MapPlaceholder from '@/components/MapPlaceholder.astro';
+import ListingMapFrame from '@/components/maps/ListingMapFrame.astro';
 import { AccommodationsListingMap } from '@/components/maps/AccommodationsListingMap.client';
 import { FilterSidebar } from '@/components/shared/filters/FilterSidebar.client';
 import { destinationsApi, SSR_PUBLIC_CACHE_TTL_MS } from '@/lib/api/endpoints';
@@ -284,7 +285,7 @@ const { typeLabels, detailHrefById, reviewsLabelById, photosLabelById, priceLabe
 	)}
 
 	{!hasError && locatedCount > 0 && (
-		<div class="acc-listing-map" id="acc-listing-map">
+		<ListingMapFrame>
 			<AccommodationsListingMap
 				client:only="react"
 				initialItems={locatedCards}
@@ -340,7 +341,7 @@ const { typeLabels, detailHrefById, reviewsLabelById, photosLabelById, priceLabe
 					title={t('maps.loadingTitle')}
 				/>
 			</AccommodationsListingMap>
-		</div>
+		</ListingMapFrame>
 	)}
 </ListingLayout>
 
@@ -354,76 +355,4 @@ const { typeLabels, detailHrefById, reviewsLabelById, photosLabelById, priceLabe
 		margin: var(--space-4, 16px) 0;
 	}
 
-	.acc-listing-map {
-		width: 100%;
-		min-height: 600px;
-		margin: var(--space-4, 16px) 0 var(--space-6, 24px);
-	}
-	/* Mobile: turn the map into a near-fullscreen pane so the user lands on
-	 * a real map view instead of a strip under the header. Height fills the
-	 * viewport below the navbar and the compact wave bar; --wave-bar-compact
-	 * is published by the auto-scroll script after measuring the bar in its
-	 * compact state. The fallback (88px) keeps the layout sane on first
-	 * paint before measurement.
-	 *
-	 * Width breaks out of the parent container padding via the classic
-	 * full-bleed trick so the map uses 100% of the viewport width.
-	 */
-	@media (max-width: 768px) {
-		.acc-listing-map {
-			/* Default to the wave bar's expected compact height (77px without
-			 * the decorative SVG — see the :global(.wave-header__wave) rule
-			 * below). Keeping a static value avoids a layout flash between
-			 * first paint and the moment the script publishes the measured
-			 * value, which left a tile-less gray strip in the map. */
-			height: calc(
-				100svh - var(--navbar-height, 80px) - var(--wave-bar-compact, 77px) -
-				var(--mobile-dock-height) - var(--bottom-safe-inset, 0px)
-			);
-			min-height: 0;
-			margin: 0;
-			width: 100vw;
-			margin-left: calc(50% - 50vw);
-			margin-right: calc(50% - 50vw);
-			/* Clip the inner React island's content (disclaimer + warm bg
-			 * fringes) to the box so they don't show below the map. */
-			overflow: hidden;
-		}
-
-		/* Make the React island (astro-island custom element) propagate the
-		 * full height down to the .root / leaflet container — without this,
-		 * astro-island defaults to display:inline-like behavior and the inner
-		 * `.root { height: 100% }` collapses to its content height instead of
-		 * filling .acc-listing-map. */
-		.acc-listing-map :global(astro-island) {
-			display: block;
-			width: 100%;
-			height: 100%;
-		}
-
-		/* Mobile fullscreen map: drop the card chrome. */
-		.acc-listing-map :global([class*="root"]) {
-			border-radius: 0;
-			box-shadow: none;
-		}
-
-		/* HOS-84: the decorative wave SVG is gone (Opt-B "band puro"), so the old
-		 * `:global(.wave-header__wave) { display: none }` rule for this view is
-		 * obsolete and has been removed. The flat band already hands off cleanly
-		 * to the map. */
-	}
 </style>
-
-<script>
-	import { setupMobileFullscreenMap } from '@/lib/maps/accommodation-map-fullscreen.client';
-
-	// Fire on first paint (DOMContentLoaded) and on every SPA navigation
-	// (astro:page-load). The fullscreen-map setup is idempotent so re-runs
-	// are safe — the data attribute and class are no-ops when already set.
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', setupMobileFullscreenMap, { once: true });
-	} else {
-		setupMobileFullscreenMap();
-	}
-	document.addEventListener('astro:page-load', setupMobileFullscreenMap);
-</script>

@@ -35,6 +35,10 @@ import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import ListingHouseRules from '@/components/listing/ListingHouseRules.astro';
 import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
+import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
+import WhatsNearbySection from '@/components/accommodation/WhatsNearbySection.astro';
+import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
+import { normalizeListingVideos } from '@/lib/listing/listing-videos';
 import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
 import { buildListingSectionTabs, LISTING_SECTION_IDS } from '@/lib/listing-section-tabs';
 import { buildLoginRedirect } from '@/lib/auth-redirect';
@@ -71,7 +75,7 @@ import { resolveListingBarPhoneHref } from '@/lib/listing-contact/listing-action
 import type { VenueOpeningHoursEntry } from '@/data/types';
 
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
-import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import { applyCacheHeaders, markResponseDegraded, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
 export const prerender = false;
 
 const locale = Astro.locals.locale as SupportedLocale;
@@ -135,11 +139,23 @@ applyCacheHeaders({
 markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 
 // --- Parallel secondary fetches (reviews + FAQs, inline FAQs first) ---
-const { reviews, totalReviews, faqs } = await fetchExperienceSecondaryData({
-    experienceId: experience.id,
-    inlineFaqs: experience.faqs,
-    fallbackTotalReviews: experience.reviewsCount
-});
+const [secondary, similarSettled, nearbySettled] = await Promise.all([
+    fetchExperienceSecondaryData({
+        experienceId: experience.id,
+        inlineFaqs: experience.faqs,
+        fallbackTotalReviews: experience.reviewsCount
+    }),
+    Promise.allSettled([experiencesApi.getSimilar({ id: experience.id })]).then(([result]) => result),
+    Promise.allSettled([experiencesApi.getNearbyPois({ slug: experience.slug })]).then(([result]) => result)
+]);
+const { reviews, totalReviews, faqs } = secondary;
+const similar = similarSettled.status === 'fulfilled' ? similarSettled.value : null;
+const nearby = nearbySettled.status === 'fulfilled' ? nearbySettled.value : null;
+if (!similar?.ok || similar.degraded || !nearby?.ok || nearby.degraded) {
+    markResponseDegraded({ locals: Astro.locals });
+}
+const similarItems = similar?.ok ? similar.data : [];
+const nearbyPois = nearby?.ok ? nearby.data.items : [];
 
 // --- FAQPage JSON-LD when FAQs exist (HOS-2579 §6.6, same helper as accommodation) ---
 const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSections({
@@ -152,6 +168,10 @@ const { images: galleryImages } = buildExperienceGalleryImages({
     media: raw.media,
     name: experience.name,
     featuredImage: experience.featuredImage
+});
+// As for venues, the public API empties media.videos without can_embed_video.
+const videos = normalizeListingVideos({
+    raw: (raw.media as { readonly videos?: unknown } | null)?.videos
 });
 
 // --- SSR bookmark status for hero ---
@@ -204,7 +224,7 @@ const contactChannels = hasContactBlock
     ? buildExperienceChannels({ contactInfo: experience.contactInfo })
     : [];
 // One predicate for every contact entry point (summary, bar, panel, assistant).
-const hasContactAction = contactChannels.length > 0 || experienceWhatsApp !== null;
+const hasContactAction = true;
 const contactPrice = buildExperienceContactPrice({
     priceFrom: experience.priceFrom,
     priceUnit: experience.priceUnit,
@@ -340,19 +360,24 @@ const headerProps = buildExperienceHeader({
          §6.1). The source order of the ListingDetailSlot wrappers is guarded by
          listing-detail-section-order.guard.test.ts. -->
     <div class="exp-detail">
-        <!-- Slot 1: gallery -->
-        {galleryImages.length > 0 && (
+        <!-- Slot 1: gallery and linked videos -->
+        {(galleryImages.length > 0 || videos.length > 0) && (
             <ListingDetailSlot name="galleryHeader">
-                <div id={LISTING_SECTION_IDS.photos} class="exp-detail__gallery">
-                    <ImageGallery
-                        client:load
-                        images={galleryImages}
-                        locale={locale}
-                        variant="detail"
-                        mobileTrack
-                    />
-                    <GalleryTapBridge />
-                </div>
+                {galleryImages.length > 0 && (
+                    <div id={LISTING_SECTION_IDS.photos} class="exp-detail__gallery">
+                        <ImageGallery
+                            client:load
+                            images={galleryImages}
+                            locale={locale}
+                            variant="detail"
+                            mobileTrack
+                        />
+                        <GalleryTapBridge />
+                    </div>
+                )}
+                {videos.length > 0 && (
+                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
+                )}
             </ListingDetailSlot>
         )}
 
@@ -424,9 +449,10 @@ const headerProps = buildExperienceHeader({
              the paid half (HOS-1049), gated by `buildExperienceLocation` on
              `meetingPointDirectionsEnabled`, which the API resolves live from the
              provider's current plan. -->
-        {locationSection && (
+        {(locationSection || nearbyPois.length > 0) && (
             <ListingDetailSlot name="location">
-                <LocationSection {...locationSection} />
+                {locationSection && <LocationSection {...locationSection} />}
+                <WhatsNearbySection pointsOfInterest={nearbyPois} locale={locale} />
             </ListingDetailSlot>
         )}
 
@@ -528,6 +554,11 @@ const headerProps = buildExperienceHeader({
             entityId={experience.id}
         />
     </div>
+    {similarItems.length > 0 && (
+        <ListingDetailSlot name="related" gap="none">
+            <DiscoveryCarousel vertical="experience" items={similarItems} title={t('listing.discovery.similarExperiences')} locale={locale} />
+        </ListingDetailSlot>
+    )}
     <!-- AI chat widget (HOS-400) — signed-in visitors only, resolved in the
          browser. Mounted unconditionally, exactly as the accommodation page
          does: the widget renders nothing until it resolves a session, and both
@@ -565,6 +596,7 @@ const headerProps = buildExperienceHeader({
     />
     {hasContactAction && (
         <ListingChannelsPanel
+            inquiryEnabled
             client:idle
             panelId={panelId}
             listingId={experience.id}

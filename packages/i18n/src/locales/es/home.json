@@ -28,6 +28,24 @@
     "search": {
         "placeholder": "¿Adónde vas?"
     },
+    "featuredDiscovery": {
+        "venue": {
+            "tagline": "Sabores y encuentros",
+            "title": "Lugares destacados para comer y salir",
+            "description": "Encuentra restaurantes, bares y otros lugares para disfrutar en el Litoral.",
+            "seeAll": "Ver todos los locales"
+        },
+        "experience": {
+            "tagline": "Planes para explorar",
+            "title": "Experiencias destacadas",
+            "description": "Descubre actividades y paseos para conocer el Litoral.",
+            "seeAll": "Ver todas las experiencias"
+        }
+    },
+    "discoveryFallback": {
+        "topRated": "Mejor puntuados",
+        "newest": "Nuevos en Hospeda"
+    },
     "featuredAccommodations": {
         "title": "Alojamientos destacados",
         "description": "Lugares para hospedarte, elegidos para vos en la costa del río Uruguay.",

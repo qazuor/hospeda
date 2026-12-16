@@ -95,10 +95,6 @@ const ROW_EXCEPTIONS: Readonly<
         checks: ['guest'],
         reason: 'OAuth redirect reached by Google, not by a session; CSRF cookie, public gate (302)'
     },
-    'GET /api/v1/protected/venues/:id/media': {
-        checks: ['guest'],
-        reason: 'CONTRACT FINDING: plain createCRUDRoute with no auth gate; a guest reaches the handler instead of 401'
-    },
     'PATCH /api/v1/admin/conversations/:id/status': {
         checks: ['noPermission'],
         reason: 'CONTRACT FINDING: the permission depends on body.status, so the body is validated (400) before the permission (403)'
@@ -351,6 +347,12 @@ describe('HOS-2807 T-6.1 — tier gates for every route of the manifest', () => 
             .filter((row) => noPermission.get(row.key) !== 403)
             .map((row) => offender({ row, status: noPermission.get(row.key) ?? 0 }));
         expect(failures).toEqual([]);
+    });
+
+    it('keeps menu translation proposals in the protected permission matrix', () => {
+        const key = 'POST /api/v1/protected/venues/:id/menu/translations/ai';
+        expect(guest.get(key)).toBe(401);
+        expect(noPermission.get(key)).toBe(403);
     });
 
     it('admin: a signed-in user without admin access gets 403', () => {

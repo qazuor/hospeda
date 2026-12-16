@@ -2,7 +2,7 @@
  * Experience view page — displays a single experience listing with:
  *  - General fields via EntityViewContent (flat mode)
  *  - FAQs sub-tab (FaqManager, experiences entity type)
- *  - Reviews moderation sub-tab (pending reviews + approve/reject actions)
+ *  - Link to full review moderation via PageTabs
  *  - Assign-owner action (OwnerSelect + useAssignExperienceOwnerMutation)
  *  - Purge action at the owner's request (action 23, ListingPurgeOnRequestCard);
  *    the panel has no other listing delete or restore (HOS-1477, AC:V6:25)
@@ -21,12 +21,8 @@ import { OwnerSelect } from '@/components/selects/OwnerSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui-wrapped';
-import {
-    useAssignExperienceOwnerMutation,
-    useExperiencePage,
-    useExperiencePendingReviewsQuery,
-    useModerateExperienceReviewMutation
-} from '@/features/experience';
+import { useAssignExperienceOwnerMutation, useExperiencePage } from '@/features/experience';
+import { ExperienceQualityScore } from '@/features/experience/components/ExperienceQualityScore';
 import { ListingModerationCard } from '@/features/listing/components/ListingModerationCard';
 import { ListingPurgeOnRequestCard } from '@/features/listing/components/ListingPurgeOnRequestCard';
 import { canEditListing } from '@/features/listing/config/listing-moderation-actions';
@@ -40,107 +36,6 @@ export const Route = createFileRoute('/_authed/experiences/$id')({
     errorComponent: createErrorComponent('Experience'),
     pendingComponent: createPendingComponent()
 });
-
-// ---------------------------------------------------------------------------
-// Reviews moderation sub-tab
-// ---------------------------------------------------------------------------
-
-/** Minimal review shape returned by the pending-reviews endpoint. */
-interface PendingReview {
-    readonly id: string;
-    readonly authorName?: string;
-    readonly comment?: string;
-    readonly rating?: number;
-}
-
-/**
- * Inline reviews moderation panel displayed as a sub-tab in the view page.
- *
- * The panel requests pending reviews scoped to its own listing (HOS-2051):
- * `experienceId` is forwarded to the query hook, and the server-side filter
- * keeps reviews of other listings out of this tab.
- *
- * @param experienceId - UUID of the parent experience entity
- */
-function ExperienceReviewsPanel({ experienceId }: { readonly experienceId: string }) {
-    const { t } = useTranslations();
-    const { data: reviewsData, isLoading } = useExperiencePendingReviewsQuery({
-        experienceId,
-        page: 1,
-        pageSize: 20
-    });
-    const moderateMutation = useModerateExperienceReviewMutation();
-
-    const reviews = (reviewsData?.items ?? []) as PendingReview[];
-
-    if (isLoading) {
-        return (
-            <div className="py-8 text-center text-muted-foreground">
-                {t('admin-entities.messages.loading')}
-            </div>
-        );
-    }
-
-    if (reviews.length === 0) {
-        return (
-            <div className="py-8 text-center text-muted-foreground">
-                {t('admin-entities.experience.reviews.noPending')}
-            </div>
-        );
-    }
-
-    return (
-        <div className="space-y-4">
-            {reviews.map((review) => (
-                <Card key={review.id}>
-                    <CardHeader>
-                        <CardTitle className="text-base">
-                            {review.authorName ?? t('admin-entities.experience.reviews.anonymous')}
-                            {review.rating !== undefined && (
-                                <span className="ml-2 text-muted-foreground text-sm">
-                                    ★ {review.rating}
-                                </span>
-                            )}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {review.comment && (
-                            <p className="mb-4 text-muted-foreground text-sm">{review.comment}</p>
-                        )}
-                        <div className="flex gap-2">
-                            <Button
-                                size="sm"
-                                variant="default"
-                                disabled={moderateMutation.isPending}
-                                onClick={() =>
-                                    moderateMutation.mutate({
-                                        reviewId: review.id,
-                                        decision: 'APPROVED'
-                                    })
-                                }
-                            >
-                                {t('admin-entities.experience.reviews.approve')}
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="destructive"
-                                disabled={moderateMutation.isPending}
-                                onClick={() =>
-                                    moderateMutation.mutate({
-                                        reviewId: review.id,
-                                        decision: 'REJECTED'
-                                    })
-                                }
-                            >
-                                {t('admin-entities.experience.reviews.reject')}
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            ))}
-        </div>
-    );
-}
 
 // ---------------------------------------------------------------------------
 // Assign-owner panel
@@ -204,8 +99,7 @@ function ExperienceAssignOwner({
 
 /**
  * View page for a single experience listing.
- * Displays fields read-only, FAQs sub-tab, reviews moderation sub-tab,
- * assign-owner panel, and delete action.
+ * Displays read-only fields, a quality score, FAQs and owner management.
  */
 function ExperienceViewPage() {
     const { id } = Route.useParams();
@@ -257,6 +151,7 @@ function ExperienceViewPage() {
                 entityType="experience"
                 entityId={id}
                 initialMode="view"
+                qualityScore={({ isReduced }) => <ExperienceQualityScore compact={isReduced} />}
                 entityData={{
                     ...entityData,
                     canEdit:
@@ -271,9 +166,6 @@ function ExperienceViewPage() {
                         </TabsTrigger>
                         <TabsTrigger value="faqs">
                             {t('admin-entities.experience.tabs.faqs')}
-                        </TabsTrigger>
-                        <TabsTrigger value="reviews">
-                            {t('admin-entities.experience.tabs.reviews')}
                         </TabsTrigger>
                     </TabsList>
 
@@ -301,13 +193,6 @@ function ExperienceViewPage() {
                                 parentId={id}
                             />
                         </div>
-                    </TabsContent>
-
-                    <TabsContent
-                        value="reviews"
-                        className="mt-4"
-                    >
-                        <ExperienceReviewsPanel experienceId={id} />
                     </TabsContent>
                 </Tabs>
             </EntityPageBase>

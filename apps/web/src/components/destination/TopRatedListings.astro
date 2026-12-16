@@ -1,0 +1,17 @@
+---
+/** Session-blind ranking section for the destination's vertical landing page. */
+import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly vertical: 'venue' | 'experience';
+    readonly items: readonly Record<string, unknown>[];
+    readonly locale: SupportedLocale;
+}
+
+const { vertical, items, locale } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<DiscoveryCarousel vertical={vertical} items={items} title={t('listing.discovery.topRated')} locale={locale} />

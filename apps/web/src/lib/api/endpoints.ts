@@ -14,6 +14,7 @@ import type {
     EventPublic,
     EventSummary,
     ExperiencePublicFilterOptions,
+    ExperiencePublicListItem,
     ExternalReputationBlock,
     FeaturePublic,
     NearbyPoi,
@@ -29,11 +30,13 @@ import type {
     QrCodeResolution,
     VenuePromotionPublic,
     VenuePublic,
-    VenuePublicFilterOptions
+    VenuePublicFilterOptions,
+    VenuePublicListItem
 } from '@repo/schemas';
 import { apiClient } from './client';
+import type { ExperienceListParams } from './experience-list-params';
 import { SSR_PUBLIC_CACHE_TTL_MS } from './ssr-cache';
-import type { ApiResult, PaginatedResponse } from './types';
+import type { ApiResult, PaginatedResponse, PaginationMeta } from './types';
 
 // Re-exported so call sites that opt endpoints into the SSR cache (HOS-103) can
 // import the TTL constant from the same module as the endpoint functions.
@@ -1586,6 +1589,14 @@ export const authApi = {
 
 // --- Venue (SPEC-239) ---
 
+/** The owner's reply as the public review lists carry it (HOS-2707). Never the author or the moderation data. */
+export interface ListingReviewReplyPublicItem {
+    readonly content: string;
+    readonly createdAt?: string | null;
+    /** Non-null once the owner edited it, so the page can label it. */
+    readonly editedAt?: string | null;
+}
+
 /**
  * Review item shape returned by GET /venues/:id/reviews.
  * The full shape is defined server-side (VenueReviewPublicSchema pick);
@@ -1593,6 +1604,8 @@ export const authApi = {
  */
 export interface VenueReviewPublicItem {
     readonly id: string;
+    /** The owner's publicly visible reply (HOS-2707); absent or null when there is none. */
+    readonly reply?: ListingReviewReplyPublicItem | null;
     readonly title?: string | null;
     readonly content?: string | null;
     readonly averageRating?: number | null;
@@ -1610,8 +1623,36 @@ export interface VenueReviewPublicItem {
     readonly createdAt?: string | null;
 }
 
+function listingDiscoveryApi<Card>(collection: 'venues' | 'experiences') {
+    return {
+        /** Read similar public cards without forwarding session credentials. */
+        getSimilar({ id, limit }: { readonly id: string; readonly limit?: number }) {
+            return apiClient.get<readonly Card[]>({
+                path: `${BASE}/${collection}/${encodeURIComponent(id)}/similar`,
+                params: limit === undefined ? undefined : { limit }
+            });
+        },
+        /** Read ranked public points of interest near a listing's pin. */
+        getNearbyPois({ slug }: { readonly slug: string }) {
+            return apiClient.get<{ readonly items: readonly NearbyPoi[] }>({
+                path: `${BASE}/${collection}/${encodeURIComponent(slug)}/nearby-pois`
+            });
+        },
+        /** Read a destination's highest rated public cards in rank order. */
+        getTopRatedByDestination({ destinationId }: { readonly destinationId: string }) {
+            return apiClient.get<{
+                readonly data: readonly Card[];
+                readonly pagination: PaginationMeta;
+            }>({
+                path: `${BASE}/${collection}/destination/${encodeURIComponent(destinationId)}/top-rated`
+            });
+        }
+    };
+}
+
 /** Public venue API endpoints (SPEC-239 T-042..T-044). */
 export const venueApi = {
+    ...listingDiscoveryApi<VenuePublicListItem>('venues'),
     /** Read the public current promotions of one venue; does not forward cookies. */
     listPromotions({
         venueId
@@ -1727,6 +1768,8 @@ export const venueApi = {
  */
 export interface ExperienceReviewPublicItem {
     readonly id: string;
+    /** The owner's publicly visible reply (HOS-2707); absent or null when there is none. */
+    readonly reply?: ListingReviewReplyPublicItem | null;
     readonly title?: string | null;
     readonly content?: string | null;
     readonly averageRating?: number | null;
@@ -1739,29 +1782,15 @@ export interface ExperienceReviewPublicItem {
 
 /** Public experience API endpoints (SPEC-240 T-019). */
 export const experiencesApi = {
+    ...listingDiscoveryApi<ExperiencePublicListItem>('experiences'),
     /**
      * List experience listings with pagination, search, sorting, and filters.
      *
      * GET /api/v1/public/experiences
      */
-    list(params?: {
-        readonly page?: number;
-        readonly pageSize?: number;
-        readonly q?: string;
-        readonly destinationId?: string;
-        readonly type?: string;
-        readonly isFeatured?: boolean;
-        readonly minRating?: number;
-        readonly maxRating?: number;
-        /** Comma-separated amenity UUIDs the listing must ALL carry (HOS-2085). */
-        readonly amenities?: string;
-        /** Comma-separated feature UUIDs the listing must ALL carry (HOS-2085). */
-        readonly features?: string;
-        readonly sortBy?: string;
-        readonly sortOrder?: 'asc' | 'desc';
-        readonly includeAmenities?: boolean;
-        readonly includeFeatures?: boolean;
-    }): Promise<ApiResult<PaginatedResponse<Record<string, unknown>>>> {
+    list(
+        params?: ExperienceListParams
+    ): Promise<ApiResult<PaginatedResponse<Record<string, unknown>>>> {
         return apiClient.getList({ path: `${BASE}/experiences`, params });
     },
 

@@ -35,6 +35,9 @@ import {
 } from '@/features/listing';
 import { fetchApi } from '@/lib/api/client';
 
+/** Echo translator: the identity section only needs keys to come back. */
+const t = ((key: string) => key) as never;
+
 // ---------------------------------------------------------------------------
 // Mock API client (used by listing hooks)
 // ---------------------------------------------------------------------------
@@ -227,13 +230,13 @@ it('selects only the requested vertical permissions for shared sections', () => 
         PermissionEnum.EXPERIENCE_EDIT_OWN,
         PermissionEnum.EXPERIENCE_EDIT_ALL
     ]);
-    expect(createListingIdentitySection('experience').permissions?.view).toEqual([
+    expect(createListingIdentitySection('experience', t).permissions?.view).toEqual([
         PermissionEnum.EXPERIENCE_VIEW_ALL
     ]);
 });
 
 describe('createListingIdentitySection', () => {
-    const section = createListingIdentitySection('venue');
+    const section = createListingIdentitySection('venue', t);
 
     it('AC-4: returns a ConsolidatedSectionConfig with id "listing-identity"', () => {
         expect(section.id).toBe('listing-identity');

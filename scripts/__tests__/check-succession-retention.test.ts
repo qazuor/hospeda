@@ -10,6 +10,7 @@ import {
     run
 } from '../check-succession-retention.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const rootRepo = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -60,11 +61,14 @@ const EXIT_GRACE = REACTIVATORS[0].file;
 const REQUEST_REFUND = REFUND_WRITERS[0].file;
 
 describe('TEST:B7:11 GUARD:G-R1-D', () => {
-    it('is green over the real tree', () => {
-        const result = run();
-        expect(result.output).toContain('G-R1-D: OK');
-        expect(result.exitCode).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:succession-retention' }))(
+        'is green over the real tree',
+        () => {
+            const result = run();
+            expect(result.output).toContain('G-R1-D: OK');
+            expect(result.exitCode).toBe(0);
+        }
+    );
 
     it('is green over a tree holding only the anchored files', () => {
         expect(check(tree())).toMatchObject({ exitCode: 0 });

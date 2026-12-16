@@ -138,7 +138,10 @@ describe('VideoSection (shared widget)', () => {
         );
 
         expect(screen.getByRole('button', { name: 'Agregar video' })).toBeDisabled();
-        expect(screen.getByText(/tu local/)).toBeInTheDocument();
+        // HOS-3039: the listing copy is vertical-neutral (it no longer says "tu local").
+        expect(
+            screen.getByText(/enlaces a videos de YouTube, Vimeo o Dailymotion\.$/)
+        ).toBeInTheDocument();
     });
 
     it('renders inside the real editor card and labels the section by its heading', () => {

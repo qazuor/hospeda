@@ -1323,6 +1323,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/experiences/reviews/replies"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/reviews/replies/:id/moderate"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/feature-flags"
         },
         {
@@ -2895,6 +2903,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/venues/reviews/replies"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/reviews/replies/:id/moderate"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/vertical-deadlines"
         },
         {
@@ -3608,6 +3624,22 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:experienceId/reviews"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:experienceId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:experienceId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:experienceId/reviews/received"
         },
         {
             "method": "GET",
@@ -4382,6 +4414,10 @@
             "path": "/api/v1/protected/venues/:id/menu-qr/scans"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/menu/translations/ai"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/venues/:id/photo-allowance"
         },
@@ -4464,6 +4500,22 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:venueId/reviews"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:venueId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:venueId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:venueId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:venueId/reviews/received"
         },
         {
             "method": "GET",
@@ -4803,7 +4855,19 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/experiences/:id/similar"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/:slug/nearby-pois"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/experiences/destination/:destinationId"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/destination/:destinationId/top-rated"
         },
         {
             "method": "GET",
@@ -5051,6 +5115,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/venues/:id/similar"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:slug/nearby-pois"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/venues/:venueId/faqs"
         },
         {
@@ -5064,6 +5136,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/destination/:destinationId"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/destination/:destinationId/top-rated"
         },
         {
             "method": "GET",

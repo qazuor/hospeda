@@ -22,6 +22,20 @@ export const PRODUCTION_PLAN_NEXT_VERSION_ENTITLEMENTS = [
 export type NextVersionEntitlement = (typeof PRODUCTION_PLAN_NEXT_VERSION_ENTITLEMENTS)[number];
 
 /**
+ * HOS-3065: video links are included in every version of Básico, Pro and Premium
+ * for venues and experiences. Applied by 0219 on existing and fresh databases;
+ * kept out of the frozen SQL catalog load (G18), like the HOS-2037 declaration.
+ */
+export const PRODUCTION_PLAN_VIDEO_LINK_GRANTS = [
+    { vertical: 'venue', slug: 'venue-basico', key: 'can_embed_video' },
+    { vertical: 'venue', slug: 'venue-pro', key: 'can_embed_video' },
+    { vertical: 'venue', slug: 'venue-premium', key: 'can_embed_video' },
+    { vertical: 'experience', slug: 'experience-basico', key: 'can_embed_video' },
+    { vertical: 'experience', slug: 'experience-pro', key: 'can_embed_video' },
+    { vertical: 'experience', slug: 'experience-premium', key: 'can_embed_video' }
+] as const;
+
+/**
  * HOS-2077 (owner decision, 2026-11-08): AI chat on the venue and experience
  * Basic (20/month) and Pro (100/month) plans. Read by migration 0156.
  *
@@ -371,6 +385,24 @@ export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
  */
 export const PRODUCTION_PLAN_ADVANCED_STATS_GRANTS = [
     { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;
+
+/**
+ * HOS-2707 (owner decision, 2026-11-29): answering reviews (`respond_reviews`) extends from
+ * accommodation to Comer y salir and Experiencias, "en los tres planes". Accommodation
+ * carries the key in the 0144 baseline; this list adds the Basico, Pro and Premium plans of
+ * venue and experience. Read by data-migration 0218, which grants the key to EVERY version
+ * of these plans through the bounded additive-grant lane, so live subscribers (pinned to
+ * their version) receive it too. Deliberately absent: the `trial` and `floor` plans, like
+ * the accommodation trial plan, which never carried the key.
+ */
+export const PRODUCTION_PLAN_RESPOND_REVIEWS_GRANTS = [
+    { vertical: 'venue', slug: 'venue-basico' },
+    { vertical: 'venue', slug: 'venue-pro' },
+    { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'experience', slug: 'experience-basico' },
+    { vertical: 'experience', slug: 'experience-pro' },
     { vertical: 'experience', slug: 'experience-premium' }
 ] as const;
 

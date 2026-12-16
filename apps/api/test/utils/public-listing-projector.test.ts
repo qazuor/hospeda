@@ -493,7 +493,10 @@ describe('projectPublicListing — nightInfo policy keys (HOS-2060, DEC-FAC-040)
     });
 });
 
-describe('projectPublicListing: venue videos trait (HOS-2258)', () => {
+describe.each([
+    'venue',
+    'experience'
+] as const)('projectPublicListing: %s videos trait', (vertical) => {
     const videos = [{ url: 'https://youtu.be/dQw4w9WgXcQ', moderationState: 'APPROVED' }];
     const listing = {
         id: 'v',
@@ -516,7 +519,7 @@ describe('projectPublicListing: venue videos trait (HOS-2258)', () => {
 
     it('drops both the top-level and the nested videos while the trait is locked', () => {
         const projected = projectPublicListing({
-            vertical: 'venue',
+            vertical,
             listing,
             states: statesWith('locked')
         });
@@ -528,7 +531,7 @@ describe('projectPublicListing: venue videos trait (HOS-2258)', () => {
 
     it('keeps both copies when the trait is available', () => {
         const projected = projectPublicListing({
-            vertical: 'venue',
+            vertical,
             listing,
             states: statesWith('available')
         });
@@ -539,7 +542,7 @@ describe('projectPublicListing: venue videos trait (HOS-2258)', () => {
 
     it('never rewrites the owner description (AC-12)', () => {
         const projected = projectPublicListing({
-            vertical: 'venue',
+            vertical,
             listing,
             states: statesWith('locked')
         });

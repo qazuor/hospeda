@@ -18,12 +18,12 @@ vi.mock('@/lib/i18n', async (importOriginal) => ({
     })
 }));
 
-const mount = () =>
+const mount = (vertical: 'venue' | 'experience' = 'venue') =>
     render(
         <ListingVideoWidget
             locale="es"
-            vertical="venue"
-            listingId="venue-1"
+            vertical={vertical}
+            listingId="listing-1"
             initialVideos={[]}
         />
     );
@@ -41,15 +41,21 @@ describe('ListingVideoWidget (HOS-2258)', () => {
         patchMock.mockReset();
     });
 
-    it('PATCHes the venue endpoint with a top-level videos array (no media wrapper)', async () => {
+    it.each([
+        { vertical: 'venue', resource: 'venues' },
+        { vertical: 'experience', resource: 'experiences' }
+    ] as const)('PATCHes $resource with a top-level videos array', async ({
+        vertical,
+        resource
+    }) => {
         patchMock.mockResolvedValue({ ok: true });
-        mount();
+        mount(vertical);
 
         await addAndSubmit('https://youtu.be/dQw4w9WgXcQ');
 
         await waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1));
         expect(patchMock).toHaveBeenCalledWith({
-            path: '/api/v1/protected/venues/venue-1',
+            path: `/api/v1/protected/${resource}/listing-1`,
             body: { videos: [{ url: 'https://youtu.be/dQw4w9WgXcQ' }] }
         });
     });

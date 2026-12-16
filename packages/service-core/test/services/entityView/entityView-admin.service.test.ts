@@ -13,7 +13,13 @@
  */
 
 import { EntityViewModel } from '@repo/db';
-import { EntityTypeEnum, PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    EntityTypeEnum,
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode,
+    TRACKABLE_ENTITY_TYPES
+} from '@repo/schemas';
 import { getLocalDayWindow } from '@repo/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -177,7 +183,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
                 expect(callArg.windowDays).toBe(7);
             });
 
-            it('should return exactly 3 items (all 3 entity types) when model returns all types', async () => {
+            it('should return one item per trackable type when model returns the original three', async () => {
                 // Arrange
                 asMock(modelMock.getAdminSummaryTotals).mockResolvedValue([
                     { entityType: EntityTypeEnum.ACCOMMODATION, unique: 10, total: 20 },
@@ -194,7 +200,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
 
                 // Assert
                 expect(result.error).toBeUndefined();
-                expect(result.data).toHaveLength(3);
+                expect(result.data).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
             });
 
             it('should zero-fill missing entity types when model returns only ACCOMMODATION', async () => {
@@ -212,7 +218,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
 
                 // Assert
                 expect(result.error).toBeUndefined();
-                expect(result.data).toHaveLength(3);
+                expect(result.data).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
 
                 const entityTypes = result.data?.map((r) => r.entityType) ?? [];
                 expect(entityTypes).toContain(EntityTypeEnum.ACCOMMODATION);
@@ -228,7 +234,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
                 expect(eventRow?.total).toBe(0);
             });
 
-            it('should zero-fill all 3 entity types when model returns an empty array', async () => {
+            it('should zero-fill every trackable entity type when model returns an empty array', async () => {
                 // Arrange
                 asMock(modelMock.getAdminSummaryTotals).mockResolvedValue([]);
                 const input: GetAdminSummaryInput = {
@@ -241,7 +247,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
 
                 // Assert
                 expect(result.error).toBeUndefined();
-                expect(result.data).toHaveLength(3);
+                expect(result.data).toHaveLength(TRACKABLE_ENTITY_TYPES.length);
                 for (const row of result.data ?? []) {
                     expect(row.unique).toBe(0);
                     expect(row.total).toBe(0);
@@ -606,8 +612,8 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
             });
         });
 
-        describe('gap-fill — exactly 90 rows', () => {
-            it('should return exactly 90 rows when model returns an empty array', async () => {
+        describe('gap-fill — 30 days x trackable types rows', () => {
+            it('should return exactly 30 x types rows when model returns an empty array', async () => {
                 // Arrange — no views in the DB; service must gap-fill all 90 slots
                 asMock(modelMock.getDailySeries).mockResolvedValue([]);
                 const input: GetAdminDailySeriesInput = {
@@ -620,10 +626,10 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
 
                 // Assert
                 expect(result.error).toBeUndefined();
-                expect(result.data).toHaveLength(90);
+                expect(result.data).toHaveLength(30 * TRACKABLE_ENTITY_TYPES.length);
             });
 
-            it('should return exactly 90 rows when model returns 5 rows', async () => {
+            it('should return exactly 30 x types rows when model returns 5 rows', async () => {
                 // Arrange — model returns 5 rows (2026-06-05, all 3 types + 2 more)
                 asMock(modelMock.getDailySeries).mockResolvedValue([
                     { date: '2026-06-05', entityType: EntityTypeEnum.ACCOMMODATION, total: 10 },
@@ -642,7 +648,7 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
 
                 // Assert
                 expect(result.error).toBeUndefined();
-                expect(result.data).toHaveLength(90);
+                expect(result.data).toHaveLength(30 * TRACKABLE_ENTITY_TYPES.length);
             });
 
             it('should set total=0 for missing (date, entityType) combinations', async () => {
@@ -667,20 +673,20 @@ describe('EntityViewService — admin methods (SPEC-197)', () => {
                 const result = await service.getAdminDailySeries(input);
 
                 // Assert
-                expect(result.data).toHaveLength(90);
+                expect(result.data).toHaveLength(30 * TRACKABLE_ENTITY_TYPES.length);
 
                 // All rows that are NOT (inWindowDate, ACCOMMODATION) must have total: 0
                 const zeroRows = (result.data ?? []).filter(
                     (r) =>
                         !(r.date === inWindowDate && r.entityType === EntityTypeEnum.ACCOMMODATION)
                 );
-                expect(zeroRows).toHaveLength(89);
+                expect(zeroRows).toHaveLength(30 * TRACKABLE_ENTITY_TYPES.length - 1);
                 for (const row of zeroRows) {
                     expect(row.total).toBe(0);
                 }
             });
 
-            it('should contain all 3 entity types in the result', async () => {
+            it('should contain every trackable entity type in the result', async () => {
                 // Arrange
                 asMock(modelMock.getDailySeries).mockResolvedValue([]);
                 const input: GetAdminDailySeriesInput = {

@@ -1,0 +1,397 @@
+---
+/**
+ * @file experiencias/tipo/[type]/index.astro
+ * @description First-class, indexable experience type landing (HOS-3040): the
+ * full listing UI of `/experiencias/` scoped to one `ExperienceTypeEnum` value.
+ *
+ * The route segment is the Spanish slug of a type, resolved through
+ * `resolveExperienceTypeCollection` (which re-derives the canonical slug from
+ * the enum); an unknown segment answers 404 before any fetch or cache header.
+ * The type control is dropped from the sidebar because the path fixes it.
+ *
+ * Structured data: `CollectionPage` + `ItemList` (visible page) +
+ * `BreadcrumbList` (Inicio / Experiencias / {type}), the same three-node
+ * pattern as `alojamientos/tipo/[type]/` and `comer-y-salir/rubro/[rubro]/`.
+ *
+ * @route /{lang}/experiencias/tipo/{type}/
+ * @rendering SSR + Cloudflare edge cache (`catalog` class, collection-tagged);
+ *   eligibility is decided per request by `applyCacheHeaders` below.
+ */
+
+import ListingLayout from '@/layouts/ListingLayout.astro';
+import ActiveFacet from '@/components/shared/layout/ActiveFacet.astro';
+import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
+import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
+import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import ExperienceCard from '@/components/experience/ExperienceCard.astro';
+import ExperienceGrid from '@/components/experience/ExperienceGrid.astro';
+import VenueFilterOptionsDegradation from '@/components/venue/VenueFilterOptionsDegradation.astro';
+import EmptyState from '@/components/shared/feedback/EmptyState.astro';
+import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
+import Pagination from '@/components/shared/feedback/Pagination.astro';
+import { FilterSidebar } from '@/components/shared/filters/FilterSidebar.client';
+import FilterChips from '@/components/shared/ui/FilterChips.astro';
+import {
+    experiencesApi,
+    destinationsApi,
+    amenitiesApi,
+    featuresApi,
+    SSR_PUBLIC_CACHE_TTL_MS
+} from '@/lib/api/endpoints';
+import { toExperienceCardProps } from '@/lib/api/transforms';
+import { getExperienceTypeIcon } from '@/lib/experience-type-icons';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { hasActiveExperienceListingFilters } from '@/lib/listing-empty-state-filters';
+import { buildUrl } from '@/lib/urls';
+import { buildPaginationLinks, isPageOutOfRange } from '@/lib/listing/listing-pagination';
+import { narrowExperienceCatalog } from '@/lib/experience/experience-listing-filters';
+import { buildExperienceListingFilterGroups } from '@/lib/experience/experience-listing-filter-groups';
+import {
+    parseExperiencePriceFilter,
+    toExperiencePriceApiParams
+} from '@/lib/experience/experience-price-filter';
+import {
+    buildExperienceTypeCollectionPath,
+    buildExperienceTypeLinks,
+    isExperienceTypeCollectionEmpty,
+    resolveExperienceTypeCollection,
+    resolveExperienceTypeCollectionCopy
+} from '@/lib/experience/experience-type-collection';
+import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
+import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import { hasOnlyPaginationParams } from '@/lib/cache/listing-cache';
+import { ORGANIZATION_INFO } from '@/lib/constants';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const { t } = createTranslations(locale);
+
+// --- Type resolution (before any fetch or cache header) ---
+const collection = resolveExperienceTypeCollection({ urlSlug: Astro.params.type });
+if (!collection) {
+    return new Response(null, { status: 404 });
+}
+
+// The path is rebuilt from the enum, never echoed from the raw param, so the
+// canonical URL is exact for the resolved landing.
+const baseUrl = buildExperienceTypeCollectionPath({ locale, type: collection.type });
+const listBaseUrl = buildUrl({ locale, path: 'experiencias' });
+
+// --- Edge cacheability ---
+// A listing: every experience write must evict it. Anything beyond pagination
+// makes the render an arbitrary slice, so it stays private.
+applyCacheHeaders({
+    locals: Astro.locals,
+    headers: Astro.response.headers,
+    cacheable: hasOnlyPaginationParams({ searchParams: Astro.url.searchParams }),
+    cacheClass: 'catalog',
+    tags: [CACHE_TAG_COLLECTIONS.experience]
+});
+
+const url = Astro.url;
+
+// --- Pagination ---
+const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+const pageSize = 20;
+
+// --- Filter params (the listing's, minus `type`, which the path fixes) ---
+const q = url.searchParams.get('q') ?? undefined;
+const destinationId = url.searchParams.get('destinationId') ?? undefined;
+const isFeatured = url.searchParams.get('isFeatured') === 'true' ? true : undefined;
+const minRating = url.searchParams.get('minRating')
+    ? Number(url.searchParams.get('minRating'))
+    : undefined;
+const amenitiesParam = url.searchParams.get('amenities') ?? undefined;
+const featuresParam = url.searchParams.get('features') ?? undefined;
+const priceFilter = parseExperiencePriceFilter({ searchParams: url.searchParams });
+const { minPrice, maxPrice, includeNoPrice } = priceFilter;
+
+const SORT_OPTION_MAP: Record<string, { sortBy: string; sortOrder: 'asc' | 'desc' }> = {
+    featured: { sortBy: 'isFeatured', sortOrder: 'desc' },
+    ratingDesc: { sortBy: 'averageRating', sortOrder: 'desc' },
+    newest: { sortBy: 'createdAt', sortOrder: 'desc' },
+    nameAsc: { sortBy: 'name', sortOrder: 'asc' }
+};
+const DEFAULT_SORT_KEY = 'featured';
+const sortKey = url.searchParams.get('sortBy') ?? DEFAULT_SORT_KEY;
+const sortResolved = SORT_OPTION_MAP[sortKey] ?? SORT_OPTION_MAP[DEFAULT_SORT_KEY];
+
+// --- Fetch destinations, catalogs, filter options and this type's listings ---
+const [destinationsResult, amenitiesResult, featuresResult, filterOptionsResult, result] =
+    await Promise.all([
+        destinationsApi.list({ destinationType: 'CITY', pageSize: 100 }),
+        amenitiesApi.list({
+            pageSize: 100,
+            applicableVertical: 'experience',
+            sortBy: 'displayWeight',
+            sortOrder: 'desc',
+            cacheTtlMs: SSR_PUBLIC_CACHE_TTL_MS
+        }),
+        featuresApi.list({
+            pageSize: 100,
+            applicableVertical: 'experience',
+            sortBy: 'displayWeight',
+            sortOrder: 'desc',
+            cacheTtlMs: SSR_PUBLIC_CACHE_TTL_MS
+        }),
+        experiencesApi.getFilterOptions(),
+        experiencesApi.list({
+            page,
+            pageSize,
+            q,
+            destinationId,
+            type: collection.type,
+            isFeatured,
+            minRating,
+            ...toExperiencePriceApiParams({ values: priceFilter }),
+            amenities: amenitiesParam,
+            features: featuresParam,
+            sortBy: sortResolved.sortBy,
+            sortOrder: sortResolved.sortOrder
+        })
+    ]);
+
+// HOS-2009: a 2xx answer flagged `no-store` is the API's degraded state. Veto
+// the edge cache so the failure is not frozen in.
+markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
+
+const destinations = destinationsResult.ok ? destinationsResult.data.items : [];
+const destinationName =
+    destinations.find(({ id }) => id === destinationId)?.name ?? ORGANIZATION_INFO.areaServed.name;
+const { typeName, pageTitle, description, heading, intro, ogTagline } =
+    resolveExperienceTypeCollectionCopy({ type: collection.type, destinationName, t });
+const amenityCatalog = amenitiesResult.ok ? amenitiesResult.data.items : [];
+const featureCatalog = featuresResult.ok ? featuresResult.data.items : [];
+
+// A failed options read fails closed (only active values survive) and the
+// rendered `VenueFilterOptionsDegradation` marks the response degraded.
+const filterOptions = filterOptionsResult.ok ? filterOptionsResult.data : null;
+
+const hasError = !result.ok;
+const items = result.ok ? result.data.items : [];
+const total = result.ok ? result.data.pagination.total : 0;
+const totalPages = result.ok ? result.data.pagination.totalPages : 0;
+if (isPageOutOfRange({ page, totalPages: result.ok ? totalPages : null })) {
+    return new Response(null, { status: 404 });
+}
+
+// An empty landing has nothing to index. A failed fetch is not emptiness.
+const isEmptyCollection = isExperienceTypeCollectionEmpty({ fetchOk: result.ok, total });
+
+const cards = items.map((item) =>
+    toExperienceCardProps({ item: item as unknown as Record<string, unknown>, locale })
+);
+
+const hasActiveFilters = hasActiveExperienceListingFilters({
+    q,
+    destinationId,
+    type: undefined,
+    isFeatured,
+    minRating,
+    amenities: amenitiesParam,
+    features: featuresParam,
+    minPrice,
+    maxPrice,
+    includeNoPrice
+});
+
+const splitIds = (value: string | undefined): readonly string[] =>
+    (value ?? '')
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0);
+
+const narrowedCatalog = narrowExperienceCatalog({
+    filterOptions,
+    amenities: amenityCatalog,
+    features: featureCatalog,
+    active: { amenityIds: splitIds(amenitiesParam), featureIds: splitIds(featuresParam) }
+});
+
+const filterGroups = [
+    { id: 'experience-type', type: 'section-header' as const, label: typeName },
+    ...buildExperienceListingFilterGroups({
+        t,
+        destinations,
+        amenities: narrowedCatalog.amenities,
+        features: narrowedCatalog.features,
+        includeTypeGroup: false
+    })
+];
+
+const sortOptions = [
+    { value: 'featured', label: t('experience.listing.sort.featured', 'Destacadas primero') },
+    { value: 'ratingDesc', label: t('experience.listing.sort.ratingDesc', 'Mejor valoradas') },
+    { value: 'newest', label: t('experience.listing.sort.newest', 'Recién agregadas') },
+    { value: 'nameAsc', label: t('experience.listing.sort.nameAsc', 'Nombre (A-Z)') }
+];
+
+// --- Sidebar initial state (avoids hydration flash) ---
+const initialParams: Record<string, string> = {};
+if (q) initialParams.q = q;
+if (destinationId) initialParams.destinationId = destinationId;
+if (isFeatured) initialParams.isFeatured = 'true';
+if (minRating !== undefined) initialParams.minRating = String(minRating);
+if (minPrice !== undefined) initialParams.minPrice = String(minPrice);
+if (maxPrice !== undefined) initialParams.maxPrice = String(maxPrice);
+if (includeNoPrice === false) initialParams.includeNoPrice = 'false';
+if (amenitiesParam) initialParams.amenities = amenitiesParam;
+if (featuresParam) initialParams.features = featuresParam;
+initialParams.sortBy = sortKey;
+
+const { canonicalPath, prevPath, nextPath } = buildPaginationLinks({
+    basePath: baseUrl,
+    page,
+    totalPages
+});
+
+// Sibling type landings: chips are PATH links (not `?type=`), so every landing
+// is reachable from every other one.
+const typeChips = buildExperienceTypeLinks({
+    locale,
+    t,
+    activeType: collection.type,
+    iconFor: getExperienceTypeIcon
+});
+
+
+// --- Structured data ---
+const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
+const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
+const itemListEntries = cards.map((card) => ({
+    url: new URL(buildUrl({ locale, path: `experiencias/${card.slug}` }), Astro.site ?? Astro.url.origin)
+        .href,
+    name: card.name
+}));
+---
+
+<ListingLayout
+    locale={locale}
+    title={pageTitle}
+    description={description}
+    canonicalPath={canonicalPath}
+    prevPath={prevPath}
+    nextPath={nextPath}
+    showFilters={true}
+    filterPosition="left"
+    ogTagline={ogTagline}
+    totalCount={total}
+    resultKind="experiences"
+    facetLabel={typeName.toLocaleLowerCase(locale)}
+    sortOptions={sortOptions}
+    noindex={isEmptyCollection}
+>
+    <CollectionPageJsonLd
+        slot="head-extra"
+        name={pageTitle}
+        description={description}
+        url={collectionPageUrl}
+    />
+
+    <ItemListJsonLd
+        slot="head-extra"
+        name={pageTitle}
+        items={itemListEntries}
+        numberOfItems={total}
+        startPosition={(page - 1) * pageSize + 1}
+    />
+
+    <Breadcrumbs
+        slot="breadcrumbs"
+        locale={locale}
+        jsonLd={!isEmptyCollection}
+        items={[
+            { label: breadcrumbLabel({ t, key: 'experiences' }), path: 'experiencias' },
+            { label: typeName }
+        ]}
+    />
+
+    <ListingPageHeader
+        slot="page-header"
+        locale={locale}
+        tagline={t('experience.listing.title', 'Experiencias')}
+        title={heading}
+        subtitle={intro}
+    />
+
+    <FilterSidebar
+        slot="filters"
+        client:load
+        locale={locale}
+        filters={filterGroups}
+        initialParams={initialParams}
+    />
+
+    <FilterChips
+        chips={typeChips}
+        ariaLabel={t('experience.collections.browseByType', 'Explorá por tipo de experiencia')}
+        showScrollButtons
+        prevLabel={t('common.prev', 'Anterior')}
+        nextLabel={t('common.next', 'Siguiente')}
+    />
+    <ActiveFacet
+        slot="results-actions"
+        locale={locale}
+        label={typeName}
+        clearHref={listBaseUrl}
+        clearLabel={t('experience.collections.allExperiences', 'Todas las experiencias')}
+    />
+
+    <VenueFilterOptionsDegradation failed={!filterOptionsResult.ok || !amenitiesResult.ok || !featuresResult.ok} />
+
+    {hasError && !result.ok && (
+        <ErrorBanner locale={locale} error={result.error} entityName={typeName} />
+    )}
+
+    {!hasError && cards.length === 0 && hasActiveFilters && (
+        <EmptyState
+            locale={locale}
+            variant="no-results"
+            actionUrl={baseUrl}
+            message={t(
+                'experience.listing.emptyState',
+                'No se encontraron experiencias con los filtros seleccionados.'
+            )}
+        />
+    )}
+
+    {!hasError && cards.length === 0 && !hasActiveFilters && (
+        <EmptyState
+            locale={locale}
+            variant="empty"
+            actionUrl={listBaseUrl}
+            actionLabel={t('experience.collections.viewAll', 'Ver todas las experiencias')}
+            message={t(
+                'experience.collections.emptyMessage',
+                'Todavía no hay experiencias publicadas de este tipo.'
+            )}
+        />
+    )}
+
+    {!hasError && cards.length > 0 && (
+        <ExperienceGrid>
+            {cards.map((card, i) => (
+                <div data-reveal="up" data-stagger-index={Math.min(i, 6)} data-stagger-step="100">
+                    <ExperienceCard data={card} locale={locale} eager={i < 3} />
+                </div>
+            ))}
+        </ExperienceGrid>
+    )}
+
+    {totalPages > 1 && (
+        <Pagination
+            slot="pagination"
+            currentPage={page}
+            totalPages={totalPages}
+            baseUrl={baseUrl.slice(0, -1)}
+            locale={locale}
+            searchParams={(() => {
+                const sp = new URLSearchParams(url.searchParams);
+                sp.delete('page');
+                return sp;
+            })()}
+        />
+    )}
+</ListingLayout>

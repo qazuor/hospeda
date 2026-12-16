@@ -2555,7 +2555,6 @@
         "admin-entities.json:entities.eventOrganizer.singular",
         "admin-entities.json:entities.feature.plural",
         "admin-entities.json:entities.feature.singular",
-        "admin-entities.json:entities.partner.plural",
         "admin-entities.json:entities.partner.singular",
         "admin-entities.json:entities.sponsor.plural",
         "admin-entities.json:entities.sponsor.singular",

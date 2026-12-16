@@ -22,6 +22,7 @@ import {
     subjectsOf,
     TEST_ROOTS
 } from '../check-one-test-location.js';
+import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
@@ -256,8 +257,11 @@ describe('the real tree', () => {
         expect(readAllowlist({ rootDir: REPO_ROOT }).entries).toHaveLength(ALLOWLIST_CEILING);
     });
 
-    it('passes on the repository', () => {
-        silence();
-        expect(run({ rootDir: REPO_ROOT })).toBe(0);
-    });
+    it.skipIf(skipInCiWhenGuardHasOwnStep({ guard: 'check:one-test-location' }))(
+        'passes on the repository',
+        () => {
+            silence();
+            expect(run({ rootDir: REPO_ROOT })).toBe(0);
+        }
+    );
 });

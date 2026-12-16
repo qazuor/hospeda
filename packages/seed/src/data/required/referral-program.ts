@@ -4,7 +4,7 @@ import { type ReferralProgramValues, ReferralProgramValuesSchema } from '@repo/s
  * Baseline values of the customer referral program (HOS-3054 owner decision D4,
  * HOS-3055). This fixture is the ONLY place the values are written down: the
  * app reads them from `referral_program`, never from a constant (G7). Data
- * migration `0217-hos-3055-referral-program` inserts the same row on live
+ * migration `0220-hos-3055-referral-program` inserts the same row on live
  * environments (dual-write rule, HOS-25).
  */
 export const referralProgramBaseline: ReferralProgramValues = ReferralProgramValuesSchema.parse({

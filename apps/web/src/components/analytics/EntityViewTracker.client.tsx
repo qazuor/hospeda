@@ -29,7 +29,7 @@
  * the same dependency array so they fire together on every mount.
  */
 
-import { EntityTypeEnum } from '@repo/schemas';
+import { EntityTypeEnum, type TrackableEntityType } from '@repo/schemas';
 import { useEffect } from 'react';
 import { WebEvents } from '@/lib/analytics/events';
 import { trackEvent } from '@/lib/analytics/umami-client';
@@ -37,16 +37,22 @@ import { sendViewBeacon } from '@/lib/analytics/view-capture';
 import type { SupportedLocale } from '@/lib/i18n';
 
 /**
- * The entity types this tracker currently supports.
+ * The entity types this tracker supports: exactly the schema's
+ * `TrackableEntityType` (`TRACKABLE_ENTITY_TYPES` in `@repo/schemas`), spelled as
+ * its string-literal form so Astro pages can keep passing `"VENUE"` etc.
+ *
  * ACCOMMODATION, POST and EVENT each have a dedicated event in the catalog;
  * VENUE, EXPERIENCE and PARTNER emit the generic `entity_viewed` event.
  *
- * ACCOMMODATION is now supported on both sides: the server's
- * `TRACKABLE_ENTITY_TYPES` always carried it, and since HOS-2579 this island
- * replaces the dedicated `AccommodationViewTracker`. The list is still a
- * subset of the server's, so do not assume the two mirror each other.
+ * HOS-1188: this used to be a hand-written union that the comment described as
+ * "a subset of the server's, so do not assume the two mirror each other". That
+ * asymmetry ended when HOS-2579 moved ACCOMMODATION onto this island, and the
+ * stale comment hid the real danger (a second list drifting from the schema,
+ * which is how the admin summary lost venues). It is now derived, and
+ * `ENTITY_TYPE_ENUM_MAP` below fails to compile if the schema gains a type this
+ * island does not handle.
  */
-type SupportedEntityType = 'ACCOMMODATION' | 'POST' | 'EVENT' | 'VENUE' | 'EXPERIENCE' | 'PARTNER';
+type SupportedEntityType = `${TrackableEntityType}`;
 
 /**
  * Props for {@link EntityViewTracker}.

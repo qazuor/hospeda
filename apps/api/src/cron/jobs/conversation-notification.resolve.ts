@@ -15,6 +15,7 @@ import {
     conversations,
     type getDb,
     messages,
+    readConversationListing,
     type SelectConversationNotificationSchedule,
     type UserModel
 } from '@repo/db';
@@ -24,9 +25,14 @@ import {
     ConversationNewMessage,
     ConversationNewMessageAnon
 } from '@repo/notifications';
-import { MessageSenderTypeEnum, NotificationRecipientSideEnum } from '@repo/schemas';
+import {
+    conversationListingRef,
+    MessageSenderTypeEnum,
+    NotificationRecipientSideEnum
+} from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { and, desc, eq, isNull, ne } from 'drizzle-orm';
+import { buildListingPublicUrl } from '../../services/listing-qr-sheet/qr-sheet-content.js';
 import { CONVERSATION_EMAIL_KEYS } from '../../utils/email-attribution';
 import { env } from '../../utils/env.js';
 import type { CronJobContext } from '../types.js';
@@ -118,7 +124,11 @@ export async function resolveNotification(
     }
 
     // Fetch accommodation
-    const accommodation = await accommodationModel.findById(conversation.accommodationId);
+    const accommodation = await readConversationListing(
+        conversation,
+        undefined,
+        accommodationModel
+    );
     if (!accommodation) {
         logger.warn('Accommodation not found for conversation', {
             scheduleId,
@@ -233,12 +243,23 @@ export async function resolveNotification(
 
     // Build email template
     const locale = (conversation.locale as 'es' | 'en' | 'pt' | undefined) ?? 'es';
+    const ref = conversationListingRef(conversation);
+    const listingUrl =
+        ref && accommodation.slug && accommodation.publicationStatus === 'PUBLISHED'
+            ? buildListingPublicUrl({
+                  vertical: ref.vertical,
+                  slug: accommodation.slug,
+                  locale: authorLocale,
+                  siteUrl: env.HOSPEDA_SITE_URL
+              })
+            : undefined;
     const emailTemplate = isAnonymous
         ? ConversationNewMessageAnon({
               accommodationName,
               guestIdentity,
               messages: messageExcerpts,
               ctaUrl,
+              ...(listingUrl ? { listingUrl } : {}),
               locale
           })
         : ConversationNewMessage({
@@ -246,6 +267,7 @@ export async function resolveNotification(
               guestIdentity,
               messages: messageExcerpts,
               ctaUrl,
+              ...(listingUrl ? { listingUrl } : {}),
               locale,
               // HOS-2534: the host sees what the guest asked about; the guest
               // already knows it, so only the owner side carries it.
