@@ -816,6 +816,9 @@ export function createDbMock() {
         // route test records the retired slug; with no DB there is nothing to
         // record into, and the resolver finds no history.
         EntitySlugHistoryModel: class MockEntitySlugHistoryModel {
+            async lockCurrentSlug(_input: unknown) {
+                return null;
+            }
             async recordRetiredSlug(_input: unknown) {
                 return null;
             }
