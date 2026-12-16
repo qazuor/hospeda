@@ -52,4 +52,5 @@ export * from './subscription/index.ts';
 export * from './tag/index.ts';
 export * from './user/index.ts';
 export * from './venue/index.ts';
+export * from './venue/venue-menu-translation-operation.model.ts';
 export * from './whatsapp/index.ts';

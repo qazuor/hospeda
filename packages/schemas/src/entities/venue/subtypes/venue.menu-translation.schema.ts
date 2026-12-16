@@ -4,8 +4,13 @@ import { VenueMenuItemInputSchema, VenueMenuSectionInputSchema } from './venue.m
 /** Bounds the number of provider calls in one synchronous suggestion request. */
 export const VENUE_MENU_TRANSLATION_BATCH_SIZE = 3;
 
+/** Combined section and dish rows allowed by one translation click. */
+export const VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION = 60;
+
 /** Spanish source from the editor draft, including unsaved rows. */
 export const VenueMenuTranslationRequestSchema = z.object({
+    // Older editors without an ID get a standalone operation per request.
+    operationId: z.string().uuid().optional(),
     rows: z
         .array(
             z.discriminatedUnion('kind', [

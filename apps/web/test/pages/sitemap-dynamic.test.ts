@@ -19,6 +19,7 @@
 import { businessLineToUrlSlug } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getApiUrl } from '../../src/lib/env';
+import { agendaYears } from '../../src/lib/events/annual-agenda';
 import {
     ACCOMMODATION_TYPE_SLUG_BY_ENUM,
     EVENT_CATEGORY_SLUG_BY_ENUM
@@ -31,8 +32,43 @@ import * as mod from '../../src/pages/sitemap-dynamic.xml.js';
 
 vi.mock('../../src/lib/env', () => ({
     getApiUrl: vi.fn(() => 'http://api.test'),
+    getInternalApiUrl: vi.fn(() => undefined),
+    getInternalRequestSecret: vi.fn(() => undefined),
     getSiteUrl: vi.fn(() => 'https://hospeda.test')
 }));
+
+it('includes only populated annual agendas, in all three locales', async () => {
+    const {
+        years: [current, next]
+    } = agendaYears({ now: new Date() });
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: string) => {
+            const url = new URL(input);
+            if (
+                url.pathname === '/api/v1/public/events' &&
+                url.searchParams.get('startDateAfter')?.startsWith(String(next))
+            ) {
+                const item = {
+                    slug: 'festival',
+                    date: { start: `${next}-01-01T00:00:00Z` },
+                    location: { cityDestination: { path: '/argentina/entre-rios/colon' } }
+                };
+                return makeApiResponse([item]);
+            }
+            return makeEmptyApiResponse();
+        })
+    );
+
+    const response = await mod.GET({} as Parameters<typeof mod.GET>[0]);
+    const xml = await response.text();
+
+    for (const lang of ['es', 'en', 'pt']) {
+        expect(xml).toContain(`<loc>https://hospeda.test/${lang}/eventos/agenda/${next}/</loc>`);
+        expect(xml).not.toContain(`/${lang}/eventos/agenda/${current}/`);
+    }
+    vi.unstubAllGlobals();
+});
 
 // ---------------------------------------------------------------------------
 // Helpers

@@ -22,7 +22,7 @@ export const SOURCE_RESOLVERS: Record<
     Entity,
     Partial<Record<Source, SourceResolver | 'external'>>
 > = {
-    [Entity.ACCOMMODATION]: listingSources,
+    [Entity.ACCOMMODATION]: featuredListingSources,
     [Entity.VENUE]: featuredListingSources,
     [Entity.POST]: {},
     [Entity.EVENT]: {},

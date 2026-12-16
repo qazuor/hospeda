@@ -3,6 +3,8 @@
     "section": "Traducir sección con IA",
     "dish": "Traducir plato con IA",
     "loading": "Generando propuestas de traducción…",
+    "operationCap": "Se pueden traducir hasta {{max}} filas por clic. Las filas restantes requieren otro clic.",
+    "remaining": "Traducir las filas restantes con IA",
     "review": "Propuesta de traducción",
     "reviewHint": "Podés corregir estos textos antes de aceptar. La traducción se aplica al guardar la carta.",
     "accept": "Aceptar propuesta",

@@ -15,13 +15,22 @@
  * @module test/utils/qr-center-logo.sweep
  */
 
+import { QrCodeCenterLogoEnum, QrCodeErrorCorrectionLevelEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     HOLDOUT_URLS,
     SWEEP_SIZES,
     SWEEP_URLS
 } from '../../scripts/qr-center-logo-sweep-corpus.js';
-import { expectDecodesWithMark, LEVELS_THE_GATE_ALLOWS } from './qr-center-logo.decode-support.js';
+import { renderQrPng } from '../../src/utils/qr-render.js';
+import {
+    decode,
+    expectDecodesWithMark,
+    LEVELS_THE_GATE_ALLOWS,
+    MARGIN
+} from './qr-center-logo.decode-support.js';
+
+const DATA = 'https://hospeda.com.ar/q/k7Qm2XbT';
 
 /** Own budget: the sweep is slow by design and runs alone, not in the unit shards. */
 const SWEEP_CASE_TIMEOUT_MS = 300_000;
@@ -45,4 +54,41 @@ describe('the full centre-mark decode sweep', () => {
             SWEEP_CASE_TIMEOUT_MS
         );
     });
+
+    /**
+     * Moved from the unit file (HOS-2829): the pristine decode at EVERY level (the unit
+     * file keeps L and H) and the unmarked control at every size.
+     */
+    it.each([
+        QrCodeErrorCorrectionLevelEnum.L,
+        QrCodeErrorCorrectionLevelEnum.M,
+        QrCodeErrorCorrectionLevelEnum.Q,
+        QrCodeErrorCorrectionLevelEnum.H
+    ])(
+        'still decodes at %s on a pristine render',
+        async (errorCorrectionLevel) => {
+            const buffer = await renderQrPng({
+                data: DATA,
+                options: {
+                    errorCorrectionLevel,
+                    centerLogo: QrCodeCenterLogoEnum.HOSPEDA,
+                    margin: MARGIN,
+                    size: 1024
+                }
+            });
+            expect(decode(buffer)).toBe(DATA);
+        },
+        SWEEP_CASE_TIMEOUT_MS
+    );
+
+    it(
+        'decodes without the mark at every sweep size',
+        async () => {
+            for (const size of SWEEP_SIZES) {
+                const buffer = await renderQrPng({ data: DATA, options: { size } });
+                expect(decode(buffer)).toBe(DATA);
+            }
+        },
+        SWEEP_CASE_TIMEOUT_MS
+    );
 });

@@ -1,7 +1,7 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { describe, expect, it } from 'vitest';
-import * as migration from '../../src/data-migrations/0222-hos-3059-referral-admin-permission.js';
+import * as migration from '../../src/data-migrations/0223-hos-3059-referral-admin-permission.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
@@ -26,7 +26,7 @@ function buildCtx(inserted: unknown[]): { ctx: SeedMigrationCtx; values: () => u
 describe('HOS-3059 referral admin permission seed migration', () => {
     it('is required, additive, and grants exactly the referral admin permission to SUPER_ADMIN', () => {
         expect(migration.meta).toEqual({
-            name: '0222-hos-3059-referral-admin-permission',
+            name: '0223-hos-3059-referral-admin-permission',
             group: 'required',
             destructive: false
         });

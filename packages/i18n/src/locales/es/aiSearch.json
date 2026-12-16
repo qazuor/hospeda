@@ -106,5 +106,26 @@
     },
     "nearbyDestinations": {
         "label": "Incluyendo destinos cercanos:"
+    },
+    "listing": {
+        "resultsHint": "Te llevamos al listado con estos filtros aplicados.",
+        "venue": {
+            "placeholder": "Ej.: parrilla en Colón con opciones sin TACC",
+            "emptyState": "Contame qué tenés ganas de comer o dónde querés salir y te ayudo a buscarlo.",
+            "example1": "Una parrilla económica en Colón",
+            "example2": "Un bar para tomar algo de noche",
+            "example3": "Dónde comer sin TACC",
+            "seeResults": "Ver resultados en Comer y salir"
+        },
+        "experience": {
+            "placeholder": "Ej.: paseo en lancha hasta 20 mil pesos",
+            "emptyState": "Contame qué querés hacer y te ayudo a encontrar la experiencia ideal.",
+            "example1": "Un paseo en lancha por el río",
+            "example2": "Alquiler de kayak en Colón",
+            "example3": "Excursiones de menos de 20 mil pesos",
+            "seeResults": "Ver resultados en Experiencias"
+        },
+        "unapplied": "No pude filtrar por: {{terms}}",
+        "unappliedMore": "y {{count}} más"
     }
 }

@@ -3066,6 +3066,14 @@
             "path": "/api/v1/protected/accommodations/:id/calendar-sync/export"
         },
         {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/google/calendar"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/google/calendars"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/calendar-sync/status"
         },
@@ -4312,6 +4320,10 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/users/me/pending"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/users/me/received-listing-reviews"
         },
         {
             "method": "GET",

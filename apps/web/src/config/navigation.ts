@@ -47,7 +47,11 @@ import {
 import type { PermissionEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { PUBLISHER_ACCESS } from '@/lib/account/publisher-access';
-import { OWNER_LIST_LABEL_KEYS, ownerListPath } from '@/lib/listing/owner-list-vertical';
+import {
+    OWNER_LIST_LABEL_KEYS,
+    ownerListPath,
+    ownerReviewsPath
+} from '@/lib/listing/owner-list-vertical';
 import { AI_ASSISTANTS_PATH, VENUE_PROMOTIONS_ENTRY_PATH } from '@/lib/routes';
 
 /**
@@ -359,6 +363,14 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 tourTarget: 'comercio-listings-venue'
             },
             {
+                // HOS-3050: the reviews of ALL the owner's venues, where they are answered.
+                id: 'venueReceivedReviews',
+                i18nKey: 'account.nav.receivedReviews',
+                href: ownerReviewsPath({ vertical: 'venue' }),
+                icon: StarIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
                 // HOS-2770: NOT the host group's `/mi-cuenta/promociones/` — that page
                 // holds the accommodation promos and showed a paying venue owner the
                 // accommodation plans upsell. Venue promos live in each venue's editor;
@@ -395,6 +407,14 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 icon: CompassIcon,
                 surfaces: FULL_SURFACES,
                 tourTarget: 'comercio-listings-experience'
+            },
+            {
+                // HOS-3050: the reviews of ALL the owner's experiences, where they are answered.
+                id: 'experienceReceivedReviews',
+                i18nKey: 'account.nav.receivedReviews',
+                href: ownerReviewsPath({ vertical: 'experience' }),
+                icon: StarIcon,
+                surfaces: FULL_SURFACES
             }
         ]
     },

@@ -317,6 +317,15 @@ export enum NotificationType {
     WHATSAPP_LINK_REVOKED_BY_REVIEW = 'whatsapp_link_revoked_by_review',
 
     /**
+     * HOS-3050 — sent to the owner of a venue or experience when a review on it is
+     * APPROVED (and so becomes public). Never sent for a PENDING or REJECTED review.
+     *
+     * TRANSACTIONAL: it reports something published about the recipient's own
+     * business, which they have a right of reply to.
+     */
+    LISTING_REVIEW_RECEIVED = 'listing_review_received',
+
+    /**
      * HOS-2939 D-5 — the requester's account (when known, D-6) learns that the
      * number it asked for was freed. TRANSACTIONAL: it answers its own request.
      */
@@ -1192,6 +1201,27 @@ export interface ListingLocationExceptionDecisionPayload extends BaseNotificatio
 }
 
 /**
+ * Payload of the LISTING_REVIEW_RECEIVED notification (HOS-3050).
+ *
+ * Localised inside the template (this package does not use `@repo/i18n`), so the
+ * payload carries the locale and the already-built subject. It carries the rating
+ * and never the review text.
+ */
+export interface ListingReviewReceivedPayload extends BaseNotificationPayload {
+    readonly type: NotificationType.LISTING_REVIEW_RECEIVED;
+    /** Recipient locale for the copy. */
+    readonly locale: 'es' | 'en' | 'pt';
+    /** Localised subject line, built by `buildListingReviewReceivedSubject`. */
+    readonly reviewSubject: string;
+    /** Name of the venue or experience that was reviewed. */
+    readonly listingName: string;
+    /** The review's average rating, 0-5. */
+    readonly averageRating: number;
+    /** Absolute link to the listing's received-reviews panel. */
+    readonly panelUrl: string;
+}
+
+/**
  * Payload for the ACCOMMODATION_CALENDAR_FEED_BROKEN notification
  * (HOS-162 Phase 3, spec §14.4).
  *
@@ -1389,4 +1419,5 @@ export type NotificationPayload =
     | VipPromotionsPausedPayload
     | AiChatQuotaThresholdPayload
     | WhatsappLinkRevokedByReviewPayload
-    | WhatsappLinkReviewResolvedPayload;
+    | WhatsappLinkReviewResolvedPayload
+    | ListingReviewReceivedPayload;

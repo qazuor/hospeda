@@ -12,7 +12,7 @@ import type { InsertPromoCode } from '@repo/db';
  *   referee types at the same checkout is refused `PROMO_NOT_COMBINABLE` by the
  *   existing combination rule.
  * - The id is deterministic so the baseline and data-migration
- *   `0223-hos-3104-referee-promo-code` write the same row (dual-write, HOS-25).
+ *   `0224-hos-3104-referee-promo-code` write the same row (dual-write, HOS-25).
  *
  * To change the discount, create another `REFERRAL_REFEREE` code in the promo
  * admin and point the program at it. Never edit this row: its value prices the

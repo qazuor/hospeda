@@ -1,0 +1,58 @@
+---
+/** Public SSR recommendations with consent-aware click tracking. */
+import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro';
+import type { AccommodationCardData } from '@/data/types';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import styles from './EventNearbyStays.module.css';
+
+interface Props {
+    readonly eventName: string;
+    readonly eventSlug: string;
+    readonly locale: SupportedLocale;
+    readonly cards: readonly AccommodationCardData[];
+    readonly fallbackHref: string;
+}
+
+const { eventName, eventSlug, locale, cards, fallbackHref } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<section class={styles.section} aria-labelledby="event-nearby-stays" data-nearby-event={eventSlug}>
+    <h2 id="event-nearby-stays">{t('events.nearbyStays.title', undefined, { event: eventName })}</h2>
+    {cards.length ? (
+        <ul class={styles.grid} role="list">
+            {cards.map((card) => (
+                <li data-nearby-stay={card.slug}>
+                    <AccommodationCard data={card} locale={locale} staticCard />
+                </li>
+            ))}
+        </ul>
+    ) : (
+        <a class="btn-gradient btn-gradient--outline-primary btn-gradient--sm" href={fallbackHref} data-nearby-stays-fallback>
+            {t('events.nearbyStays.browse')}
+        </a>
+    )}
+</section>
+
+<script>
+    import { AnalyticsEvents } from '@repo/analytics';
+    import { trackEvent } from '@/lib/analytics/umami-client';
+
+    // A delegated listener survives Astro swaps without rebinding card elements.
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const link = event.target.closest('a');
+        const eventSlug = link?.closest<HTMLElement>('[data-nearby-event]')?.dataset.nearbyEvent;
+        if (!link || !eventSlug) return;
+        const stay = link.closest<HTMLElement>('[data-nearby-stay]')?.dataset.nearbyStay;
+        if (stay) {
+            trackEvent(AnalyticsEvents.eventNearbyStayClicked, {
+                event_slug: eventSlug, accommodation_slug: stay, target: 'accommodation'
+            });
+        } else if (link.hasAttribute('data-nearby-stays-fallback')) {
+            trackEvent(AnalyticsEvents.eventNearbyStayClicked, {
+                event_slug: eventSlug, target: 'destination_listing'
+            });
+        }
+    });
+</script>

@@ -138,45 +138,41 @@ export function buildLodgingAmenityNames({
 export interface LodgingPriceInput {
     readonly price: number | null;
     readonly currency: string | null;
+    readonly priceFrom?: number;
+    readonly priceTo?: number;
+}
+
+function isPositiveAmount(value: number | null | undefined): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
 /**
- * Builds the JSON-LD `priceRange` value from the accommodation's price.
+ * Builds the accommodation's schema.org `priceRange` (HOS-878, HOS-3100).
  *
- * HOS-878: schema.org's `priceRange` field is free text and accepts a single
- * formatted value as well as an actual min-max range. This repo only stores a
- * single POINT price per accommodation (`AccommodationDetailData['price']`) —
- * there is no `priceFrom`/`priceTo` in the payload or the table — so this
- * deliberately emits the point price rather than fabricating a range from data
- * that doesn't exist. Two other candidates were considered and rejected by
- * product decision: the `$`/`$$`/`$$$` indicator (it needs price-band
- * thresholds that don't exist in the repo and that inflation would
- * de-calibrate over time) and a real min-max range (the underlying min/max
- * data doesn't exist and modeling it is out of scope for this fix).
+ * - Two positive bounds with `priceFrom < priceTo`: emit a real range, e.g. `ARS 42000-60000`.
+ * - One publishable amount: emit a point price, e.g. `ARS 42000`. If the bounds do not
+ *   form a range, prefer the point price, then the first valid bound; never invent a range.
+ * - No finite, positive amount: omit `priceRange`.
  *
- * Formatting: emits `"<currency> <price>"` (e.g. `"ARS 15000"`) rather than
- * `PricingSidebar`'s `Intl.NumberFormat({style:'currency'})` helper, because
- * that helper is locale-dependent (it renders the ARS symbol as `$`, which is
- * ambiguous with USD, and applies locale-specific thousands separators).
- * Structured data is machine-read and locale-independent by convention, so an
- * unambiguous ISO-ish currency code plus the raw number is the correct target
- * here even though it looks plainer than the on-page price.
+ * Use an uppercase currency code (default `ARS`) and raw numbers rather than localized
+ * currency symbols or grouping separators. Schema.org accepts a single value as free text.
  *
- * @param input.price - The accommodation's price block, when present.
- * @returns The formatted price string, or `undefined` when there is no price
- *          to publish (`null` or `<= 0`) — the JSON-LD component omits the
- *          `priceRange` key entirely in that case, never emitting `"ARS 0"`
- *          or `"ARS null"`.
+ * @param input.price - Optional price block with currency, point price and any known bounds.
+ * @returns A price string under 100 characters, or undefined if no valid value can be emitted.
  */
 export function buildLodgingPriceRange({
     price
 }: {
     readonly price?: LodgingPriceInput | null;
 }): string | undefined {
-    const amount = price?.price;
-    if (amount == null || amount <= 0) {
-        return undefined;
-    }
-    const currency = price?.currency ?? 'ARS';
-    return `${currency} ${amount}`;
+    if (!price) return undefined;
+    const { price: point, priceFrom, priceTo } = price;
+    const amount =
+        isPositiveAmount(priceFrom) && isPositiveAmount(priceTo) && priceFrom < priceTo
+            ? `${priceFrom}-${priceTo}`
+            : [point, priceFrom, priceTo].find(isPositiveAmount);
+    if (amount === undefined) return undefined;
+    const currency = price.currency?.trim().toUpperCase();
+    const formatted = `${currency && /^[A-Z]{3}$/.test(currency) ? currency : 'ARS'} ${amount}`;
+    return formatted.length < 100 ? formatted : undefined;
 }

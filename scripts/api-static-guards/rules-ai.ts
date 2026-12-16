@@ -215,8 +215,9 @@ const AI_USAGE_INVENTORY: readonly {
         count: 1,
         kind: 'not-chat'
     },
+    // HOS-3049: the search-chat metering moved verbatim into a module shared by every vertical.
     {
-        file: 'apps/api/src/routes/ai/protected/search-chat.ts',
+        file: 'apps/api/src/routes/ai/protected/search-chat.stream-finalize.ts',
         writer: 'meterAiUsage',
         count: 2,
         kind: 'not-chat'
@@ -261,6 +262,13 @@ const AI_USAGE_INVENTORY: readonly {
     // HOS-2658: the listing translation runner gates and meters the owner's `translate` feature.
     {
         file: 'apps/api/src/services/translation/metered-translation.ts',
+        writer: 'enforceAiQuota',
+        count: 1,
+        kind: 'not-chat'
+    },
+    // HOS-3110: reserve the venue owner's translation quota on the first batch.
+    {
+        file: 'apps/api/src/services/translation/menu-translation.ts',
         writer: 'enforceAiQuota',
         count: 1,
         kind: 'not-chat'
@@ -408,7 +416,11 @@ const aiQuotaEnforcement: ApiStaticRule = {
         const dir = `${API_SRC}/routes/ai/protected`;
         return [
             { name: 'chat', usage: 'recordAiUsage', usageFile: 'chat.finalize' },
-            { name: 'search-chat', usage: 'meterAiUsage', usageFile: 'search-chat' },
+            {
+                name: 'search-chat',
+                usage: 'meterAiUsage',
+                usageFile: 'search-chat.stream-finalize'
+            },
             { name: 'text-improve', usage: 'meterAiUsage', usageFile: 'text-improve' },
             { name: 'translate', usage: 'meterAiUsage', usageFile: 'translate' }
         ].flatMap(({ name, usage, usageFile }) => [

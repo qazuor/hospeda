@@ -546,6 +546,10 @@
         }
     },
     "ai": {
+        "promptFeatures": {
+            "search_venue": "Venue search",
+            "search_experience": "Experience search"
+        },
         "conversations": {
             "title": "AI chat conversations",
             "subtitle": "Anonymous read of each listing chat conversation. Personal data in the text is already redacted.",

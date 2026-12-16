@@ -12,6 +12,7 @@
  */
 
 import type {
+    AiListingSearchFiltersEvent,
     AiSearchChatDoneEvent,
     AiSearchChatErrorEvent,
     AiSearchChatFiltersEvent,
@@ -40,6 +41,7 @@ import { visibleApiMessage } from '@/lib/api-errors';
  */
 export type SearchChatSseEvent =
     | { readonly type: 'filters'; readonly filters: AiSearchChatFiltersEvent }
+    | { readonly type: 'listing_filters'; readonly filters: AiListingSearchFiltersEvent }
     | { readonly type: 'token'; readonly delta: string }
     | { readonly type: 'done'; readonly conversationId: string | null }
     | { readonly type: 'error'; readonly code: string; readonly message: string }
@@ -78,6 +80,10 @@ export interface StreamSearchChatParams {
     readonly apiUrl: string;
     readonly messages: ReadonlyArray<SearchChatMessage>;
     readonly currentFilters?: AiSearchChatRequest['currentFilters'];
+    /** HOS-3049: the vertical to search. Absent = accommodation (unchanged). */
+    readonly vertical?: AiSearchChatRequest['vertical'];
+    /** HOS-3049: accumulated venue / experience slots, echoed back each turn. */
+    readonly listingFilters?: AiSearchChatRequest['listingFilters'];
     readonly locale?: 'es' | 'en' | 'pt';
     readonly conversationId: string | null;
     readonly onEvent: (event: SearchChatSseEvent) => void;
@@ -127,7 +133,11 @@ export async function streamSearchChat(params: StreamSearchChatParams): Promise<
             conversationId: params.conversationId ?? undefined,
             ...(params.currentFilters === undefined
                 ? {}
-                : { currentFilters: params.currentFilters })
+                : { currentFilters: params.currentFilters }),
+            ...(params.vertical === undefined ? {} : { vertical: params.vertical }),
+            ...(params.listingFilters === undefined
+                ? {}
+                : { listingFilters: params.listingFilters })
         };
 
         const response = await fetch(`${params.apiUrl}/api/v1/protected/ai/search-chat`, {
@@ -178,7 +188,14 @@ export async function streamSearchChat(params: StreamSearchChatParams): Promise<
                     try {
                         const payload = JSON.parse(payloadStr) as Record<string, unknown>;
 
-                        if (currentEvent === 'filters') {
+                        if (currentEvent === 'filters' && typeof payload.vertical === 'string') {
+                            // HOS-3049: only a venue / experience turn names its
+                            // vertical; the accommodation payload never does.
+                            params.onEvent({
+                                type: 'listing_filters',
+                                filters: payload as AiListingSearchFiltersEvent
+                            });
+                        } else if (currentEvent === 'filters') {
                             params.onEvent({
                                 type: 'filters',
                                 filters: payload as AiSearchChatFiltersEvent

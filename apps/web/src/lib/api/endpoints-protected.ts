@@ -882,6 +882,7 @@ export const protectedConversationsApi = {
 
 /** Conversation summary item in the owner inbox */
 export interface OwnerConversationInboxItem {
+    readonly listingDeleted?: boolean;
     readonly id: string;
     readonly accommodationId: string;
     readonly accommodationName: string;
@@ -900,6 +901,7 @@ export interface OwnerConversationInboxItem {
 
 /** Conversation detail for the owner thread view */
 export interface OwnerConversationDetail {
+    readonly listingDeleted?: boolean;
     readonly id: string;
     readonly accommodationId: string;
     readonly accommodationName: string;
@@ -2490,16 +2492,19 @@ export const hostAnalyticsApi = {
      */
     getResponseRate(params?: {
         readonly vertical: ConversationVertical;
-        readonly listingId: string;
+        readonly listingId?: string;
+        readonly cookieHeader?: string;
     }): Promise<
         ApiResult<{
             readonly responseRatePct: number;
             readonly avgResponseTimeMinutes: number | null;
         }>
     > {
+        const { cookieHeader, ...scope } = params ?? {};
         return apiClient.getProtected({
             path: `${PROTECTED}/conversations/me/response-rate`,
-            ...(params ? { params } : {})
+            params: scope,
+            cookieHeader
         });
     },
 
@@ -2517,11 +2522,13 @@ export const hostAnalyticsApi = {
      */
     getInquiryTrend({
         months = 6,
+        cookieHeader,
         ...scope
     }: {
         readonly months?: number;
         readonly vertical?: ConversationVertical;
         readonly listingId?: string;
+        readonly cookieHeader?: string;
     } = {}): Promise<
         ApiResult<{
             readonly months: readonly { readonly month: string; readonly count: number }[];
@@ -2529,7 +2536,8 @@ export const hostAnalyticsApi = {
     > {
         return apiClient.getProtected({
             path: `${PROTECTED}/conversations/me/monthly-inquiries`,
-            params: { months, ...scope }
+            params: { months, ...scope },
+            cookieHeader
         });
     },
 
@@ -5326,6 +5334,20 @@ export interface CalendarProviderConnectionStatus {
     readonly lastSyncStatus: 'PENDING' | 'OK' | 'ERROR';
     /** Error detail from the most recent failed sync attempt, if any. */
     readonly lastErrorMessage: string | null;
+    /** Google only (HOS-3112): the external calendar id being read (`primary` on old connections). */
+    readonly externalCalendarId?: string | null;
+    /** Google only (HOS-3112): display name of the calendar being read, when known. */
+    readonly externalCalendarName?: string | null;
+    /** Google only (HOS-3112): the last sync succeeded but left no reservation from this calendar. */
+    readonly noOccupancyFound?: boolean;
+}
+
+/** One calendar of the connected Google account (HOS-3112). Mirrors `GoogleCalendarOption`. */
+export interface GoogleCalendarOption {
+    readonly id: string;
+    readonly name: string;
+    readonly color: string | null;
+    readonly primary: boolean;
 }
 
 /**
@@ -5459,6 +5481,49 @@ export const accommodationCalendarSyncApi = {
         return apiClient.postProtected({
             path: `${PROTECTED}/accommodations/${id}/calendar-sync/sync`,
             body: provider ? { provider } : {}
+        });
+    },
+
+    /**
+     * Lists the calendars of the connected Google account and which one is
+     * synced (HOS-3112).
+     *
+     * @param params - Accommodation ID.
+     * @returns The calendars plus `selectedCalendarId`.
+     */
+    googleCalendars({ id }: { readonly id: string }): Promise<
+        ApiResult<{
+            readonly calendars: readonly GoogleCalendarOption[];
+            readonly selectedCalendarId: string | null;
+        }>
+    > {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/google/calendars`
+        });
+    },
+
+    /**
+     * Chooses which Google calendar to sync and re-syncs it (HOS-3112).
+     *
+     * @param params - Accommodation ID and the chosen calendar id.
+     * @returns The new selection and the result of the re-sync.
+     */
+    selectGoogleCalendar({
+        id,
+        calendarId
+    }: {
+        readonly id: string;
+        readonly calendarId: string;
+    }): Promise<
+        ApiResult<{
+            readonly calendarId: string;
+            readonly calendarName: string;
+            readonly sync: CalendarSyncResult;
+        }>
+    > {
+        return apiClient.put({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/google/calendar`,
+            body: { calendarId }
         });
     },
 

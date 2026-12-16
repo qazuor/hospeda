@@ -49,9 +49,11 @@ interface Props {
 	 * Defaults to false (lazy loading).
 	 */
 	readonly eager?: boolean;
+	/** Render the public card without favorite or compare controls or hydration. */
+	readonly staticCard?: boolean;
 }
 
-const { data, locale, linkQuery, eager = false } = Astro.props;
+const { data, locale, linkQuery, eager = false, staticCard = false } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 
 const baseDetailUrl = buildUrl({ locale, path: `/alojamientos/${data.slug}/` });
@@ -72,11 +74,11 @@ const photoBadge = selectCardPhotoBadge(data);
 
 // HOS-2554: the compare upsell names the catalog plans that carry comparison. The catalog is
 // public (not per-user), so reading it here keeps the page session-blind.
-const compareGatePlanNames = await getGatePlanNames({
+const compareGatePlanNames = staticCard ? undefined : await getGatePlanNames({
 	entitlement: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS
 });
 // HOS-2961: the limit toast names the bigger catalog plan (public catalog, session-blind).
-const { upgrades: compareUpgrades } = await readComparePlan();
+const compareUpgrades = staticCard ? undefined : (await readComparePlan()).upgrades;
 ---
 
 <article class="acc-card">
@@ -89,7 +91,7 @@ const { upgrades: compareUpgrades } = await readComparePlan();
 		     `astro-island { display: contents }` rule below while empty, and
 		     an IntersectionObserver-based directive would never fire against
 		     a zero-area target, so the control would never hydrate. -->
-		<CompareCardSelect
+		{!staticCard && <CompareCardSelect
 			client:idle
 			accommodationId={data.id}
 			accommodationName={data.name}
@@ -97,7 +99,7 @@ const { upgrades: compareUpgrades } = await readComparePlan();
 			locale={locale}
 			gatePlanNames={compareGatePlanNames}
 			upgrades={compareUpgrades}
-		/>
+		/>}
 
 		<!-- IMAGE AREA -->
 		<div class="acc-card__image-area">
@@ -168,7 +170,7 @@ const { upgrades: compareUpgrades } = await readComparePlan();
 			     HOS-85 — compare is now a whole-card selection overlay
 			     (CompareCardSelect, mounted at the top of the <a> above),
 			     only rendered while compare mode is active. -->
-			<div class="acc-card__actions">
+			{!staticCard && <div class="acc-card__actions">
 				<FavoriteButton
 					client:visible
 					entityId={data.id}
@@ -179,7 +181,7 @@ const { upgrades: compareUpgrades } = await readComparePlan();
 					showUsage="tooltip"
 					locale={locale}
 				/>
-			</div>
+			</div>}
 		</div>
 
 		<!-- CONTENT AREA -->

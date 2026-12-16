@@ -61,7 +61,7 @@ export abstract class ListingReviewReplyService extends BaseService {
         this.adapter = adapter;
     }
 
-    private get model(): VenueReviewReplyModel | ExperienceReviewReplyModel {
+    protected get model(): VenueReviewReplyModel | ExperienceReviewReplyModel {
         return this.adapter.model;
     }
 

@@ -12,6 +12,8 @@ export * from './ai-faq-draft.schema.js';
 // Generic intent envelope for extractIntent (§5.11)
 export * from './ai-intent.schema.js';
 export * from './ai-listing-questions.schema.js';
+// Venue / experience conversational search: slot bag, vertical enum and filters event (HOS-3049)
+export * from './ai-listing-search.schema.js';
 // Request body and draft schemas for the AI post-generation feature (SPEC-223)
 export * from './ai-post-generate.schema.js';
 // Versioned system-prompt entity

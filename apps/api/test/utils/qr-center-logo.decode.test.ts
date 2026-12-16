@@ -79,6 +79,18 @@ const SIZES = [256, 512, 1024] as const;
 const REPRESENTATIVE_SIZE = 512;
 
 /**
+ * The unit suite renders a SUBSET of each URL set (HOS-2829, AC-F2-3): a short,
+ * a mid-length and a maximum-length URL from each. Every URL of both sets, at every
+ * size including {@link REPRESENTATIVE_SIZE}, is decoded by `qr-center-logo.sweep.ts`.
+ * The subset keeps one case per level and per URL-length class, which is what the
+ * level-specific ratios and the QR version steps depend on.
+ */
+const pick = (urls: readonly string[], indexes: readonly number[]): readonly string[] =>
+    indexes.map((index) => urls[index] as string);
+const SWEEP_URLS_SUBSET = pick(SWEEP_URLS, [0, 2, 8]);
+const HOLDOUT_URLS_SUBSET = pick(HOLDOUT_URLS, [2, 3, 6]);
+
+/**
  * Per-test cap for the tests that render and decode real PNGs. Decoding is pure
  * CPU, and under the on-demand coverage run (instrumented code, five shards
  * sharing a runner) the H-level corpus test took 31.4 s against the 30 s suite
@@ -88,10 +100,12 @@ const REPRESENTATIVE_SIZE = 512;
  */
 const DECODE_TIMEOUT_MS = 120_000;
 
-const ALL_LEVELS = [
+/**
+ * The two ends of the ladder: L (the level the gate refuses) and H (the strongest).
+ * M and Q on a pristine render run in the sweep (`qr-center-logo.sweep.ts`).
+ */
+const PRISTINE_LEVELS = [
     QrCodeErrorCorrectionLevelEnum.L,
-    QrCodeErrorCorrectionLevelEnum.M,
-    QrCodeErrorCorrectionLevelEnum.Q,
     QrCodeErrorCorrectionLevelEnum.H
 ] as const;
 
@@ -132,8 +146,8 @@ describe('a code carrying the mark still scans', () => {
      * the dedicated sweep job (`qr-center-logo.sweep.ts`).
      */
     describe.each([
-        { label: 'the sweep corpus', urls: SWEEP_URLS },
-        { label: 'HOLD-OUT urls the sweep never saw', urls: HOLDOUT_URLS }
+        { label: 'the sweep corpus', urls: SWEEP_URLS_SUBSET },
+        { label: 'HOLD-OUT urls the sweep never saw', urls: HOLDOUT_URLS_SUBSET }
     ])('over $label', ({ urls }) => {
         it.each(LEVELS_THE_GATE_ALLOWS)(
             'decodes with the mark at %s at its own largest disc',
@@ -174,7 +188,7 @@ describe('a code carrying the mark still scans', () => {
      * reader from concluding the gate is a decode check on the strength of a
      * screen test.
      */
-    it.each(ALL_LEVELS)(
+    it.each(PRISTINE_LEVELS)(
         'still decodes at %s on a pristine render — the gate is about MARGIN, not about this',
         async (errorCorrectionLevel) => {
             const buffer = await renderQrPng({

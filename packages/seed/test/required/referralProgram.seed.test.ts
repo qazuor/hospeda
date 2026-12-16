@@ -48,7 +48,7 @@ describe('seedReferralProgram (HOS-3055)', () => {
         expect(result).toEqual({ inserted: false });
     });
 
-    it('omits the referee code pointer when asked (data-migration 0221, HOS-3104)', async () => {
+    it('omits the referee code pointer when asked (data-migration 0222, HOS-3104)', async () => {
         // Arrange
         const { tx, values } = fakeTx([{ id: 1 }]);
 

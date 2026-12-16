@@ -109,6 +109,14 @@ cause, (3) fix, (4) show 0 failures in 50 attempts on flake-hunt.
   on PRs that touch `apps/api/src/**/qr*`.
 - **Target:** unit file ≤ 10 s, and a timeout of ≤ 30 s (the suite default).
 - **Any deleted sweep cases go in the ledger**, with the sweep job as their coverage.
+- **Second pass (HOS-2829, AC-F2-3).** The first split left the file at a CI median of
+  19.7 s (runs: 15.3, 35.4, 19.7, 20.6, 19.1 s) against the 10 s target. Locally the
+  tests summed ~7.5 s (6 URL-set cases ~4.1 s, 4 pristine decodes ~1.1 s). The unit file
+  now keeps, per level (M, Q, H), a 3-URL subset of each set (short, mid, maximum
+  length) at 512 px; the pristine decode at L and H; the unmarked control; and the
+  negative control. Local test time ~2.5 s (file wall ~5.2 s, of which ~35% is import).
+  The full sets at every size, plus the pristine M and Q decodes, run in
+  `qr-center-logo.sweep.ts`.
 
 **T-2.3 ListingViewsWidget and AnalyticsSection (HOS-2411).**
 
@@ -279,3 +287,6 @@ posted on `HOS-<F2>`.
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
 |---|---|---|---|---|
 | (QR sweep cases moved to `test:qr-sweep`) | V | covered by the sweep job | n/a (moved) | |
+| `qr-center-logo.decode.test.ts > over the sweep corpus > decodes with the mark at {M,Q,H}`: 7 of 10 URLs (indexes 1, 3, 4, 5, 6, 7, 9) | V | each of these URLs is still decoded at 512 px, per level, by `qr-center-logo.sweep.ts` (`SWEEP_SIZES` includes 512); 3 URLs stay in the unit file | n/a (moved) | HOS-2829 |
+| `qr-center-logo.decode.test.ts > over HOLD-OUT urls > decodes with the mark at {M,Q,H}`: 5 of 8 URLs (indexes 0, 1, 4, 5, 7) | V | same: decoded at 512 px, per level, in the sweep; 3 URLs stay | n/a (moved) | HOS-2829 |
+| `qr-center-logo.decode.test.ts > still decodes at M on a pristine render`, `... at Q ...` | V | added to the sweep as `still decodes at %s on a pristine render` (all four levels at 1024 px); L and H stay in the unit file | n/a (moved) | HOS-2829 |

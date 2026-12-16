@@ -119,7 +119,7 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
         }
     });
 
-    it('declares the non-Spanish scenarios the audit found (the spec lists nine)', () => {
+    it('declares the non-Spanish scenarios the audit found (the spec lists nine, plus the HOS-3050 review notice)', () => {
         // Arrange
         const nonSpanish = EMAIL_CATALOG.flatMap((entry) =>
             entry.scenarios
@@ -132,6 +132,8 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
             [
                 'notification.ai_questions_weekly_digest/en-one-listing:en',
                 'notification.listing_location_exception_approved/en:en',
+                'notification.listing_review_received/en:en',
+                'notification.listing_review_received/pt:pt',
                 'notification.listing_location_exception_rejected/en-without-reason:en',
                 'alert-digest.alerts-digest/english-locale:en',
                 'outbox.billing.manual-installment-opened/en-first:en',

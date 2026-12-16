@@ -181,7 +181,7 @@ describe('robots.txt — GET handler', () => {
     // -----------------------------------------------------------------------
 
     describe('REQ-17 — Disallow entries aligned with SITEMAP_EXCLUDED_PATHS', () => {
-        it('contains a Disallow directive for every path in SITEMAP_EXCLUDED_PATHS', async () => {
+        it('contains a locale-aware Disallow for every path in SITEMAP_EXCLUDED_PATHS', async () => {
             const { getSiteUrl } = await import('@/lib/env');
             vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
 
@@ -190,30 +190,8 @@ describe('robots.txt — GET handler', () => {
             const body = await response.text();
 
             for (const path of SITEMAP_EXCLUDED_PATHS) {
-                expect(body).toContain(`Disallow: ${path}`);
+                expect(body).toContain(`Disallow: /*${path}\n`);
             }
-        });
-
-        it('contains Disallow: /auth/', async () => {
-            const { getSiteUrl } = await import('@/lib/env');
-            vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
-
-            const { GET } = await import('../../src/pages/robots.txt.js');
-            const response = await GET({ request: makeRequest('hospeda.com.ar') } as never);
-            const body = await response.text();
-
-            expect(body).toContain('Disallow: /auth/');
-        });
-
-        it('contains Disallow: /mi-cuenta/', async () => {
-            const { getSiteUrl } = await import('@/lib/env');
-            vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
-
-            const { GET } = await import('../../src/pages/robots.txt.js');
-            const response = await GET({ request: makeRequest('hospeda.com.ar') } as never);
-            const body = await response.text();
-
-            expect(body).toContain('Disallow: /mi-cuenta/');
         });
 
         // The global site-search feature was cut from the product: the
@@ -230,17 +208,6 @@ describe('robots.txt — GET handler', () => {
             const body = await response.text();
 
             expect(body).not.toContain('busqueda');
-        });
-
-        it('contains Disallow: /feedback/', async () => {
-            const { getSiteUrl } = await import('@/lib/env');
-            vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
-
-            const { GET } = await import('../../src/pages/robots.txt.js');
-            const response = await GET({ request: makeRequest('hospeda.com.ar') } as never);
-            const body = await response.text();
-
-            expect(body).toContain('Disallow: /feedback/');
         });
 
         it('SITEMAP_EXCLUDED_PATHS contains exactly the 4 expected paths', () => {
@@ -413,13 +380,15 @@ describe('robots.txt — GET handler', () => {
             'Google-Extended'
         ];
 
-        /** Training-only crawlers + the list Cloudflare's managed block used to own. */
+        /**
+         * AI training crawlers, ALLOWED since HOS-3074 (owner decision
+         * 2026-12-16, revising D-3). Load safety lives in a Cloudflare WAF rule
+         * (query-string URLs blocked for these UAs), not in this file.
+         */
+        const TRAINING_BOTS = ['GPTBot', 'ClaudeBot', 'anthropic-ai', 'CCBot', 'Applebot-Extended'];
+
+        /** Still denied: the list Cloudflare's managed block used to own. */
         const BLOCKED_BOTS = [
-            'GPTBot',
-            'ClaudeBot',
-            'anthropic-ai',
-            'CCBot',
-            'Applebot-Extended',
             'Amazonbot',
             'Bytespider',
             'meta-externalagent',
@@ -429,7 +398,7 @@ describe('robots.txt — GET handler', () => {
         it('emits an explicit User-agent block for every agent it has an opinion about', async () => {
             const body = await getPermissiveBody();
 
-            for (const bot of [...CITATION_BOTS, ...BLOCKED_BOTS]) {
+            for (const bot of [...CITATION_BOTS, ...TRAINING_BOTS, ...BLOCKED_BOTS]) {
                 expect(body, `missing block for ${bot}`).toContain(`User-agent: ${bot}`);
             }
         });
@@ -441,6 +410,43 @@ describe('robots.txt — GET handler', () => {
                 const block = body.slice(body.indexOf(`User-agent: ${bot}`));
                 const firstLines = block.split('\n').slice(0, 2).join('\n');
                 expect(firstLines, `${bot} is not allowed`).toContain('Allow: /');
+            }
+        });
+
+        it('each training agent is ALLOWED with the exact same Disallow set as * (paths + facet params)', async () => {
+            const body = await getPermissiveBody();
+            const blocks = body.split('\n\n');
+            const disallowsOf = (block: string): string[] =>
+                block.split('\n').filter((line) => line.startsWith('Disallow: '));
+
+            const starBlock = blocks.find((b) => b.startsWith('User-agent: *\n'));
+            expect(starBlock, 'no * block found').toBeDefined();
+            const expected = disallowsOf(starBlock as string);
+            // Non-vacuity: paths plus the ~40 facet params.
+            expect(expected.length).toBeGreaterThan(40);
+            expect(expected).toContain('Disallow: /api/');
+            expect(expected.some((l) => l.includes('categories'))).toBe(true);
+
+            for (const bot of TRAINING_BOTS) {
+                const block = blocks.find((b) => b.startsWith(`User-agent: ${bot}\n`));
+                expect(block, `block for ${bot}`).toBeDefined();
+                expect(block, `${bot} must not be a bare deny`).not.toBe(
+                    `User-agent: ${bot}\nDisallow: /`
+                );
+                expect((block as string).split('\n').slice(0, 2), `${bot} is not allowed`).toEqual([
+                    `User-agent: ${bot}`,
+                    'Allow: /'
+                ]);
+                expect(disallowsOf(block as string), `${bot} disallows drifted from *`).toEqual(
+                    expected
+                );
+            }
+        });
+
+        it('keeps Bytespider, Amazonbot and meta-externalagent denied outright', async () => {
+            const body = await getPermissiveBody();
+            for (const bot of ['Bytespider', 'Amazonbot', 'meta-externalagent']) {
+                expect(body).toContain(`User-agent: ${bot}\nDisallow: /\n`);
             }
         });
 
@@ -477,12 +483,11 @@ describe('robots.txt — GET handler', () => {
             const blocks = body.split('\n\n');
             const requiredDisallows = [
                 'Disallow: /api/',
-                'Disallow: /*/mi-cuenta/',
                 'Disallow: /*/signin',
                 'Disallow: /*/signup',
                 'Disallow: /*/forgot-password',
                 'Disallow: /_server-islands/',
-                ...SITEMAP_EXCLUDED_PATHS.map((p) => `Disallow: ${p}`)
+                ...SITEMAP_EXCLUDED_PATHS.map((p) => `Disallow: /*${p}`)
             ];
 
             for (const bot of CITATION_BOTS) {

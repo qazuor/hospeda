@@ -24,6 +24,7 @@
 
 import type { APIRoute } from 'astro';
 import { getApiUrl, getSiteUrl } from '../lib/env';
+import { annualAgendaPath, discoverAgendaYears } from '../lib/events/annual-agenda';
 import { ACCOMMODATION_TYPE_SLUG_BY_ENUM, EVENT_CATEGORY_SLUG_BY_ENUM } from '../lib/facet-slugs';
 import { fetchPopulatedCollectionPaths } from '../lib/seo/collection-sitemap';
 import { ENTITY_PUBLIC_PATHS } from '../lib/seo/entity-public-urls';
@@ -299,7 +300,8 @@ export const GET: APIRoute = async () => {
         pointsOfInterest,
         authors,
         partners,
-        venueCollections
+        venueCollections,
+        agenda
     ] = await Promise.allSettled([
         fetchAllEntities(apiUrl, `${base}/accommodations`),
         fetchAllEntities(apiUrl, `${base}/destinations`, { includeEventCount: 'true' }),
@@ -317,7 +319,8 @@ export const GET: APIRoute = async () => {
         // Partners (HOS-294) — appended for exactly the same reason.
         fetchAllEntities(apiUrl, `${base}/partners`),
         // Venue collections (HOS-1869) + experience types (HOS-3040) — APPENDED, never inserted (positional stubs).
-        fetchPopulatedCollectionPaths({ apiUrl })
+        fetchPopulatedCollectionPaths({ apiUrl }),
+        discoverAgendaYears({ now: new Date() })
     ]);
 
     const resolvedAccommodations =
@@ -407,6 +410,18 @@ export const GET: APIRoute = async () => {
             priority: 0.8
         })
     );
+    if (agenda.status === 'fulfilled') {
+        for (const year of agenda.value.years) {
+            entries.push(
+                ...buildLocalizedUrlEntries({
+                    path: annualAgendaPath({ year }),
+                    siteUrl,
+                    changefreq: 'weekly',
+                    priority: 0.8
+                })
+            );
+        }
+    }
 
     // Posts: /publicaciones/{slug}/
     entries.push(

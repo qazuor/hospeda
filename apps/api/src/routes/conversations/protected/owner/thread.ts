@@ -11,6 +11,7 @@ import { readConversationListing, UserModel } from '@repo/db';
 import {
     OwnerThreadResponseSchema,
     PermissionEnum,
+    PublicationStatusEnum,
     ServiceErrorCode,
     ThreadQuerySchema
 } from '@repo/schemas';
@@ -173,7 +174,14 @@ router.get('/:id', async (c) => {
         // Leave guestName null when unresolved; the UI applies a localized
         // fallback label (no hardcoded server-side string).
 
-        const enrichedConversation = { ...convRaw, accommodationName, guestName };
+        const enrichedConversation = {
+            ...convRaw,
+            accommodationName,
+            guestName,
+            listingDeleted:
+                accRow?.deletedAt != null ||
+                accRow?.publicationStatus === PublicationStatusEnum.PURGED
+        };
 
         // Whether the owner can still write about this listing (HOS-1492, row 28).
         const listingAvailability = resolveConversationListingAvailability({

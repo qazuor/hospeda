@@ -50,7 +50,8 @@ describe('listing areas: who sees which (HOS-2559)', () => {
         // HOS-2475: the venue dashboard sits above the list in the same area.
         expect(venues?.items.map((entry) => [entry.item.id, entry.active])).toEqual([
             ['venueDashboard', false],
-            ['venue-listings', true]
+            ['venue-listings', true],
+            ['venueReceivedReviews', false]
         ]);
         expect(activeLabelKey).toBe('account.nav.myVenues');
     });
@@ -65,7 +66,8 @@ describe('listing areas: who sees which (HOS-2559)', () => {
         // HOS-2476: the experience dashboard comes first; the list is the active entry.
         expect(shell.groups[0]?.items.map((entry) => [entry.item.id, entry.active])).toEqual([
             ['experienceDashboard', false],
-            ['experience-listings', true]
+            ['experience-listings', true],
+            ['experienceReceivedReviews', false]
         ]);
         expect(activeLabelKey).toBe('account.nav.myExperiences');
     });

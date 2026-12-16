@@ -4,8 +4,7 @@
  * Returns a restrictive `Disallow: /` policy when the requesting host
  * matches one of `HOSPEDA_NOINDEX_HOSTS` (CSV; default
  * `staging.hospeda.com.ar`). Everywhere else, returns the standard
- * permissive policy with the same disallow rules the previous static
- * `public/robots.txt` had.
+ * permissive policy with scoped crawl restrictions.
  *
  * Lives as an endpoint instead of `public/robots.txt` because Astro
  * serves prerendered routes through `serve-static` before the global
@@ -26,7 +25,8 @@
  * landings stay crawlable — see `facet-crawl-policy.ts` for the full rationale.
  *
  * HOS-369 WA-4: this file is now the SINGLE statement of the site's crawler
- * policy (owner decision D-3). It previously covered only the agents it wanted
+ * policy (owner decision D-3, revised by HOS-3074 on 2026-12-16: the AI
+ * training crawlers are now allowed, see `AI_TRAINING_USER_AGENTS`). It previously covered only the agents it wanted
  * to welcome, while a Cloudflare managed content block — injected at the edge,
  * invisible from this repo — denied a different, overlapping set. The two
  * contradicted each other on four agents, and because RFC 9309 merges groups
@@ -61,10 +61,10 @@ const NOINDEX_HOSTS = parseNoindexHosts(getNoindexHosts());
  * AI user-agents we explicitly WELCOME — the ones that produce citations.
  *
  * Policy (HOS-369 WA-4, owner-approved): Hospeda wants to be *cited* by AI
- * assistants; it gains nothing measurable from being inside a training corpus,
- * and training crawlers were costing ~30 % of all bot traffic (§5.9). So the
- * line is drawn on **citation vs training**, not "AI vs not AI", and each side
- * is stated explicitly rather than left to the `*` fallthrough.
+ * assistants. The original "citation vs training" line (training denied) was
+ * revised by HOS-3074 on 2026-12-16: training crawlers are now allowed too, see
+ * `AI_TRAINING_USER_AGENTS`. Each agent is stated explicitly rather than left
+ * to the `*` fallthrough.
  *
  * Each entry is verified against the vendor's own documentation:
  *
@@ -122,21 +122,42 @@ const AI_CITATION_USER_AGENTS = [
 const SEARCH_ENGINE_USER_AGENTS = ['bingbot'] as const;
 
 /**
+ * AI TRAINING crawlers we now WELCOME (HOS-3074, owner decision 2026-12-16).
+ *
+ * This REVISES the HOS-369 WA-4 / D-3 / D-4 stance that denied them. The owner
+ * decided that Hospeda's content is public and promotional, so being known to
+ * the models (and present in Common Crawl) is the goal, not a risk.
+ *
+ * Load safety is handled at the edge, not here: a Cloudflare WAF custom rule
+ * blocks these user-agents on ANY URL with a non-empty query string, so they
+ * only ever reach cached canonical pages (`s-maxage=3600`, Cloudflare HIT, no
+ * origin cost). robots.txt alone cannot give that guarantee, because it does
+ * not cover invented query params.
+ *
+ * They get EXACTLY the same `Disallow` set as every other allowed agent (paths
+ * plus the facet query params) via {@link buildAgentBlock}, never a bare
+ * `Allow: /`: the facet crawl trap (HOS-369 WA-1) must stay closed for them too.
+ *
+ * `Applebot-Extended` is only a usage token (it issues no requests of its own).
+ */
+const AI_TRAINING_USER_AGENTS = [
+    'GPTBot',
+    'ClaudeBot',
+    'anthropic-ai',
+    'CCBot',
+    'Applebot-Extended'
+] as const;
+
+/**
  * User-agents denied the whole site (`Disallow: /`).
  *
- * Two groups, one rule:
- *
- * 1. **Training-only crawlers** — `GPTBot` (OpenAI model training, 136,990
- *    requests/day in the §5.9 baseline), `ClaudeBot` (Anthropic training),
- *    `anthropic-ai` (Anthropic's legacy token, undocumented today but still
- *    observed), `CCBot` (Common Crawl). They cost real egress and buy no
- *    citation — every citation path is allowed above.
- * 2. **The list Cloudflare's managed block used to own.** These were denied ONLY
- *    by the edge block, never by this file. Reconciling the two sources into one
- *    policy (D-3) means the app file has to carry them, or turning the managed
- *    block off in the Cloudflare dashboard would silently re-open Bytespider &
- *    co. and — critically — drop `Applebot-Extended`, which is the Apple
- *    Intelligence training opt-out that owner decision D-4 requires be kept.
+ * HOS-3074 (2026-12-16) revised owner decision D-3: the AI training crawlers
+ * (`GPTBot`, `ClaudeBot`, `anthropic-ai`, `CCBot`, `Applebot-Extended`) moved to
+ * {@link AI_TRAINING_USER_AGENTS} and are now allowed. What stays denied is the
+ * list Cloudflare's managed block used to own, plus the render crawler. These
+ * were denied ONLY by the edge block, never by this file, so the app file has to
+ * carry them or turning the managed block off in the Cloudflare dashboard would
+ * silently re-open Bytespider & co.
  *
  * `Applebot` itself is deliberately absent: it is a real search crawler (Siri,
  * Spotlight, Safari suggestions) and blocking it costs real visibility. It is
@@ -144,13 +165,7 @@ const SEARCH_ENGINE_USER_AGENTS = ['bingbot'] as const;
  * allowed; WA-5 measures it after Wave A before any decision is reconsidered.
  */
 const BLOCKED_USER_AGENTS = [
-    // Training-only
-    'GPTBot',
-    'ClaudeBot',
-    'anthropic-ai',
-    'CCBot',
     // Previously denied only by Cloudflare's managed block
-    'Applebot-Extended',
     'Amazonbot',
     'Bytespider',
     'meta-externalagent',
@@ -158,16 +173,15 @@ const BLOCKED_USER_AGENTS = [
 ] as const;
 
 /**
- * Privileged paths that must stay disallowed for EVERY crawler.
+ * Scoped crawl restrictions for every permissive group.
  *
- * Combines the hardcoded private/auth paths with the shared
- * `SITEMAP_EXCLUDED_PATHS` (single source of truth with `astro.config.mjs`).
+ * The shared sitemap exclusions are all under `[lang]`, so robots rules must
+ * account for the locale instead of matching those segments at the root.
  * In robots.txt a named `User-agent` block does NOT inherit the `*` block's
  * rules, so this list is repeated verbatim in every agent block we emit.
  */
 const DISALLOW_PATHS: ReadonlyArray<string> = [
     '/api/',
-    '/*/mi-cuenta/',
     '/*/signin',
     '/*/signup',
     '/*/forgot-password',
@@ -175,23 +189,26 @@ const DISALLOW_PATHS: ReadonlyArray<string> = [
     '/*/verify-email',
     '/*/verify-email-sent',
     '/_server-islands/',
-    ...SITEMAP_EXCLUDED_PATHS
+    ...SITEMAP_EXCLUDED_PATHS.map((path) => `/*${path}`)
 ];
 
 /**
- * Build an ALLOW block: the agent line, an `Allow: /`, the full
- * {@link DISALLOW_PATHS} list, and the facet query-param `Disallow`s (HOS-369
- * WA-1). Used for `*` and each citation agent so the disallow rules can never
- * drift between blocks — in robots.txt a named block does NOT inherit the `*`
- * rules, so both lists are repeated verbatim in every block.
+ * Build a permissive group with the OG exceptions, scoped path restrictions,
+ * and facet query-param restrictions. Named groups do not inherit `*` rules.
  *
  * @param userAgent - The robots.txt user-agent token (e.g. `*`, `OAI-SearchBot`)
  * @returns The multi-line block (no trailing blank line)
  */
 function buildAgentBlock(userAgent: string): string {
-    const disallowLines = DISALLOW_PATHS.map((path) => `Disallow: ${path}`).join('\n');
-    const facetLines = buildFacetDisallowDirectives().join('\n');
-    return `User-agent: ${userAgent}\nAllow: /\n${disallowLines}\n${facetLines}`;
+    return [
+        `User-agent: ${userAgent}`,
+        'Allow: /',
+        'Allow: /api/og/',
+        // Photo OG URLs use type= for their badge. Override the facet rule too.
+        'Allow: /api/og/?*type=',
+        ...DISALLOW_PATHS.map((path) => `Disallow: ${path}`),
+        ...buildFacetDisallowDirectives()
+    ].join('\n');
 }
 
 /**
@@ -225,6 +242,7 @@ function buildPermissiveBody(): string {
         buildAgentBlock('*'),
         ...SEARCH_ENGINE_USER_AGENTS.map((ua) => buildAgentBlock(ua)),
         ...AI_CITATION_USER_AGENTS.map((ua) => buildAgentBlock(ua)),
+        ...AI_TRAINING_USER_AGENTS.map((ua) => buildAgentBlock(ua)),
         ...BLOCKED_USER_AGENTS.map((ua) => buildBlockedAgentBlock(ua))
     ];
 

@@ -57,7 +57,8 @@ import { ListingInteractionTracker } from '@/components/analytics/ListingInterac
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { toVenueDetailPageProps } from '@/lib/api/transforms';
-import { getApiUrl } from '@/lib/env';
+import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
 import { ListingChannelsPanel } from '@/components/listing/contact/ListingChannelsPanel.client';
@@ -310,15 +311,13 @@ const contactMode = resolveVenueContactMode({
     hasWhatsapp: Boolean(venueWhatsApp)
 });
 const contactPanelId = 'listing-contact-panel';
-// HOS-2579 §6.10 (D-1): position 1 is «Ver carta» with a menu, «Consultar» when the
-// panel has something to list, nothing otherwise. The panel also exists for a
-// LOGGED_IN_ONLY WhatsApp, which the bar opens on its WhatsApp row even beside a menu.
+// HOS-3107: keep the menu primary and offer the same inquiry panel as the card.
 // HOS-2607: the menu glyph follows the venue type (fork and knife for food, a
 // drink for nightlife); see `resolveVenueMenuGlyph`.
 const { glyph: venueMenuGlyph } = resolveVenueMenuGlyph({ type: venue.type });
 const barPrimary =
     contactMode.kind === 'menu'
-        ? ({ kind: 'menu', href: contactMode.href, glyph: venueMenuGlyph } as const)
+        ? ({ kind: 'menu', href: contactMode.href, glyph: venueMenuGlyph, alsoInquire: true } as const)
         : ({ kind: 'inquire' } as const);
 const hasChannelsPanel = true;
 const barPhoneHref = resolveListingBarPhoneHref({
@@ -326,6 +325,8 @@ const barPhoneHref = resolveListingBarPhoneHref({
 }).href;
 
 const canonicalPath = buildUrl({ locale, path: `comer-y-salir/${venue.slug}/` });
+// HOS-3078: JSON-LD needs the ABSOLUTE canonical URL, not the relative path.
+const jsonLdUrl = buildCanonicalUrl({ path: canonicalPath, siteUrl: getSiteUrl() });
 const jsonLdHasMenu = buildRestaurantHasMenu({
     venue,
     locale,
@@ -530,9 +531,10 @@ const headerProps = buildVenueHeader({
         slot="head-extra"
         name={venue.name}
         description={seoDescription}
-        url={canonicalPath}
+        url={jsonLdUrl}
         type={venue.type}
         hasMenu={jsonLdHasMenu}
+        openingHours={venue.openingHours}
         image={venue.featuredImage.url}
         priceRange={jsonLdPriceRange}
         paymentAccepted={jsonLdPolicyData.paymentAccepted}

@@ -1,9 +1,10 @@
 import {
     type ConversationVertical,
     ConversationVerticalSchema,
-    conversationListingRef
+    conversationListingRef,
+    PublicationStatusEnum
 } from '@repo/schemas';
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { conversations } from '../../schemas/conversation/conversations.dbschema.ts';
@@ -43,6 +44,7 @@ export function conversationOwnerScope(input: {
     readonly db?: DrizzleClient;
     readonly ownerId: string;
     readonly includeDeleted?: boolean;
+    readonly excludePurged?: boolean;
     readonly vertical?: ConversationVertical;
     readonly listingId?: string;
 }) {
@@ -61,6 +63,9 @@ export function conversationOwnerScope(input: {
                             and(
                                 eq(table.ownerId, input.ownerId),
                                 input.includeDeleted ? undefined : isNull(table.deletedAt),
+                                input.excludePurged
+                                    ? ne(table.publicationStatus, PublicationStatusEnum.PURGED)
+                                    : undefined,
                                 input.listingId ? eq(table.id, input.listingId) : undefined
                             )
                         )
@@ -75,6 +80,7 @@ export async function readOwnedListingConversation(input: {
     readonly conversationId: string;
     readonly ownerId: string;
     readonly includeDeleted?: boolean;
+    readonly excludePurged?: boolean;
 }) {
     const db = getDb();
     const [row] = await db

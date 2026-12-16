@@ -245,7 +245,8 @@ describe('google-calendar-sync.service', () => {
                         eventTitle: 'Familia García'
                     }
                 ],
-                createdById: 'host-1'
+                createdById: 'host-1',
+                onlyIfCalendarId: 'primary'
             });
             // Google normalizes timed events to the AR market zone.
             expect(mockListEvents.mock.calls[0]?.[0]).toMatchObject({
@@ -374,34 +375,121 @@ describe('google-calendar-sync.service', () => {
             ]);
         });
 
-        it('should clamp out a past date from an in-progress event, keeping only date >= fromDate', async () => {
-            // Arrange — an all-day event that started yesterday and ends tomorrow
-            // (still "in progress"). Google returns it in full since `timeMin`
-            // filters by event END, not START, so its half-open dates are
-            // [yesterday, today]. The past date (yesterday) must be clamped out
-            // before the rows reach `replaceFutureSyncOccupancy`.
-            const yesterday = addDaysUtc(todayFromDate, -1);
-            const tomorrow = addDaysUtc(todayFromDate, 1);
-            mockGetGoogleCredential.mockResolvedValue(buildCredential());
-            mockListEvents.mockResolvedValue({
-                items: [
-                    {
-                        id: 'ev-in-progress',
-                        status: 'confirmed',
-                        start: { date: yesterday },
-                        end: { date: tomorrow }
-                    }
-                ]
+        describe('past days (HOS-3115)', () => {
+            // 16 Dec 2026, 12:00 in Buenos Aires.
+            beforeEach(() => {
+                vi.useFakeTimers({ toFake: ['Date'] });
+                vi.setSystemTime(new Date('2026-12-16T15:00:00Z'));
+            });
+            afterEach(() => {
+                vi.useRealTimers();
             });
 
-            // Act
+            it('imports the past days of a stay that began on the 14th when synced on the 16th', async () => {
+                // Arrange: Google returns the in-progress stay whole (timeMin filters by END).
+                mockGetGoogleCredential.mockResolvedValue(buildCredential());
+                mockListEvents.mockResolvedValue({
+                    items: [
+                        {
+                            id: 'ev-gisela',
+                            status: 'confirmed',
+                            start: { date: '2026-12-14' },
+                            end: { date: '2026-12-18' }
+                        }
+                    ]
+                });
+
+                // Act
+                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+
+                // Assert: the 14th and 15th are present, not clamped to today.
+                const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
+                expect(callArg.rows.map((r: { date: string }) => r.date)).toEqual([
+                    '2026-12-14',
+                    '2026-12-15',
+                    '2026-12-16',
+                    '2026-12-17'
+                ]);
+                // Deletion is still bounded to today: past rows are never removed.
+                expect(callArg.fromDate).toBe('2026-12-16');
+            });
+
+            it('asks Google from the first of the month', async () => {
+                mockGetGoogleCredential.mockResolvedValue(buildCredential());
+                mockListEvents.mockResolvedValue({ items: [] });
+                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+                expect(mockListEvents.mock.calls[0]?.[0].timeMin).toBe(
+                    new Date('2026-12-01T00:00:00-03:00').toISOString()
+                );
+            });
+
+            it('imports a stay of this month that already ended, but not days before the month of one that ended before it', async () => {
+                mockGetGoogleCredential.mockResolvedValue(buildCredential());
+                mockListEvents.mockResolvedValue({
+                    items: [
+                        {
+                            id: 'ev-done',
+                            status: 'confirmed',
+                            start: { date: '2026-12-05' },
+                            end: { date: '2026-12-07' }
+                        },
+                        {
+                            // Ended on 2 Dec: its November days are before the month start.
+                            id: 'ev-straddle',
+                            status: 'confirmed',
+                            start: { date: '2026-11-29' },
+                            end: { date: '2026-12-02' }
+                        }
+                    ]
+                });
+                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+                const dates = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0].rows.map(
+                    (r: { date: string }) => r.date
+                );
+                expect(dates).toEqual(['2026-12-05', '2026-12-06', '2026-12-01']);
+            });
+
+            it('never deletes a past row when the feed no longer has it: only future rows are replaced', async () => {
+                // The feed is now empty. The service must still ask the model to
+                // replace from TODAY only, which is what keeps past rows alive.
+                mockGetGoogleCredential.mockResolvedValue(buildCredential());
+                mockListEvents.mockResolvedValue({ items: [] });
+                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+                const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
+                expect(callArg.fromDate).toBe('2026-12-16');
+                expect(callArg.rows).toEqual([]);
+            });
+        });
+    });
+
+    describe('calendar changed mid-sync (HOS-3112)', () => {
+        it('writes only if the connection still reads the calendar it fetched from', async () => {
+            mockGetGoogleCredential.mockResolvedValue(
+                buildCredential({ externalCalendarId: 'reservas@group.calendar.google.com' })
+            );
+            mockListEvents.mockResolvedValue({ items: [] });
+
             await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
 
-            // Assert — only today survives; yesterday is dropped.
-            const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
-            expect(callArg.rows).toEqual([
-                { date: todayFromDate, externalEventId: 'ev-in-progress', eventTitle: null }
-            ]);
+            expect(mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0].onlyIfCalendarId).toBe(
+                'reservas@group.calendar.google.com'
+            );
+        });
+
+        it('reports skipped and records no OK when the guard aborts the write', async () => {
+            // The host switched calendars while this run was fetching the old one.
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents.mockResolvedValue({ items: [] });
+            mockReplaceFutureSyncOccupancy.mockResolvedValue({
+                removed: 0,
+                inserted: 0,
+                aborted: true
+            });
+
+            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+
+            expect(result).toEqual({ status: 'skipped', reason: 'calendar-changed' });
+            expect(mockUpdateSyncState).not.toHaveBeenCalled();
         });
     });
 

@@ -1,11 +1,11 @@
 /**
- * @fileoverview HOS-3104 regression: data-migrations 0221 and 0223 replayed in
- * ledger order against a real database. 0221 used to insert the program row
- * pointing at the referee discount code that only 0223 creates, so every
+ * @fileoverview HOS-3104 regression: data-migrations 0222 and 0224 replayed in
+ * ledger order against a real database. 0222 used to insert the program row
+ * pointing at the referee discount code that only 0224 creates, so every
  * in-order replay (a fresh ledger, and each live env the referral epic reaches)
  * died on the `referee_promo_code_id` FK and aborted the whole data-migrate run.
  *
- * Uses the rollback-isolation idiom of the sibling 0222 integration test.
+ * Uses the rollback-isolation idiom of the sibling 0223 integration test.
  */
 import {
     type DrizzleClient,
@@ -24,8 +24,8 @@ import { referralRefereePromoCodeBaseline } from '../../src/data/required/referr
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { loadMigrationByNumber } from './__helpers__/load-migration.js';
 
-const m0221 = await loadMigrationByNumber({ number: '0221' });
-const m0223 = await loadMigrationByNumber({ number: '0223' });
+const m0222 = await loadMigrationByNumber({ number: '0222' });
+const m0224 = await loadMigrationByNumber({ number: '0224' });
 
 const STUB_ACTOR: Actor = {
     id: 'actor-stub-hos3104-replay',
@@ -52,7 +52,7 @@ async function withRollback(fn: (tx: DrizzleClient) => Promise<void>): Promise<v
 const ctxFor = (tx: DrizzleClient) =>
     ({ db: tx, actor: STUB_ACTOR }) as unknown as SeedMigrationCtx;
 
-describe('HOS-3104 data-migrations 0221 then 0223 (real database)', () => {
+describe('HOS-3104 data-migrations 0222 then 0224 (real database)', () => {
     beforeAll(() => {
         if (!process.env.HOSPEDA_DATABASE_URL) {
             throw new Error(
@@ -77,12 +77,12 @@ describe('HOS-3104 data-migrations 0221 then 0223 (real database)', () => {
                 .where(eq(promoCodes.id, referralRefereePromoCodeBaseline.id));
 
             // Act
-            const first = await m0221.up(ctxFor(tx));
+            const first = await m0222.up(ctxFor(tx));
             const afterFirst = await tx
                 .select({ pointer: referralPrograms.refereePromoCodeId })
                 .from(referralPrograms)
                 .where(eq(referralPrograms.id, 1));
-            const second = await m0223.up(ctxFor(tx));
+            const second = await m0224.up(ctxFor(tx));
 
             // Assert
             expect(first.summary).toMatch(/^Inserted/);

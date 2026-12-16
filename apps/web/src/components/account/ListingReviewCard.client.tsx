@@ -13,16 +13,19 @@ import {
     Button,
     LinkButton,
     RatingStars,
+    StatusPill,
     Textarea,
     useConfirm
 } from '@/components/account/ui';
 import type {
+    ListingOwnerReceivedReviewsPage,
     ListingReceivedReviewsPage,
     ListingReplyVertical
 } from '@/lib/api/endpoints-protected-review-replies';
 import { listingReviewRepliesApi } from '@/lib/api/endpoints-protected-review-replies';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createT } from '@/lib/i18n';
+import { ENTITY_PUBLIC_PATHS } from '@/lib/seo/entity-public-urls';
 import { buildUrl } from '@/lib/urls';
 import styles from './ReceivedReviewsPanel.module.css';
 
@@ -35,8 +38,17 @@ const PLANS_PATH: Readonly<Record<ListingReplyVertical, string>> = {
     experience: 'planes/experiencias/precios'
 };
 
-/** One review of the page. */
-export type ListingReviewItem = ListingReceivedReviewsPage['items'][number];
+/**
+ * One review of the page. The owner-wide list (HOS-3050) also names the listing
+ * each review is on; the per-listing list does not, because the page already does.
+ */
+export type ListingReviewItem = ListingReceivedReviewsPage['items'][number] &
+    Partial<
+        Pick<
+            ListingOwnerReceivedReviewsPage['items'][number],
+            'listingId' | 'listingName' | 'listingSlug'
+        >
+    >;
 /** The live reply of a review. */
 export type ListingReviewReplyItem = NonNullable<ListingReviewItem['reply']>;
 
@@ -160,9 +172,30 @@ export function ListingReviewCard({
                 <div className={styles.headerText}>
                     <span className={styles.reviewer}>{reviewer}</span>
                     <span className={styles.meta}>
+                        {review.listingName ? (
+                            <>
+                                <a
+                                    className={styles.listingLink}
+                                    href={buildUrl({
+                                        locale,
+                                        path: ENTITY_PUBLIC_PATHS[vertical](
+                                            encodeURIComponent(review.listingSlug ?? '')
+                                        )
+                                    })}
+                                >
+                                    {review.listingName}
+                                </a>
+                                <span aria-hidden="true"> · </span>
+                            </>
+                        ) : null}
                         <time dateTime={new Date(review.createdAt).toISOString()}>
                             {formatDate(review.createdAt, locale)}
                         </time>
+                        {/* The list only holds approved, active reviews: the one status is «Publicada». */}
+                        <span aria-hidden="true"> · </span>
+                        <StatusPill tone="success">
+                            {t('account.listingReviews.statusPublished')}
+                        </StatusPill>
                     </span>
                 </div>
                 <RatingStars

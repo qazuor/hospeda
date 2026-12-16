@@ -32,7 +32,11 @@
  */
 
 import { createRoute } from '@hono/zod-openapi';
-import type { AiSearchChatFiltersEvent, PermissionEnum } from '@repo/schemas';
+import type {
+    AiListingSearchFiltersEvent,
+    AiSearchChatFiltersEvent,
+    PermissionEnum
+} from '@repo/schemas';
 import type { Context, MiddlewareHandler } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type { ZodTypeAny } from 'zod';
@@ -83,8 +87,9 @@ export interface StreamHandlerResult {
      * render search results while the natural-language reply is still streaming.
      *
      * When absent the `filters` frame is suppressed — existing routes are unaffected.
+     * A venue / experience search turn emits the listing variant (HOS-3049).
      */
-    readonly filters?: AiSearchChatFiltersEvent;
+    readonly filters?: AiSearchChatFiltersEvent | AiListingSearchFiltersEvent;
 }
 
 /**

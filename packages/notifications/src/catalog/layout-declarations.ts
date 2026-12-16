@@ -87,6 +87,10 @@ export const EMAIL_KEY_LAYOUT: Readonly<Record<string, EmailLayoutDeclaration>> 
         illustration: 'listings',
         helpArticleIds: ['publish-requirements', 'create-listing', 'help-center']
     },
+    'notification.listing_review_received': {
+        illustration: 'listings',
+        helpArticleIds: ['reviews', 'inquiries', 'help-center']
+    },
     'outbox.ai_chat_quota_threshold': {
         illustration: 'plan',
         helpArticleIds: ['change-plan', 'inquiries', 'help-center']

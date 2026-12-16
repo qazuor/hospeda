@@ -111,6 +111,13 @@ function makeReviewModel(review: ExperienceReview | null = null) {
                 id: REVIEW_ID,
                 ...data
             })),
+        applyModeration: vi
+            .fn()
+            .mockImplementation(async (input: { decision: string }) =>
+                review
+                    ? { row: { ...review, moderationState: input.decision }, changed: true }
+                    : null
+            ),
         softDelete: vi.fn().mockResolvedValue(undefined),
         hardDelete: vi.fn().mockResolvedValue(undefined),
         restore: vi.fn().mockResolvedValue(undefined),
@@ -198,10 +205,10 @@ describe('ExperienceReviewService.moderateReview', () => {
         };
         const result = await service.moderateReview(input, staffActor);
         expect(result.error).toBeUndefined();
-        const updateArgs = (service as AnyService).model.update.mock.calls[0];
-        expect(updateArgs?.[1]).toMatchObject({
-            moderationState: ModerationStatusEnum.REJECTED,
-            moderationReason: 'Inappropriate content'
+        const applyArgs = (service as AnyService).model.applyModeration.mock.calls[0];
+        expect(applyArgs?.[0]).toMatchObject({
+            decision: ModerationStatusEnum.REJECTED,
+            reason: 'Inappropriate content'
         });
     });
 

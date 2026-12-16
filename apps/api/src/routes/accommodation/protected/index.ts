@@ -23,7 +23,9 @@ import {
     protectedCalendarExportRevokeRoute,
     protectedCalendarExportStatusRoute
 } from './calendarExport';
+import { protectedCalendarGoogleCalendarsRoute } from './calendarGoogleCalendars';
 import { protectedCalendarGoogleCallbackRoute } from './calendarGoogleCallback';
+import { protectedCalendarGoogleSelectCalendarRoute } from './calendarGoogleSelectCalendar';
 import { protectedCalendarSyncRoute } from './calendarSync';
 import { protectedCalendarSyncStatusRoute } from './calendarSyncStatus';
 import { compareAccommodationsRoute } from './compare';
@@ -180,6 +182,9 @@ app.route('/', protectedCalendarGoogleCallbackRoute);
 app.route('/', protectedCalendarConnectGoogleRoute);
 app.route('/', protectedCalendarConnectIcalRoute);
 app.route('/', protectedCalendarSyncRoute);
+// Google calendar picker (HOS-3112)
+app.route('/', protectedCalendarGoogleCalendarsRoute);
+app.route('/', protectedCalendarGoogleSelectCalendarRoute);
 // iCal export management (HOS-2588). Registered BEFORE the disconnect route:
 // DELETE /:id/calendar-sync/export must not be resolved as a `{provider}` param.
 app.route('/', protectedCalendarExportStatusRoute);

@@ -59,6 +59,10 @@ import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
+import {
+    type ModeratableReviewModel,
+    moderateListingReview
+} from '../listing/review-moderation-outcome.js';
 import { VenueService } from './venue.service';
 
 // ---------------------------------------------------------------------------
@@ -555,64 +559,44 @@ export class VenueReviewService extends BaseCrudService<
         actor: Actor,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<VenueReview>> {
-        try {
-            if (!hasPermission(actor, PermissionEnum.VENUE_MODERATE_REVIEW)) {
-                return {
-                    error: {
-                        code: ServiceErrorCode.FORBIDDEN,
-                        message:
-                            'Permission denied: VENUE_MODERATE_REVIEW required to moderate reviews'
-                    }
-                };
-            }
+        const result = await this.moderateReviewWithOutcome(input, actor, ctx);
+        if (result.error) return { error: result.error };
+        return { data: result.data.review };
+    }
 
-            const review = await this.model.findById(input.id, ctx?.tx);
-            if (!review || (review as Record<string, unknown>).deletedAt) {
-                return {
-                    error: {
-                        code: ServiceErrorCode.NOT_FOUND,
-                        message: 'Venue review not found'
-                    }
-                };
-            }
-
-            const venueId = (review as Record<string, unknown>).venueId as string;
-
-            const updated = await this.model.update(
-                { id: input.id },
-                {
-                    moderationState: input.decision,
-                    moderatedById: actor.id,
-                    moderatedAt: new Date(),
-                    moderationReason: input.reason ?? null
-                },
-                ctx?.tx
-            );
-
-            if (!updated) {
-                return {
-                    error: {
-                        code: ServiceErrorCode.INTERNAL_ERROR,
-                        message: 'Failed to update review moderation state'
-                    }
-                };
-            }
-
-            // Recompute listing rating after every moderation decision.
-            await this._recomputeListingRating(venueId, ctx ?? {});
-
-            return { data: updated as unknown as VenueReview }; // TYPE-WORKAROUND: model row narrowed to the Zod VenueReview entity type
-        } catch (err) {
-            if (err instanceof ServiceError) {
-                return { error: { code: err.code, message: err.message } };
-            }
+    /**
+     * Same as {@link moderateReview}, and also reports whether THIS call is the one
+     * that moved the review into the decision (HOS-3050). The state change is a
+     * conditional write (`applyModeration`), so of two concurrent identical decisions
+     * exactly one reports `transitioned: true`: side effects such as the owner notice
+     * hang off that flag, never off a read taken before the write.
+     *
+     * @param input - Moderation decision input.
+     * @param actor - The admin actor performing the moderation.
+     * @param ctx - Optional service context for transaction propagation.
+     */
+    public async moderateReviewWithOutcome(
+        input: VenueReviewModerateInput,
+        actor: Actor,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ review: VenueReview; transitioned: boolean }>> {
+        if (!hasPermission(actor, PermissionEnum.VENUE_MODERATE_REVIEW)) {
             return {
                 error: {
-                    code: ServiceErrorCode.INTERNAL_ERROR,
-                    message: err instanceof Error ? err.message : String(err)
+                    code: ServiceErrorCode.FORBIDDEN,
+                    message: 'Permission denied: VENUE_MODERATE_REVIEW required to moderate reviews'
                 }
             };
         }
+        return moderateListingReview<VenueReview>({
+            model: this.model as unknown as ModeratableReviewModel<VenueReview>, // TYPE-WORKAROUND: the model row is narrowed to the Zod entity type
+            review: input,
+            actorId: actor.id,
+            notFoundMessage: 'Venue review not found',
+            listingIdOf: (review) => review.venueId,
+            recompute: (listingId) => this._recomputeListingRating(listingId, ctx ?? {}),
+            ctx
+        });
     }
 
     /**

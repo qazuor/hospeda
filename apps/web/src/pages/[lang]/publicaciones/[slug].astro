@@ -27,6 +27,8 @@ import CommentThread from '@/components/comments/CommentThread.astro';
 import { ReadingProgressBar } from '@/components/post/ReadingProgressBar.client';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { buildUrl } from '@/lib/urls';
+import { getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { postsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -343,14 +345,13 @@ const articleAuthorName = resolvedAuthorName;
  */
 const articleAuthorUrl =
 	articleAuthorName && authorForCard?.slug
-		? `${siteBase}${buildUrl({ locale, path: `autores/${authorForCard.slug}` })}`
+		? buildCanonicalUrl({ path: buildUrl({ locale, path: `autores/${authorForCard.slug}` }), siteUrl: getSiteUrl() })
 		: undefined;
 
 /** Byline for the Article JSON-LD, falling back to the site itself. */
-const articleAuthor = {
-	name: articleAuthorName || 'Hospeda',
-	...(articleAuthorUrl && { url: articleAuthorUrl }),
-} as const;
+const articleAuthor = hasPublishableAuthor
+	? { name: articleAuthorName, url: articleAuthorUrl }
+	: undefined;
 
 // Speakable selectors (AEO / voice): the article headline and lead/summary
 // rendered by PostDetailHeader.astro. Class names are the stable BEM-lite
@@ -378,9 +379,10 @@ const speakableSelectors: ReadonlyArray<string> = [
 >
 	<ArticleJsonLd
 		slot="head-extra"
+		inLanguage={locale}
 		headline={title}
 		description={seoDescription}
-		url={`${siteBase}${Astro.url.pathname}`}
+		url={buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() })}
 		image={featuredImage !== '/assets/images/placeholder-blog.svg' ? featuredImage : undefined}
 		datePublished={publishedAt}
 		dateModified={updatedAt && updatedAt > publishedAt ? updatedAt : undefined}

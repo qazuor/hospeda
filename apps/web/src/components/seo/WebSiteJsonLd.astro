@@ -14,6 +14,7 @@
  */
 
 import JsonLd from './JsonLd.astro';
+import { buildWebsiteJsonLd } from '@/lib/seo/entity-jsonld';
 
 /** Props interface for WebSiteJsonLd component. */
 interface Props {
@@ -21,16 +22,10 @@ interface Props {
 	readonly name: string;
 	/** Canonical absolute URL of the site root (e.g. "https://hospeda.com.ar"). */
 	readonly url: string;
+	readonly inLanguage: readonly string[];
 }
 
-const { name, url } = Astro.props;
-
-const structuredData: Record<string, unknown> = {
-	'@context': 'https://schema.org',
-	'@type': 'WebSite',
-	name,
-	url,
-};
+const structuredData = buildWebsiteJsonLd(Astro.props);
 ---
 
 <JsonLd data={structuredData} />

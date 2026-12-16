@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { buildWebsiteJsonLd } from '../../../src/lib/seo/entity-jsonld';
 
 const src = readFileSync(
     resolve(__dirname, '../../../src/components/seo/WebSiteJsonLd.astro'),
@@ -39,11 +40,22 @@ describe('WebSiteJsonLd.astro (SPEC-157 REQ-5)', () => {
 
     describe('schema.org shape', () => {
         it('uses schema.org context', () => {
-            expect(src).toContain("'@context': 'https://schema.org'");
+            const website = buildWebsiteJsonLd({
+                name: 'Hospeda',
+                url: 'https://hospeda.com.ar',
+                inLanguage: ['es']
+            });
+            expect(website['@context']).toBe('https://schema.org');
         });
 
         it('uses WebSite @type', () => {
-            expect(src).toContain("'@type': 'WebSite'");
+            const website = buildWebsiteJsonLd({
+                name: 'Hospeda',
+                url: 'https://hospeda.com.ar',
+                inLanguage: ['es']
+            });
+            expect(website['@type']).toBe('WebSite');
+            expect(src).toContain('buildWebsiteJsonLd(Astro.props)');
         });
     });
 

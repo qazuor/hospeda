@@ -32,6 +32,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types';
+import { apiLogger } from '../../../../src/utils/logger';
 
 vi.mock('../../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
@@ -375,6 +376,49 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
 
         expect(res.status).toBe(400);
         expect(mockSaveIcalConnection).not.toHaveBeenCalled();
+    });
+
+    it('answers a stable translatable reason and logs the failure without the secret feed URL (HOS-3114)', async () => {
+        const feedUrl =
+            'https://staging-api.example.test/api/v1/public/calendar-exports/SECRETTOKEN.ics';
+        mockFetchAndParseIcsFeed.mockResolvedValue({
+            ok: false,
+            kind: 'fetch_error',
+            message: `The feed responded with HTTP 400 for ${feedUrl}`
+        });
+        const warnSpy = vi.spyOn(apiLogger, 'warn').mockImplementation(() => undefined);
+        const app = buildApp(ownerActor, [protectedCalendarConnectIcalRoute]);
+        const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/connect-ical`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ provider: 'other', feedUrl })
+        });
+
+        expect(res.status).toBe(400);
+        const body = await res.json();
+        expect(body.error.reason).toBe('ICAL_FEED_UNREACHABLE');
+        const logged = JSON.stringify(warnSpy.mock.calls);
+        expect(logged).toContain('fetch_error');
+        expect(logged).toContain('staging-api.example.test');
+        expect(logged).not.toContain('SECRETTOKEN');
+        warnSpy.mockRestore();
+    });
+
+    it('uses the not-a-calendar reason for a parse_error probe (HOS-3114)', async () => {
+        mockFetchAndParseIcsFeed.mockResolvedValue({
+            ok: false,
+            kind: 'parse_error',
+            message: 'not ical'
+        });
+        const app = buildApp(ownerActor, [protectedCalendarConnectIcalRoute]);
+        const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/connect-ical`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ provider: 'other', feedUrl: 'https://example.test/a.ics' })
+        });
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.reason).toBe('ICAL_FEED_NOT_CALENDAR');
     });
 
     it('rejects provider=google at the schema layer (400, never reaches the handler)', async () => {

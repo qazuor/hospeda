@@ -11,6 +11,7 @@
  * read answers nothing else), so it has no publication state to re-check.
  */
 
+import { AnalyticsEvents } from '@repo/analytics';
 import type { CreateConversationAnon } from '@repo/schemas';
 import {
     CONVERSATION_LISTING_KEYS,
@@ -106,6 +107,11 @@ interface ContactHostProps {
 }
 
 const MAX_MESSAGE_LENGTH = 5000;
+const CONTACT_ENTITY_TYPES = {
+    accommodation: 'ACCOMMODATION',
+    venue: 'VENUE',
+    experience: 'EXPERIENCE'
+} as const satisfies Record<ConversationVertical, string>;
 
 /**
  * Client-validated subset of `CreateConversationAnonSchema` — the user-facing
@@ -369,14 +375,14 @@ function ContactForm({
 
         const resetSubmittedDraft = panelDraft?.captureDraftReset();
         setSubmitState({ phase: 'submitting' });
-        // Shared analytics props for the booking funnel — enriched with type,
-        // destination and price so funnels can segment inquiries by them.
+        // Both endpoints and all verticals share the inquiry funnel.
         const bookingProps = {
-            accommodation_id: accommodation.id,
+            listing_id: accommodation.id,
+            vertical,
             entity_id: accommodation.id,
-            entity_type: 'ACCOMMODATION' as const,
-            destination_id: accommodation.destinationId,
-            owner_id: accommodation.ownerId,
+            entity_type: CONTACT_ENTITY_TYPES[vertical],
+            destination_id: accommodation.destinationId || undefined,
+            owner_id: accommodation.ownerId || undefined,
             contact_method: 'platform_message' as const,
             is_authenticated: isAuthenticated,
             locale,
@@ -415,6 +421,10 @@ function ContactForm({
                 };
 
                 if (!res.ok) {
+                    trackEvent(AnalyticsEvents.contactOwnerFailed, {
+                        ...bookingProps,
+                        failure_reason: `http_${res.status}`
+                    });
                     setSubmitState({
                         phase: 'error',
                         message: resolveInitiateFailureMessage({
@@ -438,6 +448,10 @@ function ContactForm({
                         path: `mi-cuenta/consultas/${conversationId}`
                     });
                 } else {
+                    trackEvent(AnalyticsEvents.contactOwnerFailed, {
+                        ...bookingProps,
+                        failure_reason: 'missing_conversation_id'
+                    });
                     setSubmitState({
                         phase: 'error',
                         message: t('conversations.errors.messageSendFailed')
@@ -478,6 +492,10 @@ function ContactForm({
                 }
 
                 if (res.status === 422) {
+                    trackEvent(AnalyticsEvents.contactOwnerFailed, {
+                        ...bookingProps,
+                        failure_reason: 'http_422'
+                    });
                     setSubmitState({
                         phase: 'fieldError',
                         field: 'message',
@@ -487,6 +505,10 @@ function ContactForm({
                 }
 
                 if (!res.ok) {
+                    trackEvent(AnalyticsEvents.contactOwnerFailed, {
+                        ...bookingProps,
+                        failure_reason: `http_${res.status}`
+                    });
                     setSubmitState({
                         phase: 'error',
                         message: resolveInitiateFailureMessage({
@@ -509,6 +531,10 @@ function ContactForm({
                 });
             }
         } catch {
+            trackEvent(AnalyticsEvents.contactOwnerFailed, {
+                ...bookingProps,
+                failure_reason: 'request_error'
+            });
             // Network failure, no response — never "conversation not found"
             // (there was no response to say anything was or wasn't found).
             setSubmitState({

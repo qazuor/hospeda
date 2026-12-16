@@ -11,6 +11,11 @@ import { emailPalette } from '@repo/design-tokens';
 import type { ReactElement, ReactNode } from 'react';
 import { resolveEmailAssetUrl, resolveEmailSiteOrigin } from '../../email-assets.js';
 import { EMAIL_USER_ASSET_PATHS } from './user-assets.js';
+import {
+    EMAIL_FOOTER_COPY,
+    EMAIL_FOOTER_DEFAULT_LOCALE,
+    type EmailFooterLocale
+} from './user-footer-copy.js';
 import { EMAIL_USER_CLASSES } from './user-styles.js';
 
 /** A footer section title ("¿Necesitás ayuda?", "Preguntas frecuentes", ...). */
@@ -83,7 +88,12 @@ function ChannelSpacer(): ReactElement {
 }
 
 /** The three "Nuestros canales" cards: security, web and contact. */
-export function ChannelCards(): ReactElement {
+export function ChannelCards({
+    locale = EMAIL_FOOTER_DEFAULT_LOCALE
+}: {
+    readonly locale?: EmailFooterLocale;
+} = {}): ReactElement {
+    const copy = EMAIL_FOOTER_COPY[locale];
     return (
         <table
             role="presentation"
@@ -96,14 +106,14 @@ export function ChannelCards(): ReactElement {
                 <tr>
                     <ChannelCard
                         icon={EMAIL_USER_ASSET_PATHS.channelSecurity}
-                        title="Seguridad"
+                        title={copy.securityTitle}
                     >
-                        Nunca te vamos a pedir tu contraseña ni los datos de tu tarjeta por correo.
+                        {copy.securityText}
                     </ChannelCard>
                     <ChannelSpacer />
                     <ChannelCard
                         icon={EMAIL_USER_ASSET_PATHS.channelWeb}
-                        title="Web"
+                        title={copy.webTitle}
                     >
                         <a
                             href={resolveEmailSiteOrigin()}
@@ -114,12 +124,12 @@ export function ChannelCards(): ReactElement {
                             hospeda.com.ar
                         </a>
                         <br />
-                        Alojamientos, destinos y experiencias del Litoral
+                        {copy.webText}
                     </ChannelCard>
                     <ChannelSpacer />
                     <ChannelCard
                         icon={EMAIL_USER_ASSET_PATHS.channelContact}
-                        title="Contacto"
+                        title={copy.contactTitle}
                     >
                         {BRAND_CONTACT_EMAIL}
                         <br />
@@ -184,7 +194,12 @@ function TrustItem({
 }
 
 /** The trust strip: local support, safe payments, no hidden fees. */
-export function TrustStrip(): ReactElement {
+export function TrustStrip({
+    locale = EMAIL_FOOTER_DEFAULT_LOCALE
+}: {
+    readonly locale?: EmailFooterLocale;
+} = {}): ReactElement {
+    const copy = EMAIL_FOOTER_COPY[locale];
     return (
         <table
             role="presentation"
@@ -198,12 +213,12 @@ export function TrustStrip(): ReactElement {
             <tbody>
                 <tr>
                     <TrustItem icon={EMAIL_USER_ASSET_PATHS.trustSupport}>
-                        Soporte local en español
+                        {copy.trustSupport}
                     </TrustItem>
-                    <TrustItem icon={EMAIL_USER_ASSET_PATHS.trustPayments}>Pagos seguros</TrustItem>
-                    <TrustItem icon={EMAIL_USER_ASSET_PATHS.trustFees}>
-                        Sin comisiones ocultas
+                    <TrustItem icon={EMAIL_USER_ASSET_PATHS.trustPayments}>
+                        {copy.trustPayments}
                     </TrustItem>
+                    <TrustItem icon={EMAIL_USER_ASSET_PATHS.trustFees}>{copy.trustFees}</TrustItem>
                 </tr>
             </tbody>
         </table>

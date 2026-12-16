@@ -6,12 +6,12 @@ import { referralProgramBaseline } from '../data/required/referral-program.js';
  * Inserts the singleton `referral_program` row with the baseline values
  * (HOS-3055). Idempotent: an existing row, including one an admin edited, is
  * left untouched. Shared by the required seed and data-migration
- * `0221-hos-3055-referral-program`, so both write the same row.
+ * `0222-hos-3055-referral-program`, so both write the same row.
  *
- * Data-migration `0221` predates HOS-3104 and runs BEFORE `0223` creates the
+ * Data-migration `0222` predates HOS-3104 and runs BEFORE `0224` creates the
  * referee discount code, so it passes `withRefereePromoCode: false`: writing
  * the pointer there violates the FK on any DB that replays the ledger in order
- * (a fresh replay, and every live env the epic reaches). `0223` sets the
+ * (a fresh replay, and every live env the epic reaches). `0224` sets the
  * pointer afterwards, so both paths end with the same row.
  *
  * @param input.tx - Optional transaction (the data-migration passes its own)
