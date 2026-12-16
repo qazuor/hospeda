@@ -14,6 +14,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { buildOgImagePath } from '../../../src/lib/og-template';
+import type { RobotsGroup, RobotsRule } from '../../../src/lib/seo/robots-policy';
 import { findConflictingRootRules, parseRobotsGroups } from '../../../src/lib/seo/robots-policy';
 
 vi.mock('@/lib/env', () => ({
@@ -189,6 +191,192 @@ describe('AC-A3 — the app-generated robots.txt expresses one policy per agent'
         expect(duplicated, `agents declared more than once: ${JSON.stringify(duplicated)}`).toEqual(
             []
         );
+    });
+});
+
+/** Match the ASCII path-and-query examples used by this policy suite. */
+function matchesPattern({ pattern, target }: { pattern: string; target: string }): boolean {
+    if (!pattern) return false;
+    const exact = pattern.endsWith('$');
+    const prefix = exact ? pattern.slice(0, -1) : pattern;
+    const regex = prefix
+        .split('*')
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('.*');
+    return new RegExp(`^${regex}${exact ? '$' : ''}`).test(target);
+}
+
+function isAllowed({ rules, target }: { rules: readonly RobotsRule[]; target: string }): boolean {
+    let winner: RobotsRule | undefined;
+    for (const rule of rules) {
+        if (rule.directive !== 'allow' && rule.directive !== 'disallow') continue;
+        if (!matchesPattern({ pattern: rule.value, target })) continue;
+        // The fixtures use ASCII, so pattern length is also its octet length.
+        if (
+            !winner ||
+            rule.value.length > winner.value.length ||
+            (rule.value.length === winner.value.length && rule.directive === 'allow')
+        ) {
+            winner = rule;
+        }
+    }
+    return winner?.directive !== 'disallow';
+}
+
+function rulesForAgent({ groups, agent }: { groups: readonly RobotsGroup[]; agent: string }) {
+    const namedGroups = groups.filter((group) => group.userAgents.includes(agent.toLowerCase()));
+    return (
+        namedGroups.length ? namedGroups : groups.filter((g) => g.userAgents.includes('*'))
+    ).flatMap((group) => group.rules);
+}
+
+const OG_URL = '/api/og/?title=x';
+const PHOTO_OG_URL = buildOgImagePath({
+    title: 'Hospeda',
+    type: 'Hotel',
+    image: 'https://example.test/hotel.jpg'
+});
+const API_URL = '/api/v1/public/amenities/';
+const BLOCKED_PATHS = [
+    API_URL,
+    '/_server-islands/MobileMenuIsland/',
+    '/es/presentacion/alojamientos/',
+    '/es/feedback/',
+    '/pt/mi-cuenta/',
+    '/en/auth/signin/',
+    '/en/auth/signup/',
+    '/en/auth/forgot-password/',
+    '/en/auth/reset-password/',
+    '/en/auth/verify-email/',
+    '/en/auth/verify-email-sent/'
+];
+const PUBLIC_URLS = ['/es/', '/es/alojamientos/tipo/hotel/'];
+
+// Independent examples: an added directive needs a URL fixture, not a URL
+// manufactured from the directive itself. Values simply represent filters.
+const FACET_URLS = [
+    ...[
+        'types=HOTEL',
+        'type=HOTEL',
+        'amenities=wifi',
+        'features=balcony',
+        'minPrice=100',
+        'maxPrice=200',
+        'priceRange=100-200',
+        'minRating=4',
+        'minBedrooms=2',
+        'minBathrooms=2',
+        'hasWifi=true',
+        'hasPool=true',
+        'hasParking=true',
+        'allowsPets=true',
+        'isFeatured=true',
+        'includeNoPrice=true',
+        'includeNoReviews=true',
+        'checkIn=2026-12-20',
+        'checkOut=2026-12-21',
+        'adults=2',
+        'children=1',
+        'latitude=-32',
+        'longitude=-58',
+        'radius=10',
+        'poiId=123',
+        'poiSlug=termas',
+        'destinationId=123',
+        'destinationIds=123,456',
+        'sortBy=price',
+        'q=hotel'
+    ].map((query) => `/es/alojamientos/?${query}`),
+    ...[
+        'sortBy=date&categories=MUSIC',
+        'category=MUSIC',
+        'isFree=true',
+        'when=weekend',
+        'startDateAfter=2026-12-20',
+        'startDateBefore=2026-12-21'
+    ].map((query) => `/es/eventos/?${query}`),
+    '/es/destinos/?attractions=termas',
+    '/es/publicaciones/?publishedAfter=2026-12-20',
+    '/es/publicaciones/?publishedBefore=2026-12-21',
+    '/es/comer-y-salir/?businessLine=nightlife',
+    '/es/comer-y-salir/?includeUnpriced=true'
+];
+
+describe('HOS-3083 — effective crawl rules', () => {
+    it('supports the end anchor and prefers Allow when specificity ties', () => {
+        const rules = [
+            { directive: 'allow', value: '/es/alojamientos/$' },
+            { directive: 'disallow', value: '/es/alojamientos/$' },
+            { directive: 'disallow', value: '/es/alojamientos/' }
+        ];
+
+        expect(isAllowed({ rules, target: '/es/alojamientos/' })).toBe(true);
+        expect(isAllowed({ rules, target: '/es/alojamientos/?type=HOTEL' })).toBe(false);
+    });
+
+    it('matches at least one representative URL with every emitted Allow and Disallow', async () => {
+        const groups = parseRobotsGroups({ body: await getAppBody() });
+        const urls = [...PUBLIC_URLS, ...BLOCKED_PATHS, ...FACET_URLS, OG_URL, PHOTO_OG_URL];
+
+        for (const group of groups) {
+            for (const { directive, value } of group.rules) {
+                if (directive !== 'allow' && directive !== 'disallow') continue;
+                expect(
+                    urls.some((target) => matchesPattern({ pattern: value, target })),
+                    `${group.userAgents.join(', ')}: ${directive}: ${value} matches no sample URL`
+                ).toBe(true);
+            }
+        }
+    });
+
+    it('lists the OG exception before the API block in every permissive group', async () => {
+        const groups = parseRobotsGroups({ body: await getAppBody() });
+
+        for (const { userAgents, rules } of groups.filter((group) =>
+            group.rules.some((rule) => rule.directive === 'allow' && rule.value === '/')
+        )) {
+            const og = rules.findIndex((r) => r.directive === 'allow' && r.value === '/api/og/');
+            const api = rules.findIndex((r) => r.directive === 'disallow' && r.value === '/api/');
+            expect(og, `${userAgents}: missing OG Allow`).toBeGreaterThanOrEqual(0);
+            expect(api, `${userAgents}: API Disallow must follow the OG Allow`).toBeGreaterThan(og);
+        }
+    });
+
+    it.each([
+        '*',
+        'Googlebot',
+        'Googlebot-Image',
+        'Twitterbot',
+        'GPTBot',
+        'ClaudeBot',
+        'anthropic-ai',
+        'CCBot',
+        'Applebot-Extended'
+    ])('lets %s crawl OG and public pages but not scoped blocks', async (agent) => {
+        const groups = parseRobotsGroups({ body: await getAppBody() });
+        const rules = rulesForAgent({ groups, agent });
+
+        for (const target of [OG_URL, PHOTO_OG_URL, ...PUBLIC_URLS]) {
+            expect(isAllowed({ rules, target }), `${agent}: ${target}`).toBe(true);
+        }
+        for (const target of [...BLOCKED_PATHS, ...FACET_URLS]) {
+            expect(isAllowed({ rules, target }), `${agent}: ${target}`).toBe(false);
+        }
+    });
+
+    it.each([
+        'Amazonbot',
+        'Bytespider',
+        'meta-externalagent',
+        'CloudflareBrowserRenderingCrawler'
+    ])('keeps %s blocked even on OG and public pages', async (agent) => {
+        const groups = parseRobotsGroups({ body: await getAppBody() });
+        const rules = rulesForAgent({ groups, agent });
+
+        expect(rules).toEqual([{ directive: 'disallow', value: '/' }]);
+        for (const target of [OG_URL, PHOTO_OG_URL, API_URL, ...PUBLIC_URLS]) {
+            expect(isAllowed({ rules, target }), `${agent}: ${target}`).toBe(false);
+        }
     });
 });
 

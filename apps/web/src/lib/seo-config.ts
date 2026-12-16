@@ -7,8 +7,8 @@
  * uses {@link isExcludedSitemapPage} to skip them when checking that every
  * page has been classified.
  *
- * Locale prefixes and hreflang construction do NOT live here — they belong to
- * `src/lib/seo/sitemap-xml.ts`, which every sitemap endpoint shares.
+ * The shared entries omit the locale; each consumer is responsible for how it
+ * matches localized URLs.
  *
  * The file must remain pure — no Astro runtime APIs, no `import.meta.env`, no
  * side-effects.
@@ -18,19 +18,16 @@
  * URL path prefixes that are excluded from the sitemap and must not be
  * indexed by search engines.
  *
- * Each entry is tested with `String.prototype.includes()` against the full
- * page URL in the sitemap filter, and emitted as a `Disallow:` directive in
- * `robots.txt`. The leading `/` is mandatory.
+ * The sitemap filter checks for these paths anywhere in the pathname. Robots
+ * matches from the root, so the endpoint prepends `/*` to each entry to cover
+ * its locale-prefixed routes. The leading `/` is mandatory.
  */
 export const SITEMAP_EXCLUDED_PATHS = [
     '/auth/',
     '/mi-cuenta/',
     '/feedback/',
-    // HOS-978: the commercial presentations. One prefix covers all six, and it
-    // is what makes their `noindex` real rather than cosmetic — the meta tag
-    // alone would still leave them advertised in the sitemap and crawlable.
-    // They must not compete in search with the public landing of the same
-    // audience, and they carry negotiable pricing that must not be indexed.
+    // HOS-978: omit the commercial presentations from the sitemap so they
+    // do not compete with the corresponding public landing pages in search.
     '/presentacion/'
 ] as const;
 
