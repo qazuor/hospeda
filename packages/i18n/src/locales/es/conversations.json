@@ -118,6 +118,7 @@
         "lastMessage": "Último mensaje",
         "noSubject": "Sin asunto",
         "ownerInboxTitle": "Mensajes de huéspedes",
+        "listingDeleted": "Ficha eliminada",
         "status": "Estado",
         "title": "Bandeja de entrada",
         "unreadCount": "{count} sin leer",

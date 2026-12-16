@@ -3,6 +3,8 @@
     "section": "Translate section with AI",
     "dish": "Translate dish with AI",
     "loading": "Generating translation suggestions…",
+    "operationCap": "You can translate up to {{max}} rows per click. The remaining rows require another click.",
+    "remaining": "Translate the remaining rows with AI",
     "review": "Suggested translation",
     "reviewHint": "You can edit these translations before accepting. Your changes take effect when you save the menu.",
     "accept": "Accept suggestion",

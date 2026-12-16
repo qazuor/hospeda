@@ -13,6 +13,7 @@
  */
 
 import JsonLd from './JsonLd.astro';
+import type { VenueOpeningHoursEntry } from '@/data/types';
 import {
     type VenueAggregateRating,
     buildVenueStructuredData
@@ -34,6 +35,7 @@ interface Props {
     readonly aggregateRating?: VenueAggregateRating;
     readonly address?: Readonly<Record<string, string>>;
     readonly geo?: Readonly<Record<string, string | number>>;
+    readonly openingHours?: Readonly<Record<string, VenueOpeningHoursEntry>> | null;
 }
 
 const {
@@ -49,7 +51,8 @@ const {
     paymentAccepted,
     aggregateRating,
     address,
-    geo
+    geo,
+    openingHours
 } = Astro.props;
 
 const structuredData = buildVenueStructuredData({
@@ -65,7 +68,8 @@ const structuredData = buildVenueStructuredData({
     paymentAccepted,
     aggregateRating,
     address,
-    geo
+    geo,
+    openingHours
 });
 ---
 

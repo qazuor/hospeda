@@ -18,6 +18,7 @@
  *   eligibility is decided per request by `applyCacheHeaders` below.
  */
 
+import ListingAiSearchToolbar from '@/components/ai-search/ListingAiSearchToolbar.astro';
 import ListingLayout from '@/layouts/ListingLayout.astro';
 import ActiveFacet from '@/components/shared/layout/ActiveFacet.astro';
 import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
@@ -344,6 +345,15 @@ const itemListEntries = cards.map((card) => ({
     />
 
     <VenueFilterOptionsDegradation failed={!filterOptionsResult.ok || !amenitiesResult.ok || !featuresResult.ok} />
+
+    {!hasError && (
+        <ListingAiSearchToolbar
+            locale={locale}
+            vertical="experience"
+            initialListingFilters={{ experienceType: collection.type }}
+            ariaLabel={t('accommodations.header.ariaLabel', 'Controles de listado')}
+        />
+    )}
 
     {hasError && !result.ok && (
         <ErrorBanner locale={locale} error={result.error} entityName={typeName} />

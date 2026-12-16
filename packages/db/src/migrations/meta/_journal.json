@@ -2087,6 +2087,13 @@
       "when": 1797378715600,
       "tag": "0298_hos3066_video_upload_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1797398364139,
+      "tag": "0299_menu_translation_operations",
+      "breakpoints": true
     }
   ]
 }

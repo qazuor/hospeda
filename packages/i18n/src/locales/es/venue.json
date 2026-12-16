@@ -317,6 +317,7 @@
                 "sectionsTitle": "Platos por sección",
                 "newSection": "Nueva sección",
                 "sectionName": "Nombre de la sección",
+                "sectionDescription": "Descripción de la sección",
                 "sectionNamePlaceholder": "Entradas, Principales, Postres…",
                 "addSection": "Agregar sección",
                 "removeSection": "Quitar",

@@ -16,7 +16,7 @@ export const protectedProposeVenueMenuTranslationRoute = createProtectedRoute({
     path: '/{id}/menu/translations/ai',
     summary: 'Propose translations for a batch of menu draft rows',
     description:
-        'Returns suggestions only. Saving approved translations uses the existing menu PUT.',
+        'Returns suggestions only. Share operationId across batches of a click. Saving approved translations uses the existing menu PUT.',
     tags: ['Venue', 'Venue Menu'],
     requiredPermissions: [PermissionEnum.VENUE_EDIT_OWN],
     requestParams: { id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }) },
@@ -35,6 +35,6 @@ export const protectedProposeVenueMenuTranslationRoute = createProtectedRoute({
         proposeMenuTranslation({
             venueId: String(params.id),
             ownerId: getActorFromContext(ctx).id,
-            rows: (body as VenueMenuTranslationRequest).rows
+            ...(body as VenueMenuTranslationRequest)
         })
 });

@@ -41,6 +41,7 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/hooks/useMyEntitlements.test.ts',
     'test/hooks/useReviewDimensionVotes.test.ts',
     'test/hooks/useSearchChat.test.ts',
+    'test/hooks/useSearchChat.history.test.ts',
     'test/hooks/useVisualViewportInset.test.ts',
     'test/layouts/mobile-dock.test.ts',
     'test/lib/account-nav-collapse.test.ts',

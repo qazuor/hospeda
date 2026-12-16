@@ -12,7 +12,7 @@
 import DetailLayout from '@/layouts/DetailLayout.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import EventJsonLd from '@/components/seo/EventJsonLd.astro';
-import type { EventOffer } from '@/components/seo/EventJsonLd.astro';
+import type { EventOffer } from '@/lib/seo/event-offer-jsonld';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { ShareButtons } from '@/components/ShareButtons.client';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
@@ -140,6 +140,7 @@ const eventOffersBlock: EventOffer | undefined =
 	!pricing.isFree && pricing.price != null
 		? {
 				type: 'Offer',
+				url: canonical,
 				priceCurrency: pricing.currency ?? 'ARS',
 				price: pricing.price,
 				...(pricing.priceFrom != null ? { lowPrice: pricing.priceFrom } : {}),
@@ -148,6 +149,7 @@ const eventOffersBlock: EventOffer | undefined =
 		: pricing.priceFrom != null && pricing.priceTo != null
 		  ? {
 					type: 'AggregateOffer',
+					url: canonical,
 					priceCurrency: pricing.currency ?? 'ARS',
 					lowPrice: pricing.priceFrom,
 					highPrice: pricing.priceTo,

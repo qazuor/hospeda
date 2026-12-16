@@ -317,6 +317,7 @@
                 "sectionsTitle": "Pratos por seção",
                 "newSection": "Nova seção",
                 "sectionName": "Nome da seção",
+                "sectionDescription": "Descrição da seção",
                 "sectionNamePlaceholder": "Entradas, Principais, Sobremesas…",
                 "addSection": "Adicionar seção",
                 "removeSection": "Remover",

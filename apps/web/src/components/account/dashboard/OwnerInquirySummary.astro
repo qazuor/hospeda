@@ -1,0 +1,40 @@
+---
+import type { OwnerInquirySummaryRow } from '@/lib/account/owner-inquiry-summary';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createT } from '@/lib/i18n';
+import { Section } from '@/components/account/ui/Section';
+
+interface Props {
+    readonly locale: SupportedLocale;
+    readonly rows: readonly OwnerInquirySummaryRow[];
+    readonly failed: boolean;
+}
+
+const { locale, rows, failed } = Astro.props;
+const t = createT(locale);
+const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+const count = new Intl.NumberFormat(locale);
+---
+
+{(rows.length > 0 || failed) && (
+    <Section title={t('host.dashboard.analytics.inquiries.title')} helpId="section:account.dashboard">
+        {rows.length > 0 && (
+            <ul>
+                {rows.map((row) => (
+                    <li>
+                        <strong>{t(`account.favorites.tabs.${row.vertical}`)}:</strong>{' '}
+                        {row.status === 'ready'
+                            ? t('host.dashboard.analytics.inquiries.summary', undefined, {
+                                count: count.format(row.monthlyCount),
+                                rate: percent.format(row.responseRatePct / 100)
+                            })
+                            : row.status === 'locked'
+                                ? t('host.dashboard.analytics.locked.title')
+                                : t('host.dashboard.analytics.inquiries.error')}
+                    </li>
+                ))}
+            </ul>
+        )}
+        {failed && <p role="status">{t('host.dashboard.analytics.inquiries.error')}</p>}
+    </Section>
+)}

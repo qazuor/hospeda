@@ -577,7 +577,13 @@ vi.mock('../../../src/utils/logger', () => ({
 
 import { OpenAPIHono } from '@hono/zod-openapi';
 
-import { EntitlementKeyEnum, LimitKeyEnum, type PermissionEnum, RoleEnum } from '@repo/schemas';
+import {
+    AI_SEARCH_CHAT_MAX_MESSAGES,
+    EntitlementKeyEnum,
+    LimitKeyEnum,
+    type PermissionEnum,
+    RoleEnum
+} from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actorMiddleware } from '../../../src/middlewares/actor';
 import { createErrorHandler } from '../../../src/middlewares/response';
@@ -866,11 +872,14 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
             expect(body.error?.code).toBe('VALIDATION_ERROR');
         });
 
-        it('returns 400 VALIDATION_ERROR when messages exceeds the 20-message cap', async () => {
-            const tooManyMessages = Array.from({ length: 21 }, (_, i) => ({
-                role: i % 2 === 0 ? 'user' : 'assistant',
-                content: `message-${i}`
-            }));
+        it('returns 400 VALIDATION_ERROR when messages exceeds the search message cap', async () => {
+            const tooManyMessages = Array.from(
+                { length: AI_SEARCH_CHAT_MAX_MESSAGES + 1 },
+                (_, i) => ({
+                    role: i % 2 === 0 ? 'user' : 'assistant',
+                    content: `message-${i}`
+                })
+            );
 
             const res = await app.request(ENDPOINT, {
                 method: 'POST',

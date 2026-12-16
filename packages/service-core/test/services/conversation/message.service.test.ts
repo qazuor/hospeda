@@ -47,7 +47,13 @@ vi.mock('../../../src/services/contentModeration/get-threshold-for-context.js', 
 
 import * as contentModeration from '@repo/content-moderation';
 import type { SelectConversation, SelectMessage } from '@repo/db';
-import { AccommodationModel, ConversationModel, MessageModel } from '@repo/db';
+import {
+    AccommodationModel,
+    ConversationModel,
+    ExperienceModel,
+    MessageModel,
+    VenueModel
+} from '@repo/db';
 import {
     ConversationStatusEnum,
     MessageSenderTypeEnum,
@@ -608,6 +614,43 @@ describe('MessageService', () => {
     // -----------------------------------------------------------------------
 
     describe('createMessage — accommodation soft-deleted', () => {
+        it.each([
+            ['accommodationId', AccommodationModel],
+            ['venueId', VenueModel],
+            ['experienceId', ExperienceModel]
+        ] as const)('blocks the owner for deleted %s and accepts a reply after restore', async (key, Model) => {
+            const conversation = makeConversation({
+                accommodationId: null,
+                [key]: ACCOMMODATION_ID
+            });
+            asMock(conversationModelMock.findById).mockResolvedValue(conversation);
+            asMock(conversationModelMock.update).mockResolvedValue(conversation);
+            asMock(messageModelMock.create).mockResolvedValue(makeMessage({ senderType: 'OWNER' }));
+            const listing =
+                Model === AccommodationModel
+                    ? asMock(accommodationModelMock.findById)
+                    : vi.spyOn(Model.prototype, 'findById');
+            listing.mockResolvedValueOnce(makeAccommodation({ deletedAt: new Date() }) as never);
+            listing.mockResolvedValueOnce(makeAccommodation() as never);
+            const reply = () =>
+                service.createMessage(ACTOR, {
+                    conversationId: CONVERSATION_ID,
+                    senderType: MessageSenderTypeEnum.OWNER,
+                    body: 'Hello!'
+                });
+
+            const deleted = await reply();
+            expect(deleted.error).toMatchObject({
+                code: 'VALIDATION_ERROR',
+                reason: 'ACCOMMODATION_DELETED'
+            });
+            expect(messageModelMock.create).not.toHaveBeenCalled();
+
+            const restored = await reply();
+            expectSuccess(restored);
+            expect(messageModelMock.create).toHaveBeenCalledTimes(1);
+        });
+
         it('should reject with ACCOMMODATION_DELETED reason', async () => {
             const conversation = makeConversation({
                 status: 'OPEN' as SelectConversation['status']

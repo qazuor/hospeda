@@ -51,7 +51,9 @@ vi.mock('../../../src/utils/listing-access/ports', () => ({
     })
 }));
 
-vi.mock('@repo/ai-core', () => {
+vi.mock('@repo/ai-core', async (importOriginal) => {
+    const { composeSystemPrompt, DEFAULT_PROMPTS } =
+        await importOriginal<typeof import('@repo/ai-core')>();
     class AiEngineError extends Error {
         readonly engineCode: string;
         constructor(engineCode: string, message?: string) {
@@ -72,7 +74,14 @@ vi.mock('@repo/ai-core', () => {
         checkCostCeiling: vi.fn(async () => ({ allowed: true })),
         createAiService: vi.fn(() => ({ generateObject: vi.fn() })),
         scrubPii: vi.fn((s: string) => s),
-        resolveSystemPrompt: vi.fn(async () => ({ content: 'stub', source: 'default' })),
+        composeSystemPrompt,
+        resolveSystemPrompt: vi.fn(
+            async ({ feature }: { feature: keyof typeof DEFAULT_PROMPTS }) => ({
+                content: DEFAULT_PROMPTS[feature],
+                rules: '',
+                source: 'default'
+            })
+        ),
         resolveFeatureConfig: vi.fn(async () => ({
             enabled: true,
             primaryProvider: 'stub',

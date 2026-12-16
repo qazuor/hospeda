@@ -9,9 +9,8 @@
  *
  * ## Design decisions
  *
- * - **One entry per `AiFeature` member** — `DEFAULT_PROMPTS` is typed as
- *   `Readonly<Record<AiFeature, string>>` so TypeScript enforces exhaustiveness:
- *   adding a new `AiFeature` enum member without adding a corresponding entry
+ * - **One entry per `AiPromptFeature` member** — TypeScript enforces exhaustiveness:
+ *   adding a new prompt feature without adding a corresponding entry
  *   here is a compile error.
  * - **English only** — default prompts are in English because the model is
  *   instructed to reply in the user's locale; a single English instruction set
@@ -27,7 +26,7 @@
  * @module ai-core/engine/default-prompts
  */
 
-import { AccommodationTypeEnum, type AiFeature } from '@repo/schemas';
+import { AccommodationTypeEnum, type AiPromptFeature } from '@repo/schemas';
 import {
     DESTINO_GUIDANCE,
     DESTINO_RULE,
@@ -39,6 +38,7 @@ import {
     VOSEO_RULE
 } from './brand-voice-fragments.js';
 import { listingChatRules } from './listing-chat-rules.js';
+import { LISTING_SEARCH_PROMPTS } from './listing-search-prompts.js';
 import {
     WHATSAPP_TRANSCRIPTION_PROMPT,
     WHATSAPP_TRANSCRIPTION_RULES
@@ -71,7 +71,9 @@ const ACCOMMODATION_TYPE_LIST = Object.values(AccommodationTypeEnum).join(' | ')
  * `wordMultiset(originalPrompt[f]) === wordMultiset(DEFAULT_PROMPTS[f] + "\n\n" + DEFAULT_RULES[f])`
  * — the gate test at `test/default-rules-equivalence.test.ts` enforces this.
  */
-export const DEFAULT_RULES: Readonly<Record<AiFeature, string>> = {
+export const DEFAULT_RULES: Readonly<Record<AiPromptFeature, string>> = {
+    search_venue: '',
+    search_experience: '',
     /**
      * Guardrail rules for the `text_improve` feature.
      */
@@ -203,13 +205,12 @@ ${DESTINO_RULE}`,
 } as const;
 
 /**
- * In-code default system prompts keyed by {@link AiFeature}.
+ * In-code default system prompts keyed by {@link AiPromptFeature}.
  *
  * Used by {@link resolveSystemPrompt} when no active admin prompt exists for a
  * feature or the active prompt is blank (AC-12).
  *
- * **Exhaustiveness**: the type `Readonly<Record<AiFeature, string>>` means every
- * `AiFeature` member MUST have an entry here.  A compile error is emitted if any
+ * **Exhaustiveness**: every prompt feature must have an entry here. A compile error is emitted if any
  * member is missing, ensuring new features cannot ship without a fallback prompt.
  *
  * @example
@@ -220,7 +221,8 @@ ${DESTINO_RULE}`,
  * // "You are a professional writing assistant..."
  * ```
  */
-export const DEFAULT_PROMPTS: Readonly<Record<AiFeature, string>> = {
+export const DEFAULT_PROMPTS: Readonly<Record<AiPromptFeature, string>> = {
+    ...LISTING_SEARCH_PROMPTS,
     /**
      * Default system prompt for the `text_improve` feature.
      *
