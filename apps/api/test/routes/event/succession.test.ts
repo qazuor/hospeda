@@ -115,7 +115,8 @@ describe('PATCH /api/v1/admin/events/{id} — succession link (HOS-3086)', () =>
     it.each([
         EventSuccessionErrorReason.CYCLE,
         EventSuccessionErrorReason.SELF_LINK,
-        EventSuccessionErrorReason.TARGET_NOT_FOUND
+        EventSuccessionErrorReason.TARGET_NOT_FOUND,
+        EventSuccessionErrorReason.TOO_DEEP
     ])('answers a refused link (%s) as a typed 400', async (reason) => {
         // Arrange
         const { EventService } = await import('@repo/service-core');
