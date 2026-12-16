@@ -7,6 +7,7 @@ import { ServiceError } from '../../../types/index.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
 import { redeemDiscountCode } from './redeem-discount-code.service.js';
 import { redeemTrialExtensionCode } from './redeem-trial-extension-code.service.js';
+import { isTypeablePromoCode } from './typeable-code.js';
 
 type PromoEffectKind = (typeof PROMO_EFFECT_KINDS)[number];
 type DiscountResult = Awaited<ReturnType<typeof redeemDiscountCode>>;
@@ -52,7 +53,7 @@ export async function redeemPromoCode(
         .where(eq(promoCodes.code, input.code.trim()))
         .limit(1);
     // HOS-3104: a system code is never redeemed by typing it; it reads as unknown.
-    if (!promo || promo.systemPurpose !== null) {
+    if (!promo || !isTypeablePromoCode(promo)) {
         throw new ServiceError(
             ServiceErrorCode.NOT_FOUND,
             PromoRedemptionReason.PROMO_CODE_NOT_FOUND,

@@ -12,6 +12,7 @@ import { and as drizzleAnd, isNull } from 'drizzle-orm';
 import { ServiceError } from '../../../types/index.js';
 import { isLiveSuccessionPredecessor } from '../subscription/late-payment-conditions.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
+import { isTypeablePromoCode } from './typeable-code.js';
 
 function fail(reason: string, code = ServiceErrorCode.VALIDATION_ERROR): never {
     throw new ServiceError(code, reason, undefined, reason);
@@ -35,7 +36,7 @@ export async function readPromoCode(input: { tx: DrizzleClient; code: string; ve
         .for('update');
     // HOS-3104: a system code (the referral program's referee discount) is applied by
     // the system only; typing it answers exactly like a code that does not exist.
-    if (!promo || promo.systemPurpose !== null)
+    if (!promo || !isTypeablePromoCode(promo))
         fail(PromoRedemptionReason.PROMO_CODE_NOT_FOUND, ServiceErrorCode.NOT_FOUND);
     if (promo.effectKind !== 'DISCOUNT') {
         throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Promo code is not a discount');
