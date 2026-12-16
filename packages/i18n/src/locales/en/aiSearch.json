@@ -107,6 +107,13 @@
     "nearbyDestinations": {
         "label": "Incluyendo destinos cercanos:"
     },
+    "preview": {
+        "label": "Results preview",
+        "loading": "Loading the results preview…",
+        "empty": "No results matched these filters. Try rephrasing your search.",
+        "error": "We couldn't load the preview. You can open the full listing.",
+        "seeAll": "See all"
+    },
     "listing": {
         "resultsHint": "We'll take you to the listing with these filters applied.",
         "venue": {
