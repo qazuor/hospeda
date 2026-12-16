@@ -164,12 +164,13 @@ describe('AC-A3 — the app-generated robots.txt expresses one policy per agent'
             g.rules.some((r) => r.directive === 'disallow' && r.value === '/')
         );
 
-        // `*` + 1 search engine (bingbot, HOS-585 G-3) + 6 citation agents.
+        // `*` + 1 search engine (bingbot, HOS-585 G-3) + 6 citation agents
+        // + 5 AI training agents (HOS-3074).
         // These counts are hand-maintained on purpose: deriving them from the
         // route's own constants would make the assertion agree with whatever
         // the file happens to emit, which is the opposite of a guard.
-        expect(rootAllow.length).toBe(8);
-        expect(rootDisallow.length).toBe(9); // 4 training-only + 5 ex-Cloudflare
+        expect(rootAllow.length).toBe(13);
+        expect(rootDisallow.length).toBe(4); // 3 ex-Cloudflare + render crawler
     });
 
     it('states every agent exactly once, in exactly one direction (D-3)', async () => {
@@ -192,7 +193,26 @@ describe('AC-A3 — the app-generated robots.txt expresses one policy per agent'
 });
 
 describe('AC-A3 — residual conflict with the Cloudflare managed block', () => {
-    it('WA-4 shrank the contradiction from four agents to exactly one', async () => {
+    it('HOS-3074 opened the training crawlers: they now conflict with the managed block by design', async () => {
+        // HOS-3074 (2026-12-16) revised D-3: GPTBot, ClaudeBot, CCBot and
+        // Applebot-Extended are allowed by the app while the Cloudflare managed
+        // block (fixture) still denies them. RFC 9309 least-restrictive-wins
+        // means the app's Allow wins, which is the intended outcome. The
+        // `anthropic-ai` token is not in the managed block so it is not flagged.
+        // Google-Extended remains the older by-design residual.
+        const served = `${CLOUDFLARE_MANAGED_BLOCK}\n${await getAppBody()}`;
+        const conflicts = findConflictingRootRules({ body: served });
+
+        expect(conflicts.map((c) => c.userAgent)).toEqual([
+            'applebot-extended',
+            'ccbot',
+            'claudebot',
+            'google-extended',
+            'gptbot'
+        ]);
+    });
+
+    it('WA-4 (historical) shrank the contradiction from four agents to exactly one', async () => {
         // Before WA-4 the served file contradicted itself for ccbot, claudebot,
         // google-extended AND gptbot: the app granted `Allow: /` to all four
         // while the managed block denied them, and least-restrictive-wins meant
@@ -212,16 +232,9 @@ describe('AC-A3 — residual conflict with the Cloudflare managed block', () => 
         const served = `${CLOUDFLARE_MANAGED_BLOCK}\n${await getAppBody()}`;
         const conflicts = findConflictingRootRules({ body: served });
 
-        expect(conflicts.map((c) => c.userAgent)).toEqual(['google-extended']);
-    });
-
-    it('the four agents that used to contradict now agree on both sides', async () => {
-        const served = `${CLOUDFLARE_MANAGED_BLOCK}\n${await getAppBody()}`;
-        const flagged = new Set(findConflictingRootRules({ body: served }).map((c) => c.userAgent));
-
-        for (const agent of ['ccbot', 'claudebot', 'gptbot']) {
-            expect(flagged.has(agent), `${agent} should no longer conflict`).toBe(false);
-        }
+        // Superseded by HOS-3074: the training agents now conflict too (see
+        // the test above). Google-Extended must still be flagged.
+        expect(conflicts.map((c) => c.userAgent)).toContain('google-extended');
     });
 
     it('is non-vacuous: the detector still fires on a pre-WA-4-shaped file', async () => {
@@ -246,11 +259,10 @@ describe('AC-A3 — residual conflict with the Cloudflare managed block', () => 
         const served = `${CLOUDFLARE_MANAGED_BLOCK}\n${await getAppBody()}`;
         const flagged = new Set(findConflictingRootRules({ body: served }).map((c) => c.userAgent));
 
-        // Blocked by Cloudflare, never granted by the app → no contradiction,
-        // and (per D-4) `applebot-extended` must stay denied.
+        // Blocked by Cloudflare, never granted by the app → no contradiction.
+        // (`applebot-extended` was here until HOS-3074 opened it.)
         for (const agent of [
             'amazonbot',
-            'applebot-extended',
             'bytespider',
             'cloudflarebrowserrenderingcrawler',
             'meta-externalagent'
