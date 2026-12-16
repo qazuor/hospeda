@@ -43,6 +43,7 @@ import {
 } from '../../src/lib/cache/response-cache';
 import { buildEventsFeed, buildPostsFeed } from '../../src/lib/feeds';
 import { getSitemapResponseHeaders } from '../../src/lib/seo/sitemap-xml';
+import { stubLlmsFetch } from '../fixtures/llms-api-payloads';
 import {
     classifyCacheControl,
     routesThroughCacheChokePoint,
@@ -186,15 +187,48 @@ describe('every emitter puts the catch-all on the response', () => {
         expect(tagsOf(response)).toEqual([CATCH_ALL, 'test:site-config']);
     });
 
-    it('llms.txt carries it', async () => {
+    it('llms.txt carries it, ahead of every tag it lists (HOS-3085)', async () => {
+        // The body is generated from the public API since HOS-3085; without a
+        // stub the read fails closed and the 503 carries no tag at all.
+        stubLlmsFetch();
         const { GET } = await import('../../src/pages/llms.txt.js');
         const response = await GET({
             request: new Request('https://hospeda.com.ar/llms.txt', {
                 headers: { host: 'hospeda.com.ar' }
             })
         } as never);
+        vi.unstubAllGlobals();
 
-        expect(tagsOf(response)).toEqual([CATCH_ALL, 'test:site-config']);
+        expect(tagsOf(response)).toEqual([
+            CATCH_ALL,
+            'test:site-config',
+            'test:list-dest',
+            'test:list-accom',
+            'test:list-event',
+            'test:list-post'
+        ]);
+    });
+
+    it('llms-full.txt carries it, ahead of every collection tag (HOS-3085)', async () => {
+        stubLlmsFetch();
+        const { GET } = await import('../../src/pages/llms-full.txt.js');
+        const response = await GET({
+            request: new Request('https://hospeda.com.ar/llms-full.txt', {
+                headers: { host: 'hospeda.com.ar' }
+            })
+        } as never);
+        vi.unstubAllGlobals();
+
+        expect(tagsOf(response)).toEqual([
+            CATCH_ALL,
+            'test:site-config',
+            'test:list-dest',
+            'test:list-accom',
+            'test:list-event',
+            'test:list-post',
+            'test:list-venue',
+            'test:list-exp'
+        ]);
     });
 
     it('the sitemaps carry it, ahead of every collection tag', () => {

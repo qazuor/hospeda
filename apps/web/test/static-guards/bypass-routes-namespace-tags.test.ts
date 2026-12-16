@@ -3,7 +3,7 @@
  * @description Every response that sets its OWN `Cache-Tag` carries the
  * deployment namespace (HOS-369 W1-2).
  *
- * These four families — `robots.txt`, `llms.txt`, the sitemaps and the RSS
+ * These four families — `robots.txt`, `llms.txt` (+ `llms-full.txt`), the sitemaps and the RSS
  * feeds — are the ones a namespace change silently misses. They short-circuit
  * `isStaticAssetRoute` on their `.txt`/`.xml` extension, so the middleware
  * collector never sees them, and their caching is one entry in a headers
@@ -18,7 +18,8 @@
  * cannot fail when that code changes.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubLlmsFetch } from '../fixtures/llms-api-payloads';
 
 const NS = 'test:';
 
@@ -40,6 +41,10 @@ function tagsOf(response: Response): readonly string[] {
     return header === null ? [] : header.split(',');
 }
 
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
 describe('routes that bypass the middleware collector', () => {
     it('robots.txt tags itself with a namespaced site-config tag', async () => {
         const { GET } = await import('../../src/pages/robots.txt.js');
@@ -53,7 +58,10 @@ describe('routes that bypass the middleware collector', () => {
         expect(tagsOf(response)).toEqual([CATCH_ALL, `${NS}site-config`]);
     });
 
-    it('llms.txt tags itself with a namespaced site-config tag', async () => {
+    it('llms.txt tags itself with namespaced site-config and collection tags', async () => {
+        // Generated from the public API since HOS-3085: stub it, or the read
+        // fails closed into an untagged 503.
+        stubLlmsFetch();
         const { GET } = await import('../../src/pages/llms.txt.js');
         const response = await GET({
             request: new Request('https://hospeda.com.ar/llms.txt', {
@@ -61,8 +69,38 @@ describe('routes that bypass the middleware collector', () => {
             })
         } as never);
 
-        expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600');
-        expect(tagsOf(response)).toEqual([CATCH_ALL, `${NS}site-config`]);
+        expect(response.headers.get('Cache-Control')).toBe(
+            'public, s-maxage=3600, stale-while-revalidate=3600'
+        );
+        expect(tagsOf(response)).toEqual([
+            CATCH_ALL,
+            `${NS}site-config`,
+            `${NS}list-dest`,
+            `${NS}list-accom`,
+            `${NS}list-event`,
+            `${NS}list-post`
+        ]);
+    });
+
+    it('llms-full.txt tags itself with every namespaced collection tag', async () => {
+        stubLlmsFetch();
+        const { GET } = await import('../../src/pages/llms-full.txt.js');
+        const response = await GET({
+            request: new Request('https://hospeda.com.ar/llms-full.txt', {
+                headers: { host: 'hospeda.com.ar' }
+            })
+        } as never);
+
+        expect(tagsOf(response)).toEqual([
+            CATCH_ALL,
+            `${NS}site-config`,
+            `${NS}list-dest`,
+            `${NS}list-accom`,
+            `${NS}list-event`,
+            `${NS}list-post`,
+            `${NS}list-venue`,
+            `${NS}list-exp`
+        ]);
     });
 
     it('the sitemap headers namespace every collection tag', async () => {
@@ -94,6 +132,8 @@ describe('routes that bypass the middleware collector', () => {
         const { getSitemapResponseHeaders } = await import('../../src/lib/seo/sitemap-xml.js');
         const { GET: robots } = await import('../../src/pages/robots.txt.js');
         const { GET: llms } = await import('../../src/pages/llms.txt.js');
+        const { GET: llmsFull } = await import('../../src/pages/llms-full.txt.js');
+        stubLlmsFetch();
 
         const request = new Request('https://hospeda.com.ar/x', {
             headers: { host: 'hospeda.com.ar' }
@@ -102,6 +142,7 @@ describe('routes that bypass the middleware collector', () => {
         const emitted = [
             ...tagsOf(await robots({ request } as never)),
             ...tagsOf(await llms({ request } as never)),
+            ...tagsOf(await llmsFull({ request } as never)),
             ...String(getSitemapResponseHeaders()['Cache-Tag']).split(',')
         ];
 
