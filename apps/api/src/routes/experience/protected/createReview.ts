@@ -80,17 +80,19 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
         body: Record<string, unknown>
     ) => {
         const actor = getActorFromContext(ctx);
-        await enforceUserGate({
-            userId: actor.id,
-            vertical: VerticalEnum.TOURIST,
-            keys: ['write_reviews']
-        });
         const input = {
             ...(body as z.infer<typeof ExperienceReviewCreateInputSchema>),
             experienceId: params.experienceId as string
         };
 
         const service = new ExperienceReviewService({ logger: apiLogger });
+        // Error-contract order: existence/visibility (404) first, then the entitlement gate.
+        await service.assertListingWritable({ actor, experienceId: input.experienceId });
+        await enforceUserGate({
+            userId: actor.id,
+            vertical: VerticalEnum.TOURIST,
+            keys: ['write_reviews']
+        });
         const result = await service.create(actor, input);
 
         if (result.error) {

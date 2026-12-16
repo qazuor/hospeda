@@ -295,6 +295,49 @@ export class VenueReviewService extends BaseCrudService<
     // -----------------------------------------------------------------------
 
     /**
+     * Loads the venue a review is about and refuses it as NOT_FOUND when the actor may not
+     * write about it (missing, or not visible to them).
+     *
+     * @param params.actor - The actor writing the review.
+     * @param params.venueId - Id of the reviewed venue.
+     * @param params.tx - Optional transaction.
+     * @returns The loaded venue row.
+     * @throws {ServiceError} NOT_FOUND when the venue is missing or hidden from the actor.
+     */
+    private async _resolveWritableVenue(params: {
+        readonly actor: Actor;
+        readonly venueId: string;
+        readonly tx?: ServiceContext['tx'];
+    }) {
+        const venue = await this._venueModel.findById(params.venueId, params.tx);
+        if (
+            !resolveResourceStep({
+                actorId: params.actor.id,
+                facts: readListingAccessFacts({ entity: venue }),
+                operation: 'WRITE_ABOUT_LISTING'
+            }).allowed
+        ) {
+            throw entityNotFoundError({ entityName: VenueService.ENTITY_NAME });
+        }
+        return venue;
+    }
+
+    /**
+     * Existence/visibility step (error-contract step 5) exposed for the route, so it can
+     * answer 404 BEFORE the entitlement gate. `create` re-runs the same check.
+     *
+     * @param params.actor - The actor writing the review.
+     * @param params.venueId - Id of the reviewed venue.
+     * @throws {ServiceError} NOT_FOUND when the venue is missing or hidden from the actor.
+     */
+    public async assertListingWritable(params: {
+        readonly actor: Actor;
+        readonly venueId: string;
+    }): Promise<void> {
+        await this._resolveWritableVenue(params);
+    }
+
+    /**
      * Pre-create: enforces one-review-per-user-per-listing and resolves the
      * initial `moderationState` with the content filter (HOS-3116).
      *
@@ -309,16 +352,11 @@ export class VenueReviewService extends BaseCrudService<
         actor: Actor,
         ctx: ServiceContext
     ): Promise<Partial<VenueReview>> {
-        const venue = await this._venueModel.findById(data.venueId, ctx.tx);
-        if (
-            !resolveResourceStep({
-                actorId: actor.id,
-                facts: readListingAccessFacts({ entity: venue }),
-                operation: 'WRITE_ABOUT_LISTING'
-            }).allowed
-        ) {
-            throw entityNotFoundError({ entityName: VenueService.ENTITY_NAME });
-        }
+        const venue = await this._resolveWritableVenue({
+            actor,
+            venueId: data.venueId,
+            tx: ctx.tx
+        });
         if (data.rating) {
             const facts = readListingAccessFacts({ entity: venue });
             const requested = REVIEW_RULES.venue.dimensions.flatMap((dimension) =>

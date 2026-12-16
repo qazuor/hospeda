@@ -52,7 +52,11 @@ vi.mock('../../../src/utils/logger', () => ({
 }));
 vi.mock('@repo/service-core', () => {
     const listingService = function () {
-        return { moderateReviewWithOutcome: mockModerate, create: mockCreate };
+        return {
+            moderateReviewWithOutcome: mockModerate,
+            create: mockCreate,
+            assertListingWritable: async () => undefined
+        };
     };
     return {
         VenueReviewService: vi.fn(listingService),

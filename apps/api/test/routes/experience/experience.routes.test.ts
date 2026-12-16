@@ -87,6 +87,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         ExperienceReviewService: vi.fn().mockImplementation(function () {
             return {
                 listByExperience: (...args: unknown[]) => reviewSvc.listByExperience(...args),
+                assertListingWritable: async () => undefined,
                 create: (...args: unknown[]) => reviewSvc.create(...args),
                 getById: (...args: unknown[]) => reviewSvc.getById(...args),
                 update: (...args: unknown[]) => reviewSvc.update(...args),

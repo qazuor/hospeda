@@ -3,6 +3,7 @@
  * `write_reviews` entitlement, exactly like the accommodation and destination routes.
  */
 import { PermissionEnum, RoleEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
+import { ServiceError } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +21,9 @@ const IDS = {
 const mocks = vi.hoisted(() => ({
     effectiveSet: vi.fn(),
     venueReview: vi.fn(),
-    experienceReview: vi.fn()
+    experienceReview: vi.fn(),
+    venueWritable: vi.fn(),
+    experienceWritable: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importOriginal) => {
@@ -29,9 +32,11 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         ...actual,
         VenueReviewService: class {
             create = mocks.venueReview;
+            assertListingWritable = mocks.venueWritable;
         },
         ExperienceReviewService: class {
             create = mocks.experienceReview;
+            assertListingWritable = mocks.experienceWritable;
         }
     };
 });
@@ -80,6 +85,8 @@ beforeEach(() => {
                         : []
             })
     );
+    mocks.venueWritable.mockResolvedValue(undefined);
+    mocks.experienceWritable.mockResolvedValue(undefined);
     mocks.venueReview.mockResolvedValue({
         error: { code: ServiceErrorCode.ALREADY_EXISTS, message: 'Review already exists' }
     });
@@ -93,16 +100,18 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
         {
             name: 'venue',
             route: protectedCreateVenueReviewRoute,
-            service: mocks.venueReview
+            service: mocks.venueReview,
+            writable: mocks.venueWritable
         },
         {
             name: 'experience',
             route: protectedCreateExperienceReviewRoute,
-            service: mocks.experienceReview
+            service: mocks.experienceReview,
+            writable: mocks.experienceWritable
         }
     ] as const;
 
-    for (const { name, route, service } of cases) {
+    for (const { name, route, service, writable } of cases) {
         it(`${name}: refuses 403 ENTITLEMENT_REQUIRED without write_reviews, before the service`, async () => {
             const app = buildApp({ route, userId: IDS.denied });
 
@@ -124,6 +133,26 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
                 userId: IDS.denied,
                 vertical: VerticalEnum.TOURIST
             });
+        });
+
+        it(`${name}: answers 404 (not 403) for a missing or hidden listing even without write_reviews`, async () => {
+            writable.mockRejectedValue(
+                new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found')
+            );
+            const app = buildApp({ route, userId: IDS.denied });
+
+            const res = await app.request(`/case/${IDS.listing}/reviews`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ overallRating: 4 })
+            });
+
+            expect(res.status).toBe(404);
+            expect(await res.json()).toMatchObject({
+                error: { code: ServiceErrorCode.NOT_FOUND }
+            });
+            expect(mocks.effectiveSet).not.toHaveBeenCalled();
+            expect(service).not.toHaveBeenCalled();
         });
 
         it(`${name}: reaches the service when the actor holds write_reviews`, async () => {

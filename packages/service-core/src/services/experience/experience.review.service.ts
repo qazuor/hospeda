@@ -283,6 +283,49 @@ export class ExperienceReviewService extends BaseCrudService<
     // -----------------------------------------------------------------------
 
     /**
+     * Loads the experience a review is about and refuses it as NOT_FOUND when the actor may not
+     * write about it (missing, or not visible to them).
+     *
+     * @param params.actor - The actor writing the review.
+     * @param params.experienceId - Id of the reviewed experience.
+     * @param params.tx - Optional transaction.
+     * @returns The loaded experience row.
+     * @throws {ServiceError} NOT_FOUND when the experience is missing or hidden from the actor.
+     */
+    private async _resolveWritableExperience(params: {
+        readonly actor: Actor;
+        readonly experienceId: string;
+        readonly tx?: ServiceContext['tx'];
+    }) {
+        const experience = await this._experienceModel.findById(params.experienceId, params.tx);
+        if (
+            !resolveResourceStep({
+                actorId: params.actor.id,
+                facts: readListingAccessFacts({ entity: experience }),
+                operation: 'WRITE_ABOUT_LISTING'
+            }).allowed
+        ) {
+            throw entityNotFoundError({ entityName: ExperienceService.ENTITY_NAME });
+        }
+        return experience;
+    }
+
+    /**
+     * Existence/visibility step (error-contract step 5) exposed for the route, so it can
+     * answer 404 BEFORE the entitlement gate. `create` re-runs the same check.
+     *
+     * @param params.actor - The actor writing the review.
+     * @param params.experienceId - Id of the reviewed experience.
+     * @throws {ServiceError} NOT_FOUND when the experience is missing or hidden from the actor.
+     */
+    public async assertListingWritable(params: {
+        readonly actor: Actor;
+        readonly experienceId: string;
+    }): Promise<void> {
+        await this._resolveWritableExperience(params);
+    }
+
+    /**
      * Pre-create: enforces one-review-per-user-per-listing and resolves the
      * initial `moderationState` with the content filter (HOS-3116).
      *
@@ -297,16 +340,11 @@ export class ExperienceReviewService extends BaseCrudService<
         actor: Actor,
         ctx: ServiceContext
     ): Promise<Partial<ExperienceReview>> {
-        const experience = await this._experienceModel.findById(data.experienceId, ctx.tx);
-        if (
-            !resolveResourceStep({
-                actorId: actor.id,
-                facts: readListingAccessFacts({ entity: experience }),
-                operation: 'WRITE_ABOUT_LISTING'
-            }).allowed
-        ) {
-            throw entityNotFoundError({ entityName: ExperienceService.ENTITY_NAME });
-        }
+        const experience = await this._resolveWritableExperience({
+            actor,
+            experienceId: data.experienceId,
+            tx: ctx.tx
+        });
         if (data.rating) {
             const facts = readListingAccessFacts({ entity: experience });
             const requested = REVIEW_RULES.experience.dimensions.flatMap((dimension) => {
