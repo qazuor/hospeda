@@ -14,6 +14,7 @@ const MISSING = '44444444-4444-4444-8444-444444444444';
 const OPERATION = '55555555-5555-4555-8555-555555555555';
 const mocks = vi.hoisted(() => ({
     admit: vi.fn<typeof import('@repo/db').admitVenueMenuTranslationBatch>(),
+    release: vi.fn(),
     loadFacts: vi.fn(),
     count: vi.fn(),
     usage: vi.fn(),
@@ -26,7 +27,8 @@ let planKeys: string[];
 
 vi.mock('@repo/db', async (original) => ({
     ...(await original<typeof import('@repo/db')>()),
-    admitVenueMenuTranslationBatch: mocks.admit
+    admitVenueMenuTranslationBatch: mocks.admit,
+    releaseVenueMenuTranslationBatch: mocks.release
 }));
 vi.mock('@repo/service-core', async (original) => ({
     ...(await original<typeof import('@repo/service-core')>()),
@@ -278,5 +280,33 @@ describe('POST /venues/:id/menu/translations/ai', () => {
         expect(res.status).toBe(status);
         expect(await res.json()).toMatchObject({ error: { code } });
         expect(mocks.translate).not.toHaveBeenCalled();
+    });
+
+    it('releases the reserved unit when the AI is unavailable and nothing was spent', async () => {
+        mocks.translate.mockResolvedValue(null);
+
+        const res = await propose({ body: { operationId: OPERATION, rows } });
+
+        expect(res.status).toBe(503);
+        expect(mocks.release).toHaveBeenCalledWith({
+            ownerId: OWNER,
+            venueId: VENUE,
+            operationId: OPERATION,
+            rows: rows.length
+        });
+    });
+
+    it('keeps the unit when the click succeeds', async () => {
+        mocks.translate.mockResolvedValue({
+            provider: 'test',
+            model: 'test',
+            promptTokens: 1,
+            completionTokens: 1,
+            translations: []
+        });
+
+        await propose({ body: { operationId: OPERATION, rows } });
+
+        expect(mocks.release).not.toHaveBeenCalled();
     });
 });

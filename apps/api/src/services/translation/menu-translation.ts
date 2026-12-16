@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { admitVenueMenuTranslationBatch } from '@repo/db';
+import { admitVenueMenuTranslationBatch, releaseVenueMenuTranslationBatch } from '@repo/db';
 import {
     ServiceErrorCode,
     VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION,
@@ -89,6 +89,13 @@ export async function proposeMenuTranslation({
         quotaReserved: true
     });
     if (result.outcome === 'unavailable') {
+        // Nothing was spent: the unit reserved for this batch is not counted.
+        await releaseVenueMenuTranslationBatch({
+            ownerId,
+            venueId,
+            operationId,
+            rows: rows.length
+        });
         throw new ServiceError(
             ServiceErrorCode.SERVICE_UNAVAILABLE,
             'AI translation is unavailable',
