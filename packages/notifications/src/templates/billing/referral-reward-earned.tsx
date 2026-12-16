@@ -13,8 +13,9 @@ export interface ReferralRewardEarnedProps {
 }
 
 /**
- * Tells a referrer that a referral they brought in earned them a reward, in one of three
- * variants (month applied, trial extended, month banked), and links to their referrals page.
+ * Tells a referrer that a referral they brought in earned them a reward, in one of two
+ * variants (month applied, trial extended), and links to their referrals page. A banked
+ * month is announced by the `referral.progress` mail instead (HOS-3103).
  * The copy is resolved by the caller; this component only lays it out.
  *
  * @param props - The resolved copy, the site base URL and the mail's locale.

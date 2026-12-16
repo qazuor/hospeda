@@ -34,6 +34,7 @@ import {
     enginePorts,
     ensureSystemUser,
     insertReferee,
+    progressMails,
     qualifiedReferral,
     referFixtureUser,
     referralRow,
@@ -188,7 +189,7 @@ describe('HOS-3060 annual cap (D4, AC-14)', () => {
         expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
     });
 
-    it('records the seventh month OVER_CAP: nothing granted, no mail, referral REWARDED', async () => {
+    it('records the seventh month OVER_CAP: nothing granted, no reward mail, referral REWARDED', async () => {
         // Arrange: six months already counted, the newest one second ago.
         const referrer = await seedCourtesyPrincipal();
         await rewardHistory(referrer.userId, [
@@ -216,6 +217,8 @@ describe('HOS-3060 annual cap (D4, AC-14)', () => {
         expect(await grantsOf(referrer.subscriptionId)).toHaveLength(0);
         expect(await statusOf(referrer.subscriptionId)).toBe('ACTIVE');
         expect(await rewardMails(referrer.userId)).toHaveLength(0);
+        // HOS-3103: the cap is announced by its progress mail.
+        expect(await progressMails(referrer.userId, 'CAP_REACHED')).toHaveLength(1);
     });
 });
 
@@ -342,8 +345,10 @@ describe('HOS-3060 trial referrer: +30 trial days (D2, AC-12)', () => {
             kind: 'BANKED_MONTH',
             lastRefusalReason: 'TRIAL_REJECTED:CEILING_REACHED'
         });
-        expect((await rewardMails(trial.userId))[0]?.payload).toMatchObject({
-            rewardKind: 'BANKED_MONTH'
+        expect(await rewardMails(trial.userId)).toHaveLength(0);
+        expect((await progressMails(trial.userId))[0]?.payload).toMatchObject({
+            kind: 'MONTH_BANKED',
+            bankReason: 'TRIAL_NOT_EXTENDABLE'
         });
     });
 });

@@ -4,7 +4,19 @@ import { createLogger } from '@repo/logger';
 const logger = createLogger('referral-isolation');
 
 /** The billing writes a referral step can ride on. */
-export type ReferralStepName = 'QUALIFY_ON_CREDIT' | 'VOID_ON_REFUND' | 'VOID_ON_CHARGEBACK';
+export type ReferralStepName =
+    | 'QUALIFY_ON_CREDIT'
+    | 'VOID_ON_REFUND'
+    | 'VOID_ON_CHARGEBACK'
+    | 'PROGRESS_MAIL';
+
+/** What the log says when a step other than a progress mail fails. */
+const REPAIRED_BY_SWEEP =
+    'Referral step failed; the billing write continues and the HOS-3060 sweep reconciliation repairs the referral';
+
+/** What the log says when a progress mail (HOS-3103) fails: nothing repairs it, and nothing needs to. */
+const MAIL_DROPPED =
+    'Referral progress mail failed; the write it rides on continues and the mail is not sent';
 
 /**
  * Runs one referral step so that its failure never blocks or rolls back the
@@ -14,6 +26,9 @@ export type ReferralStepName = 'QUALIFY_ON_CREDIT' | 'VOID_ON_REFUND' | 'VOID_ON
  * atomically with the caller; on failure only the savepoint is rolled back, the
  * caller's transaction stays usable, and the error is logged, not rethrown.
  * With the root client the step gets its own transaction.
+ *
+ * A progress mail (HOS-3103) rides the same isolation, nested in the step's
+ * own savepoint, so a failed enqueue never undoes the referral write either.
  *
  * A step lost this way is repaired by the referral reconciliation step of the
  * HOS-3060 `referral-qualification-sweep` (it re-derives QUALIFYING / VOIDED
@@ -45,7 +60,7 @@ export async function runIsolatedReferralStep(input: {
                 errorName: error instanceof Error ? error.name : typeof error,
                 errorMessage: error instanceof Error ? error.message : String(error)
             },
-            'Referral step failed; the billing write continues and the HOS-3060 sweep reconciliation repairs the referral'
+            input.step === 'PROGRESS_MAIL' ? MAIL_DROPPED : REPAIRED_BY_SWEEP
         );
         return { ok: false };
     }

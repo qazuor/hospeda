@@ -5,6 +5,13 @@ import type { ReferralRewardKind } from '@repo/schemas';
 export const REFERRAL_REWARD_EARNED_TEMPLATE = 'referral.reward-earned';
 
 /**
+ * The kinds the reward mail announces: the month applied, as a courtesy month
+ * or a trial extension. A banked month is announced by the `MONTH_BANKED`
+ * progress mail instead (HOS-3103), and this mail follows when it is applied.
+ */
+export type ReferralRewardEarnedKind = Exclude<ReferralRewardKind, 'BANKED_MONTH'>;
+
+/**
  * Payload of `referral.reward-earned`; the renderer validates it strictly
  * (`ReferralRewardEarnedPayloadSchema` in `@repo/notifications`).
  *
@@ -16,7 +23,7 @@ export const REFERRAL_REWARD_EARNED_TEMPLATE = 'referral.reward-earned';
 export interface ReferralRewardEarnedPayload {
     readonly referralId: string;
     readonly locale: 'es' | 'en' | 'pt';
-    readonly rewardKind: ReferralRewardKind;
+    readonly rewardKind: ReferralRewardEarnedKind;
     readonly months: number;
     readonly trialDays?: number;
     readonly refereeDisplayName: string;
@@ -25,8 +32,8 @@ export interface ReferralRewardEarnedPayload {
 
 /**
  * Builds the dedup key of the reward mail: one mail per rewarded referral, whatever the recipient
- * row or the retry. The event id is `referral-reward:<referralId>`, so a reward that is first
- * banked and later applied still converges on the same key.
+ * row or the retry. The event id is `referral-reward:<referralId>`. A banked month sends no
+ * reward mail (HOS-3103), so the one mail is the one its application sends.
  *
  * @param input.referrerUserId - The referrer who receives the mail
  * @param input.referralId - The rewarded referral

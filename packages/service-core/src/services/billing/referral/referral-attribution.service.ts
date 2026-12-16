@@ -24,6 +24,7 @@ import { ReferralCodeValueSchema, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import { generateReferralCode } from './referral-code-generator';
+import { enqueueReferralProgressMailIsolated } from './referral-progress-mail';
 
 /** How many fresh codes are drawn before {@link getOrCreateReferralCode} gives up. */
 export const REFERRAL_CODE_MINT_ATTEMPTS = 5 as const;
@@ -39,6 +40,16 @@ export interface ReferralAttributionDeps {
     readonly generateCode: () => { readonly code: string };
     /** The current instant, for ban expiry. */
     readonly now: () => Date;
+    /**
+     * Enqueues the referrer's `SIGNED_UP` progress mail (HOS-3103). Must never
+     * throw: the production one runs isolated and only logs a failure. Absent,
+     * no mail is sent (unit tests that do not care about it).
+     */
+    readonly notifySignedUp?: (input: {
+        readonly referralId: string;
+        readonly referrerUserId: string;
+        readonly refereeUserId: string;
+    }) => Promise<unknown>;
 }
 
 /**
@@ -55,7 +66,9 @@ function defaultDeps(): ReferralAttributionDeps {
         referralModel,
         referralProgramModel,
         generateCode: generateReferralCode,
-        now: () => new Date()
+        now: () => new Date(),
+        notifySignedUp: (mail) =>
+            enqueueReferralProgressMailIsolated({ ...mail, kind: 'SIGNED_UP' })
     };
 }
 
@@ -242,6 +255,10 @@ export type ReferralAttributionOutcome = (typeof REFERRAL_ATTRIBUTION_OUTCOMES)[
  * (`ALREADY_ATTRIBUTED`, also the answer when a concurrent signup won the
  * `uq_referral_referee_user_id` race).
  *
+ * After `ATTRIBUTED` the referrer's `SIGNED_UP` progress mail is enqueued
+ * (HOS-3103), isolated so a failed enqueue never fails the signup. Only the
+ * call that wrote the row sends it, and its dedup key makes it once per referral.
+ *
  * @param input.refereeUserId - The user who just signed up
  * @param input.code - The raw code read from the `hospeda_ref` cookie
  * @param input.deps - Optional injected dependencies (tests)
@@ -291,5 +308,10 @@ export async function attributeReferral(input: {
     if (!referral) {
         return { outcome: 'ALREADY_ATTRIBUTED' };
     }
+    await deps.notifySignedUp?.({
+        referralId: referral.id,
+        referrerUserId: ownerUserId,
+        refereeUserId
+    });
     return { outcome: 'ATTRIBUTED', referralId: referral.id };
 }

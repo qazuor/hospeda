@@ -56,7 +56,7 @@ describe('HOS-3061 referral reward earned mail copy', () => {
         'es',
         'en',
         'pt'
-    ] as const)('renders the three %s variants through the production sender', async (locale) => {
+    ] as const)('renders the two %s variants through the production sender', async (locale) => {
         // Arrange
         const render = buildOutboxSenderRender({ siteUrl: 'https://hospeda.test' });
         const copy = locales[locale];
@@ -76,11 +76,6 @@ describe('HOS-3061 referral reward earned mail copy', () => {
                 payload: { ...common, rewardKind: 'TRIAL_EXTENSION', trialDays: 30 },
                 subject: copy.trialSubject,
                 heading: copy.trialHeading
-            },
-            {
-                payload: { ...common, rewardKind: 'BANKED_MONTH' },
-                subject: copy.bankedSubject,
-                heading: copy.bankedHeading
             }
         ];
 
@@ -153,14 +148,15 @@ describe('HOS-3061 referral reward earned mail copy', () => {
         expect(copy.paragraphs[0]).not.toContain('próximo mes');
     });
 
-    it('keeps the payload kinds equal to the shared vocabulary in both directions', () => {
-        expect([...REFERRAL_REWARD_EARNED_KINDS]).toEqual([...REFERRAL_REWARD_KIND_VALUES]);
+    it('keeps the payload kinds equal to the shared vocabulary minus BANKED_MONTH (HOS-3103)', () => {
+        expect([...REFERRAL_REWARD_EARNED_KINDS]).toEqual(
+            REFERRAL_REWARD_KIND_VALUES.filter((kind) => kind !== 'BANKED_MONTH')
+        );
     });
 
     it.each([
         { rewardKind: 'COURTESY_MONTH', resumeOn: '2026-03-20' },
-        { rewardKind: 'TRIAL_EXTENSION', trialDays: 30 },
-        { rewardKind: 'BANKED_MONTH' }
+        { rewardKind: 'TRIAL_EXTENSION', trialDays: 30 }
     ] as const)('parses a service-core payload of kind $rewardKind with the renderer schema', (extra) => {
         // Arrange
         const payload: ReferralRewardEarnedPayload = {
@@ -210,16 +206,6 @@ describe('HOS-3061 referral reward earned mail copy', () => {
         );
     });
 
-    it('says the banked month is saved until the subscription can receive it', () => {
-        // Arrange
-        // Act
-        const copy = resolveReferralRewardEarnedMailCopy({ ...base, rewardKind: 'BANKED_MONTH' });
-        // Assert
-        expect(copy.paragraphs[1]).toBe(
-            'Guardamos tu mes gratis: se aplica solo apenas tu suscripción pueda recibirlo. Lo vas a ver en Mi Cuenta, en Referidos.'
-        );
-    });
-
     it('keeps the payload schema kinds in step with the shared vocabulary', () => {
         // Arrange
         // Act
@@ -234,7 +220,9 @@ describe('HOS-3061 referral reward earned mail copy', () => {
                     refereeDisplayName: 'Mariana'
                 }).success
         );
-        // Assert
-        expect(accepted).toEqual([true, true, true]);
+        // Assert: a banked month is the progress mail's, never this one's (HOS-3103).
+        expect(accepted).toEqual(
+            REFERRAL_REWARD_KIND_VALUES.map((kind) => kind !== 'BANKED_MONTH')
+        );
     });
 });

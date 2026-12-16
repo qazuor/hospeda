@@ -195,6 +195,9 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/referral/referral-reward-mail.ts': [
         'referral.reward-earned'
     ],
+    'packages/service-core/src/services/billing/referral/referral-progress-mail.ts': [
+        'referral.progress'
+    ],
     'packages/service-core/src/services/listing/listing-support-edit.ts': [
         'verticals.listing-content-edited-by-support'
     ],
