@@ -466,7 +466,8 @@ describe('analytics call sites parity (AC-2): helper -> catalog -> umami client 
         it('should post conversations/protected/initiate events with the real user id', async () => {
             const fetchMock = installFetch();
             const common = {
-                accommodation_id: ACC_ID,
+                listing_id: ACC_ID,
+                vertical: 'accommodation' as const,
                 destination_id: 'dest-1',
                 owner_id: 'owner-1',
                 contact_method: 'platform_message',
@@ -483,6 +484,11 @@ describe('analytics call sites parity (AC-2): helper -> catalog -> umami client 
                 name: 'contact_owner_completed',
                 properties: { ...common, conversation_flow: 'authenticated' }
             });
+            captureServerAnalyticsEvent({
+                distinctId: USER_ID,
+                name: 'contact_owner_started',
+                properties: common
+            });
             const items = await drain(fetchMock);
             expect(items[0]?.payload.data).toEqual({
                 ...GLOBALS,
@@ -498,6 +504,12 @@ describe('analytics call sites parity (AC-2): helper -> catalog -> umami client 
                 conversation_flow: 'authenticated',
                 user_id: USER_ID
             });
+            expect(items[2]?.payload.data).toEqual({
+                ...GLOBALS,
+                ...common,
+                is_authenticated: 'true',
+                user_id: USER_ID
+            });
         });
 
         it('should NOT forward the anon: distinct id of conversations/public/initiate as user_id', async () => {
@@ -506,7 +518,8 @@ describe('analytics call sites parity (AC-2): helper -> catalog -> umami client 
                 distinctId: `anon:${ACC_ID}`,
                 name: 'contact_owner_completed',
                 properties: {
-                    accommodation_id: ACC_ID,
+                    listing_id: ACC_ID,
+                    vertical: 'accommodation',
                     destination_id: 'dest-1',
                     owner_id: 'owner-1',
                     contact_method: 'platform_message',
@@ -727,6 +740,7 @@ describe('analytics call sites parity (AC-2): helper -> catalog -> umami client 
                 'accommodation_import_completed',
                 'contact_owner_failed',
                 'contact_owner_completed',
+                'contact_owner_started',
                 'billing_checkout_started',
                 'billing_subscription_activated',
                 'billing_plan_changed',

@@ -93,6 +93,21 @@ describe('experience and venue contact surfaces carry no WhatsApp number or link
         expect(venuePage).toContain('whatsapp={venueWhatsApp ?? null}');
     });
 
+    it('the menu venue bar offers a secondary inquiry targeting the same inquiry panel as the card', () => {
+        const bar = venuePage.match(/<ListingContactBar\b[^>]*\/>/)?.[0];
+        const cardInquiry = venuePage.match(/<ListingSummaryActions\b[^>]*\/>/)?.[0];
+        const inquiryPanel = venuePage.match(/<ListingChannelsPanel\b[^>]*\/>/)?.[0];
+        expect(venuePage).toMatch(
+            /contactMode\.kind === 'menu'\s*\?\s*\(\{[^}]*alsoInquire: true[^}]*\}/
+        );
+        expect(bar).toContain('primary={barPrimary}');
+        expect(bar).toContain('panelId={contactPanelId}');
+        expect(cardInquiry).toContain('panelId={contactPanelId}');
+        expect(inquiryPanel).toContain('panelId={contactPanelId}');
+        expect(inquiryPanel).toContain('inquiryEnabled');
+        expect(experiencePage).not.toContain('alsoInquire');
+    });
+
     it('the action bar builds no WhatsApp link at all: the panel resolves the number for signed-in visitors', () => {
         const bar = stripComments(read('components/listing/contact/ListingActionBarButtons.tsx'));
 
@@ -136,7 +151,7 @@ describe('experience and venue contact bar presence (AC-2.8, AC-2.9, HOS-2579 §
             'const { glyph: venueMenuGlyph } = resolveVenueMenuGlyph({ type: venue.type });'
         );
         expect(venuePage).toMatch(
-            /\{ kind: 'menu', href: contactMode\.href, glyph: venueMenuGlyph \}/
+            /\{ kind: 'menu', href: contactMode\.href, glyph: venueMenuGlyph, alsoInquire: true \}/
         );
         expect(venuePage).toMatch(/:\s*\(\{ kind: 'inquire' \}/);
         expect(venuePage).toContain('const hasChannelsPanel = true;');

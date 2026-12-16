@@ -55,13 +55,21 @@ export const ANALYTICS_LISTING_ENTITY_TYPES = [
 ] as const;
 
 /**
- * Optional, additive entity identification shared by the accommodation view
- * and contact events. These events only ever describe an ACCOMMODATION; other
- * types use `entity_viewed`.
+ * Optional entity identification for accommodation views; other types use
+ * `entity_viewed`.
  */
 const optionalEntityShape = {
     entity_id: entityIdSchema.optional(),
     entity_type: z.literal('ACCOMMODATION').optional()
+};
+
+const contactListingShape = {
+    listing_id: idSchema,
+    vertical: z.enum(['accommodation', 'venue', 'experience']),
+    entity_id: entityIdSchema.optional(),
+    // The browser also emits the entity pair for owner traffic reports. Derived from
+    // the listing list (partners have no contact surface) so no second copy exists.
+    entity_type: z.enum(ANALYTICS_LISTING_ENTITY_TYPES).exclude(['PARTNER']).optional()
 };
 
 /** Refinement: `entity_id` and `entity_type` must come together (both or neither). */
@@ -237,8 +245,7 @@ export const AnalyticsEventSchemas = {
     }),
     [AnalyticsEvents.contactOwnerStarted]: z
         .object({
-            accommodation_id: idSchema,
-            ...optionalEntityShape,
+            ...contactListingShape,
             destination_id: idSchema.optional(),
             owner_id: idSchema.optional(),
             contact_method: z.string().min(1),
@@ -250,8 +257,7 @@ export const AnalyticsEventSchemas = {
         .refine(entityPairRefinement.check, entityPairRefinement.params),
     [AnalyticsEvents.contactOwnerCompleted]: z
         .object({
-            accommodation_id: idSchema,
-            ...optionalEntityShape,
+            ...contactListingShape,
             destination_id: idSchema.optional(),
             owner_id: idSchema.optional(),
             contact_method: z.string().min(1),
@@ -264,8 +270,7 @@ export const AnalyticsEventSchemas = {
         .refine(entityPairRefinement.check, entityPairRefinement.params),
     [AnalyticsEvents.contactOwnerFailed]: z
         .object({
-            accommodation_id: idSchema.optional(),
-            ...optionalEntityShape,
+            ...contactListingShape,
             destination_id: idSchema.optional(),
             owner_id: idSchema.optional(),
             contact_method: z.string().min(1).optional(),
