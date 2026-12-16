@@ -54,3 +54,33 @@ export async function admitVenueMenuTranslationBatch(input: {
         return { outcome: 'admitted' };
     });
 }
+
+/**
+ * Give back a batch admitted by {@link admitVenueMenuTranslationBatch} when it
+ * delivered nothing and spent nothing. Removing the last rows of an operation
+ * deletes its receipt, so that click no longer counts toward the monthly quota.
+ */
+export async function releaseVenueMenuTranslationBatch(input: {
+    readonly ownerId: string;
+    readonly venueId: string;
+    readonly operationId: string;
+    readonly rows: number;
+    readonly db?: DrizzleClient;
+}): Promise<void> {
+    const { ownerId, venueId, operationId, rows } = input;
+    await (input.db ?? getDb()).transaction(async (tx) => {
+        await tx.execute(
+            sql`SELECT pg_advisory_xact_lock(hashtextextended(${`venue-menu-translate:${ownerId}`}, 0))`
+        );
+        const scope = and(
+            eq(operations.ownerId, ownerId),
+            eq(operations.venueId, venueId),
+            eq(operations.operationId, operationId)
+        );
+        const [existing] = await tx.select().from(operations).where(scope).limit(1);
+        if (!existing) return;
+        const remaining = existing.rows - rows;
+        if (remaining > 0) await tx.update(operations).set({ rows: remaining }).where(scope);
+        else await tx.delete(operations).where(scope);
+    });
+}

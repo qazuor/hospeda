@@ -4,6 +4,7 @@ import { getMonthlyCallCount } from '../../../ai-core/src/usage/reporting/monthl
 import { recordAiUsage } from '../../../ai-core/src/usage/usage-recorder.ts';
 import {
     admitVenueMenuTranslationBatch,
+    releaseVenueMenuTranslationBatch,
     VENUE_MENU_TRANSLATION_OPERATION_TTL_MS
 } from '../../src/models/venue/venue-menu-translation-operation.model.ts';
 import { venueMenuTranslationOperation } from '../../src/schemas/ai/venue-menu-translation-operation.dbschema.ts';
@@ -150,6 +151,27 @@ describe('persisted menu translation admission', () => {
                     .select({ rows: venueMenuTranslationOperation.rows })
                     .from(venueMenuTranslationOperation)
             ).toEqual([{ rows: 60 }]);
+        });
+    });
+
+    it('does not count a first batch that ended unavailable and charges the retry once', async () => {
+        await withTestTransaction(async (tx) => {
+            const ownerId = testData.user().id;
+            await tx.insert(users).values(testData.user({ id: ownerId }));
+            const operation = { ownerId, venueId: randomUUID(), operationId: randomUUID(), db: tx };
+            const checkQuota: Admission['checkQuota'] = async () => {};
+            const count = () => readCount({ ownerId, tx, now: new Date() });
+
+            await admitVenueMenuTranslationBatch({ ...operation, rows: 3, checkQuota });
+            expect(await count()).toBe(1);
+            await releaseVenueMenuTranslationBatch({ ...operation, rows: 3 });
+            expect(await count()).toBe(0);
+
+            await admitVenueMenuTranslationBatch({ ...operation, rows: 3, checkQuota });
+            await admitVenueMenuTranslationBatch({ ...operation, rows: 3, checkQuota });
+            expect(await count()).toBe(1);
+            await releaseVenueMenuTranslationBatch({ ...operation, rows: 3 });
+            expect(await count()).toBe(1); // earlier batch still counts
         });
     });
 });
