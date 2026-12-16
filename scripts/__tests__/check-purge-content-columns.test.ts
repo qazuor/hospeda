@@ -64,9 +64,9 @@ describe('TEST:4.3:4 GUARD:G-FAC-10 - the purge covers every content column', ()
         expect(result.exitCode).toBe(0);
         expect(result.output).toMatch(/^OK GUARD:G-FAC-10: /);
         expect(result.output).toContain('accommodations 50 columns / 16 SET');
-        expect(result.output).toContain('venues 52 columns / 24 SET');
-        expect(result.output).toContain('experiences 46 columns / 24 SET');
-        expect(result.output).toContain('84 system rows and 6 action-15 exceptions');
+        expect(result.output).toContain('venues 55 columns / 24 SET');
+        expect(result.output).toContain('experiences 49 columns / 24 SET');
+        expect(result.output).toContain('90 system rows and 6 action-15 exceptions');
     });
 
     it('reads a column the table gains through a spread', () => {
