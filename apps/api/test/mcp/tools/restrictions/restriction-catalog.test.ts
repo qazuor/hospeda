@@ -202,13 +202,41 @@ describe('RESTRICTION_CATALOG', () => {
     });
 
     it('should fall back to the listing list for a vertical with no section', () => {
+        // Arrange: every vertical has a promotions section since HOS-2705, so the entry
+        // is rebuilt without the experience row, as a vertical that had none.
+        const entry = {
+            ...RESTRICTION_CATALOG.edit_promotion,
+            destination: {
+                scope: 'perVertical',
+                byVertical: {
+                    accommodation: { kind: 'page', page: 'promotions' },
+                    venue: { kind: 'editorSection', section: 'promotions' }
+                }
+            }
+        } as unknown as typeof RESTRICTION_CATALOG.edit_promotion;
+
+        // Act + Assert
+        expect(
+            resolveRestrictionDestination({ entry, vertical: 'experience', listingId: LISTING_ID })
+        ).toEqual({ ok: true, destination: { kind: 'ownerListings', vertical: 'experience' } });
+    });
+
+    it('should send an experience promotion edit to the promotions section of that listing (HOS-2705)', () => {
         expect(
             resolveRestrictionDestination({
                 entry: RESTRICTION_CATALOG.edit_promotion,
                 vertical: 'experience',
                 listingId: LISTING_ID
             })
-        ).toEqual({ ok: true, destination: { kind: 'ownerListings', vertical: 'experience' } });
+        ).toEqual({
+            ok: true,
+            destination: {
+                kind: 'listingEditor',
+                vertical: 'experience',
+                id: LISTING_ID,
+                section: 'promotions'
+            }
+        });
     });
 });
 
