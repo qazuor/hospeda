@@ -1,5 +1,6 @@
 import type { TiptapNode } from '@repo/utils';
 import { z } from 'zod';
+import { NewsletterDynamicEntityTypeEnum } from '../../enums/newsletter-dynamic-entity-type.enum.js';
 
 const nodeSchema: z.ZodType<TiptapNode> = z
     .lazy(() =>
@@ -55,6 +56,8 @@ const cardSchema = z.object({
 });
 const blockSchema = z.object({
     blockKey: z.string().min(1),
+    // Snapshots created before listing CTAs carried this value only in the document.
+    entityType: z.nativeEnum(NewsletterDynamicEntityTypeEnum).optional(),
     hidden: z.boolean(),
     itemIds: z.array(z.string()),
     cards: z.record(
