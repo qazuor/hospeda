@@ -1,32 +1,20 @@
-/**
- * @file collection-sitemap.ts
- * @description Single entry point for the facet-collection paths that
- * `/sitemap-dynamic.xml` advertises: venue business-line collections
- * (HOS-1869) and experience type landings (HOS-3040).
- *
- * Both readers are fail-closed and only return populated collections. They are
- * combined here, behind ONE promise, so the sitemap handler (already over the
- * file-size limit, and stubbed positionally by its tests) does not grow when a
- * vertical adds a landing family.
- */
+import type { SitemapCatalogItem } from '../api/sitemap-catalog';
 
-import { fetchPopulatedExperienceTypePaths } from './experience-type-sitemap';
-import { fetchPopulatedVenueCollectionPaths } from './venue-collection-sitemap';
-
-/**
- * Returns the locale-agnostic paths of every populated facet collection.
- *
- * @param input.apiUrl - API base URL without a trailing slash.
- * @returns Venue collection paths followed by experience type paths.
- */
-export async function fetchPopulatedCollectionPaths({
-    apiUrl
+/** Group public list rows by a filter key used by the corresponding landing. */
+export function groupSitemapCollection({
+    items,
+    keyOf
 }: {
-    readonly apiUrl: string;
-}): Promise<readonly string[]> {
-    const [venue, experience] = await Promise.all([
-        fetchPopulatedVenueCollectionPaths({ apiUrl }),
-        fetchPopulatedExperienceTypePaths({ apiUrl })
-    ]);
-    return [...venue, ...experience];
+    readonly items: readonly SitemapCatalogItem[];
+    readonly keyOf: (item: SitemapCatalogItem) => string | null | undefined;
+}): ReadonlyMap<string, readonly SitemapCatalogItem[]> {
+    const groups = new Map<string, SitemapCatalogItem[]>();
+    for (const item of items) {
+        const key = keyOf(item);
+        if (!key) continue;
+        const group = groups.get(key);
+        if (group) group.push(item);
+        else groups.set(key, [item]);
+    }
+    return groups;
 }

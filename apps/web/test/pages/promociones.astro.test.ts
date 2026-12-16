@@ -17,6 +17,10 @@ describe('promociones/index.astro (HOS-2589)', () => {
         expect(source).toContain('<PromotionsListing client:load');
     });
 
+    it('passes noindex to the layout while offers are client-rendered', () => {
+        expect(source).toMatch(/<DefaultLayout\b[^>]*\bnoindex=\{true\}/);
+    });
+
     it('is edge-cacheable and reads no promotion on the server', () => {
         expect(source).toContain('cacheable: true');
         expect(source).not.toMatch(/ownerPromotion|owner-promotions|fetch\(/);

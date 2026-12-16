@@ -19,8 +19,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as sitemapMod from '../../src/pages/sitemap-dynamic.xml.js';
 
 vi.mock('../../src/lib/env', () => ({
+    isLoggingEnabled: () => false,
     getApiUrl: vi.fn(() => 'http://api.test'),
     getSiteUrl: vi.fn(() => 'https://hospeda.test')
+}));
+vi.mock('../../src/lib/events/annual-agenda', () => ({
+    discoverAgendaYears: async () => ({ years: [], degraded: false })
 }));
 
 const PAGE_SOURCE = readFileSync(

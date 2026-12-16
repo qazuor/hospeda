@@ -24,7 +24,8 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
-import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import { isListingIndexable } from '@/lib/seo/listing-indexability';
 import { hasOnlyPaginationParams } from '@/lib/cache/listing-cache';
 import { isPageOutOfRange } from '@/lib/listing/listing-pagination';
 const locale = Astro.locals.locale as SupportedLocale;
@@ -93,6 +94,8 @@ const result = await accommodationsApi.list({
 const hasError = !result.ok;
 const items = result.ok ? result.data.items : [];
 const total = result.ok ? result.data.pagination.total : 0;
+const fetchOk = result.ok && !result.degraded && !destResult.degraded;
+markResponseDegradedFromApi({ locals: Astro.locals, results: [destResult, result] });
 const totalPages = result.ok ? result.data.pagination.totalPages : 0;
 if (isPageOutOfRange({ page, totalPages: result.ok ? totalPages : null })) {
 	return new Response(null, { status: 404 });
@@ -103,7 +106,7 @@ const baseUrl = buildUrl({ locale, path: `destinos/${slug}/alojamientos` });
 
 ---
 
-<ListingLayout locale={locale} title={heading} showFilters={false} totalCount={total} resultKind="accommodations" sortOptions={sortOptions}>
+<ListingLayout locale={locale} title={heading} description={t('accommodations.destinationMetaDescription', undefined, { listing: heading })} noindex={!isListingIndexable({ fetchOk, total })} showFilters={false} totalCount={total} resultKind="accommodations" sortOptions={sortOptions}>
 	<Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'destinations' }), path: 'destinos' }, { label: destName, path: `destinos/${slug}` }, { label: breadcrumbLabel({ t, key: 'accommodations' }) }]} />
 	<ListingPageHeader slot="page-header" locale={locale} tagline={t('accommodations.tagline', 'Encontrá tu lugar ideal')} title={heading} />
 	<CompareModeControls slot="page-header" locale={locale} />

@@ -53,7 +53,7 @@ covers:
 entryFor:
   - "page:mi-cuenta/suscripcion"
   - "page:mi-cuenta/recibos"
-reviewedAt: "2026-12-13"
+reviewedAt: "2026-12-16"
 ---
 
 ## Qué podés hacer

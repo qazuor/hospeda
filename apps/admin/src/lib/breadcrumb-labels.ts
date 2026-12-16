@@ -36,6 +36,7 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
     '/platform': 'admin-menu.platform.title',
     '/platform/configuration': 'admin-menu.platform.configuration',
     '/platform/partner-applications': 'admin-menu.platform.partnerApplications',
+    '/platform/integrations': 'admin-menu.platform.integrations',
 
     // Notifications (top-level)
     '/notifications': 'admin-menu.notifications',
