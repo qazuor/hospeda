@@ -65,19 +65,33 @@ describe('resolveTrialSummaryView', () => {
     it('TEST:1727:3 — an expired trial exposes only its actual end instant', () => {
         expect(
             resolveTrialSummaryView({
-                summary: summaryFor(TrialStatusEnum.TRIAL_EXPIRED)
+                summary: summaryFor(TrialStatusEnum.TRIAL_EXPIRED),
+                hasLiveSubscription: false
             })
         ).toEqual({ kind: 'ended_expired', canChoosePlan: true, endsAt: activeSummary.endsAt });
         expect(
             resolveTrialSummaryView({
-                summary: summaryFor(TrialStatusEnum.TRIAL_EXPIRED, { endsAt: null })
+                summary: summaryFor(TrialStatusEnum.TRIAL_EXPIRED, { endsAt: null }),
+                hasLiveSubscription: false
             })
         ).toEqual({ kind: 'ended_expired', canChoosePlan: true, endsAt: null });
     });
 
+    it('HOS-3022 — an expired trial is hidden when the vertical has a live title (grant or subscription)', () => {
+        expect(
+            resolveTrialSummaryView({
+                summary: summaryFor(TrialStatusEnum.TRIAL_EXPIRED),
+                hasLiveSubscription: true
+            })
+        ).toEqual({ kind: 'hidden' });
+    });
+
     it('TEST:1727:4 — resolves every declared status', () => {
         for (const status of Object.values(TrialStatusEnum)) {
-            const view = resolveTrialSummaryView({ summary: summaryFor(status) });
+            const view = resolveTrialSummaryView({
+                summary: summaryFor(status),
+                hasLiveSubscription: false
+            });
             expect(view).toBeDefined();
             expect(view.kind).not.toBe('hidden');
         }
@@ -107,7 +121,7 @@ describe('resolveTrialSummaryView', () => {
         expect(view).toEqual({ kind: 'ended_converted', canChoosePlan: false });
     });
 
-    it('TEST:1772:3 — the live-subscription flag does not change a running or expired trial', () => {
+    it('TEST:1772:3 — the live-subscription flag does not change a running trial', () => {
         expect(
             resolveTrialSummaryView({
                 summary: summaryFor(TrialStatusEnum.TRIAL_ACTIVE),
@@ -120,14 +134,6 @@ describe('resolveTrialSummaryView', () => {
                 hasLiveSubscription: true
             })
         ).toMatchObject({ kind: 'running', canChoosePlan: false });
-        for (const hasLiveSubscription of [false, true]) {
-            expect(
-                resolveTrialSummaryView({
-                    summary: summaryFor(TrialStatusEnum.TRIAL_EXPIRED),
-                    hasLiveSubscription
-                })
-            ).toMatchObject({ kind: 'ended_expired', canChoosePlan: true });
-        }
     });
 
     it('TEST:1772:4 — a converted trial without a plan and without an end date carries null', () => {

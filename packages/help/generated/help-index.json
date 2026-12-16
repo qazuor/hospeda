@@ -1,5 +1,5 @@
 {
-  "contentHash": "4c140c752ef96a19236459299e8417470b461a31dea2a51223c7a07a01f9cceb",
+  "contentHash": "3c4e65ed953b0fb56a101b2821ff988f44af216195fb9bff5e77ffb2553d21a1",
   "locales": {
     "es": [
       {
@@ -124,7 +124,7 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-11",
+        "reviewedAt": "2026-12-16",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
           "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
@@ -584,7 +584,7 @@
           "publish-requirements",
           "calendar"
         ],
-        "reviewedAt": "2026-12-13",
+        "reviewedAt": "2026-12-16",
         "sections": {
           "canDo": "Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.\n\nVer y descargar tus recibos de pago desde {{link:page:accountReceipts|la pestaña «Recibos»}} de {{link:subscription|Suscripción}}.\n\nComparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.",
           "expect": "- Si el cambio requiere autorización, hacés el pago en Mercado Pago y tu plan actual sigue hasta que autorices.\n- Si el cambio se programa, ves la fecha exacta desde la que rige.\n- Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.\n- Si el correo con el que vas a pagar lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.\n- Los importes se ven en cada tarjeta de plan y en la página de planes.\n- La pestaña «Recibos» lista tus recibos, del más reciente al más antiguo. El comprobante se abre o se descarga en PDF solo con la cuenta que hizo el pago, y no es una factura. Si todavía no hiciste ningún pago, la pestaña te avisa que no hay recibos; si no se pudo cargar la lista, te lo dice y podés reintentar.",
@@ -1098,10 +1098,10 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-11",
+        "reviewedAt": "2026-12-16",
         "sections": {
           "canDo": "Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu primera ficha de un tipo (alojamiento, comercio o experiencia), no pide tarjeta y la da Hospeda, no Mercado Pago.",
-          "expect": "- Hay una prueba por persona y por tipo de ficha. Un correo que ya usó la prueba de un tipo no la vuelve a tener.\n- Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.\n- Despublicar no frena la prueba: los días siguen corriendo.\n- Te avisamos por correo a medida que se acerca el final.\n- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.\n- Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.\n- Si Hospeda te reabre una prueba vencida, en «Tu prueba gratis» ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.",
+          "expect": "- Hay una prueba por persona y por tipo de ficha. Un correo que ya usó la prueba de un tipo no la vuelve a tener.\n- Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.\n- Despublicar no frena la prueba: los días siguen corriendo.\n- Te avisamos por correo a medida que se acerca el final.\n- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.\n- Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.\n- Si ese tipo de ficha ya tiene un plan vigente, sea pagado o bonificado por Hospeda, el aviso de prueba terminada no aparece en «Mi suscripción».\n- Si Hospeda te reabre una prueba vencida, en «Tu prueba gratis» ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.",
           "howTo": {
             "after": "",
             "steps": [
