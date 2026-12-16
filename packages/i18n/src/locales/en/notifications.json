@@ -64,6 +64,25 @@
         "closing": "You can see your add-ons and their status from your account.",
         "cta": "See my add-ons"
     },
+    "referralProgress": {
+        "signedUpSubject": "{{referee}} signed up for Hospeda through your referral",
+        "signedUpHeading": "Your referral has an account",
+        "signedUpIntro": "{{referee}} created their Hospeda account with your referral link.",
+        "signedUpDetail": "You have not earned the month yet: we will let you know when they make their first payment.",
+        "firstPaymentSubject": "{{referee}} made their first payment on Hospeda",
+        "firstPaymentHeading": "Your referral made their first payment",
+        "firstPaymentIntro": "{{referee}} paid for their Hospeda subscription for the first time.",
+        "firstPaymentDetail_one": "You earn your free month with their second payment, or once {{count}} day has passed since this first one without it being refunded.",
+        "firstPaymentDetail_other": "You earn your free month with their second payment, or once {{count}} days have passed since this first one without it being refunded.",
+        "capReachedSubject": "You reached this year's limit of free months on Hospeda",
+        "capReachedHeading": "You reached this year's limit",
+        "capReachedIntro": "{{referee}} joined Hospeda through your referral and has met the requirements. Thank you for recommending us!",
+        "capReachedDetail_one": "You can earn up to {{count}} free month every 12 months and you have already reached that limit, so this referral does not add another month.",
+        "capReachedDetail_other": "You can earn up to {{count}} free months every 12 months and you have already reached that limit, so this referral does not add another month.",
+        "capReachedLater": "As the months go by, room frees up and your next referrals count again.",
+        "closing": "You can follow all your referrals from your account.",
+        "cta": "See my referrals"
+    },
     "referralRewardEarned": {
         "appliedSubject": "You earned a free month on Hospeda",
         "appliedHeading": "You earned a free month",

@@ -64,6 +64,25 @@
         "closing": "Podés ver tus complementos y su estado desde tu cuenta.",
         "cta": "Ver mis complementos"
     },
+    "referralProgress": {
+        "signedUpSubject": "{{referee}} se registró en Hospeda con tu recomendación",
+        "signedUpHeading": "Tu recomendación ya tiene cuenta",
+        "signedUpIntro": "{{referee}} creó su cuenta en Hospeda con tu enlace de recomendación.",
+        "signedUpDetail": "Todavía no ganaste el mes: te avisamos cuando haga su primer pago.",
+        "firstPaymentSubject": "{{referee}} hizo su primer pago en Hospeda",
+        "firstPaymentHeading": "Tu recomendación hizo su primer pago",
+        "firstPaymentIntro": "{{referee}} pagó por primera vez su suscripción en Hospeda.",
+        "firstPaymentDetail_one": "Ganás tu mes gratis con su segundo pago, o cuando pase {{count}} día desde este primero sin que se devuelva.",
+        "firstPaymentDetail_other": "Ganás tu mes gratis con su segundo pago, o cuando pasen {{count}} días desde este primero sin que se devuelva.",
+        "capReachedSubject": "Llegaste al tope de meses gratis del año en Hospeda",
+        "capReachedHeading": "Llegaste al tope del año",
+        "capReachedIntro": "{{referee}} se sumó a Hospeda con tu recomendación y cumplió lo necesario. ¡Gracias por recomendarnos!",
+        "capReachedDetail_one": "Podés ganar hasta {{count}} mes gratis cada 12 meses y ya llegaste a ese tope, así que esta recomendación no suma otro mes.",
+        "capReachedDetail_other": "Podés ganar hasta {{count}} meses gratis cada 12 meses y ya llegaste a ese tope, así que esta recomendación no suma otro mes.",
+        "capReachedLater": "A medida que pasen los meses se libera lugar, y tus próximas recomendaciones vuelven a sumar.",
+        "closing": "Podés seguir todas tus recomendaciones desde tu cuenta.",
+        "cta": "Ver mis recomendaciones"
+    },
     "referralRewardEarned": {
         "appliedSubject": "Ganaste un mes gratis en Hospeda",
         "appliedHeading": "Ganaste un mes gratis",
