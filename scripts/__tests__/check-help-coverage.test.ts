@@ -58,7 +58,8 @@ import {
  * Lowered from 107 to 106 by HOS-3047, whose `seo-google` article retires the
  * `section:accommodation.seo` entry.
  */
-const MAX_PENDING_CONTENT = 106;
+// HOS-3048 mounts two more sections covered by the same planned article.
+const MAX_PENDING_CONTENT = 108;
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
