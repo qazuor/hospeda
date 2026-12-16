@@ -3770,7 +3770,8 @@
         },
         "discountType": {
             "notForAccommodation": "This benefit type is not available for accommodations",
-            "notForVenue": "This benefit type is not available for venues"
+            "notForVenue": "This benefit type is not available for venues",
+            "notForExperience": "This benefit type is not available for experiences"
         },
         "discountValue": {
             "int": "The discount value must be a whole number",
@@ -3780,7 +3781,8 @@
             "required": "El valor del descuento es obligatorio"
         },
         "entityId": {
-            "requiredForVenue": "A venue promotion needs the venue id"
+            "requiredForVenue": "A venue promotion needs the venue id",
+            "requiredForExperience": "An experience promotion needs the experience id"
         },
         "maxRedemptions": {
             "int": "Los usos máximos deben ser un número entero",
@@ -3789,7 +3791,8 @@
         "minNights": {
             "int": "La cantidad mínima de noches debe ser un número entero",
             "min": "La cantidad mínima de noches debe tener al menos {{min}} caracteres",
-            "notForVenue": "Venue promotions have no minimum nights"
+            "notForVenue": "Venue promotions have no minimum nights",
+            "notForExperience": "Experience promotions have no minimum number of nights"
         },
         "slug": {
             "min": "El identificador debe tener al menos {{min}} caracteres",

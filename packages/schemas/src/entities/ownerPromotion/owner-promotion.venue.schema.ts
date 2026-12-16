@@ -105,7 +105,7 @@ export function isVenuePromotionEndBeforeStart({
 }
 
 /** Fields shared by the create and update bodies of a venue promotion. */
-const venuePromotionFields = {
+export const venuePromotionFields = {
     title: z
         .string({ message: 'zodError.ownerPromotion.title.required' })
         .trim()
@@ -166,7 +166,7 @@ const venuePromotionFields = {
 };
 
 /** Validates the benefit of a venue promotion body (types, value and free text). */
-const refineVenueBenefit = (
+export const refineVenueBenefit = (
     value: {
         discountType?: OwnerPromotionDiscountTypeEnum | undefined;
         discountValue?: number | undefined;

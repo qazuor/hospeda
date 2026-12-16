@@ -158,6 +158,11 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "EXPERIENCE",
     "WHATS_NEW",
   ],
+  "EXPERIENCE_PROMOTION_DISCOUNT_TYPES": [
+    "percentage",
+    "fixed",
+    "special_offer",
+  ],
   "EntityInteractionKindEnum": {
     "EVENT_IMPRESSION": "EVENT_IMPRESSION",
     "INSTAGRAM_CLICK": "INSTAGRAM_CLICK",
@@ -499,6 +504,14 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
       "ownerWide": true,
       "vertical": "accommodation",
     },
+    "experience": {
+      "manage": {
+        "kind": "editor_section",
+        "sectionId": "promotions",
+      },
+      "ownerWide": false,
+      "vertical": "experience",
+    },
     "venue": {
       "manage": {
         "kind": "editor_section",
@@ -523,6 +536,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
   },
   "OwnerPromotionEntityTypeEnum": {
     "ACCOMMODATION": "accommodation",
+    "EXPERIENCE": "experience",
     "VENUE": "venue",
   },
   "PARTNER_MENTION_CHANNELS_REQUIRING_URL": [

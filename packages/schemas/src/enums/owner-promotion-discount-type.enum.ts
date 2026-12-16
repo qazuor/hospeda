@@ -36,3 +36,9 @@ export const VENUE_PROMOTION_DISCOUNT_TYPES = [
     OwnerPromotionDiscountTypeEnum.FIXED,
     OwnerPromotionDiscountTypeEnum.SPECIAL_OFFER
 ] as const;
+
+/**
+ * Benefit types an EXPERIENCE promotion may use (HOS-2705): the venue set. There is
+ * no `free_night` and no `minNights` either.
+ */
+export const EXPERIENCE_PROMOTION_DISCOUNT_TYPES = VENUE_PROMOTION_DISCOUNT_TYPES;
