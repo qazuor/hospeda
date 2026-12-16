@@ -34,7 +34,12 @@ describe('0221-hos-3055-referral-program', () => {
         const result = await up(ctx);
 
         // Assert
-        expect(mockSeedReferralProgram).toHaveBeenCalledWith({ tx: ctx.db });
+        // HOS-3104: 0221 runs before 0223 creates the referee code, so it must
+        // never write the pointer (FK violation on an in-order replay).
+        expect(mockSeedReferralProgram).toHaveBeenCalledWith({
+            tx: ctx.db,
+            withRefereePromoCode: false
+        });
         expect(result.summary).toMatch(/^Inserted/);
     });
 

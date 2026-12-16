@@ -22,7 +22,9 @@ export const meta = {
 
 /** Insert the program row if missing. */
 export async function up({ db }: SeedMigrationCtx): Promise<SeedMigrationResult> {
-    const { inserted } = await seedReferralProgram({ tx: db });
+    // HOS-3104: no referee code pointer here; the code does not exist until
+    // 0223, which sets the pointer itself (FK, replay order).
+    const { inserted } = await seedReferralProgram({ tx: db, withRefereePromoCode: false });
     return {
         summary: inserted
             ? 'Inserted the referral_program row with the baseline values'

@@ -47,4 +47,19 @@ describe('seedReferralProgram (HOS-3055)', () => {
         // Assert
         expect(result).toEqual({ inserted: false });
     });
+
+    it('omits the referee code pointer when asked (data-migration 0221, HOS-3104)', async () => {
+        // Arrange
+        const { tx, values } = fakeTx([{ id: 1 }]);
+
+        // Act
+        await seedReferralProgram({ tx: tx as never, withRefereePromoCode: false });
+
+        // Assert
+        expect(values).toHaveBeenCalledWith({
+            id: 1,
+            ...referralProgramBaseline,
+            refereePromoCodeId: null
+        });
+    });
 });
