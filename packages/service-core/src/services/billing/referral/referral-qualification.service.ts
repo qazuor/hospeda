@@ -9,6 +9,7 @@ import {
 } from './referral-decisions';
 import { runIsolatedReferralStep } from './referral-isolation';
 import { lockReferral } from './referral-lock';
+import { enqueueReferralProgressMailIsolated } from './referral-progress-mail';
 
 const logger = createLogger('referral-qualification');
 
@@ -97,7 +98,9 @@ export async function readHadPriorSubscription(input: {
  * payer has a `SIGNED_UP` referral, the referral moves to `QUALIFYING` with
  * `first_charge_payment_id` and `first_charge_at`. When the payer had a paid
  * subscription before this one, it moves to `VOIDED` (`PRIOR_SUBSCRIBER`)
- * instead, still recording the payment. Anything else changes nothing, so a
+ * instead, still recording the payment. A move to `QUALIFYING` also enqueues
+ * the referrer's `FIRST_PAYMENT` progress mail (HOS-3103) in a nested
+ * savepoint, so a failed enqueue never undoes the qualification. Anything else changes nothing, so a
  * replay is a no-op.
  *
  * Concurrency: the referral row is locked `FOR UPDATE` and the UPDATE is
@@ -167,6 +170,14 @@ export async function qualifyReferralOnCredit(
         { referralId: referral.id, paymentId: input.paymentId, action: decision.action },
         'Referral first charge recorded'
     );
+    if (!voided)
+        await enqueueReferralProgressMailIsolated({
+            db: tx,
+            referralId: referral.id,
+            referrerUserId: referral.referrerUserId,
+            refereeUserId: referral.refereeUserId,
+            kind: 'FIRST_PAYMENT'
+        });
     return { decision, referralId: referral.id };
 }
 

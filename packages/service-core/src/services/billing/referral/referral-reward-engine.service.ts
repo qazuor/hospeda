@@ -27,13 +27,14 @@
  *
  * @module referral-reward-engine
  */
-import type { DrizzleClient } from '@repo/db';
+import type { DrizzleClient, SelectReferral } from '@repo/db';
 import { and, eq, getDb, referralEligibilityReader, referralRewards, referrals } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { ReferralStatus, ReferralVoidReason } from '@repo/schemas';
 import { z } from 'zod';
 import { readChargebackRegisteredAt } from '../reconciliation/chargeback/chargeback-registered-at.js';
 import { decideReferralQualification } from './referral-decisions';
+import { enqueueReferralProgressMailIsolated } from './referral-progress-mail';
 import {
     applyPendingReferralReward,
     type ReferralRewardPorts
@@ -99,6 +100,21 @@ function emptySummary(): Counter {
         failed: 0,
         stoppedEarly: false
     };
+}
+
+/** Enqueues a progress mail (HOS-3103) in a savepoint of the pass's transaction; never throws. */
+async function progressMail(input: {
+    readonly tx: DrizzleClient;
+    readonly referral: SelectReferral;
+    readonly kind: 'FIRST_PAYMENT' | 'CAP_REACHED';
+}): Promise<void> {
+    await enqueueReferralProgressMailIsolated({
+        db: input.tx,
+        referralId: input.referral.id,
+        referrerUserId: input.referral.referrerUserId,
+        refereeUserId: input.referral.refereeUserId,
+        kind: input.kind
+    });
 }
 
 /** Result of repairing one `SIGNED_UP` referral. */
@@ -169,6 +185,7 @@ export async function repairReferralQualification(input: {
             { referralId: referral.id, paymentId: first.paymentId, action: decision.action },
             'Referral qualification repaired by the sweep (the credit-time step was lost)'
         );
+        if (!voided) await progressMail({ tx, referral, kind: 'FIRST_PAYMENT' });
         return voided ? 'VOIDED_PRIOR_SUBSCRIBER' : 'QUALIFIED';
     });
 }
@@ -337,6 +354,7 @@ export async function createReferralReward(input: {
             .update(referrals)
             .set({ status: 'REWARDED', rewardedAt: now, updatedAt: now })
             .where(and(eq(referrals.id, referral.id), eq(referrals.status, 'QUALIFIED')));
+        if (overCap) await progressMail({ tx, referral, kind: 'CAP_REACHED' });
         logger.info(
             { referralId: referral.id, rewardId: reward.id, overCap, monthsInWindow },
             overCap ? 'Referral reward recorded over the annual cap' : 'Referral reward created'

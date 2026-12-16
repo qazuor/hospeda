@@ -30,7 +30,7 @@ const logger = createLogger('referral-reward-mail');
  * requires a non-empty name, and service-core does not own `@repo/i18n`
  * (same precedent as `schedule-optout-link.ts`).
  */
-const ANONYMOUS_REFEREE: Readonly<Record<'es' | 'en' | 'pt', string>> = {
+export const ANONYMOUS_REFEREE: Readonly<Record<'es' | 'en' | 'pt', string>> = {
     es: 'Una persona',
     en: 'Someone',
     pt: 'Uma pessoa'
