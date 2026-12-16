@@ -61,21 +61,16 @@ describe('HOS-3061 referral.reward-earned payload schema', () => {
         // Arrange
         const variants = [
             payload,
-            { ...payload, rewardKind: 'TRIAL_EXTENSION', trialDays: 30, resumeOn: undefined },
-            { ...payload, rewardKind: 'BANKED_MONTH', resumeOn: undefined }
+            { ...payload, rewardKind: 'TRIAL_EXTENSION', trialDays: 30, resumeOn: undefined }
         ];
         // Act
         const results = variants.map((value) => ReferralRewardEarnedPayloadSchema.safeParse(value));
         // Assert
-        expect(results.map((result) => result.success)).toEqual([true, true, true]);
+        expect(results.map((result) => result.success)).toEqual([true, true]);
     });
 
-    it('lists the three reward kinds', () => {
-        expect([...REFERRAL_REWARD_EARNED_KINDS]).toEqual([
-            'COURTESY_MONTH',
-            'TRIAL_EXTENSION',
-            'BANKED_MONTH'
-        ]);
+    it('lists the two applied reward kinds; a banked month is the progress mail (HOS-3103)', () => {
+        expect([...REFERRAL_REWARD_EARNED_KINDS]).toEqual(['COURTESY_MONTH', 'TRIAL_EXTENSION']);
     });
 
     it.each([
@@ -83,6 +78,10 @@ describe('HOS-3061 referral.reward-earned payload schema', () => {
         ['a blank referee name', { refereeDisplayName: '  ' }],
         ['an unknown locale', { locale: 'fr' }],
         ['an unknown kind', { rewardKind: 'CASH' }],
+        ['a banked month (the progress mail announces it)', { rewardKind: 'BANKED_MONTH' }],
+        ['a URL-like referee name', { refereeDisplayName: 'evil.example' }],
+        ['digits in the referee name', { refereeDisplayName: 'Ana123' }],
+        ['an emoji in the referee name', { refereeDisplayName: 'Ana🎉' }],
         ['zero months', { months: 0 }],
         ['a trial extension without days', { rewardKind: 'TRIAL_EXTENSION' }],
         ['a malformed resume date', { resumeOn: '20/03/2026' }],
@@ -119,12 +118,15 @@ describe('HOS-3061 referral.reward-earned renderer', () => {
         // Arrange
         const { renderer, resolveCopy } = setup();
         // Act
-        await renderer({ row: row({ ...payload, rewardKind: 'BANKED_MONTH', trialDays: 30 }) });
+        await renderer({ row: row({ ...payload, rewardKind: 'COURTESY_MONTH', trialDays: 30 }) });
         await renderer({
             row: row({ ...payload, rewardKind: 'TRIAL_EXTENSION', trialDays: 30 })
         });
         // Assert
-        expect(resolveCopy.mock.calls[0]?.[0]).toMatchObject({ trialDays: null, resumeOn: null });
+        expect(resolveCopy.mock.calls[0]?.[0]).toMatchObject({
+            trialDays: null,
+            resumeOn: '2026-03-20'
+        });
         expect(resolveCopy.mock.calls[1]?.[0]).toMatchObject({ trialDays: 30, resumeOn: null });
     });
 

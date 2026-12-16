@@ -8,9 +8,9 @@ import {
 } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { enqueueReferralProgressMail } from '../../../src/services/billing/referral/referral-progress-mail.js';
 import { applyPendingReferralReward } from '../../../src/services/billing/referral/referral-reward-application.js';
 import { REFERRAL_CLAIM_STALE_MS } from '../../../src/services/billing/referral/referral-reward-claim.js';
-import { enqueueReferralRewardMail } from '../../../src/services/billing/referral/referral-reward-mail.js';
 import {
     markStuckReferralRewardApplied,
     retryStuckReferralReward
@@ -30,6 +30,7 @@ import {
     enginePorts,
     ensureSystemUser,
     pendingReward,
+    progressMails,
     retireOpenReferrals,
     rewardMails,
     rewardOf,
@@ -213,19 +214,20 @@ describe('HOS-3105 mark applied', () => {
         expect((await rewardOf(referralId))?.courtesyGrantId).toBe(own.id);
     });
 
-    it('applies with no grant link when no grant row exists, and keeps a mail already sent', async () => {
-        // Arrange: the month was banked first, so the referrer already got the banked mail.
+    it('applies with no grant link when no grant row exists, and mails the applied month after the banked one', async () => {
+        // Arrange: the month was banked first, so the referrer already got the MONTH_BANKED
+        // progress mail (HOS-3103); the reward mail is still unsent.
         const referrer = await seedCourtesyPrincipal();
         const { referralId, rewardId } = await stuckCourtesy(referrer);
         const [referral] = await db.select().from(referrals).where(eq(referrals.id, referralId));
         if (!referral) throw new Error('referral missing');
-        await enqueueReferralRewardMail({
+        await enqueueReferralProgressMail({
             tx: db,
             referralId,
             referrerUserId: referral.referrerUserId,
             refereeUserId: referral.refereeUserId,
-            rewardKind: 'BANKED_MONTH',
-            months: 1
+            kind: 'MONTH_BANKED',
+            banked: { reason: 'COURTESY_REFUSED:NOT_MONTHLY', months: 1 }
         });
 
         // Act
@@ -237,9 +239,11 @@ describe('HOS-3105 mark applied', () => {
             status: 'APPLIED',
             courtesyGrantId: null
         });
+        expect(await progressMails(referrer.userId, 'MONTH_BANKED')).toHaveLength(1);
         const mails = await rewardMails(referrer.userId);
         expect(mails).toHaveLength(1);
-        expect(mails[0]?.payload).toMatchObject({ rewardKind: 'BANKED_MONTH' });
+        expect(mails[0]?.payload).toMatchObject({ rewardKind: 'COURTESY_MONTH' });
+        expect(mails[0]?.payload).not.toHaveProperty('resumeOn');
     });
 
     it('applies a trial claim as a trial extension linked to the trial', async () => {
