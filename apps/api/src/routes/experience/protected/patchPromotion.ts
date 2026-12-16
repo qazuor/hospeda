@@ -19,6 +19,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 import { PROMOTIONS_SECTION_ID, promotionEditIntent, promotionEditLimit } from './promotion-access';
 import { experiencePromotionParams, handleEditExperiencePromotion } from './putPromotion';
 
+/** PATCH /protected/experiences/{id}/promotions/{promotionId}: partial edit, pause and re-activate. */
 export const protectedPatchExperiencePromotionRoute = createProtectedRoute({
     method: 'patch',
     path: '/{id}/promotions/{promotionId}',

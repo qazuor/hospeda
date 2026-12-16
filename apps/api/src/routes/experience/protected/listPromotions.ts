@@ -45,6 +45,7 @@ export async function handleListExperiencePromotions(
     };
 }
 
+/** GET /protected/experiences/{id}/promotions: the owner list with quota counters. */
 export const protectedListExperiencePromotionsRoute = createProtectedRoute({
     method: 'get',
     emailUnverifiedOperation: 'READ_OWN',

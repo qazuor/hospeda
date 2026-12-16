@@ -27,6 +27,7 @@ export const ExperiencePromotionCreateRequestSchema = z
     .object(experiencePromotionFields)
     .strict()
     .superRefine((value, ctx) => refineVenueBenefit(value, ctx));
+/** Create body of an experience promotion. */
 export type ExperiencePromotionCreateRequest = z.infer<
     typeof ExperiencePromotionCreateRequestSchema
 >;
@@ -47,6 +48,7 @@ export const ExperiencePromotionUpdateRequestSchema = z
     .partial()
     .strict()
     .superRefine((value, ctx) => refineVenueBenefit(value, ctx));
+/** Update body of an experience promotion (PUT and PATCH). */
 export type ExperiencePromotionUpdateRequest = z.infer<
     typeof ExperiencePromotionUpdateRequestSchema
 >;
@@ -70,6 +72,7 @@ export const ExperiencePromotionProtectedSchema = OwnerPromotionObjectSchema.pic
     createdAt: true,
     updatedAt: true
 });
+/** An experience promotion as the owner sees it. */
 export type ExperiencePromotionProtected = z.infer<typeof ExperiencePromotionProtectedSchema>;
 
 /** Narrow public shape for currently visible PLUS promotions on an experience detail. */
@@ -82,6 +85,7 @@ export const ExperiencePromotionPublicSchema = OwnerPromotionObjectSchema.pick({
     validFrom: true,
     validUntil: true
 });
+/** The public shape of an experience promotion. */
 export type ExperiencePromotionPublic = z.infer<typeof ExperiencePromotionPublicSchema>;
 
 /** Public response for GET /public/experiences/{id}/promotions. */
@@ -101,6 +105,7 @@ export const ExperiencePromotionListOutputSchema = z.object({
         maxActive: z.number().int().min(0)
     })
 });
+/** Response of the owner list: items plus quota counters. */
 export type ExperiencePromotionListOutput = z.infer<typeof ExperiencePromotionListOutputSchema>;
 
 /** Presence-only experience promotion summary attached to public cards. */
@@ -110,4 +115,5 @@ export const ExperiencePromoBadgeSchema = z.object({
     hasFreePromotion: z.boolean(),
     hasVipPromotion: z.boolean()
 });
+/** Presence-only promotion badge of an experience card. */
 export type ExperiencePromoBadge = z.infer<typeof ExperiencePromoBadgeSchema>;

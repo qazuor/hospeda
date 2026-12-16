@@ -60,6 +60,7 @@ export async function handleCreateExperiencePromotion(
     return result.data;
 }
 
+/** POST /protected/experiences/{id}/promotions: creates a promotion of the experience. */
 export const protectedCreateExperiencePromotionRoute = createProtectedRoute({
     method: 'post',
     path: '/{id}/promotions',

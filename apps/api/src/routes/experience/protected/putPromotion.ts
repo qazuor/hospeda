@@ -73,6 +73,7 @@ export const experiencePromotionParams = {
     promotionId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
 };
 
+/** PUT /protected/experiences/{id}/promotions/{promotionId}: edits a promotion of the experience. */
 export const protectedPutExperiencePromotionRoute = createProtectedRoute({
     method: 'put',
     path: '/{id}/promotions/{promotionId}',

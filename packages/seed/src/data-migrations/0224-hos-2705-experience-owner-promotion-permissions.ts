@@ -17,6 +17,7 @@ import { rolePermission } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
+/** Ledger identity of this migration. */
 export const meta = {
     name: '0224-hos-2705-experience-owner-promotion-permissions',
     group: 'required',
@@ -33,6 +34,12 @@ export const GRANTS: Array<{ role: RoleEnum; permission: PermissionEnum }> = [
     PermissionEnum.OWNER_PROMOTION_UPDATE_VISIBILITY_OWN
 ].map((permission) => ({ role: RoleEnum.EXPERIENCE_OWNER, permission }));
 
+/**
+ * Grants the six own-scoped owner-promotion permissions to `EXPERIENCE_OWNER`, never overwriting.
+ *
+ * @param ctx - Transaction-scoped migration context.
+ * @returns How many role_permission rows were granted and how many already existed.
+ */
 export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
     const inserted = await ctx.db
         .insert(rolePermission)
