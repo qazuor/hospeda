@@ -339,6 +339,60 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
     }
 
     /**
+     * Points an existing connection at a different external calendar and resets
+     * its sync state to `PENDING` (HOS-3112). The previous run's outcome belongs
+     * to the OLD calendar, so it must not be shown for the new one.
+     *
+     * @param params.accommodationId - The accommodation whose connection changes.
+     * @param params.provider - The calendar provider.
+     * @param params.externalCalendarId - The new external calendar id.
+     * @param tx - Optional transaction client.
+     * @returns The updated row, or `null` if no matching connection exists.
+     */
+    async updateExternalCalendarId(
+        params: {
+            accommodationId: string;
+            provider: OccupancySourceEnum;
+            externalCalendarId: string;
+        },
+        tx?: DrizzleClient
+    ): Promise<AccommodationCalendarSync | null> {
+        const { accommodationId, provider, externalCalendarId } = params;
+        const db = this.getClient(tx);
+        const logContext = { accommodationId, provider, externalCalendarId };
+
+        try {
+            const rows = await db
+                .update(accommodationCalendarSync)
+                .set({
+                    externalCalendarId,
+                    lastSyncStatus: CalendarSyncStatusEnum.PENDING,
+                    lastErrorMessage: null,
+                    updatedAt: new Date()
+                })
+                .where(
+                    and(
+                        eq(accommodationCalendarSync.accommodationId, accommodationId),
+                        eq(accommodationCalendarSync.provider, provider)
+                    )
+                )
+                .returning();
+
+            const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
+            try {
+                logQuery(this.entityName, 'updateExternalCalendarId', logContext, row);
+            } catch {}
+            return row;
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError(this.entityName, 'updateExternalCalendarId', logContext, err);
+            } catch {}
+            throw new DbError(this.entityName, 'updateExternalCalendarId', logContext, err.message);
+        }
+    }
+
+    /**
      * Soft-disconnects a calendar connection: sets `isActive=false` and
      * leaves the row (including its tokens) in place for audit. The cron's
      * {@link findAllActiveByProvider} will no longer pick this row up.
