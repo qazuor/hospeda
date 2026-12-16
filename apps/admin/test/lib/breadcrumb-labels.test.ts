@@ -121,3 +121,21 @@ describe('HOS-2081 CA-3 subscription action segment labels', () => {
         }
     });
 });
+
+describe('integrations breadcrumb label (HOS-3029)', () => {
+    it('maps /platform/integrations to a translated platform key in every locale', () => {
+        expect(breadcrumbLabels['/platform/integrations']).toBe('admin-menu.platform.integrations');
+        for (const locale of LOCALES) {
+            const file = resolve(
+                __dirname,
+                `../../../../packages/i18n/src/locales/${locale}/admin-menu.json`
+            );
+            const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
+                platform?: Record<string, unknown>;
+            };
+            const value = parsed.platform?.integrations;
+            expect(typeof value, locale).toBe('string');
+            expect((value as string).trim().length, locale).toBeGreaterThan(0);
+        }
+    });
+});

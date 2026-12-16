@@ -205,7 +205,7 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 	))}
 	<div data-subscription-sections class="sub-page__sections" hidden={returnHidesSections}>
 	<MySubscriptions locale={locale} result={ownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} />
-	<TrialSummary locale={locale} entries={trialSummaries} liveSubscriptionVerticals={ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []} audience={isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist'} />
+	<TrialSummary locale={locale} entries={trialSummaries} liveSubscriptionVerticals={[...(ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []), ...(ownSubscriptions?.permanentGrants?.map((grant) => grant.vertical) ?? [])]} audience={isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist'} />
 	{trialSummaries.some(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE) && <div data-testid="trial-promo-redeem">
 		<Section title={t('account.subscription.promoRedeem.trialSectionTitle')} helpId="section:suscripcion.promo">
 		{trialSummaries.filter(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE).map(({ vertical }) =>
