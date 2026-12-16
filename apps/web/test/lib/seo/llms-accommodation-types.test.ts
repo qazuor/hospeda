@@ -1,24 +1,11 @@
 /**
- * @file accommodation-type-indexable.test.ts
- * @description The accommodation type landing indexability rule, shared by the
- * page and `llms.txt` (HOS-3085).
+ * @file llms-accommodation-types.test.ts
+ * @description The accommodation type landings `llms.txt` lists (HOS-3085).
+ * The indexability predicate itself is tested in `listing-indexability.test.ts`.
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-    isAccommodationTypeLandingIndexable,
-    resolveIndexableAccommodationTypes
-} from '../../../src/lib/seo/accommodation-type-indexable';
-
-describe('isAccommodationTypeLandingIndexable', () => {
-    it.each([
-        [{ loadFailed: false, total: 3 }, true],
-        [{ loadFailed: false, total: 0 }, false],
-        [{ loadFailed: true, total: 3 }, false]
-    ])('%j → %s', (input, expected) => {
-        expect(isAccommodationTypeLandingIndexable(input)).toBe(expected);
-    });
-});
+import { resolveIndexableAccommodationTypes } from '../../../src/lib/seo/llms-accommodation-types';
 
 describe('resolveIndexableAccommodationTypes', () => {
     it('counts per type, keeps only populated types, in enum order, with their slug', () => {

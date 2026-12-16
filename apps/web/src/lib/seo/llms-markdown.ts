@@ -23,12 +23,12 @@
 
 import { BRAND_NAME, ORGANIZATION_INFO, SOCIAL_PROFILES } from '../constants';
 import { createTranslations } from '../i18n';
+import { buildCanonicalUrl } from './canonical-url';
+import { ENTITY_PUBLIC_PATHS } from './entity-public-urls';
 import {
     type IndexableAccommodationType,
     resolveIndexableAccommodationTypes
-} from './accommodation-type-indexable';
-import { buildCanonicalUrl } from './canonical-url';
-import { ENTITY_PUBLIC_PATHS } from './entity-public-urls';
+} from './llms-accommodation-types';
 import type { LlmsCatalog, LlmsEntity, LlmsEvent, LlmsPost } from './llms-catalog';
 import { escapeDescription, escapeLinkText, truncateSummary } from './llms-escape';
 
