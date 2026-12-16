@@ -163,7 +163,9 @@ export async function confirmReferralAttempt(input: {
         rewardKind: kind,
         months: reward.months,
         ...(attempt.action === 'APPLY_TRIAL' ? { trialDays: attempt.days } : {}),
-        ...(attempt.action === 'APPLY_COURTESY' ? { resumeOn: attempt.endsAt } : {})
+        ...(attempt.action === 'APPLY_COURTESY' && attempt.endsAt
+            ? { resumeOn: attempt.endsAt }
+            : {})
     });
     if (attempt.action === 'BANK') return { outcome: 'BANKED', reason: attempt.reason };
     return {
