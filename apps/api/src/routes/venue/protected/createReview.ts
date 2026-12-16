@@ -3,15 +3,21 @@
  * A logged-in tourist (or any authenticated user) submits a review for a venue listing.
  *
  * Behavior:
- * - moderationState is forced to PENDING by VenueReviewService._beforeCreate()
- *   (defense-in-depth; any caller-supplied value is silently overridden).
+ * - moderationState is resolved by VenueReviewService._beforeCreate() (HOS-3116): APPROVED
+ *   unless the content filter holds it as PENDING; a caller-supplied value is ignored.
  * - One review per user per listing is enforced (ALREADY_EXISTS on duplicate).
  * - After creation, the listing's denormalized rating fields are recomputed.
  */
 
-import { ServiceErrorCode, VenueReviewCreateInputSchema, VenueReviewSchema } from '@repo/schemas';
+import {
+    ServiceErrorCode,
+    VenueReviewCreateInputSchema,
+    VenueReviewSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { ServiceError, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
+import { notifyListingReviewPublished } from '../../../lib/listing-review-notifications';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
@@ -60,7 +66,7 @@ export const protectedCreateVenueReviewRoute = createProtectedRoute({
     path: '/{venueId}/reviews',
     summary: 'Create venue reviews',
     description:
-        'Submits a new review for a venue listing. The review starts in PENDING state awaiting moderation.',
+        'Submits a new review for a venue listing. The review is published at once unless the content filter holds it for moderation.',
     tags: ['Venue', 'Venue Reviews'],
     requestParams: {
         venueId: VenueReviewCreateInputSchema.shape.venueId
@@ -109,6 +115,12 @@ export const protectedCreateVenueReviewRoute = createProtectedRoute({
                 result.error.reason
             );
         }
+
+        // Born APPROVED (the content filter did not hold it): the owner hears now (HOS-3116).
+        await notifyListingReviewPublished({
+            vertical: VerticalEnum.VENUE,
+            reviewId: result.data.id
+        });
 
         return result.data;
     },

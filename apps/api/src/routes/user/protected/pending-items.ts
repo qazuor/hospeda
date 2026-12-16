@@ -4,9 +4,11 @@ import {
     ConversationService,
     countOverdueForUser,
     createPendingSources,
+    ExperienceReviewReplyService,
     HostTradeUsageService,
     PendingItemsService,
-    ServiceError
+    ServiceError,
+    VenueReviewReplyService
 } from '@repo/service-core';
 import { findIncompleteDrafts } from '../../../services/listing-publication/incomplete-draft-links';
 import { getActorFromContext, isGuestActor } from '../../../utils/actor';
@@ -15,6 +17,13 @@ import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { PENDING_ITEMS_CONVERSATION_ACTOR } from '../../../utils/pending-items-conversation-actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
+
+/** The vertical whose effective set sells `respond_reviews` for each reviews source. */
+const RESPOND_VERTICAL = {
+    accommodation: VerticalEnum.ACCOMMODATION,
+    venue: VerticalEnum.VENUE,
+    experience: VerticalEnum.EXPERIENCE
+} as const;
 
 let cachedService: PendingItemsService | undefined;
 
@@ -29,7 +38,9 @@ function getPendingItemsService(): PendingItemsService {
         { authSecret: env.HOSPEDA_BETTER_AUTH_SECRET, siteUrl: env.HOSPEDA_SITE_URL }
     );
     const usages = new HostTradeUsageService({ logger: apiLogger });
-    const reviews = new AccommodationReviewReplyService({ logger: apiLogger });
+    const accommodationReviews = new AccommodationReviewReplyService({ logger: apiLogger });
+    const venueReviews = new VenueReviewReplyService({ logger: apiLogger });
+    const experienceReviews = new ExperienceReviewReplyService({ logger: apiLogger });
     cachedService = new PendingItemsService({
         sources: createPendingSources({
             countOverduePlans: (input) => countOverdueForUser({ ...input, now: new Date() }),
@@ -39,13 +50,25 @@ function getPendingItemsService(): PendingItemsService {
                     conversations.getUnreadCount(PENDING_ITEMS_CONVERSATION_ACTOR, input)
             },
             benefitUsages: { countPendingForHost: (actor) => usages.countPendingForHost(actor) },
-            reviews: { countUnansweredReceived: (input) => reviews.countUnansweredReceived(input) },
+            reviews: {
+                accommodation: {
+                    countUnansweredReceived: (input) =>
+                        accommodationReviews.countUnansweredReceived(input)
+                },
+                venue: {
+                    countUnansweredReceived: (input) => venueReviews.countUnansweredReceived(input)
+                },
+                experience: {
+                    countUnansweredReceived: (input) =>
+                        experienceReviews.countUnansweredReceived(input)
+                }
+            },
             // A failed effective-set read grants nothing (readEffectiveKeys swallows it).
-            canRespondToReviews: async ({ userId }) =>
+            canRespondToReviews: async ({ userId, vertical }) =>
                 (
                     await readEffectiveKeys({
                         userId,
-                        vertical: VerticalEnum.ACCOMMODATION,
+                        vertical: RESPOND_VERTICAL[vertical],
                         keys: ['respond_reviews']
                     })
                 ).respond_reviews === true

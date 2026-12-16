@@ -287,3 +287,44 @@ describe('VenueReviewForm — nothing outlives the component (BETA-215)', () => 
         expect(signal?.aborted).toBe(true);
     });
 });
+
+describe('VenueReviewForm — the confirmation follows the persisted status (HOS-3116)', () => {
+    beforeEach(() => {
+        setupDialogMocks();
+    });
+
+    const submitWith = async (body: unknown, status = 201) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response(JSON.stringify(body), { status }))
+        );
+        renderForm();
+        openDialog();
+        rateFiveStars();
+        fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    };
+
+    it('says «publicada» when the API persisted the review as APPROVED', async () => {
+        await submitWith({ success: true, data: { id: 'r1', moderationState: 'APPROVED' } });
+
+        expect(
+            await screen.findByText('Tu reseña ya está publicada y visible en la ficha.')
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/pendiente de aprobación/i)).not.toBeInTheDocument();
+        expect(screen.getByText('Reseña publicada')).toBeInTheDocument();
+    });
+
+    it('says «en revisión» when the API persisted the review as PENDING', async () => {
+        await submitWith({ success: true, data: { id: 'r1', moderationState: 'PENDING' } });
+
+        expect(await screen.findByText(/pendiente de aprobación/i)).toBeInTheDocument();
+        expect(screen.queryByText(/ya está publicada/i)).not.toBeInTheDocument();
+        expect(screen.getByText('Reseña en revisión')).toBeInTheDocument();
+    });
+
+    it('stays cautious («en revisión») when the response carries no status', async () => {
+        await submitWith({ success: true, data: { id: 'r1' } });
+
+        expect(await screen.findByText(/pendiente de aprobación/i)).toBeInTheDocument();
+    });
+});

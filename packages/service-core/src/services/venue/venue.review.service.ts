@@ -5,8 +5,9 @@
  *
  * ## Behavior
  *
- * - **Create (tourist path)**: `moderationState` defaults to `PENDING` (DB
- *   default; we enforce it explicitly in `_beforeCreate` for defense-in-depth).
+ * - **Create (tourist path)**: published at once (`APPROVED`) unless the automatic
+ *   content filter holds it as `PENDING` (HOS-3116, the accommodation rule). The
+ *   state is resolved in `_beforeCreate`; a caller-supplied value is ignored.
  * - **Moderate (admin path)**: approve or reject a review via `moderateReview`.
  *   On every decision, the listing's denormalized `averageRating` / `reviewsCount`
  *   / `rating` fields are recomputed from all APPROVED, non-deleted reviews using
@@ -57,8 +58,10 @@ import type {
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
+import { recomputeListingReviewRating } from '../listing/listing-review-rating.js';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
+import { resolveListingReviewInitialState } from '../listing/review-initial-moderation.js';
 import {
     type ModeratableReviewModel,
     moderateListingReview
@@ -292,13 +295,13 @@ export class VenueReviewService extends BaseCrudService<
     // -----------------------------------------------------------------------
 
     /**
-     * Pre-create: enforces one-review-per-user-per-listing and sets
-     * `moderationState = PENDING` for defense-in-depth.
+     * Pre-create: enforces one-review-per-user-per-listing and resolves the
+     * initial `moderationState` with the content filter (HOS-3116).
      *
      * @param data - Validated create input.
      * @param actor - The actor performing the action.
      * @param ctx - Service context.
-     * @returns Partial patch with `moderationState: PENDING` and `userId`.
+     * @returns Partial patch with the resolved `moderationState` and `userId`.
      * @throws {ServiceError} ALREADY_EXISTS when user already reviewed this listing.
      */
     protected override async _beforeCreate(
@@ -369,10 +372,15 @@ export class VenueReviewService extends BaseCrudService<
         // this every service-created review would render as ★0.0.)
         const averageRating = computeEffectiveRating(data);
 
-        // Force PENDING regardless of any caller-supplied value.
+        // Any caller-supplied state is ignored: the content filter decides (HOS-3116).
+        const moderationState = await resolveListingReviewInitialState({
+            entityType: 'venue',
+            title: data.title,
+            content: data.content
+        });
         return {
             userId: actor.id,
-            moderationState: ModerationStatusEnum.PENDING,
+            moderationState,
             averageRating
         } as Partial<VenueReview>;
     }
@@ -787,31 +795,17 @@ export class VenueReviewService extends BaseCrudService<
      * @param ctx - Service context (carries the active transaction).
      */
     private async _recomputeListingRating(venueId: string, ctx: ServiceContext): Promise<void> {
-        try {
-            const { items: approvedReviews } = await this.model.findAll(
-                {
-                    venueId,
-                    moderationState: ModerationStatusEnum.APPROVED,
-                    deletedAt: null
-                },
-                { pageSize: 10000 },
-                undefined,
-                ctx?.tx
-            );
-
-            const ratingRows = approvedReviews.map((r) => {
-                const raw = r as Record<string, unknown>;
-                const rating = raw.rating as Record<string, number | null> | null | undefined;
-                return {
-                    ...(rating ?? {}),
-                    overallRating: raw.overallRating as number | null | undefined
-                };
-            });
-
-            await this._venueService.recomputeRating(venueId, ratingRows, ctx?.tx);
-        } catch {
-            // Swallow recompute errors to prevent a rating-update failure from
-            // rolling back the review write (best-effort denormalization).
-        }
+        await recomputeListingReviewRating({
+            entityType: 'venue',
+            listingId: venueId,
+            listingKey: 'venueId',
+            model: this.model,
+            service: this._venueService,
+            toRatingRow: (raw) => ({
+                ...((raw.rating as Record<string, number | null> | null | undefined) ?? {}),
+                overallRating: raw.overallRating as number | null | undefined
+            }),
+            ctx
+        });
     }
 }

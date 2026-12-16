@@ -211,7 +211,11 @@ describe('pending source registry', () => {
         sources = createPendingSources({
             conversations: { getUnreadCount: unused },
             benefitUsages: { countPendingForHost: unused },
-            reviews: { countUnansweredReceived: unused },
+            reviews: {
+                accommodation: { countUnansweredReceived: unused },
+                venue: { countUnansweredReceived: unused },
+                experience: { countUnansweredReceived: unused }
+            },
             canRespondToReviews: unused,
             countOverduePlans: async () => 2,
             findIncompleteDrafts: async () => ['/mi-cuenta/propiedades/draft-id/editar']

@@ -5,8 +5,9 @@
  *
  * ## Behavior
  *
- * - **Create (tourist path)**: `moderationState` defaults to `PENDING` (DB
- *   default; we enforce it explicitly in `_beforeCreate` for defense-in-depth).
+ * - **Create (tourist path)**: published at once (`APPROVED`) unless the automatic
+ *   content filter holds it as `PENDING` (HOS-3116, the accommodation rule). The
+ *   state is resolved in `_beforeCreate`; a caller-supplied value is ignored.
  * - **Moderate (admin path)**: approve or reject a review via `moderateReview`.
  *   On every decision, the listing's denormalized `averageRating` / `reviewsCount`
  *   / `rating` fields are recomputed from all APPROVED, non-deleted reviews using
@@ -58,8 +59,10 @@ import type {
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
+import { recomputeListingReviewRating } from '../listing/listing-review-rating.js';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
+import { resolveListingReviewInitialState } from '../listing/review-initial-moderation.js';
 import {
     type ModeratableReviewModel,
     moderateListingReview
@@ -280,13 +283,13 @@ export class ExperienceReviewService extends BaseCrudService<
     // -----------------------------------------------------------------------
 
     /**
-     * Pre-create: enforces one-review-per-user-per-listing and sets
-     * `moderationState = PENDING` for defense-in-depth.
+     * Pre-create: enforces one-review-per-user-per-listing and resolves the
+     * initial `moderationState` with the content filter (HOS-3116).
      *
      * @param data - Validated create input.
      * @param actor - The actor performing the action.
      * @param ctx - Service context.
-     * @returns Partial patch with `moderationState: PENDING` and `userId`.
+     * @returns Partial patch with the resolved `moderationState` and `userId`.
      * @throws {ServiceError} ALREADY_EXISTS when user already reviewed this listing.
      */
     protected override async _beforeCreate(
@@ -358,10 +361,15 @@ export class ExperienceReviewService extends BaseCrudService<
             input: data
         });
 
-        // Force PENDING regardless of any caller-supplied value.
+        // Any caller-supplied state is ignored: the content filter decides (HOS-3116).
+        const moderationState = await resolveListingReviewInitialState({
+            entityType: 'experience',
+            title: data.title,
+            content: data.content
+        });
         return {
             userId: actor.id,
-            moderationState: ModerationStatusEnum.PENDING,
+            moderationState,
             averageRating
         } as Partial<ExperienceReview>;
     }
@@ -706,22 +714,13 @@ export class ExperienceReviewService extends BaseCrudService<
         experienceId: string,
         ctx: ServiceContext
     ): Promise<void> {
-        try {
-            const { items: approvedReviews } = await this.model.findAll(
-                {
-                    experienceId,
-                    moderationState: ModerationStatusEnum.APPROVED,
-                    deletedAt: null
-                },
-                { pageSize: 10000 },
-                undefined,
-                ctx?.tx
-            );
-
-            // Extract the rating breakdown from each APPROVED review row.
-            // Experience reviews use ExperienceRatingSchema: food/service/ambiance/value.
-            const ratingRows = approvedReviews.map((r) => {
-                const raw = r as Record<string, unknown>;
+        await recomputeListingReviewRating({
+            entityType: 'experience',
+            listingId: experienceId,
+            listingKey: 'experienceId',
+            model: this.model,
+            service: this._experienceService,
+            toRatingRow: (raw) => {
                 const rating = raw.rating as Record<string, number | null> | null | undefined;
                 return {
                     food: rating?.food ?? null,
@@ -730,12 +729,8 @@ export class ExperienceReviewService extends BaseCrudService<
                     value: rating?.value ?? null,
                     overallRating: raw.overallRating as number | null | undefined
                 };
-            });
-
-            await this._experienceService.recomputeRating(experienceId, ratingRows, ctx?.tx);
-        } catch {
-            // Swallow recompute errors to prevent a rating-update failure from
-            // rolling back the review write (best-effort denormalization).
-        }
+            },
+            ctx
+        });
     }
 }

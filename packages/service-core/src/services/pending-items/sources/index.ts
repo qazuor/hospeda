@@ -16,6 +16,7 @@ import { createPlanPaymentOverdueSource } from './plan-payment-overdue.source';
 import {
     type CanRespondToReviews,
     createReviewsToAnswerSource,
+    type ReviewAnswerVertical,
     type UnansweredReviewsPort
 } from './reviews-to-answer.source';
 
@@ -23,7 +24,7 @@ import {
 export interface PendingSourceDeps {
     readonly conversations: GuestUnreadPort & OwnerUnreadPort;
     readonly benefitUsages: PendingBenefitUsagesPort;
-    readonly reviews: UnansweredReviewsPort;
+    readonly reviews: Readonly<Record<ReviewAnswerVertical, UnansweredReviewsPort>>;
     readonly canRespondToReviews: CanRespondToReviews;
     readonly countOverduePlans: Parameters<
         typeof createPlanPaymentOverdueSource
