@@ -76,6 +76,24 @@ On `RECREATE` the code is attached to the kept row before the new key is minted.
   `usableWithAnotherActive=false`, so a code typed by a referee at a monthly checkout
   is refused `PROMO_NOT_COMBINABLE` by the existing rule, and the referee discount is
   kept. A future referee code created with other flags combines by the same rule.
+- **System codes cannot be typed or unlocked (security review)**:
+  - Every path that reads a code from text a person typed shares ONE predicate,
+    `isTypeablePromoCode` (`promo/typeable-code.ts`): `readPromoCode` (used by the
+    checkout `promoCode` and `redeemDiscountCode`), `redeemPromoCode` (dispatch) and
+    `redeemTrialExtensionCode`. A code with a `system_purpose` answers
+    `PROMO_CODE_NOT_FOUND` before any other check, so the answer is byte-identical to
+    a missing code (the trial path no longer says "not a trial extension", which would
+    have confirmed that the code exists). The dispatch guard is redundant with the
+    `readPromoCode` one behind it; it is kept as defense in depth.
+  - Only the referral flow applies a system code, and it reads it BY ID through
+    `referral_program.referee_promo_code_id` (`readRefereeProgramCode`), never by text.
+  - The program update accepts a pointer only at an existing, open DISCOUNT with
+    `system_purpose = 'REFERRAL_REFEREE'`; anything else is 422
+    `INVALID_REFERRAL_PROGRAM_INPUT`.
+  - The purpose is write-once. Promo-code admin has create, list and close only (no
+    edit), and close writes `closed_at`/`closed_by` and nothing else, so no screen can
+    turn a system code into a typeable one or the reverse. A wrong code is closed and
+    a new one created. The admin list shows a badge on system codes.
 - **Eligibility**: the user is the referee of a referral that is not `VOIDED`, and no
   subscription of the user has a covered period with a payment (aligned with the
   "prior subscriber" rule). **Once per user, ever**: the new table
