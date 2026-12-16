@@ -296,3 +296,37 @@ export function resolveBlockLangs({
     }
     return langs;
 }
+
+/** Order `resolveI18nText` falls back in after the requested locale. */
+const FALLBACK_ORDER: readonly SupportedLocale[] = ['es', 'en', 'pt'];
+
+/**
+ * The `lang` an owner note needs when it is shown in another language than
+ * the page's. Policy notes (`policies.*.notes`, `dressCodeNote`) stay OUT of
+ * the indexability predicate (coordinator decision, HOS-3081 round 1): a pet
+ * note without translation does not de-index the listing, but the block that
+ * falls back is labelled.
+ *
+ * Mirrors `resolveI18nText`: the page locale first, then es, en, pt.
+ *
+ * @param params.value - The raw `*I18n` note (`{ es, en, pt }`).
+ * @param params.locale - Page locale.
+ * @returns The regional tag of the language actually shown, or `undefined`
+ *   when the note is in the page language or empty.
+ *
+ * @example
+ * resolveNoteFallbackLang({ value: { es: 'Sin perros grandes', en: '', pt: '' }, locale: 'en' }); // 'es-AR'
+ */
+export function resolveNoteFallbackLang({
+    value,
+    locale
+}: {
+    readonly value: unknown;
+    readonly locale: SupportedLocale;
+}): string | undefined {
+    if (value === null || typeof value !== 'object') return undefined;
+    const note = value as Readonly<Record<string, unknown>>;
+    if (asText(note[locale])) return undefined;
+    const shown = FALLBACK_ORDER.find((candidate) => asText(note[candidate]));
+    return shown ? toRegionalLocaleTag({ locale: shown }) : undefined;
+}

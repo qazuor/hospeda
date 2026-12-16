@@ -154,7 +154,7 @@ const hasDressCode = nightInfo.dressCode !== null || nightInfo.dressCodeNote !==
                         <span class="venue-night-info__dress-code">{dressCodeLabel}</span>
                     )}
                     {nightInfo.dressCodeNote && (
-                        <span class="venue-night-info__note">{nightInfo.dressCodeNote}</span>
+                        <span class="venue-night-info__note" lang={nightInfo.dressCodeNoteLang}>{nightInfo.dressCodeNote}</span>
                     )}
                 </dd>
             </div>

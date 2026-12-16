@@ -20,7 +20,9 @@ import {
     type ResolvedVenueMinAgeScope,
     resolveVenueMinAgeScope
 } from '@repo/schemas';
+import type { SupportedLocale } from '../i18n';
 import { type I18nTextLike, resolveI18nText } from '../resolve-i18n-text';
+import { resolveNoteFallbackLang } from '../seo/translation-indexability';
 
 /** How a venue charges for entry (`VenueEntryKindEnum`). */
 export type VenueNightEntryKind = 'free' | 'paid' | 'varies';
@@ -62,6 +64,11 @@ export interface VenueNightInfoData {
     readonly dressCode: VenueNightDressCode | null;
     /** Short localized note about the dress code, resolved to the page locale. */
     readonly dressCodeNote: string | null;
+    /**
+     * `lang` of the dress-code note when it fell back to another language
+     * than the page's (HOS-3081). Absent = the page language.
+     */
+    readonly dressCodeNoteLang?: string;
     /** Server-resolved fact: more than one business line owns a non-absent section. */
     readonly multiLine: boolean;
 }
@@ -157,6 +164,15 @@ function readNote(value: unknown, locale: string): string | null {
     return resolved.length > 0 ? resolved : null;
 }
 
+/** `{ dressCodeNoteLang }` when the dress-code note fell back to another language. */
+function dressCodeNoteLangField(
+    value: unknown,
+    locale: string
+): { readonly dressCodeNoteLang?: string } {
+    const lang = resolveNoteFallbackLang({ value, locale: locale as SupportedLocale });
+    return lang ? { dressCodeNoteLang: lang } : {};
+}
+
 /**
  * Maps a raw venue detail payload into {@link VenueNightInfoData}.
  *
@@ -202,6 +218,7 @@ export function toVenueNightInfo({
                 : resolveVenueMinAgeScope({ value: policies.minAgeScope, locale }),
         dressCode: readDressCode(policies.dressCode),
         dressCodeNote: readNote(policies.dressCodeNote, locale),
+        ...dressCodeNoteLangField(policies.dressCodeNote, locale),
         multiLine: item.multiLine === true
     };
 }

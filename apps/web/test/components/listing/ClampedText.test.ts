@@ -45,7 +45,7 @@ describe('ClampedText (AC-2.4)', () => {
             /displayDescription\s*=[\s\S]*?\? safeRichDescriptionHtml : safeDescriptionHtml;/
         );
         expect(page).toMatch(
-            /<Description\b[^>]*summary=\{displaySummary\} descriptionHtml=\{displayDescription\}/
+            /<Description\b[^>]*summary=\{displaySummary\}\s+descriptionHtml=\{displayDescription\}/
         );
         expect(page).not.toMatch(/<ClampedText\b/);
     });

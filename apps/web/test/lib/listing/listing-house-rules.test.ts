@@ -162,3 +162,42 @@ describe('buildHouseRuleRows — deposit, languages and event details (HOS-2120,
         ]);
     });
 });
+
+describe('buildHouseRuleRows: owner note language (HOS-3081, decision b)', () => {
+    const pets = (notes: { es: string; en: string; pt: string }) => ({
+        pets: { admission: 'yes' as const, notes }
+    });
+
+    it('labels a note that falls back to Spanish with lang="es-AR"', () => {
+        // Arrange
+        const policies = pets({ es: 'Solo perros chicos', en: '', pt: '' });
+
+        // Act
+        const [row] = buildHouseRuleRows({ policies, t, locale: 'en' });
+
+        // Assert
+        expect(row?.note).toBe('Solo perros chicos');
+        expect(row?.noteLang).toBe('es-AR');
+    });
+
+    it('carries no lang when the note is translated', () => {
+        // Arrange
+        const policies = pets({ es: 'Solo perros chicos', en: 'Small dogs only', pt: '' });
+
+        // Act
+        const [row] = buildHouseRuleRows({ policies, t, locale: 'en' });
+
+        // Assert
+        expect(row?.note).toBe('Small dogs only');
+        expect(row).not.toHaveProperty('noteLang');
+    });
+
+    it('carries no lang on the es page', () => {
+        const [row] = buildHouseRuleRows({
+            policies: pets({ es: 'Solo perros chicos', en: '', pt: '' }),
+            t,
+            locale: 'es'
+        });
+        expect(row).not.toHaveProperty('noteLang');
+    });
+});

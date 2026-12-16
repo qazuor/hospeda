@@ -42,7 +42,9 @@ describe('HOS-3081 translation wiring', () => {
         ['components/venue/VenueDescription.astro', 'lang={blockLang?.body}'],
         ['components/experience/ExperienceDescription.astro', 'lang={blockLang?.rich}'],
         ['components/experience/ExperienceDescription.astro', 'lang={blockLang?.body}'],
-        ['components/venue/VenueNightInfo.astro', 'lang={entryNoteLang}']
+        ['components/venue/VenueNightInfo.astro', 'lang={entryNoteLang}'],
+        ['components/venue/VenueNightInfo.astro', 'lang={nightInfo.dressCodeNoteLang}'],
+        ['components/listing/ListingHouseRules.astro', 'lang={row.noteLang}']
     ])('%s labels its block with %s', (file, attr) => {
         expect(read(file)).toContain(attr);
     });
