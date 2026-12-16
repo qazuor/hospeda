@@ -96,7 +96,7 @@ describe('HOS-3080 — retired slug recording and resolution (real DB)', () => {
                 slug: a,
                 ctx
             });
-            expect(fromA.data).toEqual({ currentSlug: c });
+            expect(fromA.data).toEqual({ currentSlug: c, entityId: postId });
         });
     });
 
@@ -157,7 +157,7 @@ describe('HOS-3080 — retired slug recording and resolution (real DB)', () => {
                 slug: shared,
                 ctx
             });
-            expect(afterRetired.data).toEqual({ currentSlug: `hos3080-y2-${uid}` });
+            expect(afterRetired.data).toEqual({ currentSlug: `hos3080-y2-${uid}`, entityId: yId });
         });
     });
 

@@ -87,7 +87,7 @@ export class SlugRedirectService extends BaseService {
      * @param params.entityType - Which detail page asked.
      * @param params.slug - The slug that page could not find.
      * @param params.ctx - Optional service context.
-     * @returns `{ currentSlug }` when the old URL should redirect, `null` when it
+     * @returns `{ currentSlug, entityId }` when the old URL should redirect, `null` when it
      *   should stay 404.
      */
     public async resolve({
@@ -139,7 +139,7 @@ export class SlugRedirectService extends BaseService {
                 if (typeof currentSlug !== 'string' || currentSlug.length === 0) return null;
                 if (currentSlug === validated.slug) return null;
 
-                return { currentSlug };
+                return { currentSlug, entityId };
             }
         });
     }

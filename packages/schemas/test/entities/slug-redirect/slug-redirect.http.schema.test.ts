@@ -52,15 +52,19 @@ describe('SlugRedirectResolveQuerySchema (HOS-3080)', () => {
 });
 
 describe('SlugRedirectResolveResponseSchema (HOS-3080)', () => {
-    it('accepts a current slug', () => {
-        expect(SlugRedirectResolveResponseSchema.parse({ currentSlug: 'new' })).toEqual({
-            currentSlug: 'new'
-        });
+    const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
+
+    it('accepts a current slug with the entity id', () => {
+        expect(
+            SlugRedirectResolveResponseSchema.parse({ currentSlug: 'new', entityId: ENTITY_ID })
+        ).toEqual({ currentSlug: 'new', entityId: ENTITY_ID });
     });
 
-    it('rejects an empty current slug', () => {
-        expect(SlugRedirectResolveResponseSchema.safeParse({ currentSlug: '' }).success).toBe(
-            false
-        );
+    it.each([
+        ['an empty current slug', { currentSlug: '', entityId: ENTITY_ID }],
+        ['a missing entity id', { currentSlug: 'new' }],
+        ['a non-uuid entity id', { currentSlug: 'new', entityId: 'abc' }]
+    ])('rejects %s', (_label, input) => {
+        expect(SlugRedirectResolveResponseSchema.safeParse(input).success).toBe(false);
     });
 });

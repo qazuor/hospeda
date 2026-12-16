@@ -72,7 +72,7 @@ describe('SlugRedirectService.resolve', () => {
 
         // Assert
         expect(result.error).toBeUndefined();
-        expect(result.data).toEqual({ currentSlug: 'new-slug' });
+        expect(result.data).toEqual({ currentSlug: 'new-slug', entityId: ENTITY_ID });
         expect(reader.getByField).toHaveBeenCalledWith(GUEST, 'id', ENTITY_ID, undefined);
     });
 
@@ -101,8 +101,8 @@ describe('SlugRedirectService.resolve', () => {
         });
 
         // Assert
-        expect(fromA.data).toEqual({ currentSlug: 'c' });
-        expect(fromB.data).toEqual({ currentSlug: 'c' });
+        expect(fromA.data).toEqual({ currentSlug: 'c', entityId: ENTITY_ID });
+        expect(fromB.data).toEqual({ currentSlug: 'c', entityId: ENTITY_ID });
     });
 
     it('does not redirect when a current public entity owns the slug (collision)', async () => {
@@ -251,7 +251,7 @@ describe('SlugRedirectService.resolve', () => {
             .catch((error: unknown) => ({ thrown: error }));
 
         // Assert
-        expect(result).toEqual({ data: { currentSlug: 'new-slug' } });
+        expect(result).toEqual({ data: { currentSlug: 'new-slug', entityId: ENTITY_ID } });
         expect(reader.getByField).toHaveBeenNthCalledWith(1, GUEST, 'slug', 'old-slug', { tx });
         expect(findEntityIdByOldSlug).toHaveBeenCalledWith(expect.objectContaining({ tx }));
     });

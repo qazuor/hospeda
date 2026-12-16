@@ -30,9 +30,17 @@ export type SlugRedirectResolveQuery = z.infer<typeof SlugRedirectResolveQuerySc
  *
  * `currentSlug` is ALWAYS the entity's slug as it stands now — never the next
  * link of a rename chain — so `a → b → c` resolves `a` straight to `c` and the
- * public page redirects in one hop.
+ * public page redirects in one hop. `entityId` lets the web tag a cached 301
+ * with the entity it points at, so any later write to that entity (another
+ * rename, an unpublish) evicts the redirect.
  */
 export const SlugRedirectResolveResponseSchema = z.object({
-    currentSlug: z.string().min(1).describe('The entity’s current public slug')
+    currentSlug: z.string().min(1).describe('The entity’s current public slug'),
+    entityId: z
+        .string()
+        .uuid()
+        .describe(
+            'Id of the entity the slug redirects to, so a cached redirect is purge-addressable'
+        )
 });
 export type SlugRedirectResolveResponse = z.infer<typeof SlugRedirectResolveResponseSchema>;
