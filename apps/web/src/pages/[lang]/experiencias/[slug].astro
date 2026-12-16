@@ -68,6 +68,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
@@ -353,6 +354,7 @@ const headerProps = {
     ogRating={experience.averageRating > 0 ? experience.averageRating.toFixed(1) : undefined}
     analyticsTag={experience.id}
     translation={translation}
+    markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'experience', locale, slug })}
 >
     <TouristAttractionJsonLd
         slot="head-extra"

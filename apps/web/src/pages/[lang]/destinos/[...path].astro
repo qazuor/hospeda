@@ -55,6 +55,7 @@ import {
 import { DestinationReviewSidebarCard } from '@/components/destination/DestinationReviewSidebarCard.client';
 import DestinationReviewSignInCta from '@/components/destination/DestinationReviewSignInCta.astro';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { buildDestinationPlaceUrl, readJsonLdDate } from '@/lib/seo/entity-jsonld';
 import {
@@ -627,6 +628,7 @@ const isThinContent = resolveDestinationNoindex({
 	showSidebar={true}
 	noindex={isThinContent}
 	translation={translation}
+	markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'destination', locale, slug })}
 >
 	<PlaceJsonLd
 		slot="head-extra"

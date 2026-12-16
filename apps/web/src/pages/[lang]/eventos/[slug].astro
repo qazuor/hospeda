@@ -36,6 +36,7 @@ import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { Image } from 'astro:assets';
 import { renderContent } from '@/lib/render-content';
 import { getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 
 import { applyCacheHeaders, markResponseDegraded } from '@/lib/cache/response-cache';
@@ -179,6 +180,7 @@ const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
 	showBreadcrumbs={true}
 	showSidebar={true}
 	translation={translation}
+	markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'event', locale, slug })}
 >
 	<EventJsonLd
 		slot="head-extra"

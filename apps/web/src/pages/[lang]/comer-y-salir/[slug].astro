@@ -60,6 +60,7 @@ import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracke
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { faqsInPageLanguage, toVenueDetailPageProps } from '@/lib/api/transforms';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
@@ -554,6 +555,7 @@ const headerProps = {
     ogRating={venue.averageRating > 0 ? venue.averageRating.toFixed(1) : undefined}
     analyticsTag={venue.id}
     translation={translation}
+    markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'venue', locale, slug })}
 >
     <VenueJsonLd
         slot="head-extra"
