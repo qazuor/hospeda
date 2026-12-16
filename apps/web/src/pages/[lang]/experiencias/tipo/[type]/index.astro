@@ -20,6 +20,7 @@
 
 import ListingAiSearchToolbar from '@/components/ai-search/ListingAiSearchToolbar.astro';
 import ListingLayout from '@/layouts/ListingLayout.astro';
+import TypeLandingEditorial from '@/components/shared/TypeLandingEditorial.astro';
 import ActiveFacet from '@/components/shared/layout/ActiveFacet.astro';
 import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro';
@@ -408,4 +409,6 @@ const itemListEntries = cards.map((card) => ({
             })()}
         />
     )}
+    <TypeLandingEditorial page={page} noindex={isEmptyCollection || hasError} locale={locale} vertical="experience"
+        type={collection.type} />
 </ListingLayout>

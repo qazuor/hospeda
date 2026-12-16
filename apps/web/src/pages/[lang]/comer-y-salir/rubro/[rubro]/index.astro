@@ -24,6 +24,7 @@
 
 import ListingAiSearchToolbar from '@/components/ai-search/ListingAiSearchToolbar.astro';
 import ListingLayout from '@/layouts/ListingLayout.astro';
+import TypeLandingEditorial from '@/components/shared/TypeLandingEditorial.astro';
 import ActiveFacet from '@/components/shared/layout/ActiveFacet.astro';
 import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro';
@@ -139,7 +140,7 @@ markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 const destinations = destinationsResult.ok ? destinationsResult.data.items : [];
 const destinationName = destinations.find(({ id }) => id === destinationId)?.name ?? ORGANIZATION_INFO.areaServed.name;
 const collectionCopy = resolveVenueCollectionCopy({ businessLine: collection.businessLine, destinationName, t });
-const { pageTitle, description, heading, intro, ogTagline } = collectionCopy;
+const { pageTitle, description, heading, ogTagline } = collectionCopy;
 const amenityCatalog = amenitiesResult.ok ? amenitiesResult.data.items : [];
 const featureCatalog = featuresResult.ok ? featuresResult.data.items : [];
 
@@ -295,7 +296,6 @@ const itemListEntries = cards.map((card) => ({
         locale={locale}
         tagline={t('venue.listing.title')}
         title={heading}
-        subtitle={intro}
     />
 
     <CompareModeControls slot="page-header" locale={locale} vertical="venue" />
@@ -400,6 +400,8 @@ const itemListEntries = cards.map((card) => ({
             })()}
         />
     )}
+    <TypeLandingEditorial page={page} noindex={isEmptyCollection || hasError} locale={locale} vertical="venue"
+        type={collection.businessLine} total={total} destinations={cards.map(({ destinationName }) => destinationName)} />
 </ListingLayout>
 
 <style>

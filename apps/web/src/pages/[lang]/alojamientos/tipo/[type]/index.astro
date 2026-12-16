@@ -24,6 +24,7 @@
  */
 
 import ListingLayout from '@/layouts/ListingLayout.astro';
+import TypeLandingEditorial from '@/components/shared/TypeLandingEditorial.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
@@ -164,6 +165,7 @@ const result = await accommodationsApi.list({
 const hasError = !result.ok;
 const items = result.ok ? result.data.items : [];
 const total = result.ok ? result.data.pagination.total : 0;
+const noindex = hasError || total === 0;
 const totalPages = result.ok ? result.data.pagination.totalPages : 0;
 if (isPageOutOfRange({ page, totalPages: result.ok ? totalPages : null })) {
 	return new Response(null, { status: 404 });
@@ -371,7 +373,7 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 	showFilters={true}
 	filterPosition="left"
 	totalCount={total}
-	noindex={hasError || total === 0}
+	noindex={noindex}
 	resultKind="accommodations"
 	sortOptions={sortOptions}
 >
@@ -470,6 +472,8 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 			searchParams={paginationParams}
 		/>
 	)}
+	<TypeLandingEditorial page={page} noindex={noindex} locale={locale} vertical="accommodation"
+		type={typeEnum} total={total} destinations={cards.map(({ location }) => location.city)} />
 </ListingLayout>
 
 <style>
