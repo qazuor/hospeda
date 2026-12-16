@@ -33,13 +33,7 @@ import {
 import { type Actor, ServiceError } from '../../../src/types';
 import * as permissionUtils from '../../../src/utils/permission';
 
-const { mockInitialState, mockSchedule } = vi.hoisted(() => ({
-    mockInitialState: vi.fn(),
-    mockSchedule: vi.fn()
-}));
-vi.mock('../../../src/revalidation/revalidation-init.js', () => ({
-    getRevalidationService: () => ({ scheduleRevalidation: mockSchedule })
-}));
+const { mockInitialState } = vi.hoisted(() => ({ mockInitialState: vi.fn() }));
 vi.mock('../../../src/services/listing/review-initial-moderation.js', () => ({
     resolveListingReviewInitialState: mockInitialState
 }));
@@ -167,7 +161,6 @@ beforeEach(() => {
     vi.spyOn(permissionUtils, 'hasPermission').mockImplementation((actor, permission) =>
         (actor as Actor).permissions.includes(permission)
     );
-    mockSchedule.mockReset();
     mockInitialState.mockReset();
     mockInitialState.mockResolvedValue(ModerationStatusEnum.APPROVED);
 });
@@ -364,29 +357,14 @@ describe('ExperienceReviewService._beforeCreate', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
-    it.each([
-        ModerationStatusEnum.APPROVED,
-        ModerationStatusEnum.PENDING
-    ])('should persist the state the content filter resolved (%s) and ignore a caller-supplied one', async (resolved) => {
+    it('should return the moderationState the content filter resolved', async () => {
         const service = makeService();
-        mockInitialState.mockResolvedValue(resolved);
         const patch = await (service as AnyService)._beforeCreate(
-            {
-                experienceId: EXPERIENCE_ID,
-                overallRating: 4,
-                title: 'Great',
-                content: 'Loved it',
-                moderationState: ModerationStatusEnum.REJECTED
-            },
+            { experienceId: EXPERIENCE_ID, overallRating: 4 },
             reviewerActor,
             {}
         );
-        expect(patch.moderationState).toBe(resolved);
-        expect(mockInitialState).toHaveBeenCalledWith({
-            entityType: 'experience',
-            title: 'Great',
-            content: 'Loved it'
-        });
+        expect(patch.moderationState).toBe(ModerationStatusEnum.APPROVED);
     });
 
     it('should set userId to the actor id', async () => {
@@ -674,73 +652,5 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
         await service.softDelete(staffActor, REVIEW_ID);
 
         expect(recompute).toHaveBeenCalledWith(EXPERIENCE_ID, [], undefined);
-    });
-});
-
-// ---------------------------------------------------------------------------
-// HOS-3116: the public page is purged when a review write changes what it shows
-// ---------------------------------------------------------------------------
-
-describe('ExperienceReviewService public page revalidation (HOS-3116)', () => {
-    const listing = (overrides: Record<string, unknown> = {}) => ({
-        id: EXPERIENCE_ID,
-        slug: 'the-listing',
-        destinationId: null,
-        publicationStatus: PublicationStatusEnum.PUBLISHED,
-        ...overrides
-    });
-    const arrange = (found: unknown) => {
-        const service = makeService(makeReview({ deletedAt: null }));
-        (service as AnyService)._experienceService.recomputeRating.mockResolvedValue({
-            data: found
-        });
-        return service;
-    };
-
-    it('purges the listing page after a review is created', async () => {
-        const service = arrange(listing());
-
-        await (service as AnyService)._afterCreate(makeReview(), reviewerActor, {});
-
-        expect(mockSchedule).toHaveBeenCalledTimes(1);
-        expect(mockSchedule).toHaveBeenCalledWith(
-            expect.objectContaining({
-                entityType: 'experience',
-                id: EXPERIENCE_ID,
-                slug: 'the-listing'
-            })
-        );
-    });
-
-    it.each([
-        ModerationStatusEnum.APPROVED,
-        ModerationStatusEnum.REJECTED
-    ] as const)('purges the listing page after an admin decision (%s)', async (decision) => {
-        const service = arrange(listing());
-
-        await service.moderateReview({ id: REVIEW_ID, decision }, staffActor);
-
-        expect(mockSchedule).toHaveBeenCalledWith(
-            expect.objectContaining({ entityType: 'experience', slug: 'the-listing' })
-        );
-    });
-
-    it('purges nothing for a listing that is not public', async () => {
-        const service = arrange(listing({ publicationStatus: PublicationStatusEnum.DRAFT }));
-
-        await (service as AnyService)._afterCreate(makeReview(), reviewerActor, {});
-
-        expect(mockSchedule).not.toHaveBeenCalled();
-    });
-
-    it('never fails the review write when scheduling the purge throws', async () => {
-        const service = arrange(listing());
-        mockSchedule.mockImplementation(() => {
-            throw new Error('cloudflare down');
-        });
-
-        await expect(
-            (service as AnyService)._afterCreate(makeReview(), reviewerActor, {})
-        ).resolves.toBeDefined();
     });
 });

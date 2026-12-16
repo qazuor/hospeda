@@ -59,7 +59,7 @@ import type {
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
-import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation.js';
+import { recomputeListingReviewRating } from '../listing/listing-review-rating.js';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
 import { resolveListingReviewInitialState } from '../listing/review-initial-moderation.js';
@@ -714,22 +714,13 @@ export class ExperienceReviewService extends BaseCrudService<
         experienceId: string,
         ctx: ServiceContext
     ): Promise<void> {
-        try {
-            const { items: approvedReviews } = await this.model.findAll(
-                {
-                    experienceId,
-                    moderationState: ModerationStatusEnum.APPROVED,
-                    deletedAt: null
-                },
-                { pageSize: 10000 },
-                undefined,
-                ctx?.tx
-            );
-
-            // Extract the rating breakdown from each APPROVED review row.
-            // Experience reviews use ExperienceRatingSchema: food/service/ambiance/value.
-            const ratingRows = approvedReviews.map((r) => {
-                const raw = r as Record<string, unknown>;
+        await recomputeListingReviewRating({
+            entityType: 'experience',
+            listingId: experienceId,
+            listingKey: 'experienceId',
+            model: this.model,
+            service: this._experienceService,
+            toRatingRow: (raw) => {
                 const rating = raw.rating as Record<string, number | null> | null | undefined;
                 return {
                     food: rating?.food ?? null,
@@ -738,24 +729,8 @@ export class ExperienceReviewService extends BaseCrudService<
                     value: rating?.value ?? null,
                     overallRating: raw.overallRating as number | null | undefined
                 };
-            });
-
-            const recomputed = await this._experienceService.recomputeRating(
-                experienceId,
-                ratingRows,
-                ctx?.tx
-            );
-            // The public page shows the rating and the review list, so a change in either
-            // purges it, as accommodation does on every review write (HOS-3116).
-            if (recomputed.data) {
-                await scheduleListingMediaRevalidation({
-                    entityType: 'experience',
-                    listing: recomputed.data
-                });
-            }
-        } catch {
-            // Swallow recompute errors to prevent a rating-update failure from
-            // rolling back the review write (best-effort denormalization).
-        }
+            },
+            ctx
+        });
     }
 }

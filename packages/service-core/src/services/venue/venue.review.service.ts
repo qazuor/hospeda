@@ -58,7 +58,7 @@ import type {
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
-import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation.js';
+import { recomputeListingReviewRating } from '../listing/listing-review-rating.js';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
 import { resolveListingReviewInitialState } from '../listing/review-initial-moderation.js';
@@ -795,43 +795,17 @@ export class VenueReviewService extends BaseCrudService<
      * @param ctx - Service context (carries the active transaction).
      */
     private async _recomputeListingRating(venueId: string, ctx: ServiceContext): Promise<void> {
-        try {
-            const { items: approvedReviews } = await this.model.findAll(
-                {
-                    venueId,
-                    moderationState: ModerationStatusEnum.APPROVED,
-                    deletedAt: null
-                },
-                { pageSize: 10000 },
-                undefined,
-                ctx?.tx
-            );
-
-            const ratingRows = approvedReviews.map((r) => {
-                const raw = r as Record<string, unknown>;
-                const rating = raw.rating as Record<string, number | null> | null | undefined;
-                return {
-                    ...(rating ?? {}),
-                    overallRating: raw.overallRating as number | null | undefined
-                };
-            });
-
-            const recomputed = await this._venueService.recomputeRating(
-                venueId,
-                ratingRows,
-                ctx?.tx
-            );
-            // The public page shows the rating and the review list, so a change in either
-            // purges it, as accommodation does on every review write (HOS-3116).
-            if (recomputed.data) {
-                await scheduleListingMediaRevalidation({
-                    entityType: 'venue',
-                    listing: recomputed.data
-                });
-            }
-        } catch {
-            // Swallow recompute errors to prevent a rating-update failure from
-            // rolling back the review write (best-effort denormalization).
-        }
+        await recomputeListingReviewRating({
+            entityType: 'venue',
+            listingId: venueId,
+            listingKey: 'venueId',
+            model: this.model,
+            service: this._venueService,
+            toRatingRow: (raw) => ({
+                ...((raw.rating as Record<string, number | null> | null | undefined) ?? {}),
+                overallRating: raw.overallRating as number | null | undefined
+            }),
+            ctx
+        });
     }
 }
