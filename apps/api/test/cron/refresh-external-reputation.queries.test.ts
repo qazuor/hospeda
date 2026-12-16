@@ -8,40 +8,45 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { accommodationExternalListings } from '../../../../packages/db/src/schemas/accommodation-external/accommodation_external_listings.dbschema';
+import { accommodationExternalReputation } from '../../../../packages/db/src/schemas/accommodation-external/accommodation_external_reputation.dbschema';
 import {
     getEnabledAccommodationIds,
     getGoogleSnippetTimestamps
 } from '../../src/cron/jobs/refresh-external-reputation.queries.js';
 
-const { mockRows } = vi.hoisted(() => ({ mockRows: { value: [] as unknown[] } }));
+const { mockRows, captured } = vi.hoisted(() => ({
+    mockRows: { value: [] as unknown[] },
+    captured: { projections: [] as Array<Record<string, unknown>> }
+}));
 
-vi.mock('@repo/db', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@repo/db')>();
-    const cols = {
-        accommodationId: 'accommodationId',
-        venueId: 'venueId',
-        experienceId: 'experienceId',
-        deletedAt: 'deletedAt',
-        showReviews: 'showReviews',
-        showLink: 'showLink',
-        platform: 'platform',
-        snippetsFetchedAt: 'snippetsFetchedAt'
-    };
-    const thenable = () => {
+// Only the DB handle is stubbed. The real tables and operators stay in place,
+// so the captured projection holds the actual schema column objects.
+vi.mock('@repo/db', async () => {
+    // The suite-wide setup replaces `@repo/db` wholesale, so the real operators
+    // and the two real schema tables are supplied here.
+    const drizzle = await import('drizzle-orm');
+    const listings = await import(
+        '../../../../packages/db/src/schemas/accommodation-external/accommodation_external_listings.dbschema'
+    );
+    const reputation = await import(
+        '../../../../packages/db/src/schemas/accommodation-external/accommodation_external_reputation.dbschema'
+    );
+    const builder = (projection: Record<string, unknown>) => {
+        captured.projections.push(projection);
         const chain: Record<string, unknown> = {};
         chain.from = () => chain;
         chain.where = () => Promise.resolve(mockRows.value);
         return chain;
     };
     return {
-        ...actual,
-        accommodationExternalListings: cols,
-        accommodationExternalReputation: cols,
-        and: () => undefined,
-        or: () => undefined,
-        eq: () => undefined,
-        isNull: () => undefined,
-        getDb: () => ({ selectDistinct: thenable, select: thenable })
+        and: drizzle.and,
+        or: drizzle.or,
+        eq: drizzle.eq,
+        isNull: drizzle.isNull,
+        accommodationExternalListings: listings.accommodationExternalListings,
+        accommodationExternalReputation: reputation.accommodationExternalReputation,
+        getDb: () => ({ selectDistinct: builder, select: builder })
     };
 });
 
@@ -50,6 +55,7 @@ const SHARED_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 describe('refresh-external-reputation queries', () => {
     beforeEach(() => {
         mockRows.value = [];
+        captured.projections = [];
     });
 
     it('keeps accommodations as bare ids and maps venue and experience rows to targets', async () => {
@@ -90,5 +96,26 @@ describe('refresh-external-reputation queries', () => {
 
         expect(map.get(`venue:${SHARED_ID}`)).toEqual(venueAt);
         expect(map.get(`experience:${SHARED_ID}`)).toEqual(experienceAt);
+    });
+
+    it('projects each parent id from its own column on the listings table', async () => {
+        await getEnabledAccommodationIds();
+
+        const [projection] = captured.projections;
+        expect(projection?.accommodationId).toBe(accommodationExternalListings.accommodationId);
+        expect(projection?.venueId).toBe(accommodationExternalListings.venueId);
+        expect(projection?.experienceId).toBe(accommodationExternalListings.experienceId);
+    });
+
+    it('projects each parent id from its own column on the reputation table', async () => {
+        await getGoogleSnippetTimestamps();
+
+        const [projection] = captured.projections;
+        expect(projection?.accommodationId).toBe(accommodationExternalReputation.accommodationId);
+        expect(projection?.venueId).toBe(accommodationExternalReputation.venueId);
+        expect(projection?.experienceId).toBe(accommodationExternalReputation.experienceId);
+        expect(projection?.snippetsFetchedAt).toBe(
+            accommodationExternalReputation.snippetsFetchedAt
+        );
     });
 });
