@@ -64,6 +64,8 @@ export interface InsertAiUsageInput {
     readonly latencyMs: number;
     /** Call outcome: `success | error | fallback | quota_exceeded | ceiling_hit | kill_switch`. */
     readonly status: string;
+    /** False for spend whose quota is tracked by a separate operation. */
+    readonly countsTowardQuota?: boolean;
     /** Optional transaction client (falls back to `getDb()`). */
     readonly tx?: DrizzleClient;
 }
@@ -107,7 +109,10 @@ export async function insertAiUsage(input: InsertAiUsageInput): Promise<SelectAi
         costEstimateMicroUsd: rest.costEstimateMicroUsd,
         audioSeconds: rest.audioSeconds ?? null,
         latencyMs: rest.latencyMs,
-        status: rest.status
+        status: rest.status,
+        ...(rest.countsTowardQuota === undefined
+            ? {}
+            : { countsTowardQuota: rest.countsTowardQuota })
     };
 
     const rows = await db.insert(aiUsage).values(values).returning();
