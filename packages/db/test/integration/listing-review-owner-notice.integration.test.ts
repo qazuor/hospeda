@@ -11,10 +11,13 @@ import { readFileSync } from 'node:fs';
 import { LifecycleStatusEnum, ModerationStatusEnum } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
+import { AccommodationReviewModel } from '../../src/models/accommodation/accommodationReview.model.ts';
 import { ExperienceModel } from '../../src/models/experience/experience.model.ts';
 import { ExperienceReviewModel } from '../../src/models/experience/experienceReview.model.ts';
 import { VenueModel } from '../../src/models/venue/venue.model.ts';
 import { VenueReviewModel } from '../../src/models/venue/venueReview.model.ts';
+import { accommodations } from '../../src/schemas/accommodation/accommodation.dbschema.ts';
+import { accommodationReviews } from '../../src/schemas/accommodation/accommodation_review.dbschema.ts';
 import { destinations } from '../../src/schemas/destination/destination.dbschema.ts';
 import { experienceReviews } from '../../src/schemas/experience/experience_review.dbschema.ts';
 import { users } from '../../src/schemas/user/user.dbschema.ts';
@@ -51,7 +54,27 @@ const CASES = [
     }
 ] as const;
 
-type Fixture = (typeof CASES)[number];
+/** Accommodation has no `applyModeration` and no listing model here: it is inserted directly. */
+const ACCOMMODATION_CASE = {
+    name: 'accommodation',
+    Listing: null,
+    reviewModel: () => new AccommodationReviewModel(),
+    reviewTable: accommodationReviews,
+    listingKey: 'accommodationId',
+    rating: {
+        cleanliness: 5,
+        hospitality: 5,
+        services: 5,
+        accuracy: 5,
+        communication: 5,
+        location: 5
+    },
+    extra: {}
+} as const;
+
+const ALL_CASES = [...CASES, ACCOMMODATION_CASE] as const;
+
+type Fixture = (typeof ALL_CASES)[number];
 
 /** The UPDATE statements of the 0299 backfill, read from the migration file itself. */
 function backfillStatements(): string[] {
@@ -76,6 +99,25 @@ async function seedListing(db: DrizzleClient, fixture: Fixture) {
     const destination = testData.destination();
     await db.insert(users).values(owner);
     await db.insert(destinations).values(destination);
+    if (fixture.Listing === null) {
+        const [row] = await db
+            .insert(accommodations)
+            .values({
+                publicationStatus: 'PUBLISHED' as const,
+                inactiveSince: new Date(),
+                deadlinesVersion: 1,
+                ownerId: owner.id,
+                destinationId: destination.id,
+                slug: `notice-${crypto.randomUUID()}`,
+                name: 'Notice accommodation',
+                summary: 'summary',
+                description: 'description',
+                type: 'HOUSE' as const
+            } as never)
+            .returning({ id: accommodations.id });
+        if (!row) throw new Error('accommodation insert failed');
+        return { listingId: row.id, ownerId: owner.id };
+    }
     const listing = await new (
         fixture.Listing as new () => {
             create: (d: never, tx: unknown) => Promise<{ id: string }>;
@@ -118,7 +160,14 @@ async function seedReview(
     return row.id;
 }
 
-describe.each(CASES)('$name migration 0299 backfill (HOS-3116)', (fixture) => {
+/** Approves a review the way an admin decision does, whatever the vertical. */
+async function approve(db: DrizzleClient, fixture: Fixture, id: string) {
+    await db.execute(
+        sql`UPDATE ${fixture.reviewTable} SET moderation_state = 'APPROVED' WHERE id = ${id}`
+    );
+}
+
+describe.each(ALL_CASES)('$name migration 0299 backfill (HOS-3116)', (fixture) => {
     it('marks APPROVED and REJECTED rows that pre-date it as announced, and leaves PENDING claimable', async () => {
         await withTestTransaction(async (tx) => {
             // Arrange: rows exist BEFORE the backfill runs (column is NULL everywhere)
@@ -145,15 +194,9 @@ describe.each(CASES)('$name migration 0299 backfill (HOS-3116)', (fixture) => {
             // Assert: an approved review is not announced again, a rejected one that is
             // approved later is not either, and a pending one notifies once when approved
             expect(await model.claimOwnerNotice({ id: approved }, tx)).toBeNull();
-            await model.applyModeration(
-                { id: rejected, decision: 'APPROVED', moderatedById: null as never },
-                tx
-            );
+            await approve(tx, fixture, rejected);
             expect(await model.claimOwnerNotice({ id: rejected }, tx)).toBeNull();
-            await model.applyModeration(
-                { id: pending, decision: 'APPROVED', moderatedById: null as never },
-                tx
-            );
+            await approve(tx, fixture, pending);
             expect(await model.claimOwnerNotice({ id: pending }, tx)).not.toBeNull();
             expect(await model.claimOwnerNotice({ id: pending }, tx)).toBeNull();
         });
