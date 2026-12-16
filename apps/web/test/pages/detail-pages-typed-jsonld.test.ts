@@ -23,6 +23,20 @@ const publicacionesSrc = readFileSync(resolve(PAGES_BASE, 'publicaciones/[slug].
 const eventosSrc = readFileSync(resolve(PAGES_BASE, 'eventos/[slug].astro'), 'utf8');
 const destinosSrc = readFileSync(resolve(PAGES_BASE, 'destinos/[...path].astro'), 'utf8');
 
+it('keeps the self-canonical for hierarchical destination routes', () => {
+    const destinationLayout = destinosSrc.match(/<DetailLayout\b[\s\S]*?\n>/)?.[0];
+    const detailLayoutSrc = readFileSync(
+        resolve(__dirname, '../../src/layouts/DetailLayout.astro'),
+        'utf8'
+    );
+
+    // The destination must keep the request-path default rather than passing the flat Place URL.
+    expect(destinationLayout).toBeDefined();
+    expect(destinationLayout).not.toMatch(/\bcanonicalPath\s*=/);
+    expect(detailLayoutSrc).toMatch(/canonicalPath\s*=\s*Astro\.url\.pathname/);
+    expect(detailLayoutSrc).toContain('canonical={canonicalUrl}');
+});
+
 const lodgingComponentSrc = readFileSync(resolve(SEO_BASE, 'LodgingBusinessJsonLd.astro'), 'utf8');
 const articleComponentSrc = readFileSync(resolve(SEO_BASE, 'ArticleJsonLd.astro'), 'utf8');
 const eventComponentSrc = readFileSync(resolve(SEO_BASE, 'EventJsonLd.astro'), 'utf8');
