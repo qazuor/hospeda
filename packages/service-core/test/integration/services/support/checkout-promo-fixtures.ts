@@ -107,6 +107,31 @@ export async function checkoutFixture() {
 
 export type CheckoutFixture = Awaited<ReturnType<typeof checkoutFixture>>;
 
+/** A monthly ARS option of a fresh plan in another vertical, for cross-vertical cases. */
+export async function monthlyOptionIn(vertical: 'venue' | 'experience'): Promise<string> {
+    const pool = getServiceTestPool();
+    const planId = (
+        await pool.query<{ id: string }>(
+            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
+            [vertical, `checkout-${crypto.randomUUID()}`, 'Checkout plan']
+        )
+    ).rows[0]?.id;
+    const versionId = (
+        await pool.query<{ id: string }>(
+            'INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause, inherits_tourist_vip) VALUES ($1, $2, $3, true, true, 0, false, false) RETURNING id',
+            [planId, vertical, nextPlanVersionRank()]
+        )
+    ).rows[0]?.id;
+    const id = (
+        await pool.query<{ id: string }>(
+            "INSERT INTO billing_option (plan_version_id, cycle, amount, currency) VALUES ($1, 'monthly', $2, 'ARS') RETURNING id",
+            [versionId, LIST_AMOUNT]
+        )
+    ).rows[0]?.id;
+    if (!id) throw new Error('cross-vertical option missing');
+    return id;
+}
+
 /** Runs S1 for the fixture's user. */
 export async function checkout(
     fixture: CheckoutFixture,
@@ -167,7 +192,12 @@ export async function makeReferee(fixture: CheckoutFixture): Promise<string> {
  * points the enabled program at it.
  */
 export async function pointProgramAtRefereeCode(
-    input: { readonly value?: number; readonly enabled?: boolean } = {}
+    input: {
+        readonly value?: number;
+        readonly enabled?: boolean;
+        /** Restricts the code to these verticals (default: all verticals). */
+        readonly verticals?: readonly string[];
+    } = {}
 ) {
     const db = getServiceTestDb();
     const [code] = await db
@@ -179,8 +209,8 @@ export async function pointProgramAtRefereeCode(
             value: input.value ?? 50,
             durationKind: 'FIRST_CHARGE',
             durationCharges: null,
-            allVerticals: true,
-            verticals: null,
+            allVerticals: input.verticals === undefined,
+            verticals: input.verticals ? [...input.verticals] : null,
             totalQuota: null,
             validFrom: new Date('2026-01-01T00:00:00.000Z'),
             validUntil: null,
@@ -212,6 +242,7 @@ export async function typedCode(input: {
     readonly stackable?: boolean;
     readonly usableWithAnotherActive?: boolean;
     readonly systemPurpose?: 'REFERRAL_REFEREE';
+    readonly totalQuota?: number | null;
 }) {
     const [code] = await getServiceTestDb()
         .insert(promoCodes)
@@ -224,7 +255,7 @@ export async function typedCode(input: {
             durationCharges: null,
             allVerticals: true,
             verticals: null,
-            totalQuota: null,
+            totalQuota: input.totalQuota ?? null,
             validFrom: new Date('2026-01-01T00:00:00.000Z'),
             validUntil: null,
             stackable: input.stackable ?? true,

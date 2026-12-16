@@ -2,10 +2,10 @@ import type { CreatePendingAuthorizationInput, PendingAuthorizationRow } from '@
 import { getDb, subscriptionModel } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { holdsUnusedRedemption, readCheckoutPromoCode } from '../promo/checkout-promo-code';
 import { attachCheckoutPromos } from '../promo/checkout-promos';
 import { readLivePromos } from '../promo/live-promos';
 import { assertPromoCodeAvailable } from '../promo/promo-availability';
-import { readPromoCode } from '../promo/redeem-discount-eligibility';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option';
 
 /**
@@ -47,14 +47,26 @@ export async function createPendingWithPromos(input: {
     });
 }
 
+/** Thrown inside a dry-run attach to roll its transaction back on success. */
+class DryRunRollback extends Error {}
+
 /**
  * HOS-3104: attaches a code typed now to a pending row S1 keeps (the retry after
  * a rejected creation mints a new key on the same row), in its own transaction,
- * before the provider is asked for the amount again.
+ * before the provider is asked for the amount again. The code is judged against
+ * the promos the row already holds (review H1), and one it already holds is a
+ * no-op (review L2).
  *
- * @param input.subscription - The pending row kept by S1
+ * With `dryRun` the same attach runs and is rolled back: S1 calls it before it
+ * REPLACES a reusable row (review L1). The replacement carries every unused
+ * promo of the replaced row, so judging the code against that row is judging it
+ * against what the new attempt will hold, and a code that will be refused is
+ * refused BEFORE `replacePendingAttempt` cancels the live preapproval.
+ *
+ * @param input.subscription - The pending row kept (or about to be replaced) by S1
  * @param input.promoCode - The code typed now
  * @param input.now - The checkout instant
+ * @param input.dryRun - Judge only; write nothing
  */
 export async function attachPromoToKeptPending(input: {
     readonly subscription: {
@@ -66,6 +78,7 @@ export async function attachPromoToKeptPending(input: {
     };
     readonly promoCode: string;
     readonly now: Date;
+    readonly dryRun?: boolean;
 }): Promise<void> {
     const { subscription } = input;
     if (
@@ -84,17 +97,22 @@ export async function attachPromoToKeptPending(input: {
     if (!option)
         throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Anchored billing option missing');
     const { userId, vertical } = subscription;
-    await getDb().transaction(async (tx) => {
-        await attachCheckoutPromos({
-            tx,
-            userId,
-            subscriptionId: subscription.id,
-            vertical,
-            option,
-            typedCode: input.promoCode,
-            now: input.now
+    try {
+        await getDb().transaction(async (tx) => {
+            await attachCheckoutPromos({
+                tx,
+                userId,
+                subscriptionId: subscription.id,
+                vertical,
+                option,
+                typedCode: input.promoCode,
+                now: input.now
+            });
+            if (input.dryRun) throw new DryRunRollback();
         });
-    });
+    } catch (error) {
+        if (!(error instanceof DryRunRollback)) throw error;
+    }
 }
 
 /**
@@ -112,20 +130,32 @@ export async function pendingCarriesCode(input: {
 
 /**
  * HOS-3104: refuses a typed code that can never be redeemed (unknown, system,
- * another vertical, closed, out of its window or quota) BEFORE S1 replaces a
- * reusable attempt for it. The full rules run again when the code is attached.
+ * not a discount, another vertical, closed, out of its window or quota) BEFORE
+ * S1 touches any attempt for it. The full rules run again when the code is
+ * attached. A code the user already holds unused on an unpaid attempt of the
+ * vertical is a resubmission: its availability is not judged again (review L2).
  */
 export async function assertTypedCodeRedeemable(input: {
+    readonly userId: string;
     readonly code: string;
     readonly vertical: string;
     readonly now: Date;
 }): Promise<void> {
     await getDb().transaction(async (tx) => {
-        const promo = await readPromoCode({
+        const promo = await readCheckoutPromoCode({
             tx,
             code: input.code.trim(),
             vertical: input.vertical
         });
+        if (
+            await holdsUnusedRedemption({
+                tx,
+                userId: input.userId,
+                vertical: input.vertical,
+                promoCodeId: promo.id
+            })
+        )
+            return;
         await assertPromoCodeAvailable({ tx, promo, now: input.now });
     });
 }
