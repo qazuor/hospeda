@@ -103,7 +103,8 @@ async function nameReferee(userId: string): Promise<void> {
 
 describe('HOS-3103 FIRST_PAYMENT: the referee made their first payment and the hold started', () => {
     it('enqueues one mail with the masked name and the hold, whatever replays the credit or repairs it', async () => {
-        // Arrange
+        // Arrange: a hold other than the seeded one, so the payload proves it read the program.
+        await setReferralProgram({ holdDays: 21 });
         const fixture = await paymentFixture();
         await nameReferee(fixture.user.id);
         const referralId = await referRefereeOf(fixture);
@@ -112,6 +113,7 @@ describe('HOS-3103 FIRST_PAYMENT: the referee made their first payment and the h
 
         // Act
         await credit(fixture, paymentId);
+        const afterCredit = await progressMails(referrerUserId);
         await credit(fixture, paymentId);
         await enqueueReferralProgressMailIsolated({
             referralId,
@@ -123,13 +125,14 @@ describe('HOS-3103 FIRST_PAYMENT: the referee made their first payment and the h
 
         // Assert
         expect((await readReferral(referralId)).status).toBe('QUALIFYING');
-        expect(mails).toHaveLength(1);
+        expect(afterCredit).toHaveLength(1);
+        expect(mails).toEqual(afterCredit);
         expect(mails[0]?.payload).toEqual({
             referralId,
             locale: 'es',
             kind: 'FIRST_PAYMENT',
             refereeDisplayName: 'María',
-            holdDays: 30
+            holdDays: 21
         });
         expect(JSON.stringify(mails[0]?.payload)).not.toContain(fixture.user.email);
     });
@@ -248,6 +251,7 @@ describe('HOS-3103 SIGNED_UP: the referee signed up through the referrer link', 
 
         // Act
         const first = await attributeReferral({ refereeUserId, code });
+        const afterSignup = await progressMails(referrerUserId);
         const second = await attributeReferral({ refereeUserId, code });
         await enqueueReferralProgressMailIsolated({
             referralId: first.referralId ?? '',
@@ -259,7 +263,8 @@ describe('HOS-3103 SIGNED_UP: the referee signed up through the referrer link', 
 
         // Assert
         expect([first.outcome, second.outcome]).toEqual(['ATTRIBUTED', 'ALREADY_ATTRIBUTED']);
-        expect(mails).toHaveLength(1);
+        expect(afterSignup).toHaveLength(1);
+        expect(mails).toEqual(afterSignup);
         expect(mails[0]?.payload).toEqual({
             referralId: first.referralId,
             locale: 'es',
@@ -310,6 +315,7 @@ describe('HOS-3103 CAP_REACHED: the referral was recorded OVER_CAP', () => {
 
         // Act
         const first = await createReferralReward({ referralId, now: courtesyNow });
+        const afterPass = await progressMails(referrer.userId);
         const second = await createReferralReward({ referralId, now: courtesyNow });
         await enqueueReferralProgressMailIsolated({
             referralId,
@@ -321,7 +327,8 @@ describe('HOS-3103 CAP_REACHED: the referral was recorded OVER_CAP', () => {
 
         // Assert
         expect([first.outcome, second.outcome]).toEqual(['OVER_CAP', 'NONE']);
-        expect(mails).toHaveLength(1);
+        expect(afterPass).toHaveLength(1);
+        expect(mails).toEqual(afterPass);
         expect(mails[0]?.payload).toEqual({
             referralId,
             locale: 'es',
