@@ -112,11 +112,10 @@ describe('WA-3 — no facet-surface page feeds its query string into the canonic
         });
     }
 
-    it('the destination detail page relies on the layout default (no canonical of its own)', () => {
-        // Recorded because it is the WA-3 question the spec actually asked. If a
-        // future change gives this page an explicit canonical, the loop above
-        // still guards it — this assertion just documents today's shape.
+    it('the destination detail canonical uses only the pathname of the Place URL', () => {
         const src = readFileSync(resolve(PAGES_DIR, 'destinos/[...path].astro'), 'utf8');
-        expect(canonicalPathLines(src)).toEqual([]);
+        expect(canonicalPathLines(src).map((line) => line.trim())).toEqual([
+            'canonicalPath={new URL(placeUrl).pathname}'
+        ]);
     });
 });

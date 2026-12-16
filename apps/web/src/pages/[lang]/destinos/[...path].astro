@@ -55,6 +55,7 @@ import { DestinationReviewSidebarCard } from '@/components/destination/Destinati
 import DestinationReviewSignInCta from '@/components/destination/DestinationReviewSignInCta.astro';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
+import { buildDestinationPlaceUrl, readJsonLdDate } from '@/lib/seo/entity-jsonld';
 import {
     faqSetInLanguage,
     faqsInPageLanguage,
@@ -553,8 +554,10 @@ const poiMapCenter =
 		? { lat: destLat, long: destLng }
 		: null;
 
-// HOS-3078: `Astro.site` ends in a slash (double slash when joined to the pathname).
-const placeUrl = buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() });
+// Flat destination URLs are the ones advertised in the sitemap and cards.
+const placeUrl = slug
+	? buildDestinationPlaceUrl({ slug, locale, siteUrl: getSiteUrl() })
+	: buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() });
 const placeImage =
 	featuredImageObj.url && !featuredImageObj.url.includes('placeholder')
 		? featuredImageObj.url
@@ -603,6 +606,7 @@ const isThinContent = resolveDestinationNoindex({
 	ogRating={stats.averageRating > 0 ? stats.averageRating.toFixed(1) : undefined}
 	showBreadcrumbs={true}
 	showSidebar={true}
+	canonicalPath={new URL(placeUrl).pathname}
 	noindex={isThinContent}
 >
 	<PlaceJsonLd
@@ -610,6 +614,7 @@ const isThinContent = resolveDestinationNoindex({
 		name={name}
 		description={summary || description}
 		url={placeUrl}
+		dateModified={readJsonLdDate({ value: dest.updatedAt })}
 		image={placeImage}
 		geo={placeGeo}
 		sameAs={placeSameAs}

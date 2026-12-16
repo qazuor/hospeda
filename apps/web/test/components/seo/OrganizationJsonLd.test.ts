@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ORGANIZATION_INFO } from '../../../src/lib/constants';
+import { buildOrganizationIdentity } from '../../../src/lib/seo/entity-jsonld';
 
 const src = readFileSync(
     resolve(__dirname, '../../../src/components/seo/OrganizationJsonLd.astro'),
@@ -32,8 +33,9 @@ describe('OrganizationJsonLd.astro (SPEC-157 REQ-5)', () => {
             expect(src).toContain('readonly url: string');
         });
 
-        it('declares logo prop', () => {
-            expect(src).toContain('readonly logo: string');
+        it('shares the absolute brand logo with other nodes', () => {
+            const identity = buildOrganizationIdentity({ siteUrl: 'https://hospeda.com.ar/' });
+            expect(identity.logo).toBe('https://hospeda.com.ar/android-chrome-512x512.png');
         });
 
         it('declares sameAs prop as ReadonlyArray', () => {
@@ -79,8 +81,8 @@ describe('OrganizationJsonLd.astro (SPEC-157 REQ-5)', () => {
             expect(src).toContain('foundingDate?:');
         });
 
-        it('emits an @id of `${url}#organization` for entity linking', () => {
-            expect(src).toMatch(/['"]@id['"]\s*:\s*`\$\{url\}#organization`/);
+        it('uses the shared identity for entity linking', () => {
+            expect(src).toContain('...buildOrganizationIdentity({ siteUrl: url })');
         });
 
         it('emits a PostalAddress shape from address fields', () => {

@@ -13,6 +13,83 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+    buildArticleLinks,
+    buildLodgingLink,
+    readJsonLdDate
+} from '../../src/lib/seo/entity-jsonld';
+import { serializeJsonLd } from '../../src/lib/seo/jsonld-output';
+import { assertOutput, buildOutputFixtures, siteUrl } from './json-ld-output-fixtures';
+
+describe('Serialized JSON-LD URLs and graph links (HOS-3084 / HOS-3100)', () => {
+    const fixtures = buildOutputFixtures();
+
+    it.each(
+        Object.entries(fixtures)
+    )('validates nested URLs and blank strings for %s', (_name, data) => {
+        assertOutput({ data });
+    });
+
+    it.each([
+        '/relative/',
+        'http://localhost:4321/es/',
+        'https://other.test/es/',
+        `${siteUrl}/es//x/`
+    ])('rejects noncanonical nested references: %s', (id) => {
+        expect(() => assertOutput({ data: { publisher: { '@id': id } } })).toThrow();
+    });
+
+    it('links WebSite and the publisher and fallback author to the same Organization', () => {
+        const id = `${siteUrl}/#organization`;
+        expect(fixtures.organization['@id']).toBe(id);
+        expect(fixtures.website).toMatchObject({
+            '@id': `${siteUrl}/#website`,
+            publisher: { '@id': id }
+        });
+        expect(fixtures.article).toMatchObject({
+            author: { '@id': id },
+            publisher: {
+                '@id': id,
+                logo: { '@type': 'ImageObject', url: fixtures.organization.logo }
+            },
+            mainEntityOfPage: { '@type': 'WebPage', '@id': fixtures.article.url },
+            inLanguage: 'es'
+        });
+    });
+
+    it('credits a real author as a Person and uses a typed destination node on both pages', () => {
+        const article = buildArticleLinks({
+            url: fixtures.article.url,
+            inLanguage: 'es',
+            author: { name: 'Ana' }
+        });
+        expect(article.author).toMatchObject({ '@type': 'Person', name: 'Ana' });
+        const id = `${siteUrl}/es/destinos/colon/#place`;
+        expect(fixtures.destination['@id']).toBe(id);
+        expect(fixtures.lodgingPlace).toMatchObject({ '@id': id, '@type': 'TouristDestination' });
+        expect(fixtures.lodging['@id']).toBe(`${fixtures.lodging.url}#lodging`);
+        expect(fixtures.lodging.containedInPlace).toEqual({ '@id': id });
+        expect(buildLodgingLink({ url: fixtures.lodging.url }).containedInPlace).toBeUndefined();
+    });
+
+    it('keeps the public gallery and removes blank fields and blank array items', () => {
+        const json = JSON.parse(serializeJsonLd({ data: fixtures.lodging, siteUrl }));
+        expect(json.address).toEqual({ addressLocality: 'Colón' });
+        expect(json.image).toHaveLength(2);
+        expect(json.image[0]).toBe(`${siteUrl}/assets/cover.webp`);
+        const gallery = new URL(json.image[1]);
+        expect(gallery.origin).toBe(siteUrl);
+        expect(gallery.searchParams.get('href')).toBe(fixtures.lodging.image[1]);
+    });
+
+    it('uses a real updatedAt timestamp and omits absent or invalid dates', () => {
+        expect(readJsonLdDate({ value: '2026-11-08T12:00:00-03:00' })).toBe(
+            '2026-11-08T15:00:00.000Z'
+        );
+        expect(readJsonLdDate({ value: undefined })).toBeUndefined();
+        expect(readJsonLdDate({ value: 'invalid' })).toBeUndefined();
+    });
+});
 
 const PAGES_DIR = resolve(__dirname, '../../src/pages/[lang]');
 const TRANSFORMS_FILE = resolve(__dirname, '../../src/lib/api/transforms.ts');
@@ -324,8 +401,8 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
                 resolve(__dirname, '../../src/components/seo/ArticleJsonLd.astro'),
                 'utf8'
             );
-            expect(componentSrc).toMatch(/publisher:\s*\{/);
-            expect(componentSrc).toMatch(/'@type':\s*'Organization'/);
+            expect(componentSrc).toContain('...buildArticleLinks({ url, author, inLanguage })');
+            expect(buildOutputFixtures().article.publisher['@type']).toBe('Organization');
         });
 
         it('destination detail: PlaceJsonLd component emits geo coordinates conditionally', () => {
