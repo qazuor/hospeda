@@ -297,6 +297,7 @@
                 "contactSocial": "Contato e redes",
                 "seo": "Buscadores (Google)",
                 "seoDescription": "Escolha como sua propriedade aparece quando alguém a encontra no Google. Os dois campos são opcionais: se ficarem vazios, publicamos o nome e o resumo da sua propriedade.",
+                "listingSeoDescription": "Escolha como seu anúncio aparece quando alguém o encontra no Google. Deixe os campos em branco para usar o nome e o resumo do anúncio.",
                 "aiQuestions": "Perguntas à IA",
                 "policies": "Políticas"
             },
@@ -356,6 +357,8 @@
                 "seoTitleHint": "O título em negrito exibido no resultado de busca. Por enquanto só se aplica em espanhol — em inglês e português ainda é exibido o nome da sua propriedade.",
                 "seoDescription": "Descrição para o Google",
                 "seoDescriptionHint": "O texto exibido abaixo do título no resultado de busca. Assim como o título, por enquanto só se aplica em espanhol.",
+                "listingSeoTitleHint": "O título exibido no resultado de busca. O mesmo texto é usado em todos os idiomas do seu anúncio.",
+                "listingSeoDescriptionHint": "O texto exibido abaixo do título. O mesmo texto é usado em todos os idiomas do seu anúncio.",
                 "seoDefaultPreview": "Se ficar vazio, publicamos: «{{value}}»"
             },
             "photo": {

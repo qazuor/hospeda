@@ -291,7 +291,8 @@ export const EDITOR_SECTION_SLUGS = {
         promotions: 'promociones',
         faqs: 'preguntas',
         nightInfo: 'de-noche',
-        translations: 'traducciones'
+        translations: 'traducciones',
+        seo: 'seo'
     },
     experience: {
         basicInfo: 'datos',
@@ -303,7 +304,8 @@ export const EDITOR_SECTION_SLUGS = {
         media: 'fotos',
         contact: 'contacto',
         faqs: 'preguntas',
-        translations: 'traducciones'
+        translations: 'traducciones',
+        seo: 'seo'
     }
 } as const satisfies {
     readonly [V in ListingVertical]: Record<

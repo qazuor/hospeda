@@ -92,7 +92,8 @@ describe('HELP_INDEX', () => {
     it('holds exactly the 16 migrated topic ids plus the new ones, sorted by id', () => {
         // Articles written after the migration (HOS-2410 PR-5: help-center;
         // HOS-2589: owner-promotions;
-        // HOS-2941: featured-listing, then the five high-priority guides).
+        // HOS-2941: featured-listing, then the five high-priority guides;
+        // HOS-3047: seo-google).
         const added = [
             'accommodation-basic-info',
             'edit-profile',
@@ -103,7 +104,8 @@ describe('HELP_INDEX', () => {
             'listing-stats',
             'opening-hours',
             'owner-promotions',
-            'password'
+            'password',
+            'seo-google'
         ];
         expect(HELP_ARTICLES.map((article) => article.id)).toEqual(
             [...Object.keys(MIGRATION), ...added].sort()
