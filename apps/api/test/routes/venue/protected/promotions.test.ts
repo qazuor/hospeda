@@ -387,6 +387,37 @@ describe('AC-14 roles are permissions only', () => {
     });
 });
 
+describe('error contract order: the child promotion 404s before the commercial gate', () => {
+    it('a missing or foreign promotion answers 404, not 403, even without create_promotions', async () => {
+        // Arrange: a downgraded owner and a promotion that does not hang from this venue.
+        keys = [...BASE_KEYS];
+        mocks.findOneOfVenue.mockResolvedValue(null);
+        const app = buildApp();
+
+        // Act
+        const responses = await Promise.all([
+            put(app, { title: 'x' }),
+            patch(app, { title: 'x' }),
+            patch(app, { lifecycleState: 'ACTIVE' })
+        ]);
+
+        // Assert
+        for (const response of responses) {
+            expect(response.status).toBe(404);
+        }
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+
+    it('an own promotion of a downgraded owner still answers the commercial 403', async () => {
+        keys = [...BASE_KEYS];
+
+        const response = await put(buildApp(), { title: 'x' });
+
+        expect(response.status).toBe(403);
+        expect((await response.json()).error.code).toBe('ENTITLEMENT_REQUIRED');
+    });
+});
+
 describe('list', () => {
     it('answers the items with the quota counters, and the effective cap', async () => {
         maxActive = 7;
