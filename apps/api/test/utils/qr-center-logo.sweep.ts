@@ -85,9 +85,8 @@ describe('the full centre-mark decode sweep', () => {
         'decodes without the mark at every sweep size',
         async () => {
             for (const size of SWEEP_SIZES) {
-                expect(await renderQrPng({ data: DATA, options: { size } }).then(decode)).toBe(
-                    DATA
-                );
+                const buffer = await renderQrPng({ data: DATA, options: { size } });
+                expect(decode(buffer)).toBe(DATA);
             }
         },
         SWEEP_CASE_TIMEOUT_MS
