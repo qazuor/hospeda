@@ -21,3 +21,4 @@ export type {
     WorkingReputationResultInput
 } from './is-working-reputation-result.js';
 export { isWorkingReputationResult } from './is-working-reputation-result.js';
+export { REPUTATION_PERMISSIONS } from './reputation-scope.js';
