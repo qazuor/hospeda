@@ -19,8 +19,7 @@ export const LISTING_SECTIONS = {
                 'refreshSlugFromName',
                 'adminInfo',
                 'tags',
-                'rating',
-                'seo'
+                'rating'
             ],
             order: 1,
             group: 'property'
@@ -174,6 +173,14 @@ export const LISTING_SECTIONS = {
             fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
             order: 14,
             group: 'management'
+        },
+        {
+            id: 'seo',
+            vertical: 'venue',
+            common: true,
+            fields: ['seo'],
+            order: 15,
+            group: 'management'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
     experience: [
@@ -192,8 +199,7 @@ export const LISTING_SECTIONS = {
                 'refreshSlugFromName',
                 'adminInfo',
                 'tags',
-                'rating',
-                'seo'
+                'rating'
             ],
             order: 1,
             group: 'property'
@@ -283,6 +289,14 @@ export const LISTING_SECTIONS = {
             common: true,
             fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
             order: 10,
+            group: 'management'
+        },
+        {
+            id: 'seo',
+            vertical: 'experience',
+            common: true,
+            fields: ['seo'],
+            order: 11,
             group: 'management'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'experience'>[],

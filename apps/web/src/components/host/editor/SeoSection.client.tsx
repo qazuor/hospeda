@@ -1,11 +1,11 @@
 /**
  * @file SeoSection.client.tsx
- * @description Form section for the accommodation's search-result override
+ * @description Form section for a listing's search-result override
  * (G7 smoke, H-121). Kit `Section` + `Field` controls since HOS-2503; the
  * field ids, counters and default previews are unchanged.
  *
  * IMPORTANT scope caveat, carried in the copy on purpose: the public detail
- * page only reads `seo.title`/`seo.description` as an override on the `es`
+ * accommodation page only reads `seo.title`/`seo.description` as an override on the `es`
  * locale (`pickLocalizedSeo` in `apps/web/src/lib/seo.ts`) — `/en/` and `/pt/`
  * never consult it and fall back to the localized accommodation name. The
  * hint below says so explicitly rather than letting the host believe this
@@ -49,17 +49,6 @@ import styles from './SeoSection.module.css';
  * control's `aria-describedby` so the sentence reaches a screen-reader user
  * too: the placeholder's announcement is inconsistent across assistive tech.
  */
-const SEO_TITLE_PREVIEW_ID = `${ACCOMMODATION_FIELD_PREFIX}-seoTitle-default-preview`;
-const SEO_DESCRIPTION_PREVIEW_ID = `${ACCOMMODATION_FIELD_PREFIX}-seoDescription-default-preview`;
-
-const SEO_TITLE_ID = buildFieldId({ prefix: ACCOMMODATION_FIELD_PREFIX, name: 'seoTitle' });
-const SEO_DESCRIPTION_ID = buildFieldId({
-    prefix: ACCOMMODATION_FIELD_PREFIX,
-    name: 'seoDescription'
-});
-const SEO_TITLE_COUNTER_ID = `${SEO_TITLE_ID}-counter`;
-const SEO_DESCRIPTION_COUNTER_ID = `${SEO_DESCRIPTION_ID}-counter`;
-
 /**
  * Both SEO fields are `union([literal(''), string().min(N).max(M)])` in
  * `AccommodationUpdateHttpSchema`: empty is a valid "no override", but once
@@ -87,9 +76,14 @@ function joinIds(...ids: readonly (string | false)[]): string {
 /** Props for SeoSection. */
 export interface SeoSectionProps {
     readonly locale: SupportedLocale;
-    readonly data: AccommodationEditData;
+    readonly vertical?: 'accommodation' | 'venue' | 'experience';
+    readonly fieldIdPrefix?: string;
+    readonly data: Pick<
+        AccommodationEditData,
+        'seoTitle' | 'seoDescription' | 'seoTitleDefault' | 'seoDescriptionDefault'
+    >;
     readonly errors: Readonly<{ seoTitle?: string; seoDescription?: string }>;
-    readonly onFieldChange: (field: keyof AccommodationEditData, value: string) => void;
+    readonly onFieldChange: (field: 'seoTitle' | 'seoDescription', value: string) => void;
 }
 
 /**
@@ -99,8 +93,23 @@ export interface SeoSectionProps {
  * @param props - See {@link SeoSectionProps}.
  * @returns One kit Section.
  */
-export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionProps): JSX.Element {
+export function SeoSection({
+    locale,
+    vertical = 'accommodation',
+    fieldIdPrefix = ACCOMMODATION_FIELD_PREFIX,
+    data,
+    errors,
+    onFieldChange
+}: SeoSectionProps): JSX.Element {
     const { t } = createTranslations(locale);
+    const isAccommodation = vertical === 'accommodation';
+    const titleId = buildFieldId({ prefix: fieldIdPrefix, name: 'seoTitle' });
+    const descriptionId = buildFieldId({ prefix: fieldIdPrefix, name: 'seoDescription' });
+    // Associate visible preview and counter text with their control.
+    const titlePreviewId = `${fieldIdPrefix}-seoTitle-default-preview`;
+    const descriptionPreviewId = `${fieldIdPrefix}-seoDescription-default-preview`;
+    const titleCounterId = `${titleId}-counter`;
+    const descriptionCounterId = `${descriptionId}-counter`;
 
     // Already resolved by the transform with the public page's own rule. A
     // draft can have neither yet, so each is only shown once it exists.
@@ -117,21 +126,29 @@ export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionPr
             locale={locale}
             id="editor-seo"
             title={t('host.properties.editor.section.seo', 'Buscadores (Google)')}
-            description={t(
-                'host.properties.editor.section.seoDescription',
-                'Elegí cómo se muestra tu alojamiento cuando alguien lo encuentra en Google. Los dos campos son opcionales: si los dejás vacíos, publicamos el nombre y el resumen de tu propiedad.'
-            )}
-            helpId={sectionHelpId({ vertical: 'accommodation', slug: 'seo' })}
+            description={
+                isAccommodation
+                    ? t(
+                          'host.properties.editor.section.seoDescription',
+                          'Elegí cómo se muestra tu alojamiento cuando alguien lo encuentra en Google. Los dos campos son opcionales: si los dejás vacíos, publicamos el nombre y el resumen de tu propiedad.'
+                      )
+                    : t('host.properties.editor.section.listingSeoDescription')
+            }
+            helpId={sectionHelpId({ vertical, slug: 'seo' })}
         >
             <div className={styles.stack}>
                 <Field
                     locale={locale}
-                    id={SEO_TITLE_ID}
+                    id={titleId}
                     label={t('host.properties.editor.field.seoTitle', 'Título para Google')}
-                    hint={t(
-                        'host.properties.editor.field.seoTitleHint',
-                        'El título en negrita que se ve en el resultado de búsqueda. Por ahora solo se aplica en español — en inglés y portugués se sigue mostrando el nombre de tu propiedad.'
-                    )}
+                    hint={
+                        isAccommodation
+                            ? t(
+                                  'host.properties.editor.field.seoTitleHint',
+                                  'El título en negrita que se ve en el resultado de búsqueda. Por ahora solo se aplica en español — en inglés y portugués se sigue mostrando el nombre de tu propiedad.'
+                              )
+                            : t('host.properties.editor.field.listingSeoTitleHint')
+                    }
                     error={errors.seoTitle}
                 >
                     <TextInput
@@ -141,13 +158,13 @@ export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionPr
                         className={styles.defaultControl}
                         maxLength={SEO_TITLE_MAX}
                         aria-describedby={joinIds(
-                            showTitlePreview && SEO_TITLE_PREVIEW_ID,
-                            SEO_TITLE_COUNTER_ID
+                            showTitlePreview && titlePreviewId,
+                            titleCounterId
                         )}
                         onChange={(e) => onFieldChange('seoTitle', e.target.value)}
                     />
                     <CharacterCounter
-                        id={SEO_TITLE_COUNTER_ID}
+                        id={titleCounterId}
                         locale={locale}
                         current={data.seoTitle.length}
                         min={SEO_TITLE_MIN}
@@ -157,7 +174,7 @@ export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionPr
                     />
                     {showTitlePreview ? (
                         <p
-                            id={SEO_TITLE_PREVIEW_ID}
+                            id={titlePreviewId}
                             className={styles.defaultPreview}
                         >
                             {t(
@@ -171,15 +188,19 @@ export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionPr
 
                 <Field
                     locale={locale}
-                    id={SEO_DESCRIPTION_ID}
+                    id={descriptionId}
                     label={t(
                         'host.properties.editor.field.seoDescription',
                         'Descripción para Google'
                     )}
-                    hint={t(
-                        'host.properties.editor.field.seoDescriptionHint',
-                        'El texto que se ve debajo del título en el resultado de búsqueda. Como el título, por ahora solo se aplica en español.'
-                    )}
+                    hint={
+                        isAccommodation
+                            ? t(
+                                  'host.properties.editor.field.seoDescriptionHint',
+                                  'El texto que se ve debajo del título en el resultado de búsqueda. Como el título, por ahora solo se aplica en español.'
+                              )
+                            : t('host.properties.editor.field.listingSeoDescriptionHint')
+                    }
                     error={errors.seoDescription}
                 >
                     <Textarea
@@ -188,8 +209,8 @@ export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionPr
                         className={styles.defaultControl}
                         rows={3}
                         aria-describedby={joinIds(
-                            showDescriptionPreview && SEO_DESCRIPTION_PREVIEW_ID,
-                            SEO_DESCRIPTION_COUNTER_ID
+                            showDescriptionPreview && descriptionPreviewId,
+                            descriptionCounterId
                         )}
                         onChange={(e) =>
                             onFieldChange(
@@ -199,7 +220,7 @@ export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionPr
                         }
                     />
                     <CharacterCounter
-                        id={SEO_DESCRIPTION_COUNTER_ID}
+                        id={descriptionCounterId}
                         locale={locale}
                         current={data.seoDescription.length}
                         min={SEO_DESCRIPTION_MIN}
@@ -209,7 +230,7 @@ export function SeoSection({ locale, data, errors, onFieldChange }: SeoSectionPr
                     />
                     {showDescriptionPreview ? (
                         <p
-                            id={SEO_DESCRIPTION_PREVIEW_ID}
+                            id={descriptionPreviewId}
                             className={styles.defaultPreview}
                         >
                             {t(

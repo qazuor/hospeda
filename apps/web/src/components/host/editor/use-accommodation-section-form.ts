@@ -23,6 +23,7 @@ import { DUPLICATE_LOCATION_REASON } from '@repo/schemas';
 import { useCallback, useMemo, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
 import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
+import type { ApiResult } from '@/lib/api/types';
 import { useZodForm } from '@/lib/forms/use-zod-form';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -79,6 +80,8 @@ export function useAccommodationSectionForm<TValues extends object>({
     initialValues,
     ownFields,
     schema,
+    update = updateAccommodation,
+    fieldIdPrefix = ACCOMMODATION_FIELD_PREFIX,
     fieldKeyMap = {},
     extendPayload,
     onSaved
@@ -98,6 +101,11 @@ export function useAccommodationSectionForm<TValues extends object>({
      */
     readonly ownFields: readonly string[];
     readonly schema: ZodTypeAny;
+    readonly update?: (input: {
+        readonly id: string;
+        readonly data: Record<string, unknown>;
+    }) => Promise<ApiResult<unknown>>;
+    readonly fieldIdPrefix?: string;
     readonly fieldKeyMap?: FieldKeyMap;
     readonly extendPayload?: (input: {
         readonly payload: Record<string, unknown>;
@@ -130,7 +138,7 @@ export function useAccommodationSectionForm<TValues extends object>({
         useZodForm({
             schema,
             t,
-            fieldIdPrefix: ACCOMMODATION_FIELD_PREFIX,
+            fieldIdPrefix,
             fieldIdSuffixes: ACCOMMODATION_FIELD_ID_SUFFIXES
         });
 
@@ -193,8 +201,7 @@ export function useAccommodationSectionForm<TValues extends object>({
 
         setIsSaving(true);
         try {
-            const { accommodationEditApi } = await import('@/lib/api/endpoints-protected');
-            const result = await accommodationEditApi.update({
+            const result = await update({
                 id: accommodationId,
                 data: payload
             });
@@ -245,6 +252,7 @@ export function useAccommodationSectionForm<TValues extends object>({
         payload,
         setFormError,
         t,
+        update,
         validate,
         values
     ]);
@@ -276,6 +284,17 @@ export function useAccommodationSectionForm<TValues extends object>({
         discard,
         handleSubmit
     };
+}
+
+async function updateAccommodation({
+    id,
+    data
+}: {
+    readonly id: string;
+    readonly data: Record<string, unknown>;
+}): Promise<ApiResult<unknown>> {
+    const { accommodationEditApi } = await import('@/lib/api/endpoints-protected');
+    return accommodationEditApi.update({ id, data });
 }
 
 // ---------------------------------------------------------------------------

@@ -48,11 +48,12 @@ const CATALOG_ORDER_SNAPSHOT = [
     ['promotions', 11],
     ['faqs', 12],
     ['nightInfo', 13],
-    ['translations', 14]
+    ['translations', 14],
+    ['seo', 15]
 ] as const;
 
 // Fixed header/gallery/management sections are outside the in-flow body.
-const EXCLUDED = ['price', 'media', 'translations'] as const;
+const EXCLUDED = ['price', 'media', 'translations', 'seo'] as const;
 
 describe('VENUE_DETAIL_SECTION_BODY', () => {
     it('declares exactly the body sections as true and the fixed ones as false', () => {

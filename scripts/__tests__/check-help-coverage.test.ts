@@ -54,8 +54,11 @@ import {
  * they are blocked only on `entryFor`. They keep `pending-content` because no
  * more precise kind exists (`no-user-surface` and `out-of-scope` would be false:
  * all five are owner screens), and the guard supports no other kind.
+ *
+ * Lowered from 107 to 106 by HOS-3047, whose `seo-google` article retires the
+ * `section:accommodation.seo` entry.
  */
-const MAX_PENDING_CONTENT = 107;
+const MAX_PENDING_CONTENT = 106;
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 

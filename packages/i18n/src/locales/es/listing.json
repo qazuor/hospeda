@@ -175,7 +175,8 @@
                 "venueEvents": "Eventos",
                 "venuePromotions": "Promociones",
                 "nightInfo": "Info para salir",
-                "aiQuestions": "Preguntas a la IA"
+                "aiQuestions": "Preguntas a la IA",
+                "seo": "Buscadores (Google)"
             },
             "groups": {
                 "basicInfo": "Identidad y descripción",
