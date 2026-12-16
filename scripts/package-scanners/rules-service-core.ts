@@ -138,7 +138,8 @@ function flatCallSites(args: {
  * HOS-424 guard: a revalidation event that names an entity by `slug` must also carry its
  * `id`. Every detail page tags itself with both (`post-<slug>` and `post-<id>`), so a call
  * site forwarding only the slug purges half of what the page is addressed by, in silence.
- * Scope: the four content services whose entities have a cached detail page; a nested
+ * Scope: the four content services whose entities have a cached detail page (the event
+ * service's calls live in `event.revalidation.ts`, HOS-3086); a nested
  * object literal argument (which the extractor cannot parse) fails loudly.
  */
 const entityRevalidationCarriesId: ScannerRule = {
@@ -146,19 +147,19 @@ const entityRevalidationCarriesId: ScannerRule = {
     origin: `${SCT}/revalidation/entity-revalidation-carries-id.guard.test.ts`,
     check: ({ tree }) => {
         const out: string[] = [];
-        for (const name of [
-            'post/post',
-            'event/event',
-            'destination/destination',
-            'accommodation/accommodation'
-        ]) {
-            const file = `${SC}/services/${name}.service.ts`;
-            const sites = flatCallSites({
-                file,
-                source: tree.read(file),
-                callee: 'scheduleRevalidation'
-            });
-            if (sites.length === 0) out.push(`no call site found in ${file}`);
+        // HOS-3086: the event service's revalidation calls live in its own module.
+        const groups: readonly (readonly string[])[] = [
+            ['post/post.service'],
+            ['event/event.service', 'event/event.revalidation'],
+            ['destination/destination.service'],
+            ['accommodation/accommodation.service']
+        ];
+        for (const group of groups) {
+            const files = group.map((name) => `${SC}/services/${name}.ts`);
+            const sites = files.flatMap((file) =>
+                flatCallSites({ file, source: tree.read(file), callee: 'scheduleRevalidation' })
+            );
+            if (sites.length === 0) out.push(`no call site found in ${files.join(' or ')}`);
             for (const site of sites) {
                 if (/\bslug\b/.test(site.argument) && !/\bid:/.test(site.argument)) {
                     out.push(`${site.file}:${site.line}: forwards slug without id`);
