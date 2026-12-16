@@ -217,20 +217,24 @@ export const ENTITIES: readonly EntityEntry[] = [
                 name: 'EventCreateInputSchema',
                 schema: EventCreateInputSchema as unknown as Parseable,
                 tier: 'admin',
+                // HOS-3086: `succeededByEventId` is set by staff on purpose (the next edition
+                // of a recurring event); the service validates it under row locks.
                 accepts: fields(`
                     adminInfo authorId category contactInfo date description descriptionI18n
                     isFeatured lifecycleState locationId media moderationState name nameI18n
-                    organizerId pricing seo slug summary summaryI18n tags translationMeta visibility
+                    organizerId pricing seo slug succeededByEventId summary summaryI18n tags
+                    translationMeta visibility
                 `)
             },
             {
                 name: 'EventUpdateInputSchema',
                 schema: EventUpdateInputSchema as unknown as Parseable,
                 tier: 'admin',
+                // HOS-3086: see the create entry; `null` clears the link.
                 accepts: fields(`
                     adminInfo authorId category contactInfo date description descriptionI18n
-                    isFeatured locationId media name nameI18n organizerId pricing seo slug summary
-                    summaryI18n translationMeta
+                    isFeatured locationId media name nameI18n organizerId pricing seo slug
+                    succeededByEventId summary summaryI18n translationMeta
                 `)
             }
         ]
