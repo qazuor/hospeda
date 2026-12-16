@@ -162,3 +162,97 @@ describe('redactSecretPaths secret query params (HOS-3019)', () => {
         expect(redactSecretPaths({ value })).toBe(value);
     });
 });
+
+describe('redactSecretPaths: credential query params (HOS-3137)', () => {
+    const SECRET = 'tkn_9f8e7d6c5b4a39281716';
+    const API = 'http://hospeda-api-staging:3001';
+
+    /** Every covered route, with the exact URL shape that carries its credential. */
+    const COVERED_ROUTES: readonly { readonly name: string; readonly url: string }[] = [
+        {
+            name: 'password reset check',
+            url: `GET ${API}/api/v1/public/auth/reset-password/check?token=${SECRET}`
+        },
+        {
+            name: 'Better Auth email verification',
+            url: `GET ${API}/api/auth/verify-email?token=${SECRET}&callbackURL=%2Fes%2F`
+        },
+        {
+            name: 'Better Auth magic link verify',
+            url: `GET ${API}/api/auth/magic-link/verify?token=${SECRET}`
+        },
+        {
+            name: 'newsletter confirm',
+            url: `GET ${API}/api/v1/public/newsletter/confirm?token=${SECRET}`
+        },
+        {
+            name: 'newsletter unsubscribe',
+            url: `POST ${API}/api/v1/public/newsletter/unsubscribe?token=${SECRET}`
+        },
+        {
+            name: 'OAuth callback code',
+            url: `GET ${API}/api/auth/callback/google?state=abc&code=${SECRET}`
+        },
+        { name: 'access_token', url: `GET ${API}/x?access_token=${SECRET}` },
+        { name: 'id_token', url: `GET ${API}/x?a=1&id_token=${SECRET}` },
+        { name: 'refresh_token', url: `GET ${API}/x?refresh_token=${SECRET}` },
+        { name: 'client_secret', url: `GET ${API}/x?client_secret=${SECRET}` },
+        {
+            name: 'Better Auth reset redirect (path token)',
+            url: `GET ${API}/api/auth/reset-password/${SECRET}?callbackURL=%2Fes`
+        }
+    ];
+
+    it.each(COVERED_ROUTES)('never leaves the credential of $name in the output', ({ url }) => {
+        const result = redactSecretPaths({ value: url });
+
+        expect(result).not.toContain(SECRET);
+        expect(result).toContain('[redacted]');
+    });
+
+    it('keeps the rest of the reset-check line intact', () => {
+        const result = redactSecretPaths({
+            value: `GET ${API}/api/v1/public/auth/reset-password/check?token=${SECRET} 200 4ms`
+        });
+
+        expect(result).toBe(
+            `GET ${API}/api/v1/public/auth/reset-password/check?token=[redacted] 200 4ms`
+        );
+    });
+
+    it('matches the name as a whole: error_code and tokens-ish names are untouched', () => {
+        const value = `${API}/x?error_code=E1&postcode=5000&mytoken=1`;
+
+        expect(redactSecretPaths({ value })).toBe(value);
+    });
+
+    describe('OAuth callbacks: state is redacted only on callback paths', () => {
+        const STATE = 'st_a1b2c3d4e5f6';
+        const CALLBACKS: readonly { readonly name: string; readonly path: string }[] = [
+            {
+                name: 'Google Calendar callback',
+                path: '/api/v1/protected/accommodations/calendar-sync/google/callback'
+            },
+            { name: 'MercadoLibre callback', path: '/api/v1/admin/mercadolibre-oauth/callback' },
+            { name: 'Better Auth social callback', path: '/api/auth/callback/google' }
+        ];
+
+        it.each(CALLBACKS)('hides state and code on the $name', ({ path }) => {
+            const result = redactSecretPaths({
+                value: `GET ${API}${path}?state=${STATE}&iss=https%3A%2F%2Faccounts.google.com&code=${SECRET}&scope=calendar`
+            });
+
+            expect(result).not.toContain(STATE);
+            expect(result).not.toContain(SECRET);
+            expect(result).toBe(
+                `GET ${API}${path}?state=[redacted]&iss=https%3A%2F%2Faccounts.google.com&code=[redacted]&scope=calendar`
+            );
+        });
+
+        it('leaves a non-secret state filter on other routes untouched', () => {
+            const value = `GET ${API}/api/v1/admin/geocoding/search?state=Entre%20Rios`;
+
+            expect(redactSecretPaths({ value })).toBe(value);
+        });
+    });
+});

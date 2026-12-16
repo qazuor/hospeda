@@ -38,7 +38,12 @@ export const SECRET_PATH_ROUTE_TEMPLATES: readonly string[] = [
      */
     '/api/v1/public/billing-subscription/receipts/:receiptId/pdf',
     /** Owner iCal feed (HOS-2588). The token (with its `.ics` suffix) IS the credential. */
-    '/api/v1/public/calendar-exports/:tokenFile'
+    '/api/v1/public/calendar-exports/:tokenFile',
+    /**
+     * Better Auth's password-reset redirect (HOS-3137): `GET /api/auth/reset-password/:token`
+     * carries the reset token in the path.
+     */
+    '/api/auth/reset-password/:token'
 ] as const;
 
 /**
@@ -95,7 +100,7 @@ const encodeControlCharacters = (value: string): string =>
     value.replace(CONTROL_CHARACTERS, (char) => encodeURIComponent(char));
 
 /**
- * Query parameters whose VALUE is a credential (HOS-3019). Meta's webhook
+ * Query parameters whose VALUE is a credential (HOS-3019, HOS-3137). Meta's webhook
  * handshake sends `hub.verify_token` in the query string of
  * `GET /api/v1/webhooks/whatsapp`; the value is the shared secret we configured.
  * Meta also repeats every `hub.*` param as `hub_*` in the same URL (observed in
@@ -105,7 +110,21 @@ const encodeControlCharacters = (value: string): string =>
  */
 export const SECRET_QUERY_PARAMS: readonly string[] = [
     'hub.verify_token',
-    'hub_verify_token'
+    'hub_verify_token',
+    /**
+     * HOS-3137. A bare `token` is the credential of every token-in-query route:
+     * `GET /api/v1/public/auth/reset-password/check?token=` (password reset),
+     * Better Auth's `GET /api/auth/verify-email?token=` and magic-link verify, and
+     * the newsletter confirm/unsubscribe links (`routes/newsletter/public`).
+     * Matched on the name alone so a new token-in-query route is covered by default.
+     */
+    'token',
+    /** OAuth authorization code and token params (Better Auth `/api/auth/callback/:provider`, MCP OAuth). */
+    'code',
+    'access_token',
+    'id_token',
+    'refresh_token',
+    'client_secret'
 ] as const;
 
 const SECRET_QUERY_PATTERN = new RegExp(
@@ -113,8 +132,44 @@ const SECRET_QUERY_PATTERN = new RegExp(
     'gi'
 );
 
+/**
+ * OAuth callback routes whose `state` query param is the CSRF/session binding
+ * nonce (HOS-3137). `state` is NOT in {@link SECRET_QUERY_PARAMS} because other
+ * routes use that name for a harmless filter (media lifecycle state, geocoding
+ * province), so it is redacted only on these paths. `code` is already covered
+ * globally. Paths are matched as a suffix of the URL path, before the query.
+ */
+export const OAUTH_CALLBACK_PATHS: readonly string[] = [
+    /** Google Calendar connect callback (`routes/accommodation/protected/calendarGoogleCallback.ts`). */
+    '/calendar-sync/google/callback',
+    /** MercadoLibre OAuth callback (`routes/integrations/mercadolibre-oauth/callback.ts`). */
+    '/api/v1/admin/mercadolibre-oauth/callback',
+    /** Better Auth social login callbacks. */
+    '/api/auth/callback/:provider'
+] as const;
+
+const OAUTH_CALLBACK_QUERY_PATTERNS: readonly RegExp[] = OAUTH_CALLBACK_PATHS.map(
+    (path) =>
+        new RegExp(
+            `(${path
+                .split('/')
+                .map((segment) =>
+                    segment.startsWith(':') ? '[^/?#\\s"\'`<>]+' : escapeRegExp(segment)
+                )
+                .join('/+')}\\?[^\\s"'\`<>#]*)`,
+            'gi'
+        )
+);
+
+const STATE_PARAM_PATTERN = /([?&]state=)[^&#\s"'`<>]*/gi;
+
 const redactRaw = (value: string): string => {
     let result = value.replace(SECRET_QUERY_PATTERN, `$1${REDACTED_SEGMENT}`);
+    for (const callbackPattern of OAUTH_CALLBACK_QUERY_PATTERNS) {
+        result = result.replace(callbackPattern, (match) =>
+            match.replace(STATE_PARAM_PATTERN, `$1${REDACTED_SEGMENT}`)
+        );
+    }
     for (const { pattern, secretSegmentIndexes } of COMPILED_ROUTES) {
         result = result.replace(pattern, (match) => {
             // Splitting on the separators (kept) puts template segment `i` at `2 * i`.
