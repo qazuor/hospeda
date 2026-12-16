@@ -61,6 +61,10 @@ import { initIconSprite } from './lib/icon-sprite';
 import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
 import {
+    matchMarkdownDetailPath,
+    negotiateMarkdownRedirect
+} from './lib/markdown-export/markdown-routes';
+import {
     buildChangePasswordRedirect,
     buildCspHeader,
     buildLocaleRedirect,
@@ -430,6 +434,19 @@ async function runMiddlewarePipeline(
     // Step 5: Store the validated locale in locals for downstream pages/components.
     (context.locals as { locale: typeof locale }).locale = locale;
 
+    // Step 5b (HOS-962): an agent that asks a public detail URL for Markdown
+    // (`Accept: text/markdown` preferred over `text/html`) is sent to the
+    // `.md` twin with a non-storable 303. The body is never served on the HTML
+    // URL itself: the edge does not vary its cache by `Accept`, so a Markdown
+    // body there could be replayed to a browser. See
+    // `lib/markdown-export/markdown-routes.ts` for the whole decision.
+    const markdownRedirect = negotiateMarkdownRedirect({
+        method: context.request.method,
+        path,
+        accept: context.request.headers.get('accept')
+    });
+    if (markdownRedirect) return markdownRedirect;
+
     // Step 6: Parse the session only for routes that actually need it.
     // Calling the auth API on every request would be wasteful; public pages
     // don't need the user object at all.
@@ -738,6 +755,13 @@ async function runMiddlewarePipeline(
         if (NOINDEX_HOSTS.includes(requestHost)) {
             response.headers.set('X-Robots-Tag', 'noindex, nofollow');
         }
+    }
+
+    // Step 10b (HOS-962): a public detail URL negotiates on `Accept` (Step 5b),
+    // so its HTML says so. Inert at the edge today (Cloudflare ignores `Vary`
+    // outside a Cache Rule's Vary setting) but correct for every other cache.
+    if (matchMarkdownDetailPath({ path }) !== null) {
+        response.headers.append('Vary', 'Accept');
     }
 
     // Step 11: Emit the `Cache-Tag` header so this response can be purged
