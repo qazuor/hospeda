@@ -267,6 +267,7 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
                 <CalendarSyncLauncher
                     locale={locale}
                     accommodationId={accommodationId}
+                    onSynced={month.reload}
                 />
             </Section>
         </>

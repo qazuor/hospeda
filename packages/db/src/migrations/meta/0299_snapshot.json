@@ -1,5 +1,5 @@
 {
-  "id": "3177ca23-93c8-42d5-b1f3-cf5739ce0ff9",
+  "id": "9dd77359-220f-43c4-88e4-bf73bd2212ab",
   "prevId": "86ca007c-d280-4a78-b278-d65d62bf663f",
   "version": "7",
   "dialect": "postgresql",
@@ -4549,6 +4549,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "counts_toward_quota": {
+          "name": "counts_toward_quota",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -4674,6 +4681,94 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.venue_menu_translation_operation": {
+      "name": "venue_menu_translation_operation",
+      "schema": "",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "venue_id": {
+          "name": "venue_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation_id": {
+          "name": "operation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rows": {
+          "name": "rows",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "venue_menu_translate_owner_created_idx": {
+          "name": "venue_menu_translate_owner_created_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "venue_menu_translation_operation_owner_id_users_id_fk": {
+          "name": "venue_menu_translation_operation_owner_id_users_id_fk",
+          "tableFrom": "venue_menu_translation_operation",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "venue_menu_translation_operation_owner_id_venue_id_operation_id_pk": {
+          "name": "venue_menu_translation_operation_owner_id_venue_id_operation_id_pk",
+          "columns": [
+            "owner_id",
+            "venue_id",
+            "operation_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.tourist_price_alerts": {
       "name": "tourist_price_alerts",
       "schema": "",
@@ -4695,13 +4790,7 @@
           "name": "accommodation_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
-        },
-        "experience_id": {
-          "name": "experience_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "base_price_snapshot": {
           "name": "base_price_snapshot",
@@ -4744,43 +4833,6 @@
         }
       },
       "indexes": {
-        "touristPriceAlerts_experienceId_idx": {
-          "name": "touristPriceAlerts_experienceId_idx",
-          "columns": [
-            {
-              "expression": "experience_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_tourist_price_alerts_user_experience_active_unique": {
-          "name": "idx_tourist_price_alerts_user_experience_active_unique",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "experience_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "deleted_at IS NULL AND experience_id IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "touristPriceAlerts_userId_idx": {
           "name": "touristPriceAlerts_userId_idx",
           "columns": [
@@ -4875,30 +4927,12 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "tourist_price_alerts_experience_id_experiences_id_fk": {
-          "name": "tourist_price_alerts_experience_id_experiences_id_fk",
-          "tableFrom": "tourist_price_alerts",
-          "tableTo": "experiences",
-          "columnsFrom": [
-            "experience_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "tourist_price_alerts_exactly_one_listing": {
-          "name": "tourist_price_alerts_exactly_one_listing",
-          "value": "(\"tourist_price_alerts\".\"accommodation_id\" IS NULL) <> (\"tourist_price_alerts\".\"experience_id\" IS NULL)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.alliance_leads": {

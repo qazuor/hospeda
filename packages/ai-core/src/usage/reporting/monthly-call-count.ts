@@ -27,7 +27,7 @@
  */
 
 import type { AiUsageQuotaKey } from '../../storage/index.js';
-import { getCallCountInRange } from './call-count-in-range.js';
+import { type GetCallCountInRangeInput, getCallCountInRange } from './call-count-in-range.js';
 import { getQuotaMonthRange } from './month-range.js';
 
 // ---------------------------------------------------------------------------
@@ -61,6 +61,8 @@ export interface GetMonthlyCallCountInput {
      * else's listing, never the rows billed to the tourist as an owner.
      */
     readonly keyedBy?: AiUsageQuotaKey;
+    /** Transaction for a quota check that also reserves a unit. */
+    readonly tx?: GetCallCountInRangeInput['tx'];
 }
 
 // ---------------------------------------------------------------------------
@@ -94,7 +96,7 @@ export interface GetMonthlyCallCountInput {
  * ```
  */
 export async function getMonthlyCallCount(input: GetMonthlyCallCountInput): Promise<number> {
-    const { userId, features, now, keyedBy } = input;
+    const { userId, features, now, keyedBy, tx } = input;
 
     const { monthStart, monthEnd } = getQuotaMonthRange({ now });
 
@@ -103,6 +105,7 @@ export async function getMonthlyCallCount(input: GetMonthlyCallCountInput): Prom
         userId,
         features,
         range: { from: monthStart, to: monthEnd },
-        ...(keyedBy === undefined ? {} : { keyedBy })
+        ...(keyedBy === undefined ? {} : { keyedBy }),
+        ...(tx === undefined ? {} : { tx })
     });
 }

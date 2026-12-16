@@ -41,6 +41,7 @@ import {
 } from '@repo/schemas';
 import { assertOccupancyReadAccess } from '@repo/service-core';
 import type { Context } from 'hono';
+import { describeGoogleConnection } from '../../../services/google-calendar/google-calendar-selection.service';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
@@ -92,15 +93,33 @@ export const protectedCalendarSyncStatusRoute = createProtectedRoute({
             )
         );
 
-        const connections = rows
-            .filter((row): row is NonNullable<typeof row> => row !== null)
-            .map((row) => ({
-                provider: row.provider,
-                connected: row.isActive,
-                lastSyncAt: row.lastSyncAt ?? null,
-                lastSyncStatus: row.lastSyncStatus,
-                lastErrorMessage: row.lastErrorMessage ?? null
-            }));
+        const connections = await Promise.all(
+            rows
+                .filter((row): row is NonNullable<typeof row> => row !== null)
+                .map(async (row) => {
+                    const base = {
+                        provider: row.provider,
+                        connected: row.isActive,
+                        lastSyncAt: row.lastSyncAt ?? null,
+                        lastSyncStatus: row.lastSyncStatus,
+                        lastErrorMessage: row.lastErrorMessage ?? null
+                    };
+                    // HOS-3112: only an ACTIVE Google connection reads a chosen
+                    // calendar; iCal rows and soft-disconnected rows stay as-is.
+                    if (row.provider !== OccupancySourceEnum.GOOGLE_CALENDAR || !row.isActive) {
+                        return base;
+                    }
+                    return {
+                        ...base,
+                        ...(await describeGoogleConnection({
+                            accommodationId,
+                            lastSyncStatus: row.lastSyncStatus,
+                            lastSyncAt: row.lastSyncAt ?? null,
+                            externalCalendarId: row.externalCalendarId ?? null
+                        }))
+                    };
+                })
+        );
 
         return { connections };
     }

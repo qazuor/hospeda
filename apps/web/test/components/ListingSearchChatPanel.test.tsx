@@ -5,7 +5,7 @@
  * The stream parser, the hook, the web registry and the panel are real.
  */
 
-import { AI_CHAT_MAX_MESSAGES, AiSearchChatRequestSchema } from '@repo/schemas';
+import { type AiListingSearchIntent, AiSearchChatRequestSchema } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAuthSnapshot } from '../helpers/auth-session';
@@ -64,6 +64,67 @@ describe('ListingSearchChatPanel', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
+    });
+
+    it.each([
+        {
+            vertical: 'venue',
+            currentUrl: '/es/comer-y-salir/rubro/gastronomia/',
+            initialListingFilters: { businessLine: 'food' },
+            facetParams: { businessLine: 'food' },
+            expectedHref: '/es/comer-y-salir/rubro/gastronomia/?minRating=4'
+        },
+        {
+            vertical: 'experience',
+            currentUrl: '/es/experiencias/tipo/paseo-en-barco/',
+            initialListingFilters: { experienceType: 'BOAT_TRIP' },
+            facetParams: { type: 'BOAT_TRIP' },
+            expectedHref: '/es/experiencias/?type=BOAT_TRIP&minRating=4'
+        }
+    ] as const)('seeds and resets the $vertical search from the route facet', async (fixture) => {
+        const { vertical, currentUrl, initialListingFilters, facetParams, expectedHref } = fixture;
+        fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+            const { listingFilters } = JSON.parse(String(init.body)) as {
+                listingFilters?: AiListingSearchIntent;
+            };
+            const hasFacet =
+                vertical === 'venue'
+                    ? listingFilters?.businessLine === 'food'
+                    : listingFilters?.experienceType === 'BOAT_TRIP';
+            return sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical,
+                        params: { ...(hasFacet ? facetParams : {}), minRating: 4 },
+                        intent: { ...listingFilters, minRating: 4 }
+                    }
+                },
+                { event: 'token', data: { delta: 'Listo.' } },
+                { event: 'done', data: { conversationId: null } }
+            ]);
+        });
+        render(
+            <AiSearchEntry
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl={currentUrl}
+                listingVertical={vertical}
+                initialListingFilters={initialListingFilters}
+            />
+        );
+
+        fireEvent.click(screen.getByTestId('ai-search-entry'));
+        await ask('con buena puntuación');
+
+        const link = await screen.findByTestId('ai-search-results-link');
+        expect(link.getAttribute('href')).toBe(expectedHref);
+        expect(sentBody(fetchMock, 0).listingFilters).toEqual(initialListingFilters);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+        await ask('con buena puntuación');
+
+        expect(sentBody(fetchMock, 1).listingFilters).toEqual(initialListingFilters);
     });
 
     it('venue: sends the vertical and links to the venue listing with the filters', async () => {
@@ -174,8 +235,8 @@ describe('ListingSearchChatPanel', () => {
             />
         );
 
-        // Act: eleven turns (the 11th would carry 21 messages untrimmed).
-        for (let turn = 1; turn <= 11; turn += 1) {
+        // Act: the 16th turn would carry 31 messages untrimmed.
+        for (let turn = 1; turn <= 16; turn += 1) {
             await ask(`pregunta ${turn}`);
             await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(turn));
             await waitFor(() =>
@@ -184,11 +245,11 @@ describe('ListingSearchChatPanel', () => {
         }
 
         // Assert
-        const last = sentBody(fetchMock, 10);
+        const last = sentBody(fetchMock, 15);
         const sent = last.messages as Array<{ role: string; content: string }>;
-        expect(sent.length).toBeLessThanOrEqual(AI_CHAT_MAX_MESSAGES);
+        expect(sent).toHaveLength(29);
         expect(sent[0]?.role).toBe('user');
-        expect(sent.at(-1)).toEqual({ role: 'user', content: 'pregunta 11' });
+        expect(sent.at(-1)).toEqual({ role: 'user', content: 'pregunta 16' });
         expect(last.listingFilters).toEqual({ venueType: 'BAR' });
         expect(AiSearchChatRequestSchema.safeParse(last).success).toBe(true);
     });

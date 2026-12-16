@@ -40,13 +40,19 @@ import {
     CALENDAR_OAUTH_STATE_COOKIE,
     validateAndConsumeCalendarOAuthState
 } from '../../../services/google-calendar/calendar-oauth-state';
-import { saveGoogleConnection } from '../../../services/google-calendar/google-calendar-credential.repository';
+import {
+    getGoogleCredential,
+    saveGoogleConnection
+} from '../../../services/google-calendar/google-calendar-credential.repository';
+import { resolveReconnectCalendarId } from '../../../services/google-calendar/google-calendar-selection.service';
+import { syncAccommodationCalendar } from '../../../services/google-calendar/google-calendar-sync.service';
 import { exchangeAuthorizationCode } from '../../../services/google-calendar/google-oauth-client';
 import { env } from '../../../utils/env';
+import { apiLogger } from '../../../utils/logger';
 import { createPublicRoute } from '../../../utils/route-factory';
 
-/** Default calendar to sync on first connect. */
-const DEFAULT_CALENDAR_ID = 'primary';
+/** Longest the callback waits for the first sync before redirecting anyway. */
+const FIRST_SYNC_DEADLINE_MS = 20_000;
 
 /** Documentation-only schema — the handler always returns a raw 302 redirect. */
 const CallbackDocsSchema = z.object({
@@ -164,9 +170,25 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
                 redirectUri: env.HOSPEDA_GOOGLE_CALENDAR_REDIRECT_URI
             });
 
+            // HOS-3112: a RECONNECT (e.g. after a revoked grant) keeps the calendar
+            // the host already chose instead of silently falling back to primary,
+            // which would leave the old calendar's occupancy rows in place.
+            const existing = await getGoogleCredential({
+                accommodationId: consumed.accommodationId
+            });
+
+            // A reconnect with ANOTHER Google account must not inherit a calendar id
+            // that only exists in the previous account.
+            const externalCalendarId = await resolveReconnectCalendarId({
+                accommodationId: consumed.accommodationId,
+                accessToken: tokens.accessToken,
+                existingCalendarId: existing?.externalCalendarId ?? null,
+                createdById: consumed.userId
+            });
+
             await saveGoogleConnection({
                 accommodationId: consumed.accommodationId,
-                externalCalendarId: DEFAULT_CALENDAR_ID,
+                externalCalendarId,
                 accessToken: tokens.accessToken,
                 refreshToken: tokens.refreshToken ?? null,
                 tokenScope: tokens.scope ?? null,
@@ -183,6 +205,27 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
                     ...(consumed.returnTo === undefined ? {} : { returnTo: consumed.returnTo })
                 }),
                 302
+            );
+        }
+
+        // HOS-3113: the first sync runs on connect, so the host does not have to
+        // press "Sync now". The connection is already saved: a failure here only
+        // leaves the sync-state ERROR (shown in the panel), never fails the connect.
+        // Bounded: the browser is waiting on this redirect, so a slow Google must
+        // not hold it (Cloudflare 524). On timeout the sync keeps running and the
+        // host sees its result in the panel; the connect still redirects as done.
+        try {
+            await Promise.race([
+                syncAccommodationCalendar({ accommodationId: consumed.accommodationId }),
+                new Promise<void>((resolve) => setTimeout(resolve, FIRST_SYNC_DEADLINE_MS).unref())
+            ]);
+        } catch (error) {
+            apiLogger.warn(
+                {
+                    accommodationId: consumed.accommodationId,
+                    error: error instanceof Error ? error.message : String(error)
+                },
+                'calendarGoogleCallback: first sync threw unexpectedly (connection still saved)'
             );
         }
 

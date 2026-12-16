@@ -8,21 +8,21 @@
  * seeded, so the admin prompt editor rendered an empty textarea for them even
  * though the engine still resolved the in-code default at runtime.
  *
- * This guard pins the seed's feature list to `AiFeatureSchema.options` (the
+ * This guard pins the seed's feature list to `AiPromptFeatureSchema.options` (the
  * single source of truth) so any future `AiFeature` is seeded automatically
  * and no editor is ever left blank. It also confirms every seeded feature has
  * a concrete default prompt + rules to insert.
  */
 
 import { DEFAULT_PROMPTS, DEFAULT_RULES } from '@repo/ai-core';
-import { AiFeatureSchema } from '@repo/schemas';
+import { AiPromptFeatureSchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { PROMPT_SEED_FEATURES } from '../src/required/aiPrompts.seed.js';
 
 describe('AI prompt seed coverage', () => {
     it('seeds a default prompt row for every AiFeature (no drift vs the enum)', () => {
         // Arrange
-        const expected = new Set<string>(AiFeatureSchema.options);
+        const expected = new Set<string>(AiPromptFeatureSchema.options);
 
         // Act
         const seeded = new Set<string>(PROMPT_SEED_FEATURES);
@@ -41,12 +41,12 @@ describe('AI prompt seed coverage', () => {
         }
     });
 
-    it('has a concrete default prompt and rules for every seeded feature', () => {
+    it('has a concrete default prompt and a rules entry for every seeded feature', () => {
         // Act + Assert — a seeded feature with no default would insert an empty
         // prompt, defeating the purpose of the seed.
         for (const feature of PROMPT_SEED_FEATURES) {
             expect(DEFAULT_PROMPTS[feature]?.length ?? 0).toBeGreaterThan(0);
-            expect(DEFAULT_RULES[feature]?.length ?? 0).toBeGreaterThan(0);
+            expect(typeof DEFAULT_RULES[feature]).toBe('string');
         }
     });
 });

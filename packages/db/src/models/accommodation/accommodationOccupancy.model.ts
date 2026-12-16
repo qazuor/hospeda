@@ -3,6 +3,7 @@ import { OccupancySourceEnum } from '@repo/schemas';
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { withTransaction } from '../../client.ts';
+import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
@@ -263,6 +264,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * @param params.fromDate - Inclusive lower bound, `YYYY-MM-DD`; rows before it are untouched.
      * @param params.rows - The desired blocked dates (deduped by date), each with its provenance event id.
      * @param params.createdById - The system actor recording this sync write.
+     * @param params.onlyIfCalendarId - Optional guard: abort (`aborted: true`, nothing written) unless the connection still reads this calendar (HOS-3112).
      * @param tx - Optional transaction client; reused directly when present.
      * @returns `removed` (rows deleted) and `inserted` (rows actually inserted,
      *   excluding dates skipped by the conflict target).
@@ -279,12 +281,40 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                 eventTitle?: string | null;
             }[];
             createdById: string;
+            /**
+             * HOS-3112: the external calendar id the caller READ its events from.
+             * When given, the write only happens if the connection row still points
+             * at that calendar; the row is locked `FOR UPDATE` for the transaction,
+             * so a concurrent calendar change either commits first (this call then
+             * aborts) or waits for this one (its purge then removes what was written).
+             * Without it a sync that started before a calendar change would re-insert
+             * the OLD calendar's days, and past rows are never deleted again.
+             */
+            onlyIfCalendarId?: string;
         },
         tx?: DrizzleClient
-    ): Promise<{ removed: number; inserted: number }> {
-        const { accommodationId, source, fromDate, rows, createdById } = params;
+    ): Promise<{ removed: number; inserted: number; aborted?: true }> {
+        const { accommodationId, source, fromDate, rows, createdById, onlyIfCalendarId } = params;
 
         return withTransaction(async (txClient) => {
+            if (onlyIfCalendarId !== undefined) {
+                const [connection] = await txClient
+                    .select({ externalCalendarId: accommodationCalendarSync.externalCalendarId })
+                    .from(accommodationCalendarSync)
+                    .where(
+                        and(
+                            eq(accommodationCalendarSync.accommodationId, accommodationId),
+                            eq(accommodationCalendarSync.provider, source)
+                        )
+                    )
+                    .for('update');
+                if (
+                    connection === undefined ||
+                    connection.externalCalendarId !== onlyIfCalendarId
+                ) {
+                    return { removed: 0, inserted: 0, aborted: true as const };
+                }
+            }
             const deleted = await txClient
                 .delete(accommodationOccupancy)
                 .where(
