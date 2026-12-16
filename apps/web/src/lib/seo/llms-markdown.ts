@@ -6,10 +6,19 @@
  * Pure: the catalog, the site URL and "now" are injected, so both documents are
  * testable without network or env. Only `/es/` URLs are emitted — Spanish is
  * the canonical locale, and an untranslated en/pt page is `noindex` (HOS-3081).
+ * The copy lives in `@repo/i18n` (`common.llms.*`, es/en/pt); both files are
+ * served in `es`.
  *
- * Organization facts come from `ORGANIZATION_INFO` / `SOCIAL_PROFILE_URLS`, the
- * same constants the Organization JSON-LD reads (HOS-3084), so the two
- * descriptions of Hospeda cannot drift apart.
+ * The `Optional` heading is NOT translated: it is a keyword of the llmstxt.org
+ * format ("this section can be skipped for a shorter context"), not copy.
+ *
+ * Every ENTITY field goes through `./llms-escape` so user-editable text cannot
+ * add structure (lines, headings, links, code) to the document. Copy from
+ * `@repo/i18n` and the organization constants is repository-owned and written
+ * as is (so the contact email stays a readable, linkable address).
+ *
+ * Organization facts come from `ORGANIZATION_INFO` / `SOCIAL_PROFILES`, the
+ * same constants the Organization JSON-LD reads (HOS-3084).
  */
 
 import { BRAND_NAME, ORGANIZATION_INFO, SOCIAL_PROFILES } from '../constants';
@@ -21,6 +30,7 @@ import {
 import { buildCanonicalUrl } from './canonical-url';
 import { ENTITY_PUBLIC_PATHS } from './entity-public-urls';
 import type { LlmsCatalog, LlmsEntity, LlmsEvent, LlmsPost } from './llms-catalog';
+import { escapeDescription, escapeLinkText, truncateSummary } from './llms-escape';
 
 /** How many upcoming events `llms.txt` lists. */
 export const UPCOMING_EVENTS_LIMIT = 20;
@@ -34,10 +44,13 @@ export const INDEX_SUMMARY_MAX_LENGTH = 280;
 /** Longest summary `llms-full.txt` prints per entity. */
 export const FULL_SUMMARY_MAX_LENGTH = 600;
 
+/** The llmstxt.org keyword for the skippable section. Format, not copy. */
+const OPTIONAL_HEADING = 'Optional';
+
 /** Time zone event dates are printed in: the region the site covers. */
 const EVENT_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
-/** Locale every URL and every date of both files is written in. */
+/** Locale every URL, date and string of both files is written in. */
 const LOCALE = 'es';
 
 const EVENT_DATE_FORMAT = new Intl.DateTimeFormat('es-AR', {
@@ -45,84 +58,18 @@ const EVENT_DATE_FORMAT = new Intl.DateTimeFormat('es-AR', {
     timeZone: EVENT_TIME_ZONE
 });
 
-/**
- * Cuts a summary down cleanly: whitespace collapsed, at most `maxSentences`
- * sentences, and — when still too long — cut at a word boundary with an
- * ellipsis. Never cuts mid-word.
- *
- * @param params.text - Raw summary.
- * @param params.maxLength - Maximum length of the result, ellipsis included.
- * @param params.maxSentences - Maximum number of sentences kept (default: no limit).
- * @returns The trimmed summary, or `''` for blank input.
- */
-export function truncateSummary({
-    text,
-    maxLength,
-    maxSentences
-}: {
-    readonly text: string;
-    readonly maxLength: number;
-    readonly maxSentences?: number;
-}): string {
-    const collapsed = normalizeInline(text);
-    if (!collapsed) return '';
-    const sentences = collapsed.split(/(?<=[.!?…])\s+/);
-    const kept =
-        maxSentences === undefined ? collapsed : sentences.slice(0, maxSentences).join(' ');
-    if (kept.length <= maxLength) return kept;
+const { t, tPlural } = createTranslations(LOCALE);
 
-    const room = kept.slice(0, maxLength - 1);
-    const lastSpace = room.lastIndexOf(' ');
-    const cut = (lastSpace > 0 ? room.slice(0, lastSpace) : room).replace(/[\s,;:.–-]+$/, '');
-    return `${cut}…`;
+/** Translates a `common.llms.*` key. */
+function copy(key: string, params?: Record<string, string | number>): string {
+    return t(`common.llms.${key}`, undefined, params);
 }
 
 /**
- * Control characters, line/paragraph separators and any whitespace run.
- * Entity text is user-editable: a raw newline would let a name start a new
- * markdown line, heading or link in a file LLMs read as instructions.
+ * One list line: `- [label](url): description`. The label is escaped here;
+ * `description` must already be safe markdown: escaped entity text, or
+ * repository-owned copy.
  */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
-const UNSAFE_WHITESPACE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029\s]+/g;
-
-/**
- * Collapses every control character, line break (including U+2028/U+2029)
- * and whitespace run to one space, and trims. Applied to every interpolated
- * entity field so none of them can break out of its list line.
- *
- * @param text - Raw entity text.
- * @returns Single-line text.
- */
-export function normalizeInline(text: string): string {
-    return text.replace(UNSAFE_WHITESPACE, ' ').trim();
-}
-
-/**
- * Makes entity text safe as a markdown link label (or any inline fragment that
- * must not open a link, autolink or HTML tag): normalized to one line, with
- * `[`, `]`, `\`, `(`, `)`, `<` and `>` backslash-escaped.
- *
- * @param text - Raw entity text.
- * @returns Escaped single-line text.
- */
-export function escapeLinkText(text: string): string {
-    return normalizeInline(text).replace(/([[\]\\()<>])/g, '\\$1');
-}
-
-/**
- * Makes entity prose safe after the `: ` of a list line: one line, and no
- * `[`, `]`, `<`, `>` (or a `\` that could un-escape them) able to open a link
- * or tag. Parentheses stay readable: without a `[...]` before them they
- * cannot form a link.
- *
- * @param text - Already normalized entity prose.
- * @returns Escaped text.
- */
-function escapeDescription(text: string): string {
-    return normalizeInline(text).replace(/([[\]\\<>])/g, '\\$1');
-}
-
-/** One llms.txt list line: `- [label](url): description`. */
 function linkLine({
     label,
     url,
@@ -143,7 +90,7 @@ function sectionBlock({
     readonly heading: string;
     readonly lines: readonly string[];
 }): string {
-    const body = lines.length > 0 ? lines.join('\n') : '- (sin elementos publicados por ahora)';
+    const body = lines.length > 0 ? lines.join('\n') : `- ${copy('empty')}`;
     return `## ${heading}\n\n${body}`;
 }
 
@@ -220,34 +167,41 @@ function eventDescription({
     readonly maxSentences?: number;
 }): string {
     const schedule = formatEventSchedule({ event });
-    const facts = [schedule, escapeLinkText(event.place)].filter(Boolean).join(', en ');
-    const summary = truncateSummary({
-        text: event.summary,
-        maxLength: summaryMaxLength,
-        maxSentences
-    });
-    return [facts, escapeDescription(summary)].filter(Boolean).join('. ');
+    const place = escapeLinkText(event.place);
+    const facts =
+        schedule && place ? copy('eventFacts', { date: schedule, place }) : schedule || place;
+    const summary = escapeDescription(
+        truncateSummary({ text: event.summary, maxLength: summaryMaxLength, maxSentences })
+    );
+    return [facts, summary].filter(Boolean).join('. ');
 }
 
 function organizationLines({ siteUrl }: { readonly siteUrl: string }): readonly string[] {
     const { areaServed, address, email } = ORGANIZATION_INFO;
-    const region = `${areaServed.name}, ${areaServed.containedInPlace.name}`;
+    const serviceArea = copy('organization.serviceArea', {
+        region: `${areaServed.name}, ${areaServed.containedInPlace.name}`,
+        city: address.addressLocality,
+        province: address.addressRegion
+    });
     return [
         linkLine({
-            label: `Sobre ${BRAND_NAME}`,
+            label: copy('organization.about', { brand: BRAND_NAME }),
             url: pageUrl({ siteUrl, path: '/nosotros/' }),
-            description: `${ORGANIZATION_INFO.description} Área de servicio: ${region}. Sede en ${address.addressLocality}, ${address.addressRegion}.`
+            description: `${ORGANIZATION_INFO.description} ${serviceArea}`
         }),
         linkLine({
-            label: 'Contacto',
+            label: copy('organization.contact'),
             url: pageUrl({ siteUrl, path: '/contacto/' }),
-            description: `Email ${email}.`
+            description: copy('organization.contactEmail', { email })
         }),
         ...SOCIAL_PROFILES.filter((profile) => profile.platform !== 'whatsapp').map((profile) =>
             linkLine({
-                label: `${BRAND_NAME} en ${profile.platform}`,
+                label: copy('organization.social', {
+                    brand: BRAND_NAME,
+                    platform: profile.platform
+                }),
                 url: profile.url,
-                description: 'perfil oficial.'
+                description: copy('organization.socialDescription')
             })
         )
     ];
@@ -260,12 +214,11 @@ function accommodationTypeLines({
     readonly types: readonly IndexableAccommodationType[];
     readonly siteUrl: string;
 }): readonly string[] {
-    const { t } = createTranslations(LOCALE);
     return types.map(({ type, slug, count }) =>
         linkLine({
             label: t(`accommodations.byType.types.${type}.name`, type),
             url: pageUrl({ siteUrl, path: `/alojamientos/tipo/${slug}/` }),
-            description: `${count} ${count === 1 ? 'alojamiento publicado' : 'alojamientos publicados'}.`
+            description: tPlural('common.llms.listingCount', count, { count })
         })
     );
 }
@@ -298,6 +251,31 @@ function header(): string {
     return `# ${BRAND_NAME}\n\n> ${ORGANIZATION_INFO.description}`;
 }
 
+function optionalLines({ siteUrl }: { readonly siteUrl: string }): readonly string[] {
+    const root = (path: string) => buildCanonicalUrl({ path, siteUrl });
+    const section = (key: string, path: string) =>
+        linkLine({ label: copy(`optional.${key}`), url: pageUrl({ siteUrl, path }) });
+    return [
+        linkLine({
+            label: copy('optional.full'),
+            url: root('/llms-full.txt'),
+            description: copy('optional.fullDescription')
+        }),
+        linkLine({
+            label: copy('optional.sitemap'),
+            url: root('/sitemap-index.xml'),
+            description: copy('optional.sitemapDescription')
+        }),
+        section('accommodations', '/alojamientos/'),
+        section('destinations', '/destinos/'),
+        section('events', '/eventos/'),
+        section('venues', '/comer-y-salir/'),
+        section('experiences', '/experiencias/'),
+        section('posts', '/publicaciones/'),
+        section('faq', '/preguntas-frecuentes/')
+    ];
+}
+
 /**
  * Renders `llms.txt`: organization, indexable destinations, accommodation type
  * landings with their counts, upcoming events, recent guides and an Optional
@@ -319,9 +297,12 @@ export function renderLlmsIndex({
 }): string {
     const sections = [
         header(),
-        sectionBlock({ heading: 'Organización', lines: organizationLines({ siteUrl }) }),
         sectionBlock({
-            heading: 'Destinos',
+            heading: copy('sections.organization'),
+            lines: organizationLines({ siteUrl })
+        }),
+        sectionBlock({
+            heading: copy('sections.destinations'),
             lines: entityLines({
                 entities: catalog.destinations,
                 siteUrl,
@@ -331,14 +312,14 @@ export function renderLlmsIndex({
             })
         }),
         sectionBlock({
-            heading: 'Alojamientos por tipo',
+            heading: copy('sections.accommodationTypes'),
             lines: accommodationTypeLines({
                 types: resolveIndexableAccommodationTypes({ items: catalog.accommodations }),
                 siteUrl
             })
         }),
         sectionBlock({
-            heading: 'Eventos próximos',
+            heading: copy('sections.upcomingEvents'),
             lines: selectUpcomingEvents({
                 events: catalog.events,
                 now,
@@ -356,7 +337,7 @@ export function renderLlmsIndex({
             )
         }),
         sectionBlock({
-            heading: 'Guías recientes',
+            heading: copy('sections.recentGuides'),
             lines: entityLines({
                 entities: selectRecentPosts({ posts: catalog.posts, limit: RECENT_POSTS_LIMIT }),
                 siteUrl,
@@ -365,36 +346,9 @@ export function renderLlmsIndex({
                 maxSentences: 2
             })
         }),
-        sectionBlock({ heading: 'Optional', lines: optionalLines({ siteUrl }) })
+        sectionBlock({ heading: OPTIONAL_HEADING, lines: optionalLines({ siteUrl }) })
     ];
     return `${sections.join('\n\n')}\n`;
-}
-
-function optionalLines({ siteUrl }: { readonly siteUrl: string }): readonly string[] {
-    const root = (path: string) => buildCanonicalUrl({ path, siteUrl });
-    return [
-        linkLine({
-            label: 'Contenido completo',
-            url: root('/llms-full.txt'),
-            description:
-                'resumen de cada destino, alojamiento, evento, guía, lugar para comer y salir y experiencia.'
-        }),
-        linkLine({
-            label: 'Sitemap',
-            url: root('/sitemap-index.xml'),
-            description: 'todas las URLs indexables.'
-        }),
-        linkLine({ label: 'Alojamientos', url: pageUrl({ siteUrl, path: '/alojamientos/' }) }),
-        linkLine({ label: 'Destinos', url: pageUrl({ siteUrl, path: '/destinos/' }) }),
-        linkLine({ label: 'Eventos', url: pageUrl({ siteUrl, path: '/eventos/' }) }),
-        linkLine({ label: 'Comer y salir', url: pageUrl({ siteUrl, path: '/comer-y-salir/' }) }),
-        linkLine({ label: 'Experiencias', url: pageUrl({ siteUrl, path: '/experiencias/' }) }),
-        linkLine({ label: 'Publicaciones', url: pageUrl({ siteUrl, path: '/publicaciones/' }) }),
-        linkLine({
-            label: 'Preguntas frecuentes',
-            url: pageUrl({ siteUrl, path: '/preguntas-frecuentes/' })
-        })
-    ];
 }
 
 /**
@@ -413,12 +367,12 @@ export function renderLlmsFull({
     readonly siteUrl: string;
 }): string {
     const entities = (
-        heading: string,
+        headingKey: string,
         list: readonly LlmsEntity[],
         pathFor: (slug: string) => string
     ) =>
         sectionBlock({
-            heading,
+            heading: copy(`sections.${headingKey}`),
             lines: entityLines({
                 entities: list,
                 siteUrl,
@@ -429,11 +383,14 @@ export function renderLlmsFull({
 
     const sections = [
         header(),
-        sectionBlock({ heading: 'Organización', lines: organizationLines({ siteUrl }) }),
-        entities('Destinos', catalog.destinations, ENTITY_PUBLIC_PATHS.destination),
-        entities('Alojamientos', catalog.accommodations, ENTITY_PUBLIC_PATHS.accommodation),
         sectionBlock({
-            heading: 'Eventos',
+            heading: copy('sections.organization'),
+            lines: organizationLines({ siteUrl })
+        }),
+        entities('destinations', catalog.destinations, ENTITY_PUBLIC_PATHS.destination),
+        entities('accommodations', catalog.accommodations, ENTITY_PUBLIC_PATHS.accommodation),
+        sectionBlock({
+            heading: copy('sections.events'),
             lines: catalog.events.map((event) =>
                 linkLine({
                     label: event.name,
@@ -445,9 +402,18 @@ export function renderLlmsFull({
                 })
             )
         }),
-        entities('Guías y publicaciones', catalog.posts, ENTITY_PUBLIC_PATHS.post),
-        entities('Comer y salir', catalog.venues, ENTITY_PUBLIC_PATHS.venue),
-        entities('Experiencias', catalog.experiences, ENTITY_PUBLIC_PATHS.experience)
+        entities('posts', catalog.posts, ENTITY_PUBLIC_PATHS.post),
+        entities('venues', catalog.venues, ENTITY_PUBLIC_PATHS.venue),
+        entities('experiences', catalog.experiences, ENTITY_PUBLIC_PATHS.experience)
     ];
     return `${sections.join('\n\n')}\n`;
+}
+
+/**
+ * The plain-text body of the 503 both routes answer, in `es`.
+ *
+ * @returns The unavailable message, newline-terminated.
+ */
+export function renderLlmsUnavailable(): string {
+    return `${copy('unavailable')}\n`;
 }

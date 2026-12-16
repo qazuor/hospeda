@@ -77,6 +77,8 @@ describe('lightweight endpoints stay off the middleware graph', () => {
         'pages/llms.txt.ts',
         'pages/llms-full.txt.ts',
         'lib/seo/llms-catalog.ts',
+        'lib/seo/llms-fetch.ts',
+        'lib/seo/llms-escape.ts',
         'lib/seo/llms-markdown.ts'
     ])('%s (llms route graph, HOS-3085) does not import middleware-helpers', (file) => {
         const source = fs.readFileSync(path.join(WEB_SRC, file), 'utf8');
