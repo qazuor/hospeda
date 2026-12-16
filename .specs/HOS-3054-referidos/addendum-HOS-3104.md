@@ -49,11 +49,13 @@ rules as a redemption on an active subscription (`isCombinable`: `stackable`,
    `PROMO_CODE_ALREADY_REDEEMED`, `PROMO_NOT_COMBINABLE`.
 
 System promos (carried, referral) that do not fit are skipped silently; only the typed
-code produces an error. Before replacing a reusable attempt, S1 checks that the typed
-code can be redeemed at all (`assertTypedCodeRedeemable`), so a mistyped code never
-destroys a live checkout link. A `REUSE` whose row does not carry the code typed now
-becomes a replacement (S39), because the stored link was created without that discount.
-On `RECREATE` the code is attached to the kept row before the new key is minted.
+code produces an error. Before touching any attempt, S1 checks that the typed code can
+be redeemed at all (`assertTypedCodeRedeemable`). A `REUSE` whose row does not carry
+the code typed now becomes a replacement (S39), because the stored link was created
+without that discount; before that replacement the full attach is judged in a dry run
+(see 2.6, L1), so a code the replacement would refuse never destroys a live checkout
+link. On `RECREATE` the code is attached to the kept row, judged with the promos the
+row already holds, before the new key is minted.
 
 ### 2.3 The referee discount is a system promo code
 
@@ -66,7 +68,9 @@ On `RECREATE` the code is attached to the kept row before the new key is minted.
   code (it is not a public campaign).
 - The seed creates `REFERIDO-50` (50%, first charge, `stackable=false`,
   `usableWithAnotherActive=false`) and points the program at it, as baseline and as
-  data-migration `0223-hos-3104-referee-promo-code` (dual-write).
+  data-migration `0229-hos-3104-referee-promo-code` (dual-write). The columns and the
+  `referral_referee_redemption` table come from structural migration
+  `0303_empty_silvermane.sql`.
 - To change the discount, the admin creates another code with the "referral program"
   purpose in the promo admin and repoints the program in the referral admin form. The
   program update refuses a pointer at anything else (`INVALID_REFERRAL_PROGRAM_INPUT`).
@@ -108,7 +112,9 @@ A redemption is carriable when it is not ended, its subscription is the user's
 covered period, and no charge was ever recorded against the redemption. Carrying moves
 the redemption to the new row and resets `remaining_charges` to `initial_charges`.
 Typed codes follow the same vertical; the referee discount follows the referee across
-verticals (it is valid in every vertical) but only onto a monthly option.
+verticals but only onto a monthly option, only when the code is valid for the new
+vertical, and, from another vertical, only off an `ABANDONED` or `CANCELLED` attempt
+(see 2.6, M2).
 
 Known residual edge: if an old, replaced preapproval is still approved and charged by
 the provider, that charge lands on the `ABANDONED` row at the discounted amount after
@@ -130,6 +136,51 @@ one ledger row) and that has no recorded S30 decision (`domain_event`
 That makes it idempotent: a second activation, a replay, or a P1 whose S30 already ran
 find the decision and do nothing. A failure is logged and does not undo the activation;
 reconciliation still catches a divergent amount.
+
+### 2.6 Review fixes (PR `fix/hos-3104-review-findings`)
+
+- **H1, the kept row's promos count.** `attachCheckoutPromos` starts the accepted set
+  with the target row's live promos (`readLivePromos` in the same transaction), not
+  empty. On `RECREATE` a typed code is therefore judged by `isCombinable` and the
+  provider floor against, for example, the `REFERIDO-50` already on the row, which is
+  what `authorizePendingSubscription` composes. For a new row the set is empty, as
+  before.
+- **M1, a non-discount code at checkout is "not found".** `readCheckoutPromoCode`
+  (`promo/checkout-promo-code.ts`) answers a code whose effect is not `DISCOUNT` (a
+  `TRIAL_EXTENSION`) with NOT_FOUND `PROMO_CODE_NOT_FOUND` (404), instead of reaching
+  `readPromoCode`'s INTERNAL_ERROR invariant (500). Same answer as an unknown code, so
+  the code's existence is not confirmed. `readPromoCode` itself is unchanged: on
+  `redeemDiscountCode` the dispatch already routes by effect, so its 500 stays a real
+  invariant there.
+- **M2, no carry off a preapproval that may still charge.** A `CHARGE_DECLINED`
+  attempt holds an APPROVED preapproval Mercado Pago may retry. Only
+  `closeDeclinedAttempts`, which runs at the start of a checkout of ITS vertical,
+  confirms it cancelled. `readCarriableRedemptions` now takes the target vertical and
+  an `acrossVerticals` flag: same-vertical dead attempts in any dead status (the
+  declined ones were confirmed cancelled moments before), other verticals only in
+  `CROSS_VERTICAL_CARRY_STATUSES` (`ABANDONED`, `CANCELLED`). It also requires the
+  code to be valid for the target vertical.
+- **L1, refuse before replacing.** Before `replacePendingAttempt` cancels the live
+  preapproval, S1 runs `attachPromoToKeptPending({ dryRun: true })` on the row about to
+  be replaced: the real attach, rolled back. The replacement carries every unused
+  promo of that row and has the same billing option (reuse requires it), so judging
+  the code against that row is judging it against what the new attempt will hold.
+  `PROMO_NOT_COMBINABLE`, `PROMO_BELOW_PROVIDER_MINIMUM` and
+  `PROMO_CODE_ALREADY_REDEEMED` are refused with the attempt and its preapproval
+  untouched. Chosen over splitting `attachCheckoutPromos` into plan and write phases:
+  one code path judges both, so the preflight cannot drift from the real attach.
+- **L2, resubmitting a held code is idempotent.** `assertTypedCodeRedeemable` skips
+  the availability check (quota, window) when the user already holds the code unused
+  on an unpaid attempt of the vertical (`holdsUnusedRedemption`): the user's own
+  redemption counts in the quota, and the window may have closed after the attach. In
+  `attachCheckoutPromos` a typed code the row already holds is a no-op, like a carried
+  one.
+- **L3, the referee code's verticals.** `readRefereeProgramCode` takes an optional
+  `vertical`; the checkout passes it, and a code restricted to other verticals is not
+  applied. The public offer reads (no vertical) are unchanged.
+
+Tests: `packages/service-core/test/integration/services/checkout-promos-review.test.ts`
+and `apps/api/test/integration/billing-subscription/checkout-non-discount-code.test.ts`.
 
 ## 3. Surfaces
 
