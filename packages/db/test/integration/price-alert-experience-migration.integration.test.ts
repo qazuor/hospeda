@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { sql } from 'drizzle-orm';
 import { afterAll, expect, it } from 'vitest';
-import { closeTestPool, withTestTransaction } from './helpers.ts';
+import { destinations } from '../../src/schemas/destination/destination.dbschema.ts';
+import { users } from '../../src/schemas/user/user.dbschema.ts';
+import { closeTestPool, testData, withTestTransaction } from './helpers.ts';
 
 afterAll(async () => closeTestPool());
 
@@ -69,7 +71,6 @@ it('preserves a legacy accommodation alert when applying the experience expansio
                 deleted_at: null
             }
         ]);
-        await tx.execute(sql`SAVEPOINT neither_listing`);
         await expect(
             tx.execute(
                 sql`UPDATE tourist_price_alerts SET accommodation_id = NULL WHERE id = ${id}`
@@ -77,15 +78,39 @@ it('preserves a legacy accommodation alert when applying the experience expansio
         ).rejects.toMatchObject({
             cause: { code: '23514', constraint: 'tourist_price_alerts_exactly_one_listing' }
         });
+    });
+});
 
-        await tx.execute(sql`ROLLBACK TO SAVEPOINT neither_listing`);
-
-        // Both listings populated is the other half of "exactly one": the CHECK is
-        // evaluated before the experience foreign key, so it must answer 23514.
-        await expect(
+it('rejects an alert that points at an accommodation AND an experience (both rows exist)', async () => {
+    await withTestTransaction(async (tx) => {
+        const owner = testData.user();
+        const destination = testData.destination();
+        await tx.insert(users).values(owner);
+        await tx.insert(destinations).values(destination);
+        const listing = (table: 'accommodations' | 'experiences', type: string) =>
             tx.execute(
-                sql`UPDATE tourist_price_alerts SET experience_id = ${crypto.randomUUID()} WHERE id = ${id}`
-            )
+                sql.raw(`INSERT INTO "${table}" (slug,name,summary,description,type,owner_id,destination_id,publication_status,inactive_since,deadlines_version)
+                    VALUES ('pa-${crypto.randomUUID()}','n','s','d','${type}','${owner.id}','${destination.id}','DRAFT',now(),1)
+                    RETURNING id`)
+            );
+        const accommodationId = (await listing('accommodations', 'CABIN')).rows[0]?.id;
+        const experienceId = (await listing('experiences', 'EXCURSION')).rows[0]?.id;
+        expect(accommodationId).toBeTypeOf('string');
+        expect(experienceId).toBeTypeOf('string');
+
+        // Control: either listing alone is accepted, so only the CHECK can reject below.
+        await tx.execute(sql`INSERT INTO tourist_price_alerts
+            (user_id, accommodation_id, base_price_snapshot) VALUES (${owner.id}, ${accommodationId}, 1000)`);
+        await tx.execute(sql`INSERT INTO tourist_price_alerts
+            (user_id, experience_id, base_price_snapshot) VALUES (${owner.id}, ${experienceId}, 1000)`);
+
+        // A different tourist, so a missing CHECK would not be masked by the unique indexes.
+        const tourist = testData.user();
+        await tx.insert(users).values(tourist);
+        await expect(
+            tx.execute(sql`INSERT INTO tourist_price_alerts
+                (user_id, accommodation_id, experience_id, base_price_snapshot)
+                VALUES (${tourist.id}, ${accommodationId}, ${experienceId}, 1000)`)
         ).rejects.toMatchObject({
             cause: { code: '23514', constraint: 'tourist_price_alerts_exactly_one_listing' }
         });
