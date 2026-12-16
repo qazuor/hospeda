@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PRODUCTION_PLAN_VERIFICATION_BADGE_GRANTS } from '../../src/catalog/next-version-entitlements.js';
-import * as migration from '../../src/data-migrations/0228-hos-3048-verification-badge-premium-grant.js';
+import * as migration from '../../src/data-migrations/0231-hos-3048-verification-badge-premium-grant.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 function flatten(node: unknown, depth = 0): string {
@@ -27,7 +27,7 @@ function makeCtx(inserted: number) {
     return { ctx, statements };
 }
 
-describe('0228-hos-3048-verification-badge-premium-grant', () => {
+describe('0231-hos-3048-verification-badge-premium-grant', () => {
     it('grants only venue and experience Premium, never Basico, Pro or a trial plan', () => {
         // Arrange
         const pairs = PRODUCTION_PLAN_VERIFICATION_BADGE_GRANTS.map(
