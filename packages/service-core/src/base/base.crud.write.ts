@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
     type Actor,
     type BaseModel,
+    type DrizzleClient,
     type ServiceContext,
     ServiceError,
     type ServiceInput,
@@ -11,6 +12,7 @@ import {
 } from '../types';
 import { entityNotFoundError, validateEntity } from '../utils';
 import { BaseCrudRead } from './base.crud.read';
+import { resolveRetiredSlug } from './base.crud.slug-history';
 
 /**
  * Abstract base class providing write/mutation operations for CRUD services.
@@ -172,7 +174,7 @@ export abstract class BaseCrudWrite<
             ctx,
             execute: async (validData, validActor, execCtx) => {
                 const updateId = id;
-                await this._getAndValidateEntity(
+                const previousEntity = await this._getAndValidateEntity(
                     this.model,
                     updateId,
                     validActor,
@@ -223,11 +225,28 @@ export abstract class BaseCrudWrite<
                     : // TYPE-WORKAROUND: Fallback no-op update payload (audit field only) cannot be typed as Partial<TEntity> in the generic base class.
                       ({ updatedById: validActor.id } as unknown as Partial<TEntity>);
 
-                const updatedEntity = await this.model.update(
-                    where as Record<string, unknown>,
-                    finalPayload,
-                    execCtx?.tx
-                );
+                // HOS-3080: a slug change records the retired slug in the SAME
+                // transaction as the row update (opening one when none was given).
+                const retiredSlug = resolveRetiredSlug({
+                    entityType: this.slugHistoryEntityType,
+                    previous: previousEntity,
+                    payload: finalPayload as Record<string, unknown>
+                });
+                const writeRow = async (tx: DrizzleClient | undefined) => {
+                    const written = await this.model.update(
+                        where as Record<string, unknown>,
+                        finalPayload,
+                        tx
+                    );
+                    if (written && retiredSlug) {
+                        await this._getSlugHistoryModel().recordRetiredSlug({ ...retiredSlug, tx });
+                    }
+                    return written;
+                };
+                const updatedEntity =
+                    retiredSlug && !execCtx?.tx
+                        ? await this._runSlugChangeInTransaction(writeRow)
+                        : await writeRow(execCtx?.tx);
 
                 if (!updatedEntity) {
                     const entityExists = await this.model.findById(updateId, execCtx?.tx);

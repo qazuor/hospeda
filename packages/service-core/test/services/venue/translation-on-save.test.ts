@@ -34,6 +34,7 @@ import {
 } from '../../../src/translation/translation-init';
 import type { Actor } from '../../../src/types';
 import { getMockId } from '../../factories/utilsFactory';
+import { stubSlugHistory } from '../../helpers/slug-history-doubles';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 
 const VENUE_ID = getMockId('user', 'venue-tr-1');
@@ -82,6 +83,8 @@ function buildService(input: {
     const service: AnyService = new VenueService({ logger: createLoggerMock() }, undefined, qr);
     service.model = model;
     service._destinationModel = { findById: vi.fn().mockResolvedValue({ slug: 'destino-test' }) };
+    // HOS-3080: slug changes record the retired slug; no DB here.
+    stubSlugHistory({ service });
     return { service };
 }
 

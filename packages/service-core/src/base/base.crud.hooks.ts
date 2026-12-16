@@ -1,7 +1,21 @@
-import { MediaSchema, ServiceErrorCode, type VisibilityEnum } from '@repo/schemas';
+import { EntitySlugHistoryModel } from '@repo/db';
+import {
+    MediaSchema,
+    ServiceErrorCode,
+    type SlugRedirectEntityTypeEnum,
+    type VisibilityEnum
+} from '@repo/schemas';
 import type { ZodObject, z } from 'zod';
-import type { Actor, BaseModel, ListOptions, PaginatedListOutput, ServiceContext } from '../types';
+import type {
+    Actor,
+    BaseModel,
+    DrizzleClient,
+    ListOptions,
+    PaginatedListOutput,
+    ServiceContext
+} from '../types';
 import { ServiceError } from '../types';
+import { withServiceTransaction } from '../utils/transaction';
 import { BaseCrudPermissions } from './base.crud.permissions';
 
 /**
@@ -36,6 +50,46 @@ export abstract class BaseCrudHooks<
     TUpdateSchema extends ZodObject,
     TSearchSchema extends ZodObject
 > extends BaseCrudPermissions<TEntity, TModel, TCreateSchema, TUpdateSchema, TSearchSchema> {
+    /**
+     * Opt-in for retired-slug recording (HOS-3080). A service whose entity has a
+     * slug-addressed public detail page sets this, and `update` then records the
+     * previous slug in `entity_slug_history` whenever the written payload changes
+     * it, so the old URL can answer `301` instead of `404`. `undefined` (the
+     * default) records nothing.
+     */
+    protected readonly slugHistoryEntityType?: SlugRedirectEntityTypeEnum;
+
+    /** Lazily created slug-history model; see {@link _getSlugHistoryModel}. */
+    private _slugHistoryModel?: EntitySlugHistoryModel;
+
+    /**
+     * The model `update` writes retired slugs through. Overridable so a unit test
+     * can substitute a double without touching the database.
+     *
+     * @returns The slug-history model.
+     */
+    protected _getSlugHistoryModel(): EntitySlugHistoryModel {
+        this._slugHistoryModel ??= new EntitySlugHistoryModel();
+        return this._slugHistoryModel;
+    }
+
+    /**
+     * Runs a slug-changing write inside its own transaction when the caller
+     * supplied none, so the row update and the retired-slug record commit or roll
+     * back together (HOS-3080). Overridable for unit tests.
+     *
+     * @param run - The write, receiving the transaction client.
+     * @returns Whatever `run` returns.
+     */
+    protected async _runSlugChangeInTransaction<T>(
+        run: (tx: DrizzleClient) => Promise<T>
+    ): Promise<T> {
+        return withServiceTransaction(async (txCtx) => {
+            // biome-ignore lint/style/noNonNullAssertion: withServiceTransaction always populates tx (see its JSDoc).
+            return run(txCtx.tx!);
+        });
+    }
+
     /**
      * Validates the shape of the `media` field in a payload when present.
      *

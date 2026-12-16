@@ -40,6 +40,7 @@ import type { QrCodeService } from '../../../src/services/qr-code/qr-code.servic
 import { VenueService } from '../../../src/services/venue/venue.service';
 import type { Actor } from '../../../src/types';
 import { getMockId } from '../../factories/utilsFactory';
+import { stubSlugHistory } from '../../helpers/slug-history-doubles';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 
 const G_ID = getMockId('user', 'venue-qr-1');
@@ -170,6 +171,8 @@ function buildService(input: {
     service._destinationModel = {
         findById: vi.fn().mockResolvedValue({ slug: 'destino-test' })
     };
+    // HOS-3080: slug changes record the retired slug; no DB here.
+    stubSlugHistory({ service });
 
     return { service: service as VenueService, model };
 }
