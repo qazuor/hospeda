@@ -14,10 +14,7 @@ import { PromoOfferItem } from './PromoOfferItem.js';
  * `AlertDigestDeliveryService`/`EmailAlertChannel` (SPEC-286 T-008) — so the
  * channel can call `AlertDigestEmail(payload)` directly with no adapter.
  *
- * `locale` is accepted (via `AlertDigestPayload`) for caller parity but does
- * not alter the rendered copy, matching every other template in this package
- * (see `ConversationNewMessageAnon`, `TrialExpired`) — email copy is
- * Spanish-only across the platform today.
+ * Experience alerts use localized copy supplied by the API.
  */
 export type AlertDigestEmailProps = AlertDigestPayload;
 
@@ -45,14 +42,22 @@ export type AlertDigestEmailProps = AlertDigestPayload;
  * />
  * ```
  */
-export function AlertDigestEmail({ priceDrop, promoOffers }: AlertDigestEmailProps) {
+export function AlertDigestEmail({
+    priceDrop,
+    promoOffers,
+    locale,
+    experienceCopy
+}: AlertDigestEmailProps) {
     const hasPriceDrop = priceDrop.length > 0;
+    const accommodationDrops = priceDrop.filter((item) => item.listingType !== 'experience');
+    const experienceDrops = priceDrop.filter((item) => item.listingType === 'experience');
     const hasPromoOffers = promoOffers.length > 0;
     const hasAnyItems = hasPriceDrop || hasPromoOffers;
+    const heading = experienceCopy?.heading ?? 'Tus alertas de precios y ofertas';
 
     return (
-        <EmailLayout previewText="Tus alertas de precios y ofertas">
-            <Heading>Tus alertas de precios y ofertas</Heading>
+        <EmailLayout previewText={heading}>
+            <Heading>{heading}</Heading>
 
             {!hasAnyItems && (
                 <Text style={styles.paragraph}>
@@ -61,15 +66,29 @@ export function AlertDigestEmail({ priceDrop, promoOffers }: AlertDigestEmailPro
                 </Text>
             )}
 
-            {hasPriceDrop && (
+            {accommodationDrops.length > 0 && (
                 <Section style={styles.section}>
                     <Text style={styles.sectionTitle}>
                         Bajó el precio de tus alojamientos guardados
                     </Text>
-                    {priceDrop.map((item) => (
+                    {accommodationDrops.map((item) => (
                         <PriceDropItem
                             key={item.alertId}
                             item={item}
+                        />
+                    ))}
+                </Section>
+            )}
+
+            {experienceDrops.length > 0 && (
+                <Section style={styles.section}>
+                    <Text style={styles.sectionTitle}>{experienceCopy?.sectionTitle}</Text>
+                    {experienceDrops.map((item) => (
+                        <PriceDropItem
+                            key={item.alertId}
+                            item={item}
+                            locale={locale}
+                            experienceCopy={experienceCopy}
                         />
                     ))}
                 </Section>
@@ -90,14 +109,15 @@ export function AlertDigestEmail({ priceDrop, promoOffers }: AlertDigestEmailPro
             )}
 
             <Button
-                href={`${ALERT_DIGEST_SITE_BASE_URL}/es/mi-cuenta/alertas`}
+                href={`${ALERT_DIGEST_SITE_BASE_URL}/${experienceCopy ? locale : 'es'}/mi-cuenta/alertas`}
                 variant="secondary"
             >
-                Administrar mis alertas
+                {experienceCopy?.manageAlerts ?? 'Administrar mis alertas'}
             </Button>
 
             <Text style={styles.footerNote}>
-                Recibís este resumen porque tenés alertas de precio activas en Hospeda.
+                {experienceCopy?.footer ??
+                    'Recibís este resumen porque tenés alertas de precio activas en Hospeda.'}
             </Text>
         </EmailLayout>
     );

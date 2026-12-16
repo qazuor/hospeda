@@ -60,6 +60,8 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
         expect(entitlementKeys(venueGroup.rows)).toEqual([
             // HOS-2729: `basicInfo.richDescription` is the first trait of the catalog.
             EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION,
+            // HOS-3048: `basicInfo.verification` follows it (has_verification_badge).
+            EntitlementKeyEnum.HAS_VERIFICATION_BADGE,
             EntitlementKeyEnum.CAN_EMBED_VIDEO,
             EntitlementKeyEnum.MANAGE_VENUE_MENU,
             EntitlementKeyEnum.MENU_ITEM_PHOTOS,
@@ -81,6 +83,7 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
         // experience catalog, so it generates a row after the meeting-point one.
         expect(entitlementKeys(experienceGroup.rows)).toEqual([
             EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION,
+            EntitlementKeyEnum.HAS_VERIFICATION_BADGE,
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS,
             EntitlementKeyEnum.CAN_EMBED_VIDEO
         ]);

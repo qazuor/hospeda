@@ -8,7 +8,7 @@
  *
  * @module lib/promotions/promotion-badges
  */
-import type { PromotionWindow, VenuePromoBadge } from '@repo/schemas';
+import type { ExperiencePromoBadge, PromotionWindow, VenuePromoBadge } from '@repo/schemas';
 
 /** Which badges a card shows. */
 export interface PromotionBadges {
@@ -45,5 +45,24 @@ export function resolveVenuePromoBadges(input: {
         free: badge.hasFreePromotion ?? !badge.vipOnly,
         vip: badge.hasVipPromotion ?? badge.vipOnly,
         windows: badge.windows
+    };
+}
+
+/**
+ * Badges of an experience card (HOS-2705). Same fallback as the venue's, and no
+ * windows: an experience promotion has none, so the «Promo» pill never swaps to
+ * «Ahora».
+ *
+ * @param input - The experience's `promoBadge`, if any.
+ * @returns `{ free, vip }`.
+ */
+export function resolveExperiencePromoBadges(input: {
+    readonly badge?: ExperiencePromoBadge;
+}): PromotionBadges {
+    const { badge } = input;
+    if (!badge?.hasPromo) return { free: false, vip: false };
+    return {
+        free: badge.hasFreePromotion ?? !badge.vipOnly,
+        vip: badge.hasVipPromotion ?? badge.vipOnly
     };
 }

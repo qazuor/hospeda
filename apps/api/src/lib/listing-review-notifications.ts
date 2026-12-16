@@ -1,55 +1,127 @@
 /**
- * The email an owner of a venue or experience gets when a review on their listing
- * is approved (HOS-3050), in the owner's web language.
+ * The email an owner gets when a review on their listing becomes public (HOS-3050,
+ * extended to the three verticals by HOS-3116), in the owner's web language.
  *
- * WHEN IT FIRES. A venue or experience review is born PENDING and only an admin
- * decision makes it public, so the notice rides on the approval, never on the
- * creation: a PENDING or REJECTED review is invisible to everybody including the
- * owner, and telling them about it would link to a panel that does not list it.
- * It fires once, on the transition INTO `APPROVED` (a second `APPROVED` decision
- * over an already approved review sends nothing), and never for a review that is
- * not ACTIVE or whose listing is deleted or PURGED (the same rule that hides the
- * review from the public pages).
+ * WHEN IT FIRES. When the review becomes public, and only then: at creation if it
+ * was born `APPROVED` (the content filter did not hold it), or when an admin
+ * approves one the filter had held as `PENDING`. A held or `REJECTED` review is
+ * invisible to everybody including the owner, and telling them about it would link
+ * to a panel that does not list it. The notice carries the rating and the listing
+ * name, never the review text.
  *
- * FIRE-AND-FORGET. The decision is already committed, so a missing owner row or a
- * transport outage resolves to silence and never turns the admin's request into a
- * failure.
+ * EXACTLY ONCE. The send is gated on a conditional write
+ * (`claimOwnerNotice`: `owner_notified_at` NULL to now, only for a live, APPROVED,
+ * ACTIVE review). Whoever wins that write sends; every other caller (a second
+ * approval, a re-approval after a rejection, two concurrent requests) gets nothing.
+ * The claim also re-checks the state in SQL, so a caller cannot announce a review
+ * that is not public. A review whose listing is deleted or PURGED is claimed but
+ * not announced (the same rule that hides it from the public pages).
+ *
+ * RELEASE. Only when the owner cannot be resolved (nothing was attempted) is the claim given
+ * back, conditioned on the value this call wrote, so a later approval can announce the review.
+ * Any send failure keeps the claim and relies on the shared notification retry like every
+ * other notification: releasing there would risk a duplicate.
+ *
+ * FIRE-AND-FORGET. The review is already committed, so a missing owner row or a
+ * transport outage resolves to silence and never turns the request into a failure.
  *
  * @module lib/listing-review-notifications
  */
 
-import { experiences, getDb, users, venues } from '@repo/db';
-import { buildListingReviewReceivedSubject, NotificationType } from '@repo/notifications';
 import {
-    LifecycleStatusEnum,
-    ModerationStatusEnum,
-    PublicationStatusEnum,
-    VerticalEnum
-} from '@repo/schemas';
+    accommodationReviewModel,
+    accommodations,
+    experienceReviewModel,
+    experiences,
+    getDb,
+    users,
+    venueReviewModel,
+    venues
+} from '@repo/db';
+import { buildListingReviewReceivedSubject, NotificationType } from '@repo/notifications';
+import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import { resolveRecipientLocale } from '../services/notification-recipient-locale';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
 import { trySendNotification } from '../utils/notification-helper';
 
-/** The verticals whose reviews are moderated before they are public. */
-export type ReviewNoticeVertical = typeof VerticalEnum.VENUE | typeof VerticalEnum.EXPERIENCE;
+/** The verticals whose owners are told about a review that became public. */
+export type ReviewNoticeVertical =
+    | typeof VerticalEnum.ACCOMMODATION
+    | typeof VerticalEnum.VENUE
+    | typeof VerticalEnum.EXPERIENCE;
+
+/** What each vertical contributes: its listing table, review model and listing key. */
+interface VerticalSources {
+    readonly table: typeof accommodations | typeof venues | typeof experiences;
+    readonly claim: (input: { readonly id: string }) => Promise<{
+        readonly averageRating: number;
+        readonly listingId: string;
+        readonly claimedAt: Date;
+    } | null>;
+    readonly release: (input: {
+        readonly id: string;
+        readonly claimedAt: Date;
+    }) => Promise<boolean>;
+}
 
 /**
- * The listing table of each vertical. Resolved lazily: the moderate routes import
- * this module at load time, and a table read at module scope would break every
- * suite that mocks `@repo/db` without these two exports.
+ * Resolved lazily: the moderate and create routes import this module at load time,
+ * and a table or model read at module scope would break every suite that mocks
+ * `@repo/db` without these exports.
  */
-const LISTING_TABLES = {
-    [VerticalEnum.VENUE]: () => venues,
-    [VerticalEnum.EXPERIENCE]: () => experiences
-} as const;
+const SOURCES: Readonly<Record<ReviewNoticeVertical, () => VerticalSources>> = {
+    [VerticalEnum.ACCOMMODATION]: () => ({
+        table: accommodations,
+        claim: async (input) => {
+            const row = await accommodationReviewModel.claimOwnerNotice(input);
+            return row
+                ? {
+                      averageRating: row.averageRating,
+                      listingId: row.accommodationId,
+                      claimedAt: row.claimedAt
+                  }
+                : null;
+        },
+        release: (input) => accommodationReviewModel.releaseOwnerNotice(input)
+    }),
+    [VerticalEnum.VENUE]: () => ({
+        table: venues,
+        claim: async (input) => {
+            const row = await venueReviewModel.claimOwnerNotice(input);
+            return row
+                ? {
+                      averageRating: row.averageRating,
+                      listingId: row.venueId,
+                      claimedAt: row.claimedAt
+                  }
+                : null;
+        },
+        release: (input) => venueReviewModel.releaseOwnerNotice(input)
+    }),
+    [VerticalEnum.EXPERIENCE]: () => ({
+        table: experiences,
+        claim: async (input) => {
+            const row = await experienceReviewModel.claimOwnerNotice(input);
+            return row
+                ? {
+                      averageRating: row.averageRating,
+                      listingId: row.experienceId,
+                      claimedAt: row.claimedAt
+                  }
+                : null;
+        },
+        release: (input) => experienceReviewModel.releaseOwnerNotice(input)
+    })
+};
 
 /**
- * Absolute link to the received-reviews panel of one venue or experience.
+ * Absolute link to the owner's received-reviews panel of a vertical: the shared
+ * accommodation panel, or the per-listing panel of a venue or experience.
  *
- * @param input.vertical - `venue` or `experience`.
- * @param input.listingId - The listing.
+ * @param input.vertical - The reviewed vertical.
+ * @param input.listingId - The listing (ignored for accommodation, whose panel is shared).
  * @param input.locale - The owner's web language.
  */
 export function buildListingReviewsPanelUrl(input: {
@@ -58,36 +130,42 @@ export function buildListingReviewsPanelUrl(input: {
     readonly locale: string;
 }): string {
     const site = env.HOSPEDA_SITE_URL.replace(/\/$/, '');
+    if (input.vertical === VerticalEnum.ACCOMMODATION) {
+        return `${site}/${input.locale}/mi-cuenta/resenas-recibidas/`;
+    }
     return `${site}/${input.locale}/mi-cuenta/comercio/${input.vertical}/${encodeURIComponent(input.listingId)}/resenas/`;
 }
 
 /**
- * Tells the owner a review on their listing was approved. Never throws.
+ * Tells the owner a review on their listing is public, once per review. Never throws.
  *
- * @param input.vertical - `venue` or `experience`.
- * @param input.listingId - The reviewed listing.
- * @param input.transitioned - Whether THIS decision is the one that moved the review into
- *   APPROVED (the confirmed outcome of a conditional write, never a prior read), so two
- *   concurrent approvals notify once.
- * @param input.review - The review as it is after the decision.
+ * Call it right after a review is created and right after an admin approves one: it
+ * decides by itself whether the review is public and not yet announced.
+ *
+ * @param input.vertical - The reviewed vertical.
+ * @param input.reviewId - The review that may have just become public.
  */
-export async function notifyListingReviewApproved(input: {
+export async function notifyListingReviewPublished(input: {
     readonly vertical: ReviewNoticeVertical;
-    readonly listingId: string;
-    readonly transitioned: boolean;
-    readonly review: {
-        readonly moderationState: string;
-        readonly lifecycleState: string;
-        readonly averageRating: number;
-    };
+    readonly reviewId: string;
 }): Promise<void> {
-    const { vertical, listingId, review } = input;
-    if (review.moderationState !== ModerationStatusEnum.APPROVED) return;
-    if (!input.transitioned) return;
-    if (review.lifecycleState !== LifecycleStatusEnum.ACTIVE) return;
-
+    const { vertical, reviewId } = input;
     try {
-        const table = LISTING_TABLES[vertical]();
+        const sources = SOURCES[vertical]();
+        const claimed = await sources.claim({ id: reviewId });
+        if (!claimed) return;
+        const { listingId, averageRating, claimedAt } = claimed;
+
+        /** Gives the notice back after a KNOWN non-delivery, so a later approval can retry. */
+        const release = async (reason: string): Promise<void> => {
+            const released = await sources.release({ id: reviewId, claimedAt });
+            apiLogger.warn(
+                { vertical, reviewId, reason, released },
+                '[listing-review-notifications] notice not delivered, claim released'
+            );
+        };
+
+        const table = sources.table;
         const [row] = await getDb()
             .select({
                 listingName: table.name,
@@ -100,7 +178,10 @@ export async function notifyListingReviewApproved(input: {
             .innerJoin(users, eq(users.id, table.ownerId))
             .where(and(eq(table.id, listingId), isNull(table.deletedAt)))
             .limit(1);
-        if (!row?.ownerEmail) return;
+        if (!row?.ownerEmail) {
+            await release('recipient-unresolvable');
+            return;
+        }
         if (row.publicationStatus === PublicationStatusEnum.PURGED) return;
 
         const locale = await resolveRecipientLocale({ userId: row.ownerId });
@@ -115,12 +196,12 @@ export async function notifyListingReviewApproved(input: {
                 listingName: row.listingName
             }).subject,
             listingName: row.listingName,
-            averageRating: review.averageRating,
+            averageRating,
             panelUrl: buildListingReviewsPanelUrl({ vertical, listingId, locale })
         });
     } catch (error) {
         apiLogger.warn(
-            { error, vertical, listingId },
+            { error, vertical, reviewId },
             '[listing-review-notifications] send failed, ignoring'
         );
     }

@@ -102,6 +102,13 @@ export const ownerPromotions = pgTable(
             'owner_promotions_venue_requires_entity_check',
             sql`${table.entityType} <> 'venue' OR ${table.entityId} IS NOT NULL`
         ),
+        // HOS-2705: every non-accommodation target needs an `entity_id`. Written against
+        // 'accommodation' on purpose: a CHECK that names the new `experience` label cannot
+        // be created in the same transaction that adds it to the enum.
+        owner_promotions_listing_requires_entity_check: check(
+            'owner_promotions_listing_requires_entity_check',
+            sql`${table.entityType} = 'accommodation' OR ${table.entityId} IS NOT NULL`
+        ),
         owner_promotions_window_venue_check: check(
             'owner_promotions_window_venue_check',
             sql`${table.windowWeekdays} IS NULL OR ${table.entityType} = 'venue'`

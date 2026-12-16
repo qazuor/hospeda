@@ -7,9 +7,9 @@
  * Domain difference vs. the accommodation review form: venue reviews use a
  * single required scalar `overallRating` (1–5) instead of a multi-dimension
  * breakdown — the granular `rating` object is optional and intentionally not
- * collected here (see the venue review schema). Submitted reviews start in
- * PENDING moderation, so the success state shows a "pending approval" notice
- * rather than implying the review is already live.
+ * collected here (see the venue review schema). A submitted review is published
+ * at once unless the content filter holds it (HOS-3116), so the success state
+ * follows the moderation state the API persisted: "published" or "pending approval".
  *
  * The actual POST goes to `/api/v1/protected/venues/:id/reviews` with
  * `credentials: 'include'` so the Better Auth session cookie is sent.
@@ -27,6 +27,11 @@ import { translateApiError } from '@/lib/api-errors';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import {
+    getReviewConfirmationText,
+    type ReviewConfirmation,
+    readReviewConfirmation
+} from '@/lib/review-confirmation';
 import {
     buildReviewRatingPayload,
     type PublicReviewSectionStates,
@@ -97,6 +102,10 @@ export function VenueReviewForm({
     // review" banner — moderated reviews never appear in the list immediately
     // (Bug B9: make the pending state visible beyond the dialog).
     const [submitted, setSubmitted] = useState<boolean>(false);
+    // What the API PERSISTED (HOS-3116): `published` for APPROVED, `pending` when the
+    // content filter held the review. The confirmation follows it, never an assumption.
+    const [confirmation, setConfirmation] = useState<ReviewConfirmation>('pending');
+    const confirmationText = getReviewConfirmationText({ confirmation, t });
 
     const rated = overall >= 1;
     const titleTrimmed = title.trim();
@@ -207,6 +216,7 @@ export function VenueReviewForm({
                     return;
                 }
 
+                setConfirmation(await readReviewConfirmation({ response }));
                 setSuccess(true);
                 setSubmitted(true);
             } catch {
@@ -263,18 +273,13 @@ export function VenueReviewForm({
                             className={styles.cardTitle}
                         >
                             {submitted
-                                ? t('review.venueSidebar.pendingTitle', 'Reseña en revisión')
+                                ? confirmationText.title
                                 : t('review.venueSidebar.title', 'Tu opinión')}
                         </h3>
                     </div>
 
                     {submitted ? (
-                        <output className={styles.cardPending}>
-                            {t(
-                                'review.venueSidebar.pendingBanner',
-                                'Tu reseña fue enviada y se publicará cuando nuestro equipo la apruebe.'
-                            )}
-                        </output>
+                        <output className={styles.cardPending}>{confirmationText.banner}</output>
                     ) : isAuthenticated ? (
                         <>
                             <p className={styles.cardText}>
@@ -377,12 +382,7 @@ export function VenueReviewForm({
                             <span className={styles.successMessage}>
                                 {t('review.form.submitSuccess', 'Tu reseña fue enviada con éxito')}
                             </span>
-                            <p className={styles.pendingNotice}>
-                                {t(
-                                    'review.form.venue.pendingNotice',
-                                    'Tu reseña está pendiente de aprobación y será visible cuando sea revisada.'
-                                )}
-                            </p>
+                            <p className={styles.pendingNotice}>{confirmationText.notice}</p>
                             <button
                                 type="button"
                                 className={styles.secondaryButton}

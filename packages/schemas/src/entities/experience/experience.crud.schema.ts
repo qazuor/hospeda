@@ -168,6 +168,10 @@ export const ExperienceAdminCreateInputSchema = ExperienceSchema.omit({
     // featured-by-entitlement sync primitives — never from a request body, not
     // even an admin's. Same treatment as `accommodations.featuredByEntitlement`.
     featuredByEntitlement: true,
+    // Server-managed (HOS-3048): only the verify admin action flips these.
+    isVerified: true,
+    verifiedAt: true,
+    verifiedById: true,
     // HOS-1641: server-managed. Only the PB publication transitions write the
     // publication state — never a request body, not even an admin's.
     publicationStatus: true
@@ -445,6 +449,10 @@ export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
     // primitives, never through create/update — the same treatment
     // `accommodation.crud.schema.ts` gives its twin.
     featuredByEntitlement: true,
+    // Server-managed (HOS-3048): only the verify admin action flips these.
+    isVerified: true,
+    verifiedAt: true,
+    verifiedById: true,
     // Server-computed aggregates — nonsensical on create.
     reviewsCount: true,
     averageRating: true,
@@ -572,6 +580,10 @@ export const ExperienceUpdateInputSchema = z
                 // their own update and feature their listing without buying the
                 // add-on, which is the exact product HOS-1286 exists to sell.
                 featuredByEntitlement: true,
+                // Server-managed (HOS-3048): only the verify admin action flips these.
+                isVerified: true,
+                verifiedAt: true,
+                verifiedById: true,
                 // Server-managed (HOS-1641): only the PB publication transitions
                 // write the publication state.
                 publicationStatus: true,

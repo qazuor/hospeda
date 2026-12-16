@@ -350,14 +350,14 @@ describe('ExperienceReviewService._beforeCreate', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
-    it('should force moderationState = PENDING regardless of input', async () => {
+    it('should return moderationState APPROVED when there is no text to judge', async () => {
         const service = makeService();
         const patch = await (service as AnyService)._beforeCreate(
             { experienceId: EXPERIENCE_ID, overallRating: 4 },
             reviewerActor,
             {}
         );
-        expect(patch.moderationState).toBe(ModerationStatusEnum.PENDING);
+        expect(patch.moderationState).toBe(ModerationStatusEnum.APPROVED);
     });
 
     it('should set userId to the actor id', async () => {

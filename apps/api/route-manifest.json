@@ -1302,6 +1302,10 @@
             "path": "/api/v1/admin/experiences/:id/purge"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/verify"
+        },
+        {
             "method": "PATCH",
             "path": "/api/v1/admin/experiences/:id/videos/:assetId/moderation"
         },
@@ -2874,6 +2878,10 @@
             "path": "/api/v1/admin/venues/:id/purge"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/:id/verify"
+        },
+        {
             "method": "PATCH",
             "path": "/api/v1/admin/venues/:id/videos/:assetId/moderation"
         },
@@ -3748,6 +3756,26 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/experiences/:id/photo-allowance"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
         },
         {
             "method": "POST",
@@ -4916,6 +4944,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/experiences/:experienceId/faqs"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/:experienceId/promotions"
         },
         {
             "method": "GET",

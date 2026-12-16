@@ -146,3 +146,23 @@ describe('createExperienceColumns — column details', () => {
         }
     });
 });
+
+describe('createExperienceColumns — verified column (HOS-3048)', () => {
+    it('renders the inline verified cell gated by the experience verify permission', () => {
+        // Arrange
+        const column = createExperienceColumns(t).find((c) => c.id === 'isVerified');
+
+        // Act
+        const element = column?.widgetRenderer?.({
+            id: 'row-1',
+            name: 'Row',
+            isVerified: true
+        } as never) as { props: Record<string, unknown> } | undefined;
+
+        // Assert
+        expect(column?.columnType).toBe(ColumnType.WIDGET);
+        expect(element?.props.permission).toBe('experience.verify');
+        expect(element?.props.checked).toBe(true);
+        expect(element?.props.entityKey).toBe('experience');
+    });
+});

@@ -34,7 +34,8 @@ const moderate = vi.mocked(moderateText);
 function models(row: { ownerId: string; deletedAt?: Date | null } | null) {
     return {
         accommodationModel: { findById: vi.fn().mockResolvedValue(row) },
-        venueModel: { findById: vi.fn().mockResolvedValue(row) }
+        venueModel: { findById: vi.fn().mockResolvedValue(row) },
+        experienceModel: { findById: vi.fn().mockResolvedValue(row) }
     };
 }
 
@@ -44,6 +45,50 @@ beforeEach(() => {
 });
 
 describe('resolvePromotionTarget', () => {
+    it('HOS-2705: accepts an experience of the owner and writes no legacy column', async () => {
+        const target = await resolvePromotionTarget({
+            ownerId: OWNER,
+            entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
+            entityId: LISTING,
+            ...models({ ownerId: OWNER })
+        });
+
+        expect(target).toEqual({
+            entityType: 'experience',
+            entityId: LISTING,
+            accommodationId: null
+        });
+    });
+
+    it('HOS-2705: an experience of somebody else or a deleted one is the same 404', async () => {
+        for (const row of [
+            { ownerId: STRANGER },
+            { ownerId: OWNER, deletedAt: new Date() },
+            null
+        ]) {
+            await expect(
+                resolvePromotionTarget({
+                    ownerId: OWNER,
+                    entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
+                    entityId: LISTING,
+                    ...models(row)
+                })
+            ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        }
+    });
+
+    it('HOS-2705: an experience promotion needs an entity id', async () => {
+        await expect(
+            resolvePromotionTarget({
+                ownerId: OWNER,
+                entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
+                ...models({ ownerId: OWNER })
+            })
+        ).rejects.toMatchObject({
+            message: 'zodError.ownerPromotion.entityId.requiredForExperience'
+        });
+    });
+
     it('accepts a venue of the owner and writes no legacy column', async () => {
         const target = await resolvePromotionTarget({
             ownerId: OWNER,

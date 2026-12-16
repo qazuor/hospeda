@@ -33,9 +33,12 @@ export async function handleListingPromotions(
     });
     const accommodationIds = new Set<string>();
     const venueIds = new Set<string>();
+    const experienceIds = new Set<string>();
     for (const promotion of promotions) {
         if (promotion.entityType === OwnerPromotionEntityTypeEnum.VENUE) {
             if (promotion.entityId) venueIds.add(promotion.entityId);
+        } else if (promotion.entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE) {
+            if (promotion.entityId) experienceIds.add(promotion.entityId);
         } else {
             const id = promotion.entityId ?? promotion.accommodationId;
             if (id) accommodationIds.add(id);
@@ -43,7 +46,8 @@ export async function handleListingPromotions(
     }
     const places = await ownerPromotionTouristModel.findPublicPlaces({
         accommodationIds: [...accommodationIds],
-        venueIds: [...venueIds]
+        venueIds: [...venueIds],
+        experienceIds: [...experienceIds]
     });
     const { items, meta } = await resolveForReader({
         actor: getActorFromContext(ctx),

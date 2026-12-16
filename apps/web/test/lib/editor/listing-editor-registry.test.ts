@@ -109,6 +109,28 @@ describe('TEST:5.1:3 derived listing editor registry', () => {
     });
 });
 
+describe('HOS-2705 experience promotions section', () => {
+    it('offers the section according to its catalog state', () => {
+        expect(idsOf('experience', { promotions: { state: 'available' } })).toContain('promotions');
+        expect(idsOf('experience', { promotions: { state: 'locked' } })).toContain('promotions');
+    });
+
+    it('registers it at the same slug as the venue, right before the FAQ page', () => {
+        const registry = buildListingEditorRegistry({
+            vertical: 'experience',
+            sectionStates: { promotions: { state: 'locked' } }
+        });
+        const ids = registry.sections.map(({ id }) => id);
+
+        expect(registry.sections.find(({ id }) => id === 'promotions')?.slug).toBe('promociones');
+        expect(ids.indexOf('promotions')).toBe(ids.indexOf('faqs') - 1);
+        expect(LISTING_SECTION_PRESENTATION.experience.promotions).toMatchObject({
+            saveModel: 'auto',
+            labelKey: 'listing.owner.editor.sectionNav.experiencePromotions'
+        });
+    });
+});
+
 describe('HOS-2271 venue promotions section', () => {
     it('offers the section according to its catalog state', () => {
         expect(idsOf('venue', { promotions: { state: 'available' } })).toContain('promotions');

@@ -241,6 +241,9 @@ export const ENTITIES: readonly EntityEntry[] = [
         writableProbe: 'name',
         neverFromBody: {
             ...AUDIT_COLUMNS,
+            isVerified: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedAt: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedById: 'set by the admin verify endpoint (HOS-3048)',
             translationMeta: TRANSLATION_META_WRITE_OWNER,
             publicationStatus:
                 'written only by the PB publication transitions; a listing is born DRAFT (HOS-1641)'
@@ -322,6 +325,9 @@ export const ENTITIES: readonly EntityEntry[] = [
             menuFilePublicId:
                 'the provider-side asset handle the delete route destroys — a body-writable value deletes another venue’s file (HOS-895)',
             menuFileKind: 'derived from the uploaded file, alongside menuFileUrl (HOS-895)',
+            isVerified: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedAt: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedById: 'set by the admin verify endpoint (HOS-3048)',
             publicationStatus:
                 'written only by the PB publication transitions; a listing is born DRAFT (HOS-1641)'
         },

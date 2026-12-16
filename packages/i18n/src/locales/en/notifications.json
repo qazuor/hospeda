@@ -8,6 +8,13 @@
                 "previousPrice": "Previous price",
                 "dropPercent": "Dropped {{percent}}%"
             },
+            "experience": {
+                "sectionTitle": "Prices dropped for experiences you follow",
+                "previousPrice": "Previous price per person",
+                "currentPrice": "Current price per person",
+                "cta": "View experience",
+                "footer": "You received this digest because you have active price alerts on Hospeda."
+            },
             "promoOffer": {
                 "sectionTitle": "Active offers for you",
                 "validUntil": "Valid until {{date}}"

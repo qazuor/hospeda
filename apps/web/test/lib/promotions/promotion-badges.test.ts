@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { toAccommodationCardProps } from '../../../src/lib/api/transforms';
 import {
+    resolveExperiencePromoBadges,
     resolvePromotionBadges,
     resolveVenuePromoBadges
 } from '../../../src/lib/promotions/promotion-badges';
@@ -61,5 +62,50 @@ describe('toAccommodationCardProps', () => {
         });
         expect(card.hasVipPromotion).toBe(true);
         expect(card).not.toHaveProperty('hasFreePromotion');
+    });
+});
+
+describe('resolveExperiencePromoBadges (HOS-2705)', () => {
+    it('shows no badge without a promoBadge', () => {
+        expect(resolveExperiencePromoBadges({})).toEqual({ free: false, vip: false });
+    });
+
+    it('reads the two flags', () => {
+        expect(
+            resolveExperiencePromoBadges({
+                badge: {
+                    hasPromo: true,
+                    vipOnly: false,
+                    hasFreePromotion: true,
+                    hasVipPromotion: true
+                }
+            })
+        ).toEqual({ free: true, vip: true });
+    });
+
+    it('shows only VIP for a place whose promotions are all VIP-only', () => {
+        expect(
+            resolveExperiencePromoBadges({
+                badge: {
+                    hasPromo: true,
+                    vipOnly: true,
+                    hasFreePromotion: false,
+                    hasVipPromotion: true
+                }
+            })
+        ).toEqual({ free: false, vip: true });
+    });
+
+    it('carries no windows, so the Promo pill never swaps to Ahora', () => {
+        const result = resolveExperiencePromoBadges({
+            badge: {
+                hasPromo: true,
+                vipOnly: false,
+                hasFreePromotion: true,
+                hasVipPromotion: false
+            }
+        });
+
+        expect(result).not.toHaveProperty('windows');
     });
 });

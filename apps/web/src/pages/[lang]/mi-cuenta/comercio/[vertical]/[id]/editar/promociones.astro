@@ -1,5 +1,5 @@
 ---
-/** Owner editor section for venue promotions (HOS-2271). */
+/** Owner editor section for venue (HOS-2271) and experience (HOS-2705) promotions. */
 import { VenuePromotionsManager } from '@/components/venue/VenuePromotionsManager.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
@@ -9,7 +9,7 @@ import { fetchPublicPlans } from '@/lib/billing/fetch-plans';
 import { readPromotionPolicy } from '@/lib/promotions/promotion-policy';
 import {
     getVenuePromotionLimitPlanOptions,
-    resolveVenueUpsellPlans
+    resolvePromotionsUpsellPlanName
 } from '@/lib/venue/section-upsell-plan';
 
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
@@ -20,15 +20,15 @@ if (denied) return denied;
 const resolution = await resolveListingEditorPage({ astro: Astro, sectionSlug: 'promociones' });
 if (resolution.redirect) return resolution.redirect;
 if (resolution.error) return resolution.error;
-const { detail, locale, listingId, sectionId, registry, sectionStates } = resolution;
+const { detail, locale, vertical, listingId, sectionId, registry, sectionStates } = resolution;
 const { t } = createTranslations(locale);
 const [plans, touristPlans] = await Promise.all([
-    fetchAudiencePlans({ audience: 'venue' }),
+    fetchAudiencePlans({ audience: vertical }),
     fetchPublicPlans({ vertical: 'tourist' })
 ]);
 // HOS-2589: the audience texts read X and the VIP plan name from the tourist catalog.
 const { freeQuota, vipPlanName } = readPromotionPolicy({ result: touristPlans });
-const upsellPlans = resolveVenueUpsellPlans({ plans, t });
+const upsellPlanName = resolvePromotionsUpsellPlanName({ plans, vertical, t });
 const promotionLimitPlans = getVenuePromotionLimitPlanOptions({ plans, t });
 const sectionState = sectionId ? sectionStates[sectionId]?.state ?? 'available' : 'available';
 ---
@@ -44,10 +44,11 @@ const sectionState = sectionId ? sectionStates[sectionId]?.state ?? 'available' 
 >
     <VenuePromotionsManager
         client:load
+        vertical={vertical}
         listingId={listingId}
         locale={locale}
         sectionState={sectionState === 'locked' ? 'locked' : 'available'}
-        upsellPlanName={upsellPlans.promotions}
+        upsellPlanName={upsellPlanName}
         limitPlanOptions={promotionLimitPlans}
         freeQuota={freeQuota}
         vipPlanName={vipPlanName}

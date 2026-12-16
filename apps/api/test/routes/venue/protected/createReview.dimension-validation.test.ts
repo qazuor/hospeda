@@ -31,6 +31,29 @@ const fixtures = vi.hoisted(() => ({
     rejectionReason: null as string | null
 }));
 
+/**
+ * The content filter reads its thresholds from the DB (HOS-3116: a new review is now
+ * resolved by it). No DB here: no row means the code constants.
+ */
+// The write_reviews entitlement gate (HOS-3116) is covered in commercial-gates.listing-reviews.test.ts.
+vi.mock('../../../../src/utils/listing-access/user-gate', async (importOriginal) => {
+    const actual =
+        await importOriginal<typeof import('../../../../src/utils/listing-access/user-gate')>();
+    return { ...actual, enforceUserGate: vi.fn().mockResolvedValue(undefined) };
+});
+
+vi.mock('@repo/db', async (importOriginal) => {
+    const orig = await importOriginal<typeof import('@repo/db')>();
+    return {
+        ...orig,
+        ContentModerationThresholdModel: class {
+            async findByContext() {
+                return null;
+            }
+        }
+    };
+});
+
 vi.mock('@repo/service-core', async (importOriginal) => {
     const orig = await importOriginal<typeof import('@repo/service-core')>();
 
@@ -80,7 +103,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         }
     }
 
-    return { ...orig, VenueReviewService };
+    return { ...orig, VenueReviewService, assertListingWritable: async () => undefined };
 });
 
 const actorHeaders = {

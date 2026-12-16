@@ -8,6 +8,13 @@
                 "previousPrice": "Precio anterior",
                 "dropPercent": "Bajó un {{percent}}%"
             },
+            "experience": {
+                "sectionTitle": "Bajó el precio de las experiencias que seguís",
+                "previousPrice": "Precio anterior por persona",
+                "currentPrice": "Precio actual por persona",
+                "cta": "Ver experiencia",
+                "footer": "Recibís este resumen porque tenés alertas de precio activas en Hospeda."
+            },
             "promoOffer": {
                 "sectionTitle": "Ofertas activas para vos",
                 "validUntil": "Válida hasta {{date}}"

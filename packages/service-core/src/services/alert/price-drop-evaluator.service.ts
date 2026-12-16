@@ -1,5 +1,6 @@
-import { AccommodationModel, TouristPriceAlertModel } from '@repo/db';
-import type { Accommodation, PriceAlert } from '@repo/schemas';
+import { AccommodationModel, ExperienceModel, TouristPriceAlertModel } from '@repo/db';
+import type { PriceAlert } from '@repo/schemas';
+import { isPublishedAlertExperience, readExperienceAlertPrice } from './experience-alert-price';
 
 /**
  * Fallback threshold (percent) used when neither a per-alert
@@ -43,17 +44,11 @@ export interface EvaluatePriceDropsInput {
  * dropped in price past the applicable threshold since the evaluation
  * window started.
  */
-export interface PriceDropMatch {
+export type PriceDropMatch = PriceDropTarget & {
     /** The `tourist_price_alerts` row that matched. */
     alertId: string;
     /** The user to notify (map key in {@link EvaluatePriceDropsInput}'s result). */
     userId: string;
-    /** The accommodation whose price dropped. */
-    accommodationId: string;
-    /** Accommodation slug snapshot, for building the CTA link in the digest email. */
-    accommodationSlug: string;
-    /** Accommodation name snapshot, for display in the digest email. */
-    accommodationName: string;
     /** Price (integer centavos) recorded when the alert was created. */
     basePriceSnapshot: number;
     /** Current accommodation price (integer centavos), converted at evaluation time. */
@@ -62,19 +57,30 @@ export interface PriceDropMatch {
     dropPercent: number;
     /** Accommodation's price currency, when set. */
     currency: string | undefined;
-}
+};
+
+type PriceDropTarget =
+    | {
+          listingType?: 'accommodation';
+          accommodationId: string;
+          accommodationSlug: string;
+          accommodationName: string;
+      }
+    | {
+          listingType: 'experience';
+          experienceId: string;
+          experienceSlug: string;
+          experienceName: string;
+      };
 
 /**
  * Pure-computation input for {@link calculatePriceDropMatch}. Every field is a
  * plain primitive so the calculation can be unit-tested with hand-built
  * numbers — no model/mocking required.
  */
-export interface CalculatePriceDropMatchInput {
+export type CalculatePriceDropMatchInput = PriceDropTarget & {
     alertId: string;
     userId: string;
-    accommodationId: string;
-    accommodationSlug: string;
-    accommodationName: string;
     /** Price (integer centavos) recorded when the alert was created. */
     basePriceSnapshot: number;
     /** Current accommodation price, ALREADY converted to integer centavos by the caller. */
@@ -84,7 +90,7 @@ export interface CalculatePriceDropMatchInput {
     targetPercentDrop: number | null;
     /** Platform-wide fallback threshold, used when `targetPercentDrop` is `null`. */
     globalDefaultThresholdPercent: number;
-}
+};
 
 // ---------------------------------------------------------------------------
 // Pure computation (no I/O — trivially unit-testable)
@@ -138,16 +144,28 @@ export function calculatePriceDropMatch(
         return null;
     }
 
-    return {
+    const match = {
         alertId: input.alertId,
         userId: input.userId,
-        accommodationId: input.accommodationId,
-        accommodationSlug: input.accommodationSlug,
-        accommodationName: input.accommodationName,
         basePriceSnapshot,
         currentPrice: currentPriceCentavos,
         dropPercent,
         currency: input.currency
+    };
+    if (input.listingType === 'experience') {
+        return {
+            ...match,
+            listingType: input.listingType,
+            experienceId: input.experienceId,
+            experienceSlug: input.experienceSlug,
+            experienceName: input.experienceName
+        };
+    }
+    return {
+        ...match,
+        accommodationId: input.accommodationId,
+        accommodationSlug: input.accommodationSlug,
+        accommodationName: input.accommodationName
     };
 }
 
@@ -203,11 +221,13 @@ export function resolveGlobalDefaultThresholdPercent(): number {
 export class PriceDropEvaluatorService {
     private readonly alertModel: TouristPriceAlertModel;
     private readonly accommodationModel: AccommodationModel;
+    private readonly experienceModel: ExperienceModel;
     private readonly globalDefaultThresholdPercent: number;
 
     constructor(deps?: {
         alertModel?: TouristPriceAlertModel;
         accommodationModel?: AccommodationModel;
+        experienceModel?: ExperienceModel;
         /**
          * Override for the platform-wide default threshold. Defaults to
          * {@link resolveGlobalDefaultThresholdPercent}'s env-derived value.
@@ -218,6 +238,7 @@ export class PriceDropEvaluatorService {
     }) {
         this.alertModel = deps?.alertModel ?? new TouristPriceAlertModel();
         this.accommodationModel = deps?.accommodationModel ?? new AccommodationModel();
+        this.experienceModel = deps?.experienceModel ?? new ExperienceModel();
         this.globalDefaultThresholdPercent =
             deps?.globalDefaultThresholdPercent ?? resolveGlobalDefaultThresholdPercent();
     }
@@ -260,51 +281,67 @@ export class PriceDropEvaluatorService {
             return result;
         }
 
-        const accommodationIds = [...new Set(alerts.map((alert) => alert.accommodationId))];
-        const accommodations = await this.accommodationModel.findByIds(accommodationIds);
-        const accommodationById = new Map<string, Accommodation>(
-            accommodations.map((accommodation) => [accommodation.id, accommodation])
-        );
+        const accommodationIds = [
+            ...new Set(
+                alerts.flatMap((alert) => (alert.accommodationId ? [alert.accommodationId] : []))
+            )
+        ];
+        const experienceIds = [
+            ...new Set(alerts.flatMap((alert) => (alert.experienceId ? [alert.experienceId] : [])))
+        ];
+        const [accommodations, experiences] = await Promise.all([
+            accommodationIds.length ? this.accommodationModel.findByIds(accommodationIds) : [],
+            experienceIds.length ? this.experienceModel.findByIds(experienceIds) : []
+        ]);
+        const accommodationById = new Map(accommodations.map((listing) => [listing.id, listing]));
+        const experienceById = new Map(experiences.map((listing) => [listing.id, listing]));
 
         for (const alert of alerts) {
-            const accommodation = accommodationById.get(alert.accommodationId);
-            // Accommodation was hard-deleted or the FK is otherwise dangling —
-            // nothing to evaluate.
-            if (!accommodation) {
+            const accommodation = alert.accommodationId
+                ? accommodationById.get(alert.accommodationId)
+                : undefined;
+            const experience = alert.experienceId
+                ? experienceById.get(alert.experienceId)
+                : undefined;
+            let target: PriceDropTarget;
+            let currentPriceCentavos: number;
+            let currency: string | undefined;
+
+            if (experience) {
+                if (experience.updatedAt < since || !isPublishedAlertExperience({ experience }))
+                    continue;
+                const price = readExperienceAlertPrice({ experience });
+                if (price === null) continue;
+                currentPriceCentavos = price;
+                currency = 'ARS';
+                target = {
+                    listingType: 'experience',
+                    experienceId: experience.id,
+                    experienceSlug: experience.slug,
+                    experienceName: experience.name
+                };
+            } else if (accommodation && accommodation.updatedAt >= since) {
+                const price = accommodation.price?.price;
+                if (price === null || price === undefined) continue;
+                // Accommodation prices are decimal currency units; experiences already store cents.
+                currentPriceCentavos = Math.round(price * 100);
+                currency = accommodation.price?.currency;
+                target = {
+                    accommodationId: accommodation.id,
+                    accommodationSlug: accommodation.slug,
+                    accommodationName: accommodation.name
+                };
+            } else {
                 continue;
             }
-
-            // No price change since the last cron run: skip re-evaluating a
-            // price that could not possibly have moved.
-            if (accommodation.updatedAt < since) {
-                continue;
-            }
-
-            const priceInDecimalCurrency = accommodation.price?.price;
-            if (priceInDecimalCurrency === null || priceInDecimalCurrency === undefined) {
-                continue;
-            }
-
-            // UNIT-CONVERSION NOTE: `accommodation.price.price` (AccommodationPriceSchema)
-            // is a plain decimal currency amount (e.g. ARS pesos, `20000`), NOT
-            // centavos, while `PriceAlert.basePriceSnapshot` is integer
-            // centavos (the project-wide money convention). This is the exact
-            // conversion `AlertSubscriptionService._beforeCreate` applies when
-            // it FIRST snapshots the price — it must be repeated identically
-            // here, otherwise comparing a decimal-pesos current price against
-            // a centavos-integer baseline would produce a drop percentage
-            // off by a factor of 100.
-            const currentPriceCentavos = Math.round(priceInDecimalCurrency * 100);
 
             const match = calculatePriceDropMatch({
                 alertId: alert.id,
                 userId: alert.userId,
-                accommodationId: alert.accommodationId,
-                accommodationSlug: accommodation.slug,
-                accommodationName: accommodation.name,
+                ...target,
                 basePriceSnapshot: alert.basePriceSnapshot,
                 currentPriceCentavos,
-                currency: accommodation.price?.currency,
+                currency,
                 targetPercentDrop: alert.targetPercentDrop,
                 globalDefaultThresholdPercent: this.globalDefaultThresholdPercent
             });

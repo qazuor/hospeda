@@ -18,7 +18,8 @@
  */
 
 import { ownerPromotionModel } from '@repo/db';
-import { LifecycleStatusEnum, OwnerPromotionEntityTypeEnum } from '@repo/schemas';
+import { LifecycleStatusEnum, OwnerPromotionEntityTypeEnum, ServiceErrorCode } from '@repo/schemas';
+import { entityNotFoundError, ServiceError } from '@repo/service-core';
 
 /** The limit every promotion route reads. */
 export const MAX_ACTIVE_PROMOTIONS_KEY = 'max_active_promotions';
@@ -95,7 +96,16 @@ export async function promotionEditLimit({
 }): Promise<{ readonly key: string; readonly requested: number } | undefined> {
     if (!promotionId) return undefined;
     const existing = await ownerPromotionModel.findOneOfVenue({ promotionId, venueId });
-    if (!existing || existing.entityType !== OwnerPromotionEntityTypeEnum.VENUE) return undefined;
+    // Error contract order: a promotion that is not this venue's answers 404 BEFORE any
+    // entitlement or limit decision, so a downgraded owner never learns (403) about a
+    // promotion that does not exist.
+    if (!existing) {
+        throw new ServiceError(
+            ServiceErrorCode.NOT_FOUND,
+            entityNotFoundError({ entityName: 'ownerPromotion' }).message
+        );
+    }
+    if (existing.entityType !== OwnerPromotionEntityTypeEnum.VENUE) return undefined;
     const resultingState = (body?.lifecycleState as string | undefined) ?? existing.lifecycleState;
     if (resultingState !== LifecycleStatusEnum.ACTIVE) return undefined;
     const held = await ownerPromotionModel.countActiveForVenueOwner({ ownerId: subjectId });

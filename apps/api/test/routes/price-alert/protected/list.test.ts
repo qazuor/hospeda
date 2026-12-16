@@ -125,4 +125,30 @@ describe('GET /api/v1/protected/price-alerts — closedBecauseListingGone', () =
         expect(res.status).toBe(401);
         expect(listAlertsMock).not.toHaveBeenCalled();
     });
+
+    it('returns both listing names without exposing the joined listings', async () => {
+        const accommodationAlert = alert({
+            isActive: true,
+            publicationStatus: PublicationStatusEnum.PUBLISHED
+        });
+        const experienceAlert = {
+            ...accommodationAlert,
+            id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+            accommodationId: null,
+            accommodation: null,
+            experienceId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+            experience: { name: 'Kayak', publicationStatus: PublicationStatusEnum.PUBLISHED }
+        };
+        listAlertsMock.mockResolvedValue({
+            data: { items: [accommodationAlert, experienceAlert], total: 2 }
+        });
+        const res = await app.request(BASE, { method: 'GET', headers: headers() });
+        const { data } = await res.json();
+        expect(res.status).toBe(200);
+        expect(data.items).toMatchObject([
+            { accommodationName: 'Cabaña del Río' },
+            { experienceName: 'Kayak' }
+        ]);
+        expect(data.items[1]).not.toHaveProperty('experience');
+    });
 });

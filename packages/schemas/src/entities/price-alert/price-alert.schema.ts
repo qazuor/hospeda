@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AccommodationIdSchema, PriceAlertIdSchema, UserIdSchema } from '../../common/id.schema.js';
+import { ExperienceIdSchema } from '../experience/experience.schema.js';
 
 /**
  * Core PriceAlert entity schema — a tourist's subscription to be notified
@@ -20,7 +21,9 @@ export const PriceAlertSchema = z.object({
     userId: UserIdSchema,
 
     /** The accommodation being watched for price drops. */
-    accommodationId: AccommodationIdSchema,
+    accommodationId: AccommodationIdSchema.nullable(),
+    /** The experience being watched, absent on historical accommodation payloads. */
+    experienceId: ExperienceIdSchema.nullish(),
 
     /**
      * Price snapshot (integer centavos) taken at subscription time. Used as
