@@ -85,6 +85,13 @@ const VENUE_CATALOG_PRESENTATION = {
                 labelKey: 'billing.comparison.row.richDescription',
                 descKey: 'billing.comparison.rowDesc.richDescription',
                 icon: COMPARISON_ROW_ICONS.richDescription
+            },
+            // HOS-3048: the verified badge is gated by the owner's key, as in accommodation.
+            verification: {
+                rowId: 'verificationBadge',
+                labelKey: 'billing.comparison.row.verificationBadge',
+                descKey: 'billing.comparison.rowDesc.verificationBadge',
+                icon: COMPARISON_ROW_ICONS.verificationBadge
             }
         }
     },
@@ -173,6 +180,13 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
                 labelKey: 'billing.comparison.row.richDescription',
                 descKey: 'billing.comparison.rowDesc.richDescription',
                 icon: COMPARISON_ROW_ICONS.richDescription
+            },
+            // HOS-3048: the verified badge is gated by the owner's key, as in accommodation.
+            verification: {
+                rowId: 'verificationBadge',
+                labelKey: 'billing.comparison.row.verificationBadge',
+                descKey: 'billing.comparison.rowDesc.verificationBadge',
+                icon: COMPARISON_ROW_ICONS.verificationBadge
             }
         }
     },
