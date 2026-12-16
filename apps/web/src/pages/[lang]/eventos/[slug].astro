@@ -36,8 +36,8 @@ import { renderContent } from '@/lib/render-content';
 import { getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 
-import { buildEntityCacheTags } from '@repo/cache-tags';
 import { applyCacheHeaders, markResponseDegraded } from '@/lib/cache/response-cache';
+import { buildEventDetailCachePolicy } from '@/lib/events/event-detail-cache';
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
 const { slug } = Astro.params;
@@ -103,25 +103,14 @@ if (eventId) {
 const nearbyStays = await nearbyStaysPromise;
 if (nearbyStays.degraded) markResponseDegraded({ locals: Astro.locals });
 
-// Purge this detail on writes to the event or the stays it actually shows.
-// Do not tag collections: unrelated writes should not evict this page.
-const [primaryEventTag, ...extraEventTags] = buildEntityCacheTags({
-	entity: 'event',
-	slug,
-	id: eventId
-});
-const detailDependencyTags = [
-	...extraEventTags,
-	...nearbyStays.cards.flatMap(({ id }) => buildEntityCacheTags({ entity: 'accommodation', id }))
-];
+const cachePolicy = buildEventDetailCachePolicy({ slug, eventId, cards: nearbyStays.cards });
 
 applyCacheHeaders({
 	locals: Astro.locals,
 	headers: Astro.response.headers,
-	cacheable: primaryEventTag !== undefined,
+	cacheable: cachePolicy.cacheable,
 	cacheClass: 'detail',
-	// The fallback satisfies the tuple type and is never emitted when cacheable is false.
-	tags: primaryEventTag !== undefined ? [primaryEventTag, ...detailDependencyTags] : [`event-${eventId}`]
+	tags: cachePolicy.tags
 });
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
