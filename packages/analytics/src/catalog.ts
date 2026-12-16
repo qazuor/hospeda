@@ -67,8 +67,9 @@ const contactListingShape = {
     listing_id: idSchema,
     vertical: z.enum(['accommodation', 'venue', 'experience']),
     entity_id: entityIdSchema.optional(),
-    // The browser also emits the entity pair for owner traffic reports.
-    entity_type: z.enum(['ACCOMMODATION', 'VENUE', 'EXPERIENCE']).optional()
+    // The browser also emits the entity pair for owner traffic reports. Derived from
+    // the listing list (partners have no contact surface) so no second copy exists.
+    entity_type: z.enum(ANALYTICS_LISTING_ENTITY_TYPES).exclude(['PARTNER']).optional()
 };
 
 /** Refinement: `entity_id` and `entity_type` must come together (both or neither). */
