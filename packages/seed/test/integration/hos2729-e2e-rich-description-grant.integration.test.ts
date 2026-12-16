@@ -4,8 +4,9 @@
  * neither the type checker nor biome sees and which stops `e2e:seed` before the owner trials.
  *
  * Invokes THIS fixture (not migration 0222) on a migrated scratch database, twice, and asserts
- * the Pro and Premium versions of venue and experience hold the key exactly once while Basico,
- * the trial and the accommodation plans stay untouched.
+ * that the Pro and Premium versions of venue and experience hold the key exactly once, that
+ * both Basico plans hold none, and that EVERY other plan version in the catalog (trials and
+ * accommodation included) keeps the grants it had before the fixture ran.
  */
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,27 +14,25 @@ import { ensureRichDescriptionGrants } from '../../../../apps/e2e/fixtures/rich-
 import { scratchDatabase } from './support/scratch-database.js';
 
 const KEY = 'can_use_rich_description';
+const ALLOWED_SLUGS = ['venue-pro', 'venue-premium', 'experience-pro', 'experience-premium'];
+const BASICO_SLUGS = ['venue-basico', 'experience-basico'];
 const database = scratchDatabase({ name: 'hospeda_it_hos2729_e2e' });
 let scratch: Pool | undefined;
 
-/** Versions of venue and experience plans holding the key, per plan slug. */
-async function holdersBySlug(pool: Pool): Promise<Map<string, { total: number; granted: number }>> {
-    const result = await pool.query<{ slug: string; total: string; granted: string }>(
-        `SELECT p.slug,
-                count(DISTINCT v.id)::text AS total,
-                count(e.id)::text AS granted
+/** Key grants held by EVERY plan version in the catalog, trial and other verticals included. */
+async function grantsByVersion(
+    pool: Pool
+): Promise<Map<string, { slug: string; granted: number }>> {
+    const result = await pool.query<{ id: string; slug: string; granted: string }>(
+        `SELECT v.id, p.slug, count(e.id)::text AS granted
            FROM plan p
            JOIN plan_version v ON v.plan_id = p.id AND v.vertical = p.vertical
       LEFT JOIN plan_version_entitlement e ON e.plan_version_id = v.id AND e.key = $1
-          WHERE p.vertical IN ('venue', 'experience', 'accommodation')
-       GROUP BY p.slug`,
+       GROUP BY v.id, p.slug`,
         [KEY]
     );
     return new Map(
-        result.rows.map((row) => [
-            row.slug,
-            { total: Number(row.total), granted: Number(row.granted) }
-        ])
+        result.rows.map((row) => [row.id, { slug: row.slug, granted: Number(row.granted) }])
     );
 }
 
@@ -49,25 +48,28 @@ afterAll(async () => {
 });
 
 describe('E2E fixture ensureRichDescriptionGrants (HOS-2729)', () => {
-    it('grants Pro and Premium once per version, idempotently, and never Basico', async () => {
+    it('grants only the four Pro and Premium plans once per version, idempotently', async () => {
         if (!scratch) throw new Error('scratch database was not initialized');
-        const before = await holdersBySlug(scratch);
+        const before = await grantsByVersion(scratch);
 
         await ensureRichDescriptionGrants(scratch);
-        const first = await holdersBySlug(scratch);
+        const first = await grantsByVersion(scratch);
         await ensureRichDescriptionGrants(scratch);
-        const second = await holdersBySlug(scratch);
+        const second = await grantsByVersion(scratch);
 
         expect(second).toEqual(first);
-        for (const slug of ['venue-pro', 'venue-premium', 'experience-pro', 'experience-premium']) {
-            const row = first.get(slug);
-            expect(row?.total, `${slug} has versions`).toBeGreaterThan(0);
-            expect(row?.granted, slug).toBe(row?.total);
-        }
-        for (const slug of ['venue-basico', 'experience-basico']) {
-            expect(first.get(slug)?.total, `${slug} has versions`).toBeGreaterThan(0);
-            expect(first.get(slug)?.granted, slug).toBe(before.get(slug)?.granted);
-            expect(first.get(slug)?.granted, slug).toBe(0);
+        expect(first.size).toBe(before.size);
+        const slugs = new Set([...first.values()].map(({ slug }) => slug));
+        for (const slug of [...ALLOWED_SLUGS, ...BASICO_SLUGS])
+            expect(slugs.has(slug), `${slug} has versions`).toBe(true);
+        for (const [id, { slug, granted }] of first) {
+            if (ALLOWED_SLUGS.includes(slug)) {
+                expect(granted, `${slug} ${id}`).toBe(1);
+            } else {
+                // Every other plan (both Basico, the trials, accommodation) keeps its initial grants.
+                expect(granted, `${slug} ${id}`).toBe(before.get(id)?.granted);
+            }
+            if (BASICO_SLUGS.includes(slug)) expect(granted, `${slug} ${id}`).toBe(0);
         }
     }, 60_000);
 });
