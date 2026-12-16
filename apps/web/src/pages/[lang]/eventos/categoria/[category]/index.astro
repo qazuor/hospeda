@@ -24,6 +24,7 @@
  */
 
 import ListingLayout from '@/layouts/ListingLayout.astro';
+import TypeLandingEditorial from '@/components/shared/TypeLandingEditorial.astro';
 import ActiveFacet from '@/components/shared/layout/ActiveFacet.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
@@ -189,6 +190,7 @@ const result = await eventsApi.list({
 const hasError = !result.ok;
 const items = result.ok ? result.data.items : [];
 const total = result.ok ? result.data.pagination.total : 0;
+const noindex = result.ok && total === 0;
 const totalPages = result.ok ? result.data.pagination.totalPages : 0;
 if (isPageOutOfRange({ page, totalPages: result.ok ? totalPages : null })) {
 	return new Response(null, { status: 404 });
@@ -285,6 +287,7 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 	totalCount={total}
 	resultKind="events"
 	sortOptions={sortOptions}
+	noindex={noindex}
 >
 	<CollectionPageJsonLd
 		slot="head-extra"
@@ -380,6 +383,8 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 			searchParams={paginationParams}
 		/>
 	)}
+	<TypeLandingEditorial page={page} noindex={noindex || hasError} locale={locale} vertical="event"
+		type={catEnum} total={total} destinations={cards.map(({ location }) => location?.city)} />
 </ListingLayout>
 
 <style>
