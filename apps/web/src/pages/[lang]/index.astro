@@ -120,7 +120,7 @@ const [destinationsResult, partnersResult, statsResult, venuesResult, experience
 // Fail-soft is still the right BEHAVIOUR — a missing partner marquee must not
 // 500 the home. What was wrong was calling that result cacheable. The four
 // homepage sections below fetch independently and mark themselves the same way.
-if (!destinationsResult.ok || !partnersResult.ok || !statsResult.ok || !venuesResult.ok || !experiencesResult.ok || agenda.degraded) {
+if (agenda.degraded || !destinationsResult.ok || !partnersResult.ok || !statsResult.ok || !venuesResult.ok || !experiencesResult.ok) {
     markResponseDegraded({ locals: Astro.locals });
 }
 markResponseDegradedFromApi({ locals: Astro.locals, results: [venuesResult, experiencesResult] });

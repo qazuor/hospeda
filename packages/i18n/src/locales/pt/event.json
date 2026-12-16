@@ -2,7 +2,7 @@
     "annualAgenda": {
         "title": "Festas e eventos de Entre Ríos {{year}}",
         "nav": "Calendários anuais de eventos",
-        "breadcrumb": "Agenda {{year}}",
+        "breadcrumb": "Calendário de {{year}}",
         "summary_one": "A agenda de Entre Ríos de {{year}} reúne {{count}} evento publicado.",
         "summary_other": "A agenda de Entre Ríos de {{year}} reúne {{count}} eventos publicados.",
         "peak_one": "O mês com mais atividade é {{months}}.",

@@ -36,7 +36,7 @@ import { renderContent } from '@/lib/render-content';
 import { getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 
-import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
+import { buildEntityCacheTags } from '@repo/cache-tags';
 import { applyCacheHeaders, markResponseDegraded } from '@/lib/cache/response-cache';
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
@@ -79,32 +79,6 @@ const {
 const seoTitle = pickLocalizedSeo({ stored: seo.title, fallback: name, locale });
 const seoDescription = pickLocalizedSeo({ stored: seo.description, fallback: summary, locale });
 
-// --- Edge cacheability (HOS-369 W2-3) ---
-// After the 404/410 guards, so an error response is never marked shareable,
-// and after `eventId` is destructured so both tags are available.
-//
-// Addressed by its OWN two tags and deliberately NOT by `list-event`: a detail
-// page is not a listing, and the collection tag would make every event write
-// evict every other event's page. Same call as the accommodation detail (W1-6)
-// and the destination detail.
-const eventCacheTags = buildEntityCacheTags({
-	entity: 'event',
-	slug,
-	id: eventId
-});
-const [primaryEventTag, ...extraEventTags] = eventCacheTags;
-
-applyCacheHeaders({
-	locals: Astro.locals,
-	headers: Astro.response.headers,
-	// No usable entity tag means nothing could purge this page, and an
-	// unpurgeable cached page is worse than an uncached one.
-	cacheable: primaryEventTag !== undefined,
-	cacheClass: 'detail',
-	tags: [primaryEventTag ?? CACHE_TAG_COLLECTIONS.event, ...extraEventTags,
-		CACHE_TAG_COLLECTIONS.accommodation, CACHE_TAG_COLLECTIONS.destination]
-});
-
 // --- Auth ---
 
 // --- Bookmark count + favorite status (graceful degradation) ---
@@ -128,6 +102,27 @@ if (eventId) {
 
 const nearbyStays = await nearbyStaysPromise;
 if (nearbyStays.degraded) markResponseDegraded({ locals: Astro.locals });
+
+// Purge this detail on writes to the event or the stays it actually shows.
+// Do not tag collections: unrelated writes should not evict this page.
+const [primaryEventTag, ...extraEventTags] = buildEntityCacheTags({
+	entity: 'event',
+	slug,
+	id: eventId
+});
+const detailDependencyTags = [
+	...extraEventTags,
+	...nearbyStays.cards.flatMap(({ id }) => buildEntityCacheTags({ entity: 'accommodation', id }))
+];
+
+applyCacheHeaders({
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	cacheable: primaryEventTag !== undefined,
+	cacheClass: 'detail',
+	// The fallback satisfies the tuple type and is never emitted when cacheable is false.
+	tags: primaryEventTag !== undefined ? [primaryEventTag, ...detailDependencyTags] : [`event-${eventId}`]
+});
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 const canonical = buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSiteUrl() });
