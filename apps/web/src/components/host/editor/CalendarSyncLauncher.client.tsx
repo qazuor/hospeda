@@ -48,6 +48,8 @@ import { CalendarSyncPanel } from './CalendarSyncPanel.client';
 export interface CalendarSyncLauncherProps {
     readonly locale: SupportedLocale;
     readonly accommodationId: string;
+    /** Forwarded to the panel: runs after any sync so the grid can refetch (HOS-3113). */
+    readonly onSynced?: () => void;
 }
 
 /** The entitlement a host's plan must grant to connect external calendars. */
@@ -62,7 +64,11 @@ type DialogMode = 'none' | 'sync' | 'upsell';
  * Button that opens the external-calendar sync panel in a modal dialog, or an
  * upgrade nudge when the host's plan lacks the sync entitlement.
  */
-export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLauncherProps) {
+export function CalendarSyncLauncher({
+    locale,
+    accommodationId,
+    onSynced
+}: CalendarSyncLauncherProps) {
     // Memoize so `t` keeps a stable identity across renders (mirrors the panel).
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const { has, isLoading } = useMyEntitlements({ vertical: 'accommodation' });
@@ -130,6 +136,7 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
                     <CalendarSyncPanel
                         locale={locale}
                         accommodationId={accommodationId}
+                        onSynced={onSynced}
                     />
                     {/* HOS-2588: export the blocked dates as a secret iCal URL. */}
                     <CalendarExportSection

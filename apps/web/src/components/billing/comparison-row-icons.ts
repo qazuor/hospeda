@@ -72,6 +72,7 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     calendarSync: RefreshIcon,
     richDescription: FileTextIcon,
     video: VideoIcon,
+    ownVideo: VideoIcon,
     promotions: MegaphoneIcon,
     prioritySupport: ShieldIcon,
     featured: SparkleIcon,

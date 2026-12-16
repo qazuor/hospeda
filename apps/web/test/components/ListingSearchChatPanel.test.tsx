@@ -5,8 +5,8 @@
  * The stream parser, the hook, the web registry and the panel are real.
  */
 
-import { AI_CHAT_MAX_MESSAGES, AiSearchChatRequestSchema } from '@repo/schemas';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { type AiListingSearchIntent, AiSearchChatRequestSchema } from '@repo/schemas';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAuthSnapshot } from '../helpers/auth-session';
 
@@ -54,16 +54,81 @@ function sentBody(fetchMock: ReturnType<typeof vi.fn>, index: number): Record<st
 
 describe('ListingSearchChatPanel', () => {
     let fetchMock: ReturnType<typeof vi.fn>;
+    let listFetch: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
         authState.authenticated = true;
         mockGetMine.mockResolvedValue({ ok: false });
         fetchMock = vi.fn();
-        vi.stubGlobal('fetch', fetchMock);
+        listFetch = vi.fn(async () => Response.json({ success: true, data: { items: [] } }));
+        vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+            init.method === 'GET' ? listFetch(url, init) : fetchMock(url, init)
+        );
     });
 
     afterEach(() => {
         vi.unstubAllGlobals();
+    });
+
+    it.each([
+        {
+            vertical: 'venue',
+            currentUrl: '/es/comer-y-salir/rubro/gastronomia/',
+            initialListingFilters: { businessLine: 'food' },
+            facetParams: { businessLine: 'food' },
+            expectedHref: '/es/comer-y-salir/rubro/gastronomia/?minRating=4'
+        },
+        {
+            vertical: 'experience',
+            currentUrl: '/es/experiencias/tipo/paseo-en-barco/',
+            initialListingFilters: { experienceType: 'BOAT_TRIP' },
+            facetParams: { type: 'BOAT_TRIP' },
+            expectedHref: '/es/experiencias/?type=BOAT_TRIP&minRating=4'
+        }
+    ] as const)('seeds and resets the $vertical search from the route facet', async (fixture) => {
+        const { vertical, currentUrl, initialListingFilters, facetParams, expectedHref } = fixture;
+        fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+            const { listingFilters } = JSON.parse(String(init.body)) as {
+                listingFilters?: AiListingSearchIntent;
+            };
+            const hasFacet =
+                vertical === 'venue'
+                    ? listingFilters?.businessLine === 'food'
+                    : listingFilters?.experienceType === 'BOAT_TRIP';
+            return sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical,
+                        params: { ...(hasFacet ? facetParams : {}), minRating: 4 },
+                        intent: { ...listingFilters, minRating: 4 }
+                    }
+                },
+                { event: 'token', data: { delta: 'Listo.' } },
+                { event: 'done', data: { conversationId: null } }
+            ]);
+        });
+        render(
+            <AiSearchEntry
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl={currentUrl}
+                listingVertical={vertical}
+                initialListingFilters={initialListingFilters}
+            />
+        );
+
+        fireEvent.click(screen.getByTestId('ai-search-entry'));
+        await ask('con buena puntuación');
+
+        const link = await screen.findByTestId('ai-search-results-link');
+        expect(link.getAttribute('href')).toBe(expectedHref);
+        expect(sentBody(fetchMock, 0).listingFilters).toEqual(initialListingFilters);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+        await ask('con buena puntuación');
+
+        expect(sentBody(fetchMock, 1).listingFilters).toEqual(initialListingFilters);
     });
 
     it('venue: sends the vertical and links to the venue listing with the filters', async () => {
@@ -100,10 +165,141 @@ describe('ListingSearchChatPanel', () => {
         expect(link.getAttribute('href')).toBe(
             `/es/comer-y-salir/?destinationId=${DESTINATION_ID}&type=PARRILLA`
         );
-        expect(link.textContent).toBe('Ver resultados en Comer y salir');
+        expect(link.textContent).toBe('Ver todos');
         expect(sentBody(fetchMock, 0)).toMatchObject({ vertical: 'venue', locale: 'es' });
         expect(sentBody(fetchMock, 0)).not.toHaveProperty('listingFilters');
         expect(await screen.findByText('Busco parrillas en Colón.')).toBeTruthy();
+    });
+
+    it.each([
+        {
+            vertical: 'venue',
+            endpoint: 'venues',
+            path: 'comer-y-salir',
+            params: { type: 'PARRILLA', businessLine: 'food', priceRange: 'BUDGET', minRating: 4 },
+            expected: {
+                type: 'PARRILLA',
+                businessLine: 'food',
+                priceRange: 'BUDGET',
+                minRating: '4'
+            }
+        },
+        {
+            vertical: 'experience',
+            endpoint: 'experiences',
+            path: 'experiencias',
+            params: { type: 'BOAT_TRIP', maxPrice: 2000000, includeNoPrice: false },
+            expected: { type: 'BOAT_TRIP', maxPrice: '2000000', includeNoPrice: 'false' }
+        }
+    ] as const)('previews the first three public $vertical rows in endpoint order', async (fixture) => {
+        const { vertical, endpoint, path, params, expected } = fixture;
+        const items = ['Sur', 'Este', 'Norte', 'Oeste'].map((name, index) => ({
+            id: `${index}`,
+            slug: name.toLowerCase(),
+            name,
+            type: params.type,
+            priceFrom: 1500000,
+            priceUnit: 'per_person'
+        }));
+        listFetch.mockImplementation(async () => Response.json({ success: true, data: { items } }));
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                { event: 'filters', data: { vertical, params, intent: {} } },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <AiSearchEntry
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl={`/es/${path}/`}
+                listingVertical={vertical}
+            />
+        );
+
+        fireEvent.click(screen.getByTestId('ai-search-entry'));
+        await ask('Mostrame opciones');
+
+        const preview = await screen.findByRole('list', { name: 'Adelanto de resultados' });
+        expect(
+            within(preview)
+                .getAllByRole('link')
+                .map((link) => link.textContent)
+        ).toEqual(['Sur', 'Este', 'Norte']);
+        const request = new URL(String(listFetch.mock.calls[0]?.[0]));
+        expect(request.pathname).toBe(`/api/v1/public/${endpoint}`);
+        expect(Object.fromEntries(request.searchParams)).toEqual({
+            ...expected,
+            page: '1',
+            pageSize: '20',
+            sortBy: 'isFeatured',
+            sortOrder: 'desc'
+        });
+        expect(screen.getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toContain(
+            vertical === 'venue' ? '/comer-y-salir/rubro/gastronomia/?' : '/experiencias/?'
+        );
+        expect(within(preview).getByRole('link', { name: 'Sur' }).getAttribute('href')).toBe(
+            `/es/${path}/sur/`
+        );
+    });
+
+    it('announces an empty public listing and keeps Ver todos available', async () => {
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: { vertical: 'venue', params: { type: 'BAR' }, intent: {} }
+                },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        await ask('Busco bares');
+
+        const empty = await screen.findByText(/No encontramos resultados con estos filtros/);
+        expect(empty.getAttribute('role')).toBe('status');
+        expect(screen.getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe(
+            '/es/comer-y-salir/?type=BAR'
+        );
+    });
+
+    it('reports a failed public listing request as an error, not as zero results', async () => {
+        // Arrange
+        listFetch.mockImplementation(async () => new Response('{}', { status: 500 }));
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: { vertical: 'venue', params: { type: 'BAR' }, intent: {} }
+                },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('Busco bares');
+
+        // Assert
+        const failure = await screen.findByText(/No pudimos cargar el adelanto/);
+        expect(failure.getAttribute('role')).toBe('status');
+        expect(screen.queryByText(/No encontramos resultados con estos filtros/)).toBeNull();
+        expect(screen.getByRole('link', { name: 'Ver todos' })).toBeTruthy();
     });
 
     it('experience: echoes the accumulated slots on the next turn', async () => {
@@ -174,8 +370,8 @@ describe('ListingSearchChatPanel', () => {
             />
         );
 
-        // Act: eleven turns (the 11th would carry 21 messages untrimmed).
-        for (let turn = 1; turn <= 11; turn += 1) {
+        // Act: the 16th turn would carry 31 messages untrimmed.
+        for (let turn = 1; turn <= 16; turn += 1) {
             await ask(`pregunta ${turn}`);
             await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(turn));
             await waitFor(() =>
@@ -184,11 +380,11 @@ describe('ListingSearchChatPanel', () => {
         }
 
         // Assert
-        const last = sentBody(fetchMock, 10);
+        const last = sentBody(fetchMock, 15);
         const sent = last.messages as Array<{ role: string; content: string }>;
-        expect(sent.length).toBeLessThanOrEqual(AI_CHAT_MAX_MESSAGES);
+        expect(sent).toHaveLength(29);
         expect(sent[0]?.role).toBe('user');
-        expect(sent.at(-1)).toEqual({ role: 'user', content: 'pregunta 11' });
+        expect(sent.at(-1)).toEqual({ role: 'user', content: 'pregunta 16' });
         expect(last.listingFilters).toEqual({ venueType: 'BAR' });
         expect(AiSearchChatRequestSchema.safeParse(last).success).toBe(true);
     });

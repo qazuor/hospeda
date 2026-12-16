@@ -7,7 +7,7 @@
  * Session-blind: the entry island resolves the session in the browser, so the
  * page that renders this stays cacheable.
  */
-import type { AiListingSearchVertical } from '@repo/schemas';
+import type { AiListingSearchIntent, AiListingSearchVertical } from '@repo/schemas';
 import ListingViewToggle from '@/components/shared/layout/ListingViewToggle.astro';
 import { getApiUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -18,19 +18,21 @@ interface Props {
     readonly locale: SupportedLocale;
     /** Which listing the AI search searches. */
     readonly vertical: AiListingSearchVertical;
+    /** Public route facet that seeds the conversation. */
+    readonly initialListingFilters?: AiListingSearchIntent;
     /** Map view href for the inline toggle. */
-    readonly mapHref: string;
+    readonly mapHref?: string;
     /** Whether the inline list/map toggle is shown (only with results). */
-    readonly showViewToggle: boolean;
+    readonly showViewToggle?: boolean;
     /** Accessible name of the toolbar group. */
     readonly ariaLabel: string;
 }
 
-const { locale, vertical, mapHref, showViewToggle, ariaLabel } = Astro.props;
+const { locale, vertical, initialListingFilters, mapHref, showViewToggle, ariaLabel } = Astro.props;
 ---
 
 <div class="listing-toolbar" role="group" aria-label={ariaLabel}>
-    {showViewToggle && <ListingViewToggle locale={locale} active="list" mapHref={mapHref} variant="inline" />}
+    {showViewToggle && mapHref && <ListingViewToggle locale={locale} active="list" mapHref={mapHref} variant="inline" />}
     <div class="ai-search-slot">
         <AiSearchEntry
             client:load
@@ -38,6 +40,7 @@ const { locale, vertical, mapHref, showViewToggle, ariaLabel } = Astro.props;
             apiUrl={getApiUrl()}
             currentUrl={`${Astro.url.pathname}${Astro.url.search}`}
             listingVertical={vertical}
+            initialListingFilters={initialListingFilters}
         />
     </div>
 </div>

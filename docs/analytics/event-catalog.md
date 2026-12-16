@@ -15,9 +15,9 @@
 | `post_viewed` | Post detail viewed | web | `EntityViewTracker.client.tsx` | frontend | `post_id`, `post_slug` | `locale`, `source_page` | no | Descubrimiento, Adquisición |
 | `search_performed` | Search submitted from the public UI | web | `SearchBar.client.tsx` | frontend | `search_type` | `destination_id`, `destination_slug`, `adult_count`, `child_count`, `filter_count`, `locale`, `source_page` | no | Descubrimiento |
 | `listing_internal_entry` | Listing detail page entered from a same-site page (owner stats "Desde Hospeda") | web | listing detail pages (HOS-2119 T-076) | frontend | `entity_type`, `entity_id` | `locale` | no | Owners |
-| `contact_owner_started` | User started a contact flow with an accommodation owner | web | `ContactHost.client.tsx` | frontend | `accommodation_id`, `contact_method`, `is_authenticated` | `destination_id`, `owner_id`, `locale`, `source_page` | no | Resumen, Descubrimiento |
-| `contact_owner_completed` | Contact flow completed and conversation/request was created | web, api | `ContactHost.client.tsx`, `conversations/*/initiate.ts` | frontend + backend | `accommodation_id`, `contact_method`, `conversation_flow`, `is_authenticated` | `destination_id`, `owner_id`, `locale` | no | Resumen, Descubrimiento, Adquisición |
-| `contact_owner_failed` | Contact flow failed for a business-relevant reason | web, api | `ContactHost.client.tsx`, `conversations/*/initiate.ts` | frontend + backend | `failure_reason` | `accommodation_id`, `destination_id`, `owner_id`, `contact_method`, `is_authenticated`, `locale` | no | Calidad |
+| `contact_owner_started` | Inquiry submitted for an accommodation, venue or experience | web, api | `ContactHost.client.tsx`, `contact-inquiry-analytics.ts` | frontend + backend | `listing_id`, `vertical`, `contact_method`, `is_authenticated` | `destination_id`, `owner_id`, `locale`, `source_page`, `origin` | no | Resumen, Descubrimiento |
+| `contact_owner_completed` | Inquiry accepted (including pending email verification or appended message) | web, api | `ContactHost.client.tsx`, `contact-inquiry-analytics.ts` | frontend + backend | `listing_id`, `vertical`, `contact_method`, `conversation_flow`, `is_authenticated` | `destination_id`, `owner_id`, `locale`, `source_page`, `origin` | no | Resumen, Descubrimiento, Adquisición |
+| `contact_owner_failed` | Inquiry submission failed | web, api | `ContactHost.client.tsx`, `contact-inquiry-analytics.ts` | frontend + backend | `listing_id`, `vertical`, `failure_reason` | `destination_id`, `owner_id`, `contact_method`, `is_authenticated`, `locale`, `source_page`, `origin` | no | Calidad |
 | `sign_up_started` | Signup flow started | web | `SignUp.client.tsx` | frontend | `auth_method` | `locale`, `source_page` | no | Resumen, Adquisición, Owners |
 | `sign_up_completed` | Account created successfully | api | `auth-signup-analytics.ts` | backend | `auth_method` | `role`, `user_type` | no | Resumen, Adquisición, Owners |
 | `sign_in_completed` | Session created successfully | api | `auth.ts` session hook | backend | none | `role`, `user_type` | no | Calidad, Owners |
@@ -67,7 +67,8 @@
 
 ## Notas
 
-- `entity_id` (UUID) and `entity_type` are Umami filter keys (`pf_entity_id`). They are an optional, additive pair on `accommodation_viewed` and the `contact_owner_*` events (type `ACCOMMODATION`, both or neither), and required on `entity_viewed` and `listing_internal_entry`.
+- `entity_id` (UUID) and `entity_type` are Umami filter keys (`pf_entity_id`). They are an optional pair on `accommodation_viewed` (`ACCOMMODATION`) and `contact_owner_*` (all three inquiry listing types, emitted by web for owner traffic reports), and required on `entity_viewed` and `listing_internal_entry`.
+- `contact_owner_*` requires `listing_id` and `vertical` (`accommodation`, `venue`, `experience`) and no longer carries `accommodation_id`. Use the existing `app` dimension (`web` for the browser funnel, `api` for server-side acceptance/failure) when counting attempts: one submission can emit from both apps.
 - `addon_*` (HOS-1883) is a family of its own: `billing_*` stays PRINCIPAL-only, and add-on facts never reach it. `distinct_id` is the add-on owner. MRR including add-ons is not computed from these events (HOS-2354).
 - Server events are sent to Umami by `apps/api/src/lib/analytics-client.ts`; there is no distinct id on them.
 - `apps/web` usa aliases de compatibilidad en `src/lib/analytics/events.ts` para evitar romper todos los call sites de una sola vez.

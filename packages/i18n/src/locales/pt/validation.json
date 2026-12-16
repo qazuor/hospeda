@@ -271,6 +271,10 @@
         "accessTokenIv": {
             "required": "O IV do token de acesso é obrigatório"
         },
+        "calendarId": {
+            "max": "O ID do calendário não pode ultrapassar 1024 caracteres",
+            "required": "O ID do calendário é obrigatório"
+        },
         "calendarProviderToken": {
             "invalid": "O provedor de calendário é inválido"
         },
@@ -2681,6 +2685,9 @@
         },
         "directEmailSuppressionReason": {
             "invalid": "O motivo da supressão não é válido"
+        },
+        "slugRedirectEntityType": {
+            "invalid": "Tipo de entidade do redirecionamento de slug inválido"
         }
     },
     "event": {

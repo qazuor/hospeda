@@ -2,28 +2,24 @@
  * @file useListingSearchChat.ts
  * @description State of the venue / experience AI search panel (HOS-3049).
  *
- * The accommodation panel (`useSearchChat`) fetches results inside the panel.
- * The venue and experience panels do not: each turn's `filters` event carries
+ * Each venue and experience turn's `filters` event carries
  * the params of the vertical's public list, and this hook turns them into the
  * URL of the listing page with those filters applied (via the web registry).
- * The listing page itself shows the results, its own filter chips and counts.
+ * The panel uses that same URL to load a compact public preview.
  *
  * The transport (`streamSearchChat`), the error classification and the
  * analytics event are the same as the accommodation search.
  */
 
 import { AnalyticsEvents } from '@repo/analytics';
-import {
-    AI_CHAT_MAX_MESSAGES,
-    type AiListingSearchIntent,
-    type AiListingSearchVertical
-} from '@repo/schemas';
+import type { AiListingSearchIntent, AiListingSearchVertical } from '@repo/schemas';
 import { useCallback, useRef, useState } from 'react';
 import { LISTING_SEARCH_WEB_VERTICALS } from '@/lib/ai-search/listing-search-verticals';
 import { trackEvent } from '@/lib/analytics/umami-client';
 import { type SearchChatSseEvent, streamSearchChat } from '@/lib/api/search-chat-stream';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { trimSentHistory } from './trim-sent-history';
 import type { SearchChatHistoryMessage } from './useSearchChat';
 
 /** Parameters of {@link useListingSearchChat}. */
@@ -31,6 +27,8 @@ export interface UseListingSearchChatParams {
     readonly apiUrl: string;
     readonly locale: SupportedLocale;
     readonly vertical: AiListingSearchVertical;
+    /** Public page filters sent on the first turn and restored on reset. */
+    readonly initialListingFilters?: AiListingSearchIntent;
 }
 
 /** State + controls returned by {@link useListingSearchChat} (RO-RO). */
@@ -40,7 +38,7 @@ export interface UseListingSearchChatReturn {
     readonly isStreaming: boolean;
     /** Server conversation id of the last `done` event (best-effort, nullable). */
     readonly conversationId: string | null;
-    /** Accumulated slots of the last turn, echoed back on the next one. */
+    /** Active slots (seeded from the page, then replaced by each resolved turn). */
     readonly intent: AiListingSearchIntent | null;
     /** Listing page URL with the last turn's filters; `null` before the first turn. */
     readonly resultsHref: string | null;
@@ -77,27 +75,6 @@ const INITIAL_STATE: State = {
     errorCode: null,
     errorStatus: null
 };
-
-/**
- * The history slice sent to the API on one turn.
- *
- * The request schema accepts at most `AI_CHAT_MAX_MESSAGES` messages, so a long
- * conversation is trimmed to its most recent turns. The accumulated filters
- * travel separately (`listingFilters`), so nothing the search applies is lost.
- * The slice always starts on a user message (an odd count ending on the new
- * one) and always ends on the new message.
- *
- * @param input.messages - The whole thread, the new user message last.
- * @returns The messages to send.
- */
-export function trimSentHistory(input: {
-    readonly messages: ReadonlyArray<SearchChatHistoryMessage>;
-}): ReadonlyArray<SearchChatHistoryMessage> {
-    const { messages } = input;
-    if (messages.length <= AI_CHAT_MAX_MESSAGES) return messages;
-    const keep = AI_CHAT_MAX_MESSAGES % 2 === 0 ? AI_CHAT_MAX_MESSAGES - 1 : AI_CHAT_MAX_MESSAGES;
-    return messages.slice(-keep);
-}
 
 /**
  * Applies one SSE event to the state.
@@ -185,8 +162,11 @@ export function reduceListingSearchEvent(input: {
 export function useListingSearchChat(
     params: UseListingSearchChatParams
 ): UseListingSearchChatReturn {
-    const { apiUrl, locale, vertical } = params;
-    const [state, setState] = useState<State>(INITIAL_STATE);
+    const { apiUrl, locale, vertical, initialListingFilters } = params;
+    const [state, setState] = useState<State>(() => ({
+        ...INITIAL_STATE,
+        intent: initialListingFilters ?? null
+    }));
     const stateRef = useRef(state);
     stateRef.current = state;
     const abortControllerRef = useRef<AbortController | null>(null);
@@ -252,8 +232,8 @@ export function useListingSearchChat(
     const reset = useCallback((): void => {
         abortControllerRef.current?.abort();
         abortControllerRef.current = null;
-        setState(INITIAL_STATE);
-    }, []);
+        setState({ ...INITIAL_STATE, intent: initialListingFilters ?? null });
+    }, [initialListingFilters]);
 
     return { ...state, send, abort, reset };
 }

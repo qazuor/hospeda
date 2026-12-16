@@ -93,7 +93,10 @@ if (thread) {
     // visible, read-only, under `ListingGoneNotice`.
     const closedStatuses = ['CLOSED', 'BLOCKED'];
     listingAdmitsMessages = listingAvailability === 'AVAILABLE';
-    canReply = listingAdmitsMessages && !closedStatuses.includes(conversation.status.toUpperCase());
+    canReply =
+        !conversation.listingDeleted &&
+        listingAdmitsMessages &&
+        !closedStatuses.includes(conversation.status.toUpperCase());
 
     // HOS-2534: the visitor's dates and guest count; null when the inquiry carried none.
     const inquirySummary = formatInquirySummary({
@@ -131,7 +134,9 @@ if (thread) {
             canReply={canReply}
             olderHref={olderHref}
         >
-            {!listingAdmitsMessages ? (
+            {thread.conversation.listingDeleted ? (
+                <p role="status">{t('conversations.inbox.listingDeleted')}</p>
+            ) : !listingAdmitsMessages ? (
                 <ListingGoneNotice locale={locale} availability={thread.listingAvailability} />
             ) : canReply ? null : (
                 <p role="status">

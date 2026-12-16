@@ -118,6 +118,7 @@
         "lastMessage": "Última mensagem",
         "noSubject": "Sem assunto",
         "ownerInboxTitle": "Mensagens de hóspedes",
+        "listingDeleted": "Ficha excluída",
         "status": "Status",
         "title": "Caixa de entrada",
         "unreadCount": "{count} não lida(s)",

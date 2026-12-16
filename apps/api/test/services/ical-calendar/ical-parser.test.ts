@@ -453,6 +453,58 @@ describe('ical-parser', () => {
         });
     });
 
+    describe('parseIcsToRows - past days (HOS-3115)', () => {
+        // Synced on 16 Dec 2026: the import floor is 1 Dec, "today" is 16 Dec.
+        const fromDate = '2026-12-01';
+        const today = '2026-12-16';
+
+        it('imports the 14th and 15th of a stay that began on the 14th', async () => {
+            const icsText = buildIcs(
+                allDayEvent({ uid: 'gisela@booking', dtstart: '20261214', dtend: '20261218' })
+            );
+            const result = await parseIcsToRows({ icsText, fromDate, today });
+            expect(result.ok && result.rows.map((r) => r.date)).toEqual([
+                '2026-12-14',
+                '2026-12-15',
+                '2026-12-16',
+                '2026-12-17'
+            ]);
+        });
+
+        it('imports an in-progress stay from its real start even when it began last month', async () => {
+            const icsText = buildIcs(
+                allDayEvent({ uid: 'long@airbnb', dtstart: '20261128', dtend: '20261220' })
+            );
+            const result = await parseIcsToRows({ icsText, fromDate, today });
+            expect(result.ok && result.rows[0]?.date).toBe('2026-11-28');
+        });
+
+        it('clips a finished stay at the first of the month and drops one that ended earlier', async () => {
+            const icsText = buildIcs(
+                [
+                    allDayEvent({ uid: 'done@x', dtstart: '20261129', dtend: '20261203' }),
+                    allDayEvent({ uid: 'old@x', dtstart: '20261105', dtend: '20261108' })
+                ].join('\n')
+            );
+            const result = await parseIcsToRows({ icsText, fromDate, today });
+            expect(result.ok && result.rows.map((r) => r.date)).toEqual([
+                '2026-12-01',
+                '2026-12-02'
+            ]);
+        });
+
+        it('keeps the old behaviour (clip at fromDate) when no `today` is given', async () => {
+            const icsText = buildIcs(
+                allDayEvent({ uid: 'gisela@booking', dtstart: '20261214', dtend: '20261218' })
+            );
+            const result = await parseIcsToRows({ icsText, fromDate: '2026-12-16' });
+            expect(result.ok && result.rows.map((r) => r.date)).toEqual([
+                '2026-12-16',
+                '2026-12-17'
+            ]);
+        });
+    });
+
     describe('fetchAndParseIcsFeed', () => {
         beforeEach(() => {
             mockFetch.mockReset();

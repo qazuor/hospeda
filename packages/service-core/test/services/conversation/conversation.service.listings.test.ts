@@ -107,6 +107,22 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
             expect(messageModel.findByConversationId).toHaveBeenCalled();
         });
 
+        it('reads the thread of a PURGED listing (read-only history, HOS-1492/1503 contract)', async () => {
+            // Arrange
+            conversationModel.findById.mockResolvedValue(venueConversation());
+            vi.mocked(dbModule.readConversationListing).mockResolvedValue({
+                ownerId: OWNER_ID,
+                publicationStatus: 'PURGED'
+            } as never);
+
+            // Act
+            const result = await read();
+
+            // Assert
+            expectSuccess(result);
+            expect(result.data?.conversation.id).toBe(CONVERSATION_ID);
+        });
+
         it.each([
             ['another owner holds the venue', { ownerId: crypto.randomUUID() }, {}],
             ['the listing is gone', null, {}],
@@ -176,7 +192,8 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
             expect(result.data).toEqual(row);
             expect(dbModule.readOwnedListingConversation).toHaveBeenCalledWith({
                 conversationId: CONVERSATION_ID,
-                ownerId: OWNER_ID
+                ownerId: OWNER_ID,
+                includeDeleted: true
             });
         });
 
@@ -198,6 +215,30 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
         });
     });
 
+    describe('owner unread badge (HOS-3109)', () => {
+        it('scopes the all-verticals count to non-purged listings and excludes deleted ones', async () => {
+            // Arrange
+            const where = vi.fn().mockResolvedValue([]);
+            vi.mocked(dbModule.getDb).mockReturnValue({
+                select: () => ({ from: () => ({ where }) })
+            } as never);
+
+            // Act
+            const result = await service.getUnreadCount(
+                ownerActor([PermissionEnum.CONVERSATION_VIEW_OWN]),
+                { actorId: OWNER_ID, actorSide: 'OWNER', allVerticals: true }
+            );
+
+            // Assert
+            expectSuccess(result);
+            expect(dbModule.conversationOwnerScope).toHaveBeenCalledWith({
+                db: expect.anything(),
+                ownerId: OWNER_ID,
+                excludePurged: true
+            });
+        });
+    });
+
     describe('listForOwner with a listing scope', () => {
         it('scopes an owner to the SQL owner scope of every vertical', async () => {
             // Act
@@ -208,9 +249,14 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
 
             // Assert
             expectSuccess(result);
-            expect(dbModule.conversationOwnerScope).toHaveBeenCalledWith(
-                expect.objectContaining({ ownerId: OWNER_ID, includeDeleted: true })
-            );
+            expect(dbModule.conversationOwnerScope).toHaveBeenCalledWith({
+                ownerId: OWNER_ID,
+                includeDeleted: true,
+                db: undefined
+            });
+            expect(
+                vi.mocked(dbModule.conversationOwnerScope).mock.calls[0]?.[0]
+            ).not.toHaveProperty('excludePurged');
             expect(conversationModel.listByAccommodationIds).toHaveBeenCalledWith(
                 'OWNER_SCOPE',
                 expect.anything()

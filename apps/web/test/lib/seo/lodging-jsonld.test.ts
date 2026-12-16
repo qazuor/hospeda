@@ -272,6 +272,13 @@ describe('buildLodgingPriceRange — HOS-878', () => {
         return structuredData;
     }
 
+    it('emits distinct real minimum and maximum prices as a numeric range', () => {
+        const price = { price: null, currency: 'ARS', priceFrom: 42000, priceTo: 60000 };
+        const priceRange = buildLodgingPriceRange({ price });
+        expect(priceRange).toBe('ARS 42000-60000');
+        expect(priceRange?.length).toBeLessThan(100);
+    });
+
     it('a valid price ends up as a present priceRange key with the expected format', () => {
         const structuredData = buildStructuredData(
             buildLodgingPriceRange({ price: { price: 15000, currency: 'ARS' } })

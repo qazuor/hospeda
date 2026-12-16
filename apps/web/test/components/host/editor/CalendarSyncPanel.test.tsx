@@ -64,7 +64,12 @@ vi.mock('@/lib/api/endpoints-protected', () => ({
         connectIcal: mockConnectIcal,
         status: mockStatus,
         sync: mockSync,
-        disconnect: mockDisconnect
+        disconnect: mockDisconnect,
+        // HOS-3112: the picker opens when returning from Google consent.
+        googleCalendars: vi
+            .fn()
+            .mockResolvedValue({ ok: true, data: { calendars: [], selectedCalendarId: null } }),
+        selectGoogleCalendar: vi.fn()
     }
 }));
 
@@ -619,7 +624,7 @@ describe('CalendarSyncPanel', () => {
 
         expect(
             await screen.findByText(
-                'Tu Google Calendar quedó conectado. Ya vamos a sincronizar tus fechas ocupadas.'
+                'Tu Google Calendar quedó conectado y ya sincronizamos tus fechas ocupadas. Elegí abajo qué calendario usar.'
             )
         ).toBeInTheDocument();
         // The result flag is stripped from the URL after being read.

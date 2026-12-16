@@ -667,7 +667,7 @@
                 "connect": "Conectar Google Calendar",
                 "connecting": "Conectando...",
                 "reconnect": "Reconectar",
-                "connectedBanner": "Tu Google Calendar quedó conectado. Ya vamos a sincronizar tus fechas ocupadas.",
+                "connectedBanner": "Tu Google Calendar quedó conectado y ya sincronizamos tus fechas ocupadas. Elegí abajo qué calendario usar.",
                 "connectErrorBanner": "No pudimos conectar tu Google Calendar. Probá de nuevo.",
                 "loading": "Cargando conexiones...",
                 "statusOk": "Conectado y sincronizado",
@@ -692,7 +692,23 @@
                 "connectIcalError": "No pudimos conectar ese calendario. Revisá la URL e intentá de nuevo.",
                 "icalErrorPrefix": "No pudimos leer el calendario:",
                 "reconnectIcal": "Reconectar",
-                "reconnectIcalHelp": "Volvé a pegar la URL corregida del calendario para reconectarlo."
+                "reconnectIcalHelp": "Volvé a pegar la URL corregida del calendario para reconectarlo.",
+                "connectingSyncing": "Conectando y sincronizando...",
+                "picker": {
+                    "title": "Elegí qué calendario sincronizar",
+                    "loading": "Cargando tus calendarios...",
+                    "loadError": "No pudimos leer tus calendarios de Google. Probá de nuevo.",
+                    "saveError": "No pudimos guardar el calendario elegido. Probá de nuevo.",
+                    "save": "Usar este calendario",
+                    "saving": "Guardando y sincronizando...",
+                    "cancel": "Cancelar",
+                    "change": "Cambiar calendario",
+                    "currentLabel": "Calendario sincronizado:",
+                    "primaryName": "Calendario principal",
+                    "primaryBadge": "Principal",
+                    "noReservations": "No encontramos reservas en este calendario. ¿Es el correcto?",
+                    "syncError": "Guardamos el calendario, pero no pudimos sincronizarlo. Probá de nuevo en un rato."
+                }
             },
             "group": {
                 "property": "La propiedad",
@@ -1068,6 +1084,7 @@
             },
             "inquiries": {
                 "title": "Consultas",
+                "summary": "{count} este mes · {rate} de respuesta",
                 "empty": "Sin datos de consultas aún",
                 "error": "Error al cargar consultas"
             },

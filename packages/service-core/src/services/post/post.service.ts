@@ -42,7 +42,8 @@ import {
     PostCreateInputSchema,
     PostListInputSchema as PostFilterInputSchema,
     PostUpdateInputSchema as PostUpdateSchema,
-    ServiceErrorCode
+    ServiceErrorCode,
+    SlugRedirectEntityTypeEnum
 } from '@repo/schemas';
 import { inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -87,6 +88,8 @@ export class PostService extends BaseCrudService<
 > {
     static readonly ENTITY_NAME = 'post';
     protected readonly entityName = PostService.ENTITY_NAME;
+    /** HOS-3080: a slug change records the retired slug, so the old URL can 301. */
+    protected override readonly slugHistoryEntityType = SlugRedirectEntityTypeEnum.POST;
     private static readonly revalidationLogger = createLogger('post-revalidation');
     public readonly model: PostModel;
 

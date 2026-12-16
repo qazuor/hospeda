@@ -1,0 +1,135 @@
+/* Google calendar details + picker (HOS-3112). Tokens only: works in light and dark. */
+
+.details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 0.5rem);
+}
+
+.current {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--app-meta-size);
+    color: var(--core-foreground);
+}
+
+.currentLabel {
+    color: var(--core-muted-foreground);
+}
+
+.picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 0.5rem);
+    margin: 0;
+    padding: var(--space-3, 0.75rem);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+}
+
+.legend {
+    padding: 0 var(--space-1, 0.35rem);
+    font-family: var(--font-sans);
+    font-size: var(--app-meta-size);
+    font-weight: 600;
+}
+
+.hint {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--app-caption-size);
+    color: var(--core-muted-foreground);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1, 0.35rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 14rem;
+    overflow-y: auto;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--app-meta-size);
+    cursor: pointer;
+}
+
+.option:hover {
+    background-color: var(--surface-warm, var(--core-card));
+}
+
+.swatch {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background-color: var(--core-muted-foreground);
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.badge {
+    font-size: var(--app-caption-size);
+    color: var(--core-muted-foreground);
+}
+
+.pickerActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+}
+
+.saveButton {
+    padding: 0.5rem 0.875rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background-color: var(--brand-primary);
+    color: var(--primary-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--app-meta-size);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.saveButton:hover:not(:disabled) {
+    background-color: var(--brand-primary-lm05);
+}
+
+.saveButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.linkButton {
+    margin-left: var(--space-2, 0.5rem);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand-primary);
+    font-family: var(--font-sans);
+    font-size: var(--app-caption-size);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.linkButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

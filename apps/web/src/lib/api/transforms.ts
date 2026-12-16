@@ -1112,6 +1112,9 @@ export function toAccommodationDetailPageProps({
             ? {
                   price: priceObj.price == null ? null : Number(priceObj.price),
                   currency: priceObj.currency ? String(priceObj.currency) : null,
+                  priceFrom:
+                      typeof priceObj.priceFrom === 'number' ? priceObj.priceFrom : undefined,
+                  priceTo: typeof priceObj.priceTo === 'number' ? priceObj.priceTo : undefined,
                   additionalFees:
                       (priceObj.additionalFees as AccommodationDetailData['price'] extends {
                           additionalFees: infer F;
@@ -1618,6 +1621,7 @@ export function toEventDetailProps({
     const isCancelled = Boolean(item.isCancelled);
     const isRescheduled = Boolean(item.isRescheduled);
     const isPast = startDate ? new Date(startDate) < new Date() : false;
+    // A past date does not change the scheduling status; schema.org has no EventCompleted.
     const eventStatus: EventDetailData['eventStatus'] = isCancelled
         ? 'EventCancelled'
         : isRescheduled

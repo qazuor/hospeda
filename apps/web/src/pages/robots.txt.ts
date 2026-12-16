@@ -4,8 +4,7 @@
  * Returns a restrictive `Disallow: /` policy when the requesting host
  * matches one of `HOSPEDA_NOINDEX_HOSTS` (CSV; default
  * `staging.hospeda.com.ar`). Everywhere else, returns the standard
- * permissive policy with the same disallow rules the previous static
- * `public/robots.txt` had.
+ * permissive policy with scoped crawl restrictions.
  *
  * Lives as an endpoint instead of `public/robots.txt` because Astro
  * serves prerendered routes through `serve-static` before the global
@@ -174,16 +173,15 @@ const BLOCKED_USER_AGENTS = [
 ] as const;
 
 /**
- * Privileged paths that must stay disallowed for EVERY crawler.
+ * Scoped crawl restrictions for every permissive group.
  *
- * Combines the hardcoded private/auth paths with the shared
- * `SITEMAP_EXCLUDED_PATHS` (single source of truth with `astro.config.mjs`).
+ * The shared sitemap exclusions are all under `[lang]`, so robots rules must
+ * account for the locale instead of matching those segments at the root.
  * In robots.txt a named `User-agent` block does NOT inherit the `*` block's
  * rules, so this list is repeated verbatim in every agent block we emit.
  */
 const DISALLOW_PATHS: ReadonlyArray<string> = [
     '/api/',
-    '/*/mi-cuenta/',
     '/*/signin',
     '/*/signup',
     '/*/forgot-password',
@@ -191,23 +189,26 @@ const DISALLOW_PATHS: ReadonlyArray<string> = [
     '/*/verify-email',
     '/*/verify-email-sent',
     '/_server-islands/',
-    ...SITEMAP_EXCLUDED_PATHS
+    ...SITEMAP_EXCLUDED_PATHS.map((path) => `/*${path}`)
 ];
 
 /**
- * Build an ALLOW block: the agent line, an `Allow: /`, the full
- * {@link DISALLOW_PATHS} list, and the facet query-param `Disallow`s (HOS-369
- * WA-1). Used for `*` and each citation agent so the disallow rules can never
- * drift between blocks — in robots.txt a named block does NOT inherit the `*`
- * rules, so both lists are repeated verbatim in every block.
+ * Build a permissive group with the OG exceptions, scoped path restrictions,
+ * and facet query-param restrictions. Named groups do not inherit `*` rules.
  *
  * @param userAgent - The robots.txt user-agent token (e.g. `*`, `OAI-SearchBot`)
  * @returns The multi-line block (no trailing blank line)
  */
 function buildAgentBlock(userAgent: string): string {
-    const disallowLines = DISALLOW_PATHS.map((path) => `Disallow: ${path}`).join('\n');
-    const facetLines = buildFacetDisallowDirectives().join('\n');
-    return `User-agent: ${userAgent}\nAllow: /\n${disallowLines}\n${facetLines}`;
+    return [
+        `User-agent: ${userAgent}`,
+        'Allow: /',
+        'Allow: /api/og/',
+        // Photo OG URLs use type= for their badge. Override the facet rule too.
+        'Allow: /api/og/?*type=',
+        ...DISALLOW_PATHS.map((path) => `Disallow: ${path}`),
+        ...buildFacetDisallowDirectives()
+    ].join('\n');
 }
 
 /**

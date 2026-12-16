@@ -107,6 +107,13 @@
     "nearbyDestinations": {
         "label": "Incluyendo destinos cercanos:"
     },
+    "preview": {
+        "label": "Prévia dos resultados",
+        "loading": "Carregando a prévia dos resultados…",
+        "empty": "Nenhum resultado corresponde a estes filtros. Tente reformular a busca.",
+        "error": "Não foi possível carregar a prévia. Você pode abrir a lista completa.",
+        "seeAll": "Ver tudo"
+    },
     "listing": {
         "resultsHint": "Levamos você à listagem com estes filtros aplicados.",
         "venue": {

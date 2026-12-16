@@ -65,9 +65,10 @@ describe('comer-y-salir/[slug].astro', () => {
         });
 
         it('propagates 410 (GONE) for soft-deleted entities, 404 otherwise (HOS-117 T-022)', () => {
-            expect(src).toContain(
-                'return new Response(null, { status: result.error.status === 410 ? 410 : 404 });'
-            );
+            // HOS-3080: the 410/404 decision lives in `respondToMissingDetail`
+            // (test/lib/seo/slug-redirect.test.ts); the page hands it the status.
+            expect(src).toContain('if (!result.ok) return respondToMissingDetail({');
+            expect(src).toContain('status: result.error.status,');
         });
 
         it('reads no old publication column: a non-PUBLISHED listing 404s through the public read (HOS-1641)', () => {

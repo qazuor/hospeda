@@ -189,6 +189,7 @@ export type ThreadResponse = z.infer<typeof ThreadResponseSchema>;
  *   null when unresolved)
  */
 export const OwnerThreadConversationSchema = ConversationSchema.extend({
+    listingDeleted: z.boolean().optional(),
     accommodationName: z.string().nullable(),
     guestName: z.string().nullable()
 });
@@ -295,6 +296,7 @@ export type ProtectedConversationListItem = z.infer<typeof ProtectedConversation
  * - `unreadCount` — unread message count for the owner side
  */
 export const OwnerConversationListItemSchema = ConversationSchema.extend({
+    listingDeleted: z.boolean().optional(),
     accommodationName: z.string().nullable(),
     guestName: z.string().nullable(),
     lastMessageExcerpt: z.string().nullable(),

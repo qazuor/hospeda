@@ -77,7 +77,7 @@ describe('ListingContactBar for channel-only verticals', () => {
                 listingId="ven-1"
                 vertical="venue"
                 price={null}
-                primary={{ kind: 'menu', href: 'https://bar.com/carta' }}
+                primary={{ kind: 'menu', href: 'https://bar.com/carta', alsoInquire: true }}
             />
         );
 
@@ -100,5 +100,46 @@ describe('ListingContactBar for channel-only verticals', () => {
             origin: 'bar'
         });
         expect(AnalyticsEventSchemas.listing_contact_clicked.safeParse(payload).success).toBe(true);
+    });
+
+    it.each([
+        ['es', 'Ver carta', 'Consultar'],
+        ['en', 'View menu', 'Send an inquiry'],
+        ['pt', 'Ver cardápio', 'Enviar consulta']
+    ] as const)('offers menu and inquiry alongside the other actions in %s', (locale, menu, inquiry) => {
+        const receive = vi.fn();
+        const unsubscribe = onListingContactPanelOpen(receive);
+        const clearReady = markListingContactPanelReady({ panelId: experience.panelId });
+        try {
+            const { container } = render(
+                <ListingContactBar
+                    {...experience}
+                    vertical="venue"
+                    locale={locale}
+                    price={null}
+                    primary={{ kind: 'menu', href: 'https://bar.com/carta', alsoInquire: true }}
+                    whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+                    phoneHref="tel:+541111111111"
+                />
+            );
+
+            expect(screen.getByRole('link', { name: menu })).toHaveAttribute(
+                'data-action',
+                'primary'
+            );
+            const link = screen.getByRole('link', { name: inquiry });
+            expect(link).toHaveAttribute('data-action', 'inquire');
+            expect(link).toHaveTextContent(inquiry);
+            expect(link).toHaveAttribute('aria-haspopup', 'dialog');
+            for (const action of ['whatsapp', 'call', 'favorite', 'share']) {
+                expect(container.querySelector(`[data-action="${action}"]`)).toBeInTheDocument();
+            }
+            fireEvent.click(link);
+            expect(receive).toHaveBeenCalledOnce();
+            expect(receive).toHaveBeenCalledWith({ origin: 'bar', focus: undefined });
+        } finally {
+            unsubscribe();
+            act(clearReady);
+        }
     });
 });

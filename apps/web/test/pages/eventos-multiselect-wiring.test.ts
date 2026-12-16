@@ -83,10 +83,7 @@ describe('eventos/index.astro — category chips wired to real multi-select (HOS
 
     describe('data-fetch forwarding (regression guard: URL changes but grid did not filter)', () => {
         it('forwards categories as a CSV string (not a JS array) to eventsApi.list, alongside the singular category', () => {
-            const fetchBlock = src.slice(
-                src.indexOf('const result = await eventsApi.list({'),
-                src.indexOf('const result = await eventsApi.list({') + 800
-            );
+            const fetchBlock = src.match(/eventsApi\.list\(\{([\s\S]*?)\n\s*\}\)/)?.[1] ?? '';
             expect(fetchBlock).toContain('category,');
             expect(fetchBlock).toContain('categories:');
             // Must be a .join(',') string expression, never the raw array itself

@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { AiFeatureSchema } from './ai-provider.schema.js';
 
+/** Editable prompt identities; listing search variants share the `search` execution feature. */
+export const AiPromptFeatureSchema = z.enum([
+    ...AiFeatureSchema.options,
+    'search_venue',
+    'search_experience'
+]);
+
+/** Identity of a versioned prompt, independent of provider routing and metering. */
+export type AiPromptFeature = z.infer<typeof AiPromptFeatureSchema>;
+
 /**
  * AI prompt version schemas (SPEC-173).
  *
@@ -28,7 +38,7 @@ export const AiPromptVersionSchema = z.object({
     /** Unique identifier for this prompt record (UUID). */
     id: z.string().uuid(),
     /** The AI feature this prompt applies to. */
-    feature: AiFeatureSchema,
+    feature: AiPromptFeatureSchema,
     /**
      * Monotonically increasing version number per feature.
      * Starts at 1; each admin save creates a new row with version + 1.
@@ -81,7 +91,7 @@ export type AiPromptVersion = z.infer<typeof AiPromptVersionSchema>;
  */
 export const CreateAiPromptVersionSchema = z.object({
     /** The AI feature this prompt applies to. */
-    feature: AiFeatureSchema,
+    feature: AiPromptFeatureSchema,
     /** System-prompt content. */
     content: z.string().min(1),
     /**

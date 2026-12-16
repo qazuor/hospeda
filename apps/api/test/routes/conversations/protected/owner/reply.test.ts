@@ -98,6 +98,25 @@ describe('POST /api/v1/protected/conversations/owner/:id/messages', () => {
         expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
     });
 
+    it('returns a 422 listing-state refusal rather than masking an owned thread as not found', async () => {
+        ownsConversation();
+        vi.spyOn(MessageService.prototype, 'createMessage').mockResolvedValueOnce({
+            error: {
+                code: 'VALIDATION_ERROR',
+                message: 'Listing removed',
+                reason: 'ACCOMMODATION_DELETED'
+            }
+        } as never);
+
+        const res = await post(ownerHeaders, { body: 'Hello' });
+
+        expect(res.status).toBe(422);
+        expect((await res.json()).error).toMatchObject({
+            code: 'VALIDATION_ERROR',
+            reason: 'CONVERSATION_LISTING_DELETED'
+        });
+    });
+
     it('returns 400 VALIDATION_ERROR when the request body is empty', async () => {
         const findOwned = vi.spyOn(ConversationService.prototype, 'findOwnedListingConversation');
 

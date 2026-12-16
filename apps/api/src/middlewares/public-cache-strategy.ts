@@ -145,12 +145,12 @@ export const PUBLIC_CACHE_WRITE_RULES: readonly PublicCacheWriteRule[] = [
     {
         writeMountPaths: ['/api/v1/admin/venues', '/api/v1/protected/venues'],
         evictPrefixes: ['/api/v1/public/venues'],
-        readOnlyPaths: ['/api/v1/admin/venues/batch']
+        readOnlyPaths: ['/api/v1/admin/venues/batch', '/api/v1/protected/venues/compare']
     },
     {
         writeMountPaths: ['/api/v1/admin/experiences', '/api/v1/protected/experiences'],
         evictPrefixes: ['/api/v1/public/experiences'],
-        readOnlyPaths: ['/api/v1/admin/experiences/batch']
+        readOnlyPaths: ['/api/v1/admin/experiences/batch', '/api/v1/protected/experiences/compare']
     },
     {
         writeMountPaths: ['/api/v1/admin/events', '/api/v1/protected/events'],

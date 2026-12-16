@@ -181,7 +181,7 @@ describe('robots.txt — GET handler', () => {
     // -----------------------------------------------------------------------
 
     describe('REQ-17 — Disallow entries aligned with SITEMAP_EXCLUDED_PATHS', () => {
-        it('contains a Disallow directive for every path in SITEMAP_EXCLUDED_PATHS', async () => {
+        it('contains a locale-aware Disallow for every path in SITEMAP_EXCLUDED_PATHS', async () => {
             const { getSiteUrl } = await import('@/lib/env');
             vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
 
@@ -190,30 +190,8 @@ describe('robots.txt — GET handler', () => {
             const body = await response.text();
 
             for (const path of SITEMAP_EXCLUDED_PATHS) {
-                expect(body).toContain(`Disallow: ${path}`);
+                expect(body).toContain(`Disallow: /*${path}\n`);
             }
-        });
-
-        it('contains Disallow: /auth/', async () => {
-            const { getSiteUrl } = await import('@/lib/env');
-            vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
-
-            const { GET } = await import('../../src/pages/robots.txt.js');
-            const response = await GET({ request: makeRequest('hospeda.com.ar') } as never);
-            const body = await response.text();
-
-            expect(body).toContain('Disallow: /auth/');
-        });
-
-        it('contains Disallow: /mi-cuenta/', async () => {
-            const { getSiteUrl } = await import('@/lib/env');
-            vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
-
-            const { GET } = await import('../../src/pages/robots.txt.js');
-            const response = await GET({ request: makeRequest('hospeda.com.ar') } as never);
-            const body = await response.text();
-
-            expect(body).toContain('Disallow: /mi-cuenta/');
         });
 
         // The global site-search feature was cut from the product: the
@@ -230,17 +208,6 @@ describe('robots.txt — GET handler', () => {
             const body = await response.text();
 
             expect(body).not.toContain('busqueda');
-        });
-
-        it('contains Disallow: /feedback/', async () => {
-            const { getSiteUrl } = await import('@/lib/env');
-            vi.mocked(getSiteUrl).mockReturnValue('https://hospeda.test');
-
-            const { GET } = await import('../../src/pages/robots.txt.js');
-            const response = await GET({ request: makeRequest('hospeda.com.ar') } as never);
-            const body = await response.text();
-
-            expect(body).toContain('Disallow: /feedback/');
         });
 
         it('SITEMAP_EXCLUDED_PATHS contains exactly the 4 expected paths', () => {
@@ -516,12 +483,11 @@ describe('robots.txt — GET handler', () => {
             const blocks = body.split('\n\n');
             const requiredDisallows = [
                 'Disallow: /api/',
-                'Disallow: /*/mi-cuenta/',
                 'Disallow: /*/signin',
                 'Disallow: /*/signup',
                 'Disallow: /*/forgot-password',
                 'Disallow: /_server-islands/',
-                ...SITEMAP_EXCLUDED_PATHS.map((p) => `Disallow: ${p}`)
+                ...SITEMAP_EXCLUDED_PATHS.map((p) => `Disallow: /*${p}`)
             ];
 
             for (const bot of CITATION_BOTS) {

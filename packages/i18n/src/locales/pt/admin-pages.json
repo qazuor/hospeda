@@ -546,6 +546,10 @@
         }
     },
     "ai": {
+        "promptFeatures": {
+            "search_venue": "Busca de estabelecimentos",
+            "search_experience": "Busca de experiências"
+        },
         "conversations": {
             "title": "Conversas do chat IA",
             "subtitle": "Leitura anônima das conversas do chat de cada ficha (hospedagem, comer e sair ou experiência). Os dados pessoais do texto já estão ocultos.",

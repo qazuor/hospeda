@@ -60,6 +60,9 @@ export const VENUE_MENU_MAX_SECTIONS = 30;
 /** How many dishes one section may hold. See {@link VENUE_MENU_MAX_SECTIONS}. */
 export const VENUE_MENU_MAX_ITEMS_PER_SECTION = 100;
 
+/** Maximum length of the Spanish section description. */
+export const VENUE_MENU_SECTION_DESCRIPTION_MAX_LENGTH = 500;
+
 /**
  * The highest price a dish may carry, in centavos (ARS 1.000.000).
  *
@@ -367,7 +370,9 @@ export const VenueMenuSectionInputSchema = z.object({
     description: z
         .string()
         .trim()
-        .max(500, { message: 'zodError.venue.menuSection.description.max' })
+        .max(VENUE_MENU_SECTION_DESCRIPTION_MAX_LENGTH, {
+            message: 'zodError.venue.menuSection.description.max'
+        })
         .nullish(),
     /**
      * Localized heading (HOS-1043), or `null`/omitted. See

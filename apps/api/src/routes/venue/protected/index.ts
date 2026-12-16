@@ -25,6 +25,7 @@ import { protectedAddVenueFaqRoute } from './addFaq';
 import { protectedAddVenueFeaturedMediaRoute } from './addFeaturedMedia';
 import { protectedAddVenueMediaRoute } from './addMedia';
 import { protectedGetVenueBrochureRoute } from './brochure';
+import { compareVenuesRoute } from './compare';
 import { protectedCreateVenueListingRoute } from './create';
 import { protectedCreateVenuePromotionRoute } from './createPromotion';
 import { protectedCreateVenueReviewRoute } from './createReview';
@@ -93,6 +94,10 @@ app.route('/', protectedReorderVenueFaqsRoute);
 // GET /mine — Owner's own listings. MUST be before /{id} so the literal
 // "mine" segment is not captured as an :id param.
 app.route('/', protectedListMyVenueRoute);
+
+// POST /compare — Side-by-side comparison for tourists (HOS-3128). A literal segment
+// registered before /{id} so "compare" is never captured as an id.
+app.route('/', compareVenuesRoute);
 
 // GET /mine/views, /mine/views/daily-series — Basic view stats (HOS-734).
 // Two literal segments under /mine, so ordering relative to /mine and /{id}

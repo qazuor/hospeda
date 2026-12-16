@@ -63,6 +63,8 @@ export interface RecordAiUsageInput {
      * | `'ceiling_hit'` | `'kill_switch'`.
      */
     readonly status: string;
+    /** False for spend whose quota is tracked by a separate operation. */
+    readonly countsTowardQuota?: boolean;
     /**
      * Optional per-model rate overrides sourced from `ai_settings.modelRates`.
      * Passed through to {@link calculateCostMicroUsd} for hybrid rate resolution
@@ -123,6 +125,7 @@ export async function recordAiUsage(input: RecordAiUsageInput): Promise<SelectAi
         audioSeconds,
         latencyMs,
         status,
+        countsTowardQuota,
         rateOverrides,
         onMissingRate,
         tx
@@ -151,6 +154,7 @@ export async function recordAiUsage(input: RecordAiUsageInput): Promise<SelectAi
         audioSeconds: audioSeconds === undefined ? null : Math.ceil(audioSeconds),
         latencyMs,
         status,
+        ...(countsTowardQuota === undefined ? {} : { countsTowardQuota }),
         tx
     });
 }

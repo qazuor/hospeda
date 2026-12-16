@@ -22,38 +22,9 @@ describe('comer-y-salir/index.astro', () => {
     });
 
     describe('API calls', () => {
-        it('imports and calls venueApi.list for the listing', () => {
-            expect(src).toContain('venueApi');
-            expect(src).toContain('venueApi.list');
-        });
-
-        it('passes page and pageSize to venueApi.list', () => {
-            expect(src).toContain('page,');
-            expect(src).toContain('pageSize,');
-        });
-
-        it('passes the q (search) filter to venueApi.list', () => {
-            expect(src).toContain('q,');
-        });
-
-        it('passes destinationId filter', () => {
-            expect(src).toContain('destinationId,');
-        });
-
-        it('passes type filter', () => {
-            expect(src).toContain('type,');
-        });
-
-        it('passes priceRange filter', () => {
-            expect(src).toContain('priceRange,');
-        });
-
-        it('passes isFeatured filter', () => {
-            expect(src).toContain('isFeatured,');
-        });
-
-        it('passes minRating filter', () => {
-            expect(src).toContain('minRating,');
+        it('passes the shared URL-derived query to the public endpoint unchanged', () => {
+            expect(src).toContain('const { query, sortKey } = readVenueListingQuery({ url });');
+            expect(src).toContain('venueApi.list(query)');
         });
 
         it('fetches destinations for the filter dropdown', () => {
@@ -146,8 +117,7 @@ describe('comer-y-salir/index.astro', () => {
             expect(src).not.toContain('VENUE_TYPE_OPTIONS');
         });
 
-        it('reads and forwards the amenities filter', () => {
-            expect(src).toContain("url.searchParams.get('amenities')");
+        it('uses the shared amenities query parameter to seed the sidebar', () => {
             expect(src).toContain('amenities: amenitiesParam');
             expect(src).toContain('if (amenitiesParam) initialParams.amenities = amenitiesParam;');
         });

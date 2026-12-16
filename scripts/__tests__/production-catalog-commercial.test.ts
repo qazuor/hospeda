@@ -107,7 +107,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads nineteen add-ons, sixteen of them sellable, and leaves the properties pack out', () => {
+    it('loads nineteen add-ons, eighteen of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -163,6 +163,8 @@ describe('production catalog add-ons', () => {
             '500000 UNA_VEZ null {experience}',
             '1500000 UNA_VEZ null {experience}',
             '700000 PERIODICO monthly {accommodation}',
+            '700000 PERIODICO monthly {venue}',
+            '700000 PERIODICO monthly {experience}',
             '800000 PERIODICO monthly {accommodation}',
             '800000 PERIODICO monthly {venue}',
             '800000 PERIODICO monthly {experience}'
@@ -255,7 +257,7 @@ describe('production catalog add-ons', () => {
     it.each([
         'venue',
         'experience'
-    ])('ships the %s own-video upload add-on listing-scoped and WITHOUT a product (HOS-3066)', (vertical) => {
+    ])('ships the %s own-video upload add-on listing-scoped and sells it for ARS 7.000 a month (HOS-3066, HOS-3120)', (vertical) => {
         // Arrange
         const slug = `${vertical}-video-upload`;
         const [addon, version, entitlement, , product] = buildAddonLoads();
@@ -271,9 +273,14 @@ describe('production catalog add-ons', () => {
             entitlements: [`can_upload_${vertical}_video`],
             limits: []
         });
-        // No price until the owner sets one (the accommodation add-on shipped the same way).
-        expect(definition?.product).toBeNull();
-        expect(product.rows.some((row) => row[1] === addonId)).toBe(false);
+        // Same price, cycle and scope as accommodation (HOS-2957); one product row, own vertical.
+        expect(definition?.product).toEqual({
+            price: 700_000,
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: [vertical]
+        });
+        expect(product.rows.filter((row) => row[1] === addonId)).toHaveLength(1);
         expect(entitlement.rows.filter((row) => row[1] === versionId).map((row) => row[2])).toEqual(
             [`can_upload_${vertical}_video`]
         );
@@ -313,7 +320,7 @@ describe('migration 0176 and GUARD:G18', () => {
         const result = run();
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain('billing_option 24 row(s)');
-        expect(result.output).toContain('addon_product 16 row(s)');
+        expect(result.output).toContain('addon_product 18 row(s)');
     });
 
     it('mutation: without 0176 G18 is red and names every sellable plan option', () => {

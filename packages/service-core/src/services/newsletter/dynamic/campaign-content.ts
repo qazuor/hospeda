@@ -224,8 +224,9 @@ async function resolveDynamicContent(input: {
     const content = ResolvedNewsletterContentSchema.parse({
         version: 1,
         doc,
-        blocks: result.blocks.map(({ blockKey, hidden, itemIds, cards }) => ({
+        blocks: result.blocks.map(({ blockKey, entityType, hidden, itemIds, cards }) => ({
             blockKey,
+            entityType,
             hidden,
             itemIds: [...itemIds],
             cards: Object.fromEntries(cards)

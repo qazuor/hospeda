@@ -12,6 +12,8 @@ export * from './venue.access.schema.js';
 export * from './venue.admin-search.schema.js'; // Admin-specific search with extended filters
 // Batch operations
 export * from './venue.batch.schema.js'; // Batch request and response schemas
+// Side-by-side comparison (HOS-3128)
+export * from './venue.comparison.schema.js';
 // CRUD operations
 export * from './venue.crud.schema.js'; // Create, Update, Delete, Restore schemas
 // HTTP operations

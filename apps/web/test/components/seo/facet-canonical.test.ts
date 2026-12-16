@@ -116,11 +116,11 @@ describe('WA-3 — no facet-surface page feeds its query string into the canonic
         });
     }
 
-    it('the destination detail page relies on the layout default (no canonical of its own)', () => {
-        // Recorded because it is the WA-3 question the spec actually asked. If a
-        // future change gives this page an explicit canonical, the loop above
-        // still guards it — this assertion just documents today's shape.
+    it('the destination detail delegates to the request pathname canonical in DetailLayout', () => {
         const src = readFileSync(resolve(PAGES_DIR, 'destinos/[...path].astro'), 'utf8');
+
+        // The flat Place identity must not override the query-free self-canonical.
+        expect(src).toMatch(/<DetailLayout\b/);
         expect(canonicalPathLines(src)).toEqual([]);
     });
 });

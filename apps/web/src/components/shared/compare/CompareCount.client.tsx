@@ -13,12 +13,19 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { MIN_TO_COMPARE } from '@/store/compare-limits';
 import { useCompareStore } from '@/store/compare-store';
+import {
+    type CompareVertical,
+    compareKey,
+    DEFAULT_COMPARE_VERTICAL
+} from '@/store/compare-verticals';
 import styles from './CompareCount.module.css';
 
 /** Props for the live comparison-count label. */
 export interface CompareCountProps {
     /** Locale for the pluralized label. */
     readonly locale: SupportedLocale;
+    /** Vertical whose selection is counted (HOS-3128). Defaults to accommodation. */
+    readonly vertical?: CompareVertical;
 }
 
 /**
@@ -28,9 +35,9 @@ export interface CompareCountProps {
  * @param props - {@link CompareCountProps}
  * @returns The pluralized count label, or `null` below the comparison minimum.
  */
-export function CompareCount({ locale }: CompareCountProps) {
+export function CompareCount({ locale, vertical = DEFAULT_COMPARE_VERTICAL }: CompareCountProps) {
     const { tPlural } = createTranslations(locale);
-    const { ids } = useCompareStore();
+    const { ids } = useCompareStore(vertical);
     const count = ids.length;
 
     // Below the minimum the matrix shows its empty state («No hay alojamientos
@@ -39,5 +46,9 @@ export function CompareCount({ locale }: CompareCountProps) {
         return null;
     }
 
-    return <p className={styles.count}>{tPlural('accommodations.comparison.page.count', count)}</p>;
+    return (
+        <p className={styles.count}>
+            {tPlural(compareKey({ vertical, key: 'page.count' }), count)}
+        </p>
+    );
 }

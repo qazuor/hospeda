@@ -25,6 +25,8 @@ export type NewsletterLocalizedCard = Readonly<
 /** JSON-safe resolver projection: convert its cards Map with Object.fromEntries. */
 export interface NewsletterResolvedBlock {
     readonly blockKey: string;
+    /** Entity type from the frozen resolution, absent in legacy snapshots. */
+    readonly entityType?: string;
     readonly hidden: boolean;
     readonly itemIds: readonly string[];
     readonly cards: Readonly<Record<string, NewsletterLocalizedCard>>;
@@ -34,15 +36,17 @@ export interface NewsletterResolvedBlock {
 export interface DynamicBlockCardsProps {
     readonly block: NewsletterResolvedBlock;
     readonly locale: NewsletterCardLocale;
-    /** Link the listing name instead of using the legacy accommodation CTA. */
-    readonly linkName?: boolean;
 }
 
 const CTA = {
-    es: 'Ver alojamiento',
-    en: 'View accommodation',
-    pt: 'Ver hospedagem'
-} as const;
+    ACCOMMODATION: { es: 'Ver alojamiento', en: 'View accommodation', pt: 'Ver hospedagem' },
+    VENUE: { es: 'Ver local', en: 'View venue', pt: 'Ver estabelecimento' },
+    EXPERIENCE: { es: 'Ver experiencia', en: 'View experience', pt: 'Ver experiência' }
+} as const satisfies Record<string, Record<NewsletterCardLocale, string>>;
+
+function isListingEntityType(entityType: string): entityType is keyof typeof CTA {
+    return Object.hasOwn(CTA, entityType);
+}
 
 /**
  * Cover width in CSS pixels. The card loader crops Cloudinary covers to 320x240
@@ -169,13 +173,12 @@ export function groupCardIds({
  * the name, a shortened summary and a text link on the right. Table cells only,
  * so the layout holds in Outlook and on mobile without media queries.
  */
-export function DynamicBlockCards({
-    block,
-    locale,
-    linkName = false
-}: DynamicBlockCardsProps): ReactElement | null {
+export function DynamicBlockCards({ block, locale }: DynamicBlockCardsProps): ReactElement | null {
     if (block.hidden || block.itemIds.length === 0) return null;
     const { ids, headings } = groupCardIds({ block, locale });
+    const entityType = block.entityType ?? 'ACCOMMODATION';
+    const isListing = isListingEntityType(entityType);
+    const cta = (isListing ? CTA[entityType] : CTA.ACCOMMODATION)[locale];
 
     return (
         <>
@@ -248,10 +251,14 @@ export function DynamicBlockCards({
                                                         style={textCellStyle}
                                                     >
                                                         <h3 style={nameStyle}>
-                                                            {linkName && hasLink ? (
+                                                            {isListing && hasLink ? (
                                                                 <a
                                                                     href={card.url}
-                                                                    style={linkStyle}
+                                                                    style={{
+                                                                        ...linkStyle,
+                                                                        fontSize: 'inherit',
+                                                                        lineHeight: 'inherit'
+                                                                    }}
                                                                     data-utm-content="dynamic-card"
                                                                 >
                                                                     {name}
@@ -273,20 +280,16 @@ export function DynamicBlockCards({
                                                             />
                                                         ) : (
                                                             <p style={summaryStyle}>
-                                                                {linkName
-                                                                    ? summary
-                                                                    : truncateSummary({
-                                                                          text: summary
-                                                                      })}
+                                                                {truncateSummary({ text: summary })}
                                                             </p>
                                                         )}
-                                                        {hasLink && !linkName && (
+                                                        {hasLink && (
                                                             <a
                                                                 href={card.url}
                                                                 style={linkStyle}
                                                                 data-utm-content="dynamic-card"
                                                             >
-                                                                {`${CTA[locale]} →`}
+                                                                {`${cta} →`}
                                                             </a>
                                                         )}
                                                     </td>

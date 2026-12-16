@@ -271,6 +271,10 @@
         "accessTokenIv": {
             "required": "The access token IV is required"
         },
+        "calendarId": {
+            "max": "The calendar ID cannot exceed 1024 characters",
+            "required": "The calendar ID is required"
+        },
         "calendarProviderToken": {
             "invalid": "The calendar provider is invalid"
         },
@@ -2681,6 +2685,9 @@
         },
         "directEmailSuppressionReason": {
             "invalid": "The suppression reason is not valid"
+        },
+        "slugRedirectEntityType": {
+            "invalid": "Invalid slug redirect entity type"
         }
     },
     "event": {

@@ -111,7 +111,7 @@ describe.each([
 });
 
 describe('ported cases and branches', () => {
-    it('listing-action-bar-presence: a second mount, a per-viewer prop and a Comparar on experience fail', () => {
+    it('listing-action-bar-presence: a second mount, a per-viewer prop and a missing Comparar on experience fail', () => {
         expect(
             violationsOf('listing-action-bar-presence', [
                 sub(
@@ -123,13 +123,9 @@ describe('ported cases and branches', () => {
         ).toContain('2 time(s)');
         expect(
             violationsOf('listing-action-bar-presence', [
-                sub(
-                    EXPERIENCE,
-                    '    <ListingContactBar',
-                    '    <ListingContactBar\n        compare={x}'
-                )
+                sub(EXPERIENCE, '        compare={{', '        compareRetired={{')
             ]).join('\n')
-        ).toContain('only the accommodation bar carries Comparar');
+        ).toContain('the bar misses its Comparar control');
         expect(
             violationsOf('listing-action-bar-presence', [
                 sub(

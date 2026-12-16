@@ -22,7 +22,7 @@ import CardPriceFooter from '@/components/shared/cards/CardPriceFooter.astro';
 import { selectCardPhotoBadge } from '@/components/shared/cards/utils/card-photo-badge';
 import { resolveExperiencePriceDisplay } from '@/lib/experience/price-display';
 import { formatPrice } from '@/lib/format-utils';
-
+import CompareCardOverlay from '@/components/shared/compare/CompareCardOverlay.astro';
 interface Props {
     readonly data: ExperienceCardData;
     readonly locale: SupportedLocale;
@@ -51,10 +51,14 @@ const photoBadge = selectCardPhotoBadge(data);
 
 const featuredLabel = t('experience.card.featured', 'Destacada');
 const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url);
+
 ---
 
 <article class="exp-card">
     <a href={detailUrl} class="exp-card__link">
+        <!-- Compare-selection overlay (HOS-3128): renders only while compare mode is on. -->
+        <CompareCardOverlay vertical="experience" listingId={data.id} listingName={data.name} thumbnailUrl={data.featuredImage.url} locale={locale} />
+
         <!-- IMAGE AREA -->
         <div class="exp-card__image-area">
             {shouldProxyFeaturedImage ? (
@@ -200,11 +204,20 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
     }
 
     .exp-card__link {
+        /* Anchors the CompareCardSelect overlay (HOS-3128), which covers the whole
+         * card with `position: absolute; inset: 0` only while compare mode is active. */
+        position: relative;
         text-decoration: none;
         color: inherit;
         display: flex;
         flex-direction: column;
         height: 100%;
+    }
+
+    /* The overlay island's wrapper collapses out of the flex flow while compare mode is
+     * off (the default, and the SSR render), same technique as the accommodation card. */
+    .exp-card__link > :global(astro-island) {
+        display: contents;
     }
 
     .exp-card__link:focus-visible {

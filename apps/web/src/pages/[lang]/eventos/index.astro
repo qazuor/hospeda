@@ -39,6 +39,8 @@
  */
 
 import ListingLayout from '@/layouts/ListingLayout.astro';
+import AnnualAgendaLinks from '@/components/event/AnnualAgendaLinks.astro';
+import { discoverAgendaYears } from '@/lib/events/annual-agenda';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
@@ -191,7 +193,7 @@ let startDateBefore: string | undefined = whenQueryBounds.startDateBefore;
 if (startDateAfterFilter) startDateAfter = `${startDateAfterFilter}T00:00:00`;
 if (startDateBeforeFilter) startDateBefore = `${startDateBeforeFilter}T23:59:59`;
 
-const result = await eventsApi.list({
+const [result, agenda] = await Promise.all([eventsApi.list({
     page,
     pageSize,
     q,
@@ -214,7 +216,7 @@ const result = await eventsApi.list({
     includeUnpriced: includeUnpriced ?? undefined,
     isFeatured: isFeatured ?? undefined,
     destinationId,
-});
+}), discoverAgendaYears({ now })]);
 
 const hasError = !result.ok;
 const items = result.ok ? result.data.items : [];
@@ -329,9 +331,9 @@ const canonicalPath = page > 1 ? `${canonicalBaseUrl}page/${page}/` : canonicalB
 applyCacheHeaders({
     locals: Astro.locals,
     headers: Astro.response.headers,
-    cacheable: !facetSeoDecision.noindex && !hasOtherEventFilters,
+    cacheable: !facetSeoDecision.noindex && !hasOtherEventFilters && !agenda.degraded,
     cacheClass: 'catalog',
-    tags: [CACHE_TAG_COLLECTIONS.event]
+    tags: [CACHE_TAG_COLLECTIONS.event, CACHE_TAG_COLLECTIONS.destination]
 });
 
 // Auth state forwarded to FavoriteButton via EventCard so authenticated users
@@ -552,6 +554,7 @@ const itemListEntries = cards.map((card) => ({
 	  the "when" presets now live inside the sidebar's `date` filter group
 	  (see `buildEventsFilterGroups`'s `date` group `presets`).
 	-->
+	<AnnualAgendaLinks locale={locale} years={agenda.years} />
 	<!-- Category chips -->
 	<FilterChips
 		chips={categoryClearChip ? [...categoryChips, categoryClearChip] : categoryChips}

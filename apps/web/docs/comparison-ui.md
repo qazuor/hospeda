@@ -1,4 +1,22 @@
-# Accommodation comparison UI (HOS-85)
+# Listing comparison UI (HOS-85, HOS-3128)
+
+> **Verticals (HOS-3128).** The comparator exists for three verticals:
+> accommodation (`/alojamientos/comparar/`), venues (`/comer-y-salir/comparar/`)
+> and experiences (`/experiencias/comparar/`). A comparison never mixes
+> verticals: `src/store/compare-verticals.ts` holds the per-vertical facts
+> (section, i18n namespace, storage keys), `src/store/compare-store.ts` owns one
+> independent store per vertical (`getCompareStore(vertical)`; the
+> un-parameterised exports act on accommodation, with the same storage keys as
+> before), and every island takes an optional `vertical` prop defaulting to
+> accommodation. The plan gate is the same for all three: the
+> `can_compare_accommodations` entitlement and the `max_compare_items` limit,
+> read from the catalog (Turista Gratis 2, Turista VIP 5, HOS-2961); the venue
+> and experience endpoints (`POST /protected/venues|experiences/compare`)
+> re-validate it. Venues and experiences render through
+> `ListingComparisonMatrix.client.tsx` (rows in `listing-comparison-rows.tsx`);
+> accommodation keeps `ComparisonMatrix.client.tsx`. Their copy lives under
+> `venue.comparison.*` and `experience.comparison.*`. The text below describes
+> the accommodation flow, which the other two mirror.
 
 Reference for the client-only accommodation comparison feature: how a user
 builds a selection across listing pages, and how that selection is presented

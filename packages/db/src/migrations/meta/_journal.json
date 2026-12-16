@@ -2087,6 +2087,27 @@
       "when": 1797378715600,
       "tag": "0298_hos3066_video_upload_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1797398364139,
+      "tag": "0299_menu_translation_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1797398364140,
+      "tag": "0300_hos3120_venue_experience_video_addon_product",
+      "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1797429422633,
+      "tag": "0301_hos3080_entity_slug_history",
+      "breakpoints": true
     }
   ]
 }

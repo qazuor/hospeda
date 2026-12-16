@@ -63,6 +63,7 @@ packages:
   - 'scripts/production-catalog/**'
   - 'scripts/generate-catalog-sql.ts'
   - 'scripts/guards/purged-closed-list.json'
+  - 'apps/e2e/fixtures/rich-description-grant.ts'
   - *shared
 
 db_migrations:

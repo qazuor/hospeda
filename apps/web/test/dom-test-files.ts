@@ -35,11 +35,13 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/hooks/use-whats-new.test.ts',
     'test/hooks/useAccommodationChat.test.ts',
     'test/hooks/useCompareGuard.test.ts',
+    'test/hooks/useCompareGuard.verticals.test.ts',
     'test/hooks/useGeocoding.test.ts',
     'test/hooks/useListingPlanGate.fresh-read.test.ts',
     'test/hooks/useMyEntitlements.test.ts',
     'test/hooks/useReviewDimensionVotes.test.ts',
     'test/hooks/useSearchChat.test.ts',
+    'test/hooks/useSearchChat.history.test.ts',
     'test/hooks/useVisualViewportInset.test.ts',
     'test/layouts/mobile-dock.test.ts',
     'test/lib/account-nav-collapse.test.ts',
@@ -98,5 +100,6 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/sentry.client.config.test.ts',
     'test/static-guards/feedback-lazy-css.test.ts',
     'test/store/compare-store.test.ts',
+    'test/store/compare-store.verticals.test.ts',
     'test/store/favorites-store.test.ts'
 ];

@@ -812,6 +812,21 @@ export function createDbMock() {
             }
         },
 
+        // Mock EntitySlugHistoryModel (HOS-3080) — a slug-changing update in a
+        // route test records the retired slug; with no DB there is nothing to
+        // record into, and the resolver finds no history.
+        EntitySlugHistoryModel: class MockEntitySlugHistoryModel {
+            async lockCurrentSlug(_input: unknown) {
+                return null;
+            }
+            async recordRetiredSlug(_input: unknown) {
+                return null;
+            }
+            async findEntityIdByOldSlug(_input: unknown) {
+                return null;
+            }
+        },
+
         // Mock TagModel
         TagModel: class MockTagModel {
             async findById(_id: string) {

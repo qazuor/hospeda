@@ -1,12 +1,12 @@
 /**
  * AI Prompt Versions seed (SPEC-173).
  *
- * Seeds the default system prompts for EVERY AI feature in `AiFeatureSchema`
+ * Seeds the default system prompts for EVERY entry in `AiPromptFeatureSchema`
  * into `ai_prompt_versions`. These are the same prompts used as fallback by
  * `DEFAULT_PROMPTS` in `@repo/ai-core`, but stored in the DB so admins can
  * edit them via the admin UI without code changes.
  *
- * The feature list is derived from `AiFeatureSchema.options` (the single
+ * The feature list is derived from `AiPromptFeatureSchema.options` (the single
  * source of truth) rather than a hand-maintained literal, so a newly added
  * `AiFeature` is seeded automatically and its admin prompt editor is never
  * left blank. The prior hardcoded `['text_improve','chat','search','support']`
@@ -23,18 +23,17 @@
 
 import { DEFAULT_PROMPTS, DEFAULT_RULES } from '@repo/ai-core';
 import { aiPromptVersions, getDb, userRole, users } from '@repo/db';
-import type { AiFeature } from '@repo/schemas';
-import { AiFeatureSchema } from '@repo/schemas';
+import { type AiPromptFeature, AiPromptFeatureSchema } from '@repo/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import { logger } from '../utils/logger.js';
 
 /**
  * Every AI feature that gets a default prompt row seeded — derived from the
- * `AiFeatureSchema` enum so this never drifts out of sync with the features
+ * `AiPromptFeatureSchema` enum so this never drifts out of sync with the features
  * the platform actually supports. Exported so the regression guard can assert
  * full coverage.
  */
-export const PROMPT_SEED_FEATURES: readonly AiFeature[] = AiFeatureSchema.options;
+export const PROMPT_SEED_FEATURES: readonly AiPromptFeature[] = AiPromptFeatureSchema.options;
 
 export async function seedAiPrompts(): Promise<void> {
     logger.info('  → Seeding AI prompt versions...');

@@ -29,6 +29,8 @@ import HeroSection from "@/components/sections/HeroSection.astro";
 import { HERO_IMAGE_SIZES, HERO_RAW_SLIDES, buildHeroVariants } from "@/components/sections/hero-images";
 import LatestArticlesSection from "@/components/sections/LatestArticlesSection.astro";
 import NextEventsSection from "@/components/sections/NextEventsSection.astro";
+import AnnualAgendaLinks from '@/components/event/AnnualAgendaLinks.astro';
+import { discoverAgendaYears } from '@/lib/events/annual-agenda';
 import PartnersSection from "@/components/sections/PartnersSection.astro";
 import StatsSection from "@/components/sections/StatsSection.astro";
 import TestimonialsSection from "@/components/sections/TestimonialsSection.astro";
@@ -39,7 +41,7 @@ import { toPartnerData } from "@/lib/api/transforms";
 import { BRAND_NAME, ORGANIZATION_INFO, SOCIAL_PROFILE_URLS } from "@/lib/constants";
 import { getSiteUrl } from "@/lib/env";
 import { shouldShowSocialProof } from "@/lib/home-guards";
-import { createTranslations } from "@/lib/i18n";
+import { createTranslations, SUPPORTED_LOCALES } from "@/lib/i18n";
 import type { SupportedLocale } from "@/lib/i18n";
 import { buildUrl } from "@/lib/urls";
 import { slugForAccommodationType } from "@/lib/facet-slugs";
@@ -68,14 +70,11 @@ applyCacheHeaders({
 	cacheable: true,
 	cacheClass: 'home',
 	// The public venue and experience writes already purge their collection tags.
-	tags: [CACHE_TAG_HOME, CACHE_TAG_COLLECTIONS.venue, CACHE_TAG_COLLECTIONS.experience]
+	tags: [CACHE_TAG_HOME, CACHE_TAG_COLLECTIONS.venue, CACHE_TAG_COLLECTIONS.experience, CACHE_TAG_COLLECTIONS.event, CACHE_TAG_COLLECTIONS.destination]
 });
 
 // Site-level structured data (SPEC-157 REQ-5)
-// Logo: android-chrome-512x512.png is a 512×512 square PNG — the recommended
-// format for schema.org Organization logo (Google requires min 112×112, 1:1).
-const siteUrl = getSiteUrl().replace(/\/$/, '');
-const logoUrl = `${siteUrl}/android-chrome-512x512.png`;
+const siteUrl = getSiteUrl();
 
 // LCP: preload the first hero slide so the browser fetches it as early as the
 // stylesheet, before any island JS. The responsive candidates and `sizes` match
@@ -84,7 +83,7 @@ const logoUrl = `${siteUrl}/android-chrome-512x512.png`;
 const heroFirstSlide = await buildHeroVariants({ rawImage: HERO_RAW_SLIDES[0] });
 
 // Independent public reads run concurrently (HOS-160 perf shape).
-const [destinationsResult, partnersResult, statsResult, venuesResult, experiencesResult] = await Promise.all([
+const [destinationsResult, partnersResult, statsResult, venuesResult, experiencesResult, agenda] = await Promise.all([
     // Fetch city destinations for the search bar (SSG — fetched at build time)
     destinationsApi.list({
         destinationType: "CITY",
@@ -101,6 +100,7 @@ const [destinationsResult, partnersResult, statsResult, venuesResult, experience
     statsApi.getPlatformStats(),
     listHomeDiscovery({ vertical: 'venue', locale, pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
     listHomeDiscovery({ vertical: 'experience', locale, pageSize: HOME_FEATURED_ACCOMMODATIONS_LIMIT }),
+    discoverAgendaYears({ now: new Date() }),
 ]);
 
 // Any of these failing means the home renders with a section silently
@@ -117,7 +117,7 @@ const [destinationsResult, partnersResult, statsResult, venuesResult, experience
 // Fail-soft is still the right BEHAVIOUR — a missing partner marquee must not
 // 500 the home. What was wrong was calling that result cacheable. The four
 // homepage sections below fetch independently and mark themselves the same way.
-if (!destinationsResult.ok || !partnersResult.ok || !statsResult.ok || !venuesResult.ok || !experiencesResult.ok) {
+if (agenda.degraded || !destinationsResult.ok || !partnersResult.ok || !statsResult.ok || !venuesResult.ok || !experiencesResult.ok) {
     markResponseDegraded({ locals: Astro.locals });
 }
 markResponseDegradedFromApi({ locals: Astro.locals, results: [venuesResult, experiencesResult] });
@@ -256,12 +256,11 @@ const categoryTiles = [
     />
 
     <!-- Site-level structured data (SPEC-157 REQ-5) -->
-    <WebSiteJsonLd slot="head-extra" name={BRAND_NAME} url={siteUrl} />
+    <WebSiteJsonLd slot="head-extra" name={BRAND_NAME} url={siteUrl} inLanguage={SUPPORTED_LOCALES} />
     <OrganizationJsonLd
         slot="head-extra"
         name={BRAND_NAME}
         url={siteUrl}
-        logo={logoUrl}
         sameAs={SOCIAL_PROFILE_URLS}
         description={ORGANIZATION_INFO.description}
         telephone={ORGANIZATION_INFO.telephone}
@@ -309,6 +308,7 @@ const categoryTiles = [
       here for up to the `s-maxage=3600` window plus its stale-while-revalidate.
     -->
     <NextEventsSection locale={locale} />
+    <AnnualAgendaLinks locale={locale} years={agenda.years} />
 
     <!-- 6. About Us -->
     <AboutUsSection locale={locale} />

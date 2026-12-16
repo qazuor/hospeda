@@ -64,7 +64,8 @@ import {
     GetDestinationStatsInputSchema,
     GetDestinationSummaryInputSchema,
     PublicationStatusEnum,
-    ServiceErrorCode
+    ServiceErrorCode,
+    SlugRedirectEntityTypeEnum
 } from '@repo/schemas';
 import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
@@ -126,6 +127,8 @@ export class DestinationService extends BaseCrudService<
 > {
     static readonly ENTITY_NAME = 'destination';
     protected readonly entityName = DestinationService.ENTITY_NAME;
+    /** HOS-3080: a slug change records the retired slug, so the old URL can 301. */
+    protected override readonly slugHistoryEntityType = SlugRedirectEntityTypeEnum.DESTINATION;
     private static readonly revalidationLogger = createLogger('destination-revalidation');
     protected readonly model: DestinationModel;
     protected readonly logger: ServiceLogger;

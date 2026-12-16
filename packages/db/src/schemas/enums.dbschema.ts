@@ -67,6 +67,7 @@ import {
     RecurrenceTypeEnum,
     RoleEnum,
     RoleGrantActionEnum,
+    SlugRedirectEntityTypeEnum,
     SocialApprovalStatusEnum,
     SocialAssetSourceEnum,
     SocialMediaTypeEnum,
@@ -593,3 +594,17 @@ export const QrScanDeviceTypePgEnum = pgEnum(
  * column. See `QrScanOsEnum`.
  */
 export const QrScanOsPgEnum = pgEnum('qr_scan_os_enum', enumToTuple(QrScanOsEnum));
+
+/**
+ * PostgreSQL enum for the entity a retired slug belonged to (HOS-3080).
+ *
+ * Values: accommodation, destination, event, post, venue, experience — the six
+ * content entities with a slug-addressed public detail page. An enum rather than
+ * a varchar because it is half of the `entity_slug_history` lookup key: a writer
+ * spelling `'Accommodation'` while the resolver looks up `'accommodation'` would
+ * record a redirect nobody ever finds. See `SlugRedirectEntityTypeEnum`.
+ */
+export const SlugRedirectEntityTypePgEnum = pgEnum(
+    'slug_redirect_entity_type_enum',
+    enumToTuple(SlugRedirectEntityTypeEnum)
+);

@@ -215,7 +215,7 @@ describe('newsletter RichTextEditor — Tiptap v3 extension compatibility', () =
 
     it.each([
         { ...dynamicConfig, count: 0 },
-        { ...dynamicConfig, source: NewsletterDynamicSourceEnum.FEATURED },
+        { ...dynamicConfig, source: NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION },
         { ...dynamicConfig, entityType: NewsletterDynamicEntityTypeEnum.POST }
     ])('rejects invalid configuration without changing the document: %j', (config) => {
         editor = createNewsletterEditor(null);

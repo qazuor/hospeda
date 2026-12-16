@@ -34,13 +34,16 @@ describe('analytics shared package', () => {
     });
 
     it('rejects forbidden PII-like property keys', () => {
+        const properties = {
+            listing_id: 'acc-1',
+            vertical: 'accommodation',
+            failure_reason: 'rate_limited',
+            guest_email: 'x@y.com'
+        } as const;
         expect(() =>
             prepareAnalyticsEvent({
                 name: AnalyticsEvents.contactOwnerFailed,
-                properties: {
-                    failure_reason: 'rate_limited',
-                    guest_email: 'x@y.com'
-                } as unknown as { failure_reason: string }
+                properties
             })
         ).toThrow(/Forbidden analytics property key/i);
     });
