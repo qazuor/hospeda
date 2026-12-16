@@ -5,7 +5,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Additive backfill also represented in the required destination baseline. */
 export const meta = {
-    name: '0227-hos-3087-destination-faqs',
+    name: '0230-hos-3087-destination-faqs',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];

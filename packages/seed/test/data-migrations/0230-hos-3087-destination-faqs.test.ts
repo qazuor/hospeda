@@ -10,7 +10,7 @@ import departamentoUruguay from '../../src/data/destination/103-destination-depa
 import {
     destinationFaqBackfill,
     up
-} from '../../src/data-migrations/0227-hos-3087-destination-faqs';
+} from '../../src/data-migrations/0230-hos-3087-destination-faqs';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 import manifest from '../../src/manifest-required.json';
 
