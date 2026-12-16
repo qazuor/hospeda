@@ -256,6 +256,22 @@ describe('ExperienceReviews', () => {
             expect(submit).not.toBeInTheDocument();
         });
 
+        it.each([
+            ['APPROVED', 'review.venueSidebar.publishedTitle'],
+            ['PENDING', 'review.venueSidebar.pendingTitle']
+        ])('confirms according to the persisted status (%s)', async (moderationState, key) => {
+            vi.mocked(apiClient.postProtected).mockResolvedValue({
+                ok: true,
+                data: { id: 'r1', moderationState }
+            });
+            const { rating, submit } = openReviewForm();
+
+            fireEvent.change(rating, { target: { value: '4' } });
+            fireEvent.click(submit);
+
+            expect(await screen.findByRole('status')).toHaveTextContent(key);
+        });
+
         it('shows an error and keeps the form open when the API rejects the review', async () => {
             vi.mocked(apiClient.postProtected).mockResolvedValue({
                 ok: false,

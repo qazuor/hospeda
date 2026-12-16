@@ -45,6 +45,7 @@
             "categoryHint": "Calificá cada categoría, o desplegala para afinar cada aspecto."
         },
         "venue": {
+            "publishedNotice": "Tu reseña ya está publicada y visible en la ficha.",
             "pendingNotice": "Tu reseña está pendiente de aprobación y será visible cuando sea revisada.",
             "alreadyReviewed": "Ya enviaste una reseña para este lugar."
         },
@@ -79,6 +80,8 @@
         "cta": "Dejar reseña",
         "signInCta": "Iniciá sesión para opinar",
         "signInCtaHint": "Necesitás una cuenta para dejar tu reseña.",
+        "publishedTitle": "Reseña publicada",
+        "publishedBanner": "Tu reseña ya está publicada. ¡Gracias por tu opinión!",
         "pendingTitle": "Reseña en revisión",
         "pendingBanner": "Tu reseña fue enviada y se publicará cuando nuestro equipo la apruebe."
     },
