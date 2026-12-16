@@ -58,6 +58,7 @@ import type {
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
+import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation.js';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
 import { resolveListingReviewInitialState } from '../listing/review-initial-moderation.js';
@@ -815,7 +816,19 @@ export class VenueReviewService extends BaseCrudService<
                 };
             });
 
-            await this._venueService.recomputeRating(venueId, ratingRows, ctx?.tx);
+            const recomputed = await this._venueService.recomputeRating(
+                venueId,
+                ratingRows,
+                ctx?.tx
+            );
+            // The public page shows the rating and the review list, so a change in either
+            // purges it, as accommodation does on every review write (HOS-3116).
+            if (recomputed.data) {
+                await scheduleListingMediaRevalidation({
+                    entityType: 'venue',
+                    listing: recomputed.data
+                });
+            }
         } catch {
             // Swallow recompute errors to prevent a rating-update failure from
             // rolling back the review write (best-effort denormalization).

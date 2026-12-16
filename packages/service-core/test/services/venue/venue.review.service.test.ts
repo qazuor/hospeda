@@ -33,7 +33,13 @@ import {
 import { type Actor, ServiceError } from '../../../src/types';
 import * as permissionUtils from '../../../src/utils/permission';
 
-const { mockInitialState } = vi.hoisted(() => ({ mockInitialState: vi.fn() }));
+const { mockInitialState, mockSchedule } = vi.hoisted(() => ({
+    mockInitialState: vi.fn(),
+    mockSchedule: vi.fn()
+}));
+vi.mock('../../../src/revalidation/revalidation-init.js', () => ({
+    getRevalidationService: () => ({ scheduleRevalidation: mockSchedule })
+}));
 vi.mock('../../../src/services/listing/review-initial-moderation.js', () => ({
     resolveListingReviewInitialState: mockInitialState
 }));
@@ -158,6 +164,7 @@ beforeEach(() => {
     vi.spyOn(permissionUtils, 'hasPermission').mockImplementation((actor, permission) =>
         (actor as Actor).permissions.includes(permission)
     );
+    mockSchedule.mockReset();
     mockInitialState.mockReset();
     mockInitialState.mockResolvedValue(ModerationStatusEnum.APPROVED);
 });
@@ -633,5 +640,67 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
         await service.softDelete(staffActor, REVIEW_ID);
 
         expect(recompute).toHaveBeenCalledWith(VENUE_ID, [], undefined);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-3116: the public page is purged when a review write changes what it shows
+// ---------------------------------------------------------------------------
+
+describe('VenueReviewService public page revalidation (HOS-3116)', () => {
+    const listing = (overrides: Record<string, unknown> = {}) => ({
+        id: VENUE_ID,
+        slug: 'the-listing',
+        destinationId: null,
+        publicationStatus: PublicationStatusEnum.PUBLISHED,
+        ...overrides
+    });
+    const arrange = (found: unknown) => {
+        const service = makeService(makeReview({ deletedAt: null }));
+        (service as AnyService)._venueService.recomputeRating.mockResolvedValue({ data: found });
+        return service;
+    };
+
+    it('purges the listing page after a review is created', async () => {
+        const service = arrange(listing());
+
+        await (service as AnyService)._afterCreate(makeReview(), reviewerActor, {});
+
+        expect(mockSchedule).toHaveBeenCalledTimes(1);
+        expect(mockSchedule).toHaveBeenCalledWith(
+            expect.objectContaining({ entityType: 'venue', id: VENUE_ID, slug: 'the-listing' })
+        );
+    });
+
+    it.each([
+        ModerationStatusEnum.APPROVED,
+        ModerationStatusEnum.REJECTED
+    ])('purges the listing page after an admin decision (%s)', async (decision) => {
+        const service = arrange(listing());
+
+        await service.moderateReview({ id: REVIEW_ID, decision }, staffActor);
+
+        expect(mockSchedule).toHaveBeenCalledWith(
+            expect.objectContaining({ entityType: 'venue', slug: 'the-listing' })
+        );
+    });
+
+    it('purges nothing for a listing that is not public', async () => {
+        const service = arrange(listing({ publicationStatus: PublicationStatusEnum.DRAFT }));
+
+        await (service as AnyService)._afterCreate(makeReview(), reviewerActor, {});
+
+        expect(mockSchedule).not.toHaveBeenCalled();
+    });
+
+    it('never fails the review write when scheduling the purge throws', async () => {
+        const service = arrange(listing());
+        mockSchedule.mockImplementation(() => {
+            throw new Error('cloudflare down');
+        });
+
+        await expect(
+            (service as AnyService)._afterCreate(makeReview(), reviewerActor, {})
+        ).resolves.toBeDefined();
     });
 });
