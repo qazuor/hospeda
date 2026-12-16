@@ -249,6 +249,46 @@
     },
     "skipToContent": "Pular para o conteúdo principal",
     "scrollToTop": "Voltar ao topo",
+    "llms": {
+        "sections": {
+            "organization": "Organização",
+            "destinations": "Destinos",
+            "accommodationTypes": "Hospedagens por tipo",
+            "upcomingEvents": "Próximos eventos",
+            "recentGuides": "Guias recentes",
+            "accommodations": "Hospedagens",
+            "events": "Eventos",
+            "posts": "Guias e publicações",
+            "venues": "Comer e sair",
+            "experiences": "Experiências"
+        },
+        "empty": "(nada publicado por enquanto)",
+        "listingCount_one": "{{count}} hospedagem publicada.",
+        "listingCount_other": "{{count}} hospedagens publicadas.",
+        "eventFacts": "{{date}}, em {{place}}",
+        "unavailable": "O índice para assistentes de IA está indisponível no momento. Tente novamente em alguns minutos.",
+        "organization": {
+            "about": "Sobre a {{brand}}",
+            "serviceArea": "Área de atuação: {{region}}. Sede em {{city}}, {{province}}.",
+            "contact": "Contato",
+            "contactEmail": "E-mail: {{email}}.",
+            "social": "{{brand}} no {{platform}}",
+            "socialDescription": "perfil oficial da marca."
+        },
+        "optional": {
+            "full": "Conteúdo completo",
+            "fullDescription": "resumo de cada destino, hospedagem, evento, guia, lugar para comer e sair e experiência.",
+            "sitemap": "Mapa do site (XML)",
+            "sitemapDescription": "todas as URLs indexáveis.",
+            "accommodations": "Hospedagens",
+            "destinations": "Destinos",
+            "events": "Eventos",
+            "venues": "Comer e sair",
+            "experiences": "Experiências",
+            "posts": "Publicações",
+            "faq": "Perguntas frequentes"
+        }
+    },
     "sitemap": {
         "title": "Mapa do Site",
         "description": "Mapa do site da Hospeda. Encontre rapidamente todas as páginas, acomodações, destinos, eventos e recursos disponíveis em nossa plataforma",
