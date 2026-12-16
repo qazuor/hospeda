@@ -469,6 +469,7 @@ export * from './postSponsorship/postSponsorship.service';
 export * from './providerContact/index.js';
 export * from './qr-code';
 export * from './recommendation';
+export * from './slug-redirect/index.js';
 export * from './social';
 export * from './sponsorship';
 export * from './stats';
