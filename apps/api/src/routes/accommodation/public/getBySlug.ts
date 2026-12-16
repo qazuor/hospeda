@@ -149,7 +149,8 @@ async function fetchFaqs(accommodationId: string) {
             answer: accommodationFaqs.answer,
             category: accommodationFaqs.category,
             questionI18n: accommodationFaqs.questionI18n,
-            answerI18n: accommodationFaqs.answerI18n
+            answerI18n: accommodationFaqs.answerI18n,
+            isUsableByAi: accommodationFaqs.isUsableByAi
         })
         .from(accommodationFaqs)
         .where(
@@ -167,7 +168,10 @@ async function fetchFaqs(accommodationId: string) {
         answer: r.answer,
         category: r.category ?? null,
         questionI18n: r.questionI18n ?? null,
-        answerI18n: r.answerI18n ?? null
+        answerI18n: r.answerI18n ?? null,
+        // HOS-962: the channel flag travels with the FAQ so the Markdown twin
+        // (an agent channel) can apply the same rule as the AI chat.
+        isUsableByAi: r.isUsableByAi
     }));
 }
 

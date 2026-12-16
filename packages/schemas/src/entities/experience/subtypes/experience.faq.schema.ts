@@ -48,7 +48,10 @@ export const ExperienceFaqPublicSchema = BaseFaqPublicSchema.extend({
     id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
 
     /** The experience listing this FAQ belongs to. */
-    experienceId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
+    experienceId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
+
+    /** HOS-962: whether agent channels may use this FAQ (absent reads as `true`). */
+    isUsableByAi: z.boolean().optional()
 });
 
 /** TypeScript type for {@link ExperienceFaqPublicSchema}. */
