@@ -17,8 +17,10 @@ import { buildEntityCacheTags } from '@repo/cache-tags';
 import { SlugRedirectResolveResponseSchema } from '@repo/schemas';
 import { slugRedirectsApi } from '@/lib/api/endpoints-slug-redirects';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { getSiteUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { buildCanonicalUrl } from './canonical-url';
 import { ENTITY_PUBLIC_PATHS, type NotifiableEntityType } from './entity-public-urls';
 
 /** Input of {@link resolveRetiredSlugRedirect}. */
@@ -80,9 +82,14 @@ export async function resolveRetiredSlugRedirect({
     const { currentSlug, entityId } = parsed.data;
     if (currentSlug === slug) return null;
 
-    const location = `${buildUrl({
-        locale,
-        path: ENTITY_PUBLIC_PATHS[entityType](encodeURIComponent(currentSlug))
+    // Absolute and canonical (the public site origin), same language; the
+    // query is appended after, because the canonical builder drops it.
+    const location = `${buildCanonicalUrl({
+        path: buildUrl({
+            locale,
+            path: ENTITY_PUBLIC_PATHS[entityType](encodeURIComponent(currentSlug))
+        }),
+        siteUrl: getSiteUrl()
     })}${search}`;
 
     const [primaryTag, ...extraTags] = buildEntityCacheTags({
@@ -104,4 +111,40 @@ export async function resolveRetiredSlugRedirect({
     const redirectHeaders = new Headers(headers);
     redirectHeaders.set('Location', location);
     return new Response(null, { status: 301, headers: redirectHeaders });
+}
+
+/** Input of {@link respondToMissingDetail}. */
+export interface RespondToMissingDetailInput extends Omit<ResolveRetiredSlugRedirectInput, 'slug'> {
+    /** HTTP status of the detail fetch that failed. */
+    readonly status: number;
+    /**
+     * The slug to look up as a retired one, or `undefined` when the request
+     * cannot be a retired slug (a multi-segment destination path).
+     */
+    readonly slug: string | undefined;
+}
+
+/**
+ * The whole answer of a public detail page whose fetch failed (HOS-3080).
+ *
+ * The six detail pages call this one function in their `!result.ok` branch,
+ * so the decision lives here, once, and is tested here:
+ * - `410` stays `410` (soft-deleted, deindex fast — HOS-117 T-022);
+ * - `404` asks the resolver and answers its `301` when the slug was retired;
+ * - anything else, or a `404` with no redirect, answers `404`.
+ *
+ * @param input - See {@link RespondToMissingDetailInput}.
+ * @returns The response the page must return.
+ */
+export async function respondToMissingDetail({
+    status,
+    slug,
+    ...rest
+}: RespondToMissingDetailInput): Promise<Response> {
+    if (status === 410) return new Response(null, { status: 410 });
+    if (status === 404 && slug !== undefined && slug.length > 0) {
+        const redirect = await resolveRetiredSlugRedirect({ ...rest, slug });
+        if (redirect) return redirect;
+    }
+    return new Response(null, { status: 404 });
 }

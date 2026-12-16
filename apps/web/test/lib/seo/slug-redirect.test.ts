@@ -12,8 +12,14 @@ vi.mock('@/lib/api/endpoints-slug-redirects', () => ({
     slugRedirectsApi: { resolve: resolveMock }
 }));
 
+// A configured site URL with a path and trailing slash: the Location must
+// still be origin + canonical path.
+vi.mock('@/lib/env', () => ({ getSiteUrl: () => 'https://hospeda.com.ar/' }));
+
+const SITE = 'https://hospeda.com.ar';
+
 import type { NotifiableEntityType } from '@/lib/seo/entity-public-urls';
-import { resolveRetiredSlugRedirect } from '@/lib/seo/slug-redirect';
+import { resolveRetiredSlugRedirect, respondToMissingDetail } from '@/lib/seo/slug-redirect';
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -65,7 +71,9 @@ describe('resolveRetiredSlugRedirect', () => {
 
                 // Assert
                 expect(response?.status).toBe(301);
-                expect(response?.headers.get('Location')).toBe(`/${locale}/${segment}/nuevo-slug/`);
+                expect(response?.headers.get('Location')).toBe(
+                    `${SITE}/${locale}/${segment}/nuevo-slug/`
+                );
                 expect(resolveMock).toHaveBeenCalledWith({ entityType, slug: 'viejo-slug' });
             });
         }
@@ -145,7 +153,7 @@ describe('resolveRetiredSlugRedirect', () => {
 
         // Assert
         expect(response?.headers.get('Location')).toBe(
-            '/es/alojamientos/nuevo/?utm_source=newsletter'
+            `${SITE}/es/alojamientos/nuevo/?utm_source=newsletter`
         );
         expect(response?.headers.get('Cache-Control')).toBe('private, no-cache');
         expect(locals.cacheTags.size).toBe(0);
@@ -191,5 +199,69 @@ describe('resolveRetiredSlugRedirect', () => {
 
         // Assert
         expect(response?.headers.get('X-Robots-Tag')).toBe('all');
+    });
+});
+
+describe('respondToMissingDetail — the not-found branch of the six detail pages', () => {
+    const base = {
+        entityType: 'event' as const,
+        locale: 'en' as const,
+        search: ''
+    };
+
+    it('answers the resolver 301 for a 404 on a retired slug', async () => {
+        // Arrange
+        resolveMock.mockResolvedValue(found('nuevo'));
+
+        // Act
+        const response = await respondToMissingDetail({
+            ...base,
+            status: 404,
+            slug: 'viejo',
+            locals: makeLocals(),
+            headers: new Headers()
+        });
+
+        // Assert
+        expect(response.status).toBe(301);
+        expect(response.headers.get('Location')).toBe(`${SITE}/en/eventos/nuevo/`);
+        expect(resolveMock).toHaveBeenCalledWith({ entityType: 'event', slug: 'viejo' });
+    });
+
+    it('answers 404 when the resolver has no redirect', async () => {
+        // Arrange
+        resolveMock.mockResolvedValue(notFound);
+
+        // Act
+        const response = await respondToMissingDetail({
+            ...base,
+            status: 404,
+            slug: 'nunca',
+            locals: makeLocals(),
+            headers: new Headers()
+        });
+
+        // Assert
+        expect(response.status).toBe(404);
+        expect(response.headers.get('Location')).toBeNull();
+    });
+
+    it.each([
+        ['a 410 (soft-deleted stays gone)', 410, 'viejo', 410],
+        ['a 5xx (not a missing slug)', 503, 'viejo', 404],
+        ['a 404 with no single slug (hierarchical destination)', 404, undefined, 404]
+    ])('never asks the resolver on %s', async (_label, status, slug, expected) => {
+        // Act
+        const response = await respondToMissingDetail({
+            ...base,
+            status,
+            slug,
+            locals: makeLocals(),
+            headers: new Headers()
+        });
+
+        // Assert
+        expect(response.status).toBe(expected);
+        expect(resolveMock).not.toHaveBeenCalled();
     });
 });
