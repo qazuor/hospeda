@@ -5,6 +5,31 @@ import { closeTestPool, withTestTransaction } from './helpers.ts';
 
 afterAll(async () => closeTestPool());
 
+it('builds the experience price alert schema from the real migration journal', async () => {
+    await withTestTransaction(async (tx) => {
+        const column = await tx.execute(sql`SELECT is_nullable FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'tourist_price_alerts'
+            AND column_name = 'experience_id'`);
+        expect(column.rows).toEqual([{ is_nullable: 'YES' }]);
+
+        const accommodation =
+            await tx.execute(sql`SELECT is_nullable FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'tourist_price_alerts'
+            AND column_name = 'accommodation_id'`);
+        expect(accommodation.rows).toEqual([{ is_nullable: 'YES' }]);
+
+        const check = await tx.execute(sql`SELECT conname FROM pg_constraint
+            WHERE conrelid = 'public.tourist_price_alerts'::regclass AND contype = 'c'
+            AND conname = 'tourist_price_alerts_exactly_one_listing'`);
+        expect(check.rows).toHaveLength(1);
+
+        const index = await tx.execute(sql`SELECT indexname FROM pg_indexes
+            WHERE schemaname = 'public' AND tablename = 'tourist_price_alerts'
+            AND indexname = 'idx_tourist_price_alerts_user_experience_active_unique'`);
+        expect(index.rows).toHaveLength(1);
+    });
+});
+
 it('preserves a legacy accommodation alert when applying the experience expansion', async () => {
     const migration = readFileSync(
         new URL('../../src/migrations/0300_lonely_gunslinger.sql', import.meta.url),
