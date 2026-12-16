@@ -38,7 +38,7 @@ import type {
     CalendarProviderToken
 } from '@/lib/api/endpoints-protected';
 import { accommodationCalendarSyncApi } from '@/lib/api/endpoints-protected';
-import { visibleApiMessage } from '@/lib/api-errors';
+import { translateApiError } from '@/lib/api-errors';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { webLogger } from '@/lib/logger';
@@ -261,12 +261,14 @@ export function CalendarSyncPanel({ locale, accommodationId, onSynced }: Calenda
             } else {
                 setRowError((prev) => ({
                     ...prev,
-                    [provider]:
-                        visibleApiMessage({ error: result.error }) ||
-                        t(
+                    [provider]: translateApiError({
+                        error: result.error,
+                        t,
+                        fallback: t(
                             'host.properties.editor.calendarSync.connectIcalError',
                             'No pudimos conectar ese calendario. Revisá la URL e intentá de nuevo.'
                         )
+                    })
                 }));
             }
             setRowBusy((prev) => ({ ...prev, [provider]: null }));

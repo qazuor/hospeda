@@ -410,6 +410,17 @@ export const fetchAndParseIcsFeed = async (input: {
         return { ok: false, kind: 'fetch_error', message: fetchResult.error };
     }
 
+    // `safeExternalFetch` returns `ok: true` for ANY HTTP status. An error page
+    // (e.g. the API's own 400 JSON) must not reach the iCal parser, or it is
+    // misreported as "not a calendar" instead of the real cause (HOS-3114).
+    if (fetchResult.status < 200 || fetchResult.status >= 300) {
+        return {
+            ok: false,
+            kind: 'fetch_error',
+            message: `The feed responded with HTTP ${fetchResult.status}`
+        };
+    }
+
     return parseIcsToRows({
         icsText: fetchResult.body,
         fromDate,

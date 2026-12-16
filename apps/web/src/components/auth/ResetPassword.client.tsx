@@ -26,6 +26,11 @@ export interface ResetPasswordProps {
     readonly token: string;
     /** URL to the sign-in page — shown as a link in the success state. */
     readonly signInUrl: string;
+    /**
+     * True when `signInUrl` is the admin login (HOS-3118). The admin has its own
+     * session, so the success state never asks to close the web session.
+     */
+    readonly signInIsAdmin?: boolean;
 }
 
 /**
@@ -41,7 +46,12 @@ export interface ResetPasswordProps {
  * <ResetPassword client:load locale={locale} token={token} signInUrl="/es/auth/signin/" />
  * ```
  */
-export function ResetPassword({ locale, token, signInUrl }: ResetPasswordProps) {
+export function ResetPassword({
+    locale,
+    token,
+    signInUrl,
+    signInIsAdmin = false
+}: ResetPasswordProps) {
     const { t } = createTranslations(locale);
 
     const [password, setPassword] = useState('');
@@ -201,7 +211,7 @@ export function ResetPassword({ locale, token, signInUrl }: ResetPasswordProps) 
                         'Tu contraseña fue actualizada exitosamente. Ya podés iniciar sesión.'
                     )}
                 </p>
-                {sessionEmail ? (
+                {sessionEmail && !signInIsAdmin ? (
                     <>
                         <p className={styles.successMessage}>
                             {t(
