@@ -1,11 +1,73 @@
 /**
  * @file llms-catalog.test.ts
- * @description Row-level predicates of the llms catalog (HOS-3085): what counts
- * as publicly listed, and which slugs may be written into a URL.
+ * @description The llms catalog (HOS-3085): what counts as publicly listed,
+ * which slugs may be written into a URL, and that a dead or stalled API fails
+ * the whole read fast instead of hanging the request.
  */
 
-import { describe, expect, it } from 'vitest';
-import { isPubliclyListed, isSafeSlug } from '../../../src/lib/seo/llms-catalog';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isPubliclyListed, isSafeSlug, loadLlmsCatalog } from '../../../src/lib/seo/llms-catalog';
+import { stubLlmsFetch } from '../../fixtures/llms-api-payloads';
+
+const API = 'https://api.hospeda.test';
+
+/** A fetch that never answers; it only settles when its signal aborts. */
+function hangingFetch() {
+    return vi.fn(
+        (_input: string | URL | Request, init?: RequestInit) =>
+            new Promise<Response>((_resolve, reject) => {
+                init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+            })
+    );
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe('loadLlmsCatalog — fail fast', () => {
+    it('rejects as unreachable once the whole-read deadline passes on a stalled API', async () => {
+        // Arrange
+        vi.stubGlobal('fetch', hangingFetch());
+        const started = performance.now();
+
+        // Act
+        const read = loadLlmsCatalog({ apiUrl: API, scope: 'full', deadlineMs: 50 });
+
+        // Assert
+        await expect(read).rejects.toMatchObject({ failure: 'unreachable' });
+        expect(performance.now() - started).toBeLessThan(2_000);
+    });
+
+    it('cancels the sibling reads as soon as one collection fails', async () => {
+        // Arrange: posts answer 500 at once, every other list hangs.
+        const hanging = hangingFetch();
+        const fetchMock = vi.fn((input: string | URL | Request, init?: RequestInit) =>
+            new URL(String(input)).pathname === '/api/v1/public/posts'
+                ? Promise.resolve(new Response('x', { status: 500 }))
+                : hanging(input, init)
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        // Act: the default 10s deadline would time the test out if the
+        // siblings were not cancelled.
+        const read = loadLlmsCatalog({ apiUrl: API, scope: 'index' });
+
+        // Assert
+        await expect(read).rejects.toMatchObject({ failure: 'http-error' });
+        const signals = fetchMock.mock.calls.map(([, init]) => init?.signal);
+        expect(signals.length).toBeGreaterThan(1);
+        for (const signal of signals) expect(signal?.aborted).toBe(true);
+    });
+
+    it('reads the fixture catalog well inside the deadline', async () => {
+        stubLlmsFetch();
+
+        const catalog = await loadLlmsCatalog({ apiUrl: API, scope: 'full', deadlineMs: 2_000 });
+
+        expect(catalog.destinations.length).toBeGreaterThan(0);
+    });
+});
 
 describe('isPubliclyListed', () => {
     it.each([

@@ -55,8 +55,12 @@ export const LLMS_PAGE_SIZE = 100;
 /** Hard stop for paging: 100 pages × 100 items. Past it the read fails closed. */
 const MAX_PAGES = 100;
 
-/** Per-request timeout, matching the sitemap and the RSS feeds. */
-const REQUEST_TIMEOUT_MS = 15_000;
+/**
+ * Per-request timeout. Deliberately shorter than the sitemap's: a page read
+ * here is one of many, and the whole read also answers to
+ * `LLMS_READ_DEADLINE_MS` (`llms-catalog.ts`).
+ */
+const REQUEST_TIMEOUT_MS = 5_000;
 
 /** The `pagination` block every public list route returns (`calculatePagination`). */
 const PaginationSchema = z.object({
@@ -80,13 +84,15 @@ async function fetchPage<TRow>({
     path,
     params,
     page,
-    rowSchema
+    rowSchema,
+    signal
 }: {
     readonly apiUrl: string;
     readonly path: string;
     readonly params: Readonly<Record<string, string>>;
     readonly page: number;
     readonly rowSchema: z.ZodType<TRow>;
+    readonly signal?: AbortSignal;
 }): Promise<{
     readonly rows: readonly TRow[];
     readonly pagination: z.infer<typeof PaginationSchema>;
@@ -99,7 +105,9 @@ async function fetchPage<TRow>({
     let response: Response;
     try {
         response = await fetch(`${apiUrl}${path}?${query.toString()}`, {
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+            signal: signal
+                ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+                : AbortSignal.timeout(REQUEST_TIMEOUT_MS)
         });
     } catch {
         throw new LlmsCatalogUnavailableError({ failure: 'unreachable', path });
@@ -141,6 +149,8 @@ async function fetchPage<TRow>({
  * @param params.path - List path, e.g. `/api/v1/public/destinations`.
  * @param params.rowSchema - Zod schema every row must satisfy.
  * @param params.params - Extra query parameters.
+ * @param params.signal - Aborts the read (the caller's deadline, or a sibling
+ *   read that already failed). An aborted read rejects as `unreachable`.
  * @returns Every validated row of the list.
  * @throws {LlmsCatalogUnavailableError} When any page cannot be read in full.
  */
@@ -148,14 +158,16 @@ export async function fetchAllPublicRows<TRow>({
     apiUrl,
     path,
     rowSchema,
-    params = {}
+    params = {},
+    signal
 }: {
     readonly apiUrl: string;
     readonly path: string;
     readonly rowSchema: z.ZodType<TRow>;
     readonly params?: Readonly<Record<string, string>>;
+    readonly signal?: AbortSignal;
 }): Promise<readonly TRow[]> {
-    const first = await fetchPage({ apiUrl, path, params, page: 1, rowSchema });
+    const first = await fetchPage({ apiUrl, path, params, page: 1, rowSchema, signal });
     const { totalPages, total } = first.pagination;
     if (totalPages > MAX_PAGES) {
         throw new LlmsCatalogUnavailableError({ failure: 'too-many-pages', path });
@@ -167,7 +179,7 @@ export async function fetchAllPublicRows<TRow>({
         if (lastCount !== LLMS_PAGE_SIZE) {
             throw new LlmsCatalogUnavailableError({ failure: 'bad-payload', path });
         }
-        const next = await fetchPage({ apiUrl, path, params, page, rowSchema });
+        const next = await fetchPage({ apiUrl, path, params, page, rowSchema, signal });
         // The list changed under the read (a row published or removed between
         // pages): offsets shifted, so rows may be repeated or skipped.
         if (next.pagination.total !== total || next.pagination.totalPages !== totalPages) {

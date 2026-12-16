@@ -257,25 +257,43 @@ function indexableDestinations({
     return kept;
 }
 
+/** Wall-clock budget for reading the whole catalog (every page of every list). */
+export const LLMS_READ_DEADLINE_MS = 10_000;
+
 /**
  * Loads the public, indexable catalog the llms files describe.
  *
  * @param params.apiUrl - API base URL without a trailing slash.
  * @param params.scope - `index` for `llms.txt`, `full` for `llms-full.txt`.
+ * @param params.deadlineMs - Budget for the whole read (default
+ *   {@link LLMS_READ_DEADLINE_MS}); past it the read rejects as `unreachable`.
  * @returns The normalized catalog.
  * @throws {LlmsCatalogUnavailableError} When ANY list cannot be read in full,
  *   a row breaks the contract, or a destination count is unknown.
  */
 export async function loadLlmsCatalog({
     apiUrl,
-    scope
+    scope,
+    deadlineMs = LLMS_READ_DEADLINE_MS
 }: {
     readonly apiUrl: string;
     readonly scope: LlmsCatalogScope;
+    readonly deadlineMs?: number;
 }): Promise<LlmsCatalog> {
     const isFull = scope === 'full';
-    const read = <TRow>(path: string, rowSchema: z.ZodType<TRow>) =>
-        fetchAllPublicRows({ apiUrl, path: `${BASE}${path}`, rowSchema });
+    // One budget for the whole read, and the first failure cancels the rest:
+    // a dead or stalled API answers 503 within `deadlineMs`, never after
+    // pages × per-request timeouts.
+    const failFast = new AbortController();
+    const signal = AbortSignal.any([failFast.signal, AbortSignal.timeout(deadlineMs)]);
+    const read = async <TRow>(path: string, rowSchema: z.ZodType<TRow>) => {
+        try {
+            return await fetchAllPublicRows({ apiUrl, path: `${BASE}${path}`, rowSchema, signal });
+        } catch (error) {
+            failFast.abort();
+            throw error;
+        }
+    };
 
     const [destinations, accommodations, events, posts, venues, experiences] = await Promise.all([
         read('/destinations', DestinationRowSchema),
