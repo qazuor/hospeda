@@ -69,9 +69,22 @@ it('preserves a legacy accommodation alert when applying the experience expansio
                 deleted_at: null
             }
         ]);
+        await tx.execute(sql`SAVEPOINT neither_listing`);
         await expect(
             tx.execute(
                 sql`UPDATE tourist_price_alerts SET accommodation_id = NULL WHERE id = ${id}`
+            )
+        ).rejects.toMatchObject({
+            cause: { code: '23514', constraint: 'tourist_price_alerts_exactly_one_listing' }
+        });
+
+        await tx.execute(sql`ROLLBACK TO SAVEPOINT neither_listing`);
+
+        // Both listings populated is the other half of "exactly one": the CHECK is
+        // evaluated before the experience foreign key, so it must answer 23514.
+        await expect(
+            tx.execute(
+                sql`UPDATE tourist_price_alerts SET experience_id = ${crypto.randomUUID()} WHERE id = ${id}`
             )
         ).rejects.toMatchObject({
             cause: { code: '23514', constraint: 'tourist_price_alerts_exactly_one_listing' }
