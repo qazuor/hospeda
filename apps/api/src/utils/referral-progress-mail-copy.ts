@@ -26,13 +26,28 @@ function stringify(params: Record<string, unknown> | undefined): Record<string, 
 const PREFIX: Readonly<Record<ReferralProgressMailCopyInput['kind'], string>> = {
     SIGNED_UP: 'signedUp',
     FIRST_PAYMENT: 'firstPayment',
-    CAP_REACHED: 'capReached'
+    CAP_REACHED: 'capReached',
+    MONTH_BANKED: 'monthBanked'
+};
+
+/** The copy key that says, in plain words, why a month was banked. */
+const BANK_REASON_KEY: Readonly<
+    Record<NonNullable<ReferralProgressMailCopyInput['bankReason']>, string>
+> = {
+    ANNUAL_PLAN: 'bankReasonAnnualPlan',
+    SUBSCRIPTION_PAUSED: 'bankReasonSubscriptionPaused',
+    PERMANENT_GRANT: 'bankReasonPermanentGrant',
+    MANUAL_PAYMENT: 'bankReasonManualPayment',
+    NO_SUBSCRIPTION: 'bankReasonNoSubscription',
+    TRIAL_NOT_EXTENDABLE: 'bankReasonTrialNotExtendable',
+    OTHER: 'bankReasonOther'
 };
 
 /**
  * Resolves a referral progress mail (HOS-3103) in one of its steps: the referee signed up, made
  * their first payment (the hold, in days, comes from the payload), or the referral reached the
- * referrer's annual cap (the cap, in months, comes from the payload). No monetary amount is ever
+ * referrer's annual cap (the cap, in months, comes from the payload), or the earned month was
+ * banked (the reason is said in plain words, never as an internal code). No monetary amount is ever
  * written, and the referee appears only by the masked first name in the payload.
  *
  * @param input - Locale, step and the facts the copy names
@@ -54,7 +69,13 @@ export const resolveReferralProgressMailCopy: ReferralProgressMailCopyResolver =
             ? [plural('firstPaymentDetail', input.holdDays ?? 0)]
             : input.kind === 'CAP_REACHED'
               ? [plural('capReachedDetail', input.annualCapMonths ?? 0), t('capReachedLater')]
-              : [t('signedUpDetail')];
+              : input.kind === 'MONTH_BANKED'
+                ? [
+                      plural('monthBankedDetail', input.months ?? 1),
+                      t(BANK_REASON_KEY[input.bankReason ?? 'OTHER']),
+                      t('monthBankedLater')
+                  ]
+                : [t('signedUpDetail')];
     const heading = t(`${prefix}Heading`);
     return {
         subject: t(`${prefix}Subject`),

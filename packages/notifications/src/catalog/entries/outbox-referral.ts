@@ -47,19 +47,6 @@ export const OUTBOX_REFERRAL_ENTRIES: readonly EmailCatalogEntry[] = [
                 }
             },
             {
-                id: 'es-banked',
-                label: 'Mes gratis guardado (español)',
-                input: {
-                    payload: {
-                        referralId: REFERRAL_ID,
-                        locale: 'es',
-                        rewardKind: 'BANKED_MONTH',
-                        months: 1,
-                        refereeDisplayName: 'Mariana'
-                    }
-                }
-            },
-            {
                 id: 'en-applied',
                 locale: 'en',
                 label: 'Mes gratis aplicado (inglés)',
@@ -71,20 +58,6 @@ export const OUTBOX_REFERRAL_ENTRIES: readonly EmailCatalogEntry[] = [
                         months: 1,
                         refereeDisplayName: 'Mariana',
                         resumeOn: '2026-03-20'
-                    }
-                }
-            },
-            {
-                id: 'pt-banked',
-                locale: 'pt',
-                label: 'Mes gratis guardado (portugués)',
-                input: {
-                    payload: {
-                        referralId: REFERRAL_ID,
-                        locale: 'pt',
-                        rewardKind: 'BANKED_MONTH',
-                        months: 1,
-                        refereeDisplayName: 'Mariana'
                     }
                 }
             }
@@ -131,6 +104,35 @@ export const OUTBOX_REFERRAL_ENTRIES: readonly EmailCatalogEntry[] = [
                         kind: 'CAP_REACHED',
                         refereeDisplayName: 'Mariana',
                         annualCapMonths: 6
+                    }
+                }
+            },
+            {
+                id: 'es-month-banked',
+                label: 'Mes gratis guardado, con el motivo (español)',
+                input: {
+                    payload: {
+                        referralId: REFERRAL_ID,
+                        locale: 'es',
+                        kind: 'MONTH_BANKED',
+                        refereeDisplayName: 'Mariana',
+                        months: 1,
+                        bankReason: 'ANNUAL_PLAN'
+                    }
+                }
+            },
+            {
+                id: 'pt-month-banked',
+                locale: 'pt',
+                label: 'Mes gratis guardado, con el motivo (portugués)',
+                input: {
+                    payload: {
+                        referralId: REFERRAL_ID,
+                        locale: 'pt',
+                        kind: 'MONTH_BANKED',
+                        refereeDisplayName: 'Mariana',
+                        months: 1,
+                        bankReason: 'SUBSCRIPTION_PAUSED'
                     }
                 }
             },

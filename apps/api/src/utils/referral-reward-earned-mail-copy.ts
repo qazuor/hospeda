@@ -38,8 +38,9 @@ function resolveDate(input: { readonly resumeOn: string; readonly locale: Locale
 }
 
 /**
- * Resolves the referral reward earned mail (HOS-3061) in one of its three variants: the month
- * applied («your next month is free»), the trial extended and the month banked. No monetary
+ * Resolves the referral reward earned mail (HOS-3061) in one of its two variants: the month
+ * applied («your next month is free») and the trial extended. A banked month is announced by
+ * the `referral.progress` mail (HOS-3103). No monetary
  * amount is ever written, and the referee appears only by the masked first name in the payload.
  *
  * @param input - Locale, reward kind and the facts the copy names
@@ -57,22 +58,14 @@ export const resolveReferralRewardEarnedMailCopy: ReferralRewardEarnedMailCopyRe
         interpolate(readCopy(locale, key), { ...replacements, ...stringify(params) });
     const line = (key: string) => t(key);
     const plural = (key: string, count: number) => pluralize({ t, key, count });
-    const variant =
-        input.rewardKind === 'COURTESY_MONTH'
-            ? 'applied'
-            : input.rewardKind === 'TRIAL_EXTENSION'
-              ? 'trial'
-              : 'banked';
+    const variant = input.rewardKind === 'COURTESY_MONTH' ? 'applied' : 'trial';
     const detail =
         variant === 'applied'
             ? input.resumeOn === null
                 ? []
                 : [line('appliedResume')]
-            : variant === 'trial'
-              ? [plural('trialDetail', input.trialDays ?? 0)]
-              : [line('bankedDetail')];
-    const intro =
-        variant === 'applied' ? plural('appliedIntro', input.months) : line(`${variant}Intro`);
+            : [plural('trialDetail', input.trialDays ?? 0)];
+    const intro = variant === 'applied' ? plural('appliedIntro', input.months) : line('trialIntro');
     const heading = line(`${variant}Heading`);
     return {
         subject: line(`${variant}Subject`),

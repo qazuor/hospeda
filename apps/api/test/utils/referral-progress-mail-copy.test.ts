@@ -1,6 +1,14 @@
 import type { EmailOutboxRow } from '@repo/db';
-import { REFERRAL_PROGRESS_MAIL_KINDS, ReferralProgressPayloadSchema } from '@repo/notifications';
-import { REFERRAL_PROGRESS_KINDS, type ReferralProgressPayload } from '@repo/service-core';
+import {
+    REFERRAL_PROGRESS_BANK_REASONS,
+    REFERRAL_PROGRESS_MAIL_KINDS,
+    ReferralProgressPayloadSchema
+} from '@repo/notifications';
+import {
+    REFERRAL_BANK_REASON_KINDS,
+    REFERRAL_PROGRESS_KINDS,
+    type ReferralProgressPayload
+} from '@repo/service-core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import enNotifications from '../../../../packages/i18n/src/locales/en/notifications.json';
@@ -43,7 +51,9 @@ const base = {
     locale: 'es' as const,
     refereeDisplayName: 'Mariana',
     holdDays: null,
-    annualCapMonths: null
+    annualCapMonths: null,
+    months: null,
+    bankReason: null
 };
 
 describe('HOS-3103 referral progress mail copy', () => {
@@ -51,7 +61,7 @@ describe('HOS-3103 referral progress mail copy', () => {
         'es',
         'en',
         'pt'
-    ] as const)('renders the three %s steps through the production sender', async (locale) => {
+    ] as const)('renders the four %s steps through the production sender', async (locale) => {
         // Arrange
         const render = buildOutboxSenderRender({ siteUrl: 'https://hospeda.test' });
         const copy = locales[locale];
@@ -74,6 +84,17 @@ describe('HOS-3103 referral progress mail copy', () => {
                 subject: copy.capReachedSubject,
                 heading: copy.capReachedHeading,
                 detail: copy.capReachedDetail_other
+            },
+            {
+                payload: {
+                    ...common,
+                    kind: 'MONTH_BANKED',
+                    months: 1,
+                    bankReason: 'SUBSCRIPTION_PAUSED'
+                },
+                subject: copy.monthBankedSubject,
+                heading: copy.monthBankedHeading,
+                detail: copy.bankReasonSubscriptionPaused
             }
         ];
 
@@ -162,14 +183,45 @@ describe('HOS-3103 referral progress mail copy', () => {
         ]);
     });
 
-    it('keeps the renderer kinds equal to the service-core kinds in both directions', () => {
+    it('keeps the renderer kinds and bank reasons equal to the service-core ones', () => {
         expect([...REFERRAL_PROGRESS_MAIL_KINDS]).toEqual([...REFERRAL_PROGRESS_KINDS]);
+        expect([...REFERRAL_PROGRESS_BANK_REASONS]).toEqual([...REFERRAL_BANK_REASON_KINDS]);
+    });
+
+    it('says why a month was banked in plain words, for every reason and locale', () => {
+        for (const locale of ['es', 'en', 'pt'] as const) {
+            for (const bankReason of REFERRAL_PROGRESS_BANK_REASONS) {
+                // Act
+                const copy = resolveReferralProgressMailCopy({
+                    ...base,
+                    locale,
+                    kind: 'MONTH_BANKED',
+                    months: 1,
+                    bankReason
+                });
+                // Assert
+                expect(copy.paragraphs).toHaveLength(5);
+                expect(copy.paragraphs[2]).not.toMatch(/[A-Z]{2,}_|COURTESY|TRIAL_/);
+                expect(copy.paragraphs.join(' ')).not.toContain('{{');
+            }
+        }
+        const annual = resolveReferralProgressMailCopy({
+            ...base,
+            kind: 'MONTH_BANKED',
+            months: 2,
+            bankReason: 'ANNUAL_PLAN'
+        });
+        expect(annual.paragraphs.slice(1, 3)).toEqual([
+            'Ganaste 2 meses gratis, pero todavía no los podemos aplicar, así que te los guardamos.',
+            esNotifications.referralProgress.bankReasonAnnualPlan
+        ]);
     });
 
     it.each([
         { kind: 'SIGNED_UP' },
         { kind: 'FIRST_PAYMENT', holdDays: 30 },
-        { kind: 'CAP_REACHED', annualCapMonths: 6 }
+        { kind: 'CAP_REACHED', annualCapMonths: 6 },
+        { kind: 'MONTH_BANKED', months: 1, bankReason: 'NO_SUBSCRIPTION' }
     ] as const)('parses a service-core payload of kind $kind with the renderer schema', (extra) => {
         // Arrange
         const payload: ReferralProgressPayload = {

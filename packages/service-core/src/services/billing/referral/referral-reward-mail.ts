@@ -3,38 +3,29 @@
  * (HOS-3060). Runs inside the transaction that writes the reward's first
  * outcome, so the mail commits only with it.
  *
+ * Only for an APPLIED month (courtesy or trial). A banked month is announced
+ * by the `MONTH_BANKED` progress mail (HOS-3103), and this mail goes out when
+ * the banked month is later applied.
+ *
  * Exactly once per referral: the dedup key is
- * `buildReferralRewardEarnedDedupKey({ referrerUserId, referralId })`, so the
- * retry of a banked month, a replayed confirmation or a second sweep converge
- * on the outbox row the first outcome wrote (the variant the referrer saw then
- * stays: applied, trial or banked).
+ * `buildReferralRewardEarnedDedupKey({ referrerUserId, referralId })`, so a
+ * replayed confirmation or a second sweep converge on the first outbox row.
  *
  * @module referral-reward-mail
  */
 import type { DrizzleClient } from '@repo/db';
 import { emailOutboxModel, eq, partnerApplicationModel, users } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import type { ReferralRewardKind } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
-import { maskFirstName } from './mask-first-name';
+import { resolveRefereeMailName } from './mask-first-name';
 import {
     buildReferralRewardEarnedDedupKey,
     REFERRAL_REWARD_EARNED_TEMPLATE,
+    type ReferralRewardEarnedKind,
     type ReferralRewardEarnedPayload
 } from './referral-reward-earned-notice';
 
 const logger = createLogger('referral-reward-mail');
-
-/**
- * Who the mail names when the referee has no usable first name. The payload
- * requires a non-empty name, and service-core does not own `@repo/i18n`
- * (same precedent as `schedule-optout-link.ts`).
- */
-export const ANONYMOUS_REFEREE: Readonly<Record<'es' | 'en' | 'pt', string>> = {
-    es: 'Una persona',
-    en: 'Someone',
-    pt: 'Uma pessoa'
-};
 
 /** What happened to the mail. */
 export type ReferralRewardMailOutcome = 'ENQUEUED' | 'ALREADY_ENQUEUED' | 'NO_RECIPIENT';
@@ -57,7 +48,7 @@ export async function enqueueReferralRewardMail(input: {
     readonly referralId: string;
     readonly referrerUserId: string;
     readonly refereeUserId: string;
-    readonly rewardKind: ReferralRewardKind;
+    readonly rewardKind: ReferralRewardEarnedKind;
     readonly months: number;
     readonly trialDays?: number;
     readonly resumeOn?: Date;
@@ -81,13 +72,13 @@ export async function enqueueReferralRewardMail(input: {
         tx,
         email: referrer.email
     });
-    const { displayName } = maskFirstName({ firstName: referee?.firstName });
+    const { name } = resolveRefereeMailName({ firstName: referee?.firstName, locale });
     const payload: ReferralRewardEarnedPayload = {
         referralId: input.referralId,
         locale,
         rewardKind: input.rewardKind,
         months: input.months,
-        refereeDisplayName: displayName ?? ANONYMOUS_REFEREE[locale],
+        refereeDisplayName: name,
         ...(input.rewardKind === 'TRIAL_EXTENSION' && input.trialDays !== undefined
             ? { trialDays: input.trialDays }
             : {}),

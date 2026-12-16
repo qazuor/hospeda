@@ -1,5 +1,4 @@
 import {
-    and,
     type DrizzleClient,
     emailOutbox,
     emailOutboxModel,
@@ -17,9 +16,13 @@ import {
     attributeReferral,
     getOrCreateReferralCode
 } from '../../../src/services/billing/referral/referral-attribution.service.js';
-import { enqueueReferralProgressMailIsolated } from '../../../src/services/billing/referral/referral-progress-mail.js';
+import {
+    enqueueReferralProgressMailIsolated,
+    REFERRAL_SIGNUP_MAIL_DAILY_LIMIT
+} from '../../../src/services/billing/referral/referral-progress-mail.js';
 import { REFERRAL_PROGRESS_TEMPLATE } from '../../../src/services/billing/referral/referral-progress-notice.js';
 import { qualifyReferralOnCredit } from '../../../src/services/billing/referral/referral-qualification.service.js';
+import { applyPendingReferralReward } from '../../../src/services/billing/referral/referral-reward-application.js';
 import {
     createReferralReward,
     repairReferralQualification
@@ -35,14 +38,19 @@ import {
     credit,
     DAY_MS,
     earlierSubscription,
+    insertUser,
     pendingPayment,
     readReferral,
     referRefereeOf,
     setReferralProgram
 } from './support/referral-fixtures.js';
 import {
+    engineClock,
+    enginePorts,
     ensureSystemUser,
     insertReferee,
+    pendingReward,
+    progressMails,
     qualifiedReferral,
     referFixtureUser,
     retireOpenReferrals,
@@ -65,23 +73,6 @@ afterEach(async () => {
     await retireCourtesyFixtures();
 });
 afterAll(closeServiceTestPool);
-
-/** Every `referral.progress` row of the referrer. */
-async function progressMails(referrerUserId: string) {
-    return db
-        .select({
-            payload: emailOutbox.payload,
-            dedupKey: emailOutbox.dedupKey,
-            recipientEmail: emailOutbox.recipientEmail
-        })
-        .from(emailOutbox)
-        .where(
-            and(
-                eq(emailOutbox.recipientUserId, referrerUserId),
-                eq(emailOutbox.template, REFERRAL_PROGRESS_TEMPLATE)
-            )
-        );
-}
 
 /**
  * Makes every `referral.progress` enqueue fail with a real database error inside its
@@ -290,6 +281,99 @@ describe('HOS-3103 SIGNED_UP: the referee signed up through the referrer link', 
             .from(referrals)
             .where(eq(referrals.refereeUserId, refereeUserId));
         expect(row?.status).toBe('SIGNED_UP');
+        expect(await progressMails(referrerUserId)).toHaveLength(0);
+    });
+});
+
+describe('HOS-3103 SIGNED_UP abuse limits (security review)', () => {
+    /** Signs a fresh referee up through the referrer's code. */
+    async function signUp(code: string, firstName: string) {
+        const refereeUserId = await insertReferee(firstName);
+        return attributeReferral({ refereeUserId, code });
+    }
+
+    it.each([
+        ['a URL-like name', 'evil.example'],
+        ['digits', 'Ana123'],
+        ['an emoji', 'Ana🎉']
+    ])('names a referee with %s as anonymous', async (_label, firstName) => {
+        // Arrange
+        const referrerUserId = await insertReferee('Ana');
+        const { code } = await getOrCreateReferralCode({ userId: referrerUserId });
+
+        // Act
+        await signUp(code, firstName);
+
+        // Assert
+        const [mail] = await progressMails(referrerUserId);
+        expect(mail?.payload).toMatchObject({ refereeDisplayName: 'Una persona' });
+        expect(JSON.stringify(mail?.payload)).not.toContain(firstName);
+    });
+
+    it('sends at most five SIGNED_UP mails per referrer in 24 hours; the sixth signup is still attributed', async () => {
+        // Arrange
+        const referrerUserId = await insertReferee('Ana');
+        const { code } = await getOrCreateReferralCode({ userId: referrerUserId });
+        for (let i = 0; i < REFERRAL_SIGNUP_MAIL_DAILY_LIMIT; i++) await signUp(code, 'Lucía');
+        const beforeSixth = await progressMails(referrerUserId, 'SIGNED_UP');
+
+        // Act
+        const sixth = await signUp(code, 'Lucía');
+
+        // Assert
+        expect(beforeSixth).toHaveLength(5);
+        expect(sixth.outcome).toBe('ATTRIBUTED');
+        expect(
+            await db.select().from(referrals).where(eq(referrals.referrerUserId, referrerUserId))
+        ).toHaveLength(6);
+        expect(await progressMails(referrerUserId, 'SIGNED_UP')).toHaveLength(5);
+    });
+
+    it('counts only the last 24 hours, and only SIGNED_UP mails', async () => {
+        // Arrange: five signup mails 25 hours old, plus another kind of progress mail today.
+        const referrerUserId = await insertReferee('Ana');
+        const { code } = await getOrCreateReferralCode({ userId: referrerUserId });
+        for (let i = 0; i < REFERRAL_SIGNUP_MAIL_DAILY_LIMIT; i++) await signUp(code, 'Lucía');
+        await db
+            .update(emailOutbox)
+            .set({ createdAt: sql`now() - interval '25 hours'` })
+            .where(eq(emailOutbox.recipientUserId, referrerUserId));
+        const other = await signUp(code, 'Lucía');
+        await enqueueReferralProgressMailIsolated({
+            referralId: other.referralId ?? '',
+            referrerUserId,
+            refereeUserId: (await readReferral(other.referralId ?? '')).refereeUserId,
+            kind: 'FIRST_PAYMENT'
+        });
+
+        // Act
+        for (let i = 0; i < 4; i++) await signUp(code, 'Lucía');
+
+        // Assert: 5 old + 5 new SIGNED_UP. Counting the FIRST_PAYMENT mail would stop the last one.
+        expect(await progressMails(referrerUserId, 'SIGNED_UP')).toHaveLength(10);
+    });
+});
+
+describe('HOS-3103 MONTH_BANKED isolation', () => {
+    it('a failing enqueue never undoes the bank', async () => {
+        // Arrange
+        const referrerUserId = await insertUser('bare-referrer');
+        const { referralId } = await pendingReward(referrerUserId);
+        failProgressEnqueue();
+
+        // Act
+        const result = await applyPendingReferralReward(
+            { referralId },
+            enginePorts({ clock: engineClock() })
+        );
+
+        // Assert
+        expect(result).toEqual({ outcome: 'BANKED', reason: 'NO_SUBSCRIPTION' });
+        const [reward] = await db
+            .select({ status: referralRewards.status, reason: referralRewards.lastRefusalReason })
+            .from(referralRewards)
+            .where(eq(referralRewards.referralId, referralId));
+        expect(reward).toEqual({ status: 'PENDING_APPLICATION', reason: 'NO_SUBSCRIPTION' });
         expect(await progressMails(referrerUserId)).toHaveLength(0);
     });
 });

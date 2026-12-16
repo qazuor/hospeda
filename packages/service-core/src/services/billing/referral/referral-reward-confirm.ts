@@ -9,6 +9,7 @@ import type { DrizzleClient, SelectReferral, SelectReferralReward } from '@repo/
 import { and, eq, referralRewards } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { ReferralRewardKind } from '@repo/schemas';
+import { enqueueReferralProgressMailIsolated } from './referral-progress-mail';
 import {
     isDurableBankReason,
     type ReferralRewardAttemptOutcome
@@ -33,7 +34,10 @@ export type ApplyReferralRewardResult =
               | 'SUPERSEDED';
       };
 
-/** Writes a banked attempt (no provider call) and the first mail, under the caller's locks. */
+/**
+ * Writes a banked attempt (no provider call) under the caller's locks; a durable
+ * reason also sends the `MONTH_BANKED` progress mail (once per referral).
+ */
 export async function bankWithoutCall(input: {
     readonly tx: DrizzleClient;
     readonly referral: SelectReferral;
@@ -52,15 +56,33 @@ export async function bankWithoutCall(input: {
             )
         );
     if (input.mail && isDurableBankReason(input.reason))
-        await enqueueReferralRewardMail({
+        await bankedMail({
             tx: input.tx,
-            referralId: input.referral.id,
-            referrerUserId: input.referral.referrerUserId,
-            refereeUserId: input.referral.refereeUserId,
-            rewardKind: 'BANKED_MONTH',
-            months: input.reward.months
+            referral: input.referral,
+            reward: input.reward,
+            reason: input.reason
         });
     return { outcome: 'BANKED', reason: input.reason };
+}
+
+/**
+ * The `MONTH_BANKED` progress mail (HOS-3103) of a durable bank, in a savepoint
+ * of the caller's transaction: a failed enqueue never undoes the bank.
+ */
+async function bankedMail(input: {
+    readonly tx: DrizzleClient;
+    readonly referral: SelectReferral;
+    readonly reward: SelectReferralReward;
+    readonly reason: string;
+}): Promise<void> {
+    await enqueueReferralProgressMailIsolated({
+        db: input.tx,
+        referralId: input.referral.id,
+        referrerUserId: input.referral.referrerUserId,
+        refereeUserId: input.referral.refereeUserId,
+        kind: 'MONTH_BANKED',
+        banked: { reason: input.reason, months: input.reward.months }
+    });
 }
 
 /**
@@ -153,19 +175,21 @@ export async function confirmReferralAttempt(input: {
         logSuperseded({ referral, reward, attempt, applied });
         return { outcome: 'SKIPPED', reason: 'SUPERSEDED' };
     }
-    if (attempt.action === 'BANK' && !isDurableBankReason(attempt.reason))
+    if (attempt.action === 'BANK') {
+        if (isDurableBankReason(attempt.reason))
+            await bankedMail({ tx, referral, reward, reason: attempt.reason });
         return { outcome: 'BANKED', reason: attempt.reason };
+    }
     await enqueueReferralRewardMail({
         tx,
         referralId: referral.id,
         referrerUserId: referral.referrerUserId,
         refereeUserId: referral.refereeUserId,
-        rewardKind: kind,
+        rewardKind: attempt.action === 'APPLY_COURTESY' ? 'COURTESY_MONTH' : 'TRIAL_EXTENSION',
         months: reward.months,
         ...(attempt.action === 'APPLY_TRIAL' ? { trialDays: attempt.days } : {}),
         ...(attempt.action === 'APPLY_COURTESY' ? { resumeOn: attempt.endsAt } : {})
     });
-    if (attempt.action === 'BANK') return { outcome: 'BANKED', reason: attempt.reason };
     return {
         outcome: 'APPLIED',
         kind: attempt.action === 'APPLY_COURTESY' ? 'COURTESY_MONTH' : 'TRIAL_EXTENSION'

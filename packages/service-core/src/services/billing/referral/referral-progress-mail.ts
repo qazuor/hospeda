@@ -1,7 +1,8 @@
 /**
  * Enqueues the `referral.progress` mails (HOS-3103) from the referral steps
  * that cross each milestone: the signup attribution, the first-charge
- * qualification (and its sweep repair) and the reward engine's over-cap record.
+ * qualification (and its sweep repair), the reward engine's over-cap record
+ * and a reward application banked for a durable reason.
  *
  * Never blocks the write it rides on: {@link enqueueReferralProgressMailIsolated}
  * runs the enqueue in its own savepoint (or, given the root client, in its own
@@ -11,26 +12,52 @@
  * Exactly once per (referral, kind): the dedup key is
  * {@link buildReferralProgressDedupKey}, so a replay converges on the first row.
  *
+ * Abuse limits (HOS-3103 security review): the referee's name is printed only
+ * through {@link resolveRefereeMailName}, and a referrer receives at most
+ * {@link REFERRAL_SIGNUP_MAIL_DAILY_LIMIT} `SIGNED_UP` mails per rolling 24
+ * hours, so mass signups through one link cannot flood them. Over the limit the
+ * mail is skipped; the attribution itself is untouched.
+ *
  * @module referral-progress-mail
  */
 import type { DrizzleClient } from '@repo/db';
-import { emailOutboxModel, eq, getDb, partnerApplicationModel, users } from '@repo/db';
+import {
+    and,
+    count,
+    emailOutbox,
+    emailOutboxModel,
+    eq,
+    getDb,
+    partnerApplicationModel,
+    sql,
+    users
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { maskFirstName } from './mask-first-name';
+import { resolveRefereeMailName } from './mask-first-name';
 import { runIsolatedReferralStep } from './referral-isolation';
 import {
     buildReferralProgressDedupKey,
     REFERRAL_PROGRESS_TEMPLATE,
     type ReferralProgressKind,
-    type ReferralProgressPayload
+    type ReferralProgressPayload,
+    toPlainBankReason
 } from './referral-progress-notice';
-import { ANONYMOUS_REFEREE } from './referral-reward-mail';
 import { readReferralProgram } from './referral-reward-store';
 
 const logger = createLogger('referral-progress-mail');
 
+/**
+ * The most `SIGNED_UP` mails one referrer receives per rolling 24 hours. An
+ * anti-abuse bound, not a commercial value (G7): it only limits mail volume.
+ */
+export const REFERRAL_SIGNUP_MAIL_DAILY_LIMIT = 5 as const;
+
 /** What happened to the mail. */
-export type ReferralProgressMailOutcome = 'ENQUEUED' | 'ALREADY_ENQUEUED' | 'NO_RECIPIENT';
+export type ReferralProgressMailOutcome =
+    | 'ENQUEUED'
+    | 'ALREADY_ENQUEUED'
+    | 'NO_RECIPIENT'
+    | 'RATE_LIMITED';
 
 /** The referral a progress mail is about. */
 export interface ReferralProgressMailInput {
@@ -39,17 +66,57 @@ export interface ReferralProgressMailInput {
     /** Named only by the masked first name, never by email. */
     readonly refereeUserId: string;
     readonly kind: ReferralProgressKind;
+    /** For `MONTH_BANKED`: the raw bank reason and the banked months. */
+    readonly banked?: { readonly reason: string; readonly months: number };
 }
 
 /**
- * The program value the step's copy needs, read from `referral_program` (never
- * from code, G7): the hold for `FIRST_PAYMENT`, the cap for `CAP_REACHED`.
+ * Whether the referrer already got {@link REFERRAL_SIGNUP_MAIL_DAILY_LIMIT}
+ * `SIGNED_UP` mails in the last 24 hours, counted from the outbox. A
+ * per-referrer advisory lock serializes concurrent signups, so the count and
+ * the insert cannot interleave past the limit.
  */
-async function readProgramDetail(input: {
+async function signupMailLimitReached(input: {
     readonly tx: DrizzleClient;
-    readonly kind: ReferralProgressKind;
-}): Promise<Pick<ReferralProgressPayload, 'holdDays' | 'annualCapMonths'>> {
+    readonly referrerUserId: string;
+}): Promise<boolean> {
+    const { tx, referrerUserId } = input;
+    await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`referral-signup-mail:${referrerUserId}`}, 0))`
+    );
+    const [row] = await tx
+        .select({ sent: count() })
+        .from(emailOutbox)
+        .where(
+            and(
+                eq(emailOutbox.recipientUserId, referrerUserId),
+                eq(emailOutbox.template, REFERRAL_PROGRESS_TEMPLATE),
+                sql`${emailOutbox.payload}->>'kind' = 'SIGNED_UP'`,
+                sql`${emailOutbox.createdAt} > now() - interval '24 hours'`
+            )
+        );
+    return (row?.sent ?? 0) >= REFERRAL_SIGNUP_MAIL_DAILY_LIMIT;
+}
+
+/**
+ * The facts the step's copy needs: the program values read from
+ * `referral_program` (never from code, G7), the hold for `FIRST_PAYMENT` and the
+ * cap for `CAP_REACHED`; the banked months and the plain-words reason for
+ * `MONTH_BANKED`.
+ */
+async function readStepDetail(
+    input: ReferralProgressMailInput & { readonly tx: DrizzleClient }
+): Promise<
+    Pick<ReferralProgressPayload, 'holdDays' | 'annualCapMonths' | 'months' | 'bankReason'>
+> {
     if (input.kind === 'SIGNED_UP') return {};
+    if (input.kind === 'MONTH_BANKED') {
+        if (!input.banked) throw new Error('A MONTH_BANKED mail needs its bank reason');
+        return {
+            months: input.banked.months,
+            bankReason: toPlainBankReason(input.banked.reason)
+        };
+    }
     const program = await readReferralProgram({ tx: input.tx });
     return input.kind === 'FIRST_PAYMENT'
         ? { holdDays: program.holdDays }
@@ -67,6 +134,16 @@ export async function enqueueReferralProgressMail(
     input: ReferralProgressMailInput & { readonly tx: DrizzleClient }
 ): Promise<{ readonly outcome: ReferralProgressMailOutcome }> {
     const { tx } = input;
+    if (
+        input.kind === 'SIGNED_UP' &&
+        (await signupMailLimitReached({ tx, referrerUserId: input.referrerUserId }))
+    ) {
+        logger.info(
+            { referralId: input.referralId, referrerUserId: input.referrerUserId },
+            'Referral signup mail skipped: daily limit per referrer reached'
+        );
+        return { outcome: 'RATE_LIMITED' };
+    }
     const [referrer] = await tx
         .select({ email: users.email })
         .from(users)
@@ -88,13 +165,13 @@ export async function enqueueReferralProgressMail(
         tx,
         email: referrer.email
     });
-    const { displayName } = maskFirstName({ firstName: referee?.firstName });
+    const { name } = resolveRefereeMailName({ firstName: referee?.firstName, locale });
     const payload: ReferralProgressPayload = {
         referralId: input.referralId,
         locale,
         kind: input.kind,
-        refereeDisplayName: displayName ?? ANONYMOUS_REFEREE[locale],
-        ...(await readProgramDetail({ tx, kind: input.kind }))
+        refereeDisplayName: name,
+        ...(await readStepDetail(input))
     };
     const result = await emailOutboxModel.enqueue(
         {

@@ -1,31 +1,43 @@
 import { z } from 'zod';
 import { ReferralProgress } from '../../templates/billing/referral-progress.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
+import { ReferralRefereeNameSchema } from './referral-referee-name.js';
 
 /** Outbox template of the referral progress mails (HOS-3103). */
 export const REFERRAL_PROGRESS_TEMPLATE = 'referral.progress';
 
 /** The progress steps. Mirrors `REFERRAL_PROGRESS_KINDS` of `@repo/service-core`. */
-export const REFERRAL_PROGRESS_MAIL_KINDS = ['SIGNED_UP', 'FIRST_PAYMENT', 'CAP_REACHED'] as const;
+export const REFERRAL_PROGRESS_MAIL_KINDS = [
+    'SIGNED_UP',
+    'FIRST_PAYMENT',
+    'CAP_REACHED',
+    'MONTH_BANKED'
+] as const;
 
-const refereeDisplayName = z
-    .string()
-    .trim()
-    .min(1)
-    .refine((value) => !value.includes('@'), 'The referee is never identified by email');
+/** Why a month was banked, in plain words. Mirrors `REFERRAL_BANK_REASON_KINDS` of `@repo/service-core`. */
+export const REFERRAL_PROGRESS_BANK_REASONS = [
+    'ANNUAL_PLAN',
+    'SUBSCRIPTION_PAUSED',
+    'PERMANENT_GRANT',
+    'MANUAL_PAYMENT',
+    'NO_SUBSCRIPTION',
+    'TRIAL_NOT_EXTENDABLE',
+    'OTHER'
+] as const;
 
 const base = {
     referralId: z.string().min(1),
     locale: z.enum(['es', 'en', 'pt']),
-    refereeDisplayName
+    refereeDisplayName: ReferralRefereeNameSchema
 };
 
 /**
  * Payload of `referral.progress`, one strict shape per step.
  *
- * - `refereeDisplayName` is a masked first name, never an email: a value with `@` is refused.
+ * - `refereeDisplayName` is a masked first name of letters only (`ReferralRefereeNameSchema`).
  * - `FIRST_PAYMENT` names the hold in days (`referral_program.hold_days`).
  * - `CAP_REACHED` names the annual cap in months (`referral_program.annual_cap_months`).
+ * - `MONTH_BANKED` names the banked months and why they were banked, in plain words.
  * - No monetary amount travels in this mail.
  */
 export const ReferralProgressPayloadSchema = z.discriminatedUnion('kind', [
@@ -39,6 +51,12 @@ export const ReferralProgressPayloadSchema = z.discriminatedUnion('kind', [
         ...base,
         kind: z.literal('CAP_REACHED'),
         annualCapMonths: z.number().int().positive()
+    }),
+    z.strictObject({
+        ...base,
+        kind: z.literal('MONTH_BANKED'),
+        months: z.number().int().positive(),
+        bankReason: z.enum(REFERRAL_PROGRESS_BANK_REASONS)
     })
 ]);
 
@@ -54,6 +72,10 @@ export interface ReferralProgressMailCopyInput {
     readonly holdDays: number | null;
     /** The annual cap in months; `null` unless the step is `CAP_REACHED`. */
     readonly annualCapMonths: number | null;
+    /** The banked months; `null` unless the step is `MONTH_BANKED`. */
+    readonly months: number | null;
+    /** Why the month was banked; `null` unless the step is `MONTH_BANKED`. */
+    readonly bankReason: (typeof REFERRAL_PROGRESS_BANK_REASONS)[number] | null;
 }
 
 /** Localized copy of the mail. */
@@ -91,7 +113,9 @@ export function createReferralProgressRenderers(input: {
                 kind: data.kind,
                 refereeDisplayName: data.refereeDisplayName,
                 holdDays: data.kind === 'FIRST_PAYMENT' ? data.holdDays : null,
-                annualCapMonths: data.kind === 'CAP_REACHED' ? data.annualCapMonths : null
+                annualCapMonths: data.kind === 'CAP_REACHED' ? data.annualCapMonths : null,
+                months: data.kind === 'MONTH_BANKED' ? data.months : null,
+                bankReason: data.kind === 'MONTH_BANKED' ? data.bankReason : null
             });
             return {
                 subject: copy.subject,

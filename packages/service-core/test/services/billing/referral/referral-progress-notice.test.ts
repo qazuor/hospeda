@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
     buildReferralProgressDedupKey,
     REFERRAL_PROGRESS_KINDS,
-    REFERRAL_PROGRESS_TEMPLATE
+    REFERRAL_PROGRESS_TEMPLATE,
+    toPlainBankReason
 } from '../../../../src/services/billing/referral/referral-progress-notice.js';
 
 describe('HOS-3103 referral progress dedup key', () => {
@@ -45,5 +46,22 @@ describe('HOS-3103 referral progress dedup key', () => {
                 kind: 'CAP_REACHED'
             })
         ).toThrow(EmailOutboxKeyError);
+    });
+});
+
+describe('HOS-3103 plain-words bank reason', () => {
+    it.each([
+        ['COURTESY_REFUSED:NOT_MONTHLY', 'ANNUAL_PLAN'],
+        ['COURTESY_REFUSED:SUBSCRIPTION_PAUSED', 'SUBSCRIPTION_PAUSED'],
+        ['COURTESY_REFUSED:LIVE_GRANT_ANCHOR', 'PERMANENT_GRANT'],
+        ['COURTESY_REFUSED:NO_PROVIDER_LINK', 'MANUAL_PAYMENT'],
+        ['COURTESY_REFUSED:NOT_ELIGIBLE', 'OTHER'],
+        ['COURTESY_REFUSED:NOT_PRINCIPAL', 'OTHER'],
+        ['NO_SUBSCRIPTION', 'NO_SUBSCRIPTION'],
+        ['TRIAL_REJECTED:CEILING_REACHED', 'TRIAL_NOT_EXTENDABLE'],
+        ['REFERRER_INACTIVE', 'OTHER'],
+        ['SOMETHING_NEW', 'OTHER']
+    ])('maps %s to %s', (reason, expected) => {
+        expect(toPlainBankReason(reason)).toBe(expected);
     });
 });

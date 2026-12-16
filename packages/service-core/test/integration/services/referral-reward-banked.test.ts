@@ -33,6 +33,7 @@ import {
     enginePorts,
     ensureSystemUser,
     pendingReward,
+    progressMails,
     retireOpenReferrals,
     rewardMails,
     rewardOf,
@@ -85,9 +86,18 @@ describe('HOS-3060 every courtesy refusal banks the month (D1, AC-13)', () => {
             lastRefusalReason: 'COURTESY_REFUSED:NOT_MONTHLY',
             lastAttemptAt: courtesyNow
         });
-        const mails = await rewardMails(referrer.userId);
+        // HOS-3103: a durable bank sends the MONTH_BANKED progress mail, not the reward mail.
+        expect(await rewardMails(referrer.userId)).toHaveLength(0);
+        const mails = await progressMails(referrer.userId);
         expect(mails).toHaveLength(1);
-        expect(mails[0]?.payload).toMatchObject({ referralId, rewardKind: 'BANKED_MONTH' });
+        expect(mails[0]?.payload).toEqual({
+            referralId,
+            locale: 'es',
+            kind: 'MONTH_BANKED',
+            refereeDisplayName: 'María',
+            months: 1,
+            bankReason: 'ANNUAL_PLAN'
+        });
     });
 
     it('customer pause → COURTESY_REFUSED:SUBSCRIPTION_PAUSED', async () => {
@@ -179,7 +189,10 @@ describe('HOS-3060 every courtesy refusal banks the month (D1, AC-13)', () => {
             enginePorts({ clock: engineClock() })
         );
         expect(result).toEqual({ outcome: 'BANKED', reason: 'NO_SUBSCRIPTION' });
-        expect(await rewardMails(referrerUserId)).toHaveLength(1);
+        expect(await rewardMails(referrerUserId)).toHaveLength(0);
+        expect((await progressMails(referrerUserId)).map((mail) => mail.payload)).toMatchObject([
+            { kind: 'MONTH_BANKED', bankReason: 'NO_SUBSCRIPTION' }
+        ]);
     });
 
     it('a banned referrer → REFERRER_INACTIVE, no provider call, no mail', async () => {
@@ -191,11 +204,12 @@ describe('HOS-3060 every courtesy refusal banks the month (D1, AC-13)', () => {
         });
         expect(pauses(referrer)).toBe(0);
         expect(await rewardMails(referrer.userId)).toHaveLength(0);
+        expect(await progressMails(referrer.userId)).toHaveLength(0);
     });
 });
 
 describe('HOS-3060 retry of a banked month (D1, AC-13, AC-15)', () => {
-    it('applies the banked month once the plan becomes monthly, without a second mail', async () => {
+    it('applies the banked month once the plan becomes monthly: one banked mail, then one reward mail', async () => {
         // Arrange
         const referrer = await seedCourtesyPrincipal({ annual: true });
         const clock = engineClock();
@@ -219,9 +233,11 @@ describe('HOS-3060 retry of a banked month (D1, AC-13, AC-15)', () => {
         const reward = await rewardOf(referralId);
         expect(reward).toMatchObject({ status: 'APPLIED', kind: 'COURTESY_MONTH' });
         expect((await grantsOf(referrer.subscriptionId))[0]?.id).toBe(reward?.courtesyGrantId);
+        // HOS-3103: the banked mail said why; the reward mail now says it was applied.
+        expect(await progressMails(referrer.userId, 'MONTH_BANKED')).toHaveLength(1);
         const mails = await rewardMails(referrer.userId);
         expect(mails).toHaveLength(1);
-        expect(mails[0]?.payload).toMatchObject({ rewardKind: 'BANKED_MONTH' });
+        expect(mails[0]?.payload).toMatchObject({ rewardKind: 'COURTESY_MONTH' });
     });
 
     it('retries LOST_RACE on the next run and applies it', async () => {
@@ -248,6 +264,7 @@ describe('HOS-3060 retry of a banked month (D1, AC-13, AC-15)', () => {
         expect(second).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
         expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
         // A transient LOST_RACE sends no "banked" mail, so the one mail is the applied one.
+        expect(await progressMails(referrer.userId)).toHaveLength(0);
         const mails = await rewardMails(referrer.userId);
         expect(mails).toHaveLength(1);
         expect(mails[0]?.payload).toMatchObject({ rewardKind: 'COURTESY_MONTH' });

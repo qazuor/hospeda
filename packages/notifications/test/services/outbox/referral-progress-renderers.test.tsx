@@ -17,6 +17,7 @@ const signedUp = {
 };
 const firstPayment = { ...signedUp, kind: 'FIRST_PAYMENT', holdDays: 30 };
 const capReached = { ...signedUp, kind: 'CAP_REACHED', annualCapMonths: 6 };
+const monthBanked = { ...signedUp, kind: 'MONTH_BANKED', months: 1, bankReason: 'ANNUAL_PLAN' };
 
 function row(value: Record<string, unknown>): EmailOutboxRow {
     return {
@@ -59,15 +60,16 @@ function setup() {
 describe('HOS-3103 referral.progress payload schema', () => {
     it('accepts each step of the payload', () => {
         // Arrange
-        const steps = [signedUp, firstPayment, capReached];
+        const steps = [signedUp, firstPayment, capReached, monthBanked];
         // Act
         const results = steps.map((value) => ReferralProgressPayloadSchema.safeParse(value));
         // Assert
-        expect(results.map((result) => result.success)).toEqual([true, true, true]);
+        expect(results.map((result) => result.success)).toEqual([true, true, true, true]);
         expect([...REFERRAL_PROGRESS_MAIL_KINDS]).toEqual([
             'SIGNED_UP',
             'FIRST_PAYMENT',
-            'CAP_REACHED'
+            'CAP_REACHED',
+            'MONTH_BANKED'
         ]);
     });
 
@@ -80,17 +82,78 @@ describe('HOS-3103 referral.progress payload schema', () => {
         ['a cap without its months', { ...signedUp, kind: 'CAP_REACHED' }],
         ['a zero hold', { ...firstPayment, holdDays: 0 }],
         ['a fact of another step', { ...signedUp, holdDays: 30 }],
-        ['an unknown key such as an amount', { ...capReached, amountMinor: 1000 }]
+        ['an unknown key such as an amount', { ...capReached, amountMinor: 1000 }],
+        ['a raw bank reason code', { ...monthBanked, bankReason: 'COURTESY_REFUSED:NOT_MONTHLY' }],
+        [
+            'a banked month without its months',
+            { ...signedUp, kind: 'MONTH_BANKED', bankReason: 'OTHER' }
+        ],
+        ['a URL-like referee name', { ...signedUp, refereeDisplayName: 'evil.example' }],
+        ['digits in the referee name', { ...signedUp, refereeDisplayName: 'Visit123' }],
+        ['an emoji in the referee name', { ...signedUp, refereeDisplayName: 'Ana🎉' }],
+        ['an over-long referee name', { ...signedUp, refereeDisplayName: 'A'.repeat(31) }]
     ])('rejects %s', (_name, value) => {
         expect(ReferralProgressPayloadSchema.safeParse(value).success).toBe(false);
     });
 });
 
+describe('HOS-3103 referral.progress referee name', () => {
+    it.each([
+        'María',
+        "D'Angelo",
+        'Jean-Luc',
+        'María José',
+        'Una persona'
+    ])('accepts the name %s', (name) => {
+        expect(
+            ReferralProgressPayloadSchema.safeParse({ ...signedUp, refereeDisplayName: name })
+                .success
+        ).toBe(true);
+    });
+});
+
 describe('HOS-3103 referral.progress renderer', () => {
     it.each([
-        [signedUp, { kind: 'SIGNED_UP', holdDays: null, annualCapMonths: null }],
-        [firstPayment, { kind: 'FIRST_PAYMENT', holdDays: 30, annualCapMonths: null }],
-        [capReached, { kind: 'CAP_REACHED', holdDays: null, annualCapMonths: 6 }]
+        [
+            signedUp,
+            {
+                kind: 'SIGNED_UP',
+                holdDays: null,
+                annualCapMonths: null,
+                months: null,
+                bankReason: null
+            }
+        ],
+        [
+            firstPayment,
+            {
+                kind: 'FIRST_PAYMENT',
+                holdDays: 30,
+                annualCapMonths: null,
+                months: null,
+                bankReason: null
+            }
+        ],
+        [
+            capReached,
+            {
+                kind: 'CAP_REACHED',
+                holdDays: null,
+                annualCapMonths: 6,
+                months: null,
+                bankReason: null
+            }
+        ],
+        [
+            monthBanked,
+            {
+                kind: 'MONTH_BANKED',
+                holdDays: null,
+                annualCapMonths: null,
+                months: 1,
+                bankReason: 'ANNUAL_PLAN'
+            }
+        ]
     ])('hands the facts of %o to the resolver and renders the referrals link', async (payload, facts) => {
         // Arrange
         const { renderer, resolveCopy } = setup();

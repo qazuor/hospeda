@@ -18,6 +18,7 @@ import {
 } from '@repo/db';
 import { TrialStatusEnum, VerticalEnum } from '@repo/schemas';
 import { type AdjustableClock, createAdjustableClock } from '@repo/test-clock';
+import { REFERRAL_PROGRESS_TEMPLATE } from '../../../../src/services/billing/referral/referral-progress-notice.js';
 import type { ReferralRewardPorts } from '../../../../src/services/billing/referral/referral-reward-application.js';
 import { REFERRAL_REWARD_EARNED_TEMPLATE } from '../../../../src/services/billing/referral/referral-reward-earned-notice.js';
 import { getServiceTestDb } from '../helpers.js';
@@ -222,6 +223,26 @@ export async function rewardMails(referrerUserId: string) {
                 eq(emailOutbox.template, REFERRAL_REWARD_EARNED_TEMPLATE)
             )
         );
+}
+
+/** Every `referral.progress` row (HOS-3103) of the referrer, optionally of one kind. */
+export async function progressMails(referrerUserId: string, kind?: string) {
+    const rows = await getServiceTestDb()
+        .select({
+            payload: emailOutbox.payload,
+            dedupKey: emailOutbox.dedupKey,
+            recipientEmail: emailOutbox.recipientEmail
+        })
+        .from(emailOutbox)
+        .where(
+            and(
+                eq(emailOutbox.recipientUserId, referrerUserId),
+                eq(emailOutbox.template, REFERRAL_PROGRESS_TEMPLATE)
+            )
+        );
+    return kind === undefined
+        ? rows
+        : rows.filter((row) => (row.payload as { kind?: string }).kind === kind);
 }
 
 /** A trial-only referrer (no subscription) with its trial programmed in the simulator. */

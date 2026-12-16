@@ -1,21 +1,21 @@
 import { z } from 'zod';
 import { ReferralRewardEarned } from '../../templates/billing/referral-reward-earned.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
+import { ReferralRefereeNameSchema } from './referral-referee-name.js';
 
 /** Outbox template mailed to a referrer when a referral earns them a reward (HOS-3061). */
 export const REFERRAL_REWARD_EARNED_TEMPLATE = 'referral.reward-earned';
 
-/** What the reward was applied (or banked) as. Mirrors `REFERRAL_REWARD_KIND_VALUES` of `@repo/schemas`. */
-export const REFERRAL_REWARD_EARNED_KINDS = [
-    'COURTESY_MONTH',
-    'TRIAL_EXTENSION',
-    'BANKED_MONTH'
-] as const;
+/**
+ * What the reward was applied as: `REFERRAL_REWARD_KIND_VALUES` of `@repo/schemas` minus
+ * `BANKED_MONTH`, which the `referral.progress` `MONTH_BANKED` mail announces (HOS-3103).
+ */
+export const REFERRAL_REWARD_EARNED_KINDS = ['COURTESY_MONTH', 'TRIAL_EXTENSION'] as const;
 
 /**
  * Payload of `referral.reward-earned`.
  *
- * - `refereeDisplayName` is a masked first name, never an email: a value with `@` is refused.
+ * - `refereeDisplayName` is a masked first name of letters only (`ReferralRefereeNameSchema`).
  * - `trialDays` is required for `TRIAL_EXTENSION` and ignored otherwise.
  * - `resumeOn` (`YYYY-MM-DD`) is the date the charge resumes after a `COURTESY_MONTH`.
  * - No monetary amount travels in this mail.
@@ -27,11 +27,7 @@ export const ReferralRewardEarnedPayloadSchema = z
         rewardKind: z.enum(REFERRAL_REWARD_EARNED_KINDS),
         months: z.number().int().positive(),
         trialDays: z.number().int().positive().optional(),
-        refereeDisplayName: z
-            .string()
-            .trim()
-            .min(1)
-            .refine((value) => !value.includes('@'), 'The referee is never identified by email'),
+        refereeDisplayName: ReferralRefereeNameSchema,
         resumeOn: z.iso.date().optional()
     })
     .refine(
