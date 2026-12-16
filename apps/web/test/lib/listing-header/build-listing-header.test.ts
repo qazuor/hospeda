@@ -233,3 +233,38 @@ describe('buildExperienceHeader', () => {
         });
     });
 });
+
+describe('verified badge on venue and experience headers (HOS-3048)', () => {
+    it.each([
+        [
+            'venue',
+            (verified: boolean) =>
+                buildVenueHeader({
+                    venue: venue({ isVerified: verified, isFeatured: true }),
+                    locale: 'es',
+                    shareUrl: SHARE_URL,
+                    hasMobileGalleryControls: false,
+                    now: NOW
+                })
+        ],
+        [
+            'experience',
+            (verified: boolean) =>
+                buildExperienceHeader({
+                    experience: experience({ isVerified: verified, isFeatured: true }),
+                    locale: 'es',
+                    shareUrl: SHARE_URL,
+                    hasMobileGalleryControls: false,
+                    now: NOW
+                })
+        ]
+    ])('%s: shows the verified badge after featured only when verified', (_name, build) => {
+        // Act
+        const verified = build(true);
+        const unverified = build(false);
+
+        // Assert
+        expect(verified.badges.map((b) => b.kind)).toEqual(['type', 'featured', 'verified']);
+        expect(unverified.badges.map((b) => b.kind)).toEqual(['type', 'featured']);
+    });
+});

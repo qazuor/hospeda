@@ -1123,6 +1123,12 @@ export interface VenueCardData {
     readonly reviewsCount: number;
     /** Whether this listing appears in featured/promoted slots. */
     readonly isFeatured: boolean;
+    /**
+     * HOS-3048: Whether this listing has been manually verified. Drives the
+     * "Verificado" badge. The owner's HAS_VERIFICATION_BADGE entitlement gate is
+     * already applied server-side, so the frontend only reads this flag.
+     */
+    readonly isVerified: boolean;
     /** Presence-only promotion marker (HOS-2271). */
     readonly promoBadge?: VenuePromoBadge;
     /** Structured opening hours by day. Null when not configured by the owner. */
@@ -1536,6 +1542,12 @@ export interface ExperienceCardData {
     readonly reviewsCount: number;
     /** Whether this listing appears in featured/promoted slots. */
     readonly isFeatured: boolean;
+    /**
+     * HOS-3048: Whether this listing has been manually verified. Drives the
+     * "Verificado" badge. The owner's HAS_VERIFICATION_BADGE entitlement gate is
+     * already applied server-side, so the frontend only reads this flag.
+     */
+    readonly isVerified: boolean;
     /** Structured opening hours by day. Null when not configured by the owner. */
     readonly openingHours: Record<string, ExperienceOpeningHoursEntry> | null;
     /** ISO 8601 creation date. Used to derive "new" badge (< 30 days). */
