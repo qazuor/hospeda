@@ -329,10 +329,10 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     });
 
     // -----------------------------------------------------------------------
-    // T-8: Review submit (PENDING) → admin moderate (APPROVED) → rating recompute
+    // T-8: Review submit (APPROVED at once, HOS-3116) → rating recompute → admin reject → recompute
     // -----------------------------------------------------------------------
 
-    it('T-8: review lifecycle — PENDING → APPROVED → listing rating recomputed', async () => {
+    it('T-8: review lifecycle — published on create → listing rating recomputed → rejection recomputes', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange: PUBLISHED listing so the tourist reviewer can see it
             const { venueId } = await seedVenue(tx, {
@@ -355,31 +355,14 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
                 ctx
             );
 
-            // Assert review is PENDING
+            // Assert review is published at once (HOS-3116)
             expect(createResult.error).toBeUndefined();
             expect(createResult.data).toBeDefined();
             if (!createResult.data) throw new Error('expected review data');
             const reviewId = (createResult.data as Record<string, unknown>).id as string;
             expect(reviewId).toBeTruthy();
-            const pendingState = (createResult.data as Record<string, unknown>).moderationState;
-            expect(pendingState).toBe(ModerationStatusEnum.PENDING);
-
-            // Act-2: admin moderates → APPROVED
-            const moderateResult = await reviewService.moderateReview(
-                {
-                    id: reviewId,
-                    decision: ModerationStatusEnum.APPROVED
-                },
-                adminActor,
-                ctx
-            );
-
-            // Assert review is APPROVED
-            expect(moderateResult.error).toBeUndefined();
-            expect(moderateResult.data).toBeDefined();
-            if (!moderateResult.data) throw new Error('expected moderated review data');
-            const approvedState = (moderateResult.data as Record<string, unknown>).moderationState;
-            expect(approvedState).toBe(ModerationStatusEnum.APPROVED);
+            const createdState = (createResult.data as Record<string, unknown>).moderationState;
+            expect(createdState).toBe(ModerationStatusEnum.APPROVED);
 
             // Assert-3: listing rating recomputed (>0, reviewsCount=1)
             const venueAfter = await venueService.getById(adminActor, venueId, ctx);
@@ -390,11 +373,21 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
             const rc = venueAfter.data.reviewsCount;
             const ar = venueAfter.data.averageRating;
 
-            expect(rc, 'reviewsCount should be 1 after first approved review').toBe(1);
+            expect(rc, 'reviewsCount should be 1 after the review is published').toBe(1);
             expect(
                 Number(ar),
-                'averageRating should be > 0 after first approved review'
+                'averageRating should be > 0 after the review is published'
             ).toBeGreaterThan(0);
+
+            // Act-2: admin rejects it, so the listing's rating drops the review again.
+            const rejectResult = await reviewService.moderateReview(
+                { id: reviewId, decision: ModerationStatusEnum.REJECTED },
+                adminActor,
+                ctx
+            );
+            expect(rejectResult.error).toBeUndefined();
+            const venueRejected = await venueService.getById(adminActor, venueId, ctx);
+            expect(venueRejected.data?.reviewsCount).toBe(0);
         });
     });
 
@@ -410,7 +403,7 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     // T-8 above always sends a full breakdown, which is why it never caught it.
     // -----------------------------------------------------------------------
 
-    it('T-8b: review without granular rating breakdown is created (PENDING), no NOT NULL violation', async () => {
+    it('T-8b: review without granular rating breakdown is created (published), no NOT NULL violation', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange: PUBLISHED listing + tourist reviewer
             const { venueId } = await seedVenue(tx, {
@@ -433,13 +426,13 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
                 ctx
             );
 
-            // Assert: created successfully (no NOT NULL / 500), state PENDING
+            // Assert: created successfully (no NOT NULL / 500), published at once (HOS-3116)
             expect(createResult.error).toBeUndefined();
             expect(createResult.data).toBeDefined();
             if (!createResult.data) throw new Error('expected review data');
             const data = createResult.data as Record<string, unknown>;
             expect(data.id).toBeTruthy();
-            expect(data.moderationState).toBe(ModerationStatusEnum.PENDING);
+            expect(data.moderationState).toBe(ModerationStatusEnum.APPROVED);
             // The breakdown is absent (null/undefined) — never an empty-object sentinel.
             expect(data.rating ?? null).toBeNull();
             // Effective per-review rating falls back to the scalar overallRating
@@ -449,7 +442,7 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     });
 
     // -----------------------------------------------------------------------
-    // T-8c: listForModeration surfaces PENDING reviews filtered by state.
+    // T-8c: listForModeration filters reviews by moderation state.
     //
     // Regression (SPEC-259 Chrome smoke): the admin "Reseñas" moderation tab
     // showed "no pending reviews" because the list route 400'd on `?status=`.
@@ -458,7 +451,7 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     // VENUE_MODERATE_REVIEW permission.
     // -----------------------------------------------------------------------
 
-    it('T-8c: listForModeration returns PENDING reviews and enforces permission', async () => {
+    it('T-8c: listForModeration filters by moderation state and enforces permission', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { venueId } = await seedVenue(tx, {
                 publicationStatus: PublicationStatusEnum.PUBLISHED
@@ -467,7 +460,8 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
             const touristActor = createTouristActor(touristUserId);
             const ctx: ServiceContext = { tx };
 
-            // Arrange: a freshly-created review is PENDING.
+            // Arrange: a clean review is published at once (HOS-3116), so it never
+            // enters the PENDING queue, which holds only reviews the filter held.
             const createResult = await reviewService.create(
                 touristActor,
                 { venueId, overallRating: 5, title: 'Great' },
@@ -483,14 +477,14 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
                 ctx
             );
 
-            // Assert: the new review is in the PENDING queue.
+            // Assert: the published review is not in the PENDING queue.
             expect(pendingResult.error).toBeUndefined();
             const pendingIds = (pendingResult.data?.items ?? []).map(
                 (r) => (r as Record<string, unknown>).id
             );
-            expect(pendingIds).toContain(reviewId);
+            expect(pendingIds).not.toContain(reviewId);
 
-            // Act/Assert: filtering by APPROVED excludes the pending review.
+            // Act/Assert: filtering by APPROVED includes it.
             const approvedResult = await reviewService.listForModeration(
                 adminActor,
                 { moderationState: ModerationStatusEnum.APPROVED },
@@ -500,7 +494,7 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
             const approvedIds = (approvedResult.data?.items ?? []).map(
                 (r) => (r as Record<string, unknown>).id
             );
-            expect(approvedIds).not.toContain(reviewId);
+            expect(approvedIds).toContain(reviewId);
 
             // Act/Assert: a non-moderator actor is forbidden.
             const forbidden = await reviewService.listForModeration(
