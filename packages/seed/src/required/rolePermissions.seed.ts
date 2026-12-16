@@ -435,12 +435,14 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.VENUE_DELETE,
         PermissionEnum.VENUE_MODERATE_REVIEW,
         PermissionEnum.VENUE_MODERATION_CHANGE,
+        PermissionEnum.VENUE_VERIFY, // HOS-3048
         PermissionEnum.EXPERIENCE_CREATE,
         PermissionEnum.EXPERIENCE_VIEW_ALL,
         PermissionEnum.EXPERIENCE_EDIT_ALL,
         PermissionEnum.EXPERIENCE_DELETE,
         PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
         PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
+        PermissionEnum.EXPERIENCE_VERIFY, // HOS-3048
 
         // PARTNER: Partner directory billing + admin management (SPEC-271).
         PermissionEnum.PARTNER_VIEW_ALL,
@@ -841,12 +843,14 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.VENUE_DELETE,
         PermissionEnum.VENUE_MODERATE_REVIEW,
         PermissionEnum.VENUE_MODERATION_CHANGE,
+        PermissionEnum.VENUE_VERIFY, // HOS-3048
         PermissionEnum.EXPERIENCE_CREATE,
         PermissionEnum.EXPERIENCE_VIEW_ALL,
         PermissionEnum.EXPERIENCE_EDIT_ALL,
         PermissionEnum.EXPERIENCE_DELETE,
         PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
         PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
+        PermissionEnum.EXPERIENCE_VERIFY, // HOS-3048
 
         // PARTNER: Partner directory billing + admin management (SPEC-271).
         PermissionEnum.PARTNER_VIEW_ALL,
