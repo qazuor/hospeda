@@ -9,7 +9,7 @@
  * ## Cache design
  *
  * Mirrors the pattern in `./resolver.ts` (the config resolver):
- * - Module-scope `Map<AiFeature, PromptCacheEntry>` keyed by feature.
+ * - Module-scope `Map<AiPromptFeature, PromptCacheEntry>` keyed by prompt feature.
  * - Per-entry timestamps: a cache hit requires `Date.now() - cachedAt < TTL`.
  * - TTL is 300 000 ms (5 min) — same as the config resolver.
  * - `invalidatePromptCache(feature?)` clears one feature or all features.
@@ -30,7 +30,7 @@
  * @module ai-core/config/prompt-resolver
  */
 
-import type { AiFeature } from '@repo/schemas';
+import type { AiPromptFeature } from '@repo/schemas';
 import { DEFAULT_PROMPTS, DEFAULT_RULES } from '../engine/default-prompts.js';
 import { getActivePrompt } from '../storage/prompt.storage.js';
 
@@ -68,7 +68,7 @@ interface PromptCacheEntry {
 }
 
 /** Module-scope per-feature prompt cache. */
-const _promptCache = new Map<AiFeature, PromptCacheEntry>();
+const _promptCache = new Map<AiPromptFeature, PromptCacheEntry>();
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -77,7 +77,7 @@ const _promptCache = new Map<AiFeature, PromptCacheEntry>();
 /**
  * Returns `true` when the cache entry for `feature` is valid and non-expired.
  */
-function isEntryCacheValid(feature: AiFeature): boolean {
+function isEntryCacheValid(feature: AiPromptFeature): boolean {
     const entry = _promptCache.get(feature);
     if (entry === undefined) {
         return false;
@@ -94,7 +94,7 @@ function isEntryCacheValid(feature: AiFeature): boolean {
  */
 export interface ResolveSystemPromptInput {
     /** The AI feature whose system prompt is requested. */
-    readonly feature: AiFeature;
+    readonly feature: AiPromptFeature;
 }
 
 /**
@@ -155,7 +155,7 @@ export interface ResolveSystemPromptResult {
  * invalidatePromptCache();
  * ```
  */
-export function invalidatePromptCache(feature?: AiFeature): void {
+export function invalidatePromptCache(feature?: AiPromptFeature): void {
     if (feature === undefined) {
         _promptCache.clear();
     } else {

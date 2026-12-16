@@ -76,7 +76,7 @@ function PromptEditorHarness({ feature }: HarnessProps) {
             feature,
             content: draftContent.trim(),
             rules: draftRules.trim() || undefined,
-            activate: true
+            isActive: true
         });
     };
 

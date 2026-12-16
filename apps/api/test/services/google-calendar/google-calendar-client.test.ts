@@ -22,6 +22,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     GoogleCalendarApiError,
     GoogleCalendarSyncTokenInvalidError,
+    getCalendarListEntry,
+    listCalendars,
     listEvents
 } from '../../../src/services/google-calendar/google-calendar-client.js';
 
@@ -199,5 +201,30 @@ describe('google-calendar-client', () => {
         await expect(
             listEvents({ accessToken: 'bad', calendarId: 'primary', timeMin: 'x' })
         ).rejects.toBeInstanceOf(GoogleCalendarApiError);
+    });
+
+    describe('request timeouts (HOS-3112)', () => {
+        // These calls sit on synchronous paths (OAuth callback, status read): a
+        // Google that goes quiet must be cut off, not wait for Cloudflare's 524.
+        it('aborts events.list through an AbortSignal', async () => {
+            mockFetch.mockResolvedValue(jsonResponse({ items: [] }));
+            await listEvents({ accessToken: 't', calendarId: 'primary' });
+            expect(mockFetch.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
+        });
+
+        it('aborts calendarList.list through an AbortSignal', async () => {
+            mockFetch.mockResolvedValue(jsonResponse({ items: [] }));
+            await listCalendars({ accessToken: 't' });
+            expect(mockFetch.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
+        });
+
+        it('aborts calendarList.get through an AbortSignal and honours a short ceiling', async () => {
+            mockFetch.mockResolvedValue(jsonResponse({ id: 'a@b.com', summary: 'A' }));
+            await getCalendarListEntry({ accessToken: 't', calendarId: 'a@b.com', timeoutMs: 1 });
+            const signal = mockFetch.mock.calls[0]?.[1].signal as AbortSignal;
+            expect(signal).toBeInstanceOf(AbortSignal);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(signal.aborted).toBe(true);
+        });
     });
 });

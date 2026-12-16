@@ -31,15 +31,12 @@ import type {
 import { useCallback, useRef, useState } from 'react';
 import { trackEvent } from '@/lib/analytics/umami-client';
 import { accommodationsApi } from '@/lib/api/endpoints';
-import {
-    type SearchChatMessage,
-    type SearchChatSseEvent,
-    streamSearchChat
-} from '@/lib/api/search-chat-stream';
+import { type SearchChatSseEvent, streamSearchChat } from '@/lib/api/search-chat-stream';
 import type { PaginatedResponse } from '@/lib/api/types';
 import { visibleApiMessage } from '@/lib/api-errors';
 import { canonicalizeFacetValues } from '@/lib/filters/canonical-facet-order';
 import { createTranslations } from '@/lib/i18n';
+import { trimSentHistory } from './trim-sent-history';
 
 // ─── Public types ──────────────────────────────────────────────────────────────
 
@@ -430,15 +427,9 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                 errorCode: null
             });
 
-            // Build the SSE client payload — echo full history and accumulated filters.
-            const clientMessages: ReadonlyArray<SearchChatMessage> = updatedMessages.map((m) => ({
-                role: m.role,
-                content: m.content
-            }));
-
             void streamSearchChat({
                 apiUrl,
-                messages: clientMessages,
+                messages: trimSentHistory({ messages: updatedMessages }),
                 locale,
                 conversationId: current.conversationId,
                 currentFilters:

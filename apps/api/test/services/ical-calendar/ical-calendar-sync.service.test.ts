@@ -207,7 +207,10 @@ describe('ical-calendar-sync.service', () => {
             // Assert
             expect(mockFetchAndParseIcsFeed).toHaveBeenCalledWith({
                 feedUrl: 'https://www.airbnb.com/calendar/ical/12345.ics?s=abc',
-                fromDate: todayFromDate
+                // HOS-3115: imports from the 1st of the month, with today as the
+                // in-progress anchor; deletion still starts at today.
+                fromDate: `${todayFromDate.slice(0, 7)}-01`,
+                today: todayFromDate
             });
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
                 accommodationId: ACCOMMODATION_ID,

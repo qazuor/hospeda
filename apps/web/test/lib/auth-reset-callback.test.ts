@@ -10,7 +10,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { appendResetCallbackUrl, resolveResetSignInUrl } from '../../src/lib/auth-reset-callback';
+import {
+    appendResetCallbackUrl,
+    isAdminResetCallback,
+    resolveResetSignInUrl
+} from '../../src/lib/auth-reset-callback';
 
 const CTX = {
     siteUrl: 'https://hospeda.com.ar',
@@ -185,5 +189,50 @@ describe('resolveResetSignInUrl (reset-password landing)', () => {
                 String(raw)
             ).toBe(fallbackSignInUrl);
         }
+    });
+});
+
+describe('isAdminResetCallback (HOS-3118)', () => {
+    it('is true only for the exact admin origin', () => {
+        expect(isAdminResetCallback({ ...CTX, rawCallbackUrl: ADMIN_SIGNIN })).toBe(true);
+        expect(
+            isAdminResetCallback({
+                ...DEV_CTX,
+                rawCallbackUrl: 'http://localhost:3000/auth/signin'
+            })
+        ).toBe(true);
+    });
+
+    it('is false for a web callback, an absent one or an untrusted one', () => {
+        const raws = [
+            'https://hospeda.com.ar/es/auth/signin/',
+            null,
+            undefined,
+            '',
+            'https://evil.com/auth/signin',
+            '//evil.com',
+            'javascript:alert(1)',
+            ...NOT_EXACT_ORIGINS
+        ];
+        for (const raw of raws) {
+            expect(isAdminResetCallback({ ...CTX, rawCallbackUrl: raw }), String(raw)).toBe(false);
+        }
+    });
+
+    it('is false when no admin URL is configured or it shares the site origin', () => {
+        expect(
+            isAdminResetCallback({
+                siteUrl: CTX.siteUrl,
+                adminUrl: undefined,
+                rawCallbackUrl: ADMIN_SIGNIN
+            })
+        ).toBe(false);
+        expect(
+            isAdminResetCallback({
+                siteUrl: CTX.siteUrl,
+                adminUrl: CTX.siteUrl,
+                rawCallbackUrl: 'https://hospeda.com.ar/es/auth/signin/'
+            })
+        ).toBe(false);
     });
 });

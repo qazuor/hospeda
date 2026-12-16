@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AccommodationSearchHttpSchema } from '../accommodation/accommodation.http.schema.js';
 import { LanguageEnumSchema } from '../user/user.settings.schema.js';
-import { AI_CHAT_MAX_MESSAGES, AiChatMessageSchema } from './ai-chat.schema.js';
+import { AiChatMessageSchema } from './ai-chat.schema.js';
 import { AiListingSearchIntentSchema, AiSearchVerticalSchema } from './ai-listing-search.schema.js';
 import { SearchIntentEntitiesSchema } from './ai-search-intent.schema.js';
 
@@ -20,10 +20,13 @@ import { SearchIntentEntitiesSchema } from './ai-search-intent.schema.js';
  * of truth shared by the API route and the web SSE client.
  *
  * Convention (matches the rest of the AI schemas): request schemas are `.strict()`,
- * event/output schemas are intentionally open. The message shape and the message
- * cap are reused from the SPEC-200 chat schemas; the filter slot bag is reused from
- * the SPEC-199 search-intent schemas.
+ * event/output schemas are intentionally open. The message shape is reused from
+ * the SPEC-200 chat schemas; the filter slot bag is reused from the SPEC-199
+ * search-intent schemas.
  */
+
+/** Maximum messages per search turn across accommodation, venue and experience. */
+export const AI_SEARCH_CHAT_MAX_MESSAGES = 30;
 
 /**
  * Request body for a single conversational-search turn.
@@ -32,7 +35,7 @@ import { SearchIntentEntitiesSchema } from './ai-search-intent.schema.js';
  * model) and the accumulated filter set so the LLM can apply the new message as a
  * delta and return the complete updated set.
  *
- * @property messages - Prior turns plus the new user message (1..AI_CHAT_MAX_MESSAGES).
+ * @property messages - Prior turns plus the new user message (1..AI_SEARCH_CHAT_MAX_MESSAGES).
  * @property currentFilters - The accumulated filter slots from prior turns. Absent on the first turn.
  * @property locale - Reply + amenity-allowlist language. Defaults to `'es'`.
  * @property conversationId - Server conversation id from a previous turn's `done` event, when continuing. Nullable/optional because persistence is best-effort.
@@ -43,7 +46,7 @@ import { SearchIntentEntitiesSchema } from './ai-search-intent.schema.js';
  */
 export const AiSearchChatRequestSchema = z
     .object({
-        messages: z.array(AiChatMessageSchema).min(1).max(AI_CHAT_MAX_MESSAGES),
+        messages: z.array(AiChatMessageSchema).min(1).max(AI_SEARCH_CHAT_MAX_MESSAGES),
         currentFilters: SearchIntentEntitiesSchema.optional(),
         locale: LanguageEnumSchema.optional().default('es'),
         conversationId: z.string().uuid().nullable().optional(),
