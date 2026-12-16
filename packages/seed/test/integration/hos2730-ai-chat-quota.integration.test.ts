@@ -10,10 +10,14 @@ import {
     and,
     billingOptions,
     eq,
+    planMigrationSubscriptions,
+    planMigrations,
     plans,
     planVersionEntitlements,
     planVersionLimits,
     planVersions,
+    sql,
+    subscriptionScheduledChanges,
     subscriptions,
     users
 } from '@repo/db';
@@ -150,6 +154,67 @@ describe('HOS-2730 migration 0221 (real database)', () => {
             vertical: 'experience',
             versionId: oldExperiencePro.id
         });
+        // A venue Basico subscriber under an announced plan migration (PENDIENTE) with its queued
+        // change: the migration, not this release, decides where it goes.
+        const pendingSub = await anchor({ vertical: 'venue', versionId: oldVenueBasic.id });
+        const venuePremium = untouched[0];
+        if (!venuePremium) throw new Error('setup');
+        const [deadline] = await db
+            .execute(sql`select version from billing_deadline_version order by version limit 1`)
+            .then((result) => (result as unknown as { rows: { version: number }[] }).rows);
+        if (!deadline) throw new Error('no deadline version in the catalog');
+        const [migration] = await db
+            .insert(planMigrations)
+            .values({
+                vertical: 'venue',
+                sourcePlanVersionId: oldVenueBasic.id,
+                targetPlanVersionId: venuePremium.version.id,
+                reason: 'PRICE_INCREASE',
+                announcedAt: new Date(),
+                noticeDays: 60,
+                deadlineVersion: deadline.version,
+                signedBy: pendingSub.userId as string
+            })
+            .returning();
+        const [pendingRow] = await db
+            .insert(planMigrationSubscriptions)
+            .values({
+                planMigrationId: migration?.id ?? '',
+                subscriptionId: pendingSub.id,
+                applicationDate: new Date(Date.now() + 61 * 86_400_000),
+                status: 'PENDIENTE'
+            })
+            .returning();
+        const [premiumOption] = await db
+            .select()
+            .from(billingOptions)
+            .where(
+                and(
+                    eq(billingOptions.planVersionId, venuePremium.version.id),
+                    eq(billingOptions.cycle, 'monthly')
+                )
+            );
+        const [pendingChange] = await db
+            .insert(subscriptionScheduledChanges)
+            .values({
+                subscriptionId: pendingSub.id,
+                targetPlanVersionId: oldVenueBasic.id,
+                targetBillingOptionId: (
+                    await db
+                        .select()
+                        .from(billingOptions)
+                        .where(
+                            and(
+                                eq(billingOptions.planVersionId, oldVenueBasic.id),
+                                eq(billingOptions.cycle, 'monthly')
+                            )
+                        )
+                )[0]?.id as string,
+                effectiveAt: new Date(Date.now() + 61 * 86_400_000),
+                planMigrationSubscriptionId: pendingRow?.id
+            })
+            .returning();
+        expect(premiumOption).toBeDefined();
 
         // Act
         await runMigration(up0221);
@@ -191,6 +256,14 @@ describe('HOS-2730 migration 0221 (real database)', () => {
         expect(byId.get(experienceSub.id)?.planVersionId).toBe(
             after.get('experience-pro')?.version.id
         );
+
+        // the PENDIENTE subscription and its linked queued change stay exactly where they were
+        expect(byId.get(pendingSub.id)?.planVersionId).toBe(oldVenueBasic.id);
+        const [changeAfter] = await db
+            .select()
+            .from(subscriptionScheduledChanges)
+            .where(eq(subscriptionScheduledChanges.id, pendingChange?.id ?? ''));
+        expect(changeAfter?.targetPlanVersionId).toBe(oldVenueBasic.id);
 
         // Premium and accommodation keep their current version
         for (const { plan, version } of untouched) {

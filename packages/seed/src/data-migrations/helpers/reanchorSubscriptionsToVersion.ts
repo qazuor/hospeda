@@ -5,6 +5,7 @@ import {
     eq,
     inArray,
     LIVE_SUBSCRIPTION_STATUSES,
+    planMigrationSubscriptions,
     plans,
     planVersionEntitlements,
     planVersionLimits,
@@ -168,6 +169,32 @@ export function remapBillingOptionId(input: {
     return next.id;
 }
 
+/**
+ * Subscriptions with a pending plan migration (`plan_migration_subscription.status = 'PENDIENTE'`)
+ * and the ids of those pending rows. A pending subscription is on a notice path decided by
+ * its migration (the cron applies it on its date), so a re-anchor that opts into
+ * `skipPendingPlanMigration` leaves it, and any queued change linked to it, untouched.
+ *
+ * @param input.db - Transaction-scoped client.
+ * @returns The pending subscription ids and the pending plan-migration-subscription ids.
+ */
+async function readPendingPlanMigration(input: { readonly db: DrizzleClient }): Promise<{
+    readonly subscriptionIds: ReadonlySet<string>;
+    readonly rowIds: ReadonlySet<string>;
+}> {
+    const rows = await input.db
+        .select({
+            id: planMigrationSubscriptions.id,
+            subscriptionId: planMigrationSubscriptions.subscriptionId
+        })
+        .from(planMigrationSubscriptions)
+        .where(eq(planMigrationSubscriptions.status, 'PENDIENTE'));
+    return {
+        subscriptionIds: new Set(rows.map((row) => row.subscriptionId)),
+        rowIds: new Set(rows.map((row) => row.id))
+    };
+}
+
 /** Outcome of {@link reanchorSubscriptionsToVersion}. */
 export interface ReanchorResult {
     /** Live principal subscriptions moved to the target version. */
@@ -199,6 +226,9 @@ export interface ReanchorResult {
  * @param input.db - Transaction-scoped client.
  * @param input.fromVersionId - Version the subscriptions are anchored to today.
  * @param input.toVersionId - Version to anchor them to.
+ * @param input.skipPendingPlanMigration - When true, a subscription with a PENDIENTE
+ *   `plan_migration_subscription` row, and any queued change linked to it, is left alone
+ *   (HOS-2730). Defaults to false so already-applied migrations keep their behaviour.
  * @returns Counts and affected users.
  * @throws Error when a refusal rule applies or a live row lacks a billing option.
  */
@@ -206,8 +236,12 @@ export async function reanchorSubscriptionsToVersion(input: {
     readonly db: DrizzleClient;
     readonly fromVersionId: string;
     readonly toVersionId: string;
+    readonly skipPendingPlanMigration?: boolean;
 }): Promise<ReanchorResult> {
-    const { db, fromVersionId, toVersionId } = input;
+    const { db, fromVersionId, toVersionId, skipPendingPlanMigration = false } = input;
+    const pending = skipPendingPlanMigration
+        ? await readPendingPlanMigration({ db })
+        : { subscriptionIds: new Set<string>(), rowIds: new Set<string>() };
     if (fromVersionId === toVersionId)
         return { movedCount: 0, remappedScheduledChanges: 0, userIds: [] };
     const [from] = await db
@@ -281,16 +315,18 @@ export async function reanchorSubscriptionsToVersion(input: {
         }
     });
 
-    const live = await db
-        .select()
-        .from(subscriptions)
-        .where(
-            and(
-                eq(subscriptions.planVersionId, fromVersionId),
-                eq(subscriptions.class, 'PRINCIPAL'),
-                inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+    const live = (
+        await db
+            .select()
+            .from(subscriptions)
+            .where(
+                and(
+                    eq(subscriptions.planVersionId, fromVersionId),
+                    eq(subscriptions.class, 'PRINCIPAL'),
+                    inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+                )
             )
-        );
+    ).filter((row) => !pending.subscriptionIds.has(row.id));
     for (const row of live) {
         if (!row.billingOptionId)
             throw new Error(`Live subscription ${row.id} has no billing option`);
@@ -307,10 +343,19 @@ export async function reanchorSubscriptionsToVersion(input: {
 
     // A queued change that still targets the old version would re-anchor its
     // subscription BACK onto it when it fires, silently dropping the new grant.
-    const queued = await db
-        .select()
-        .from(subscriptionScheduledChanges)
-        .where(eq(subscriptionScheduledChanges.targetPlanVersionId, fromVersionId));
+    const queued = (
+        await db
+            .select()
+            .from(subscriptionScheduledChanges)
+            .where(eq(subscriptionScheduledChanges.targetPlanVersionId, fromVersionId))
+    ).filter(
+        (change) =>
+            !pending.subscriptionIds.has(change.subscriptionId) &&
+            !(
+                change.planMigrationSubscriptionId !== null &&
+                pending.rowIds.has(change.planMigrationSubscriptionId)
+            )
+    );
     for (const change of queued) {
         const nextOptionId = remapBillingOptionId({
             oldOptionId: change.targetBillingOptionId,
@@ -364,14 +409,20 @@ export interface ReanchorOlderResult extends ReanchorResult {
  * @param input.db - Transaction-scoped client.
  * @param input.planId - The plan whose older versions are swept.
  * @param input.toVersionId - The version to anchor to.
+ * @param input.skipPendingPlanMigration - Forwarded to {@link reanchorSubscriptionsToVersion}:
+ *   rows with a PENDIENTE plan migration are neither moved nor counted as blocking.
  * @returns Summed counts, affected users and the skipped sources.
  */
 export async function reanchorOlderVersions(input: {
     readonly db: DrizzleClient;
     readonly planId: string;
     readonly toVersionId: string;
+    readonly skipPendingPlanMigration?: boolean;
 }): Promise<ReanchorOlderResult> {
-    const { db, planId, toVersionId } = input;
+    const { db, planId, toVersionId, skipPendingPlanMigration = false } = input;
+    const pending = skipPendingPlanMigration
+        ? await readPendingPlanMigration({ db })
+        : { subscriptionIds: new Set<string>(), rowIds: new Set<string>() };
     const versions = await db.select().from(planVersions).where(eq(planVersions.planId, planId));
     let movedCount = 0;
     let remappedScheduledChanges = 0;
@@ -379,27 +430,44 @@ export async function reanchorOlderVersions(input: {
     const skipped: SkippedReanchor[] = [];
     for (const version of versions) {
         if (version.id === toVersionId) continue;
-        const live = await db
-            .select({ id: subscriptions.id })
-            .from(subscriptions)
-            .where(
-                and(
-                    eq(subscriptions.planVersionId, version.id),
-                    eq(subscriptions.class, 'PRINCIPAL'),
-                    inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+        const live = (
+            await db
+                .select({ id: subscriptions.id })
+                .from(subscriptions)
+                .where(
+                    and(
+                        eq(subscriptions.planVersionId, version.id),
+                        eq(subscriptions.class, 'PRINCIPAL'),
+                        inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+                    )
                 )
-            );
-        const queued = await db
-            .select({ id: subscriptionScheduledChanges.id })
-            .from(subscriptionScheduledChanges)
-            .where(eq(subscriptionScheduledChanges.targetPlanVersionId, version.id));
+        ).filter((row) => !pending.subscriptionIds.has(row.id));
+        const queued = (
+            await db
+                .select({
+                    id: subscriptionScheduledChanges.id,
+                    subscriptionId: subscriptionScheduledChanges.subscriptionId,
+                    planMigrationSubscriptionId:
+                        subscriptionScheduledChanges.planMigrationSubscriptionId
+                })
+                .from(subscriptionScheduledChanges)
+                .where(eq(subscriptionScheduledChanges.targetPlanVersionId, version.id))
+        ).filter(
+            (change) =>
+                !pending.subscriptionIds.has(change.subscriptionId) &&
+                !(
+                    change.planMigrationSubscriptionId !== null &&
+                    pending.rowIds.has(change.planMigrationSubscriptionId)
+                )
+        );
         if (live.length === 0 && queued.length === 0) continue;
         try {
             const result = await db.transaction(async (savepoint) =>
                 reanchorSubscriptionsToVersion({
                     db: savepoint,
                     fromVersionId: version.id,
-                    toVersionId
+                    toVersionId,
+                    skipPendingPlanMigration
                 })
             );
             movedCount += result.movedCount;

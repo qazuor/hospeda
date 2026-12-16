@@ -91,7 +91,8 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
             const stragglers = await reanchorOlderVersions({
                 db: ctx.db,
                 planId: plan.id,
-                toVersionId: current.id
+                toVersionId: current.id,
+                skipPendingPlanMigration: true
             });
             skipped.push(...stragglers.skipped.map((item) => ({ slug, item })));
             continue;
@@ -189,7 +190,8 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
         const moved = await reanchorOlderVersions({
             db: ctx.db,
             planId: plan.id,
-            toVersionId: newVersionId
+            toVersionId: newVersionId,
+            skipPendingPlanMigration: true
         });
         skipped.push(...moved.skipped.map((item) => ({ slug, item })));
         logger.info(
