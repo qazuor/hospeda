@@ -880,7 +880,13 @@ describe('G7 smoke — exact address reaches the PATCH body (H-117)', () => {
 describe('G7 smoke — SEO override reaches the PATCH body (H-121)', () => {
     it('should send seoTitle alone when only the title changes', async () => {
         const user = userEvent.setup({ delay: null });
-        render(<SeoForm {...COMMON} />);
+        render(
+            <SeoForm
+                {...COMMON}
+                listingId="acc-123"
+                vertical="accommodation"
+            />
+        );
 
         const title = screen.getByLabelText(/título para google/i) as HTMLInputElement;
         await user.type(title, 'A'.repeat(30));
@@ -894,7 +900,13 @@ describe('G7 smoke — SEO override reaches the PATCH body (H-121)', () => {
 
     it('should reject a title under 30 chars without calling the API', async () => {
         const user = userEvent.setup({ delay: null });
-        render(<SeoForm {...COMMON} />);
+        render(
+            <SeoForm
+                {...COMMON}
+                listingId="acc-123"
+                vertical="accommodation"
+            />
+        );
 
         const title = screen.getByLabelText(/título para google/i) as HTMLInputElement;
         await user.type(title, 'too short');

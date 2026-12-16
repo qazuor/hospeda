@@ -18,7 +18,33 @@
 
 import type { Image, ListingCompletenessListing } from '@repo/schemas';
 import type { ListingFaq } from '@/components/account/editor/faq-model';
+import type { SupportedLocale } from '@/lib/i18n';
 import type { ListingDetail } from '@/lib/listing/owner-listings';
+import { resolveI18nTextWithLegacyFallback } from '@/lib/resolve-i18n-text';
+
+/** Seeds the SEO form with its overrides and localized listing defaults. */
+export function readListingSeo({
+    detail,
+    locale
+}: {
+    readonly detail: ListingDetail;
+    readonly locale: SupportedLocale;
+}) {
+    return {
+        seoTitle: detail.seo?.title ?? '',
+        seoDescription: detail.seo?.description ?? '',
+        seoTitleDefault: resolveI18nTextWithLegacyFallback({
+            i18n: detail.nameI18n,
+            legacy: detail.name,
+            locale
+        }),
+        seoDescriptionDefault: resolveI18nTextWithLegacyFallback({
+            i18n: detail.summaryI18n,
+            legacy: detail.summary ?? detail.description,
+            locale
+        })
+    };
+}
 
 /** One stored video as the venue editor's video widget reads it. */
 export interface ListingVideoEntry {

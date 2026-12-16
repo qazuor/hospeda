@@ -93,9 +93,10 @@ describe('publisher directory direct guards', () => {
         // propiedades/[id]/codigo-qr and comercio/[vertical]/[id]/codigo-qr.
         // 57 = 56 + the venue promotions entry, comercio/promociones (HOS-2770).
         // 58 = 57 + the per-listing reviews page, comercio/[vertical]/[id]/resenas (HOS-2707).
-        // 59 = 58 + the account-wide reviews page, comercio/[vertical]/resenas (HOS-3050).
+        // 60 = 58 + the owner SEO editor page, comercio/[vertical]/[id]/editar/seo (HOS-3047)
+        // + the account-wide reviews page, comercio/[vertical]/resenas (HOS-3050).
         expect(inventory.length).toBeGreaterThan(0);
-        expect(inventory).toHaveLength(59);
+        expect(inventory).toHaveLength(60);
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {
         const source = readFileSync(resolve(root, relative), 'utf8');
