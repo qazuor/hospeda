@@ -42,12 +42,12 @@ describe('event detail cache policy', () => {
 });
 
 describe('event detail cache wiring', () => {
-    it('passes the displayed cards to the policy and forwards its tags unchanged', () => {
-        const source = readFileSync(
-            resolve(__dirname, '../../src/pages/[lang]/eventos/[slug].astro'),
-            'utf8'
-        );
+    const source = readFileSync(
+        resolve(__dirname, '../../src/pages/[lang]/eventos/[slug].astro'),
+        'utf8'
+    );
 
+    it('passes the displayed cards to the policy and forwards its tags unchanged', () => {
         expect(source).toMatch(/<EventNearbyStays\b[^>]*\bcards=\{nearbyStays\.cards\}/);
         expect(source).toMatch(
             /const\s+cachePolicy\s*=\s*buildEventDetailCachePolicy\(\{\s*slug,\s*eventId,\s*cards:\s*nearbyStays\.cards\s*,?\s*\}\)/
@@ -56,5 +56,13 @@ describe('event detail cache wiring', () => {
             /applyCacheHeaders\(\{[^}]*\bcacheable:\s*cachePolicy\.cacheable\s*,/
         );
         expect(source).toMatch(/applyCacheHeaders\(\{[^}]*\btags:\s*cachePolicy\.tags\s*,?\s*\}\)/);
+    });
+
+    it('vetoes caching when the nearby stays read is degraded', () => {
+        const [beforeCacheHeaders] = source.split('applyCacheHeaders({', 1);
+
+        expect(beforeCacheHeaders).toMatch(
+            /^\s*if\s*\(nearbyStays\.degraded\)\s*markResponseDegraded\(\{\s*locals:\s*Astro\.locals\s*\}\);/m
+        );
     });
 });
