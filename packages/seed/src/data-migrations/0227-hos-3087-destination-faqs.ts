@@ -19,7 +19,7 @@ export const destinationFaqBackfill = [
             ['¿Dónde está Argentina?', 'Argentina es un país de América del Sur.', 'Ubicación'],
             [
                 '¿Qué hacer en un viaje por Argentina?',
-                'Puedes conocer el tango en Buenos Aires, explorar la oferta de vinos en Mendoza o visitar las termas del Litoral.',
+                'Podés conocer el tango en Buenos Aires, explorar la oferta de vinos en Mendoza o visitar las termas del Litoral.',
                 'Qué hacer'
             ],
             [
@@ -29,7 +29,7 @@ export const destinationFaqBackfill = [
             ],
             [
                 '¿Dónde encontrar alojamiento para una escapada termal en Argentina?',
-                'En Federación, Entre Ríos, hay hoteles, cabañas, departamentos y campings. La ciudad cuenta con un parque termal.',
+                'Una opción en Argentina es el Litoral: en Entre Ríos podés alojarte cerca del Parque Termal de Federación o dentro de los complejos Termas de Villa Elisa y Termas Concepción, en Concepción del Uruguay. Consultá el listado de alojamientos para comparar opciones por destino.',
                 'Servicios'
             ]
         ]
@@ -54,8 +54,8 @@ export const destinationFaqBackfill = [
                 'Cultura'
             ],
             [
-                '¿Qué alojamientos hay en Federación, en el Litoral Argentino?',
-                'Federación cuenta con hoteles, cabañas, departamentos y campings.',
+                '¿Dónde encontrar alojamiento en el Litoral Argentino?',
+                'Colón, Gualeguaychú y Federación son ejemplos de destinos entrerrianos del Litoral con hoteles, cabañas y campings. Para buscar en otras localidades de la región, consultá el listado de alojamientos por destino.',
                 'Servicios'
             ]
         ]
@@ -71,12 +71,12 @@ export const destinationFaqBackfill = [
             ],
             [
                 '¿Qué hacer en Entre Ríos?',
-                'Puedes combinar playas fluviales, complejos termales y visitas históricas. Colón, Gualeguaychú y Concepción del Uruguay son destinos costeros de la provincia.',
+                'Podés combinar playas fluviales, complejos termales y visitas históricas. Colón, Gualeguaychú y Concepción del Uruguay son destinos costeros de la provincia.',
                 'Qué hacer'
             ],
             [
                 '¿Dónde visitar un complejo termal en Entre Ríos?',
-                'Las Termas de Villa Elisa tienen piscinas de distintas temperaturas, spa y alojamiento. También puedes visitar el Parque Termal de Federación.',
+                'Las Termas de Villa Elisa tienen piscinas de distintas temperaturas, spa y alojamiento. También podés visitar el Parque Termal de Federación.',
                 'Qué hacer'
             ],
             [
@@ -97,7 +97,7 @@ export const destinationFaqBackfill = [
             ],
             [
                 '¿Qué hacer en el Departamento Uruguay?',
-                'En Concepción del Uruguay puedes recorrer la Plaza Ramírez y la Basílica de la Inmaculada Concepción, o visitar la Isla del Puerto y el balneario Banco Pelay.',
+                'En Concepción del Uruguay podés recorrer la Plaza Ramírez y la Basílica de la Inmaculada Concepción, o visitar la Isla del Puerto y el balneario Banco Pelay.',
                 'Qué hacer'
             ],
             [

@@ -1,10 +1,17 @@
+import { destinationFaqs, destinations } from '@repo/db/schemas';
 import { BaseFaqPublicSchema } from '@repo/schemas';
-import { describe, expect, it } from 'vitest';
+import { eq, type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import { describe, expect, it, vi } from 'vitest';
 import argentina from '../../src/data/destination/100-destination-argentina.json';
 import litoral from '../../src/data/destination/101-destination-litoral.json';
 import entreRios from '../../src/data/destination/102-destination-entre-rios.json';
 import departamentoUruguay from '../../src/data/destination/103-destination-departamento-uruguay.json';
-import { destinationFaqBackfill } from '../../src/data-migrations/0227-hos-3087-destination-faqs';
+import {
+    destinationFaqBackfill,
+    up
+} from '../../src/data-migrations/0227-hos-3087-destination-faqs';
+import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 import manifest from '../../src/manifest-required.json';
 
 describe('HOS-3087 destination FAQ baseline and backfill', () => {
@@ -31,5 +38,95 @@ describe('HOS-3087 destination FAQ baseline and backfill', () => {
                 BaseFaqPublicSchema.pick({ question: true, answer: true }).safeParse(faq).success
             ).toBe(true);
         }
+    });
+});
+
+function buildCtx() {
+    const deletedAt = new Date('2026-01-01T00:00:00Z');
+    const destinationRows = [
+        { slug: 'argentina', id: 'empty-destination', deletedAt: null },
+        { slug: 'litoral', id: 'edited-destination', deletedAt: null },
+        { slug: 'entre-rios', id: 'destination-with-deleted-faq', deletedAt: null },
+        { slug: 'departamento-uruguay', id: 'deleted-destination', deletedAt }
+    ];
+    const faqRows = [
+        { id: 'editorial-faq', destinationId: 'edited-destination', deletedAt: null },
+        { id: 'removed-faq', destinationId: 'destination-with-deleted-faq', deletedAt }
+    ];
+    const dialect = new PgDialect();
+    const select = () => ({
+        from: (table: typeof destinations | typeof destinationFaqs) => ({
+            where: (condition: SQL) => ({
+                limit: async (count: number) => {
+                    const query = dialect.sqlToQuery(condition);
+                    const [key] = query.params;
+                    const column =
+                        table === destinations ? destinations.slug : destinationFaqs.destinationId;
+                    // Reject extra predicates rather than silently ignoring a soft-delete filter.
+                    expect(query).toEqual(dialect.sqlToQuery(eq(column, key)));
+                    return (
+                        table === destinations
+                            ? destinationRows.filter(({ slug }) => slug === key)
+                            : faqRows.filter(({ destinationId }) => destinationId === key)
+                    ).slice(0, count);
+                }
+            })
+        })
+    });
+    const values = vi.fn((rows: Array<typeof destinationFaqs.$inferInsert>) => ({
+        onConflictDoNothing: () => ({
+            returning: async () => {
+                const inserted = rows.filter(({ id }) => !faqRows.some((row) => row.id === id));
+                for (const { id, destinationId } of inserted) {
+                    if (!id) throw new Error('Expected a deterministic FAQ id');
+                    faqRows.push({ id, destinationId, deletedAt: null });
+                }
+                return inserted.map(({ id }) => ({ id }));
+            }
+        })
+    }));
+    const insert = vi.fn((table: typeof destinationFaqs) => {
+        expect(table).toBe(destinationFaqs);
+        return { values };
+    });
+    const ctx = {
+        db: { select, insert },
+        actor: { id: 'migration-actor' },
+        models: {},
+        services: {},
+        helpers: {}
+    } as unknown as SeedMigrationCtx;
+
+    return { ctx, insert, values };
+}
+
+describe('HOS-3087 destination FAQ migration up()', () => {
+    it('inserts only for the active destination with no FAQ rows', async () => {
+        const { ctx, insert, values } = buildCtx();
+
+        const result = await up(ctx);
+
+        expect(insert).toHaveBeenCalledTimes(1);
+        expect(values).toHaveBeenCalledWith(
+            argentina.faqs.map((faq, displayOrder) =>
+                expect.objectContaining({
+                    ...faq,
+                    destinationId: 'empty-destination',
+                    displayOrder
+                })
+            )
+        );
+        expect(result.summary).toBe('Inserted 4 destination FAQs');
+    });
+
+    it('does not attempt any inserts on a second run against the same data', async () => {
+        const { ctx, insert } = buildCtx();
+        await up(ctx);
+        insert.mockClear();
+
+        const second = await up(ctx);
+
+        expect(insert).not.toHaveBeenCalled();
+        expect(second.summary).toBe('Inserted 0 destination FAQs');
     });
 });
