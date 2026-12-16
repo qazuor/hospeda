@@ -52,6 +52,8 @@ import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import VenueEventsCta from '@/components/venue/VenueEventsCta.astro';
 import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
+import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
+import { getListingExternalReputation } from '@/lib/api/endpoints';
 import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
 import FaqAccordion from '@/components/accommodation/FaqAccordion.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
@@ -145,6 +147,7 @@ const blockLang = resolveBlockLangs({ entity: raw, locale });
 // public payload carries no publication field to re-check.
 
 const venue = toVenueDetailPageProps({ item: raw, locale });
+const reputationPromise = getListingExternalReputation({ vertical: 'venue', listingId: venue.id });
 const dimensionRatings = resolveDimensionAverages({ vertical: 'venue', rating: venue.rating });
 
 // --- Edge cacheability (HOS-369 W2-4) ---
@@ -204,6 +207,7 @@ const reviewsResult =
 const faqsResult =
     faqsSettled.status === 'fulfilled' ? faqsSettled.value : null;
 
+const reputation = await reputationPromise;
 const reviews: readonly VenueReviewPublicItem[] =
     reviewsResult?.ok ? reviewsResult.data.items : [];
 const totalReviews: number =
@@ -715,6 +719,7 @@ const headerProps = {
 
         <!-- Slot 8: reviews preview + form (not catalog sections). -->
         <ListingDetailSlot name="reviews">
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
             <VenueReviewsPreview
                 reviews={reviews}
                 totalReviews={totalReviews}

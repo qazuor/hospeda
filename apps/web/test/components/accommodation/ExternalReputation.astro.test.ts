@@ -125,3 +125,18 @@ describe('ExternalReputation.astro', () => {
         });
     });
 });
+it.each([
+    ['comer-y-salir', 'venue'],
+    ['experiencias', 'experience']
+])('renders the shared reputation block on %s using its own public endpoint', (page, vertical) => {
+    const source = readFileSync(
+        new URL(`../../../src/pages/[lang]/${page}/[slug].astro`, import.meta.url),
+        'utf8'
+    );
+    expect(source).toContain(
+        `getListingExternalReputation({ vertical: '${vertical}', listingId: ${vertical}.id })`
+    );
+    expect(source).toMatch(
+        /<ExternalReputation\s+reputationData=\{reputation.ok \? reputation.data :/
+    );
+});

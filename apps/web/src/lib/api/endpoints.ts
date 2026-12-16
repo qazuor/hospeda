@@ -28,6 +28,7 @@ import type {
     PublicBusinessLine,
     PublicHostTradeCatalog,
     QrCodeResolution,
+    ReputationTarget,
     VenuePromotionPublic,
     VenuePublic,
     VenuePublicFilterOptions,
@@ -78,6 +79,19 @@ interface DestinationStatsItem {
 }
 
 const BASE = '/api/v1/public';
+
+/** Read external reputation without forwarding any session credentials. */
+export function getListingExternalReputation({
+    vertical,
+    listingId
+}: ReputationTarget): Promise<ApiResult<ExternalReputationBlock>> {
+    const paths = {
+        accommodation: `${BASE}/accommodations/${listingId}/external-reputation`,
+        venue: `${BASE}/venues/${listingId}/external-reputation`,
+        experience: `${BASE}/experiences/${listingId}/external-reputation`
+    };
+    return apiClient.get({ path: paths[vertical] });
+}
 
 // --- Testimonials ---
 
