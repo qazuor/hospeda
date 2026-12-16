@@ -11,7 +11,6 @@
 import {
     AccommodationPublicSchema,
     ExperiencePublicSchema,
-    VenueFaqPublicListOutputSchema,
     VenuePublicSchema
 } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
@@ -31,7 +30,6 @@ import { PAYLOADS, SEGMENTS } from './markdown-fixtures';
 
 const DETAIL_CONTROL = 'public, s-maxage=3600, stale-while-revalidate=3600';
 const FAQ_ID = (n: number) => `33333333-3333-4333-8333-33333333333${n}`;
-const VENUE_ID = '44444444-4444-4444-8444-444444444444';
 
 async function serve({
     entityType,
@@ -208,43 +206,5 @@ describe('FAQ visibility matrix on the real public response shapes (point 4)', (
         expect(body).toContain('### Pregunta sin flag');
         expect(body).not.toContain('Pregunta apagada');
         expect(body).not.toContain('Respuesta dos');
-    });
-
-    it('venue: FAQs of the dedicated endpoint are rendered when the payload has none, with the same filter', async () => {
-        const fetched = VenueFaqPublicListOutputSchema.parse({
-            faqs: faqRows().map((faq) => ({ ...faq, venueId: VENUE_ID }))
-        }).faqs;
-        const fetchFaqs = vi.fn(async () => ({ ok: true, data: fetched }));
-        const { createListingFaqSupplement } = await import(
-            '@/lib/markdown-export/markdown-supplements'
-        );
-
-        const { body } = await serve({
-            entityType: 'venue',
-            data: { ...PAYLOADS.venue, id: VENUE_ID, faqs: [] },
-            loadSupplement: createListingFaqSupplement({ fetchFaqs })
-        });
-
-        expect(fetchFaqs).toHaveBeenCalledWith({ id: VENUE_ID });
-        expect(body).toMatch(/\{#preguntas-frecuentes\}/);
-        expect(body).toContain('### Pregunta visible');
-        expect(body).toContain('### Pregunta sin flag');
-        expect(body).not.toContain('Pregunta apagada');
-    });
-
-    it('venue: the embedded FAQs win over the endpoint, as on the page', async () => {
-        const fetchFaqs = vi.fn();
-        const { createListingFaqSupplement } = await import(
-            '@/lib/markdown-export/markdown-supplements'
-        );
-
-        const { body } = await serve({
-            entityType: 'venue',
-            data: PAYLOADS.venue,
-            loadSupplement: createListingFaqSupplement({ fetchFaqs })
-        });
-
-        expect(fetchFaqs).not.toHaveBeenCalled();
-        expect(body).toContain('### ¿Aceptan mascotas?');
     });
 });

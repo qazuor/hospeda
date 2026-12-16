@@ -37,13 +37,19 @@ export type MarkdownSupplementLoader = (params: {
 interface ApiReadResult {
     readonly ok: boolean;
     readonly data?: unknown;
+    /** A 2xx the API marked `no-store` (HOS-2009): its content is not cacheable. */
+    readonly degraded?: true;
 }
 
 /**
  * The FAQ supplement of a venue or an experience: the dedicated endpoint is
  * read only when the detail payload embeds no FAQ, the same rule the HTML page
- * applies (`resolveExperienceFaqs`, and its inline twin in `comer-y-salir`). A
- * failed call leaves the section empty, as on the page.
+ * applies (`resolveExperienceFaqs`, and its inline twin in `comer-y-salir`).
+ *
+ * When that read is needed and it fails (a non-2xx, a throw, or a 2xx the API
+ * marked degraded), the twin is incomplete: it is served, with no FAQ section,
+ * but marked `degraded` so it is never cached (HOS-962 review round 2). A
+ * successful empty list is complete: the listing has no FAQ.
  *
  * @param params.fetchFaqs - The listing's public FAQ endpoint.
  * @returns The loader.
@@ -57,12 +63,16 @@ export function createListingFaqSupplement({
         const inline = payload.faqs;
         if (Array.isArray(inline) && inline.length > 0) return {};
         const id = typeof payload.id === 'string' ? payload.id : '';
-        if (!id) return {};
+        if (!id) return { degraded: true };
         try {
             const result = await fetchFaqs({ id });
-            return result.ok ? { fetchedFaqs: result.data } : {};
+            if (!result.ok) return { degraded: true };
+            return {
+                fetchedFaqs: result.data,
+                ...(result.degraded === true && { degraded: true })
+            };
         } catch {
-            return {};
+            return { degraded: true };
         }
     };
 }

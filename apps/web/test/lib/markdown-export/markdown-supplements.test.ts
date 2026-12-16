@@ -142,15 +142,37 @@ describe('createListingFaqSupplement — the dedicated FAQ endpoint, as the page
         expect(supplement).toEqual({ fetchedFaqs: rows });
     });
 
-    it('leaves the FAQs empty when the endpoint fails or throws, like the page', async () => {
+    it('a successful empty list is complete, not degraded', async () => {
+        const load = createListingFaqSupplement({
+            fetchFaqs: async () => ({ ok: true, data: [] })
+        });
+
+        expect(await load({ payload: { id: 'v1', faqs: [] } })).toEqual({ fetchedFaqs: [] });
+    });
+
+    it('degrades when the needed read fails, throws, or answers a degraded 2xx', async () => {
         const failing = createListingFaqSupplement({ fetchFaqs: async () => ({ ok: false }) });
         const throwing = createListingFaqSupplement({
             fetchFaqs: async () => {
                 throw new Error('down');
             }
         });
+        const rows = [{ question: 'q', answer: 'a' }];
+        const degraded = createListingFaqSupplement({
+            fetchFaqs: async () => ({ ok: true, data: rows, degraded: true as const })
+        });
 
-        expect(await failing({ payload: { id: 'v1' } })).toEqual({});
-        expect(await throwing({ payload: { id: 'v1' } })).toEqual({});
+        expect(await failing({ payload: { id: 'v1' } })).toEqual({ degraded: true });
+        expect(await throwing({ payload: { id: 'v1' } })).toEqual({ degraded: true });
+        expect(await degraded({ payload: { id: 'v1' } })).toEqual({
+            fetchedFaqs: rows,
+            degraded: true
+        });
+    });
+
+    it('a failing endpoint does not degrade a twin that never needed it', async () => {
+        const load = createListingFaqSupplement({ fetchFaqs: async () => ({ ok: false }) });
+
+        expect(await load({ payload: { id: 'v1', faqs: [{ question: 'q' }] } })).toEqual({});
     });
 });
