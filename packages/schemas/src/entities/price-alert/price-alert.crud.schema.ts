@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AccommodationIdSchema, PriceAlertIdSchema } from '../../common/id.schema.js';
+import { ExperienceIdSchema } from '../experience/experience.schema.js';
 
 /**
  * PriceAlert CRUD input schemas (SPEC-286 G-1).
@@ -23,9 +24,7 @@ import { AccommodationIdSchema, PriceAlertIdSchema } from '../../common/id.schem
  * };
  * ```
  */
-export const CreatePriceAlertInputSchema = z.object({
-    accommodationId: AccommodationIdSchema,
-
+const PriceAlertThresholdSchema = z.object({
     /**
      * Optional drop threshold (1-100). Omitted means "any drop" — persisted
      * as `null` on the entity (see {@link PriceAlertSchema.targetPercentDrop}
@@ -38,6 +37,19 @@ export const CreatePriceAlertInputSchema = z.object({
         .max(100, { message: 'zodError.priceAlert.targetPercentDrop.max' })
         .optional()
 });
+
+/** Legacy accommodation requests may omit the discriminator. */
+export const CreatePriceAlertInputSchema = PriceAlertThresholdSchema.extend({
+    listingType: z.enum(['accommodation', 'experience']).optional(),
+    accommodationId: AccommodationIdSchema.optional(),
+    experienceId: ExperienceIdSchema.optional()
+}).refine(
+    ({ listingType, accommodationId, experienceId }) => {
+        if (listingType === 'experience') return !!experienceId && !accommodationId;
+        return !!accommodationId && !experienceId;
+    },
+    { message: 'Provide exactly one listing ID matching the listing type' }
+);
 
 /**
  * TypeScript type for the create-alert input, inferred from
