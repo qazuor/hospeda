@@ -20,7 +20,7 @@
 
 import type { DrizzleClient, SelectAiPromptVersion } from '@repo/db';
 import { aiPromptVersions, and, desc, eq, getDb, isNull, max, withTransaction } from '@repo/db';
-import type { AiFeature } from '@repo/schemas';
+import type { AiPromptFeature } from '@repo/schemas';
 
 // ---------------------------------------------------------------------------
 // Input / output shapes (RO-RO)
@@ -31,7 +31,7 @@ import type { AiFeature } from '@repo/schemas';
  */
 export interface GetActivePromptInput {
     /** The AI feature whose active system prompt is requested. */
-    readonly feature: AiFeature;
+    readonly feature: AiPromptFeature;
     /** Optional transaction client (falls back to `getDb()`). */
     readonly tx?: DrizzleClient;
 }
@@ -106,7 +106,7 @@ export async function getActivePrompt(input: GetActivePromptInput): Promise<GetA
  */
 export interface CreatePromptVersionInput {
     /** The AI feature this prompt belongs to. */
-    readonly feature: AiFeature;
+    readonly feature: AiPromptFeature;
     /** System-prompt content. */
     readonly content: string;
     /**
@@ -140,7 +140,7 @@ export interface ActivatePromptVersionInput {
  */
 export interface ListPromptVersionsByFeatureInput {
     /** The AI feature whose versions to list. */
-    readonly feature: AiFeature;
+    readonly feature: AiPromptFeature;
     /** When `true`, soft-deleted rows are included. Default `false`. */
     readonly includeDeleted?: boolean;
     /** Optional transaction client. */

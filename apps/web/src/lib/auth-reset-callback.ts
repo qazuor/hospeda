@@ -118,3 +118,29 @@ export function resolveResetSignInUrl({
 }): string {
     return validateResetCallbackUrl({ rawCallbackUrl, siteUrl, adminUrl }) ?? fallbackSignInUrl;
 }
+
+/**
+ * Tells whether the validated `callbackUrl` points at the ADMIN app (HOS-3118).
+ *
+ * The web and the admin keep separate sessions (HOS-2766), so a reset that
+ * started from the admin login does not need the web session closed to sign in
+ * there. Only the exact configured admin origin counts: an absent, malformed,
+ * untrusted or web-origin callback answers `false`, and so does a deployment
+ * where the admin and the site share an origin (nothing to tell apart).
+ *
+ * @param params - RO: the raw `callbackUrl` query value and the allowlist context.
+ * @returns `true` only when the callback is allowed and its origin is the admin's.
+ */
+export function isAdminResetCallback({
+    rawCallbackUrl,
+    siteUrl,
+    adminUrl
+}: ResetCallbackContext & {
+    readonly rawCallbackUrl: string | null | undefined;
+}): boolean {
+    const callbackUrl = validateResetCallbackUrl({ rawCallbackUrl, siteUrl, adminUrl });
+    if (!callbackUrl) return false;
+    const adminOrigin = safeOrigin({ url: adminUrl });
+    if (!adminOrigin || adminOrigin === safeOrigin({ url: siteUrl })) return false;
+    return new URL(callbackUrl).origin === adminOrigin;
+}

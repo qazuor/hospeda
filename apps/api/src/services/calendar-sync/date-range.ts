@@ -63,6 +63,39 @@ const marketDayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: MARKET_T
 export const getTodayInMarketTimezone = (): string => marketDayFormatter.format(new Date());
 
 /**
+ * Returns the first day of the CURRENT month, `YYYY-MM-DD`, in
+ * {@link MARKET_TIMEZONE} (HOS-3115).
+ *
+ * This is the lower bound of what an external-calendar sync IMPORTS: the host's
+ * occupancy calendar shows the current month, so days already gone this month
+ * must be imported too. It is NOT the bound of what a sync may delete — a sync
+ * only ever deletes rows from today forward; past rows are append-only.
+ *
+ * @param params.today - "Today" as `YYYY-MM-DD`; defaults to {@link getTodayInMarketTimezone}.
+ * @returns The first day of `today`'s month, `YYYY-MM-DD`.
+ */
+export const getMonthStartInMarketTimezone = (params?: { readonly today?: string }): string =>
+    `${(params?.today ?? getTodayInMarketTimezone()).slice(0, 7)}-01`;
+
+/**
+ * Whether a sync should import `date` of an event (HOS-3115): every day from the
+ * first of the current month, plus ALL days of an event still in progress or
+ * upcoming (`endDate` exclusive, after today) so a stay that began last month is
+ * imported from its real start.
+ *
+ * @param params.date - The day being considered, `YYYY-MM-DD`.
+ * @param params.endDate - The event's exclusive end day, `YYYY-MM-DD`.
+ * @param params.monthStart - First day of the current month, `YYYY-MM-DD`.
+ * @param params.today - Today, `YYYY-MM-DD`.
+ */
+export const isImportableDate = (params: {
+    readonly date: string;
+    readonly endDate: string;
+    readonly monthStart: string;
+    readonly today: string;
+}): boolean => params.date >= params.monthStart || params.endDate > params.today;
+
+/**
  * Defensive cap on the number of days a single event/reservation may occupy.
  * Guards against a pathological multi-year event exploding into tens of
  * thousands of rows.

@@ -339,7 +339,7 @@ function AiPlaygroundPage() {
                 await createPromptMutation.mutateAsync({
                     feature: selectedFeature,
                     content: promptContent.trim(),
-                    activate: true
+                    isActive: true
                 });
             }
 

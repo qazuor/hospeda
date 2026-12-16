@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { VenueMenuReplacePayloadSchema, VenueMenuTranslationRequestSchema } from '@repo/schemas';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueMenuManager } from '../../../src/components/venue/VenueMenuManager.client';
+import { buildMenuPayload, EMPTY_SECTION } from '../../../src/components/venue/venue-menu-draft';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), has: vi.fn() }));
 vi.mock('../../../src/hooks/useListingPlanGate', () => ({
@@ -78,7 +80,10 @@ describe('AI menu translation review', () => {
         expect(mocks.post).toHaveBeenCalledExactlyOnceWith(
             expect.objectContaining({
                 path: `/api/v1/protected/venues/${id}/menu/translations/ai`,
-                body: { rows: scope === 'plato' ? [dishSource] : [sectionSource, dishSource] }
+                body: {
+                    operationId: expect.any(String),
+                    rows: scope === 'plato' ? [dishSource] : [sectionSource, dishSource]
+                }
             })
         );
         expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
@@ -143,5 +148,143 @@ describe('AI menu translation review', () => {
 
         expect(screen.getByDisplayValue('To share')).toBeVisible();
         expect(mocks.put).not.toHaveBeenCalled();
+    });
+
+    it('caps the click at 60 combined rows and starts a fresh operation for the remainder', async () => {
+        const dishes = Array.from({ length: 60 }, (_, index) => ({
+            ...menu.sections[0]!.items[0],
+            name: `Plato ${index}`
+        }));
+        mocks.get.mockResolvedValue({
+            ok: true,
+            data: {
+                ...menu,
+                sections: [{ ...menu.sections[0], items: dishes }]
+            }
+        });
+        mocks.post.mockImplementation(async ({ body }: { body: { rows: unknown[] } }) => ({
+            ok: true,
+            data: { rows: body.rows.map(() => ({ nameI18n: null, descriptionI18n: null })) }
+        }));
+        render(
+            <VenueMenuManager
+                locale="es"
+                listingId={id}
+            />
+        );
+        await screen.findByDisplayValue('Plato 59');
+
+        await act(async () => {
+            fireEvent.click(screen.getByText('Traducir toda la carta con IA'));
+        });
+        const next = screen.getByText('Traducir las filas restantes con IA');
+
+        const batches = mocks.post.mock.calls.map(([request]) =>
+            VenueMenuTranslationRequestSchema.parse(request.body)
+        );
+        expect(screen.getByText(/hasta 60 filas por clic/)).toBeInTheDocument();
+        expect(batches).toHaveLength(20);
+        expect(new Set(batches.map(({ operationId }) => operationId)).size).toBe(1);
+        expect(batches.flatMap(({ rows }) => rows.map(({ name }) => name))).toEqual([
+            'Entradas',
+            ...dishes.slice(0, 59).map(({ name }) => name)
+        ]);
+
+        fireEvent.click(next);
+        await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(21));
+        const continuation = VenueMenuTranslationRequestSchema.parse(
+            mocks.post.mock.lastCall?.[0].body
+        );
+        expect(continuation.operationId).not.toBe(batches[0]?.operationId);
+        expect(continuation.rows.map(({ name }) => name)).toEqual(['Plato 59']);
+    });
+
+    it('stops after the first batch when quota is exhausted', async () => {
+        mocks.get.mockResolvedValue({
+            ok: true,
+            data: {
+                ...menu,
+                sections: [
+                    {
+                        ...menu.sections[0],
+                        items: Array.from({ length: 4 }, (_, index) => ({
+                            ...menu.sections[0]!.items[0],
+                            name: index === 0 ? 'Empanadas' : `Plato ${index}`
+                        }))
+                    }
+                ]
+            }
+        });
+        mocks.post.mockResolvedValue({
+            ok: false,
+            error: { code: 'LIMIT_REACHED', message: 'Limit reached' }
+        });
+        await openEditor();
+
+        const button = screen.getByRole('button', { name: 'Traducir toda la carta con IA' });
+        fireEvent.click(button);
+        await waitFor(() => expect(button).toBeEnabled());
+
+        expect(mocks.post).toHaveBeenCalledOnce();
+        expect(screen.queryByRole('group', { name: 'Propuesta de traducción' })).toBeNull();
+    });
+
+    it('saves and reloads a section description, then sends null when cleared', async () => {
+        let stored = {
+            ...menu,
+            sections: [{ ...menu.sections[0]!, description: null as string | null }]
+        };
+        mocks.get.mockImplementation(async () => ({ ok: true, data: stored }));
+        mocks.put.mockImplementation(async ({ body }) => {
+            const payload = VenueMenuReplacePayloadSchema.parse(body);
+            stored = {
+                ...stored,
+                sections: [
+                    { ...menu.sections[0]!, description: payload.sections[0]?.description ?? null }
+                ]
+            };
+            return { ok: true, data: stored };
+        });
+        const view = render(
+            <VenueMenuManager
+                locale="es"
+                listingId={id}
+            />
+        );
+        const description = await screen.findByLabelText(/Descripción de la sección/);
+        expect(description).toHaveAttribute('maxlength', '500');
+        const descriptionFields = () => screen.getAllByLabelText(/Descripción en inglés/);
+        expect(descriptionFields()).toHaveLength(1); // existing dish
+
+        fireEvent.change(description, { target: { value: '  Para compartir  ' } });
+        expect(descriptionFields()).toHaveLength(2);
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+        await waitFor(() => expect(mocks.put).toHaveBeenCalledOnce());
+        view.unmount();
+        await openEditor();
+        const reloaded = screen.getByLabelText(/Descripción de la sección/);
+        expect(reloaded).toHaveValue('Para compartir');
+
+        fireEvent.change(reloaded, { target: { value: '' } });
+        expect(descriptionFields()).toHaveLength(1);
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+        await waitFor(() => expect(mocks.put).toHaveBeenCalledTimes(2));
+        expect(mocks.put.mock.lastCall?.[0].body.sections[0]).toMatchObject({
+            description: null,
+            descriptionI18n: null
+        });
+    });
+
+    it('drops orphan description translations when the Spanish description is empty', () => {
+        const [section] = buildMenuPayload([
+            {
+                ...EMPTY_SECTION,
+                name: 'Entradas',
+                descriptionEn: 'To share',
+                descriptionPt: 'Para partilhar'
+            }
+        ]).sections;
+
+        expect(section).toMatchObject({ description: null, descriptionI18n: null });
     });
 });

@@ -6,3 +6,4 @@ export * from './ai_provider_credentials.dbschema.ts';
 export * from './ai_request_log.dbschema.ts';
 export * from './ai_settings.dbschema.ts';
 export * from './ai_usage.dbschema.ts';
+export * from './venue-menu-translation-operation.dbschema.ts';

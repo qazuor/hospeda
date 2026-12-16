@@ -25,10 +25,14 @@ import {
 } from '@/components/ui/alert-dialog';
 
 export function UserEditDirtyGuard() {
-    const { hasUnsavedChanges } = useEntityFormContext();
+    const { hasUnsavedChanges, isSaving } = useEntityFormContext();
 
     const { proceed, reset, status } = useBlocker({
-        shouldBlockFn: () => hasUnsavedChanges(),
+        // While a save is in flight the form is still dirty (the provider clears
+        // it only after `onSave` resolves), but `onSave` itself navigates away on
+        // success. Blocking that navigation raised the dialog right after a
+        // successful save (HOS-3028).
+        shouldBlockFn: () => hasUnsavedChanges() && !isSaving,
         withResolver: true
     });
 
