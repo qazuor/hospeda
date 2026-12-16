@@ -413,7 +413,7 @@
             "addressLine1": "Dirección",
             "city": "Ciudad",
             "country": "País",
-            "postalCode": "Código postal",
+            "postalCode": "CEP",
             "province": "Província / Região",
             "birthDate": "Fecha de nacimiento",
             "birthDateHint": "Formato: dd/mm/yyyy.",

@@ -247,7 +247,6 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Número de reservas': ['pt'],
     'Número de WhatsApp': ['pt'],
     País: ['pt'],
-    'Código postal': ['pt'],
     // HOS-3081: a proper noun, written with its Spanish accent in every locale.
     'Concepción del Uruguay': ['pt']
 };

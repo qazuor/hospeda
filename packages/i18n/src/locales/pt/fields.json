@@ -134,8 +134,8 @@
     },
     "postalCode": {
         "title": "CEP",
-        "label": "Código postal",
-        "description": "Código postal da acomodação",
+        "label": "CEP",
+        "description": "CEP da acomodação",
         "placeholder": "1234"
     },
     "latitude": {

@@ -107,7 +107,7 @@
                     "city": "Ciudad",
                     "state": "Província",
                     "country": "País",
-                    "postalCode": "Código postal",
+                    "postalCode": "CEP",
                     "latitude": "Latitud",
                     "longitude": "Longitud",
                     "mapHint": "Arrastrá el pin para ajustar la ubicación",
