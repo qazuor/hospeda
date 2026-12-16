@@ -151,7 +151,7 @@ describe('publicaciones/[slug].astro — media + content enrichment', () => {
 
         it('calls renderContent with the API body field and the siteOrigin', () => {
             expect(pageSrc).toMatch(
-                /safeContentHtml\s*=\s*renderContent\(\s*\{\s*[\s\S]*?raw:\s*String\(post\.contentHtml/
+                /safeContentHtml\s*=\s*renderContent\(\s*\{\s*[\s\S]*?raw:\s*localizedContent/
             );
             expect(pageSrc).toMatch(/renderContent\(\s*\{[\s\S]*?siteOrigin/);
         });

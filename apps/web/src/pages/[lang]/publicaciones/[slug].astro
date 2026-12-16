@@ -33,6 +33,8 @@ import { postsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { pickLocalizedSeo } from '@/lib/seo';
+import { resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
+import { resolvePostLocalizedText } from '@/lib/post/post-localized-text';
 import { getPostCategoryColor } from '@/lib/colors';
 import { getExpiryStatus } from '@/lib/format-expires';
 import { getMediaUrl } from '@repo/media';
@@ -82,8 +84,12 @@ applyCacheHeaders({
 			? [primaryPostTag, ...extraPostTags]
 			: [CACHE_TAG_COLLECTIONS.post]
 });
-const title = String(post.title || '');
-const summary = String(post.summary || post.excerpt || '');
+// HOS-3081: title, summary and body are read from `*I18n` for the page locale.
+// When a field is not translated it falls back to the Spanish source, and the
+// page then declares itself untranslated (noindex, canonical to /es/, out of
+// the hreflang cluster) through `translation` below — never as en/pt.
+const { title, summary, content: localizedContent } = resolvePostLocalizedText({ post, locale });
+const translation = resolveEntityTranslationSeo({ entity: post, locale, kind: 'post' });
 const category = String(post.category || '');
 const publishedAt = String(post.publishedAt || post.createdAt || '');
 const updatedAt = post.updatedAt ? String(post.updatedAt) : undefined;
@@ -237,7 +243,7 @@ const expiryDateLabel = postExpiresAt
 // or plain text. `renderContent` handles all three through a single pipeline.
 const siteOrigin = Astro.site?.href ?? Astro.url.origin;
 const safeContentHtml = renderContent({
-	raw: String(post.contentHtml || post.content || summary),
+	raw: localizedContent || summary,
 	siteOrigin,
 });
 
@@ -377,6 +383,7 @@ const speakableSelectors: ReadonlyArray<string> = [
 	articleModifiedTime={updatedAt && updatedAt > publishedAt ? updatedAt : undefined}
 	showBreadcrumbs={true}
 	showSidebar={true}
+	translation={translation}
 >
 	<ArticleJsonLd
 		slot="head-extra"
