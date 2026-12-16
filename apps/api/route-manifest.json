@@ -5095,6 +5095,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/slug-redirects/resolve"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/stats"
         },
         {
