@@ -23,17 +23,24 @@
  * `@repo/notifications` (per the T-008 task text). If `@repo/service-core`'s
  * `PriceDropMatch` changes again, re-diff and update this copy.
  */
-export interface PriceDropMatch {
+export type PriceDropMatch = (
+    | {
+          listingType?: 'accommodation';
+          accommodationId: string;
+          accommodationSlug: string;
+          accommodationName: string;
+      }
+    | {
+          listingType: 'experience';
+          experienceId: string;
+          experienceSlug: string;
+          experienceName: string;
+      }
+) & {
     /** ID of the `tourist_price_alerts` subscription that matched. */
     alertId: string;
     /** ID of the tourist who owns the alert subscription. */
     userId: string;
-    /** ID of the accommodation whose price dropped. */
-    accommodationId: string;
-    /** Slug of the accommodation, used to build the CTA link. */
-    accommodationSlug: string;
-    /** Display name of the accommodation. */
-    accommodationName: string;
     /** Price (in centavos) recorded at subscription time. */
     basePriceSnapshot: number;
     /** Current price (in centavos) at evaluation time. */
@@ -42,6 +49,18 @@ export interface PriceDropMatch {
     dropPercent: number;
     /** Accommodation's price currency, when set. */
     currency: string | undefined;
+};
+
+/** Translated copy supplied by the API when the digest contains experience alerts. */
+export interface ExperienceDigestCopy {
+    readonly heading: string;
+    readonly sectionTitle: string;
+    readonly previousPrice: string;
+    readonly currentPrice: string;
+    readonly dropPercent: string;
+    readonly cta: string;
+    readonly manageAlerts: string;
+    readonly footer: string;
 }
 
 /**
@@ -83,6 +102,7 @@ export interface AlertDigestPayload {
     locale: string;
     /** Price-drop matches for this user in the evaluation window. */
     priceDrop: PriceDropMatch[];
+    experienceCopy?: ExperienceDigestCopy;
     /** Promo-offer matches for this user in the evaluation window. */
     promoOffers: PromoOfferMatch[];
 }

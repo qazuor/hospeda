@@ -1,6 +1,6 @@
 import { Section, Text } from '@react-email/components';
 import { Button, EMAIL_TINTED_BOX_CLASS } from '@repo/email';
-import type { PriceDropMatch } from '../../types/alert.types.js';
+import type { ExperienceDigestCopy, PriceDropMatch } from '../../types/alert.types.js';
 import { formatCurrency } from '../utils/index.js';
 import { ALERT_DIGEST_SITE_BASE_URL } from './constants.js';
 
@@ -10,6 +10,8 @@ import { ALERT_DIGEST_SITE_BASE_URL } from './constants.js';
 export interface PriceDropItemProps {
     /** The price-drop match to render as a single row. */
     item: PriceDropMatch;
+    locale?: string;
+    experienceCopy?: ExperienceDigestCopy;
 }
 
 /**
@@ -33,11 +35,19 @@ export interface PriceDropItemProps {
  * }} />
  * ```
  */
-export function PriceDropItem({ item }: PriceDropItemProps) {
+export function PriceDropItem({ item, locale = 'es', experienceCopy }: PriceDropItemProps) {
+    const isExperience = item.listingType === 'experience';
     const currency = item.currency ?? 'ARS';
-    const previousPrice = formatCurrency({ amount: item.basePriceSnapshot, currency });
-    const currentPrice = formatCurrency({ amount: item.currentPrice, currency });
-    const ctaUrl = `${ALERT_DIGEST_SITE_BASE_URL}/alojamientos/${item.accommodationSlug}`;
+    const money = (amount: number) =>
+        isExperience
+            ? new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount / 100)
+            : formatCurrency({ amount, currency });
+    const previousPrice = money(item.basePriceSnapshot);
+    const currentPrice = money(item.currentPrice);
+    const ctaUrl = isExperience
+        ? `${ALERT_DIGEST_SITE_BASE_URL}/${locale}/experiencias/${encodeURIComponent(item.experienceSlug)}/`
+        : `${ALERT_DIGEST_SITE_BASE_URL}/alojamientos/${item.accommodationSlug}`;
+    const copy = isExperience ? experienceCopy : undefined;
 
     return (
         <Section
@@ -45,17 +55,28 @@ export function PriceDropItem({ item }: PriceDropItemProps) {
             style={styles.itemBox}
             data-card="list"
         >
-            <Text style={styles.itemTitle}>{item.accommodationName}</Text>
-            <Text style={styles.previousPrice}>Precio anterior: {previousPrice}</Text>
-            <Text style={styles.currentPrice}>
-                Precio actual: <strong>{currentPrice}</strong>
+            <Text style={styles.itemTitle}>
+                {isExperience ? item.experienceName : item.accommodationName}
             </Text>
-            <Text style={styles.dropBadge}>Bajó un {item.dropPercent}%</Text>
+            <Text style={styles.previousPrice}>
+                {copy?.previousPrice ?? 'Precio anterior'}: {previousPrice}
+            </Text>
+            <Text style={styles.currentPrice}>
+                {copy?.currentPrice ?? 'Precio actual'}: <strong>{currentPrice}</strong>
+            </Text>
+            <Text style={styles.dropBadge}>
+                {copy?.dropPercent.replace(
+                    '{{percent}}',
+                    new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
+                        item.dropPercent
+                    )
+                ) ?? `Bajó un ${item.dropPercent}%`}
+            </Text>
             <Button
                 href={ctaUrl}
                 variant="secondary"
             >
-                Ver alojamiento
+                {copy?.cta ?? (isExperience ? item.experienceName : 'Ver alojamiento')}
             </Button>
         </Section>
     );
