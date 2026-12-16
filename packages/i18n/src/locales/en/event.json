@@ -1,4 +1,17 @@
 {
+    "annualAgenda": {
+        "title": "Festivals and events in Entre Ríos {{year}}",
+        "nav": "Annual event calendars",
+        "breadcrumb": "{{year}} calendar",
+        "summary_one": "The {{year}} Entre Ríos calendar has {{count}} published event.",
+        "summary_other": "The {{year}} Entre Ríos calendar has {{count}} published events.",
+        "peak_one": "The busiest month is {{months}}.",
+        "peak_other": "The busiest months are {{months}}."
+    },
+    "nearbyStays": {
+        "title": "Where to stay near {{event}}",
+        "browse": "Browse places to stay"
+    },
     "title": "Events",
     "tagline": "Don't miss a thing",
     "typeInLocation": "{{type}} in {{location}}",

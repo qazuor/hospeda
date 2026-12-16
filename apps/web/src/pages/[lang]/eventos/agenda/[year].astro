@@ -1,0 +1,94 @@
+---
+/**
+ * @file Annual event agenda for Entre Ríos.
+ * @rendering SSR + Cloudflare edge cache (catalog class).
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SEOHead from '@/components/seo/SEOHead.astro';
+import ItemListJsonLd from '@/components/seo/ItemListJsonLd.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { toEventCardProps } from '@/lib/api/transforms';
+import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
+import { getSiteUrl } from '@/lib/env';
+import { agendaYears, annualAgendaPath, buildAgendaEntries, groupAgendaByMonth, readAnnualAgenda } from '@/lib/events/annual-agenda';
+import { formatEventDetailDateRange } from '@/lib/format-utils';
+import { createTranslations } from '@/lib/i18n';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
+import { buildUrl } from '@/lib/urls';
+import styles from '@/components/event/AnnualAgenda.module.css';
+
+const locale = Astro.locals.locale;
+const { t, tPlural } = createTranslations(locale);
+const { years } = agendaYears({ now: new Date() });
+const year = years.find((value) => String(value) === Astro.params.year);
+if (year === undefined) return new Response(null, { status: 404 });
+
+const result = await readAnnualAgenda({ year });
+if (!result.ok) return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+if (result.events.length === 0) return new Response(null, { status: 404 });
+
+applyCacheHeaders({
+    locals: Astro.locals,
+    headers: Astro.response.headers,
+    cacheable: true,
+    cacheClass: 'catalog',
+    tags: [CACHE_TAG_COLLECTIONS.event, CACHE_TAG_COLLECTIONS.destination]
+});
+
+const title = t('events.annualAgenda.title', undefined, { year });
+const siteUrl = getSiteUrl();
+const canonical = buildCanonicalUrl({ path: buildUrl({ locale, path: annualAgendaPath({ year }) }), siteUrl });
+const timeline = groupAgendaByMonth({
+    year,
+    events: result.events.map((item) => toEventCardProps({ item, locale }))
+});
+const { entries } = buildAgendaEntries({ events: timeline.months.flatMap(({ events }) => events), locale, siteUrl });
+const linksBySlug = new Map(entries.map(({ slug, href }) => [slug, href]));
+const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
+const monthLabel = (month: number) => monthFormat.format(new Date(Date.UTC(year, month, 1)));
+const peakMonths = new Intl.ListFormat(locale).format(timeline.peakMonths.map(monthLabel));
+const summary = tPlural('events.annualAgenda.summary', timeline.count, { year });
+const peak = tPlural('events.annualAgenda.peak', timeline.peakMonths.length, { months: peakMonths });
+---
+
+<BaseLayout locale={locale} title={title} description={summary}>
+    <SEOHead slot="head" locale={locale} title={title} description={summary} canonical={canonical} />
+    <ItemListJsonLd slot="head" name={title} items={entries} />
+    <div class={styles.agenda}>
+        <Breadcrumbs locale={locale} items={[
+            { label: breadcrumbLabel({ t, key: 'events' }), path: 'eventos' },
+            { label: t('events.annualAgenda.breadcrumb', undefined, { year }), path: annualAgendaPath({ year }) },
+        ]} />
+        <h1>{title}</h1>
+        <p>{summary} {peak}</p>
+        {timeline.months.map(({ month, events }) => (
+            <section class={styles.month}>
+                <h2>{monthLabel(month)}</h2>
+                <ul class={styles.events} role="list">
+                    {events.map((event) => {
+                        const dates = formatEventDetailDateRange({
+                            startDate: event.date.start,
+                            endDate: event.date.end,
+                            precision: event.date.precision,
+                            locale
+                        });
+                        return (
+                            <li class={styles.event}>
+                                <a href={linksBySlug.get(event.slug)}>{event.name}</a>
+                                <span>
+                                    {dates.precision === 'MONTH' ? dates.label : (
+                                        <><time datetime={event.date.start}>{dates.startLabel}</time>
+                                        {dates.endLabel && dates.endLabel !== dates.startLabel && <> – <time datetime={event.date.end}>{dates.endLabel}</time></>}</>
+                                    )}
+                                </span>
+                                <span>{event.cityName}</span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
+        ))}
+    </div>
+</BaseLayout>

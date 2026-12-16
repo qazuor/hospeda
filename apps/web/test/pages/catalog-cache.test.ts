@@ -102,7 +102,7 @@ const CATALOG_PAGES: readonly CatalogPage[] = [
         kind: 'collection',
         gate: 'facet-seo'
     },
-    { path: 'eventos/[slug].astro', tag: 'event', kind: 'entity', gate: 'entity-tag' },
+    // Event detail delegates its tags and gate; see event-detail-cache.test.ts.
     {
         path: 'eventos/categoria/[category]/index.astro',
         tag: 'CACHE_TAG_COLLECTIONS.event',
