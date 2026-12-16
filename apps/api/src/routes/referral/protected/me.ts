@@ -4,7 +4,7 @@
  *
  * - A guest answers 401. The guest actor carries a real UUID, so the gate asks
  *   `isGuestActor`, never `!actor.id` (error contract, H-165).
- * - An ineligible user answers 200 `{ eligible: false }` and no code is minted.
+ * - An ineligible user answers 200 `{ eligible: false, enabled }` and no code is minted.
  * - Never cached: the answer is per user (`private, no-store`), and the
  *   `/protected/` prefix is outside every API cache list.
  */

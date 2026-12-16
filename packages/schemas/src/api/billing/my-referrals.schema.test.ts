@@ -5,6 +5,7 @@ import { MyReferralsResponseSchema } from './my-referrals.schema.js';
 describe('MyReferralsResponseSchema', () => {
     const eligible = {
         eligible: true,
+        enabled: true,
         code: 'AB3K9X2Q',
         link: 'https://hospeda.com.ar/r/AB3K9X2Q/',
         program: { rewardMonths: 1, annualCapMonths: 6 },
@@ -26,13 +27,29 @@ describe('MyReferralsResponseSchema', () => {
         expect(MyReferralsResponseSchema.safeParse(eligible).success).toBe(true);
     });
 
-    it('accepts eligible:false alone', () => {
-        expect(MyReferralsResponseSchema.safeParse({ eligible: false }).success).toBe(true);
+    it.each([true, false])('accepts eligible:false with enabled:%s', (enabled) => {
+        expect(MyReferralsResponseSchema.safeParse({ eligible: false, enabled }).success).toBe(
+            true
+        );
+    });
+
+    it('requires enabled on an ineligible answer', () => {
+        expect(MyReferralsResponseSchema.safeParse({ eligible: false }).success).toBe(false);
+    });
+
+    it('never calls a disabled program eligible', () => {
+        expect(MyReferralsResponseSchema.safeParse({ ...eligible, enabled: false }).success).toBe(
+            false
+        );
     });
 
     it('rejects a code on an ineligible answer', () => {
         expect(
-            MyReferralsResponseSchema.safeParse({ eligible: false, code: 'AB3K9X2Q' }).success
+            MyReferralsResponseSchema.safeParse({
+                eligible: false,
+                enabled: true,
+                code: 'AB3K9X2Q'
+            }).success
         ).toBe(false);
     });
 
