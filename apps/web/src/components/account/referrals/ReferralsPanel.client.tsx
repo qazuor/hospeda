@@ -12,6 +12,7 @@
  * @module components/account/referrals/ReferralsPanel
  */
 
+import { WhatsappIcon } from '@repo/icons';
 import type { MyReferralItem, MyReferralsResponse } from '@repo/schemas';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -22,6 +23,7 @@ import {
     DataList,
     EmptyState,
     ErrorState,
+    LinkButton,
     ListRow,
     LockedState,
     type LockReason,
@@ -33,6 +35,7 @@ import {
 import { referralsApi } from '@/lib/api/endpoints-protected-referrals';
 import { formatDate } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildWhatsAppShareUrl } from '@/lib/referrals/whatsapp-share';
 import { buildUrl } from '@/lib/urls';
 import styles from './ReferralsPanel.module.css';
 
@@ -207,16 +210,32 @@ function ReferralsReady({
                     locale={locale}
                     hint={t('account.referrals.linkHint', undefined, { code: data.code })}
                 />
-                {canShare ? (
-                    <div className={styles.shareRow}>
+                <div className={styles.shareRow}>
+                    {canShare ? (
                         <Button
                             variant="secondary"
                             onClick={() => void handleShare()}
                         >
                             {t('account.referrals.share')}
                         </Button>
-                    </div>
-                ) : null}
+                    ) : null}
+                    <LinkButton
+                        variant="secondary"
+                        external
+                        locale={locale}
+                        href={buildWhatsAppShareUrl({
+                            message: t('account.referrals.whatsappMessage'),
+                            link: data.link
+                        })}
+                        data-testid="referrals-whatsapp-share"
+                    >
+                        <WhatsappIcon
+                            size="sm"
+                            aria-hidden="true"
+                        />
+                        {t('account.referrals.whatsapp')}
+                    </LinkButton>
+                </div>
             </Section>
 
             <Section
