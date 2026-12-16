@@ -17,6 +17,7 @@
 
 import ClampedText from '@/components/listing/ClampedText.astro';
 import type { SupportedLocale } from '@/lib/i18n';
+import type { DescriptionBlockLang } from '@/lib/seo/translation-indexability';
 import { renderContent } from '@/lib/render-content';
 import { stripMarkdownPlain } from '@/lib/render-plain';
 import { isRedundantText } from '@/lib/is-redundant-text';
@@ -33,9 +34,14 @@ interface Props {
     readonly richDescription?: string | null;
     /** Page locale, for the «Leer más» toggle labels. */
     readonly locale: SupportedLocale;
+    /**
+     * Per-block `lang` for the parts that fell back to Spanish on an en/pt
+     * page (HOS-3081, `resolveFallbackLang`). Absent = the page language.
+     */
+    readonly blockLang?: DescriptionBlockLang;
 }
 
-const { summary, descriptionText, richDescription, locale } = Astro.props;
+const { summary, descriptionText, richDescription, locale, blockLang } = Astro.props;
 
 // Render rich markdown to HTML only when the field is present and non-empty.
 const richHtml =
@@ -49,16 +55,16 @@ const showBody = (richHtml || descriptionText) && !(showSummary && isRedundantTe
 
 {showSummary && (
     <div class="venue-desc__summary">
-        <p>{summary}</p>
+        <p lang={blockLang?.summary}>{summary}</p>
     </div>
 )}
 
 {showBody && (
     <ClampedText lang={locale}>
         {richHtml ? (
-            <div class="venue-desc__body venue-desc__body--rich" set:html={richHtml} />
+            <div class="venue-desc__body venue-desc__body--rich" lang={blockLang?.rich} set:html={richHtml} />
         ) : (
-            <div class="venue-desc__body">
+            <div class="venue-desc__body" lang={blockLang?.body}>
                 <p>{descriptionText}</p>
             </div>
         )}

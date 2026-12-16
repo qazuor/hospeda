@@ -49,9 +49,14 @@ import {
 interface Props {
     readonly nightInfo?: VenueNightInfoData;
     readonly locale: SupportedLocale;
+    /**
+     * `lang` of the owner's entry note when it fell back to Spanish on an
+     * en/pt page (HOS-3081, `resolveBlockLangs`). Absent = the page language.
+     */
+    readonly entryNoteLang?: string;
 }
 
-const { nightInfo, locale } = Astro.props;
+const { nightInfo, locale, entryNoteLang } = Astro.props;
 
 // No fields = the section is not published (the projector removed them) or the
 // owner never filled it. Render nothing at all, not even the heading.
@@ -133,7 +138,7 @@ const hasDressCode = nightInfo.dressCode !== null || nightInfo.dressCodeNote !==
                         </span>
                     )}
                     {nightInfo.entryNote && (
-                        <span class="venue-night-info__note">{nightInfo.entryNote}</span>
+                        <span class="venue-night-info__note" lang={entryNoteLang}>{nightInfo.entryNote}</span>
                     )}
                 </dd>
             </div>

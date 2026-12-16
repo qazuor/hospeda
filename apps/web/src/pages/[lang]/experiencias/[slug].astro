@@ -26,7 +26,7 @@ import { buildExperienceContactBlock } from '@/lib/listing-contact/listing-conta
 import { buildExperienceLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
-import { resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
 import OpeningHoursSection from '@/components/venue/OpeningHoursSection.astro';
 // Reused, not duplicated (HOS-1072): experiences read the SAME `amenities` /
@@ -102,6 +102,8 @@ const raw = result.data as unknown as Record<string, unknown>;
 // translated; otherwise it is noindex, canonical to /es/ and out of the
 // hreflang cluster. Same predicate the sitemap uses.
 const translation = resolveEntityTranslationSeo({ entity: raw, locale, kind: 'experience' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: raw, locale });
 
 // --- Publication gate (HOS-1641) ---
 // There is no second gate here on purpose: the public read answers ONLY a
@@ -368,7 +370,7 @@ const headerProps = buildExperienceHeader({
 
     <!-- Hero (rendered inside the wave band, like destinos/alojamientos) -->
     <Fragment slot="page-header">
-        <ListingHeader {...headerProps} />
+        <ListingHeader {...headerProps} titleLang={blockLang.headline} />
     </Fragment>
 
     <!-- Body: the 13 canonical slots in LISTING_DETAIL_SLOTS order (HOS-2579
@@ -438,6 +440,7 @@ const headerProps = buildExperienceHeader({
                     description={experience.description}
                     richDescription={experience.richDescription}
                     locale={locale}
+                    blockLang={blockLang}
                 />
             </ListingDetailSlot>
         )}

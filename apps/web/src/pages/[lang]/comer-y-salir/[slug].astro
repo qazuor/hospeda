@@ -29,7 +29,7 @@ import { buildVenueContactBlock } from '@/lib/listing-contact/listing-contact-bl
 import { buildVenueLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
-import { resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
 import VenueSummary from '@/components/venue/VenueSummary.astro';
 import VenueDailySpecials from '@/components/venue/VenueDailySpecials.astro';
@@ -125,6 +125,8 @@ const raw = result.data as unknown as Record<string, unknown>;
 // translated; otherwise it is noindex, canonical to /es/ and out of the
 // hreflang cluster. Same predicate the sitemap uses.
 const translation = resolveEntityTranslationSeo({ entity: raw, locale, kind: 'venue' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: raw, locale });
 
 // --- Publication gate (HOS-1641) ---
 // There is no second gate here on purpose: the public read answers ONLY a
@@ -396,7 +398,8 @@ const venueDetailSectionBlocks: Readonly<
                 summary: venue.summary,
                 descriptionText,
                 richDescription: venue.richDescription,
-                locale
+                locale,
+                blockLang
             }
         }
     ],
@@ -457,7 +460,7 @@ const venueDetailSectionBlocks: Readonly<
     promotions: [{ Component: VenuePromotions, props: { venueId: venue.id, locale } }],
     faqs: faqs.length > 0 ? [{ Component: FaqAccordion, props: { faqs, lang: locale } }] : [],
     nightInfo: [
-        { Component: VenueNightInfo, props: { nightInfo: venue.nightInfo, locale } }
+        { Component: VenueNightInfo, props: { nightInfo: venue.nightInfo, locale, entryNoteLang: blockLang.entryNote } }
     ]
 };
 
@@ -573,7 +576,7 @@ const headerProps = buildVenueHeader({
 
     <!-- Header (rendered inside the wave band, like destinos/alojamientos) -->
     <Fragment slot="page-header">
-        <ListingHeader {...headerProps} />
+        <ListingHeader {...headerProps} titleLang={blockLang.headline} />
     </Fragment>
 
     <!-- Body: the 13 canonical slots in LISTING_DETAIL_SLOTS order (HOS-2579

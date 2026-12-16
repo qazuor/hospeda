@@ -88,7 +88,12 @@ applyCacheHeaders({
 // When a field is not translated it falls back to the Spanish source, and the
 // page then declares itself untranslated (noindex, canonical to /es/, out of
 // the hreflang cluster) through `translation` below — never as en/pt.
-const { title, summary, content: localizedContent } = resolvePostLocalizedText({ post, locale });
+const {
+	title,
+	summary,
+	content: localizedContent,
+	lang: postLang
+} = resolvePostLocalizedText({ post, locale });
 const translation = resolveEntityTranslationSeo({ entity: post, locale, kind: 'post' });
 const category = String(post.category || '');
 const publishedAt = String(post.publishedAt || post.createdAt || '');
@@ -423,6 +428,8 @@ const speakableSelectors: ReadonlyArray<string> = [
 	<Fragment slot="page-header">
 		<PostDetailHeader
 			title={title}
+			titleLang={postLang.title}
+			summaryLang={postLang.summary}
 			destination={relatedEntity?.type === 'destination' ? { name: relatedEntity.name, href: buildUrl({ locale, path: `destinos/${relatedEntity.slug}` }) } : undefined}
 			summary={summary}
 			category={category}
@@ -470,7 +477,7 @@ const speakableSelectors: ReadonlyArray<string> = [
 		)}
 
 		<!-- Post body -->
-		<PostContent safeContentHtml={safeContentHtml} />
+		<PostContent safeContentHtml={safeContentHtml} lang={postLang.content} />
 
 		<!-- Comment thread (SPEC-165 T-014: AC-27/28/29) -->
 		<CommentThread

@@ -21,15 +21,21 @@
  *
  * ## What "translated" means
  *
- * An entity carries up to four translatable slots, read from the public API
- * payload (raw, before `transforms.ts` resolves them):
+ * An entity carries up to five translatable slots: every piece of owner prose
+ * the detail page renders. They are read from the public API payload (raw,
+ * before `transforms.ts` resolves them):
  *
  * | Slot | i18n field (first present wins) | legacy plain field |
  * |------|---------------------------------|--------------------|
  * | headline | `titleI18n` (posts), `nameI18n` | `title`, `name` |
  * | summary | `summaryI18n` | `summary` |
  * | body | `contentI18n` (posts), `descriptionI18n` | `content`, `description` |
- * | rich body | `richDescriptionI18n` | `richDescription` |
+ * | rich | `richDescriptionI18n` | `richDescription` |
+ * | entryNote | `entryNoteI18n` (venues, nightInfo section) | — |
+ *
+ * The list endpoints project the same public schema as the detail endpoints
+ * (`VenuePublicListItemSchema` only omits `contactInfo`; accommodations share
+ * the projector), so the sitemap and the page see the same slots.
  *
  * A slot is REQUIRED for a locale only when it has Spanish source text (the
  * `es` key of its i18n object, or the legacy plain column, which is the
@@ -44,7 +50,7 @@
  * reads the plain `name`), so `kind: 'destination'` skips that slot.
  */
 
-import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n';
+import { SUPPORTED_LOCALES, type SupportedLocale, toRegionalLocaleTag } from '@/lib/i18n';
 
 /** Source locale every entity is authored in. */
 const SOURCE_LOCALE: SupportedLocale = 'es';
@@ -61,8 +67,12 @@ export type TranslatableEntityKind =
 /** Kinds whose headline is a proper noun rendered untranslated by design. */
 const PROPER_NOUN_HEADLINE_KINDS: ReadonlySet<TranslatableEntityKind> = new Set(['destination']);
 
+/** Name of one translatable slot (see the table in the file header). */
+export type TranslationField = 'headline' | 'summary' | 'body' | 'rich' | 'entryNote';
+
 /** One translatable slot: candidate i18n keys and legacy plain keys, in priority order. */
 interface TranslationSlot {
+    readonly field: TranslationField;
     readonly isHeadline?: boolean;
     readonly i18nKeys: readonly string[];
     readonly legacyKeys: readonly string[];
@@ -74,10 +84,20 @@ interface TranslationSlot {
  * no payload carries both, so the first present key decides.
  */
 const TRANSLATION_SLOTS: readonly TranslationSlot[] = [
-    { isHeadline: true, i18nKeys: ['titleI18n', 'nameI18n'], legacyKeys: ['title', 'name'] },
-    { i18nKeys: ['summaryI18n'], legacyKeys: ['summary'] },
-    { i18nKeys: ['contentI18n', 'descriptionI18n'], legacyKeys: ['content', 'description'] },
-    { i18nKeys: ['richDescriptionI18n'], legacyKeys: ['richDescription'] }
+    {
+        field: 'headline',
+        isHeadline: true,
+        i18nKeys: ['titleI18n', 'nameI18n'],
+        legacyKeys: ['title', 'name']
+    },
+    { field: 'summary', i18nKeys: ['summaryI18n'], legacyKeys: ['summary'] },
+    {
+        field: 'body',
+        i18nKeys: ['contentI18n', 'descriptionI18n'],
+        legacyKeys: ['content', 'description']
+    },
+    { field: 'rich', i18nKeys: ['richDescriptionI18n'], legacyKeys: ['richDescription'] },
+    { field: 'entryNote', i18nKeys: ['entryNoteI18n'], legacyKeys: [] }
 ];
 
 /**
@@ -184,8 +204,6 @@ export function resolveTranslatedLocales({
 export interface EntityTranslationSeo {
     /** Whether the page's own locale is really translated (false ⇒ noindex + canonical to `es`). */
     readonly isTranslated: boolean;
-    /** Language the entity content is actually shown in on this page. */
-    readonly contentLocale: SupportedLocale;
     /** Locales of the hreflang cluster (the translated locales; always includes `es`). */
     readonly translatedLocales: readonly SupportedLocale[];
 }
@@ -194,7 +212,8 @@ export interface EntityTranslationSeo {
  * Resolves the translation status of an entity detail page. Feed the result to
  * `DetailLayout`'s `translation` prop: it turns an untranslated `/en/` or
  * `/pt/` page `noindex,follow`, points its canonical at `/es/`, drops it from
- * the hreflang cluster and marks the main content `lang="es"`.
+ * the hreflang cluster. Blocks that fall back to Spanish are labelled one by
+ * one with {@link resolveFallbackLang}.
  *
  * @param params.entity - Raw public API payload of the detail page.
  * @param params.locale - Page locale.
@@ -214,7 +233,66 @@ export function resolveEntityTranslationSeo({
     const translated = translatedLocales.includes(locale);
     return {
         isTranslated: translated,
-        contentLocale: translated ? locale : SOURCE_LOCALE,
         translatedLocales
     };
+}
+
+/**
+ * The `lang` attribute one rendered prose block needs on a `locale` page.
+ *
+ * A block falls back to Spanish when its slot has Spanish source text and no
+ * text of its own in `locale` (the page resolvers cross-fall to `es`). Only
+ * that block is labelled: the page chrome and the translated blocks around it
+ * keep the document language, so a half-translated page never labels English
+ * text as Spanish.
+ *
+ * @param params.entity - Raw public API payload of the detail page.
+ * @param params.locale - Page locale.
+ * @param params.field - The slot the block renders.
+ * @returns `'es-AR'` when the block shows Spanish on a non-Spanish page,
+ *   otherwise `undefined` (no attribute).
+ *
+ * @example
+ * resolveFallbackLang({ entity: { summaryI18n: { es: 'Hola', en: '' } }, locale: 'en', field: 'summary' }); // 'es-AR'
+ */
+export function resolveFallbackLang({
+    entity,
+    locale,
+    field
+}: {
+    readonly entity: TranslatableEntity;
+    readonly locale: SupportedLocale;
+    readonly field: TranslationField;
+}): string | undefined {
+    if (locale === SOURCE_LOCALE) return undefined;
+    const slot = TRANSLATION_SLOTS.find((candidate) => candidate.field === field);
+    if (!slot || !sourceText(entity, slot)) return undefined;
+    const own = asText(findI18nObject(entity, slot)?.[locale]);
+    return own ? undefined : toRegionalLocaleTag({ locale: SOURCE_LOCALE });
+}
+
+/** `lang` of every rendered prose block of one entity page; absent = the page language. */
+export type DescriptionBlockLang = Readonly<Partial<Record<TranslationField, string>>>;
+
+/**
+ * {@link resolveFallbackLang} for every slot at once, for the page to hand to
+ * its header and description components.
+ *
+ * @param params.entity - Raw public API payload of the detail page.
+ * @param params.locale - Page locale.
+ * @returns One entry per slot that falls back to Spanish.
+ */
+export function resolveBlockLangs({
+    entity,
+    locale
+}: {
+    readonly entity: TranslatableEntity;
+    readonly locale: SupportedLocale;
+}): DescriptionBlockLang {
+    const langs: Partial<Record<TranslationField, string>> = {};
+    for (const { field } of TRANSLATION_SLOTS) {
+        const lang = resolveFallbackLang({ entity, locale, field });
+        if (lang) langs[field] = lang;
+    }
+    return langs;
 }

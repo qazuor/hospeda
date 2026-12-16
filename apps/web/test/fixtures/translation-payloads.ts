@@ -42,6 +42,30 @@ export const ACCOMMODATION_HALF = {
     }
 } as const;
 
+/** Accommodation with Spanish prose only (legacy columns, empty i18n writes). */
+export const ACCOMMODATION_UNTRANSLATED = {
+    slug: 'cabana-sin-traducir',
+    name: 'Cabaña del Bosque',
+    summary: 'Cabaña entre eucaliptos.',
+    description: 'Dos dormitorios, parrilla y pileta.',
+    nameI18n: { es: 'Cabaña del Bosque', en: '', pt: '' },
+    summaryI18n: { es: 'Cabaña entre eucaliptos.', en: '', pt: '' },
+    descriptionI18n: { es: 'Dos dormitorios, parrilla y pileta.', en: null, pt: null }
+} as const;
+
+/**
+ * Accommodation whose name, summary and description are translated but whose
+ * rich description (what the page renders INSTEAD of the description) is
+ * Spanish only. The public list and detail share the projector, so both carry
+ * the field.
+ */
+export const ACCOMMODATION_RICH_ES_ONLY = {
+    ...ACCOMMODATION_TRANSLATED,
+    slug: 'cabana-rica-en-espanol',
+    richDescription: '**Bienvenidos** a la cabaña.',
+    richDescriptionI18n: { es: '**Bienvenidos** a la cabaña.', en: '', pt: '' }
+} as const;
+
 /** Destination with Spanish prose only (0% translated in production). */
 export const DESTINATION_UNTRANSLATED = {
     slug: 'concepcion-del-uruguay',
@@ -79,6 +103,33 @@ export const DESTINATION_TRANSLATED = {
     }
 } as const;
 
+/** Destination with an en summary but no en description, and nothing in pt. */
+export const DESTINATION_HALF = {
+    ...DESTINATION_UNTRANSLATED,
+    slug: 'gualeguaychu',
+    name: 'Gualeguaychú',
+    nameI18n: { es: 'Gualeguaychú', en: null, pt: null },
+    summaryI18n: {
+        es: 'La capital del carnaval.',
+        en: 'The carnival capital.',
+        pt: null
+    },
+    descriptionI18n: { es: 'Corsódromo, playas y termas.', en: '', pt: null }
+} as const;
+
+/**
+ * Fully translated destination with no accommodation, attraction or event: a
+ * thin destination. The sitemap leaves it out and its page is `noindex`, so its
+ * head must not announce hreflang variants either.
+ */
+export const DESTINATION_THIN = {
+    ...DESTINATION_TRANSLATED,
+    slug: 'pueblo-vacio',
+    accommodationsCount: 0,
+    eventsCount: 0,
+    attractions: []
+} as const;
+
 /** Event with only the legacy Spanish columns and empty i18n objects. */
 export const EVENT_UNTRANSLATED = {
     slug: 'carnaval-del-pais',
@@ -107,6 +158,87 @@ export const EVENT_HALF = {
         en: 'Three days of music and food by the river.',
         pt: null
     }
+} as const;
+
+/** Event fully translated (name, summary, description). */
+export const EVENT_TRANSLATED = {
+    ...EVENT_HALF,
+    slug: 'fiesta-traducida',
+    descriptionI18n: {
+        es: 'Tres días de música y gastronomía frente al río.',
+        en: 'Three days of music and food by the river.',
+        pt: 'Três dias de música e gastronomia à beira do rio.'
+    }
+} as const;
+
+/** Venue fully translated, entry note included. */
+export const VENUE_TRANSLATED = {
+    slug: 'bar-del-puerto',
+    name: 'Bar del Puerto',
+    summary: 'Tragos frente al puerto.',
+    description: 'Barra larga, música en vivo los viernes.',
+    nameI18n: { es: 'Bar del Puerto', en: 'Harbour Bar', pt: 'Bar do Porto' },
+    summaryI18n: {
+        es: 'Tragos frente al puerto.',
+        en: 'Drinks by the harbour.',
+        pt: 'Drinques em frente ao porto.'
+    },
+    descriptionI18n: {
+        es: 'Barra larga, música en vivo los viernes.',
+        en: 'Long bar, live music on Fridays.',
+        pt: 'Balcão comprido, música ao vivo às sextas.'
+    },
+    entryKind: 'paid',
+    entryNoteI18n: {
+        es: 'Consumición mínima después de la 1.',
+        en: 'Minimum spend after 1 a.m.',
+        pt: 'Consumação mínima depois da 1h.'
+    }
+} as const;
+
+/**
+ * Venue whose name, summary and description are translated but whose entry
+ * note (rendered by `VenueNightInfo`) is Spanish only: the review finding of
+ * HOS-3081 round 1. Not translated in en/pt.
+ */
+export const VENUE_ENTRY_NOTE_ES_ONLY = {
+    ...VENUE_TRANSLATED,
+    slug: 'boliche-nota-en-espanol',
+    entryNoteI18n: { es: 'Consumición mínima después de la 1.', en: '', pt: null }
+} as const;
+
+/**
+ * Experience fully translated. Its public schema carries NO
+ * `richDescriptionI18n` (only the Spanish `richDescription`), so a translated
+ * experience is one without a rich description.
+ */
+export const EXPERIENCE_TRANSLATED = {
+    slug: 'kayak-al-atardecer',
+    name: 'Kayak al atardecer',
+    summary: 'Remada guiada por el río.',
+    description: 'Dos horas de remada con guía.',
+    nameI18n: { es: 'Kayak al atardecer', en: 'Sunset kayak', pt: 'Caiaque ao pôr do sol' },
+    summaryI18n: {
+        es: 'Remada guiada por el río.',
+        en: 'Guided paddle on the river.',
+        pt: 'Remada guiada pelo rio.'
+    },
+    descriptionI18n: {
+        es: 'Dos horas de remada con guía.',
+        en: 'Two hours of guided paddling.',
+        pt: 'Duas horas de remada com guia.'
+    }
+} as const;
+
+/**
+ * Experience with a rich description: the page renders it INSTEAD of the
+ * translated description, and it only exists in Spanish (the public schema has
+ * no `richDescriptionI18n`). Untranslated in en and pt.
+ */
+export const EXPERIENCE_RICH_ES_ONLY = {
+    ...EXPERIENCE_TRANSLATED,
+    slug: 'kayak-con-texto-rico',
+    richDescription: '**Incluye** chaleco.'
 } as const;
 
 /** Post fully translated (title, summary, content). */

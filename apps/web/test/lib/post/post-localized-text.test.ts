@@ -20,7 +20,8 @@ describe('resolvePostLocalizedText', () => {
         expect(result).toEqual({
             title: 'El Palmar guide',
             summary: 'Everything to know before you go.',
-            content: '## Getting there\n\nTake route 14.'
+            content: '## Getting there\n\nTake route 14.',
+            lang: { title: undefined, summary: undefined, content: undefined }
         });
     });
 
@@ -36,12 +37,21 @@ describe('resolvePostLocalizedText', () => {
         expect(result.content).toBe('## Cómo llegar\n\nPor la ruta 14.');
     });
 
+    it('labels only the block that fell back to Spanish (review finding, partial post)', () => {
+        // Act
+        const result = resolvePostLocalizedText({ post: POST_HALF, locale: 'en' });
+
+        // Assert: the English title and summary keep the page language.
+        expect(result.lang).toEqual({ title: undefined, summary: undefined, content: 'es-AR' });
+    });
+
     it('a legacy row without i18n objects renders its Spanish columns', () => {
         const result = resolvePostLocalizedText({ post: POST_UNTRANSLATED, locale: 'en' });
         expect(result).toEqual({
             title: 'Postales del Litoral',
             summary: 'Una recorrida en fotos.',
-            content: 'Texto en español.'
+            content: 'Texto en español.',
+            lang: { title: 'es-AR', summary: 'es-AR', content: 'es-AR' }
         });
     });
 });
@@ -54,10 +64,18 @@ describe('publicaciones/[slug].astro reads the localized post', () => {
 
     it('resolves title, summary and content through the helper', () => {
         expect(src).toMatch(
-            /const \{ title, summary, content: localizedContent \} = resolvePostLocalizedText\(\{ post, locale \}\)/
+            /const \{\s*title,\s*summary,\s*content: localizedContent,\s*lang: postLang\s*\} = resolvePostLocalizedText\(\{ post, locale \}\)/
         );
         expect(src).not.toMatch(/String\(post\.title/);
         expect(src).not.toMatch(/post\.contentHtml/);
+    });
+
+    it('hands each block its own lang', () => {
+        expect(src).toContain('titleLang={postLang.title}');
+        expect(src).toContain('summaryLang={postLang.summary}');
+        expect(src).toContain(
+            '<PostContent safeContentHtml={safeContentHtml} lang={postLang.content} />'
+        );
     });
 
     it('declares its translation status to the layout', () => {

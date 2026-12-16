@@ -85,6 +85,8 @@ export interface ListingHeaderProps {
     readonly entityId: string;
     /** The page `<h1>`. */
     readonly title: string;
+    /** `lang` of the `<h1>` when the name fell back to Spanish on an en/pt page (HOS-3081). */
+    readonly titleLang?: string;
     /** Target of the history-aware back button (the vertical's listing page). */
     readonly backHref: string;
     readonly badges: readonly ListingHeaderBadge[];

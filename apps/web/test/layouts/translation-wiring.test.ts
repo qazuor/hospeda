@@ -19,19 +19,53 @@ describe('HOS-3081 translation wiring', () => {
         expect(src).toContain('translatedLocales={translation?.translatedLocales}');
     });
 
-    it('DetailLayout tells BaseLayout which language the content is in', () => {
-        expect(read('layouts/DetailLayout.astro')).toContain(
-            'contentLocale={translation?.contentLocale}'
-        );
+    it('<main> carries no lang: half-translated pages keep their UI controls in the page locale', () => {
+        // HOS-3081 review: a whole-landmark `lang="es-AR"` labelled the English
+        // title, summary and controls of a half-translated post as Spanish.
+        // Only the blocks that fall back carry `lang` (`resolveBlockLangs`).
+        expect(read('layouts/DetailLayout.astro')).not.toContain('contentLocale=');
+        const src = read('layouts/BaseLayout.astro');
+        expect(src).toContain('<main id="main-content">');
+        expect(src).toMatch(/<html lang=\{toRegionalLocaleTag\(\{ locale \}\)\}/);
     });
 
-    it('BaseLayout marks <main> with the content language and keeps <html lang> on the UI locale', () => {
-        const src = read('layouts/BaseLayout.astro');
-        expect(src).toContain('<main id="main-content" lang={mainLang}>');
-        expect(src).toMatch(
-            /contentLocale && contentLocale !== locale \? toRegionalLocaleTag\(\{ locale: contentLocale \}\) : undefined/
+    it.each([
+        ['components/post/PostDetailHeader.astro', 'lang={titleLang}'],
+        ['components/post/PostDetailHeader.astro', 'lang={summaryLang}'],
+        ['components/post/PostContent.astro', '<div class="prose" lang={lang}'],
+        ['components/listing/header/ListingHeader.astro', 'lang={titleLang}'],
+        ['components/event/EventDetailHeader.astro', 'lang={nameLang}'],
+        ['components/event/EventDetailHeader.astro', 'lang={summaryLang}'],
+        ['components/accommodation/Description.astro', 'lang={blockLang?.summary}'],
+        ['components/accommodation/Description.astro', 'lang={blockLang?.body}'],
+        ['components/venue/VenueDescription.astro', 'lang={blockLang?.rich}'],
+        ['components/venue/VenueDescription.astro', 'lang={blockLang?.body}'],
+        ['components/experience/ExperienceDescription.astro', 'lang={blockLang?.rich}'],
+        ['components/experience/ExperienceDescription.astro', 'lang={blockLang?.body}'],
+        ['components/venue/VenueNightInfo.astro', 'lang={entryNoteLang}']
+    ])('%s labels its block with %s', (file, attr) => {
+        expect(read(file)).toContain(attr);
+    });
+
+    it.each([
+        [
+            'pages/[lang]/alojamientos/[slug].astro',
+            'resolveBlockLangs({ entity: rawAccommodation, locale })'
+        ],
+        ['pages/[lang]/comer-y-salir/[slug].astro', 'resolveBlockLangs({ entity: raw, locale })'],
+        ['pages/[lang]/experiencias/[slug].astro', 'resolveBlockLangs({ entity: raw, locale })'],
+        ['pages/[lang]/eventos/[slug].astro', 'resolveBlockLangs({ entity: rawEvent, locale })'],
+        ['pages/[lang]/destinos/[...path].astro', 'resolveBlockLangs({ entity: dest, locale })']
+    ])('%s resolves the block langs from the raw payload', (file, call) => {
+        const src = read(file);
+        expect(src).toContain(call);
+        expect(src).toMatch(/blockLang/);
+    });
+
+    it('the venue page labels the entry note', () => {
+        expect(read('pages/[lang]/comer-y-salir/[slug].astro')).toContain(
+            'entryNoteLang: blockLang.entryNote'
         );
-        expect(src).toMatch(/<html lang=\{toRegionalLocaleTag\(\{ locale \}\)\}/);
     });
 
     it('SEOHead takes canonical, robots and hreflang from resolveHreflangCluster', () => {

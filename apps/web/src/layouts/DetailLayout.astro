@@ -60,8 +60,10 @@ interface Props {
 	 * Translation status of the entity (HOS-3081), from
 	 * `resolveEntityTranslationSeo`. When the page locale is not translated the
 	 * page is `noindex,follow` with its canonical on the `es` version and no
-	 * hreflang, and `<main>` is marked with the language the content is really
-	 * in. Omit it for pages whose content is not entity data.
+	 * hreflang. The prose blocks that fall back to Spanish carry their own
+	 * `lang` (`resolveFallbackLang`), never the whole `<main>`, because the
+	 * controls around them stay in the page locale. Omit it for pages whose
+	 * content is not entity data.
 	 */
 	readonly translation?: EntityTranslationSeo;
 }
@@ -98,7 +100,6 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 	title={resolvedTitle}
 	description={resolvedDescription}
 	analyticsTag={analyticsTag}
-	contentLocale={translation?.contentLocale}
 >
 	<SEOHead
 		slot="head"

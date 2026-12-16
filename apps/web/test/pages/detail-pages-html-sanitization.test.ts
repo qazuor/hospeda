@@ -141,7 +141,8 @@ describe('detail pages — HTML sanitization (XSS regression)', () => {
         });
 
         it('keeps summary an auto-escaped text child (no write-time gate strips it)', () => {
-            expect(descSrc).toMatch(/<p>\{summary\}<\/p>/);
+            // HOS-3081: the paragraph may carry a per-block `lang`; the summary stays a text child.
+            expect(descSrc).toMatch(/<p(?: lang=\{blockLang\?\.summary\})?>\{summary\}<\/p>/);
         });
     });
 
