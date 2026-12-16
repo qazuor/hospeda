@@ -47,14 +47,16 @@ export class RetryService {
      *
      * @param notification - Notification data to retry
      * @param retryAfterMs - Milliseconds to wait before retry
+     * @returns `true` only when the notification was really written to the queue; `false`
+     *   when Redis is not available (the call is a logged no-op). A Redis error still throws.
      */
-    async enqueue(notification: RetryableNotification, retryAfterMs: number): Promise<void> {
+    async enqueue(notification: RetryableNotification, retryAfterMs: number): Promise<boolean> {
         // If Redis is not available, log warning and skip gracefully
         if (!this.redis) {
             logger.warn(
                 `[RetryService] Redis not available, cannot enqueue notification ${notification.id} for retry`
             );
-            return;
+            return false;
         }
 
         try {
@@ -69,6 +71,7 @@ export class RetryService {
                 NOTIFICATION_CONSTANTS.REDIS_RETRY_QUEUE_KEY,
                 NOTIFICATION_CONSTANTS.REDIS_RETRY_TTL_SECONDS
             );
+            return true;
         } catch (error) {
             logger.error(
                 `[RetryService] Failed to enqueue notification ${notification.id}:`,

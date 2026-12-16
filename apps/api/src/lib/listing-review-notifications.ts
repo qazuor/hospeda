@@ -17,8 +17,8 @@
  * that is not public. A review whose listing is deleted or PURGED is claimed but
  * not announced (the same rule that hides it from the public pages).
  *
- * RELEASE. If the send comes back as a KNOWN non-delivery (`send-failed`) or the owner cannot
- * be resolved, the claim is given back (conditioned on the value this call wrote) so a later
+ * RELEASE. If the owner cannot be resolved, or the send failed and NO retry was queued (so
+ * nothing will ever deliver it), the claim is given back (conditioned on the value this call wrote) so a later
  * approval can announce the review. A thrown error or a timeout never releases it, since the
  * mail may have gone out and a release would risk a duplicate.
  *
@@ -199,10 +199,15 @@ export async function notifyListingReviewPublished(input: {
             averageRating,
             panelUrl: buildListingReviewsPanelUrl({ vertical, listingId, locale })
         });
-        // Only a KNOWN non-delivery gives the claim back. A thrown error or a timeout
-        // (`error`, `unavailable`) may still have delivered, and `skipped` is the owner's
-        // own preference: all of those stay claimed, so no owner gets a duplicate.
-        if (outcome.disposition === 'send-failed') await release('send-failed');
+        // The claim is given back only when NOTHING will deliver this notice: the owner could
+        // not be resolved (above), or the transport failed AND no retry was queued (no retry
+        // service, Redis absent, enqueue failed). When a retry is queued (or unknown) the
+        // service's own retry covers delivery, and releasing would risk a duplicate. A thrown
+        // error or timeout (`error`, `unavailable`) may still have delivered, and `skipped` is
+        // the owner's own preference: all of those stay claimed.
+        if (outcome.disposition === 'send-failed' && outcome.retryEnqueued === false) {
+            await release('send-failed-no-retry');
+        }
     } catch (error) {
         apiLogger.warn(
             { error, vertical, reviewId },

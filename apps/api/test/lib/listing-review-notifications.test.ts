@@ -230,20 +230,36 @@ describe('notifyListingReviewPublished', () => {
     });
 });
 
-describe('giving the claim back after a known non-delivery', () => {
+describe('giving the claim back when nothing will deliver the notice', () => {
     const run = (vertical: (typeof VERTICALS)[number] = VerticalEnum.VENUE) =>
         notifyListingReviewPublished({ vertical, reviewId: REVIEW_ID });
 
     it.each(
         VERTICALS
-    )('%s: releases the claim it wrote when the transport answers send-failed', async (vertical) => {
+    )('%s: releases the claim when the send failed and NO retry was queued', async (vertical) => {
         winClaim(vertical);
-        mockTrySend.mockResolvedValue({ delivered: false, disposition: 'send-failed' });
+        mockTrySend.mockResolvedValue({
+            delivered: false,
+            disposition: 'send-failed',
+            retryEnqueued: false
+        });
 
         await run(vertical);
 
         expect(releases[vertical]).toHaveBeenCalledTimes(1);
         expect(releases[vertical]).toHaveBeenCalledWith({ id: REVIEW_ID, claimedAt: CLAIMED_AT });
+    });
+
+    it.each([
+        ['queued', { retryEnqueued: true }],
+        ['unknown', {}]
+    ])('keeps the claim when the send failed but the retry is %s (the service retries it)', async (_name, extra) => {
+        winClaim(VerticalEnum.VENUE);
+        mockTrySend.mockResolvedValue({ delivered: false, disposition: 'send-failed', ...extra });
+
+        await run();
+
+        expect(releases.venue).not.toHaveBeenCalled();
     });
 
     it('releases the claim when the owner cannot be resolved', async () => {
@@ -289,7 +305,11 @@ describe('giving the claim back after a known non-delivery', () => {
 
     it('never fails the request when the release itself fails', async () => {
         winClaim(VerticalEnum.VENUE);
-        mockTrySend.mockResolvedValue({ delivered: false, disposition: 'send-failed' });
+        mockTrySend.mockResolvedValue({
+            delivered: false,
+            disposition: 'send-failed',
+            retryEnqueued: false
+        });
         releases.venue.mockRejectedValue(new Error('db down'));
 
         await expect(run()).resolves.toBeUndefined();

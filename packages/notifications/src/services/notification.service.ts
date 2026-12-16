@@ -211,12 +211,13 @@ export class NotificationService {
             }
 
             // Enqueue for retry if retry service available
-            await this.enqueueForRetry(payload, errorMessage);
+            const retryEnqueued = await this.enqueueForRetry(payload, errorMessage);
 
             return {
                 success: false,
                 status: 'failed',
-                error: errorMessage
+                error: errorMessage,
+                retryEnqueued
             };
         }
     }
@@ -363,12 +364,14 @@ export class NotificationService {
      *
      * @param payload - Notification payload
      * @param errorMessage - Error message from failed attempt
+     * @returns `true` only when the retry was really queued (not when there is no retry
+     *   service, Redis is absent, or the enqueue failed)
      * @private
      */
     private async enqueueForRetry(
         payload: NotificationPayload,
         errorMessage: string
-    ): Promise<void> {
+    ): Promise<boolean> {
         const { retryService, logger } = this.deps;
 
         // Skip if retry service not available (Redis not configured)
@@ -377,7 +380,7 @@ export class NotificationService {
                 { type: payload.type },
                 'Retry service not available, cannot enqueue for retry'
             );
-            return;
+            return false;
         }
 
         try {
@@ -392,12 +395,15 @@ export class NotificationService {
             // Calculate retry delay (60s for first retry)
             const retryDelay = RetryService.calculateRetryDelay(1);
 
-            await retryService.enqueue(retryableNotification, retryDelay);
+            const queued = await retryService.enqueue(retryableNotification, retryDelay);
+            // `false` is the queue saying it wrote nothing; anything else counts as queued.
+            if (queued === false) return false;
 
             logger.info(
                 { type: payload.type, retryAfter: `${retryDelay}ms` },
                 'Notification enqueued for retry'
             );
+            return true;
         } catch (enqueueError) {
             const enqueueErrorMessage =
                 enqueueError instanceof Error ? enqueueError.message : 'Unknown enqueue error';
@@ -406,6 +412,7 @@ export class NotificationService {
                 { type: payload.type, error: enqueueErrorMessage },
                 'Failed to enqueue notification for retry'
             );
+            return false;
         }
     }
 }
