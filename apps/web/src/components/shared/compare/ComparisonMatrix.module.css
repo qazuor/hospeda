@@ -321,3 +321,42 @@
     padding: 0;
     list-style: none;
 }
+
+/* --- Venue / experience rows (HOS-3128) --- */
+.tagList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1, 0.25rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-body-sm, 0.875rem);
+}
+
+.tagList li {
+    padding: 0.125rem var(--space-2, 0.5rem);
+    border-radius: var(--radius-pill, 999px);
+    background-color: var(--core-muted, rgb(0 0 0 / 5%));
+}
+
+.hoursList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1, 0.25rem);
+    margin: 0;
+    font-size: var(--text-body-sm, 0.875rem);
+}
+
+.hoursRow {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2, 0.5rem);
+}
+
+.hoursRow dt {
+    font-weight: 600;
+}
+
+.hoursRow dd {
+    margin: 0;
+}

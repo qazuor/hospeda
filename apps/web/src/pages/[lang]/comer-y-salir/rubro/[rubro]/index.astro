@@ -29,6 +29,7 @@ import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
+import CompareModeControls from '@/components/shared/compare/CompareModeControls.astro';
 import VenueCard from '@/components/venue/VenueCard.astro';
 import VenueFilterOptionsDegradation from '@/components/venue/VenueFilterOptionsDegradation.astro';
 import EmptyState from '@/components/shared/feedback/EmptyState.astro';
@@ -293,6 +294,7 @@ const itemListEntries = cards.map((card) => ({
     ogTagline={ogTagline}
     totalCount={total}
     resultKind="venues"
+    compareVertical="venue"
     facetLabel={businessLineLabel.toLocaleLowerCase(locale)}
     sortOptions={sortOptions}
     noindex={isEmptyCollection}
@@ -330,6 +332,8 @@ const itemListEntries = cards.map((card) => ({
         title={heading}
         subtitle={intro}
     />
+
+    <CompareModeControls slot="page-header" locale={locale} vertical="venue" />
 
     <FilterSidebar
         slot="filters"

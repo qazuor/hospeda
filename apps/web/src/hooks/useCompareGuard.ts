@@ -20,19 +20,20 @@
 
 import { useCallback } from 'react';
 import type { CompareItemMeta } from '@/store/compare-store';
-import {
-    addToCompare,
-    isInCompare,
-    removeFromCompare,
-    useCompareStore
-} from '@/store/compare-store';
+import { getCompareStore, useCompareStore } from '@/store/compare-store';
+import { type CompareVertical, DEFAULT_COMPARE_VERTICAL } from '@/store/compare-verticals';
 import { useMyEntitlements } from './useMyEntitlements';
 
 // ---------------------------------------------------------------------------
 // Keys (must match @repo/billing EntitlementKey / LimitKey string values)
 // ---------------------------------------------------------------------------
 
-/** Entitlement key gating the comparison feature. */
+/**
+ * Entitlement key gating the comparison feature. Every vertical's comparison
+ * (accommodation, venue, experience; HOS-3128) is gated by this ONE tourist
+ * capability and capped by the ONE `max_compare_items` limit, so a plan's
+ * catalog row decides all three and nothing here is per-vertical.
+ */
 export const COMPARE_ENTITLEMENT_KEY = 'can_compare_accommodations' as const;
 /** Limit key holding the per-plan maximum number of comparable items. */
 export const COMPARE_LIMIT_KEY = 'max_compare_items' as const;
@@ -142,6 +143,7 @@ export interface UseCompareGuardReturn {
  * React hook combining compare-store selection with plan entitlements to
  * enforce the comparison feature gate and per-plan item cap client-side.
  *
+ * @param vertical - Vertical whose selection is guarded; defaults to accommodation.
  * @returns {@link UseCompareGuardReturn}.
  *
  * @example
@@ -153,8 +155,11 @@ export interface UseCompareGuardReturn {
  * }
  * ```
  */
-export function useCompareGuard(): UseCompareGuardReturn {
-    const { ids } = useCompareStore();
+export function useCompareGuard(
+    vertical: CompareVertical = DEFAULT_COMPARE_VERTICAL
+): UseCompareGuardReturn {
+    const { ids } = useCompareStore(vertical);
+    const store = getCompareStore(vertical);
     const { has, limit, isLoading } = useMyEntitlements({ vertical: 'tourist' });
 
     const canCompare = has(COMPARE_ENTITLEMENT_KEY);
@@ -164,8 +169,8 @@ export function useCompareGuard(): UseCompareGuardReturn {
 
     const toggle = useCallback(
         (id: string, meta?: CompareItemMeta): CompareToggleResult => {
-            if (isInCompare(id)) {
-                removeFromCompare(id);
+            if (store.has(id)) {
+                store.remove(id);
                 return { action: 'removed', reason: null };
             }
             const evaluation = evaluateCompareAdd({
@@ -176,10 +181,10 @@ export function useCompareGuard(): UseCompareGuardReturn {
             if (!evaluation.allowed) {
                 return { action: 'blocked', reason: evaluation.reason };
             }
-            addToCompare(id, meta);
+            store.add(id, meta);
             return { action: 'added', reason: null };
         },
-        [canCompare, maxItems, count]
+        [store, canCompare, maxItems, count]
     );
 
     const isInListFn = useCallback((id: string) => ids.includes(id), [ids]);

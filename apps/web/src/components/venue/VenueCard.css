@@ -22,6 +22,14 @@
     height: 100%;
 }
 
+/* The CompareCardSelect overlay island (HOS-3128) is the first child of
+ * `.venue-card__link`. Its `astro-island` wrapper collapses out of the flex flow
+ * while compare mode is off (the default, and the SSR render), same technique as
+ * `.acc-card__link > astro-island`. */
+.venue-card__link > :global(astro-island) {
+    display: contents;
+}
+
 /* IMAGE AREA */
 .venue-card__image-area {
     position: relative;
