@@ -23,10 +23,7 @@ import { isCloudinaryDeliveryUrl } from '@/lib/media';
 import { buildUrl } from '@/lib/urls';
 import { ENTITY_PUBLIC_PATHS } from '@/lib/seo/entity-public-urls';
 import { createTranslations } from '@/lib/i18n';
-import { CompareCardSelect } from '@/components/shared/compare/CompareCardSelect.client';
-import { EntitlementKeyEnum } from '@repo/schemas';
-import { getGatePlanNames } from '@/lib/billing/gate-plan-names';
-import { readComparePlan } from '@/lib/billing/compare-plan';
+import CompareCardOverlay from '@/components/shared/compare/CompareCardOverlay.astro';
 
 import type { SupportedLocale } from '@/lib/i18n';
 import type { VenueCardData } from '@/data/types';
@@ -69,31 +66,12 @@ const featuredLabel = t('venue.card.featured', 'Destacado');
 const promoBadges = resolveVenuePromoBadges({ badge: data.promoBadge });
 const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url);
 
-// HOS-3128: the compare upsell names the catalog plans that carry comparison and the limit toast
-// names the bigger plan. Both read the public catalog (not per-user), so the card stays session-blind.
-const compareGatePlanNames = await getGatePlanNames({
-    entitlement: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS
-});
-const { upgrades: compareUpgrades } = await readComparePlan();
 ---
 
 <article class="venue-card">
     <div class="venue-card__link">
-        <!-- Whole-card compare-selection overlay (HOS-3128, the twin of the accommodation
-             card's, HOS-85): covers the card ONLY while compare mode is active and
-             renders null otherwise. `client:idle` and not `client:visible`: the island
-             wrapper collapses to `display: contents`, and an IntersectionObserver-based
-             directive would never fire against a zero-area target. -->
-        <CompareCardSelect
-            client:idle
-            vertical="venue"
-            accommodationId={data.id}
-            accommodationName={data.name}
-            accommodationThumbnailUrl={data.featuredImage.url}
-            locale={locale}
-            gatePlanNames={compareGatePlanNames}
-            upgrades={compareUpgrades}
-        />
+        <!-- Compare-selection overlay (HOS-3128): renders only while compare mode is on. -->
+        <CompareCardOverlay vertical="venue" listingId={data.id} listingName={data.name} thumbnailUrl={data.featuredImage.url} locale={locale} />
 
         <!-- IMAGE AREA -->
         <div class="venue-card__image-area">

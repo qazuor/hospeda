@@ -71,9 +71,10 @@ describe.each(VERTICALS)('$vertical listing and card wiring', ({
     it('the card mounts the whole-card selection overlay for its own vertical', () => {
         const source = read(card);
 
-        expect(source).toContain('<CompareCardSelect');
-        expect(source).toContain(`vertical="${vertical}"`);
-        expect(source).toContain('client:idle');
+        expect(source).toContain(`<CompareCardOverlay vertical="${vertical}"`);
+        expect(read('components/shared/compare/CompareCardOverlay.astro')).toContain(
+            '<CompareCardSelect\n\tclient:idle'
+        );
         // The wrapper collapses out of the flex flow while compare mode is off.
         expect(read(islandRule)).toMatch(/> :global\(astro-island\) \{\s*display: contents;/);
     });
