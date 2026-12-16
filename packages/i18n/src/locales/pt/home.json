@@ -5,7 +5,7 @@
         "title": "Sua escapada começa aqui",
         "subtitle": "Descubra as melhores hospedagens, destinos e experiências do litoral.",
         "tagline": "Sua próxima escapada",
-        "secondaryCta": "Conheca nossos destinos",
+        "secondaryCta": "Conheça nossos destinos",
         "imageAlt": {
             "playa": "Praia do Litoral argentino ao meio-dia",
             "atardecer": "Pôr do sol dourado sobre o rio",
@@ -16,7 +16,7 @@
             "placeHolder": "Para onde você vai?"
         },
         "checkin": "Chegada",
-        "checkout": "Saida",
+        "checkout": "Saída",
         "search": "Buscar",
         "socialProof": {
             "count": "500+",
@@ -78,7 +78,7 @@
     },
     "featuredDestinations": {
         "title": "Destinos populares",
-        "description": "Explore os lugares mais atrativos da costa do rio Uruguay em Entre Rios e encontre a hospedagem perfeita para as suas ferias. ",
+        "description": "Explore os lugares mais atrativos da costa do rio Uruguay em Entre Rios e encontre a hospedagem perfeita para as suas férias. ",
         "accentSubtitle": "Explore a região",
         "ariaLabel": "Destinos em destaque",
         "emptyState": "Nenhum destino disponível no momento",
@@ -187,7 +187,7 @@
         "cta": "Conheça mais sobre nós"
     },
     "ownerCta": {
-        "accentSubtitle": "Para proprietarios",
+        "accentSubtitle": "Para proprietários",
         "title": "Publique sua hospedagem no Hospeda",
         "description": "Alcance milhares de viajantes que buscam hospedagens no Litoral argentino. Simples, rápido e eficaz.",
         "button": "Começar agora",
@@ -228,9 +228,9 @@
             "islands": "Explore ilhas e paisagens naturais",
             "carnival": "Viva o carnaval do Litoral",
             "festivals": "Aproveite festas ao ar livre",
-            "racetrack": "Sinta a adrenalina do autodromo",
+            "racetrack": "Sinta a adrenalina do autódromo",
             "history": "Descubra a história colonial",
-            "hotsprings": "Mergulhe em aguas termais"
+            "hotsprings": "Mergulhe em águas termais"
         }
     },
     "sections": {

@@ -414,7 +414,7 @@
             "city": "Ciudad",
             "country": "País",
             "postalCode": "Código postal",
-            "province": "Provincia / Región",
+            "province": "Província / Região",
             "birthDate": "Fecha de nacimiento",
             "birthDateHint": "Formato: dd/mm/yyyy.",
             "phoneHint": "Escolha o país e informe seu número de telefone.",
@@ -1322,7 +1322,7 @@
         "empty": "Você não tem favoritos nesta categoria",
         "emptyAction": "Comece explorando conteúdo para salvar seus favoritos",
         "delete": "Excluir",
-        "deleteSuccess": "Favorito excluido com sucesso",
+        "deleteSuccess": "Favorito excluído com sucesso",
         "deleteError": "Erro ao excluir favorito",
         "loadMore": "Carregar mais",
         "loading": "Carregando...",
@@ -1380,7 +1380,7 @@
         "deleteConfirm": "Tem certeza que deseja excluir esta avaliação? Esta ação não pode ser desfeita.",
         "updateSuccess": "Avaliação atualizada com sucesso",
         "updateError": "Erro ao atualizar avaliação",
-        "deleteSuccess": "Avaliação excluida com sucesso",
+        "deleteSuccess": "Avaliação excluída com sucesso",
         "deleteError": "Erro ao excluir avaliação",
         "titleLabel": "Título",
         "contentLabel": "Comentário",
@@ -1794,7 +1794,7 @@
         },
         "hidePassword": "Ocultar contraseña",
         "passwordStrength": {
-            "medium": "Media",
+            "medium": "Média",
             "strong": "Fuerte",
             "weak": "Débil"
         },
@@ -2438,7 +2438,7 @@
         "hidePassword": "Ocultar contraseña",
         "showPassword": "Mostrar contraseña",
         "strength": {
-            "medium": "Media",
+            "medium": "Média",
             "strong": "Segura",
             "weak": "Débil"
         },

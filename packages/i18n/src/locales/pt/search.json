@@ -9,7 +9,7 @@
         "destination": "Destino",
         "destinationPlaceholder": "Para onde você quer ir?",
         "checkin": "Chegada",
-        "checkout": "Saida",
+        "checkout": "Saída",
         "search": "Buscar"
     },
     "filters": {
@@ -63,9 +63,9 @@
             "posts": "Ver todas as publicações →"
         },
         "popular": {
-            "0": { "label": "Hoteis", "query": "hoteis" },
+            "0": { "label": "Hotéis", "query": "hoteis" },
             "1": { "label": "Cabanas", "query": "cabanas" },
-            "2": { "label": "Concepcion del Uruguay", "query": "concepcion" },
+            "2": { "label": "Concepción del Uruguay", "query": "concepcion" },
             "3": { "label": "Eventos", "query": "eventos" }
         }
     }

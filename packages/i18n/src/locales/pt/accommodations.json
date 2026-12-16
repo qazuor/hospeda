@@ -120,7 +120,7 @@
     "filters": {
         "title": "Filtros",
         "all": "Todos",
-        "hotels": "Hoteis",
+        "hotels": "Hotéis",
         "cabins": "Cabanas",
         "apartments": "Apartamentos",
         "hostels": "Hostels"
@@ -201,7 +201,7 @@
     },
     "details": {
         "about": "Descrição",
-        "features": "Caracteristicas",
+        "features": "Características",
         "amenities": "Comodidades",
         "schedule": "Horários",
         "location": "Localização",
@@ -210,7 +210,7 @@
     "types": {
         "apartment": "Apartamento",
         "house": "Casa",
-        "country_house": "Chacara",
+        "country_house": "Chácara",
         "cabin": "Cabana",
         "hotel": "Hotel",
         "hostel": "Hostel",

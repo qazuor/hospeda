@@ -121,8 +121,8 @@
         "placeholder": "Buenos Aires"
     },
     "state": {
-        "title": "Provincia/Estado",
-        "label": "Provincia ou estado",
+        "title": "Província/Estado",
+        "label": "Província ou estado",
         "description": "Província ou estado da acomodação",
         "placeholder": "Buenos Aires"
     },
@@ -205,7 +205,7 @@
         "placeholder": "1-10"
     },
     "ownerId": {
-        "title": "Proprietario",
+        "title": "Proprietário",
         "label": "Proprietário da acomodação",
         "description": "Usuário proprietário desta acomodação",
         "placeholder": "Buscar usuários..."
@@ -254,7 +254,7 @@
             "placeholder": "Selecione um destino"
         },
         "ownerId": {
-            "title": "Proprietario",
+            "title": "Proprietário",
             "label": "Proprietário da acomodação",
             "description": "Usuário proprietário desta acomodação",
             "placeholder": "Buscar usuários..."

@@ -21,7 +21,7 @@
             "subject": "Nova mensagem de {senderName} — Hospeda"
         },
         "newMessageAnon": {
-            "subject": "Consulta anonima sobre {accommodationName} — Hospeda"
+            "subject": "Consulta anônima sobre {accommodationName} — Hospeda"
         },
         "tokenExpiringDay15": {
             "subject": "Seu acesso a conversa expira em 15 dias — Hospeda"
@@ -112,7 +112,7 @@
         "guestSubtitle": "Acompanhe suas conversas com os anfitriões e consulte as respostas.",
         "ownerSubtitle": "Confira as consultas dos hóspedes e responda sobre suas hospedagens.",
         "accommodation": "Acomodação",
-        "guest": "Hospede",
+        "guest": "Hóspede",
         "guestInboxTitle": "Minhas consultas",
         "lastActivity": "Última atividade",
         "lastMessage": "Última mensagem",
@@ -139,8 +139,8 @@
         "verificationSent": "Enviamos um e-mail de verificação. Verifique sua caixa de entrada. Sua mensagem só chega ao anfitrião depois que você confirmar seu e-mail."
     },
     "senderLabels": {
-        "guest": "Hospede",
-        "owner": "Anfitriao"
+        "guest": "Hóspede",
+        "owner": "Anfitrião"
     },
     "status": {
         "blocked": "Bloqueada",
