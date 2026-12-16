@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Integration tests for `0222-hos-2729-rich-description-venue-experience-grant` (HOS-2729).
+ * Integration tests for `0226-hos-2729-rich-description-venue-experience-grant` (HOS-2729).
  *
  * Runs against the REAL integration database (catalog loaded by the versioned migrations,
  * plan-catalog immutability triggers from extras 041) with the rollback-isolation idiom:
@@ -18,7 +18,7 @@ import { config as loadEnv } from 'dotenv';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS } from '../../src/catalog/next-version-entitlements.js';
-import * as migration from '../../src/data-migrations/0222-hos-2729-rich-description-venue-experience-grant.js';
+import * as migration from '../../src/data-migrations/0226-hos-2729-rich-description-venue-experience-grant.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -109,7 +109,7 @@ async function versionsWithout(
     return Number(row?.n ?? -1);
 }
 
-describe('HOS-2729: 0222-hos-2729-rich-description-venue-experience-grant (integration)', () => {
+describe('HOS-2729: 0226-hos-2729-rich-description-venue-experience-grant (integration)', () => {
     beforeAll(() => {
         if (!process.env.HOSPEDA_DATABASE_URL) {
             throw new Error('HOSPEDA_DATABASE_URL is not set in this worktree');

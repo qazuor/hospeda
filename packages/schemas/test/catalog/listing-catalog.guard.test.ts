@@ -25,7 +25,7 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
  */
 // create_promotions: HOS-2270 ships the venue promotions section before HOS-2282 grants it.
 // can_use_rich_description: HOS-2729 gates the venue and experience formatted description before
-// data-migration 0222 grants it to Pro and Premium (the accommodation plans carry it in 0144).
+// data-migration 0226 grants it to Pro and Premium (the accommodation plans carry it in 0144).
 const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
     'can_embed_video',
     'create_promotions',

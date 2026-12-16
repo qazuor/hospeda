@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS } from '../../src/catalog/next-version-entitlements.js';
-import * as migration from '../../src/data-migrations/0222-hos-2729-rich-description-venue-experience-grant.js';
+import * as migration from '../../src/data-migrations/0226-hos-2729-rich-description-venue-experience-grant.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 function flatten(node: unknown, depth = 0): string {
@@ -27,7 +27,7 @@ function makeCtx(inserted: number) {
     return { ctx, statements };
 }
 
-describe('0222-hos-2729-rich-description-venue-experience-grant', () => {
+describe('0226-hos-2729-rich-description-venue-experience-grant', () => {
     it('grants each vertical its OWN key, only on Pro and Premium, never Basico or a trial plan', () => {
         const grants = PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS.map(
             ({ vertical, slug, key }) => `${vertical}/${slug}=${key}`

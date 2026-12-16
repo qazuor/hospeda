@@ -3,7 +3,7 @@
  * Postgres. A bare `$3` used in two contexts of its INSERT fails with SQLSTATE 42P08, which
  * neither the type checker nor biome sees and which stops `e2e:seed` before the owner trials.
  *
- * Invokes THIS fixture (not migration 0222) on a migrated scratch database, twice, and asserts
+ * Invokes THIS fixture (not migration 0226) on a migrated scratch database, twice, and asserts
  * that the Pro and Premium versions of venue and experience hold the key exactly once, that
  * both Basico plans hold none, and that EVERY other plan version in the catalog (trials and
  * accommodation included) keeps the grants it had before the fixture ran.
@@ -51,7 +51,7 @@ describe('E2E fixture ensureRichDescriptionGrants (HOS-2729)', () => {
     it('grants only the four Pro and Premium plans once per version, idempotently', async () => {
         if (!scratch) throw new Error('scratch database was not initialized');
         // A historical version (`current = false`) of a granted plan, without the key: the
-        // fixture must reach EVERY version of the four plans, as migration 0222 does, because
+        // fixture must reach EVERY version of the four plans, as migration 0226 does, because
         // subscribers stay pinned to older versions.
         const historical = await scratch.query<{ id: string }>(
             `INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, grace_days,

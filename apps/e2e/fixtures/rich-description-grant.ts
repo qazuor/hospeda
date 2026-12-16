@@ -2,7 +2,7 @@ import type { Pool } from 'pg';
 
 /**
  * Plans whose every version carries the formatted-description key in a live environment
- * (data-migration 0222, HOS-2729). The E2E database is built from versioned SQL migrations
+ * (data-migration 0226, HOS-2729). The E2E database is built from versioned SQL migrations
  * plus `e2e:seed` and never runs the seed data-migrations, so the key is absent there and the
  * `basicInfo.richDescription` trait would refuse every venue and experience owner.
  */

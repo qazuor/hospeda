@@ -1,7 +1,7 @@
 /**
- * HOS-2730 data migration 0221 against a real, migrated PostgreSQL database (scratch database,
+ * HOS-2730 data migration 0225 against a real, migrated PostgreSQL database (scratch database,
  * dropped afterwards). Migration 0156 runs first, as in a real environment (it gives the four
- * Basic/Pro plans the chat at 20 / 100). Then 0221 must publish a new current version per plan
+ * Basic/Pro plans the chat at 20 / 100). Then 0225 must publish a new current version per plan
  * with the chat at 50 (Basic) / 250 (Pro), re-anchor live subscribers pinned to the older
  * version, leave Premium and accommodation untouched, and change nothing on a second run.
  */
@@ -25,7 +25,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as up0156 } from '../../src/data-migrations/0156-hos-2077-ai-chat-venue-experience-basic-pro.js';
-import { up as up0221 } from '../../src/data-migrations/0221-hos-2730-ai-chat-quota-venue-experience.js';
+import { up as up0225 } from '../../src/data-migrations/0225-hos-2730-ai-chat-quota-venue-experience.js';
 import { scratchDatabase } from './support/scratch-database.js';
 
 const database = scratchDatabase({ name: 'hospeda_it_hos2730_chat' });
@@ -50,7 +50,7 @@ const CHAT_LIMIT = {
     experience: 'max_ai_chat_experience_per_month'
 } as const;
 
-const runMigration = (up: typeof up0156 | typeof up0221) =>
+const runMigration = (up: typeof up0156 | typeof up0225) =>
     db.transaction(async (tx) => up({ db: tx } as unknown as Parameters<typeof up>[0]));
 
 async function currentVersion(vertical: Vertical, slug: string) {
@@ -114,7 +114,7 @@ async function anchor(input: { readonly vertical: Vertical; readonly versionId: 
     return row;
 }
 
-describe('HOS-2730 migration 0221 (real database)', () => {
+describe('HOS-2730 migration 0225 (real database)', () => {
     it('raises the chat to 50 / 250, re-anchors live rows, leaves the rest alone, is idempotent', async () => {
         // Arrange: the state a live environment is in once 0156 ran.
         await runMigration(up0156);
@@ -217,7 +217,7 @@ describe('HOS-2730 migration 0221 (real database)', () => {
         expect(premiumOption).toBeDefined();
 
         // Act
-        await runMigration(up0221);
+        await runMigration(up0225);
 
         // Assert: a new current version per plan with the raised chat and everything else copied
         const after = new Map<string, Awaited<ReturnType<typeof currentVersion>>>();
@@ -273,7 +273,7 @@ describe('HOS-2730 migration 0221 (real database)', () => {
 
         // Second run (converged branch: nothing to publish, stragglers still swept) changes
         // nothing, and still leaves the PENDIENTE subscription and its linked change alone.
-        await runMigration(up0221);
+        await runMigration(up0225);
         const [pendingAfterSecond] = await db
             .select()
             .from(subscriptions)

@@ -444,7 +444,7 @@ export const PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT = {
 /**
  * HOS-2730 (owner decision, 2026-11-30): the AI listing-chat quota of the venue and experience
  * Basic and Pro plans equals accommodation's (Basic 50, Pro 250; Premium already carries 1.250
- * everywhere). Read by data-migration 0221, which publishes a new version of each plan that
+ * everywhere). Read by data-migration 0225, which publishes a new version of each plan that
  * copies the current one with the `ai_chat` entitlement quota and the vertical's chat limit
  * raised, and re-anchors the live subscriptions pinned to older versions. The migration never
  * lowers a value that is already at or above the target. `trialQuota` is 50 on every rank, the
@@ -484,7 +484,7 @@ export const PRODUCTION_PLAN_AI_CHAT_QUOTA_RAISES = [
  * carries `can_use_rich_description` on Pro and Premium in the 0144 baseline; venue and
  * experience carried it nowhere and published their formatted text on every plan. The
  * `basicInfo.richDescription` trait of the listing catalog now gates it, and this list grants
- * the key to the Pro and Premium plans of both verticals. Read by data-migration 0222, which
+ * the key to the Pro and Premium plans of both verticals. Read by data-migration 0226, which
  * grants it to EVERY version of these plans through the bounded additive-grant lane, so live
  * subscribers (pinned to their version) keep it. Basico and the trial plans are deliberately
  * absent (the trial takes Premium's entitlements by derivation), as for accommodation.

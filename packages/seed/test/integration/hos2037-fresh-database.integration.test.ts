@@ -107,7 +107,7 @@ describe('HOS-2037 fresh database (migrate, seed, data-migrate)', () => {
 
     // HOS-2077 rides the same fresh-database run: 0156 is `contentOnly`, so a fresh database
     // must end with chat on venue/experience Basic and Pro, not baseline-stamp it. HOS-2730 then
-    // raised both through the plan-version lane (0221): the converged quotas are 50 / 250 / 1250.
+    // raised both through the plan-version lane (0225): the converged quotas are 50 / 250 / 1250.
     it('ends with chat on venue and experience Basic (50), Pro (250) and Premium (1250) through the real runner', async () => {
         if (!scratch) throw new Error('scratch database was not initialized');
         const rows = await scratch.query<{ slug: string; quota: string | null; limit: string }>(

@@ -36,7 +36,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Ledger identity of this migration; `contentOnly` so fresh databases run it for real. */
 export const meta = {
-    name: '0221-hos-2730-ai-chat-quota-venue-experience',
+    name: '0225-hos-2730-ai-chat-quota-venue-experience',
     group: 'required',
     destructive: false,
     contentOnly: true
