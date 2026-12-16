@@ -8,6 +8,7 @@ import {
     ListingFeaturePublicSchema
 } from '../../common/listing-catalog.schema.js';
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
+import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { ExperienceSchema } from './experience.schema.js';
 
@@ -197,6 +198,7 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
      * exposed here. Defaults to `false` for a read that did not derive it.
      */
     isFeatured: z.boolean().default(false),
+    ...ListingHostedVideoPublicFields,
     /**
      * Rich-text (markdown) variant of the description for entitled owners.
      * Must survive serialization so the web client can switch between rich

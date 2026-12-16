@@ -4,7 +4,7 @@
  * Returns null (404) when the listing is not found or not publicly visible.
  */
 
-import { isVenueEventLive, VenuePublicSchema } from '@repo/schemas';
+import { isVenueEventLive, VenuePublicSchema, VerticalEnum } from '@repo/schemas';
 import {
     getVenueDailySpecials,
     getVenueEvents,
@@ -20,6 +20,7 @@ import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
 import { getActorFromContext } from '../../../utils/actor';
 import { fetchVenueAmenities, fetchVenueFeatures } from '../../../utils/listing-catalog-relations';
 import { withPublicVisibleFaqs } from '../../../utils/listing-faq-visibility';
+import { resolvePublicListingHostedVideo } from '../../../utils/listing-video/public-hosted-video';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
@@ -112,14 +113,26 @@ export const publicGetVenueBySlugRoute = createPublicRoute({
         // reads of the same subscription if a plan change landed mid-render,
         // publishing one paid feature while withholding another for no reason a
         // reader could see. See `resolveOwnerVenuePlanEntitlements`.
-        const [amenitiesData, featuresData, menuResult, eventsResult, dailySpecialsResult] =
-            await Promise.all([
-                fetchVenueAmenities(venue.id),
-                fetchVenueFeatures(venue.id),
-                getVenueMenu(model, { venueId: venue.id }),
-                getVenueEvents(model, { venueId: venue.id }),
-                getVenueDailySpecials(model, { venueId: venue.id, validOn: today })
-            ]);
+        // HOS-3066: the own MP4, owner-derived and fail-closed, read in the same batch.
+        const [
+            amenitiesData,
+            featuresData,
+            menuResult,
+            eventsResult,
+            dailySpecialsResult,
+            hostedVideo
+        ] = await Promise.all([
+            fetchVenueAmenities(venue.id),
+            fetchVenueFeatures(venue.id),
+            getVenueMenu(model, { venueId: venue.id }),
+            getVenueEvents(model, { venueId: venue.id }),
+            getVenueDailySpecials(model, { venueId: venue.id, validOn: today }),
+            resolvePublicListingHostedVideo({
+                vertical: VerticalEnum.VENUE,
+                listingId: venue.id,
+                ownerId: venue.ownerId
+            })
+        ]);
         // HOS-2254: a one-off event that already ended is not published. The
         // filter lives here, in the API, so the payload never carries stale
         // events and the page stays session-blind and presentational. "Past" is
@@ -160,7 +173,8 @@ export const publicGetVenueBySlugRoute = createPublicRoute({
                 }
             ]
         });
-        return projected;
+        if (!projected) return projected;
+        return hostedVideo ? { ...projected, hostedVideo } : projected;
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

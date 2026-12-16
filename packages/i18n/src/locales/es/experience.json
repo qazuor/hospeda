@@ -95,6 +95,10 @@
         "whatsappMessage": "Hola, me interesa obtener más información sobre {{name}}",
         "policies": {
             "title": "Antes de ir"
+        },
+        "videos": {
+            "hostedTitle": "Video de la experiencia",
+            "hostedPlay": "Reproducir el video de la experiencia"
         }
     },
     "type": {

@@ -24,6 +24,7 @@ import {
 import { LocationExceptionOwnerViewSchema } from '../../common/location-rule.schema.js';
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import { PostalAddressReadSchema } from '../../common/postal-address.schema.js';
+import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { VenueDailySpecialPublicSchema } from './subtypes/venue.daily-special.schema.js';
 import { VenueEventPublicSchema } from './subtypes/venue.event.schema.js';
@@ -196,6 +197,7 @@ export const VenuePublicSchema = VenueSchema.pick({
      * exposed here. Defaults to `false` for a read that did not derive it.
      */
     isFeatured: z.boolean().default(false),
+    ...ListingHostedVideoPublicFields,
     /** HOS-2189 read overlay: stored address strings may predate today's write bounds. */
     location: PostalAddressReadSchema.nullish(),
     /**

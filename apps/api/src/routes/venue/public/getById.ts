@@ -3,13 +3,14 @@
  * Returns a single venue listing projected through VenuePublicSchema.
  * Returns 404 when the listing is not visible (non-existent, soft-deleted, or non-public).
  */
-import { VenuePublicSchema } from '@repo/schemas';
+import { VenuePublicSchema, VerticalEnum } from '@repo/schemas';
 import { ServiceError, VenueService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { withPublicIsFeatured } from '../../../utils/accommodation-featured';
 import { getActorFromContext } from '../../../utils/actor';
 import { withPublicVisibleFaqs } from '../../../utils/listing-faq-visibility';
+import { resolvePublicListingHostedVideo } from '../../../utils/listing-video/public-hosted-video';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
@@ -52,7 +53,14 @@ export const publicGetVenueByIdRoute = createPublicRoute({
             onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
         });
         if (!venue) return null;
-        return withPublicIsFeatured(venue);
+        // HOS-3066: the own MP4, owner-derived and fail-closed.
+        const hostedVideo = await resolvePublicListingHostedVideo({
+            vertical: VerticalEnum.VENUE,
+            listingId: result.data.id,
+            ownerId: result.data.ownerId
+        });
+        const featured = withPublicIsFeatured(venue);
+        return hostedVideo ? { ...featured, hostedVideo } : featured;
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

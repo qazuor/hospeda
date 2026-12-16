@@ -78,8 +78,16 @@ const WEBHOOK_PATHS = new Set(['/api/v1/webhooks/mercadopago']);
 /** Which ceiling a request path falls under. */
 type LimitKind = 'entity' | 'avatar' | 'video' | 'webhook' | 'global';
 
-const ACCOMMODATION_VIDEO_UPLOAD_PATH =
-    /^\/api\/v1\/protected\/accommodations\/[^/]+\/videos\/uploads$/;
+/**
+ * Collections whose listings take an own MP4 upload (HOS-2033, HOS-3066). Every vertical shares
+ * the same video ceiling, so adding one is a single entry here.
+ */
+const VIDEO_UPLOAD_COLLECTIONS = ['accommodations', 'venues', 'experiences'] as const;
+
+/** `POST /api/v1/protected/<collection>/:id/videos/uploads` for any collection above. */
+const VIDEO_UPLOAD_PATH = new RegExp(
+    `^/api/v1/protected/(?:${VIDEO_UPLOAD_COLLECTIONS.join('|')})/[^/]+/videos/uploads$`
+);
 
 /**
  * Classify a request path.
@@ -88,7 +96,7 @@ const ACCOMMODATION_VIDEO_UPLOAD_PATH =
  * @returns The kind of ceiling that applies
  */
 const resolveKind = (path: string, method: string): LimitKind => {
-    if (method === 'POST' && ACCOMMODATION_VIDEO_UPLOAD_PATH.test(path)) {
+    if (method === 'POST' && VIDEO_UPLOAD_PATH.test(path)) {
         return 'video';
     }
     if (ENTITY_UPLOAD_PATHS.has(path)) {
