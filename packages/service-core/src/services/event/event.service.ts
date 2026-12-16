@@ -83,6 +83,13 @@ import {
     checkCanUpdateEvent,
     checkCanViewEvent
 } from './event.permissions';
+import {
+    attachPublishedSuccessors,
+    createDbEventSuccessionReader,
+    type EventSuccessionReader,
+    schedulePredecessorRevalidation,
+    validateSuccessionLink
+} from './event.succession';
 import type { EventHookState } from './event.types';
 
 /** Entity-specific filter fields for event admin search. */
@@ -175,6 +182,12 @@ export class EventService extends BaseCrudService<
     private readonly eventMediaModel: EventMediaModel;
 
     /**
+     * Database port of the edition-succession logic (HOS-3086). Injectable so
+     * unit tests can drive chains without Postgres.
+     */
+    private readonly successionReader: EventSuccessionReader;
+
+    /**
      * Initializes a new instance of the EventService.
      * @param ctx - The service context, containing the logger and optional model.
      *   `eventMediaModel` is an optional injection point: unit tests that mock
@@ -184,7 +197,11 @@ export class EventService extends BaseCrudService<
      * @param mediaProvider - Optional ImageProvider for Cloudinary cleanup on hard delete.
      */
     constructor(
-        ctx: ServiceConfig & { model?: EventModel; eventMediaModel?: EventMediaModel },
+        ctx: ServiceConfig & {
+            model?: EventModel;
+            eventMediaModel?: EventMediaModel;
+            successionReader?: EventSuccessionReader;
+        },
         mediaProvider?: ImageProvider | null
     ) {
         super(ctx, EventService.ENTITY_NAME);
@@ -192,6 +209,7 @@ export class EventService extends BaseCrudService<
         this.adminSearchSchema = EventAdminSearchSchema;
         this.mediaProvider = mediaProvider ?? null;
         this.eventMediaModel = ctx.eventMediaModel ?? new EventMediaModel();
+        this.successionReader = ctx.successionReader ?? createDbEventSuccessionReader();
     }
 
     /**
@@ -377,6 +395,13 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         _ctx: ServiceContext
     ): Promise<Partial<Event>> {
+        // HOS-3086: a new row has no predecessors, so only the target is checked.
+        if (input.succeededByEventId) {
+            await validateSuccessionLink({
+                successorId: input.succeededByEventId,
+                reader: this.successionReader
+            });
+        }
         const normalized = await normalizeCreateInput(input);
 
         // Only generate a slug if one is not already provided
@@ -444,6 +469,15 @@ export class EventService extends BaseCrudService<
             };
         }
 
+        // HOS-3086: no self-link, no cycle, the successor must exist.
+        if (input.succeededByEventId) {
+            await validateSuccessionLink({
+                eventId: entityId,
+                successorId: input.succeededByEventId,
+                reader: this.successionReader
+            });
+        }
+
         return normalizeUpdateInput(input);
     }
 
@@ -504,6 +538,8 @@ export class EventService extends BaseCrudService<
             );
         }
 
+        this.revalidatePredecessors(entity.id);
+
         // SPEC-212 AC-5: fire-and-forget auto-translation for changed fields only.
         // previousTranslatableFields was captured by _beforeUpdate; diff to skip
         // fields whose Spanish source text did not change in this update.
@@ -535,6 +571,7 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         _ctx: ServiceContext
     ): Promise<Event> {
+        this.revalidatePredecessors(entity.id);
         try {
             getRevalidationService()?.scheduleRevalidation({
                 entityType: 'event',
@@ -571,6 +608,7 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const restored = ctx.hookState?.restoredEvent;
+        this.revalidatePredecessors(restored?.id);
         try {
             getRevalidationService()?.scheduleRevalidation({
                 entityType: 'event',
@@ -604,6 +642,7 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const deleted = ctx.hookState?.deletedEvent;
+        this.revalidatePredecessors(deleted?.id);
         try {
             getRevalidationService()?.scheduleRevalidation({
                 entityType: 'event',
@@ -629,6 +668,9 @@ export class EventService extends BaseCrudService<
             ctx.hookState.deletedEvent = { slug: entity.slug, id: entity.id };
             ctx.hookState.deletedEntityId = id;
         }
+        // HOS-3086: looked up BEFORE the delete, because the FK's ON DELETE SET
+        // NULL unlinks the predecessors and they could not be found after it.
+        await schedulePredecessorRevalidation({ eventId: id, reader: this.successionReader });
         return id;
     }
 
@@ -686,6 +728,16 @@ export class EventService extends BaseCrudService<
         });
     }
 
+    /**
+     * HOS-3086: purges the cached public pages of the editions whose chain
+     * passes through `eventId`, whose 301-or-200 answer this change may flip.
+     * Fire-and-forget; see {@link schedulePredecessorRevalidation}.
+     */
+    private revalidatePredecessors(eventId: string | undefined): void {
+        if (!eventId) return;
+        void schedulePredecessorRevalidation({ eventId, reader: this.successionReader });
+    }
+
     // -----------------------------------------------------------------------
     // Media composition (HOS-390)
     // -----------------------------------------------------------------------
@@ -715,11 +767,18 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         ctx: ServiceContext
     ): Promise<Event | null> {
-        return attachComposedEventMedia({
+        const composed = await attachComposedEventMedia({
             entity,
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
+        if (!composed) return composed;
+        // HOS-3086: the published successor the public page answers 301 to.
+        const [withSuccessor] = await attachPublishedSuccessors({
+            items: [composed],
+            reader: this.successionReader
+        });
+        return withSuccessor ?? composed;
     }
 
     /**
@@ -732,10 +791,16 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext
     ): Promise<PaginatedListOutput<Event>> {
         if (!result?.items) return result;
-        const items = await attachComposedEventMediaList({
+        const composed = await attachComposedEventMediaList({
             items: result.items,
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
+        });
+        // HOS-3086: lets the sitemap leave out superseded editions. No query
+        // when no item names a successor.
+        const items = await attachPublishedSuccessors({
+            items: composed,
+            reader: this.successionReader
         });
         return { ...result, items };
     }
@@ -750,10 +815,16 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext
     ): Promise<PaginatedListOutput<Event>> {
         if (!result?.items) return result;
-        const items = await attachComposedEventMediaList({
+        const composed = await attachComposedEventMediaList({
             items: result.items,
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
+        });
+        // HOS-3086: lets the sitemap leave out superseded editions. No query
+        // when no item names a successor.
+        const items = await attachPublishedSuccessors({
+            items: composed,
+            reader: this.successionReader
         });
         return { ...result, items };
     }
@@ -1557,6 +1628,9 @@ export class EventService extends BaseCrudService<
                         'Revalidation scheduling failed (non-blocking)'
                     );
                 }
+                // HOS-3086: publishing or hiding an edition flips its
+                // predecessors between 301 and 200.
+                this.revalidatePredecessors(updated.id);
 
                 return updated as Event;
             }
