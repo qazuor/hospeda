@@ -26,6 +26,10 @@ import {
     publicAccommodationRoutes
 } from './accommodation';
 import { adminExternalReputationRoutes } from './accommodation-external-reputation/admin/index.js';
+import {
+    experienceReputation,
+    venueReputation
+} from './accommodation-external-reputation/google-routes.js';
 import { protectedExternalReputationRoutes } from './accommodation-external-reputation/protected/index.js';
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
 import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
@@ -389,6 +393,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Mounted at /api/v1/public/accommodations so routes resolve as:
         //   GET /api/v1/public/accommodations/:id/external-reputation
         app.route('/api/v1/public/accommodations', publicExternalReputationRoutes);
+        app.route('/api/v1/public/venues', venueReputation.public);
+        app.route('/api/v1/public/experiences', experienceReputation.public);
         // Venue listings (SPEC-239 T-042)
         app.route('/api/v1/public/venues', publicVenueRoutes);
         // Experience listings (SPEC-240 T-019)
@@ -566,6 +572,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         //   PATCH    /api/v1/protected/accommodations/:id/external-reputation/master-toggle
         //   POST     /api/v1/protected/accommodations/:id/external-reputation/refresh
         app.route('/api/v1/protected/accommodations', protectedExternalReputationRoutes);
+        app.route('/api/v1/protected/venues', venueReputation.owner);
+        app.route('/api/v1/protected/experiences', experienceReputation.owner);
         // Venue listings (SPEC-239 T-043 / T-044)
         app.route('/api/v1/protected/venues', protectedVenueRoutes);
         // Experience listings (SPEC-240 T-020)
@@ -658,6 +666,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Mounted at /api/v1/admin/accommodations so routes resolve as:
         //   POST /api/v1/admin/accommodations/:id/external-reputation/disable
         app.route('/api/v1/admin/accommodations', adminExternalReputationRoutes);
+        app.route('/api/v1/admin/venues', venueReputation.admin);
+        app.route('/api/v1/admin/experiences', experienceReputation.admin);
         // Venue listings (SPEC-239 T-045 / T-046)
         app.route('/api/v1/admin/venues', adminVenueRoutes);
         // Experience listings (SPEC-240 T-021)

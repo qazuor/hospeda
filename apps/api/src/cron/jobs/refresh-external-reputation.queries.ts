@@ -16,6 +16,7 @@ import {
     isNull,
     or
 } from '@repo/db';
+import { type ReputationTarget, reputationTargetFromRow } from '@repo/schemas';
 
 // ---------------------------------------------------------------------------
 // getEnabledAccommodationIds
@@ -30,10 +31,14 @@ import {
  *
  * @returns Array of unique accommodationId strings, may be empty.
  */
-export async function getEnabledAccommodationIds(): Promise<string[]> {
+export async function getEnabledAccommodationIds(): Promise<Array<string | ReputationTarget>> {
     const db = getDb();
     const rows = await db
-        .selectDistinct({ accommodationId: accommodationExternalListings.accommodationId })
+        .selectDistinct({
+            accommodationId: accommodationExternalListings.accommodationId,
+            venueId: accommodationExternalListings.venueId,
+            experienceId: accommodationExternalListings.experienceId
+        })
         .from(accommodationExternalListings)
         .where(
             and(
@@ -45,7 +50,12 @@ export async function getEnabledAccommodationIds(): Promise<string[]> {
             )
         );
 
-    return rows.map((r) => r.accommodationId);
+    return rows.map((row) => row.accommodationId ?? reputationTargetFromRow(row));
+}
+
+/** Namespaced key for TTL ordering; accommodation keeps its legacy key. */
+export function reputationRefreshKey(target: string | ReputationTarget): string {
+    return typeof target === 'string' ? target : `${target.vertical}:${target.listingId}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -66,6 +76,8 @@ export async function getGoogleSnippetTimestamps(): Promise<Map<string, Date | n
     const rows = await db
         .select({
             accommodationId: accommodationExternalReputation.accommodationId,
+            venueId: accommodationExternalReputation.venueId,
+            experienceId: accommodationExternalReputation.experienceId,
             snippetsFetchedAt: accommodationExternalReputation.snippetsFetchedAt
         })
         .from(accommodationExternalReputation)
@@ -73,19 +85,20 @@ export async function getGoogleSnippetTimestamps(): Promise<Map<string, Date | n
 
     const map = new Map<string, Date | null>();
     for (const row of rows) {
-        const existing = map.get(row.accommodationId);
+        const key = reputationRefreshKey(row.accommodationId ?? reputationTargetFromRow(row));
+        const existing = map.get(key);
         const rawTs = row.snippetsFetchedAt;
         const incoming = rawTs ? (rawTs instanceof Date ? rawTs : new Date(rawTs)) : null;
 
-        if (map.has(row.accommodationId)) {
+        if (map.has(key)) {
             // Keep the most recent timestamp when there are multiple rows.
             // existing is Date | null here (never undefined — map.has() guard above)
             const existingTs = existing ?? null;
             if (incoming !== null && (existingTs === null || incoming > existingTs)) {
-                map.set(row.accommodationId, incoming);
+                map.set(key, incoming);
             }
         } else {
-            map.set(row.accommodationId, incoming);
+            map.set(key, incoming);
         }
     }
     return map;

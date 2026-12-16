@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import type { GoogleReputationRoute } from '../vertical';
 
 const listingModel = new AccommodationExternalListingModel();
 const accommodationModel = new AccommodationModel();
@@ -35,32 +36,42 @@ const listingService = new AccommodationExternalListingService(
  * preserved but will no longer be surfaced to public consumers.
  * Returns 204 No Content on success.
  */
-export const protectedRemoveExternalListingRoute = createProtectedRoute({
-    method: 'delete',
-    path: '/{id}/external-listings/{listingId}',
-    summary: 'Remove external listing config',
-    description:
-        'Soft-deletes an external listing config. The cached reputation data is preserved but no longer shown publicly.',
-    tags: ['Accommodations', 'External Reputation'],
-    requestParams: {
-        id: AccommodationIdSchema,
-        listingId: AccommodationExternalListingIdSchema
-    },
-    responseSchema: z.object({ deleted: z.boolean() }),
-    handler: async (ctx: Context, params: Record<string, unknown>) => {
-        const actor = getActorFromContext(ctx);
-        const listingId = params.listingId as string;
+/** Build the protected remove-link route. */
+export const createRemoveExternalListingRoute = (config?: GoogleReputationRoute) =>
+    createProtectedRoute({
+        method: 'delete',
+        path: '/{id}/external-listings/{listingId}',
+        anyOfPermissions: config ? [[config.own, config.editAll]] : undefined,
+        summary: 'Remove external listing config',
+        description:
+            'Soft-deletes an external listing config. The cached reputation data is preserved but no longer shown publicly.',
+        tags: ['Accommodations', 'External Reputation'],
+        requestParams: {
+            id: AccommodationIdSchema,
+            listingId: AccommodationExternalListingIdSchema
+        },
+        responseSchema: z.object({ deleted: z.boolean() }),
+        handler: async (ctx: Context, params: Record<string, unknown>) => {
+            const actor = getActorFromContext(ctx);
+            const listingId = params.listingId as string;
 
-        const result = await listingService.remove(actor, listingId);
+            const result = config
+                ? await listingService.remove(actor, listingId, undefined, {
+                      vertical: config.vertical,
+                      listingId: params.id as string
+                  })
+                : await listingService.remove(actor, listingId);
 
-        if (result.error) {
-            throw new ServiceError(
-                result.error.code as ServiceErrorCode,
-                result.error.message,
-                result.error.details
-            );
+            if (result.error) {
+                throw new ServiceError(
+                    result.error.code as ServiceErrorCode,
+                    result.error.message,
+                    result.error.details
+                );
+            }
+
+            return { deleted: true };
         }
+    });
 
-        return { deleted: true };
-    }
-});
+export const protectedRemoveExternalListingRoute = createRemoveExternalListingRoute();

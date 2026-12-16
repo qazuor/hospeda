@@ -25,6 +25,7 @@ import { AccommodationExternalReputationService, ServiceError } from '@repo/serv
 import { apiLogger } from '../../../utils/logger';
 import { getReputationAdapterCredentials } from '../../../utils/reputation-credentials';
 import { createPublicRoute } from '../../../utils/route-factory';
+import { type GoogleReputationRoute, routeTarget } from '../vertical';
 
 const listingModel = new AccommodationExternalListingModel();
 const reputationModel = new AccommodationExternalReputationModel();
@@ -49,33 +50,39 @@ const reputationService = new AccommodationExternalReputationService(
  * - No DB rows → `{ items: [] }` (200).
  * - Cache-Control: `public, max-age=300`.
  */
-export const publicGetExternalReputationRoute = createPublicRoute({
-    method: 'get',
-    path: '/{id}/external-reputation',
-    summary: 'Get external reputation block for an accommodation',
-    description:
-        'Returns the public-facing external reputation block for an accommodation, ' +
-        'including per-platform ratings, review counts, and Google snippets (when available). ' +
-        'Returns an empty block when the master toggle is disabled or no verified listings exist. ' +
-        'No authentication required.',
-    tags: ['Accommodations', 'External Reputation'],
-    requestParams: {
-        id: AccommodationIdSchema
-    },
-    responseSchema: ExternalReputationBlockSchema,
-    handler: async (_ctx, params) => {
-        // listForDisplay never returns an error — it degrades to empty block on failure.
-        const result = await reputationService.listForDisplay(params.id as string);
-
-        if (result.error) {
-            throw new ServiceError(
-                result.error.code as ServiceErrorCode,
-                result.error.message,
-                result.error.details
+/** Build the actor-blind external reputation read. */
+export const createGetExternalReputationRoute = (config?: GoogleReputationRoute) =>
+    createPublicRoute({
+        method: 'get',
+        path: '/{id}/external-reputation',
+        summary: 'Get external reputation block for an accommodation',
+        description:
+            'Returns the public-facing external reputation block for an accommodation, ' +
+            'including per-platform ratings, review counts, and Google snippets (when available). ' +
+            'Returns an empty block when the master toggle is disabled or no verified listings exist. ' +
+            'No authentication required.',
+        tags: ['Accommodations', 'External Reputation'],
+        requestParams: {
+            id: AccommodationIdSchema
+        },
+        responseSchema: ExternalReputationBlockSchema,
+        handler: async (_ctx, params) => {
+            // listForDisplay never returns an error — it degrades to empty block on failure.
+            const result = await reputationService.listForDisplay(
+                routeTarget(params.id as string, config)
             );
-        }
 
-        return result.data;
-    },
-    options: {}
-});
+            if (result.error) {
+                throw new ServiceError(
+                    result.error.code as ServiceErrorCode,
+                    result.error.message,
+                    result.error.details
+                );
+            }
+
+            return result.data;
+        },
+        options: {}
+    });
+
+export const publicGetExternalReputationRoute = createGetExternalReputationRoute();

@@ -17,6 +17,7 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { refreshExternalReputationJob } from '../../src/cron/jobs/refresh-external-reputation.job.js';
 import type { CronJobContext } from '../../src/cron/types.js';
 
 // ---------------------------------------------------------------------------
@@ -75,17 +76,12 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         ...actual,
         AccommodationExternalReputationService: vi.fn().mockImplementation(function () {
             return {
-                refresh: mockRefresh
+                refresh: mockRefresh,
+                refreshScheduled: mockRefresh
             };
         })
     };
 });
-
-// ---------------------------------------------------------------------------
-// Import under test — AFTER mocks are declared
-// ---------------------------------------------------------------------------
-
-import { refreshExternalReputationJob } from '../../src/cron/jobs/refresh-external-reputation.job.js';
 
 // ---------------------------------------------------------------------------
 // Test constants
@@ -181,6 +177,22 @@ describe('Refresh External Reputation Cron Job', () => {
     // -------------------------------------------------------------------------
 
     describe('Handler — all accommodations refreshed', () => {
+        it('refreshes a venue and experience even when they share a UUID', async () => {
+            const venue = { vertical: 'venue', listingId: ACC_1 };
+            const experience = { vertical: 'experience', listingId: ACC_1 };
+            mockGetEnabledIds.mockResolvedValue([ACC_1, venue, experience]);
+
+            const result = await refreshExternalReputationJob.handler(makeCtx());
+
+            expect(result.processed).toBe(3);
+            expect(result.errors).toBe(0);
+            expect(mockRefresh.mock.calls.map(([target]) => target)).toEqual([
+                ACC_1,
+                venue,
+                experience
+            ]);
+        });
+
         it('calls refresh for every enabled accommodation', async () => {
             mockGetEnabledIds.mockResolvedValue([ACC_1, ACC_2, ACC_3]);
 
@@ -291,6 +303,17 @@ describe('Refresh External Reputation Cron Job', () => {
             expect(ctx.logger.error as Mock).toHaveBeenCalled();
         });
 
+        it('does not invalidate the public cache when every accommodation refresh throws', async () => {
+            mockGetEnabledIds.mockResolvedValue([ACC_1, ACC_2]);
+            mockRefresh.mockRejectedValue(new Error('timeout'));
+
+            const result = await refreshExternalReputationJob.handler(makeCtx());
+
+            expect(mockRefresh).toHaveBeenCalledTimes(2);
+            expect(result).toMatchObject({ processed: 2, errors: 2, success: false });
+            expect(mockInvalidateCache).not.toHaveBeenCalled();
+        });
+
         it('counts service-level failures (failed array) as errors', async () => {
             mockGetEnabledIds.mockResolvedValue([ACC_1]);
 
@@ -310,6 +333,7 @@ describe('Refresh External Reputation Cron Job', () => {
             expect(result.processed).toBe(1);
             expect(result.errors).toBe(2);
             expect(result.success).toBe(false);
+            expect(mockInvalidateCache).not.toHaveBeenCalled();
         });
 
         it('counts service output error (QUOTA_EXCEEDED) as an error and continues', async () => {

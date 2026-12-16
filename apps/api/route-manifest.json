@@ -1214,6 +1214,10 @@
             "path": "/api/v1/admin/experiences/:id/assign-owner"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/external-reputation/disable"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/experiences/:id/faqs"
         },
@@ -2774,6 +2778,10 @@
             "path": "/api/v1/admin/venues/:id/business-lines"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/:id/external-reputation/disable"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/venues/:id/faqs"
         },
@@ -3670,6 +3678,34 @@
             "path": "/api/v1/protected/experiences/:id/certificates/:certificateId/pdf"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/external-listings"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/external-listings"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/external-reputation/master-toggle"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/external-reputation/refresh"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/external-reputation/status"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/faqs"
         },
@@ -4354,6 +4390,34 @@
             "path": "/api/v1/protected/venues/:id/events"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/external-listings"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/external-listings"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:id/external-reputation/master-toggle"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/external-reputation/refresh"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/external-reputation/status"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/faqs"
         },
@@ -4891,6 +4955,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/experiences/:id/external-reputation"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/experiences/:id/similar"
         },
         {
@@ -5148,6 +5216,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:id/external-reputation"
         },
         {
             "method": "GET",
