@@ -306,7 +306,7 @@ describe('listing photo packs after db:migrate from empty', () => {
         ]);
     });
 
-    it('ships the venue and experience video upload add-ons listing-scoped, with their grant and NO product yet (HOS-3066)', async () => {
+    it('ships the venue and experience video upload add-ons listing-scoped, with their grant and an ARS 7.000 monthly product each (HOS-3066, HOS-3120)', async () => {
         const { rows } = await scratch.query(`
             SELECT a.slug, v.validity, v.scope_type,
                    (SELECT array_agg(e.key) FROM addon_version_entitlement e WHERE e.addon_version_id = v.id) AS entitlements,
@@ -325,7 +325,7 @@ describe('listing photo packs after db:migrate from empty', () => {
                 scope_type: 'LISTING',
                 entitlements: ['can_upload_experience_video'],
                 limits: null,
-                products: 0
+                products: 1
             },
             {
                 slug: 'venue-video-upload',
@@ -333,7 +333,7 @@ describe('listing photo packs after db:migrate from empty', () => {
                 scope_type: 'LISTING',
                 entitlements: ['can_upload_venue_video'],
                 limits: null,
-                products: 0
+                products: 1
             }
         ]);
     });
