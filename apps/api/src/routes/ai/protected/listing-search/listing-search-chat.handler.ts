@@ -121,6 +121,7 @@ export async function runListingSearchChat(
                 locale,
                 degradedTerms: turn.degradedTerms,
                 unappliedTerms: turn.unappliedTerms,
+                unappliedTermsOmitted: turn.unappliedTermsOmitted,
                 rejectedParams: turn.rejectedParams
             },
             'listing-search-chat: terms with no matching filter degraded to free text'
@@ -160,7 +161,10 @@ export async function runListingSearchChat(
             confidence: normalized.confidence,
             ...(turn.unappliedTerms.length === 0
                 ? {}
-                : { unappliedTerms: [...turn.unappliedTerms] })
+                : { unappliedTerms: [...turn.unappliedTerms] }),
+            ...(turn.unappliedTermsOmitted === 0
+                ? {}
+                : { unappliedTermsOmitted: turn.unappliedTermsOmitted })
         },
         stream,
         meta

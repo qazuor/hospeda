@@ -145,7 +145,7 @@ vi.mock('../../../src/routes/ai/protected/search-chat.persistence', () => ({
 vi.mock('../../../src/utils/logger', () => ({ apiLogger: mockApiLogger }));
 
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { LimitKeyEnum, RoleEnum } from '@repo/schemas';
+import { AiListingSearchFiltersEventSchema, LimitKeyEnum, RoleEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { actorMiddleware } from '../../../src/middlewares/actor';
 import { createErrorHandler } from '../../../src/middlewares/response';
@@ -210,6 +210,7 @@ function filtersFrame(frames: ReadonlyArray<{ event: string; data: string }>): {
     params: Record<string, unknown>;
     intent: Record<string, unknown>;
     unappliedTerms?: string[];
+    unappliedTermsOmitted?: number;
 } {
     const frame = frames.find((f) => f.event === 'filters');
     if (!frame) throw new Error('no filters frame');
@@ -379,6 +380,34 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             // Assert
             expect(filters.params).toEqual({ q: 'pizza' });
             expect(filters.unappliedTerms).toEqual(['pet spa', 'Villa Imaginaria']);
+            expect(filters).not.toHaveProperty('unappliedTermsOmitted');
+        });
+
+        it('caps the listed terms and counts the rest, so the frame validates', async () => {
+            // Arrange: own q + 20 unknown slugs + a city that resolves nowhere = 21.
+            destinationRows.current = [];
+            nextGenerateObject.current = {
+                confidence: 0.5,
+                entities: {
+                    q: 'pizza',
+                    featureSlugs: Array.from({ length: 20 }, (_, i) => `nope_${i}`),
+                    city: 'Villa Imaginaria'
+                }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({ vertical: 'venue' })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(AiListingSearchFiltersEventSchema.safeParse(filters).success).toBe(true);
+            expect(filters.params).toEqual({ q: 'pizza' });
+            expect(filters.unappliedTerms).toHaveLength(20);
+            expect(filters.unappliedTermsOmitted).toBe(1);
         });
     });
 

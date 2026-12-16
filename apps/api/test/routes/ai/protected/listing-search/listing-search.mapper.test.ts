@@ -5,7 +5,12 @@
  * destination are inputs.
  */
 
-import { ExperienceSearchHttpSchema, VenueSearchHttpSchema } from '@repo/schemas';
+import {
+    AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS,
+    AiListingSearchFiltersEventSchema,
+    ExperienceSearchHttpSchema,
+    VenueSearchHttpSchema
+} from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { ListingCatalog } from '../../../../../src/routes/ai/protected/listing-search/listing-search.catalog';
 import {
@@ -228,13 +233,51 @@ describe('experience mapping', () => {
     });
 });
 
+describe('unapplied terms cap (ronda 4)', () => {
+    it('own q + 20 unknown slugs + unknown city: valid event, single q, 20 listed, 1 omitted', () => {
+        // Arrange
+        const slugs = Array.from({ length: 20 }, (_, i) => `nope_${i}`);
+
+        // Act
+        const turn = run({
+            vertical: 'venue',
+            entities: { q: 'pizza', featureSlugs: slugs, city: 'Villa Imaginaria' }
+        });
+        const event = AiListingSearchFiltersEventSchema.safeParse({
+            vertical: 'venue',
+            params: turn.params,
+            intent: turn.intent,
+            confidence: 0.5,
+            unappliedTerms: [...turn.unappliedTerms],
+            unappliedTermsOmitted: turn.unappliedTermsOmitted
+        });
+
+        // Assert
+        expect(event.success).toBe(true);
+        expect(turn.params).toEqual({ q: 'pizza' });
+        expect(turn.unappliedTerms).toHaveLength(AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS);
+        expect(turn.unappliedTerms[0]).toBe('nope 0');
+        expect(turn.unappliedTermsOmitted).toBe(1);
+        // Nothing lost: listed + omitted = every distinct unmatched term.
+        expect(turn.unappliedTerms.length + turn.unappliedTermsOmitted).toBe(21);
+    });
+
+    it('reports 0 omitted under the cap', () => {
+        // Arrange / Act
+        const turn = run({ vertical: 'venue', entities: { q: 'pizza', featureSlugs: ['nope'] } });
+
+        // Assert
+        expect(turn.unappliedTermsOmitted).toBe(0);
+    });
+});
+
 describe('pickQuery', () => {
     it('keeps the model q and reports every other term, deduplicated case-insensitively', () => {
         // Arrange / Act
         const out = pickQuery({ q: 'Bar  en Colón', terms: ['bar en colón', 'tragos', 'Tragos'] });
 
         // Assert
-        expect(out).toEqual({ q: 'Bar en Colón', unapplied: ['tragos'] });
+        expect(out).toEqual({ q: 'Bar en Colón', unapplied: ['tragos'], omitted: 0 });
     });
 
     it('takes the first non-empty term as q when the model gave none', () => {
@@ -242,7 +285,7 @@ describe('pickQuery', () => {
         const out = pickQuery({ q: undefined, terms: ['  ', 'karaoke', 'jukebox'] });
 
         // Assert
-        expect(out).toEqual({ q: 'karaoke', unapplied: ['jukebox'] });
+        expect(out).toEqual({ q: 'karaoke', unapplied: ['jukebox'], omitted: 0 });
     });
 
     it('cuts an over-long single term to 100 chars', () => {
@@ -256,7 +299,11 @@ describe('pickQuery', () => {
 
     it('is undefined when there is nothing to search', () => {
         // Arrange / Act / Assert
-        expect(pickQuery({ q: undefined, terms: [] })).toEqual({ q: undefined, unapplied: [] });
+        expect(pickQuery({ q: undefined, terms: [] })).toEqual({
+            q: undefined,
+            unapplied: [],
+            omitted: 0
+        });
     });
 });
 

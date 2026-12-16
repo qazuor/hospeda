@@ -15,7 +15,7 @@
  * @module apps/api/routes/ai/protected/listing-search/listing-search.mapper
  */
 
-import type { AiListingSearchIntent } from '@repo/schemas';
+import { AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS, type AiListingSearchIntent } from '@repo/schemas';
 import { type ListingCatalog, resolveCatalogSlugs } from './listing-search.catalog.js';
 import type {
     ListingSearchParams,
@@ -51,6 +51,8 @@ export interface ResolveListingTurnOutput {
      * client tells the user they could not be applied.
      */
     readonly unappliedTerms: readonly string[];
+    /** Unapplied terms beyond the listed cap (0 when none). */
+    readonly unappliedTermsOmitted: number;
     /** Param keys the vertical's list schema rejected (dropped). */
     readonly rejectedParams: readonly string[];
 }
@@ -70,17 +72,24 @@ function slugToWords(slug: string): string {
  * - otherwise the first non-empty degraded term becomes `q` (cut to
  *   {@link MAX_Q_LENGTH}, whitespace collapsed);
  * - every other degraded term is returned as unapplied, deduplicated
- *   case-insensitively and never equal to the chosen `q`.
+ *   case-insensitively and never equal to the chosen `q`;
+ * - only the first {@link AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS} unapplied
+ *   terms are listed (the SSE schema's cap, ronda 4); `omitted` counts the
+ *   rest, so nothing is lost silently.
  *
  * @param input.q - The model's `q`, if any.
  * @param input.terms - Degraded terms, in the order they were found.
  * @returns The effective single-term `q` (`undefined` when there is none) and
- *   the unapplied terms.
+ *   the listed unapplied terms and how many more were left out.
  */
 export function pickQuery(input: {
     readonly q: string | undefined;
     readonly terms: readonly string[];
-}): { readonly q: string | undefined; readonly unapplied: readonly string[] } {
+}): {
+    readonly q: string | undefined;
+    readonly unapplied: readonly string[];
+    readonly omitted: number;
+} {
     const clean = (value: string): string => value.replace(/\s+/g, ' ').trim();
     const candidates = input.terms.map(clean).filter((term) => term !== '');
     const own = input.q === undefined ? '' : clean(input.q);
@@ -93,7 +102,8 @@ export function pickQuery(input: {
         seen.add(key);
         unapplied.push(term.slice(0, MAX_Q_LENGTH));
     }
-    return { q, unapplied };
+    const listed = unapplied.slice(0, AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS);
+    return { q, unapplied: listed, omitted: unapplied.length - listed.length };
 }
 
 /**
@@ -179,6 +189,7 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         params,
         degradedTerms,
         unappliedTerms: picked.unapplied,
+        unappliedTermsOmitted: picked.omitted,
         rejectedParams: rejected
     };
 }
