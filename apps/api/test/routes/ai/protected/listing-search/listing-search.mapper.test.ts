@@ -5,6 +5,7 @@
  * destination are inputs.
  */
 
+import { DEFAULT_PROMPTS } from '@repo/ai-core';
 import {
     AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS,
     AiListingSearchFiltersEventSchema,
@@ -22,7 +23,6 @@ import {
     buildListingModelOutputSchema,
     normalizeListingModelOutput
 } from '../../../../../src/routes/ai/protected/listing-search/listing-search.model-output';
-import { buildListingExtractionSystemPrompt } from '../../../../../src/routes/ai/protected/listing-search/listing-search.prompt';
 import { LISTING_SEARCH_VERTICALS } from '../../../../../src/routes/ai/protected/listing-search/listing-search.registry';
 
 const DESTINATION_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
@@ -361,9 +361,7 @@ describe('model-facing schema', () => {
 describe('extraction prompt', () => {
     it('carries the venue glossary so "asado" resolves to PARRILLA', () => {
         // Arrange / Act
-        const prompt = buildListingExtractionSystemPrompt({
-            definition: LISTING_SEARCH_VERTICALS.venue
-        });
+        const prompt = DEFAULT_PROMPTS.search_venue;
 
         // Assert
         expect(prompt).toMatch(/PARRILLA: [^\n]*asado/);
