@@ -8,17 +8,18 @@ import { canOfferPriceAlert } from '@/lib/listing-contact/listing-contact-price'
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
 
 interface Props {
-    readonly accommodationId: string;
+    readonly accommodationId?: string;
+    readonly experienceId?: string;
     readonly apiUrl: string;
     readonly locale: SupportedLocale;
-    readonly placement: 'summary' | 'sidebar';
+    readonly placement: 'summary' | 'sidebar' | 'inline';
     /**
      * Public price of the listing. Without one («Precio a consultar») nothing is rendered.
      * Its amount (decimal currency units) and currency also feed the threshold preview.
      */
     readonly price: ListingContactPrice;
 }
-const { accommodationId, apiUrl, locale, placement, price } = Astro.props;
+const { accommodationId, experienceId, apiUrl, locale, placement, price } = Astro.props;
 const offered = canOfferPriceAlert({ price });
 const result = offered ? await fetchPublicPlans({ vertical: 'tourist' }) : null;
 const planName = result ? resolvePlanBadge({ result, entitlement: 'price_alerts' }) : null;
@@ -26,8 +27,9 @@ const planName = result ? resolvePlanBadge({ result, entitlement: 'price_alerts'
 {offered && (
 <div class:list={['listing-price-alert', `listing-price-alert--${placement}`]}>
     <PriceAlertButton
-        client:media={placement === 'summary' ? '(max-width: 1024px)' : '(min-width: 1025px)'}
+        client:media={placement === 'inline' ? 'all' : placement === 'summary' ? '(max-width: 1024px)' : '(min-width: 1025px)'}
         accommodationId={accommodationId}
+        experienceId={experienceId}
         apiUrl={apiUrl}
         locale={locale}
         planName={planName}

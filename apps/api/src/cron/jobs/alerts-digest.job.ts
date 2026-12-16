@@ -32,6 +32,7 @@
  */
 
 import { UserModel } from '@repo/db';
+import { trans } from '@repo/i18n';
 import type { AlertDigestPayload } from '@repo/notifications';
 import {
     AlertDigestDeliveryService,
@@ -175,11 +176,44 @@ export const alertsDigestJob: CronJobDefinition = {
                     continue;
                 }
 
+                const language = user.settings?.languageWeb;
+                const locale = language === 'en' || language === 'pt' ? language : 'es';
+                const priceDrop = priceDropsByUser.get(userId) ?? [];
+                const readCopy = (key: string) => {
+                    const value = trans[locale][key] ?? trans.es[key];
+                    if (typeof value !== 'string')
+                        throw new Error(`Missing alert digest copy: ${key}`);
+                    return value;
+                };
+                const hasExperienceDrop = priceDrop.some(
+                    (item) => item.listingType === 'experience'
+                );
+                const experienceCopy = hasExperienceDrop
+                    ? {
+                          heading: readCopy('notifications.alerts.digest.subject'),
+                          sectionTitle: readCopy(
+                              'notifications.alerts.digest.experience.sectionTitle'
+                          ),
+                          previousPrice: readCopy(
+                              'notifications.alerts.digest.experience.previousPrice'
+                          ),
+                          currentPrice: readCopy(
+                              'notifications.alerts.digest.experience.currentPrice'
+                          ),
+                          dropPercent: readCopy(
+                              'notifications.alerts.digest.priceDrop.dropPercent'
+                          ),
+                          cta: readCopy('notifications.alerts.digest.experience.cta'),
+                          manageAlerts: readCopy('notifications.alerts.digest.manageAlerts'),
+                          footer: readCopy('notifications.alerts.digest.experience.footer')
+                      }
+                    : undefined;
                 payloads.push({
                     userId,
                     userEmail: user.email,
-                    locale: user.settings?.languageWeb ?? 'es',
-                    priceDrop: priceDropsByUser.get(userId) ?? [],
+                    locale,
+                    priceDrop,
+                    ...(experienceCopy ? { experienceCopy } : {}),
                     promoOffers: promoOffersByUser.get(userId) ?? []
                 });
             }

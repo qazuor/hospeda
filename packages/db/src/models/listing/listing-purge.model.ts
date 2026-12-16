@@ -205,7 +205,13 @@ const CLOSE_PRICE_ALERTS: Record<
         return result.rows.map((row) => ({ id: String(row.id), user_id: String(row.user_id) }));
     },
     venue: async () => [],
-    experience: async () => []
+    experience: async ({ tx, listingId }) => {
+        const result = await tx.execute(sql<{ id: string; user_id: string }>`
+            UPDATE tourist_price_alerts SET is_active = false
+            WHERE experience_id = ${listingId} AND is_active = true AND deleted_at IS NULL
+            RETURNING id, user_id`);
+        return result.rows.map((row) => ({ id: String(row.id), user_id: String(row.user_id) }));
+    }
 };
 
 function toDate(value: unknown): Date {

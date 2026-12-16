@@ -1,4 +1,4 @@
-import { AccommodationModel, TouristPriceAlertModel } from '@repo/db';
+import { AccommodationModel, ExperienceModel, TouristPriceAlertModel } from '@repo/db';
 import type { CreatePriceAlertInput, PriceAlert } from '@repo/schemas';
 import {
     CreatePriceAlertInputSchema,
@@ -17,6 +17,7 @@ import {
     checkCanCreate,
     checkCanListOwn
 } from './alert-subscription.permissions';
+import { isPublishedAlertExperience, readExperienceAlertPrice } from './experience-alert-price';
 
 /**
  * Local extension of `ListPriceAlertsInputSchema` (SPEC-286 T-002,
@@ -103,9 +104,10 @@ export class AlertSubscriptionService extends BaseCrudService<
      * `basePriceSnapshot` taken at subscription time.
      */
     private readonly accommodationModel: AccommodationModel;
+    private readonly experienceModel: ExperienceModel;
 
     protected getDefaultListRelations() {
-        return { accommodation: true };
+        return { accommodation: true, experience: true };
     }
 
     /**
@@ -126,11 +128,13 @@ export class AlertSubscriptionService extends BaseCrudService<
         ctx: ServiceConfig & {
             model?: TouristPriceAlertModel;
             accommodationModel?: AccommodationModel;
+            experienceModel?: ExperienceModel;
         }
     ) {
         super(ctx, AlertSubscriptionService.ENTITY_NAME);
         this.model = ctx.model ?? new TouristPriceAlertModel();
         this.accommodationModel = ctx.accommodationModel ?? new AccommodationModel();
+        this.experienceModel = ctx.experienceModel ?? new ExperienceModel();
     }
 
     // ── create ──────────────────────────────────────────────────────────────
@@ -146,38 +150,90 @@ export class AlertSubscriptionService extends BaseCrudService<
         checkCanCreate(actor);
     }
 
-    /**
-     * Resolves the accommodation, snapshots its current price (converted to
-     * centavos — see the unit-conversion note below), and rejects duplicate
-     * subscriptions.
-     *
-     * Runs AFTER `_canCreate` and BEFORE the INSERT (confirmed from
-     * `BaseCrudWrite.create()`: the pipeline is
-     * `_canCreate → normalize → _beforeCreate → INSERT`), so both the
-     * existence check and the duplicate check happen here rather than in
-     * `_canCreate` — `_canCreate` has no way to `await` a DB lookup and
-     * report `NOT_FOUND`/`ALREADY_EXISTS` (it's a permission gate, not a
-     * data gate).
-     *
-     * The duplicate check is a pre-check SELECT, not a caught unique-
-     * violation (Postgres error 23505) from the T-003 `UNIQUE(user_id,
-     * accommodation_id)` index. There is no existing precedent anywhere in
-     * this codebase for translating a raw constraint violation into a
-     * `ServiceErrorCode` — every comparable service (see `OwnerPromotionService`,
-     * `UserBookmarkService`) does an explicit pre-check query instead. The DB
-     * unique index is a race-condition safety net, not the primary validation
-     * path.
-     */
+    /** Resolves an experience for alert creation, including the pre-gate 404 check. */
+    async getPublishedExperience({
+        experienceId,
+        ctx
+    }: {
+        readonly experienceId: string;
+        readonly ctx?: ServiceContext;
+    }) {
+        const experience = await this.experienceModel.findById(experienceId, ctx?.tx);
+        if (!experience || !isPublishedAlertExperience({ experience })) {
+            throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Experience not found');
+        }
+        return experience;
+    }
+
+    /** Resolves the listing, snapshots its current price and rejects duplicates. */
     protected async _beforeCreate(
         data: CreatePriceAlertInput,
         actor: Actor,
         ctx: ServiceContext
     ): Promise<Partial<PriceAlert>> {
-        const accommodation = await this.accommodationModel.findById(data.accommodationId, ctx.tx);
+        const { accommodationId, experienceId } = data;
+        let target: Pick<Partial<PriceAlert>, 'accommodationId' | 'experienceId'>;
+        let basePriceSnapshot: number;
+        if (experienceId) {
+            target = { experienceId };
+            basePriceSnapshot = await this.snapshotExperiencePrice({ experienceId, ctx });
+        } else if (accommodationId) {
+            target = { accommodationId };
+            basePriceSnapshot = await this.snapshotAccommodationPrice({ accommodationId, ctx });
+        } else {
+            throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Missing listing ID');
+        }
+
+        const existingAlert = await this.model.findOne(
+            { userId: actor.id, ...target, deletedAt: null },
+            ctx.tx
+        );
+        if (existingAlert) {
+            throw new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                `You already have an active alert for this ${data.listingType ?? 'accommodation'}`
+            );
+        }
+
+        return {
+            ...target,
+            userId: actor.id,
+            basePriceSnapshot,
+            targetPercentDrop: data.targetPercentDrop ?? null,
+            isActive: true
+        };
+    }
+
+    private async snapshotExperiencePrice({
+        experienceId,
+        ctx
+    }: {
+        readonly experienceId: string;
+        readonly ctx: ServiceContext;
+    }) {
+        const experience = await this.getPublishedExperience({ experienceId, ctx });
+        const price = readExperienceAlertPrice({ experience });
+        if (price === null || price <= 0) {
+            throw new ServiceError(
+                ServiceErrorCode.PRICE_ALERT_NO_PRICE,
+                'Experience has no positive price per person'
+            );
+        }
+        return price;
+    }
+
+    private async snapshotAccommodationPrice({
+        accommodationId,
+        ctx
+    }: {
+        readonly accommodationId: string;
+        readonly ctx: ServiceContext;
+    }) {
+        const accommodation = await this.accommodationModel.findById(accommodationId, ctx.tx);
         if (!accommodation) {
             throw new ServiceError(
                 ServiceErrorCode.NOT_FOUND,
-                `Accommodation not found: ${data.accommodationId}`
+                `Accommodation not found: ${accommodationId}`
             );
         }
 
@@ -200,30 +256,7 @@ export class AlertSubscriptionService extends BaseCrudService<
         // is explicitly documented as integer centavos (the project-wide money
         // convention from CLAUDE.md). This is the one boundary where the two
         // conventions meet — convert here, once.
-        const basePriceSnapshot = Math.round(priceInDecimalCurrency * 100);
-
-        const existingAlert = await this.model.findOne(
-            {
-                userId: actor.id,
-                accommodationId: data.accommodationId,
-                deletedAt: null
-            },
-            ctx.tx
-        );
-        if (existingAlert) {
-            throw new ServiceError(
-                ServiceErrorCode.ALREADY_EXISTS,
-                'You already have an active alert for this accommodation'
-            );
-        }
-
-        return {
-            ...data,
-            userId: actor.id,
-            basePriceSnapshot,
-            targetPercentDrop: data.targetPercentDrop ?? null,
-            isActive: true
-        };
+        return Math.round(priceInDecimalCurrency * 100);
     }
 
     // ── view / softDelete: owner or staff bypass ──────────────────────────────
