@@ -3,7 +3,14 @@ import { buildCanonicalUrl, buildSiteOrigin } from './canonical-url';
 
 const ASSET_FIELDS = new Set(['image', 'logo', 'contentUrl', 'thumbnailUrl']);
 
-function publicAssetUrl({ value, siteUrl }: { readonly value: string; readonly siteUrl: string }) {
+/** Normalize a real media URL for both JSON-LD and image sitemaps. */
+export function publicAssetUrl({
+    value,
+    siteUrl
+}: {
+    readonly value: string;
+    readonly siteUrl: string;
+}) {
     try {
         const origin = buildSiteOrigin({ siteUrl });
         const asset = new URL(value, origin);

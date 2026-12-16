@@ -111,6 +111,7 @@
     "title": "Hospedagens",
     "tagline": "Encontre seu lugar ideal",
     "typeInLocation": "{{type}} em {{location}}",
+    "destinationMetaDescription": "{{listing}}: compare opções de hospedagem, confira as comodidades e escolha onde ficar na sua viagem.",
     "description": "Descubra hospedagens únicas e encontre o lugar perfeito para a sua próxima aventura.",
     "emptyTitle": "Nenhuma hospedagem disponível",
     "emptyMessage": "Em breve adicionaremos mais opções de hospedagem para você.",

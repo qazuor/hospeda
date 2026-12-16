@@ -449,6 +449,7 @@
     "title": "Alojamientos",
     "tagline": "Encontrá tu lugar ideal",
     "typeInLocation": "{{type}} en {{location}}",
+    "destinationMetaDescription": "{{listing}}: compara opciones, consulta servicios y planifica dónde hospedarte durante tu viaje.",
     "description": "Descubre alojamientos únicos y encuentra el lugar perfecto para tu próxima aventura.",
     "emptyTitle": "No hay alojamientos disponibles",
     "emptyMessage": "Pronto agregaremos más opciones de hospedaje para ti.",
