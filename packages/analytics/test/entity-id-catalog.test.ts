@@ -9,7 +9,8 @@ const accommodationViewed = {
     accommodation_slug: 'casa-rio'
 };
 const contactStarted = {
-    accommodation_id: 'a1',
+    listing_id: UUID,
+    vertical: 'accommodation' as const,
     contact_method: 'whatsapp',
     is_authenticated: false
 };
@@ -17,7 +18,7 @@ const contactCompleted = {
     ...contactStarted,
     conversation_flow: 'chat'
 };
-const contactFailed = { failure_reason: 'rate_limited' };
+const contactFailed = { ...contactStarted, failure_reason: 'rate_limited' };
 
 const additiveCases = [
     [AnalyticsEvents.accommodationViewed, accommodationViewed],
@@ -41,6 +42,22 @@ describe('contact owner attribution', () => {
 
         expect(result).toMatchObject(attribution);
         expect(AnalyticsEventSchemas[name].safeParse(base).success).toBe(true);
+    });
+
+    it.each(
+        additiveCases.slice(1)
+    )('requires the listing pair in %s and drops the old key', (name, base) => {
+        const schema = AnalyticsEventSchemas[name];
+        expect(
+            schema.safeParse({ ...base, listing_id: undefined, accommodation_id: UUID }).success
+        ).toBe(false);
+        expect(schema.safeParse({ ...base, vertical: undefined }).success).toBe(false);
+        expect(schema.safeParse({ ...base, vertical: 'partner' }).success).toBe(false);
+        for (const vertical of ['accommodation', 'venue', 'experience']) {
+            const result = schema.parse({ ...base, vertical, accommodation_id: UUID });
+            expect(result).toMatchObject({ listing_id: UUID, vertical });
+            expect(result).not.toHaveProperty('accommodation_id');
+        }
     });
 });
 
@@ -109,8 +126,13 @@ describe('entity_id / entity_type on view and contact events (HOS-2119 T-016)', 
             expect(schema.safeParse({ ...base, entity_type: 'ACCOMMODATION' }).success).toBe(false);
         });
 
-        it.each(['VENUE', 'POST'])('should reject entity_type %s', (entity_type) => {
-            expect(schema.safeParse({ ...base, entity_id: UUID, entity_type }).success).toBe(false);
+        it('should reject POST and reserve venue attribution for contact events', () => {
+            expect(
+                schema.safeParse({ ...base, entity_id: UUID, entity_type: 'POST' }).success
+            ).toBe(false);
+            expect(
+                schema.safeParse({ ...base, entity_id: UUID, entity_type: 'VENUE' }).success
+            ).toBe(name !== AnalyticsEvents.accommodationViewed);
         });
     });
 
