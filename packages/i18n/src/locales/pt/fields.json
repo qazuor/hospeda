@@ -62,7 +62,7 @@
     },
     "website": {
         "title": "Site",
-        "label": "Página web",
+        "label": "Site",
         "description": "URL do site oficial",
         "placeholder": "https://exemplo.com"
     },
