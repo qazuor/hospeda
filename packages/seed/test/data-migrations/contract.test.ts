@@ -131,6 +131,7 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0218-hos-2707-respond-reviews-venue-experience-grant',
     '0219-hos-3065-video-link-all-plans',
     '0220-hos-3066-listing-video-upload-grant',
+    '0223-hos-2705-promotions-grant',
     '0225-hos-2730-ai-chat-quota-venue-experience',
     '0226-hos-2729-rich-description-venue-experience-grant',
     '0228-hos-3048-verification-badge-premium-grant'
