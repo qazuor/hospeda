@@ -1,0 +1,53 @@
+---
+/** Open, server-rendered answers to key destination questions. */
+import type { DetailFaq } from '@/data/types';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly faqs: readonly DetailFaq[];
+    readonly locale: SupportedLocale;
+}
+
+const { faqs, locale } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<section class="destination-key-faqs" aria-labelledby="destination-key-faqs-title">
+    <h2 id="destination-key-faqs-title">{t('destinations.detail.faq.keyTitle')}</h2>
+    <dl>
+        {faqs.map(({ question, answer }) => (
+            <div>
+                <dt>{question}</dt>
+                <dd>{answer}</dd>
+            </div>
+        ))}
+    </dl>
+</section>
+
+<style>
+    .destination-key-faqs {
+        margin-bottom: var(--space-6);
+        padding: var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--surface-warm);
+    }
+
+    h2 {
+        margin: 0 0 var(--space-3);
+        font-size: var(--text-h4);
+    }
+
+    dl {
+        display: grid;
+        gap: var(--space-3);
+        margin: 0;
+    }
+
+    dt { font-weight: 600; }
+
+    dd {
+        margin: var(--space-1) 0 0;
+        color: var(--core-muted-foreground);
+        white-space: pre-line;
+    }
+</style>

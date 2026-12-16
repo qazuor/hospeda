@@ -34,6 +34,28 @@
         "keywords": ["Argentina", "turismo", "alojamiento", "viajes"]
     },
     "tagIds": [],
+    "faqs": [
+        {
+            "question": "¿Dónde está Argentina?",
+            "answer": "Argentina es un país de América del Sur.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué hacer en un viaje por Argentina?",
+            "answer": "Podés conocer el tango en Buenos Aires, explorar la oferta de vinos en Mendoza o visitar las termas del Litoral.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Qué paisajes naturales se pueden conocer en Argentina?",
+            "answer": "Entre sus paisajes están las cumbres de los Andes, las llanuras pampeanas, los glaciares patagónicos y las cataratas del Iguazú.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Dónde encontrar alojamiento para una escapada termal en Argentina?",
+            "answer": "Una opción en Argentina es el Litoral: en Entre Ríos podés alojarte cerca del Parque Termal de Federación o dentro de los complejos Termas de Villa Elisa y Termas Concepción, en Concepción del Uruguay. Consultá el listado de alojamientos para comparar opciones por destino.",
+            "category": "Servicios"
+        }
+    ],
     "attractionIds": [],
     "visibility": "PUBLIC",
     "accommodationsCount": 0,
