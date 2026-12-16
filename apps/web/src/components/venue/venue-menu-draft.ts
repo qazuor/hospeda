@@ -297,11 +297,13 @@ export function buildMenuPayload(sections: readonly MenuSectionDraft[]) {
                 name: section.name.trim(),
                 description: section.description.trim() || null,
                 nameI18n: buildI18nField(section.name, section.nameEn, section.namePt),
-                descriptionI18n: buildI18nField(
-                    section.description,
-                    section.descriptionEn,
-                    section.descriptionPt
-                ),
+                descriptionI18n: section.description.trim()
+                    ? buildI18nField(
+                          section.description,
+                          section.descriptionEn,
+                          section.descriptionPt
+                      )
+                    : null,
                 items: section.items
                     .filter((item) => item.name.trim().length > 0)
                     .map((item) => ({

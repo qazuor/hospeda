@@ -39,7 +39,7 @@ import { toPartnerData } from "@/lib/api/transforms";
 import { BRAND_NAME, ORGANIZATION_INFO, SOCIAL_PROFILE_URLS } from "@/lib/constants";
 import { getSiteUrl } from "@/lib/env";
 import { shouldShowSocialProof } from "@/lib/home-guards";
-import { createTranslations } from "@/lib/i18n";
+import { createTranslations, SUPPORTED_LOCALES } from "@/lib/i18n";
 import type { SupportedLocale } from "@/lib/i18n";
 import { buildUrl } from "@/lib/urls";
 import { slugForAccommodationType } from "@/lib/facet-slugs";
@@ -72,10 +72,7 @@ applyCacheHeaders({
 });
 
 // Site-level structured data (SPEC-157 REQ-5)
-// Logo: android-chrome-512x512.png is a 512×512 square PNG — the recommended
-// format for schema.org Organization logo (Google requires min 112×112, 1:1).
-const siteUrl = getSiteUrl().replace(/\/$/, '');
-const logoUrl = `${siteUrl}/android-chrome-512x512.png`;
+const siteUrl = getSiteUrl();
 
 // LCP: preload the first hero slide so the browser fetches it as early as the
 // stylesheet, before any island JS. The responsive candidates and `sizes` match
@@ -256,12 +253,11 @@ const categoryTiles = [
     />
 
     <!-- Site-level structured data (SPEC-157 REQ-5) -->
-    <WebSiteJsonLd slot="head-extra" name={BRAND_NAME} url={siteUrl} />
+    <WebSiteJsonLd slot="head-extra" name={BRAND_NAME} url={siteUrl} inLanguage={SUPPORTED_LOCALES} />
     <OrganizationJsonLd
         slot="head-extra"
         name={BRAND_NAME}
         url={siteUrl}
-        logo={logoUrl}
         sameAs={SOCIAL_PROFILE_URLS}
         description={ORGANIZATION_INFO.description}
         telephone={ORGANIZATION_INFO.telephone}

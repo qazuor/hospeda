@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { index, integer, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import { users } from '../user/user.dbschema.ts';
 
 /**
@@ -111,6 +111,8 @@ export const aiUsage = pgTable(
          *         `ceiling_hit` | `kill_switch`
          */
         status: varchar('status', { length: 30 }).notNull(),
+        /** False for menu batches: the separate operation ledger accounts for their quota. */
+        countsTowardQuota: boolean('counts_toward_quota').notNull().default(true),
 
         // ---- Timestamp (creation only — APPEND-ONLY, no updatedAt, no deletedAt) ----
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()

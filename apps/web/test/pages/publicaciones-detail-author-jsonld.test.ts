@@ -1,69 +1,86 @@
 /**
  * @file publicaciones-detail-author-jsonld.test.ts
- * @description HOS-375 §5.6 / §6.9 — the post detail page must give the Article
- * structured data a link to its author's page.
- *
- * `ArticleJsonLd` has accepted `author.url` since it was written, but the post
- * page only ever passed `{ name }`, so the emitted Article named an author that
- * search engines had no way to identify as an entity.
- *
- * Astro components cannot be rendered in Vitest (see apps/web/CLAUDE.md), so
- * these assert on the raw source of the page and the component — the page for
- * building the URL, the component for emitting it.
+ * @description HOS-375 §5.6 / §6.9 — Article JSON-LD links to a public author
+ * profile only when the post has a real author name and slug.
  */
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { ArticleAuthor } from '../../src/lib/seo/entity-jsonld';
+import { buildArticleLinks } from '../../src/lib/seo/entity-jsonld';
+import { serializeJsonLd } from '../../src/lib/seo/jsonld-output';
 
-const pageSrc = readFileSync(
-    resolve(__dirname, '../../src/pages/[lang]/publicaciones/[slug].astro'),
-    'utf8'
-);
+const siteUrl = 'https://hospeda.com.ar';
+const articleUrl = `${siteUrl}/pt/publicaciones/guia/`;
+const profileUrl = `${siteUrl}/pt/autores/ana/`;
 
-const componentSrc = readFileSync(
-    resolve(__dirname, '../../src/components/seo/ArticleJsonLd.astro'),
-    'utf8'
-);
+function serializeArticle({ author }: { readonly author?: ArticleAuthor }): unknown {
+    const data = buildArticleLinks({ url: articleUrl, author, inLanguage: 'pt' });
+    return JSON.parse(serializeJsonLd({ data, siteUrl }));
+}
 
-describe('publicaciones/[slug].astro — Article JSON-LD author.url', () => {
-    it('builds the author URL from the slug, pointing at the HOS-375 author page', () => {
-        expect(pageSrc).toMatch(/const articleAuthorUrl =/);
-        expect(pageSrc).toContain('autores/${authorForCard.slug}');
-        // The retired post-only URL must not come back: a canonical entity
-        // reference should never resolve through a redirect.
-        expect(pageSrc).not.toContain('publicaciones/autor/');
+describe('Article JSON-LD author output', () => {
+    it('emits the absolute, localized author profile URL for a real author', () => {
+        const article = serializeArticle({ author: { name: 'Ana', url: profileUrl } });
+
+        expect(article).toHaveProperty('author', {
+            '@type': 'Person',
+            name: 'Ana',
+            url: profileUrl
+        });
     });
 
-    it('makes it absolute — schema.org entity URLs cannot be path-relative', () => {
-        expect(pageSrc).toMatch(/\$\{siteBase\}\$\{buildUrl\(\{ locale, path: `autores\//);
+    it('credits the person without emitting a URL when no profile URL was supplied', () => {
+        const article = serializeArticle({ author: { name: 'Ana' } });
+
+        expect(article).toHaveProperty('author', { '@type': 'Person', name: 'Ana' });
     });
 
-    it('requires BOTH a real author name and a slug before emitting a URL', () => {
-        // `articleAuthorName` falls back to the literal 'Hospeda' — the site
-        // itself, not a person — and a slug-less author has no page at all.
-        // Either case must leave `author.url` off rather than point somewhere
-        // wrong.
-        expect(pageSrc).toMatch(/articleAuthorName && authorForCard\?\.slug/);
-        expect(pageSrc).toMatch(/:\s*undefined;/);
-    });
+    it('does not link a profile when the author name is blank, even if a URL was supplied', () => {
+        const article = serializeArticle({ author: { name: ' ', url: profileUrl } });
 
-    it('spreads the URL into the author object passed to ArticleJsonLd', () => {
-        // Building it and not passing it is the exact shape of the bug this
-        // fixes, so the wiring is asserted separately from the computation.
-        expect(pageSrc).toContain('...(articleAuthorUrl && { url: articleAuthorUrl })');
-        expect(pageSrc).toContain('author={articleAuthor}');
+        expect(article).toHaveProperty('author', {
+            '@type': 'Organization',
+            '@id': `${siteUrl}/#organization`,
+            name: 'Hospeda',
+            url: `${siteUrl}/`
+        });
     });
 });
 
-describe('ArticleJsonLd.astro — author.url emission', () => {
-    it('declares the optional url on the author prop', () => {
-        expect(componentSrc).toContain('readonly url?: string;');
+describe('post detail Article JSON-LD wiring', () => {
+    const pageSrc = readFileSync(
+        resolve(__dirname, '../../src/pages/[lang]/publicaciones/[slug].astro'),
+        'utf8'
+    );
+
+    it('builds the canonical /autores/ URL only when the name and slug are present', () => {
+        // The page has the slug; buildArticleLinks only receives the resolved byline.
+        const urlExpression = pageSrc.match(/const articleAuthorUrl\s*=([^;]+);/)?.[1];
+
+        expect(urlExpression).toMatch(/articleAuthorName\s*&&\s*authorForCard\?\.slug\s*\?/);
+        expect(urlExpression).toMatch(/\?\s*buildCanonicalUrl\(/);
+        expect(urlExpression).toMatch(
+            /path:\s*buildUrl\(\{\s*locale,\s*path:\s*`autores\/\$\{authorForCard\.slug\}`/
+        );
+        expect(urlExpression).toMatch(/:\s*undefined\s*$/);
+        expect(pageSrc).not.toContain('publicaciones/autor/');
     });
 
-    it('emits url only when the caller supplies one', () => {
-        // An `url: undefined` key in the JSON-LD is not merely noise — it
-        // serializes away, but the conditional spread is what guarantees it.
-        expect(componentSrc).toContain('...(author.url && { url: author.url })');
+    it('passes the byline and its URL from the page to the Article links builder', () => {
+        const componentSrc = readFileSync(
+            resolve(__dirname, '../../src/components/seo/ArticleJsonLd.astro'),
+            'utf8'
+        );
+
+        expect(pageSrc).toMatch(
+            /const articleAuthor\s*=\s*hasPublishableAuthor\s*\?\s*\{\s*name:\s*articleAuthorName,\s*url:\s*articleAuthorUrl\s*\}\s*:\s*undefined;/
+        );
+        const articleTag = pageSrc.match(/<ArticleJsonLd\b[\s\S]*?\/\s*>/)?.[0];
+        expect(articleTag).toMatch(/\bauthor\s*=\s*\{articleAuthor\}/);
+        expect(componentSrc).toMatch(
+            /\.\.\.buildArticleLinks\(\{\s*url,\s*author,\s*inLanguage\s*\}\)/
+        );
     });
 });

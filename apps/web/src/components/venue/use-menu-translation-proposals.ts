@@ -3,7 +3,8 @@ import {
     type MenuTranslationProposal,
     type MenuTranslationSource,
     requestMenuTranslation,
-    VENUE_MENU_TRANSLATION_BATCH_SIZE
+    VENUE_MENU_TRANSLATION_BATCH_SIZE,
+    VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION
 } from '@/lib/api/venue-menu-translation';
 import { translateApiError } from '@/lib/api-errors';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
@@ -42,6 +43,7 @@ export function useMenuTranslationProposals({
     );
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
+    const [overflow, setOverflow] = useState<ReadonlySet<Row>>(new Set());
     const run = useRef(0);
     useEffect(
         () => () => {
@@ -63,18 +65,22 @@ export function useMenuTranslationProposals({
     async function request({ candidates }: { readonly candidates: readonly Candidate[] }) {
         if (busy) return;
         const named = candidates.filter(({ row }) => row.name.trim());
+        if (named.length === 0) return;
+        const selected = named.slice(0, VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION);
+        const operationId = crypto.randomUUID();
         const currentRun = ++run.current;
         setBusy(true);
         setMessage('');
         try {
             for (
                 let offset = 0;
-                offset < named.length;
+                offset < selected.length;
                 offset += VENUE_MENU_TRANSLATION_BATCH_SIZE
             ) {
-                const batch = named.slice(offset, offset + VENUE_MENU_TRANSLATION_BATCH_SIZE);
+                const batch = selected.slice(offset, offset + VENUE_MENU_TRANSLATION_BATCH_SIZE);
                 const result = await requestMenuTranslation({
                     listingId,
+                    operationId,
                     rows: batch.map(({ kind, row }) => ({
                         kind,
                         name: row.name,
@@ -92,12 +98,12 @@ export function useMenuTranslationProposals({
                             fallback
                         })
                     );
-                    break;
+                    return;
                 }
                 const rows = result.data.rows;
                 if (rows.length !== batch.length) {
                     setMessage(t('venueMenuAi.error'));
-                    break;
+                    return;
                 }
                 if (
                     rows.some(
@@ -118,6 +124,7 @@ export function useMenuTranslationProposals({
                     return next;
                 });
             }
+            setOverflow(new Set(named.slice(selected.length).map(menuTranslationSource)));
         } finally {
             if (run.current === currentRun) setBusy(false);
         }
@@ -135,5 +142,8 @@ export function useMenuTranslationProposals({
         return proposals.get(menuTranslationSource({ row }));
     }
 
-    return { busy, message, proposalFor, request, discard };
+    const remaining = menuTranslationCandidates({ sections }).filter(({ row }) =>
+        overflow.has(menuTranslationSource({ row }))
+    );
+    return { busy, message, proposalFor, request, discard, remaining };
 }
