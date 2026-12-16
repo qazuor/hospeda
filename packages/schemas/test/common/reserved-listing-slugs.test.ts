@@ -6,8 +6,8 @@ import {
 import { VerticalEnum } from '../../src/enums/vertical.enum.js';
 
 describe('RESERVED_LISTING_SLUGS', () => {
-    it('reserves rubro and pagination segments for venues', () => {
-        expect(RESERVED_LISTING_SLUGS[VerticalEnum.VENUE]).toEqual(['page', 'rubro']);
+    it('reserves the map, pagination and rubro segments for venues', () => {
+        expect(RESERVED_LISTING_SLUGS[VerticalEnum.VENUE]).toEqual(['mapa', 'page', 'rubro']);
     });
 
     it('reserves the accommodation static siblings', () => {
@@ -22,8 +22,13 @@ describe('RESERVED_LISTING_SLUGS', () => {
         ]);
     });
 
-    it('reserves page, rubro and tipo for experiences (HOS-3040)', () => {
-        expect(RESERVED_LISTING_SLUGS[VerticalEnum.EXPERIENCE]).toEqual(['page', 'rubro', 'tipo']);
+    it('reserves the map, pagination, rubro and tipo segments for experiences (HOS-3040, HOS-3045)', () => {
+        expect(RESERVED_LISTING_SLUGS[VerticalEnum.EXPERIENCE]).toEqual([
+            'mapa',
+            'page',
+            'rubro',
+            'tipo'
+        ]);
     });
 
     it('has no reserved slugs for verticals without a listing detail route', () => {
@@ -38,7 +43,7 @@ describe('isReservedListingSlug', () => {
         expect(isReservedListingSlug({ vertical: VerticalEnum.VENUE, slug: 'page' })).toBe(true);
     });
 
-    it('reserves tipo and mapa for accommodations but not for venues', () => {
+    it('reserves mapa across listing verticals and tipo only for accommodations', () => {
         expect(isReservedListingSlug({ vertical: VerticalEnum.ACCOMMODATION, slug: 'tipo' })).toBe(
             true
         );
@@ -46,7 +51,10 @@ describe('isReservedListingSlug', () => {
             true
         );
         expect(isReservedListingSlug({ vertical: VerticalEnum.VENUE, slug: 'tipo' })).toBe(false);
-        expect(isReservedListingSlug({ vertical: VerticalEnum.VENUE, slug: 'mapa' })).toBe(false);
+        expect(isReservedListingSlug({ vertical: VerticalEnum.VENUE, slug: 'mapa' })).toBe(true);
+        expect(isReservedListingSlug({ vertical: VerticalEnum.EXPERIENCE, slug: 'mapa' })).toBe(
+            true
+        );
     });
 
     it('reserves page for experiences', () => {

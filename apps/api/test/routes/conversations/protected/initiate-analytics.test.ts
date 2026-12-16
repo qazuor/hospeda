@@ -126,7 +126,11 @@ describe('POST /api/v1/protected/conversations/initiate analytics', () => {
     it('captures contact_owner_completed for a message appended to an existing conversation', async () => {
         // Arrange
         mocks.initiateAuthenticated.mockResolvedValueOnce({
-            data: { conversationId: CONVERSATION_ID, isNew: false }
+            data: {
+                conversationId: CONVERSATION_ID,
+                isNew: false,
+                messageId: '550e8400-e29b-41d4-a716-446655440002'
+            }
         });
         mocks.createMessage.mockResolvedValueOnce({
             data: { id: '550e8400-e29b-41d4-a716-446655440002' }
@@ -182,7 +186,7 @@ describe('POST /api/v1/protected/conversations/initiate analytics', () => {
 
         it('passes the visitor on completed (existing conversation)', async () => {
             mocks.initiateAuthenticated.mockResolvedValueOnce({
-                data: { conversationId: CONVERSATION_ID, isNew: false }
+                data: { conversationId: CONVERSATION_ID, isNew: false, messageId: 'm-1' }
             });
             mocks.createMessage.mockResolvedValueOnce({ data: { id: 'm-1' } });
 

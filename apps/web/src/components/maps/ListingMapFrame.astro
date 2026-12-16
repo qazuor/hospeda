@@ -1,0 +1,48 @@
+---
+/** Shared responsive frame for listing map islands. */
+---
+
+<div class="map-frame" id="acc-listing-map"><slot /></div>
+
+<style>
+    .map-frame {
+        width: 100%;
+        min-height: 600px;
+        margin: var(--space-4) 0 var(--space-6);
+    }
+
+    @media (max-width: 768px) {
+        .map-frame {
+            height: calc(
+                100svh - var(--navbar-height, 80px) - var(--wave-bar-compact, 77px) -
+                var(--mobile-dock-height) - var(--bottom-safe-inset, 0px)
+            );
+            min-height: 0;
+            width: 100vw;
+            margin: 0 calc(50% - 50vw);
+            overflow: hidden;
+        }
+
+        .map-frame :global(astro-island) {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-frame :global([class*="root"]) {
+            border-radius: 0;
+            box-shadow: none;
+        }
+    }
+</style>
+
+<script>
+    import { setupMobileFullscreenMap } from '@/lib/maps/accommodation-map-fullscreen.client';
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupMobileFullscreenMap, { once: true });
+    } else {
+        setupMobileFullscreenMap();
+    }
+    document.addEventListener('astro:page-load', setupMobileFullscreenMap);
+</script>

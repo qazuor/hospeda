@@ -38,6 +38,8 @@ function makeConversation(overrides: Partial<SelectConversation> = {}): SelectCo
     return {
         id: CONVERSATION_ID,
         accommodationId: ACCOMMODATION_ID,
+        venueId: null,
+        experienceId: null,
         userId: null,
         anonymousName: null,
         anonymousEmail: null,
@@ -370,6 +372,31 @@ describe('checkCanUpdateStatus', () => {
     });
 
     describe('when actor has CONVERSATION_UPDATE_STATUS_OWN', () => {
+        it('should resolve the owner through the venue or experience FK (HOS-2186)', () => {
+            // Arrange
+            const actor = createActor({
+                id: OTHER_USER_ID,
+                roles: [RoleEnum.HOST],
+                permissions: [PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN]
+            });
+            const venueId = crypto.randomUUID();
+            const experienceId = crypto.randomUUID();
+            const venueConversation = makeConversation({ accommodationId: null, venueId });
+            const experienceConversation = makeConversation({
+                accommodationId: null,
+                experienceId
+            });
+
+            // Act & Assert
+            expect(() => checkCanUpdateStatus(actor, venueConversation, [venueId])).not.toThrow();
+            expect(() =>
+                checkCanUpdateStatus(actor, experienceConversation, [experienceId])
+            ).not.toThrow();
+            expect(() =>
+                checkCanUpdateStatus(actor, venueConversation, [ACCOMMODATION_ID, experienceId])
+            ).toThrow();
+        });
+
         it('should allow update when owner of the accommodation', () => {
             // Arrange
             const actor = createActor({

@@ -40,7 +40,7 @@ describe('POST /api/v1/protected/conversations/owner/:id/messages', () => {
 
     const ownsConversation = () =>
         vi
-            .spyOn(ConversationService.prototype, 'findOwnedConversation')
+            .spyOn(ConversationService.prototype, 'findOwnedListingConversation')
             .mockResolvedValue({ data: makeConversation() } as never);
 
     beforeAll(async () => {
@@ -59,7 +59,7 @@ describe('POST /api/v1/protected/conversations/owner/:id/messages', () => {
     });
 
     it('returns 403 FORBIDDEN when the actor lacks conversation reply permission', async () => {
-        const findOwned = vi.spyOn(ConversationService.prototype, 'findOwnedConversation');
+        const findOwned = vi.spyOn(ConversationService.prototype, 'findOwnedListingConversation');
 
         const res = await post(insufficientHeaders, { body: 'Hello' });
 
@@ -99,7 +99,7 @@ describe('POST /api/v1/protected/conversations/owner/:id/messages', () => {
     });
 
     it('returns 400 VALIDATION_ERROR when the request body is empty', async () => {
-        const findOwned = vi.spyOn(ConversationService.prototype, 'findOwnedConversation');
+        const findOwned = vi.spyOn(ConversationService.prototype, 'findOwnedListingConversation');
 
         const res = await post(ownerHeaders, {});
 
@@ -109,7 +109,7 @@ describe('POST /api/v1/protected/conversations/owner/:id/messages', () => {
     });
 
     it('returns 400 VALIDATION_ERROR when the body field is an empty string', async () => {
-        const findOwned = vi.spyOn(ConversationService.prototype, 'findOwnedConversation');
+        const findOwned = vi.spyOn(ConversationService.prototype, 'findOwnedListingConversation');
 
         const res = await post(ownerHeaders, { body: '' });
 
@@ -119,7 +119,7 @@ describe('POST /api/v1/protected/conversations/owner/:id/messages', () => {
     });
 
     it('returns 404 CONVERSATION_NOT_FOUND for a conversation that is not owned by the actor', async () => {
-        vi.spyOn(ConversationService.prototype, 'findOwnedConversation').mockResolvedValue(
+        vi.spyOn(ConversationService.prototype, 'findOwnedListingConversation').mockResolvedValue(
             serviceError('NOT_FOUND') as never
         );
         const createMessage = vi.spyOn(MessageService.prototype, 'createMessage');

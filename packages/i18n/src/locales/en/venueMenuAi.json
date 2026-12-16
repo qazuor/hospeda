@@ -1,0 +1,12 @@
+{
+    "menu": "Translate the entire menu with AI",
+    "section": "Translate section with AI",
+    "dish": "Translate dish with AI",
+    "loading": "Generating translation suggestions…",
+    "review": "Suggested translation",
+    "reviewHint": "You can edit these translations before accepting. Your changes take effect when you save the menu.",
+    "accept": "Accept suggestion",
+    "discard": "Discard suggestion",
+    "partial": "Some text couldn't be translated. You can still review the available suggestions.",
+    "error": "We couldn't generate a translation suggestion. Please try again."
+}

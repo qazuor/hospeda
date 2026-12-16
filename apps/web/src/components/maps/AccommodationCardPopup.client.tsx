@@ -166,7 +166,7 @@ export function AccommodationPopupContent({
                         </div>
                         <FavoriteButton
                             entityId={item.id}
-                            entityType="ACCOMMODATION"
+                            entityType={item.entityType ?? 'ACCOMMODATION'}
                             count={item.bookmarkCount}
                             variant="compact"
                             locale={locale}

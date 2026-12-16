@@ -5,7 +5,7 @@
  * Supports optional `archivedByGuest` filter and `page`/`pageSize` pagination.
  */
 
-import { AccommodationModel, MessageModel } from '@repo/db';
+import { AccommodationModel, MessageModel, readConversationListing } from '@repo/db';
 import { GuestInboxQuerySchema, ProtectedConversationListItemSchema } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
 import { getActorFromContext } from '../../../utils/actor';
@@ -99,19 +99,6 @@ router.get('/', async (c) => {
             accommodationId: string;
             [k: string]: unknown;
         }>;
-        const accommodationIds = [
-            ...new Set(itemsRaw.map((item) => item.accommodationId).filter(Boolean))
-        ];
-        const accommodationsById = new Map<string, { name?: string; slug?: string }>();
-        for (const id of accommodationIds) {
-            const row = await accommodationModel.findById(id);
-            if (row) {
-                accommodationsById.set(id, {
-                    name: (row as { name?: string }).name,
-                    slug: (row as { slug?: string }).slug
-                });
-            }
-        }
 
         // Batch-fetch last message previews and per-conversation unread counts for
         // the guest. Both queries are single round-trips regardless of inbox size.
@@ -121,17 +108,19 @@ router.get('/', async (c) => {
             messageModel.countUnreadForGuestByConversation(conversationIds)
         ]);
 
-        const items = itemsRaw.map((item) => {
-            const acc = accommodationsById.get(item.accommodationId);
-            const rawExcerpt = lastMessagePreviews.get(item.id) ?? '';
-            return {
-                ...item,
-                accommodationName: acc?.name ?? null,
-                accommodationSlug: acc?.slug ?? null,
-                lastMessageExcerpt: rawExcerpt.slice(0, 200) || null,
-                unreadCount: unreadCountMap.get(item.id) ?? 0
-            };
-        });
+        const items = await Promise.all(
+            itemsRaw.map(async (item) => {
+                const acc = await readConversationListing(item, undefined, accommodationModel);
+                const rawExcerpt = lastMessagePreviews.get(item.id) ?? '';
+                return {
+                    ...item,
+                    accommodationName: acc?.name ?? null,
+                    accommodationSlug: acc?.slug ?? null,
+                    lastMessageExcerpt: rawExcerpt.slice(0, 200) || null,
+                    unreadCount: unreadCountMap.get(item.id) ?? 0
+                };
+            })
+        );
 
         return createPaginatedResponse(
             items as unknown[],

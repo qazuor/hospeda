@@ -121,16 +121,15 @@ describe('experience and venue contact surfaces carry no WhatsApp number or link
 });
 
 describe('experience and venue contact bar presence (AC-2.8, AC-2.9, HOS-2579 §6.10.1)', () => {
-    it('the experience «Consultar» and panel exist only when a public channel or a WhatsApp exists', () => {
+    it('the experience inquiry panel is available without an external channel', () => {
         expect(experiencePage).toMatch(/hasContactBlock\s*\?\s*buildExperienceChannels/);
-        expect(experiencePage).toContain(
-            'const hasContactAction = contactChannels.length > 0 || experienceWhatsApp !== null;'
-        );
+        expect(experiencePage).toContain('const hasContactAction = true;');
         expect(experiencePage).toContain("primary={hasContactAction ? { kind: 'inquire' } : null}");
         expect(experiencePage).toMatch(/hasContactAction && \(\s*<ListingChannelsPanel/);
+        expect(experiencePage).toMatch(/<ListingChannelsPanel\s+inquiryEnabled/);
     });
 
-    it('the venue primary follows the menu/socials decision and its panel the panel mode or a gated WhatsApp', () => {
+    it('the venue preserves the menu action and always offers a separate inquiry path', () => {
         expect(venuePage).toMatch(/contactMode\.kind === 'menu'\s*\?\s*\(\{ kind: 'menu'/);
         // HOS-2607: the menu glyph is decided by the venue type, never hard-coded.
         expect(venuePage).toContain(
@@ -139,10 +138,9 @@ describe('experience and venue contact bar presence (AC-2.8, AC-2.9, HOS-2579 §
         expect(venuePage).toMatch(
             /\{ kind: 'menu', href: contactMode\.href, glyph: venueMenuGlyph \}/
         );
-        expect(venuePage).toMatch(/contactMode\.kind === 'panel'\s*\?\s*\(\{ kind: 'inquire' \}/);
-        expect(venuePage).toMatch(
-            /contactMode\.kind === 'panel' \|\| venueWhatsApp\?\.mode === 'LOGGED_IN_ONLY'/
-        );
+        expect(venuePage).toMatch(/:\s*\(\{ kind: 'inquire' \}/);
+        expect(venuePage).toContain('const hasChannelsPanel = true;');
+        expect(venuePage).toMatch(/<ListingChannelsPanel\s+inquiryEnabled/);
         expect(venuePage).toMatch(/hasChannelsPanel && \(\s*<ListingChannelsPanel/);
         expect(venuePage).toContain('price={null}');
     });

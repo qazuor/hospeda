@@ -134,6 +134,7 @@
         "packages/payments/test/probe-manifest.test.ts",
         "packages/portal-routes/test/editor-pages.test.ts",
         "packages/portal-routes/test/new-destinations.test.ts",
+        "packages/schemas/test/entities/entityView/trackable-entity-types.guard.test.ts",
         "packages/schemas/test/entities/event/event.seed-fixtures.compat.test.ts",
         "packages/schemas/test/integration-events/integration-examples.test.ts",
         "packages/seed/test/data-migrations/0147-hos-2059-catalog-curation.test.ts",
@@ -287,7 +288,9 @@
                 "$TURBO_ROOT$/packages/i18n/src/locales/**",
                 "$TURBO_ROOT$/packages/feedback/src/**",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
-                "$TURBO_ROOT$/.specs/HOS-2780-integraciones-salientes/docs/examples/**"
+                "$TURBO_ROOT$/.specs/HOS-2780-integraciones-salientes/docs/examples/**",
+                "$TURBO_ROOT$/apps/*/src/**",
+                "$TURBO_ROOT$/packages/*/src/**"
             ],
             "test:coverage": [
                 "$TURBO_ROOT$/packages/seed/src/data/event/**",
@@ -295,7 +298,9 @@
                 "$TURBO_ROOT$/packages/i18n/src/locales/**",
                 "$TURBO_ROOT$/packages/feedback/src/**",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
-                "$TURBO_ROOT$/.specs/HOS-2780-integraciones-salientes/docs/examples/**"
+                "$TURBO_ROOT$/.specs/HOS-2780-integraciones-salientes/docs/examples/**",
+                "$TURBO_ROOT$/apps/*/src/**",
+                "$TURBO_ROOT$/packages/*/src/**"
             ]
         },
         "@repo/seed": {

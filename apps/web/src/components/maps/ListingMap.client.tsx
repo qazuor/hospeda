@@ -24,6 +24,13 @@ import { Spinner } from '@/components/shared/feedback/Spinner';
 import type { SupportedLocale } from '@/lib/i18n';
 import styles from './ListingMap.module.css';
 
+/**
+ * The listing verticals a map pin can point to. A different concept from the
+ * trackable entity types in `@repo/schemas` (it only names the three listing
+ * verticals that have map pages), declared once here for the map islands.
+ */
+export type MapListingEntityType = 'ACCOMMODATION' | 'VENUE' | 'EXPERIENCE';
+
 // ---------------------------------------------------------------------------
 // Types — exported so AccommodationsListingMap and ListingMapInner can share
 // them without importing leaflet/react-leaflet. Defined here to keep them
@@ -55,6 +62,8 @@ export interface AccommodationListingItem {
     readonly reviewsLabel?: string;
     readonly detailHref?: string;
     readonly approximateLocation: { lat: number; lng: number; radiusMeters: number };
+    /** Defaults to accommodation for the original listing map. */
+    readonly entityType?: MapListingEntityType;
     /**
      * SPEC-098 T-044: Whether the current user has already favorited this item.
      * Undefined for guests or when the bulk-check was not performed — the

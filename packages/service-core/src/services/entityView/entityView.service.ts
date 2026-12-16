@@ -60,7 +60,9 @@ import {
     EntityViewWindowSchema,
     PermissionEnum,
     ServiceErrorCode,
+    TRACKABLE_ENTITY_TYPES,
     type TrackableEntityType,
+    TrackableEntityTypeSchema,
     type VenueListingStats,
     VenueStatsWindowSchema
 } from '@repo/schemas';
@@ -218,11 +220,7 @@ const GetAdminSummarySchema = z.object({
  */
 const GetAdminBatchSchema = z.object({
     /** Entity type shared by all IDs in the batch. */
-    entityType: z.enum([
-        EntityTypeEnum.ACCOMMODATION,
-        EntityTypeEnum.POST,
-        EntityTypeEnum.EVENT
-    ] as const),
+    entityType: TrackableEntityTypeSchema,
     /**
      * Entity UUIDs to query. Must be non-empty and bounded at 100.
      * The service throws VALIDATION_ERROR before reaching the model if exceeded.
@@ -239,11 +237,7 @@ const GetAdminBatchSchema = z.object({
  */
 const GetAdminTopEntitiesSchema = z.object({
     /** Entity type to rank by total views. */
-    entityType: z.enum([
-        EntityTypeEnum.ACCOMMODATION,
-        EntityTypeEnum.POST,
-        EntityTypeEnum.EVENT
-    ] as const),
+    entityType: TrackableEntityTypeSchema,
     /** Rolling window in days (derived from window string by the method). */
     windowDays: z.number().int().positive(),
     /** Maximum number of entities to return. Must be in [1, 50]. */
@@ -1498,19 +1492,13 @@ function nextLocalDate(date: string): string {
         .slice(0, 10);
 }
 
-/** All trackable entity types, in stable order for zero-fill iteration. */
-const TRACKABLE_ENTITY_TYPES: readonly TrackableEntityType[] = [
-    EntityTypeEnum.ACCOMMODATION,
-    EntityTypeEnum.POST,
-    EntityTypeEnum.EVENT
-];
-
 /**
- * Normalizes admin summary rows to guarantee all three entity types are present.
+ * Normalizes admin summary rows to guarantee every trackable entity type
+ * (`TRACKABLE_ENTITY_TYPES` from `@repo/schemas`) is present.
  * Model rows absent from the DB result (zero views) are zero-filled.
  *
  * @param modelRows - Partial array from `getAdminSummaryTotals` (may omit types).
- * @returns Array of exactly three rows, one per trackable entity type.
+ * @returns Array of exactly one row per trackable entity type.
  */
 function normalizeAdminSummary(
     modelRows: readonly AdminSummaryTotalsRow[]
@@ -1540,7 +1528,7 @@ function normalizeAdminSummary(
  *
  * @param modelRows - Rows returned by `getDailySeries` (only days with data).
  * @param windowDays - Number of calendar days in the window (always 30 for V1).
- * @returns Gap-filled array of exactly `windowDays * 3` rows ordered by date ASC,
+ * @returns Gap-filled array of exactly `windowDays * TRACKABLE_ENTITY_TYPES.length` rows ordered by date ASC,
  *   entityType ASC.
  */
 function gapFillDailySeries(

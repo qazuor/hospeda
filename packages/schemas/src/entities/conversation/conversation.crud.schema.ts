@@ -13,6 +13,10 @@
 
 import { z } from 'zod';
 import { ConversationStatusEnum } from '../../enums/conversation-status.enum.js';
+import {
+    ConversationListingFields,
+    conversationListingRef
+} from './conversation-listing.schema.js';
 
 // ============================================================================
 // Inquiry booking fields (HOS-2534)
@@ -78,7 +82,7 @@ const inquiryDatesIssue = {
 export const CreateConversationAnonObjectSchema = z
     .object({
         /** UUID of the accommodation the guest is enquiring about. */
-        accommodationId: z.string().uuid(),
+        ...ConversationListingFields,
 
         /** Guest's full display name (1..255 characters). */
         guestName: z
@@ -116,7 +120,9 @@ export const CreateConversationAnonObjectSchema = z
 export const CreateConversationAnonSchema = CreateConversationAnonObjectSchema.refine(
     refineInquiryDates,
     inquiryDatesIssue
-);
+).refine((fields) => conversationListingRef(fields) !== undefined, {
+    message: 'Exactly one listing ID is required'
+});
 
 /** TypeScript type inferred from {@link CreateConversationAnonSchema}. */
 export type CreateConversationAnon = z.infer<typeof CreateConversationAnonSchema>;
@@ -141,7 +147,7 @@ export type CreateConversationAnon = z.infer<typeof CreateConversationAnonSchema
 export const CreateConversationAuthObjectSchema = z
     .object({
         /** UUID of the accommodation the user is enquiring about. */
-        accommodationId: z.string().uuid(),
+        ...ConversationListingFields,
 
         /** Opening message (1..5000 characters). */
         message: z.string().min(1).max(5000),
@@ -160,7 +166,9 @@ export const CreateConversationAuthObjectSchema = z
 export const CreateConversationAuthSchema = CreateConversationAuthObjectSchema.refine(
     refineInquiryDates,
     inquiryDatesIssue
-);
+).refine((fields) => conversationListingRef(fields) !== undefined, {
+    message: 'Exactly one listing ID is required'
+});
 
 /** TypeScript type inferred from {@link CreateConversationAuthSchema}. */
 export type CreateConversationAuth = z.infer<typeof CreateConversationAuthSchema>;

@@ -230,7 +230,7 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // Loanwords used as-is in the admin email previewer (HOS-2519).
     Emails: ['en'],
     Newsletter: ['en', 'pt'],
-    Partners: ['en'],
+    Partners: ['en', 'pt'],
     Outbox: ['en', 'pt'],
     Alertas: ['pt'],
     '{{shown}} de {{total}}': ['pt'],
