@@ -266,6 +266,13 @@ const AI_USAGE_INVENTORY: readonly {
         count: 1,
         kind: 'not-chat'
     },
+    // HOS-3110: reserve the venue owner's translation quota on the first batch.
+    {
+        file: 'apps/api/src/services/translation/menu-translation.ts',
+        writer: 'enforceAiQuota',
+        count: 1,
+        kind: 'not-chat'
+    },
     // HOS-2658: a paid attempt that delivered nothing, a persistence throw and the success row.
     {
         file: 'apps/api/src/services/translation/metered-translation.ts',

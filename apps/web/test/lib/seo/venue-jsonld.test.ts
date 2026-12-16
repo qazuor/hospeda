@@ -18,6 +18,39 @@ import { buildRestaurantHasMenu } from '../../../src/lib/venue/menu-jsonld';
 
 const SITE_ORIGIN = 'https://hospeda.example';
 
+it('publishes one opening hours specification per valid shift, including overnight shifts', () => {
+    const base = { name: 'Example', description: 'Example', url: SITE_ORIGIN, type: 'RESTAURANT' };
+    const structured = buildVenueStructuredData({
+        ...base,
+        openingHours: {
+            friday: {
+                isOpen: true,
+                shifts: [
+                    { open: '12:00', close: '15:00' },
+                    { open: '21:00', close: '02:00' }
+                ]
+            },
+            saturday: { isOpen: false, shifts: [{ open: '12:00', close: '15:00' }] },
+            sunday: { isOpen: true, shifts: [{ open: '', close: '15:00' }] }
+        }
+    });
+    expect(structured.openingHoursSpecification).toEqual([
+        {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: 'https://schema.org/Friday',
+            opens: '12:00',
+            closes: '15:00'
+        },
+        {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: 'https://schema.org/Friday',
+            opens: '21:00',
+            closes: '02:00'
+        }
+    ]);
+    expect(buildVenueStructuredData(base)).not.toHaveProperty('openingHoursSpecification');
+});
+
 describe('VENUE_SCHEMA_ORG_TYPE / resolveVenueSchemaType (TEST:6.1:1)', () => {
     it('maps every venue type to its schema.org subtype', () => {
         const expected: Record<VenueTypeEnum, string> = {

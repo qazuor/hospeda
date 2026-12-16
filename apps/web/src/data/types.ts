@@ -783,6 +783,8 @@ export interface AccommodationDetailData {
     readonly price: {
         readonly price: number | null;
         readonly currency: string | null;
+        readonly priceFrom?: number;
+        readonly priceTo?: number;
         readonly additionalFees: unknown;
         readonly discounts: unknown;
     } | null;

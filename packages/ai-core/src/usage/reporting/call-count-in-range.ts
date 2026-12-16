@@ -11,7 +11,7 @@
  * @module ai-core/usage/reporting/call-count-in-range
  */
 
-import type { AiUsageQuotaKey } from '../../storage/index.js';
+import type { AiUsageQuotaKey, CountAiUsageForUserFeatureMonthInput } from '../../storage/index.js';
 import { countAiUsageForUserFeatureMonth } from '../../storage/index.js';
 
 /**
@@ -40,6 +40,8 @@ export interface GetCallCountInRangeInput {
     readonly range: { readonly from: Date; readonly to: Date };
     /** Column `userId` is matched against (HOS-2095); default `'user'`. */
     readonly keyedBy?: AiUsageQuotaKey;
+    /** Transaction for a quota check that also reserves a unit. */
+    readonly tx?: CountAiUsageForUserFeatureMonthInput['tx'];
 }
 
 /**
@@ -51,7 +53,7 @@ export interface GetCallCountInRangeInput {
  * @throws {InvalidCountRangeError} When `range.from >= range.to`.
  */
 export async function getCallCountInRange(input: GetCallCountInRangeInput): Promise<number> {
-    const { userId, features, range, keyedBy } = input;
+    const { userId, features, range, keyedBy, tx } = input;
     if (range.from.getTime() >= range.to.getTime()) {
         throw new InvalidCountRangeError({ from: range.from, to: range.to });
     }
@@ -61,6 +63,7 @@ export async function getCallCountInRange(input: GetCallCountInRangeInput): Prom
         monthStart: range.from,
         monthEnd: range.to,
         statuses: QUOTA_COUNT_STATUSES,
-        ...(keyedBy === undefined ? {} : { keyedBy })
+        ...(keyedBy === undefined ? {} : { keyedBy }),
+        ...(tx === undefined ? {} : { tx })
     });
 }

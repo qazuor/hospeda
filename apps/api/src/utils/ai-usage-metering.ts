@@ -99,6 +99,8 @@ export type MeterAiUsageInput = {
      * it: the engine's fallback decision is not yet surfaced to route code.
      */
     readonly status: 'success' | 'fallback' | 'error';
+    /** False when quota is reserved independently of provider spend. */
+    readonly countsTowardQuota?: boolean;
     /**
      * Extra fields merged into the warning log emitted when metering fails.
      * Use it to carry the identifiers that make a lost row diagnosable
@@ -146,6 +148,7 @@ export async function meterAiUsage(input: MeterAiUsageInput): Promise<void> {
         completionTokens,
         latencyMs,
         status,
+        countsTowardQuota,
         logContext
     } = input;
 
@@ -171,6 +174,7 @@ export async function meterAiUsage(input: MeterAiUsageInput): Promise<void> {
                 completionTokens: toTokenCount({ value: completionTokens }),
                 latencyMs,
                 status,
+                ...(countsTowardQuota === undefined ? {} : { countsTowardQuota }),
                 rateOverrides,
                 onMissingRate: warnMissingModelRate
             });

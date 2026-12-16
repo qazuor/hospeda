@@ -40,7 +40,7 @@ describe('PlaceJsonLd.astro', () => {
         });
 
         it('emits the @type from the schemaType prop', () => {
-            expect(src).toContain("'@type': schemaType");
+            expect(src).toContain('...buildPlaceIdentity({ url, schemaType })');
         });
 
         it('defaults schemaType to TouristDestination', () => {
