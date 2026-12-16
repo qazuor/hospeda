@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import { admitVenueMenuTranslationBatch } from '@repo/db';
 import {
     ServiceErrorCode,
+    VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION,
     VenueMenuItemInputSchema,
     VenueMenuSectionInputSchema,
     type VenueMenuTranslationRequest,
@@ -7,18 +10,68 @@ import {
     VerticalEnum
 } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core/types';
+import { resolveEntitlementStep } from '@repo/verticals';
+import { enforceAiQuota } from '../../utils/listing-access/ai-quota-gate';
+import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { runMeteredTranslation } from './metered-translation';
 
 /** Translate draft text without reading or writing menu content. */
 export async function proposeMenuTranslation({
     venueId,
     ownerId,
+    operationId = randomUUID(),
     rows
 }: {
     readonly venueId: string;
     readonly ownerId: string;
+    readonly operationId?: string;
     readonly rows: VenueMenuTranslationRequest['rows'];
 }): Promise<VenueMenuTranslationResponse> {
+    const effectiveSetSnapshot = await getListingAccessPorts().effectiveSet({
+        userId: ownerId,
+        vertical: VerticalEnum.VENUE
+    });
+    const entitlement = await resolveEntitlementStep({
+        userId: ownerId,
+        vertical: VerticalEnum.VENUE,
+        keys: ['ai_translate'],
+        effectiveSet: async () => effectiveSetSnapshot
+    });
+    if (!entitlement.allowed) {
+        throw new ServiceError(ServiceErrorCode.ENTITLEMENT_REQUIRED, 'Entitlement required', {
+            entitlementKey: 'ai_translate'
+        });
+    }
+    const { outcome } = await admitVenueMenuTranslationBatch({
+        ownerId,
+        venueId,
+        operationId,
+        rows: rows.length,
+        checkQuota: (quotaContext) =>
+            enforceAiQuota({
+                userId: ownerId,
+                vertical: VerticalEnum.VENUE,
+                feature: 'translate',
+                limitKey: 'max_ai_translate_per_month',
+                effectiveSetSnapshot,
+                quotaContext
+            })
+    });
+    if (outcome === 'expired') {
+        throw new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'Menu translation operation expired'
+        );
+    }
+    if (outcome === 'row-limit') {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Menu translation operation row limit exceeded',
+            {
+                maxRows: VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION
+            }
+        );
+    }
     const fields = Object.fromEntries(
         rows.flatMap(({ name, description }, index) => [
             [`menu.name.${index}`, name],
@@ -32,7 +85,8 @@ export async function proposeMenuTranslation({
         billedUserId: ownerId,
         vertical: VerticalEnum.VENUE,
         fields,
-        proposalOnly: true
+        proposalOnly: true,
+        quotaReserved: true
     });
     if (result.outcome === 'unavailable') {
         throw new ServiceError(
