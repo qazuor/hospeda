@@ -59,6 +59,8 @@ const MOCK_VENUE = {
     isFeatured: false,
     // HOS-1286: the protected tier serializes both featuring sources separately.
     featuredByEntitlement: false,
+    // HOS-3048: the owner's own editor reads the badge, read-only.
+    isVerified: false,
     media: null,
     seo: null,
     socialNetworks: null,
@@ -194,10 +196,17 @@ describe('GET /api/v1/protected/venues/:id — ownership IDOR regression', () =>
 
         expect(res.status).toBe(200);
         const body = (await res.json()) as {
-            data: { id: string; ownerId: string; amenityAttributes?: unknown };
+            data: {
+                id: string;
+                ownerId: string;
+                amenityAttributes?: unknown;
+                isVerified?: boolean;
+            };
         };
         expect(body.data.id).toBe(LISTING_ID);
         expect(body.data.ownerId).toBe(OWNER_ID);
+        // HOS-3048: the owner reads the admin-set badge (read-only); the key must survive the tier schema.
+        expect(body.data.isVerified).toBe(false);
         // HOS-2061: the editor seeds its scope/availability controls from this.
         expect(body.data.amenityAttributes).toEqual([
             { amenityId: ATTRIBUTE_AMENITY_ID, scope: 'shared', availability: null }
