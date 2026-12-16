@@ -1,7 +1,7 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PromoCodesScreen } from '../PromoCodesScreen';
 
@@ -50,6 +50,7 @@ const openCode = {
     validUntil: null,
     stackable: false,
     usableWithAnotherActive: false,
+    systemPurpose: null,
     closedAt: null,
     closedBy: null,
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -105,5 +106,33 @@ describe('AC:B9b:9 HOS-1591 PromoCodesScreen TEST:B9b:9 (support)', () => {
         expect(screen.getAllByTestId('promo-code-close')).toHaveLength(1);
         fireEvent.click(screen.getByTestId('promo-code-close'));
         expect(await screen.findByTestId('promo-code-close-confirmation')).toBeInTheDocument();
+    });
+
+    it('HOS-3104 shows a system purpose badge only on codes reserved for a system flow', async () => {
+        // Arrange
+        const systemCode = {
+            ...openCode,
+            id: '33333333-3333-4333-8333-333333333333',
+            code: 'REFEREE50',
+            systemPurpose: 'REFERRAL_REFEREE'
+        };
+        fetchApi.mockResolvedValue({
+            data: {
+                data: {
+                    items: [openCode, systemCode],
+                    pagination: { page: 1, pageSize: 25, total: 2, totalPages: 1 }
+                }
+            }
+        });
+        // Act
+        renderScreen();
+        const rows = await screen.findAllByTestId('promo-code-row');
+        // Assert
+        expect(
+            within(rows[0] as HTMLElement).queryByTestId('promo-code-system-purpose')
+        ).toBeNull();
+        expect(
+            within(rows[1] as HTMLElement).getByTestId('promo-code-system-purpose')
+        ).toHaveTextContent('Referidos');
     });
 });

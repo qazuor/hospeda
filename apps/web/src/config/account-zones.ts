@@ -28,6 +28,7 @@ import {
     AI_ASSISTANTS_NAV_ITEM_ID,
     EXPERIENCE_LISTINGS_GROUP_ID,
     type NavGroup,
+    REFERRALS_NAV_ITEM_ID,
     VENUE_LISTINGS_GROUP_ID
 } from '@/config/navigation';
 import { ownerListPath } from '@/lib/listing/owner-list-vertical';
@@ -46,6 +47,7 @@ export const PROFILE_NAV_ITEM_IDS = [
     'editProfile',
     'subscription',
     ADDONS_NAV_ITEM_ID,
+    REFERRALS_NAV_ITEM_ID,
     'preferences',
     'newsletter',
     AI_ASSISTANTS_NAV_ITEM_ID

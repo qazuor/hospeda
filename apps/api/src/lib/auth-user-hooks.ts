@@ -11,6 +11,7 @@ import type { GenericEndpointContext, User } from 'better-auth';
 import { isPartnerSignup, readSignupNewsletter, syncSignupNewsletter } from './auth-newsletter';
 import { captureSignupCompleted } from './auth-signup-analytics';
 import { grantBaselineUserRole } from './auth-signup-baseline-role';
+import { attributeSignupReferral } from './auth-signup-referral';
 
 const logger = createLogger('auth');
 
@@ -79,7 +80,7 @@ export async function userCreateBefore(
 
 /**
  * `user.create.after` hook: grants the baseline USER role (not swallowed),
- * captures the signup analytics event, links anonymous conversations and syncs
+ * captures the signup analytics event, attributes a referral, links anonymous conversations and syncs
  * the newsletter consent. Everything after the role grant is non-blocking.
  *
  * @param user - The user that was just created.
@@ -124,6 +125,11 @@ export async function userCreateAfter(
     // unmounts the web form) and exactly once per new user.
     // Non-blocking — see captureSignupCompleted.
     captureSignupCompleted({ userId: user.id, context });
+
+    // HOS-3056: referral attribution from the `hospeda_ref` cookie. Covers
+    // email and OAuth signups (both create the user through this hook).
+    // Non-blocking — attributeSignupReferral never throws.
+    await attributeSignupReferral({ userId: user.id, context });
 
     // Anonymous conversation linking (non-blocking)
     // Links all verified anonymous conversations where anonymousEmail matches

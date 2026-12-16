@@ -7,6 +7,7 @@ import { ServiceError } from '../../../types/index.js';
 import { assertPromoCodeAvailable } from './promo-availability.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
 import { assertNotRedeemed } from './redeem-discount-eligibility.js';
+import { isTypeablePromoCode } from './typeable-code.js';
 
 const logger = createLogger('redeem-trial-extension-code');
 
@@ -34,7 +35,8 @@ export async function redeemTrialExtensionCode(
             .where(eq(promoCodes.code, input.code.trim()))
             .limit(1)
             .for('update');
-        if (!promo) {
+        // HOS-3104: a system code answers as a missing one, before any other check.
+        if (!promo || !isTypeablePromoCode(promo)) {
             throw new ServiceError(
                 ServiceErrorCode.NOT_FOUND,
                 PromoRedemptionReason.PROMO_CODE_NOT_FOUND,

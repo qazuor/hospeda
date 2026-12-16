@@ -313,7 +313,8 @@
         "venueDashboard": "Painel de locais",
         "experienceDashboard": "Painel de experiências",
         "addons": "Complementos",
-        "receivedReviews": "Avaliações recebidas"
+        "receivedReviews": "Avaliações recebidas",
+        "referrals": "Indicações"
     },
     "doors": {
         "sectionLabel": "Descubra mais",
@@ -2944,6 +2945,65 @@
         "draft_missing_publish_data": {
             "label": "Ficha inacabada",
             "description": "Complete os dados que faltam para publicá-la"
+        }
+    },
+    "referrals": {
+        "title": "Indicações",
+        "description": "Convide outras pessoas para o Hospeda com o seu link.",
+        "intro_one": "Você ganha {{count}} mês grátis por cada indicado que se tornar cliente.",
+        "intro_other": "Você ganha {{count}} meses grátis por cada indicado que se tornar cliente.",
+        "capNote_one": "Você pode ganhar até {{count}} mês por ano.",
+        "capNote_other": "Você pode ganhar até {{count}} meses por ano.",
+        "linkLabel": "Seu link de indicação",
+        "linkHint": "Seu código é {{code}}.",
+        "share": "Compartilhar",
+        "shareTitle": "Venha para o Hospeda",
+        "shareText": "Convido você para o Hospeda com o meu link.",
+        "whatsapp": "Compartilhar no WhatsApp",
+        "whatsappMessage": "Convido você para o Hospeda. Cadastre-se com o meu link:",
+        "summaryTitle": "Seus meses",
+        "summary": {
+            "applied": "Meses aplicados",
+            "banked": "Meses a aplicar",
+            "capRemaining": "Disponíveis este ano"
+        },
+        "months_one": "{{count}} mês",
+        "months_other": "{{count}} meses",
+        "listTitle": "Seus indicados",
+        "anonymous": "Pessoa sem nome",
+        "signedUpOn": "Cadastrou-se em {{date}}",
+        "status": {
+            "SIGNED_UP": "Cadastrado",
+            "QUALIFYING": "Primeiro pagamento recebido",
+            "QUALIFIED": "Qualificado",
+            "REWARDED": "Recompensado",
+            "VOIDED": "Anulado"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Mês grátis",
+            "TRIAL_EXTENSION": "Teste estendido",
+            "BANKED_MONTH": "Mês guardado"
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Aguardando aplicação",
+            "APPLIED": "Aplicado",
+            "VOIDED": "Anulado",
+            "OVER_CAP": "Acima do limite anual"
+        },
+        "invite": {
+            "title_one": "Convide um colega e ganhe um mês grátis",
+            "title_other": "Convide um colega e ganhe {{count}} meses grátis",
+            "description": "Compartilhe o seu link: para cada colega que virar cliente, você soma tempo grátis na sua assinatura.",
+            "descriptionAfterPayment": "Seu pagamento já foi creditado. Se o Hospeda é útil para você, compartilhe o seu link com um colega e ganhe tempo grátis.",
+            "cta": "Ver o meu link"
+        },
+        "empty": {
+            "title": "Você ainda não tem indicados",
+            "description": "Compartilhe seu link: quando alguém se cadastrar com ele, você verá aqui."
+        },
+        "locked": {
+            "feature": "Programa de indicações",
+            "description": "O programa de indicações é para clientes com uma assinatura ativa ou um teste em andamento."
         }
     },
     "listingReviews": {

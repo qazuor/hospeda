@@ -42,7 +42,9 @@ import {
 // HOS-3066: +2 (venue|experience/protected/getVideoUpload.ts GET, READ_OWN, no permission).
 // HOS-3050: +1 (user/protected/received-listing-reviews.ts, scoped in SQL to venues|experiences.owner_id = actor.id, no write permission).
 // HOS-3112: +1 (accommodation/protected/calendarGoogleCalendars.ts GET, lists the connected Google account's calendars, owner-scoped via assertOccupancyManageAccess, no write permission).
-const EXPECTED_GET_PROTECTED_COUNT = 131;
+// HOS-3058: +1 (referral/protected/me.ts, the caller's own referrals, auth-only, no permission; mints the caller's own referral code on first read when eligible, spec §7.5).
+// HOS-3104: +1 (referral/protected/referee-discount.ts, the caller's own referee discount eligibility, auth-only, no permission, no write path).
+const EXPECTED_GET_PROTECTED_COUNT = 133;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

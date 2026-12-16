@@ -316,6 +316,19 @@
                 "partner": "aliados",
                 "unknown": "Hospeda",
                 "venue": "Comer y salir"
+            },
+            "promoCode": {
+                "label": "¿Tenés un código de descuento? (opcional)",
+                "hint": "Si tenés un código promocional, escribilo acá.",
+                "errors": {
+                    "notFound": "No encontramos ese código. Revisalo o dejá el campo vacío.",
+                    "notForVertical": "Este código no se puede usar con este plan.",
+                    "notAvailable": "Este código ya no está disponible.",
+                    "unsupportedCurrency": "Este código no está disponible para la moneda de este plan.",
+                    "belowProviderMinimum": "Con este código, el importe quedaría por debajo del mínimo que Mercado Pago permite cobrar.",
+                    "alreadyRedeemed": "Ya usaste este código.",
+                    "notCombinable": "Este código no se puede combinar con tu descuento por referido."
+                }
             }
         },
         "return": {
@@ -1099,5 +1112,20 @@
             "next": "Próxima renovación: {{date}}",
             "withSubscription": "Se renueva con tu suscripción"
         }
+    },
+    "referee": {
+        "notice": {
+            "firstCharge": "{{discount}} de descuento en tu primer pago mensual, gracias a tu referido.",
+            "nCharges_one": "{{discount}} de descuento en tu primer pago mensual, gracias a tu referido.",
+            "nCharges_other": "{{discount}} de descuento en tus primeros {{count}} pagos mensuales, gracias a tu referido.",
+            "forever": "{{discount}} de descuento en todos tus pagos mensuales, gracias a tu referido."
+        },
+        "invited": {
+            "firstCharge": "Te invitaron: {{discount}} de descuento en tu primer pago mensual.",
+            "nCharges_one": "Te invitaron: {{discount}} de descuento en tu primer pago mensual.",
+            "nCharges_other": "Te invitaron: {{discount}} de descuento en tus primeros {{count}} pagos mensuales.",
+            "forever": "Te invitaron: {{discount}} de descuento en todos tus pagos mensuales."
+        },
+        "monthlyOnly": "El descuento por referido aplica solo a planes mensuales."
     }
 }

@@ -24,6 +24,7 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
     '/billing/reconciliation': 'admin-menu.billing.reconciliation',
     '/billing/reconciliation/refunds': 'admin-menu.billing.proposedRefunds',
     '/billing/promo-codes': 'admin-menu.billing.promoCodes',
+    '/billing/referrals': 'admin-menu.billing.referrals',
     '/billing/deadlines': 'admin-menu.billing.deadlines',
     '/billing/settings': 'admin-menu.billing.settings',
     '/billing/plan-catalog': 'admin-menu.billing.planCatalog',

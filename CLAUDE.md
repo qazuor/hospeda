@@ -363,6 +363,7 @@ file there is named after its job. The billing and verticals jobs are:
 - **Promos:** `billing-promo-ending-notice`, `archive-expired-promotions`.
 - **Plan migration:** `plan-migration-notice`, `plan-migration-application`.
 - **Retention:** `provider-notification-retention`.
+- **Referrals:** `referral-qualification-sweep` (HOS-3060: hold, reward, banked retries).
 
 None of the pre-HOS-1352 job names survive. Examples are `dunning`,
 `trial-reconcile`, `entity-subscription-cache-reconcile` and
