@@ -51,6 +51,7 @@ vi.mock('../../src/services/user-role/user-role.service.js', () => ({
     getUserRoles: vi.fn().mockResolvedValue([])
 }));
 
+import { stubSlugHistory } from '../helpers/slug-history-doubles';
 import { createLoggerMock, createTypedModelMock } from '../utils/modelMockFactory';
 import { asMock } from '../utils/test-utils';
 
@@ -344,6 +345,8 @@ describe('DestinationService — revalidation hooks', () => {
         resetMocks();
         model = createMockBaseModel();
         service = new DestinationService({ logger: mockLogger }, model as DestinationModel);
+        // HOS-3080: a slug rename records the retired slug; no DB here.
+        stubSlugHistory({ service });
     });
 
     it('calls scheduleRevalidation with entityType "destination" after _afterCreate', async () => {
