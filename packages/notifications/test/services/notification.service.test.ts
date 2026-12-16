@@ -294,54 +294,6 @@ describe('NotificationService', () => {
             );
         });
 
-        describe('retryEnqueued on a failed send (HOS-3116)', () => {
-            const failingPayload = (): NotificationPayload => ({
-                type: NotificationType.PAYMENT_SUCCESS,
-                ...basePayload,
-                amount: 10000,
-                currency: 'ARS',
-                planName: 'Standard'
-            });
-
-            beforeEach(() => {
-                (mockEmailTransport.send as Mock).mockRejectedValue(new Error('Transport failed'));
-            });
-
-            it('is true when the retry was really queued', async () => {
-                (mockRetryService.enqueue as Mock).mockResolvedValue(true);
-
-                const result = await service.send(failingPayload());
-
-                expect(result.retryEnqueued).toBe(true);
-            });
-
-            it('is false when the queue wrote nothing (Redis absent)', async () => {
-                (mockRetryService.enqueue as Mock).mockResolvedValue(false);
-
-                const result = await service.send(failingPayload());
-
-                expect(result.retryEnqueued).toBe(false);
-            });
-
-            it('is false when there is no retry service', async () => {
-                const result = await new NotificationService({
-                    ...mockDeps,
-                    retryService: null
-                }).send(failingPayload());
-
-                expect(result.retryEnqueued).toBe(false);
-            });
-
-            it('is false when the enqueue itself throws', async () => {
-                (mockRetryService.enqueue as Mock).mockRejectedValue(new Error('redis down'));
-
-                const result = await service.send(failingPayload());
-
-                expect(result.status).toBe('failed');
-                expect(result.retryEnqueued).toBe(false);
-            });
-        });
-
         it('should handle null retry service gracefully', async () => {
             // Arrange
             const depsWithoutRetry = {

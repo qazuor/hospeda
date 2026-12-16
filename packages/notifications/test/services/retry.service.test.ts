@@ -55,10 +55,9 @@ describe('RetryService', () => {
             const beforeEnqueue = Date.now();
 
             // Act
-            const queued = await service.enqueue(mockNotification, retryAfterMs);
+            await service.enqueue(mockNotification, retryAfterMs);
 
             // Assert
-            expect(queued).toBe(true);
             expect(mockRedis.zadd).toHaveBeenCalledTimes(1);
             const call = (mockRedis.zadd as Mock).mock.calls[0];
             expect(call[0]).toBe(NOTIFICATION_CONSTANTS.REDIS_RETRY_QUEUE_KEY);
@@ -113,10 +112,9 @@ describe('RetryService', () => {
             const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
             // Act
-            const queued = await serviceWithoutRedis.enqueue(mockNotification, 60000);
+            await serviceWithoutRedis.enqueue(mockNotification, 60000);
 
             // Assert
-            expect(queued).toBe(false);
             expect(consoleWarnSpy).toHaveBeenCalledWith(
                 expect.stringContaining('Redis not available')
             );

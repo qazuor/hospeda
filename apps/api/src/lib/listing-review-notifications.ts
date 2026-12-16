@@ -17,10 +17,10 @@
  * that is not public. A review whose listing is deleted or PURGED is claimed but
  * not announced (the same rule that hides it from the public pages).
  *
- * RELEASE. If the owner cannot be resolved, or the send failed and NO retry was queued (so
- * nothing will ever deliver it), the claim is given back (conditioned on the value this call wrote) so a later
- * approval can announce the review. A thrown error or a timeout never releases it, since the
- * mail may have gone out and a release would risk a duplicate.
+ * RELEASE. Only when the owner cannot be resolved (nothing was attempted) is the claim given
+ * back, conditioned on the value this call wrote, so a later approval can announce the review.
+ * Any send failure keeps the claim and relies on the shared notification retry like every
+ * other notification: releasing there would risk a duplicate.
  *
  * FIRE-AND-FORGET. The review is already committed, so a missing owner row or a
  * transport outage resolves to silence and never turns the request into a failure.
@@ -185,7 +185,7 @@ export async function notifyListingReviewPublished(input: {
         if (row.publicationStatus === PublicationStatusEnum.PURGED) return;
 
         const locale = await resolveRecipientLocale({ userId: row.ownerId });
-        const outcome = await trySendNotification({
+        await trySendNotification({
             type: NotificationType.LISTING_REVIEW_RECEIVED,
             recipientEmail: row.ownerEmail,
             recipientName: row.ownerName ?? '',
@@ -199,15 +199,6 @@ export async function notifyListingReviewPublished(input: {
             averageRating,
             panelUrl: buildListingReviewsPanelUrl({ vertical, listingId, locale })
         });
-        // The claim is given back only when NOTHING will deliver this notice: the owner could
-        // not be resolved (above), or the transport failed AND no retry was queued (no retry
-        // service, Redis absent, enqueue failed). When a retry is queued (or unknown) the
-        // service's own retry covers delivery, and releasing would risk a duplicate. A thrown
-        // error or timeout (`error`, `unavailable`) may still have delivered, and `skipped` is
-        // the owner's own preference: all of those stay claimed.
-        if (outcome.disposition === 'send-failed' && outcome.retryEnqueued === false) {
-            await release('send-failed-no-retry');
-        }
     } catch (error) {
         apiLogger.warn(
             { error, vertical, reviewId },

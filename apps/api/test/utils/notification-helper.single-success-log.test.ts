@@ -77,29 +77,3 @@ describe('trySendNotification success logging (HOS-2369)', () => {
         expect(successLogs[0]?.[0]).toMatchObject({ messageId: 'msg_123' });
     });
 });
-
-describe('trySendNotification retry signal (HOS-3116)', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        mockTransportSend.mockRejectedValue(new Error('smtp down'));
-    });
-
-    it('reports send-failed with retryEnqueued=false when there is no Redis to queue the retry', async () => {
-        const outcome = await trySendNotification({
-            type: NotificationType.PAYMENT_SUCCESS,
-            recipientEmail: 'user@example.com',
-            recipientName: 'John Doe',
-            userId: 'user_123',
-            amount: 10000,
-            currency: 'ARS',
-            planName: 'Standard',
-            idempotencyKey: 'idem_retry_signal'
-        } as never);
-
-        expect(outcome).toEqual({
-            delivered: false,
-            disposition: 'send-failed',
-            retryEnqueued: false
-        });
-    });
-});

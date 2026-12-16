@@ -230,37 +230,9 @@ describe('notifyListingReviewPublished', () => {
     });
 });
 
-describe('giving the claim back when nothing will deliver the notice', () => {
+describe('giving the claim back only when the owner cannot be resolved', () => {
     const run = (vertical: (typeof VERTICALS)[number] = VerticalEnum.VENUE) =>
         notifyListingReviewPublished({ vertical, reviewId: REVIEW_ID });
-
-    it.each(
-        VERTICALS
-    )('%s: releases the claim when the send failed and NO retry was queued', async (vertical) => {
-        winClaim(vertical);
-        mockTrySend.mockResolvedValue({
-            delivered: false,
-            disposition: 'send-failed',
-            retryEnqueued: false
-        });
-
-        await run(vertical);
-
-        expect(releases[vertical]).toHaveBeenCalledTimes(1);
-        expect(releases[vertical]).toHaveBeenCalledWith({ id: REVIEW_ID, claimedAt: CLAIMED_AT });
-    });
-
-    it.each([
-        ['queued', { retryEnqueued: true }],
-        ['unknown', {}]
-    ])('keeps the claim when the send failed but the retry is %s (the service retries it)', async (_name, extra) => {
-        winClaim(VerticalEnum.VENUE);
-        mockTrySend.mockResolvedValue({ delivered: false, disposition: 'send-failed', ...extra });
-
-        await run();
-
-        expect(releases.venue).not.toHaveBeenCalled();
-    });
 
     it('releases the claim when the owner cannot be resolved', async () => {
         winClaim(VerticalEnum.VENUE);
@@ -281,11 +253,12 @@ describe('giving the claim back when nothing will deliver the notice', () => {
     });
 
     it.each([
+        'send-failed',
         'error',
         'unavailable',
         'skipped',
         'sent'
-    ] as const)('keeps the claim for the %s outcome', async (disposition) => {
+    ] as const)('keeps the claim for the %s outcome (the shared retry covers it)', async (disposition) => {
         winClaim(VerticalEnum.VENUE);
         mockTrySend.mockResolvedValue({ delivered: disposition === 'sent', disposition });
 
@@ -305,11 +278,7 @@ describe('giving the claim back when nothing will deliver the notice', () => {
 
     it('never fails the request when the release itself fails', async () => {
         winClaim(VerticalEnum.VENUE);
-        mockTrySend.mockResolvedValue({
-            delivered: false,
-            disposition: 'send-failed',
-            retryEnqueued: false
-        });
+        mockLimit.mockResolvedValue([]);
         releases.venue.mockRejectedValue(new Error('db down'));
 
         await expect(run()).resolves.toBeUndefined();

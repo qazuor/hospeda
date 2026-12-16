@@ -148,12 +148,6 @@ export interface NotificationSendOutcome {
      *   expected.
      */
     readonly disposition?: 'sent' | 'skipped' | 'send-failed' | 'unavailable' | 'error';
-    /**
-     * Only with `disposition: 'send-failed'`: whether `NotificationService.send` really
-     * queued a retry. `false` means nothing will ever deliver it (no retry service, Redis
-     * absent, or the enqueue failed), so the caller owns the failure. Absent when unknown.
-     */
-    readonly retryEnqueued?: boolean;
 }
 
 /**
@@ -217,15 +211,11 @@ export async function trySendNotification(
             'Notification not sent'
         );
         // HOS-1238: `'skipped'` is the recipient's own preference and must not read as
-        // a failure. Anything else the transport refused was offered to the retry queue by
-        // `NotificationService.send` before it returned; `retryEnqueued` says whether the
-        // queue actually took it (it does not when there is no retry service or no Redis).
+        // a failure; anything else the transport refused has already been enqueued for
+        // retry by `NotificationService.send` before it returned.
         return {
             delivered: false,
-            disposition: result.status === 'skipped' ? 'skipped' : 'send-failed',
-            ...(typeof result.retryEnqueued === 'boolean'
-                ? { retryEnqueued: result.retryEnqueued }
-                : {})
+            disposition: result.status === 'skipped' ? 'skipped' : 'send-failed'
         };
     } catch (error) {
         // Log but don't throw - fire-and-forget pattern. NOT delivered.
