@@ -19,6 +19,8 @@
  * @module utils/redact-secret-path
  */
 
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
+
 /** The text that replaces a secret path segment. */
 export const REDACTED_SEGMENT = '[redacted]' as const;
 
@@ -40,10 +42,11 @@ export const SECRET_PATH_ROUTE_TEMPLATES: readonly string[] = [
     /** Owner iCal feed (HOS-2588). The token (with its `.ics` suffix) IS the credential. */
     '/api/v1/public/calendar-exports/:tokenFile',
     /**
-     * Better Auth's password-reset redirect (HOS-3137): `GET /api/auth/reset-password/:token`
+     * Better Auth's password-reset redirect (HOS-3137): `GET <auth base>/reset-password/:token`
      * carries the reset token in the path.
      */
-    '/api/auth/reset-password/:token'
+    `${WEB_AUTH_BASE_PATH}/reset-password/:token`,
+    `${ADMIN_AUTH_BASE_PATH}/reset-password/:token`
 ] as const;
 
 /**
@@ -144,8 +147,9 @@ export const OAUTH_CALLBACK_PATHS: readonly string[] = [
     '/calendar-sync/google/callback',
     /** MercadoLibre OAuth callback (`routes/integrations/mercadolibre-oauth/callback.ts`). */
     '/api/v1/admin/mercadolibre-oauth/callback',
-    /** Better Auth social login callbacks. */
-    '/api/auth/callback/:provider'
+    /** Better Auth social login callbacks (web and admin instances). */
+    `${WEB_AUTH_BASE_PATH}/callback/:provider`,
+    `${ADMIN_AUTH_BASE_PATH}/callback/:provider`
 ] as const;
 
 const OAUTH_CALLBACK_QUERY_PATTERNS: readonly RegExp[] = OAUTH_CALLBACK_PATHS.map(

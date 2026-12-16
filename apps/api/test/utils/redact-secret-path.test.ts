@@ -198,6 +198,10 @@ describe('redactSecretPaths: credential query params (HOS-3137)', () => {
         { name: 'refresh_token', url: `GET ${API}/x?refresh_token=${SECRET}` },
         { name: 'client_secret', url: `GET ${API}/x?client_secret=${SECRET}` },
         {
+            name: 'admin Better Auth reset redirect (path token)',
+            url: `GET ${API}/api/admin-auth/reset-password/${SECRET}?callbackURL=%2Fes`
+        },
+        {
             name: 'Better Auth reset redirect (path token)',
             url: `GET ${API}/api/auth/reset-password/${SECRET}?callbackURL=%2Fes`
         }
@@ -234,7 +238,8 @@ describe('redactSecretPaths: credential query params (HOS-3137)', () => {
                 path: '/api/v1/protected/accommodations/calendar-sync/google/callback'
             },
             { name: 'MercadoLibre callback', path: '/api/v1/admin/mercadolibre-oauth/callback' },
-            { name: 'Better Auth social callback', path: '/api/auth/callback/google' }
+            { name: 'Better Auth social callback', path: '/api/auth/callback/google' },
+            { name: 'admin Better Auth social callback', path: '/api/admin-auth/callback/google' }
         ];
 
         it.each(CALLBACKS)('hides state and code on the $name', ({ path }) => {
