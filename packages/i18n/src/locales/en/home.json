@@ -54,7 +54,7 @@
         "emptyAction": "View all accommodations",
         "noReviews": "No reviews",
         "seeAllAction": "View all accommodations",
-        "typesLabel": "Filtrar por tipo"
+        "typesLabel": "Filter by type"
     },
     "accommodations": {
         "badge": {
@@ -82,7 +82,7 @@
         "accentSubtitle": "Explore the region",
         "ariaLabel": "Featured destinations",
         "emptyState": "No destinations available at this time",
-        "viewAll": "Ver todos los destinos"
+        "viewAll": "View all destinations"
     },
     "upcomingEvents": {
         "title": "Upcoming events",
@@ -184,7 +184,7 @@
         "experienceBadge": "Discover the Litoral",
         "primaryPhotoAlt": "Accommodations and landscapes of the Argentine Litoral",
         "travelerPhotoAlt": "Travelers enjoying the Entre Ríos coast",
-        "cta": "Conocé más sobre nosotros"
+        "cta": "Learn more about us"
     },
     "ownerCta": {
         "accentSubtitle": "For property owners",
@@ -207,11 +207,11 @@
             "title": "Google Calendar sync",
             "description": "Connect your Google Calendar to sync your property's availability and avoid double bookings"
         },
-        "statsLabel": "viajeros satisfechos",
-        "ctaButton": "Publicá tu alojamiento"
+        "statsLabel": "satisfied travelers",
+        "ctaButton": "List your accommodation"
     },
     "partners": {
-        "title": "Confían en nosotros",
+        "title": "Companies and institutions that trust and support us",
         "tagline": "Our partners"
     },
     "page": {
@@ -287,14 +287,14 @@
         "typeLabel": "Type",
         "datesLabel": "Dates",
         "guestsLabel": "Guests",
-        "closePanel": "Cerrar panel",
-        "destinationSearchLabel": "Buscar entre los destinos",
-        "destinationSearchPlaceholder": "Buscá un destino",
-        "featuredDestinationLabel": "Destino destacado",
+        "closePanel": "Close panel",
+        "destinationSearchLabel": "Search destinations",
+        "destinationSearchPlaceholder": "Search for a destination",
+        "featuredDestinationLabel": "Featured destination",
         "popularDestinations": "Popular destinations",
-        "noDestinationsMatch": "No hay destinos que coincidan con tu búsqueda",
-        "noTypesMatch": "No hay tipos que coincidan con tu búsqueda",
-        "typeSearchLabel": "Buscar entre los tipos de alojamiento",
-        "typeSearchPlaceholder": "Buscá un tipo"
+        "noDestinationsMatch": "No destinations match your search",
+        "noTypesMatch": "No accommodation types match your search",
+        "typeSearchLabel": "Search accommodation types",
+        "typeSearchPlaceholder": "Search for a type"
     }
 }

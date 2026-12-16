@@ -93,9 +93,13 @@ describe('WA-3 — the canonical is built from the pathname, never the query str
     }
 
     it('SEOHead emits a <link rel="canonical">', () => {
-        expect(read('components/seo/SEOHead.astro')).toContain(
-            '<link rel="canonical" href={canonical} />'
-        );
+        // HOS-3081: the href goes through resolveHreflangCluster, which keeps
+        // the given canonical on every translated page (and only swaps the
+        // locale segment to /es/ for an untranslated variant, never adding a
+        // query string) — see test/lib/seo/hreflang-cluster.test.ts.
+        const src = read('components/seo/SEOHead.astro');
+        expect(src).toContain('<link rel="canonical" href={cluster.canonical} />');
+        expect(src).toContain('resolveHreflangCluster({ canonical,');
     });
 });
 

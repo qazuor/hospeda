@@ -26,6 +26,7 @@ import { buildExperienceContactBlock } from '@/lib/listing-contact/listing-conta
 import { buildExperienceLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
 import OpeningHoursSection from '@/components/venue/OpeningHoursSection.astro';
@@ -59,7 +60,7 @@ import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.clie
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { experiencesApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
-import { toExperienceDetailPageProps } from '@/lib/api/transforms';
+import { faqsInPageLanguage, toExperienceDetailPageProps } from '@/lib/api/transforms';
 import { buildExperienceGalleryImages } from '@/lib/experience/experience-gallery-images';
 import { fetchExperienceSecondaryData } from '@/lib/experience/experience-secondary-data';
 import { EXPERIENCE_CONTACT_ANCHOR_ID, hasPublicContactChannel } from '@/lib/experience-contact';
@@ -107,6 +108,12 @@ if (!result.ok) return respondToMissingDetail({
 });
 
 const raw = result.data as unknown as Record<string, unknown>;
+// HOS-3081: an /en/ or /pt/ page is indexable only when the entity is really
+// translated; otherwise it is noindex, canonical to /es/ and out of the
+// hreflang cluster. Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: raw, locale, kind: 'experience' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: raw, locale });
 
 // --- Publication gate (HOS-1641) ---
 // There is no second gate here on purpose: the public read answers ONLY a
@@ -161,7 +168,9 @@ const [secondary, similarSettled, nearbySettled] = await Promise.all([
     Promise.allSettled([experiencesApi.getSimilar({ id: experience.id })]).then(([result]) => result),
     Promise.allSettled([experiencesApi.getNearbyPois({ slug: experience.slug })]).then(([result]) => result)
 ]);
-const { reviews, totalReviews, faqs } = secondary;
+const { reviews, totalReviews } = secondary;
+// HOS-3081: only the FAQs translated into the page language are shown or marked up.
+const faqs = faqsInPageLanguage(secondary.faqs, locale);
 const similar = similarSettled.status === 'fulfilled' ? similarSettled.value : null;
 const nearby = nearbySettled.status === 'fulfilled' ? nearbySettled.value : null;
 if (!similar?.ok || similar.degraded || !nearby?.ok || nearby.degraded) {
@@ -317,13 +326,17 @@ const sectionTabs = buildListingSectionTabs({
 });
 
 // --- Header (HOS-2579): the shared frame, built from the detail data ---
-const headerProps = buildExperienceHeader({
-    experience,
-    locale,
-    shareUrl: `${siteOrigin}${Astro.url.pathname}`,
-    bookmarkCount,
-    hasMobileGalleryControls: galleryImages.length > 0
-});
+// HOS-3081: the <h1> carries `lang` when the name fell back to Spanish.
+const headerProps = {
+    ...buildExperienceHeader({
+        experience,
+        locale,
+        shareUrl: `${siteOrigin}${Astro.url.pathname}`,
+        bookmarkCount,
+        hasMobileGalleryControls: galleryImages.length > 0
+    }),
+    titleLang: blockLang.headline
+};
 ---
 
 <DetailLayout
@@ -339,6 +352,7 @@ const headerProps = buildExperienceHeader({
     ogSubtitle={experience.destinationName}
     ogRating={experience.averageRating > 0 ? experience.averageRating.toFixed(1) : undefined}
     analyticsTag={experience.id}
+    translation={translation}
 >
     <TouristAttractionJsonLd
         slot="head-extra"
@@ -443,6 +457,7 @@ const headerProps = buildExperienceHeader({
                     description={experience.description}
                     richDescription={experience.richDescription}
                     locale={locale}
+                    blockLang={blockLang}
                 />
             </ListingDetailSlot>
         )}

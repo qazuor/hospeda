@@ -1,20 +1,20 @@
 {
     "fewerAdults": "Menos adultos",
     "moreAdults": "Mais adultos",
-    "fewerChildren": "Menos criancas",
-    "moreChildren": "Mais criancas",
+    "fewerChildren": "Menos crianças",
+    "moreChildren": "Mais crianças",
     "heading": "Buscar Hospedagens",
-    "subheading": "Encontre o lugar perfeito para a sua proxima aventura",
+    "subheading": "Encontre o lugar perfeito para a sua próxima aventura",
     "form": {
         "destination": "Destino",
-        "destinationPlaceholder": "Para onde voce quer ir?",
+        "destinationPlaceholder": "Para onde você quer ir?",
         "checkin": "Chegada",
-        "checkout": "Saida",
+        "checkout": "Saída",
         "search": "Buscar"
     },
     "filters": {
         "title": "Filtros",
-        "priceRange": "Preco por noite",
+        "priceRange": "Preço por noite",
         "propertyType": "Tipo de hospedagem",
         "amenities": "Comodidades",
         "types": {
@@ -33,11 +33,11 @@
         "searchFor": "Busca:",
         "in": "em",
         "perNight": "por noite",
-        "reviews": "avaliacoes",
+        "reviews": "avaliações",
         "seeDetails": "Ver detalhes",
         "emptyTitle": "Comece sua busca",
-        "emptyMessage": "Digite um destino para encontrar hospedagens incriveis.",
-        "sampleDescription": "Uma hospedagem confortavel e bem localizada com todas as comodidades que voce precisa.",
+        "emptyMessage": "Digite um destino para encontrar hospedagens incríveis.",
+        "sampleDescription": "Uma hospedagem confortável e bem localizada com todas as comodidades que você precisa.",
         "sampleName": "Hotel Exemplo"
     },
     "resultsPage": {
@@ -63,9 +63,9 @@
             "posts": "Ver todas as publicações →"
         },
         "popular": {
-            "0": { "label": "Hoteis", "query": "hoteis" },
+            "0": { "label": "Hotéis", "query": "hoteis" },
             "1": { "label": "Cabanas", "query": "cabanas" },
-            "2": { "label": "Concepcion del Uruguay", "query": "concepcion" },
+            "2": { "label": "Concepción del Uruguay", "query": "concepcion" },
             "3": { "label": "Eventos", "query": "eventos" }
         }
     }

@@ -1,7 +1,7 @@
 {
     "title": "Assine a newsletter",
     "description": "Receba as melhores ofertas e novidades de hospedagens no seu e-mail.",
-    "email": "Seu endereco de email",
+    "email": "Seu endereço de email",
     "submit": "Assinar",
     "success": "Obrigado por assinar!",
     "error": "Ocorreu um erro. Tente novamente.",

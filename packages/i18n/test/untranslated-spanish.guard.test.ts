@@ -245,7 +245,19 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Entrada: ['pt'],
     d: ['en', 'pt'],
     h: ['en', 'pt'],
-    min: ['en', 'pt']
+    min: ['en', 'pt'],
+    // HOS-3081: once the pt diacritics were restored these are spelled exactly
+    // like Spanish in Brazilian Portuguese (the unaccented forms were wrong in
+    // both languages, which is what hid them from this guard).
+    Título: ['pt'],
+    Próximos: ['pt'],
+    'Próximos eventos': ['pt'],
+    'Destino turístico': ['pt'],
+    'Número de reservas': ['pt'],
+    'Número de WhatsApp': ['pt'],
+    País: ['pt'],
+    // HOS-3081: a proper noun, written with its Spanish accent in every locale.
+    'Concepción del Uruguay': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */

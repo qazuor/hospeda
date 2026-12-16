@@ -7,6 +7,7 @@
 
 import { getSiteUrl } from '@/lib/env';
 import { REGIONAL_LOCALE_TAGS, SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n';
+import { resolveHreflangCluster } from '@/lib/seo/hreflang-cluster';
 import { BRAND_NAME, TITLE_SEPARATOR, TWITTER_SITE_HANDLE } from '@/lib/constants';
 import { buildOgImagePath } from '@/lib/og-template';
 
@@ -63,6 +64,19 @@ export interface Props {
     ogRating?: string;
     /** Caveat tagline for the OG BRAND card. */
     ogTagline?: string;
+    /**
+     * Locales the page's content is really translated into (HOS-3081), as
+     * returned by `resolveTranslatedLocales` / `resolveEntityTranslationSeo`
+     * in `@/lib/seo/translation-indexability`. Omit it for pages whose content
+     * is UI text (`t()`), which exist in every locale.
+     *
+     * When `locale` is NOT in the list the page serves another language's
+     * content under its URL, so it is turned `noindex,follow`, its canonical
+     * points at the `es` version and it emits no hreflang (it leaves the
+     * cluster). A translated page lists only these locales as alternates, so
+     * the untranslated variants are never declared from the other side either.
+     */
+    translatedLocales?: readonly SupportedLocale[];
 }
 
 const {
@@ -81,27 +95,15 @@ const {
     ogSubtitle,
     ogRating,
     ogTagline,
+    translatedLocales = SUPPORTED_LOCALES,
 } = Astro.props;
 
 const fullTitle = title === BRAND_NAME ? BRAND_NAME : `${title}${TITLE_SEPARATOR}${BRAND_NAME}`;
 
-const generateAlternateUrl = (targetLocale: string): string => {
-    const url = new URL(canonical);
-    const pathParts = url.pathname.split('/').filter(Boolean);
-
-    if (pathParts.length > 0 && SUPPORTED_LOCALES.includes(pathParts[0] as (typeof SUPPORTED_LOCALES)[number])) {
-        pathParts[0] = targetLocale;
-    } else {
-        pathParts.unshift(targetLocale);
-    }
-
-    url.pathname = `/${pathParts.join('/')}/`;
-    return url.href;
-};
-
-const esUrl = generateAlternateUrl('es');
-const enUrl = generateAlternateUrl('en');
-const ptUrl = generateAlternateUrl('pt');
+// HOS-3081: canonical, robots and hreflang come from the translated locales.
+// An untranslated variant (an /en/ or /pt/ URL serving Spanish content) is
+// noindex, canonical to the es version, and out of the hreflang cluster.
+const cluster = resolveHreflangCluster({ canonical, locale, translatedLocales, noindex });
 
 // og:locale wants the same regional information as hreflang, in underscore
 // form. Derived from the one map rather than restated, so the two cannot drift.
@@ -114,7 +116,7 @@ const ogLocale = OG_LOCALE_MAP[locale];
 // og:locale:alternate for the other two locales so OG consumers (Facebook etc.)
 // know the page has translations. hreflang already covers this for Google.
 const ogLocaleAlternates = (Object.keys(OG_LOCALE_MAP) as SupportedLocale[])
-    .filter((l) => l !== locale)
+    .filter((l) => l !== locale && cluster.clusterLocales.includes(l))
     .map((l) => OG_LOCALE_MAP[l]);
 
 // Default OG image via dynamic generation endpoint — ensures every page has a social preview.
@@ -145,10 +147,10 @@ const ogImageUrl = new URL(image ?? generatedOgPath, siteBase).href;
 <meta name="description" content={description} />
 
 <!-- Canonical URL -->
-<link rel="canonical" href={canonical} />
+<link rel="canonical" href={cluster.canonical} />
 
 <!-- Robots meta tag: noindex when set, otherwise positive with max-image-preview -->
-{noindex
+{cluster.noindex
     ? <meta name="robots" content={nofollow ? 'noindex,nofollow' : 'noindex,follow'} />
     : <meta name="robots" content="index,follow,max-image-preview:large" />
 }
@@ -161,7 +163,7 @@ const ogImageUrl = new URL(image ?? generatedOgPath, siteBase).href;
 {type === 'article' && articleModifiedTime && (
     <meta property="article:modified_time" content={articleModifiedTime} />
 )}
-<meta property="og:url" content={canonical} />
+<meta property="og:url" content={cluster.canonical} />
 <meta property="og:title" content={fullTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:locale" content={ogLocale} />
@@ -182,18 +184,11 @@ const ogImageUrl = new URL(image ?? generatedOgPath, siteBase).href;
 <meta name="twitter:image" content={ogImageUrl} />
 <meta name="twitter:image:alt" content={fullTitle} />
 
-<!-- Hreflang tags for i18n -->
-<link rel="alternate" hreflang="es" href={esUrl} />
-<link rel="alternate" hreflang="en" href={enUrl} />
-<link rel="alternate" hreflang="pt" href={ptUrl} />
 <!--
-  Regional variants ADDED to the generic tags above, never replacing them
-  (HOS-585 G-5 / AC-10). Bing reads country signals more explicitly than Google,
-  but swapping `es` for `es-AR` would drop the site out of the generic Spanish
-  bucket and lose es-ES / es-MX coverage — a trade that costs more than the
-  signal is worth (spec R-3).
+  Hreflang tags for i18n: only the locales the content is translated into
+  (HOS-3081): the generic tags, then one regional variant per locale, ADDED
+  and never replacing them (HOS-585 G-5 / AC-10, spec R-3), then x-default.
 -->
-<link rel="alternate" hreflang={REGIONAL_LOCALE_TAGS.es} href={esUrl} />
-<link rel="alternate" hreflang={REGIONAL_LOCALE_TAGS.en} href={enUrl} />
-<link rel="alternate" hreflang={REGIONAL_LOCALE_TAGS.pt} href={ptUrl} />
-<link rel="alternate" hreflang="x-default" href={esUrl} />
+{cluster.alternates.map(({ hreflang, href }) => (
+    <link rel="alternate" hreflang={hreflang} href={href} />
+))}

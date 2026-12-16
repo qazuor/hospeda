@@ -14,6 +14,7 @@ import { CompareBar } from '@/components/shared/compare/CompareBar.client';
 import LodgingBusinessJsonLd from '@/components/seo/LodgingBusinessJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { ImageGallery } from '@/components/ImageGallery.client';
 import GalleryTapBridge from '@/components/gallery/GalleryTapBridge.astro';
 import { formatPhotoCredit } from '@/lib/photo-credit';
@@ -66,7 +67,7 @@ import EventCardHorizontal from '@/components/shared/cards/EventCardHorizontal.a
 import { PlacePromotions } from '@/components/promotions/PlacePromotions.client';
 import { accommodationsApi, postsApi, eventsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import type { NearbyPoi } from '@repo/schemas';
-import { toAccommodationDetailPageProps, toAccommodationCardProps, toEventCardProps } from '@/lib/api/transforms';
+import { faqsInPageLanguage, toAccommodationDetailPageProps, toAccommodationCardProps, toEventCardProps } from '@/lib/api/transforms';
 import { createTranslations } from '@/lib/i18n';
 import { buildListingPolicyStructuredData } from '@/lib/seo/listing-policies-jsonld';
 import ListingHouseRules from '@/components/listing/ListingHouseRules.astro';
@@ -190,6 +191,15 @@ if (!result.data) return new Response(null, { status: 404 });
 
 const rawAccommodation = result.data as Record<string, unknown>;
 const accommodation = toAccommodationDetailPageProps({ item: rawAccommodation, locale });
+// HOS-3081: an /en/ or /pt/ page is indexable only when the accommodation is
+// really translated; otherwise it is noindex, canonical to /es/ and out of the
+// hreflang cluster. Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: rawAccommodation, locale, kind: 'accommodation' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: rawAccommodation, locale });
+// HOS-3081: one FAQ criterion — a FAQ not translated into the page language is
+// neither shown nor marked up (same rule the destination page already applied).
+const pageFaqs = faqsInPageLanguage(accommodation.faqs, locale);
 
 // --- Edge cacheability (HOS-369) ---
 // Placed AFTER the 404/410 guards above so an error response is never marked
@@ -597,17 +607,21 @@ const sectionTabs = buildListingSectionTabs({
 });
 
 // --- Header (HOS-2579): the shared frame, built from the detail data ---
-const headerProps = buildAccommodationHeader({
-    accommodation,
-    locale,
-    shareUrl: `${siteOrigin}${Astro.url.pathname}`,
-    bookmarkCount,
-    hasMobileGalleryControls: true
-});
+// HOS-3081: the <h1> carries `lang` when the name fell back to Spanish.
+const headerProps = {
+    ...buildAccommodationHeader({
+        accommodation,
+        locale,
+        shareUrl: `${siteOrigin}${Astro.url.pathname}`,
+        bookmarkCount,
+        hasMobileGalleryControls: true
+    }),
+    titleLang: blockLang.headline
+};
 
 // --- FAQPage JSON-LD when FAQs exist (REQ-096-37 / T-067; shared helper since HOS-2579) ---
 const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSections({
-    faqs: accommodation.faqs,
+    faqs: pageFaqs,
     locale
 });
 ---
@@ -624,6 +638,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
     tightBreadcrumbs
     showSidebar={true}
     analyticsTag={accommodation.id}
+    translation={translation}
 >
     <LodgingBusinessJsonLd
         slot="head-extra"
@@ -723,7 +738,15 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         <!-- Slot 3: description with «Leer más». -->
         {hasDescriptionSection && (
         <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
-            <Description lang={locale} summary={displaySummary} descriptionHtml={displayDescription} />
+            <Description
+                lang={locale}
+                summary={displaySummary}
+                descriptionHtml={displayDescription}
+                blockLang={{
+                    summary: blockLang.summary,
+                    body: accommodation.richDescription ? blockLang.rich : blockLang.body
+                }}
+            />
         </ListingDetailSlot>
         )}
         <!-- Slot 4: features and amenities. -->
@@ -792,9 +815,9 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
             </ListingDetailSlot>
         )}
         <!-- Slot 12: FAQ. -->
-        {accommodation.faqs.length > 0 && (
+        {pageFaqs.length > 0 && (
             <ListingDetailSlot name="faq">
-                <FaqAccordion faqs={accommodation.faqs} lang={locale} />
+                <FaqAccordion faqs={pageFaqs} lang={locale} />
             </ListingDetailSlot>
         )}
     </div>
