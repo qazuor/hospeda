@@ -123,8 +123,8 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
             .from(destinations)
             .where(eq(destinations.slug, slug))
             .limit(1);
-        if (!destination) throw new Error(`Destination not found for FAQ backfill: ${slug}`);
-        if (destination.deletedAt) continue;
+        // A database that never received this destination has nothing to backfill.
+        if (!destination || destination.deletedAt) continue;
 
         const existing = await ctx.db
             .select({ id: destinationFaqs.id })

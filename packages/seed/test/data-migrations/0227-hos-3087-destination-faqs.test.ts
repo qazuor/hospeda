@@ -41,14 +41,15 @@ describe('HOS-3087 destination FAQ baseline and backfill', () => {
     });
 });
 
-function buildCtx() {
+function buildCtx({ omitSlug }: { readonly omitSlug?: string } = {}) {
     const deletedAt = new Date('2026-01-01T00:00:00Z');
-    const destinationRows = [
+    const allDestinationRows = [
         { slug: 'argentina', id: 'empty-destination', deletedAt: null },
         { slug: 'litoral', id: 'edited-destination', deletedAt: null },
         { slug: 'entre-rios', id: 'destination-with-deleted-faq', deletedAt: null },
         { slug: 'departamento-uruguay', id: 'deleted-destination', deletedAt }
     ];
+    const destinationRows = allDestinationRows.filter(({ slug }) => slug !== omitSlug);
     const faqRows = [
         { id: 'editorial-faq', destinationId: 'edited-destination', deletedAt: null },
         { id: 'removed-faq', destinationId: 'destination-with-deleted-faq', deletedAt }
@@ -117,6 +118,15 @@ describe('HOS-3087 destination FAQ migration up()', () => {
             )
         );
         expect(result.summary).toBe('Inserted 4 destination FAQs');
+    });
+
+    it('skips a destination the database never received instead of failing', async () => {
+        const { ctx, insert } = buildCtx({ omitSlug: 'argentina' });
+
+        const result = await up(ctx);
+
+        expect(insert).not.toHaveBeenCalled();
+        expect(result.summary).toBe('Inserted 0 destination FAQs');
     });
 
     it('does not attempt any inserts on a second run against the same data', async () => {

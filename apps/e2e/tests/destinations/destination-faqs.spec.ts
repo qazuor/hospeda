@@ -12,7 +12,7 @@ test('destination HTML has open key answers and one FAQPage with every unique qu
         mainEntity?: ReadonlyArray<{ name: string }>;
     }> = Array.from(
         html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
-        ([, json]) => JSON.parse(json)
+        ([, json = '']) => JSON.parse(json)
     );
     const faqPages = blocks.filter((block) => block['@type'] === 'FAQPage');
     const names = faqPages[0]?.mainEntity?.map(({ name }) => name) ?? [];
