@@ -93,7 +93,7 @@ describe('buildSearchGlossary', () => {
 
     it('derives the type names from the i18n labels in es, en and pt', () => {
         const terms = getAccommodationTypeTerms({ type: AccommodationTypeEnum.COUNTRY_HOUSE });
-        expect(terms).toEqual(expect.arrayContaining(['casa quinta', 'country house', 'chacara']));
+        expect(terms).toEqual(expect.arrayContaining(['casa quinta', 'country house', 'chácara']));
     });
 
     it('gives every word a single meaning across accommodation types', () => {
