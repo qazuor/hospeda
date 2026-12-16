@@ -249,9 +249,14 @@ describe('ConversationService — listing per vertical (HOS-2186)', () => {
 
             // Assert
             expectSuccess(result);
-            expect(dbModule.conversationOwnerScope).toHaveBeenCalledWith(
-                expect.objectContaining({ ownerId: OWNER_ID, includeDeleted: true })
-            );
+            expect(dbModule.conversationOwnerScope).toHaveBeenCalledWith({
+                ownerId: OWNER_ID,
+                includeDeleted: true,
+                db: undefined
+            });
+            expect(
+                vi.mocked(dbModule.conversationOwnerScope).mock.calls[0]?.[0]
+            ).not.toHaveProperty('excludePurged');
             expect(conversationModel.listByAccommodationIds).toHaveBeenCalledWith(
                 'OWNER_SCOPE',
                 expect.anything()

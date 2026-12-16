@@ -46,6 +46,8 @@ describe('owner conversation listing scope', () => {
         expect(history.params).toEqual([ownerId]);
         expect(badge.sql).toContain(`"${table}"."deleted_at" is null`);
         expect(badge.params).toEqual([ownerId, 'PURGED']);
+        expect(badge.sql).toMatch(/"publication_status" <> \$\d/);
+        expect(badge.sql).not.toMatch(/"publication_status" = /);
         expect(admin.sql).not.toMatch(/deleted_at|publication_status/);
     });
 });
