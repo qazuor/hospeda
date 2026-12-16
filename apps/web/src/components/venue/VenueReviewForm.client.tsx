@@ -27,7 +27,11 @@ import { translateApiError } from '@/lib/api-errors';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { type ReviewConfirmation, resolveReviewConfirmation } from '@/lib/review-confirmation';
+import {
+    getReviewConfirmationText,
+    type ReviewConfirmation,
+    readReviewConfirmation
+} from '@/lib/review-confirmation';
 import {
     buildReviewRatingPayload,
     type PublicReviewSectionStates,
@@ -101,6 +105,7 @@ export function VenueReviewForm({
     // What the API PERSISTED (HOS-3116): `published` for APPROVED, `pending` when the
     // content filter held the review. The confirmation follows it, never an assumption.
     const [confirmation, setConfirmation] = useState<ReviewConfirmation>('pending');
+    const confirmationText = getReviewConfirmationText({ confirmation, t });
 
     const rated = overall >= 1;
     const titleTrimmed = title.trim();
@@ -211,13 +216,7 @@ export function VenueReviewForm({
                     return;
                 }
 
-                let created: unknown;
-                try {
-                    created = ((await response.json()) as { data?: unknown })?.data;
-                } catch {
-                    // body wasn't JSON: the confirmation falls back to the cautious one
-                }
-                setConfirmation(resolveReviewConfirmation({ data: created }));
+                setConfirmation(await readReviewConfirmation({ response }));
                 setSuccess(true);
                 setSubmitted(true);
             } catch {
@@ -274,25 +273,13 @@ export function VenueReviewForm({
                             className={styles.cardTitle}
                         >
                             {submitted
-                                ? confirmation === 'published'
-                                    ? t('review.venueSidebar.publishedTitle', 'Reseña publicada')
-                                    : t('review.venueSidebar.pendingTitle', 'Reseña en revisión')
+                                ? confirmationText.title
                                 : t('review.venueSidebar.title', 'Tu opinión')}
                         </h3>
                     </div>
 
                     {submitted ? (
-                        <output className={styles.cardPending}>
-                            {confirmation === 'published'
-                                ? t(
-                                      'review.venueSidebar.publishedBanner',
-                                      'Tu reseña ya está publicada. ¡Gracias por tu opinión!'
-                                  )
-                                : t(
-                                      'review.venueSidebar.pendingBanner',
-                                      'Tu reseña fue enviada y se publicará cuando nuestro equipo la apruebe.'
-                                  )}
-                        </output>
+                        <output className={styles.cardPending}>{confirmationText.banner}</output>
                     ) : isAuthenticated ? (
                         <>
                             <p className={styles.cardText}>
@@ -395,17 +382,7 @@ export function VenueReviewForm({
                             <span className={styles.successMessage}>
                                 {t('review.form.submitSuccess', 'Tu reseña fue enviada con éxito')}
                             </span>
-                            <p className={styles.pendingNotice}>
-                                {confirmation === 'published'
-                                    ? t(
-                                          'review.form.venue.publishedNotice',
-                                          'Tu reseña ya está publicada y visible en la ficha.'
-                                      )
-                                    : t(
-                                          'review.form.venue.pendingNotice',
-                                          'Tu reseña está pendiente de aprobación y será visible cuando sea revisada.'
-                                      )}
-                            </p>
+                            <p className={styles.pendingNotice}>{confirmationText.notice}</p>
                             <button
                                 type="button"
                                 className={styles.secondaryButton}

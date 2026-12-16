@@ -1,4 +1,4 @@
-import { moderateText } from '@repo/content-moderation';
+import { MODERATION_PENDING_THRESHOLD, moderateText } from '@repo/content-moderation';
 import type { ModerationStatusEnum } from '@repo/schemas';
 import { getThresholdForContext } from '../contentModeration/get-threshold-for-context';
 import { resolveInitialModerationState } from '../moderation/review-moderation.helpers';
@@ -24,12 +24,14 @@ export async function resolveListingReviewInitialState(input: {
     readonly content?: string | null;
 }): Promise<ModerationStatusEnum> {
     const reviewText = [input.title, input.content].filter(Boolean).join(' ') || '';
-    const [moderationResult, thresholds] = await Promise.all([
-        reviewText
-            ? moderateText({ text: reviewText, context: 'review' })
-            : Promise.resolve({ score: 0, degraded: false }),
-        getThresholdForContext({ context: 'review' })
-    ]);
+    // No text is not a failed verdict: there is nothing to judge, so neither the filter nor
+    // its DB-backed threshold is consulted.
+    const [moderationResult, thresholds] = reviewText
+        ? await Promise.all([
+              moderateText({ text: reviewText, context: 'review' }),
+              getThresholdForContext({ context: 'review' })
+          ])
+        : [{ score: 0, degraded: false }, { pending: MODERATION_PENDING_THRESHOLD }];
     return resolveInitialModerationState({
         entityType: input.entityType,
         verificationLevel: 'semi',

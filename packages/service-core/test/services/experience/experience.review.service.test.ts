@@ -33,11 +33,6 @@ import {
 import { type Actor, ServiceError } from '../../../src/types';
 import * as permissionUtils from '../../../src/utils/permission';
 
-const { mockInitialState } = vi.hoisted(() => ({ mockInitialState: vi.fn() }));
-vi.mock('../../../src/services/listing/review-initial-moderation.js', () => ({
-    resolveListingReviewInitialState: mockInitialState
-}));
-
 // biome-ignore lint/suspicious/noExplicitAny: test helper — explicit any is intentional for mock wiring
 type AnyService = any;
 
@@ -161,8 +156,6 @@ beforeEach(() => {
     vi.spyOn(permissionUtils, 'hasPermission').mockImplementation((actor, permission) =>
         (actor as Actor).permissions.includes(permission)
     );
-    mockInitialState.mockReset();
-    mockInitialState.mockResolvedValue(ModerationStatusEnum.APPROVED);
 });
 
 // ---------------------------------------------------------------------------
@@ -357,7 +350,7 @@ describe('ExperienceReviewService._beforeCreate', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
-    it('should return the moderationState the content filter resolved', async () => {
+    it('should return moderationState APPROVED when there is no text to judge', async () => {
         const service = makeService();
         const patch = await (service as AnyService)._beforeCreate(
             { experienceId: EXPERIENCE_ID, overallRating: 4 },

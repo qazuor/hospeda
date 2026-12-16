@@ -31,3 +31,67 @@ export function resolveReviewConfirmation({
             : undefined;
     return state === 'APPROVED' ? 'published' : 'pending';
 }
+
+/**
+ * Reads the confirmation out of a successful create response.
+ *
+ * @param input.response - The `fetch` response of the create call (already `ok`).
+ * @returns The confirmation; a body that is not JSON reads as the cautious `pending`.
+ */
+export async function readReviewConfirmation({
+    response
+}: {
+    readonly response: Response;
+}): Promise<ReviewConfirmation> {
+    try {
+        const body = (await response.json()) as { data?: unknown };
+        return resolveReviewConfirmation({ data: body?.data });
+    } catch {
+        return 'pending';
+    }
+}
+
+/** The three texts a venue review form shows after a successful submit. */
+export interface ReviewConfirmationText {
+    readonly title: string;
+    readonly banner: string;
+    readonly notice: string;
+}
+
+/**
+ * The venue form texts for a confirmation, with their Spanish fallbacks.
+ *
+ * @param input.confirmation - `published` or `pending`.
+ * @param input.t - The translate function (key, fallback).
+ */
+export function getReviewConfirmationText({
+    confirmation,
+    t
+}: {
+    readonly confirmation: ReviewConfirmation;
+    readonly t: (key: string, fallback?: string) => string;
+}): ReviewConfirmationText {
+    return confirmation === 'published'
+        ? {
+              title: t('review.venueSidebar.publishedTitle', 'Reseña publicada'),
+              banner: t(
+                  'review.venueSidebar.publishedBanner',
+                  'Tu reseña ya está publicada. ¡Gracias por tu opinión!'
+              ),
+              notice: t(
+                  'review.form.venue.publishedNotice',
+                  'Tu reseña ya está publicada y visible en la ficha.'
+              )
+          }
+        : {
+              title: t('review.venueSidebar.pendingTitle', 'Reseña en revisión'),
+              banner: t(
+                  'review.venueSidebar.pendingBanner',
+                  'Tu reseña fue enviada y se publicará cuando nuestro equipo la apruebe.'
+              ),
+              notice: t(
+                  'review.form.venue.pendingNotice',
+                  'Tu reseña está pendiente de aprobación y será visible cuando sea revisada.'
+              )
+          };
+}

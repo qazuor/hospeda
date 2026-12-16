@@ -33,11 +33,6 @@ import {
 import { type Actor, ServiceError } from '../../../src/types';
 import * as permissionUtils from '../../../src/utils/permission';
 
-const { mockInitialState } = vi.hoisted(() => ({ mockInitialState: vi.fn() }));
-vi.mock('../../../src/services/listing/review-initial-moderation.js', () => ({
-    resolveListingReviewInitialState: mockInitialState
-}));
-
 type AnyService = any;
 
 // ---------------------------------------------------------------------------
@@ -158,8 +153,6 @@ beforeEach(() => {
     vi.spyOn(permissionUtils, 'hasPermission').mockImplementation((actor, permission) =>
         (actor as Actor).permissions.includes(permission)
     );
-    mockInitialState.mockReset();
-    mockInitialState.mockResolvedValue(ModerationStatusEnum.APPROVED);
 });
 
 // ---------------------------------------------------------------------------
@@ -383,7 +376,7 @@ describe('VenueReviewService._beforeCreate', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
-    it('should return the moderationState the content filter resolved', async () => {
+    it('should return moderationState APPROVED when no duplicate exists and there is no text', async () => {
         const service = makeService();
         (service as AnyService).model.findOne.mockResolvedValue(null);
 

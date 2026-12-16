@@ -67,6 +67,7 @@ describe.each([
 
         expect(state).toBe(ModerationStatusEnum.APPROVED);
         expect(mockModerateText).not.toHaveBeenCalled();
+        expect(mockThreshold).not.toHaveBeenCalled();
     });
 
     it('honours the DB-backed threshold', async () => {
