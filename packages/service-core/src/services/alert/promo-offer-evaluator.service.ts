@@ -292,6 +292,7 @@ export class PromoOfferEvaluatorService {
 
         const alertsByAccommodationId = new Map<string, PriceAlert[]>();
         for (const alert of alerts) {
+            if (!alert.accommodationId) continue;
             const existing = alertsByAccommodationId.get(alert.accommodationId);
             if (existing) {
                 existing.push(alert);
