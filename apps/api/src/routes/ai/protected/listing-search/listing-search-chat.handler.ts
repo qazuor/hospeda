@@ -120,6 +120,7 @@ export async function runListingSearchChat(
                 vertical,
                 locale,
                 degradedTerms: turn.degradedTerms,
+                omittedTerms: turn.omittedTerms,
                 rejectedParams: turn.rejectedParams
             },
             'listing-search-chat: terms with no matching filter degraded to free text'

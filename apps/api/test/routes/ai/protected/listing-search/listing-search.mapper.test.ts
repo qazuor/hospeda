@@ -9,6 +9,7 @@ import { ExperienceSearchHttpSchema, VenueSearchHttpSchema } from '@repo/schemas
 import { describe, expect, it } from 'vitest';
 import type { ListingCatalog } from '../../../../../src/routes/ai/protected/listing-search/listing-search.catalog';
 import {
+    foldIntoQuery,
     resolveListingTurn,
     validateListingParams
 } from '../../../../../src/routes/ai/protected/listing-search/listing-search.mapper';
@@ -101,7 +102,7 @@ describe('venue mapping', () => {
         expect(turn.intent.city).toBeUndefined();
     });
 
-    it('keeps the user q when there is one and still drops the invented slug', () => {
+    it('appends an invented slug to the user q instead of dropping it', () => {
         // Arrange / Act
         const turn = run({
             vertical: 'venue',
@@ -109,8 +110,53 @@ describe('venue mapping', () => {
         });
 
         // Assert
-        expect(turn.params).toEqual({ q: 'pizza' });
+        expect(turn.params).toEqual({ q: 'pizza pet spa' });
         expect(turn.degradedTerms).toEqual(['pet spa']);
+        expect(turn.omittedTerms).toEqual([]);
+    });
+
+    it('keeps an unresolved city next to the user q (q + city)', () => {
+        // Arrange / Act
+        const turn = run({
+            vertical: 'venue',
+            entities: { q: 'música en vivo', city: 'Villa Imaginaria' }
+        });
+
+        // Assert
+        expect(turn.params).toEqual({ q: 'música en vivo Villa Imaginaria' });
+        expect(turn.intent).toEqual({ q: 'música en vivo Villa Imaginaria' });
+    });
+
+    it('keeps every unknown slug, not just the first', () => {
+        // Arrange / Act
+        const turn = run({
+            vertical: 'venue',
+            entities: { amenitySlugs: ['karaoke'], featureSlugs: ['menu_sin_sal', 'wifi_6'] }
+        });
+
+        // Assert
+        expect(turn.params).toEqual({ q: 'karaoke menu sin sal wifi 6' });
+    });
+
+    it('mixes resolved filters, a dropped enum, an unknown slug and an unresolved city', () => {
+        // Arrange / Act
+        const turn = run({
+            vertical: 'venue',
+            entities: {
+                venueType: 'ASADOR',
+                amenitySlugs: ['wifi', 'karaoke'],
+                city: 'Atlantis',
+                priceRange: 'BUDGET'
+            }
+        });
+
+        // Assert
+        expect(turn.params).toEqual({
+            priceRange: 'BUDGET',
+            amenities: [WIFI_ID],
+            q: 'ASADOR karaoke Atlantis'
+        });
+        expect(turn.intent.amenitySlugs).toEqual(['wifi']);
     });
 
     it('never emits an experience slot', () => {
@@ -154,6 +200,45 @@ describe('experience mapping', () => {
 
         // Assert
         expect(turn.params).toEqual({});
+    });
+});
+
+describe('foldIntoQuery length policy', () => {
+    it('never cuts the model q and skips duplicates case-insensitively', () => {
+        // Arrange / Act
+        const out = foldIntoQuery({ q: 'Bar  en Colón', terms: ['colón', 'tragos'] });
+
+        // Assert
+        expect(out).toEqual({ q: 'Bar en Colón tragos', omitted: [] });
+    });
+
+    it('leaves out WHOLE a term that would pass 100 chars, and keeps a later short one', () => {
+        // Arrange
+        const q = 'a'.repeat(90);
+
+        // Act
+        const out = foldIntoQuery({ q, terms: ['demasiado largo', 'sí'] });
+
+        // Assert
+        expect(out.q).toBe(`${q} sí`);
+        expect(out.q?.length).toBeLessThanOrEqual(100);
+        expect(out.omitted).toEqual(['demasiado largo']);
+    });
+
+    it('cuts a single over-long term only when nothing else would be searched', () => {
+        // Arrange / Act
+        const out = foldIntoQuery({ q: undefined, terms: ['x'.repeat(130)] });
+
+        // Assert
+        expect(out.q).toBe('x'.repeat(100));
+    });
+
+    it('is undefined when there is nothing to search', () => {
+        // Arrange / Act / Assert
+        expect(foldIntoQuery({ q: undefined, terms: ['  '] })).toEqual({
+            q: undefined,
+            omitted: []
+        });
     });
 });
 

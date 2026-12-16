@@ -46,6 +46,8 @@ export interface ResolveListingTurnOutput {
     readonly params: ListingSearchParams;
     /** Terms that matched no filter, in the order they were found. */
     readonly degradedTerms: readonly string[];
+    /** Degraded terms left out of `q` by the length policy ({@link foldIntoQuery}). */
+    readonly omittedTerms: readonly string[];
     /** Param keys the vertical's list schema rejected (dropped). */
     readonly rejectedParams: readonly string[];
 }
@@ -53,6 +55,45 @@ export interface ResolveListingTurnOutput {
 /** `sin_tacc` → `sin tacc`: a slug read back as the words it was built from. */
 function slugToWords(slug: string): string {
     return slug.replace(/[_-]+/g, ' ').trim();
+}
+
+/**
+ * Folds every term that matched no filter into the free-text query.
+ *
+ * Policy (HOS-3049 ronda 2):
+ * - the model's own `q` goes first and is never cut;
+ * - each degraded term is appended in the order it was found, separated by one
+ *   space, whitespace collapsed;
+ * - a term already contained in the query (case-insensitive) is skipped;
+ * - a term that would push the query past {@link MAX_Q_LENGTH} is left out
+ *   WHOLE (never cut mid-word) and reported in `omitted`; later, shorter terms
+ *   may still fit;
+ * - only when the query would otherwise be empty is a single over-long term
+ *   cut to {@link MAX_Q_LENGTH}, so an unmappable request never searches nothing.
+ *
+ * @param input.q - The model's `q`, if any.
+ * @param input.terms - Degraded terms, in order.
+ * @returns The effective query (`undefined` when there is nothing to search)
+ *   and the terms the length policy left out.
+ */
+export function foldIntoQuery(input: {
+    readonly q: string | undefined;
+    readonly terms: readonly string[];
+}): { readonly q: string | undefined; readonly omitted: readonly string[] } {
+    let query = (input.q ?? '').replace(/\s+/g, ' ').trim();
+    const omitted: string[] = [];
+    for (const raw of input.terms) {
+        const term = raw.replace(/\s+/g, ' ').trim();
+        if (term === '' || query.toLowerCase().includes(term.toLowerCase())) continue;
+        if (query === '') {
+            query = term.slice(0, MAX_Q_LENGTH);
+            continue;
+        }
+        const next = `${query} ${term}`;
+        if (next.length <= MAX_Q_LENGTH) query = next;
+        else omitted.push(term);
+    }
+    return { q: query === '' ? undefined : query, omitted };
 }
 
 /**
@@ -119,10 +160,9 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         else intent.city = city;
     }
 
-    const firstTerm = degradedTerms.find((term) => term.trim() !== '');
-    if (intent.q === undefined && firstTerm !== undefined) {
-        intent.q = firstTerm.slice(0, MAX_Q_LENGTH);
-    }
+    const folded = foldIntoQuery({ q: intent.q, terms: degradedTerms });
+    if (folded.q === undefined) delete intent.q;
+    else intent.q = folded.q;
 
     const { params, rejected } = validateListingParams({
         definition,
@@ -134,5 +174,11 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         })
     });
 
-    return { intent, params, degradedTerms, rejectedParams: rejected };
+    return {
+        intent,
+        params,
+        degradedTerms,
+        omittedTerms: folded.omitted,
+        rejectedParams: rejected
+    };
 }
