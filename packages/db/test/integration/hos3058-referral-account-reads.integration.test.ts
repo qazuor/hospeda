@@ -7,6 +7,9 @@
  * - `ReferralEligibilityReader.readFacts` sees a `PRINCIPAL` subscription in a
  *   title-emitting state in any vertical, and a `TRIAL_ACTIVE` trial whose
  *   clock has not ended, and nothing else.
+ * - `ReferralEligibilityReader.readCourtesyPauseFact` sees a `PAUSED`
+ *   `PRINCIPAL` with an open `COURTESY` pause, and nothing else; `readFacts`
+ *   (the reward engine's D2) stays blind to it.
  */
 import { TrialStatusEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -17,6 +20,7 @@ import { billingOptions } from '../../src/schemas/vertical/billing-option.dbsche
 import { plans, planVersions } from '../../src/schemas/vertical/plan-catalog.dbschema.ts';
 import { referralRewards, referrals } from '../../src/schemas/vertical/referral.dbschema.ts';
 import { subscriptions } from '../../src/schemas/vertical/subscription.dbschema.ts';
+import { subscriptionPauses } from '../../src/schemas/vertical/subscription-pause.dbschema.ts';
 import type { DrizzleClient } from '../../src/types.ts';
 import { closeTestPool, testData, withTestTransaction } from './helpers.ts';
 
@@ -66,8 +70,13 @@ async function insertPlanVersion(
 
 async function insertPrincipal(
     tx: DrizzleClient,
-    input: { readonly userId: string; readonly vertical: string; readonly status: string }
-): Promise<void> {
+    input: {
+        readonly userId: string;
+        readonly vertical: string;
+        readonly status: string;
+        readonly subscriptionClass?: string;
+    }
+): Promise<{ readonly subscriptionId: string }> {
     const { versionId } = await insertPlanVersion(tx, input.vertical);
     const [option] = await tx
         .insert(billingOptions)
@@ -78,14 +87,36 @@ async function insertPrincipal(
             currency: 'ARS'
         })
         .returning({ id: billingOptions.id });
-    await tx.insert(subscriptions).values({
-        userId: input.userId,
-        vertical: input.vertical,
-        planVersionId: versionId,
-        billingOptionId: option?.id as string,
-        paymentMethod: 'CARD',
-        status: input.status,
-        class: 'PRINCIPAL'
+    const [subscription] = await tx
+        .insert(subscriptions)
+        .values({
+            userId: input.userId,
+            vertical: input.vertical,
+            planVersionId: versionId,
+            billingOptionId: option?.id as string,
+            paymentMethod: 'CARD',
+            status: input.status,
+            class: input.subscriptionClass ?? 'PRINCIPAL'
+        })
+        .returning({ id: subscriptions.id });
+    return { subscriptionId: subscription?.id as string };
+}
+
+async function insertPause(
+    tx: DrizzleClient,
+    input: {
+        readonly subscriptionId: string;
+        readonly reason: 'CUSTOMER_REQUEST' | 'COURTESY';
+        readonly actualEndAt?: Date;
+    }
+): Promise<void> {
+    await tx.insert(subscriptionPauses).values({
+        subscriptionId: input.subscriptionId,
+        reason: input.reason,
+        requestedMonths: 1,
+        startsAt: new Date(NOW.getTime() - 5 * DAY_MS),
+        expectedEndAt: new Date(NOW.getTime() + 25 * DAY_MS),
+        actualEndAt: input.actualEndAt ?? null
     });
 }
 
@@ -253,6 +284,92 @@ describe('HOS-3058 ReferralEligibilityReader.readFacts', () => {
             const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
 
             expect(facts).toEqual({ hasPayingSubscription: false, hasRunningTrial: expected });
+        });
+    });
+});
+
+describe('HOS-3058 ReferralEligibilityReader.readCourtesyPauseFact', () => {
+    it('sees a PAUSED principal with an open COURTESY pause', async () => {
+        await withTestTransaction(async (tx) => {
+            const userId = (await insertUser(tx, 'Ana')).id;
+            const { subscriptionId } = await insertPrincipal(tx, {
+                userId,
+                vertical: 'accommodation',
+                status: 'PAUSED'
+            });
+            await insertPause(tx, { subscriptionId, reason: 'COURTESY' });
+
+            const fact = await new ReferralEligibilityReader().readCourtesyPauseFact({
+                userId,
+                tx
+            });
+
+            expect(fact).toEqual({ hasCourtesyPausedSubscription: true });
+        });
+    });
+
+    it('leaves the engine facts (readFacts) blind to the courtesy pause (spec §7.4)', async () => {
+        await withTestTransaction(async (tx) => {
+            const userId = (await insertUser(tx, 'Ana')).id;
+            const { subscriptionId } = await insertPrincipal(tx, {
+                userId,
+                vertical: 'accommodation',
+                status: 'PAUSED'
+            });
+            await insertPause(tx, { subscriptionId, reason: 'COURTESY' });
+
+            const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
+
+            expect(facts).toEqual({ hasPayingSubscription: false, hasRunningTrial: false });
+        });
+    });
+
+    it.each([
+        ['an open CUSTOMER_REQUEST pause', 'PAUSED', 'PRINCIPAL', 'CUSTOMER_REQUEST', false],
+        ['a closed COURTESY pause', 'PAUSED', 'PRINCIPAL', 'COURTESY', true],
+        ['a COURTESY pause on a non-PAUSED principal', 'ACTIVE', 'PRINCIPAL', 'COURTESY', false],
+        ['a COURTESY pause on a COMPLEMENTO', 'PAUSED', 'COMPLEMENTO', 'COURTESY', false]
+    ] as const)('does not see %s', async (_label, status, subscriptionClass, reason, closed) => {
+        await withTestTransaction(async (tx) => {
+            const userId = (await insertUser(tx, 'Ana')).id;
+            const { subscriptionId } = await insertPrincipal(tx, {
+                userId,
+                vertical: 'accommodation',
+                status,
+                subscriptionClass
+            });
+            await insertPause(tx, {
+                subscriptionId,
+                reason,
+                ...(closed ? { actualEndAt: new Date(NOW.getTime() - DAY_MS) } : {})
+            });
+
+            const fact = await new ReferralEligibilityReader().readCourtesyPauseFact({
+                userId,
+                tx
+            });
+
+            expect(fact).toEqual({ hasCourtesyPausedSubscription: false });
+        });
+    });
+
+    it("does not see another user's courtesy pause", async () => {
+        await withTestTransaction(async (tx) => {
+            const userId = (await insertUser(tx, 'Ana')).id;
+            const other = (await insertUser(tx, 'Bea')).id;
+            const { subscriptionId } = await insertPrincipal(tx, {
+                userId: other,
+                vertical: 'accommodation',
+                status: 'PAUSED'
+            });
+            await insertPause(tx, { subscriptionId, reason: 'COURTESY' });
+
+            const fact = await new ReferralEligibilityReader().readCourtesyPauseFact({
+                userId,
+                tx
+            });
+
+            expect(fact).toEqual({ hasCourtesyPausedSubscription: false });
         });
     });
 });

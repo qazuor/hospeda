@@ -9,6 +9,12 @@
  * while `referral_program.enabled`. An ineligible user gets `eligible: false`
  * and nothing else: no code is ever minted for them.
  *
+ * One addition applies to this view only: a referrer whose `PRINCIPAL` is
+ * `PAUSED` by an open courtesy (the referral reward month itself) stays
+ * eligible here, so the `referral.reward-earned` email's CTA does not land on
+ * "not eligible" for the whole free month. The reward engine keeps the plain D2
+ * facts (spec §7.4).
+ *
  * Every program value (reward months, annual cap) is read from the
  * `referral_program` row, never from code (G7, owner decision D4).
  */
@@ -53,7 +59,10 @@ export interface MyReferralRewardFacts {
 export interface MyReferralsDeps {
     readonly referralProgramModel: Pick<ReferralProgramModel, 'getProgram'>;
     readonly referralModel: Pick<ReferralModel, 'listForReferrer'>;
-    readonly eligibilityReader: Pick<ReferralEligibilityReader, 'readFacts'>;
+    readonly eligibilityReader: Pick<
+        ReferralEligibilityReader,
+        'readFacts' | 'readCourtesyPauseFact'
+    >;
     readonly getOrCreateCode: (input: { readonly userId: string }) => Promise<{
         readonly code: string;
     }>;
@@ -168,7 +177,11 @@ export async function getMyReferrals(input: {
     }
     const facts = await deps.eligibilityReader.readFacts({ userId, now });
     if (!facts.hasPayingSubscription && !facts.hasRunningTrial) {
-        return { eligible: false };
+        const { hasCourtesyPausedSubscription } =
+            await deps.eligibilityReader.readCourtesyPauseFact({ userId });
+        if (!hasCourtesyPausedSubscription) {
+            return { eligible: false };
+        }
     }
 
     const { code } = await deps.getOrCreateCode({ userId });

@@ -5,6 +5,7 @@ export {
     referralCodeModel
 } from './referral-code.model.ts';
 export {
+    type ReferralCourtesyPauseFact,
     type ReferralEligibilityFacts,
     ReferralEligibilityReader,
     referralEligibilityReader
