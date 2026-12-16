@@ -111,6 +111,7 @@
     "title": "Accommodations",
     "tagline": "Find your ideal place",
     "typeInLocation": "{{type}} in {{location}}",
+    "destinationMetaDescription": "{{listing}}: compare places to stay, check amenities and find the right base for your trip.",
     "description": "Discover unique accommodations and find the perfect place for your next adventure.",
     "emptyTitle": "No accommodations available",
     "emptyMessage": "We'll be adding more lodging options for you soon.",

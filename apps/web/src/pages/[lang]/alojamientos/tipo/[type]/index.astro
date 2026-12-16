@@ -54,9 +54,9 @@ import { buildPaginationLinks, isPageOutOfRange } from '@/lib/listing/listing-pa
 import { getApiUrl } from '@/lib/env';
 import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { hasActiveAccommodationListingFilters } from '@/lib/cache/listing-cache';
-import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import { isListingIndexable } from '@/lib/seo/listing-indexability';
 import { resolveAccommodationTypeSlug, slugForAccommodationType } from '@/lib/facet-slugs';
-import { isAccommodationTypeLandingIndexable } from '@/lib/seo/accommodation-type-indexable';
 
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
@@ -163,6 +163,8 @@ const result = await accommodationsApi.list({
 });
 
 const hasError = !result.ok;
+const fetchOk = result.ok && !result.degraded;
+markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 const items = result.ok ? result.data.items : [];
 const total = result.ok ? result.data.pagination.total : 0;
 const totalPages = result.ok ? result.data.pagination.totalPages : 0;
@@ -372,7 +374,7 @@ const collectionPageUrl = `${siteOrigin}${canonicalPath}`;
 	showFilters={true}
 	filterPosition="left"
 	totalCount={total}
-	noindex={!isAccommodationTypeLandingIndexable({ loadFailed: hasError, total })}
+	noindex={!isListingIndexable({ fetchOk, total })}
 	resultKind="accommodations"
 	sortOptions={sortOptions}
 >
