@@ -1,6 +1,7 @@
 /** Protected endpoints for the host's reply to a review (HOS-2199). */
 import type {
     AccommodationReviewReplyOwner,
+    ListingOwnerReceivedReview,
     ListingReceivedReview,
     ListingReviewReplyOwner,
     OwnerReceivedReview,
@@ -98,6 +99,14 @@ export interface ListingReceivedReviewsPage {
     readonly canRespond: boolean;
 }
 
+/** The owner-wide received-reviews page: every listing of one vertical (HOS-3050). */
+export interface ListingOwnerReceivedReviewsPage {
+    readonly items: readonly ListingOwnerReceivedReview[];
+    readonly total: number;
+    /** Whether the owner's plan sells `respond_reviews`. */
+    readonly canRespond: boolean;
+}
+
 /** Path of one review's reply of a venue or experience. */
 function listingReplyPath(input: {
     readonly vertical: ListingReplyVertical;
@@ -126,6 +135,27 @@ export const listingReviewRepliesApi = {
         return apiClient.getProtected({
             path: `${PROTECTED}/${LISTING_SEGMENT[vertical]}/${listingId}/reviews/received`,
             params: { page, pageSize, unanswered: unanswered ? 'true' : undefined }
+        });
+    },
+
+    /**
+     * List the reviews received on ALL the caller's listings of one vertical, each
+     * with the listing it is on and its live reply (HOS-3050).
+     */
+    listReceivedByOwner({
+        vertical,
+        page,
+        pageSize,
+        unanswered
+    }: {
+        readonly vertical: ListingReplyVertical;
+        readonly page?: number;
+        readonly pageSize?: number;
+        readonly unanswered?: boolean;
+    }): Promise<ApiResult<ListingOwnerReceivedReviewsPage>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/users/me/received-listing-reviews`,
+            params: { vertical, page, pageSize, unanswered: unanswered ? 'true' : undefined }
         });
     },
 

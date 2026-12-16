@@ -27,6 +27,52 @@ const before: TiptapNode = { type: 'paragraph', content: [{ type: 'text', text: 
 const after: TiptapNode = { type: 'paragraph', content: [{ type: 'text', text: 'After cards' }] };
 
 describe('renderNewsletterEmail', () => {
+    it.each([
+        {
+            entityType: 'VENUE',
+            path: 'comer-y-salir',
+            locale: 'en',
+            summary: 'Riverside · ★ 4.5/5'
+        },
+        {
+            entityType: 'EXPERIENCE',
+            path: 'experiencias',
+            locale: 'pt',
+            summary: 'Margem · ★ 4,5/5'
+        }
+    ] as const)('renders a localized linked card for $entityType', async ({
+        entityType,
+        path,
+        locale,
+        summary
+    }) => {
+        const url = `https://example.com/${locale}/${path}/riverside/`;
+        const imageUrl = 'https://images.example.com/cover.jpg';
+        const card = { name: 'Riverside & Co.', summary, imageUrl, url };
+        const node = {
+            ...dynamic,
+            attrs: { ...dynamic.attrs, config: JSON.stringify({ entityType }) }
+        };
+
+        const result = await renderNewsletterEmail({
+            doc: { type: 'doc', content: [node] },
+            resolvedBlocks: [
+                { ...block, cards: { one: { es: block.cards.one?.es, [locale]: card } } }
+            ],
+            locale
+        });
+
+        expect(result.unresolvedBlockKeys).toEqual([]);
+        expect(result.bodyHtml).toContain(`src="${imageUrl}"`);
+        expect(result.bodyHtml).toContain(summary);
+        expect(result.bodyHtml).toMatch(
+            /<h3[^>]*><a[^>]*data-utm-content="dynamic-card"[^>]*>Riverside &amp; Co\.<\/a><\/h3>/
+        );
+        expect(result.bodyHtml).toContain(`href="${url}"`);
+        expect(result.bodyHtml).not.toContain('Resolved house');
+        expect(result.bodyHtml).not.toMatch(/View accommodation|Ver hospedagem/);
+    });
+
     it('renders rich card bodies with email-safe markup', async () => {
         const card = {
             name: 'Product news',

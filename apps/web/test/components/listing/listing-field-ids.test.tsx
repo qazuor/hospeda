@@ -209,6 +209,9 @@ const NO_SINGLE_CONTROL: Readonly<Record<string, string>> = {
     // the carta. `VenueMenuLinkField` still renders the same `ce-menuUrl` id,
     // but it is mounted by the carta route, not by `ListingEditor`.
     menuUrl: 'edited by the carta section, not the price form',
+    // HOS-3047: the SEO block (title + description) is edited by `SeoForm` on its
+    // own editor page (`editar/seo`), not by `ListingEditor`, like `menuUrl` above.
+    seo: 'edited by the SEO page (SeoForm), not ListingEditor',
     // HOS-2709: the legacy visibility column. The write schema still accepts it so an
     // old client does not 4xx, but the owner no longer chooses who sees the number:
     // the service normalizes every write to LOGGED_IN_ONLY and no control exists.

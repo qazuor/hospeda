@@ -48,6 +48,18 @@ export interface ListingSectionPresentation {
  */
 export const ACCOMMODATION_TRANSLATIONS_VISIBILITY_KEY = 'translations';
 
+const SEO_SECTION_PRESENTATION = {
+    slug: 'seo',
+    saveModel: 'bar',
+    labelKey: 'host.properties.editor.section.seo'
+} as const satisfies ListingSectionPresentation;
+
+/** The SEO page of the venue and experience editors, labelled from the listing namespace. */
+const LISTING_SEO_SECTION_PRESENTATION = {
+    ...SEO_SECTION_PRESENTATION,
+    labelKey: 'listing.owner.editor.sectionNav.seo'
+} as const satisfies ListingSectionPresentation;
+
 /** Venue section presentation — one entry for every venue catalog section. */
 const VENUE_SECTION_PRESENTATION = {
     basicInfo: {
@@ -124,7 +136,8 @@ const VENUE_SECTION_PRESENTATION = {
         // model change HOS-2415 NG-3 keeps out of this epic.
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.translations'
-    }
+    },
+    seo: LISTING_SEO_SECTION_PRESENTATION
 } satisfies Record<ListingSectionId<'venue'>, ListingSectionPresentation>;
 
 /** Experience section presentation — one entry for every experience catalog section. */
@@ -181,7 +194,8 @@ const EXPERIENCE_SECTION_PRESENTATION = {
         // model change HOS-2415 NG-3 keeps out of this epic.
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.translations'
-    }
+    },
+    seo: LISTING_SEO_SECTION_PRESENTATION
 } satisfies Record<ListingSectionId<'experience'>, ListingSectionPresentation>;
 
 /** Accommodation section presentation — one entry for every accommodation catalog section. */
@@ -225,13 +239,7 @@ const ACCOMMODATION_SECTION_PRESENTATION = {
         // "Redes sociales" section too, so the label has to cover both.
         labelKey: 'host.properties.editor.section.contactSocial'
     },
-    seo: {
-        slug: 'seo',
-        saveModel: 'bar',
-        // G7 smoke (H-121): SEO is a distinct concern from the listing's own
-        // content and from reaching the host, so it has its own page.
-        labelKey: 'host.properties.editor.section.seo'
-    },
+    seo: SEO_SECTION_PRESENTATION,
     calendar: {
         slug: 'calendario',
         saveModel: 'auto',

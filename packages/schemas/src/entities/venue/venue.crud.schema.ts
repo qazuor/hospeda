@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { VENUE_BUSINESS_LINE_VALUES } from '../../catalog/business-lines.js';
 import { DestinationIdSchema, UserIdSchema } from '../../common/id.schema.js';
 import { ListingVideosInputSchema } from '../../common/listing-video-input.schema.js';
+import { SeoSchema } from '../../common/seo.schema.js';
 import { stripShapeDefaults } from '../../utils/utils.js';
 import { AmenityRelationAttributesListSchema } from '../amenity/amenity.schema.js';
 import { VenueSchema } from './venue.schema.js';
@@ -236,6 +237,7 @@ export const VenueOwnerUpdateInputSchema = VenueSchema.pick({
 })
     .partial()
     .extend({
+        seo: SeoSchema.optional(),
         /** Optional business-line replacement; section checks use this resulting state. */
         businessLines: z
             .array(

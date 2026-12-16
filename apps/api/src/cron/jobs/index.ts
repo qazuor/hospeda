@@ -49,6 +49,7 @@ export { listingCoverageReconcilerJob } from './listing-coverage-reconciler.job.
 export { listingInactivityArchiveJob } from './listing-inactivity-archive.job.js';
 export { listingRemoteDeletionRetryJob } from './listing-remote-deletion-retry.job.js';
 export { listingRetentionPassJob } from './listing-retention-pass.job.js';
+export { listingVideoCleanupJob } from './listing-video-cleanup.job.js';
 export { manualGraceExpiryJob } from './manual-grace-expiry.job.js';
 export { manualInstallmentOpenJob } from './manual-installment-open.job.js';
 export { mcpAuditRetentionJob } from './mcp-audit-retention.job.js';

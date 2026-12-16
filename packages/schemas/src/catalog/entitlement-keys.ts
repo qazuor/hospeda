@@ -28,6 +28,11 @@ const ROWS: readonly KeyRow[] = [
     // HOS-2033: may the owner upload an own MP4 to an accommodation. A separate right from
     // the link (`can_embed_video` is granted to every plan by HOS-2037).
     ['can_upload_accommodation_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
+    // HOS-3066: the same right for a venue and an experience listing. One key per vertical,
+    // as `publish_<vertical>` and `edit_<vertical>_info` are: additive, so the accommodation
+    // key and its live grants stay untouched.
+    ['can_upload_venue_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
+    ['can_upload_experience_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_use_calendar', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_sync_external_calendar', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_contact_whatsapp_display', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],

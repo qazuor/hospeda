@@ -363,6 +363,7 @@ export async function enforceListingAccess(args: {
         config,
         tier,
         body,
+        ownerOnly: config.ownerOnly,
         ctx
     });
     if (decision === null) return;

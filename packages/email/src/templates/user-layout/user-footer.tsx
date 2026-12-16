@@ -33,13 +33,19 @@ import {
 import { resolveEmailAccountLinkTarget } from './account-link.js';
 import { resolveEmailHelpLinks } from './help-links.js';
 import { EMAIL_USER_ASSET_PATHS } from './user-assets.js';
+import {
+    EMAIL_FOOTER_COPY,
+    EMAIL_FOOTER_DEFAULT_LOCALE,
+    type EmailFooterLocale,
+    localizeEmailSiteUrl
+} from './user-footer-copy.js';
 import { ChannelCards, FooterHeading, FooterLink, TrustStrip } from './user-footer-parts.js';
 import { USER_FONT_STACK } from './user-header.js';
 import { EMAIL_USER_CLASSES } from './user-styles.js';
 
 /** Logged-in help center (account holders only), for the configured origin. */
-function resolveHelpCenterUrl(): string {
-    return `${resolveEmailSiteOrigin()}/es/mi-cuenta/ayuda/`;
+function resolveHelpCenterUrl(locale: EmailFooterLocale): string {
+    return `${resolveEmailSiteOrigin()}/${locale}/mi-cuenta/ayuda/`;
 }
 
 /** Label of the preferences link (owner wording, 2026-11-22). */
@@ -52,16 +58,12 @@ export const EMAIL_SOCIAL_PLATFORMS = [
     'x'
 ] as const satisfies readonly BrandSocialPlatform[];
 
-const SOCIAL_DECOR: Readonly<
-    Record<
-        (typeof EMAIL_SOCIAL_PLATFORMS)[number],
-        { readonly icon: `/email/${string}`; readonly alt: string }
-    >
-> = {
-    instagram: { icon: EMAIL_USER_ASSET_PATHS.socialInstagram, alt: 'Hospeda en Instagram' },
-    facebook: { icon: EMAIL_USER_ASSET_PATHS.socialFacebook, alt: 'Hospeda en Facebook' },
-    x: { icon: EMAIL_USER_ASSET_PATHS.socialX, alt: 'Hospeda en X' }
-};
+const SOCIAL_ICONS: Readonly<Record<(typeof EMAIL_SOCIAL_PLATFORMS)[number], `/email/${string}`>> =
+    {
+        instagram: EMAIL_USER_ASSET_PATHS.socialInstagram,
+        facebook: EMAIL_USER_ASSET_PATHS.socialFacebook,
+        x: EMAIL_USER_ASSET_PATHS.socialX
+    };
 
 /** Props of {@link UserFooter}. */
 export interface UserFooterProps {
@@ -71,6 +73,8 @@ export interface UserFooterProps {
     readonly helpArticleIds?: readonly string[];
     /** The recipient's verticals, for the D16 account link. */
     readonly recipientVerticals?: readonly string[];
+    /** Footer language and own-site link section. Absent: Spanish, as before HOS-3050. */
+    readonly locale?: EmailFooterLocale;
 }
 
 /**
@@ -83,14 +87,17 @@ export interface UserFooterProps {
 export function UserFooter({
     showAccountLinks,
     helpArticleIds,
-    recipientVerticals
+    recipientVerticals,
+    locale = EMAIL_FOOTER_DEFAULT_LOCALE
 }: UserFooterProps): ReactElement {
+    const copy = EMAIL_FOOTER_COPY[locale];
     const { links } = resolveEmailHelpLinks({ ids: helpArticleIds });
-    const account = resolveEmailAccountLinkTarget({ verticals: recipientVerticals });
+    const account = resolveEmailAccountLinkTarget({ verticals: recipientVerticals, locale });
     const socialProfiles = EMAIL_SOCIAL_PLATFORMS.map((platform) => ({
         platform,
         url: BRAND_SOCIAL_PROFILES.find((profile) => profile.platform === platform)?.url ?? '',
-        ...SOCIAL_DECOR[platform]
+        icon: SOCIAL_ICONS[platform],
+        alt: copy.socialAlt[platform]
     }));
 
     return (
@@ -127,7 +134,7 @@ export function UserFooter({
                                     className={EMAIL_USER_CLASSES.padded}
                                     style={{ ...sectionCellStyle, paddingTop: '16px' }}
                                 >
-                                    <FooterHeading>¿Necesitás ayuda?</FooterHeading>
+                                    <FooterHeading>{copy.helpHeading}</FooterHeading>
                                     <p style={linksParagraphStyle}>
                                         {/* The help center needs a login: readers without an
                                             account get the public FAQ page instead, under the
@@ -135,21 +142,22 @@ export function UserFooter({
                                         <FooterLink
                                             href={
                                                 showAccountLinks
-                                                    ? resolveHelpCenterUrl()
-                                                    : resolveEmailPublicFaqUrl()
+                                                    ? resolveHelpCenterUrl(locale)
+                                                    : localizeEmailSiteUrl({
+                                                          url: resolveEmailPublicFaqUrl(),
+                                                          locale
+                                                      })
                                             }
                                             layoutLink="help-center"
                                         >
-                                            {showAccountLinks
-                                                ? 'Centro de ayuda'
-                                                : 'Preguntas frecuentes'}
+                                            {showAccountLinks ? copy.helpCenter : copy.publicFaq}
                                         </FooterLink>
                                         <span style={dotStyle}>&nbsp;·&nbsp;</span>
                                         <FooterLink
-                                            href={`${resolveEmailSiteOrigin()}/es/contacto/`}
+                                            href={`${resolveEmailSiteOrigin()}/${locale}/contacto/`}
                                             layoutLink="contact"
                                         >
-                                            Contacto
+                                            {copy.contact}
                                         </FooterLink>
                                         <span style={dotStyle}>&nbsp;·&nbsp;</span>
                                         <FooterLink
@@ -163,14 +171,14 @@ export function UserFooter({
                             </tr>
                             {/* Help articles live behind the login wall: hidden for readers
                                 without an account (HOS-2565 §8.3). */}
-                            {showAccountLinks ? (
+                            {showAccountLinks && copy.showHelpArticles ? (
                                 <tr>
                                     <td
                                         className={EMAIL_USER_CLASSES.padded}
                                         style={{ ...sectionCellStyle, paddingTop: '26px' }}
                                         data-layout-faq="true"
                                     >
-                                        <FooterHeading>Preguntas frecuentes</FooterHeading>
+                                        <FooterHeading>{copy.faqHeading}</FooterHeading>
                                         <p style={faqParagraphStyle}>
                                             {links.map((link, index) => (
                                                 <span key={link.id}>
@@ -192,8 +200,8 @@ export function UserFooter({
                                     className={EMAIL_USER_CLASSES.padded}
                                     style={{ ...sectionCellStyle, paddingTop: '30px' }}
                                 >
-                                    <FooterHeading>Nuestros canales</FooterHeading>
-                                    <ChannelCards />
+                                    <FooterHeading>{copy.channelsHeading}</FooterHeading>
+                                    <ChannelCards locale={locale} />
                                 </td>
                             </tr>
                             <tr>
@@ -201,7 +209,7 @@ export function UserFooter({
                                     className={EMAIL_USER_CLASSES.padded}
                                     style={{ ...sectionCellStyle, paddingTop: '26px' }}
                                 >
-                                    <TrustStrip />
+                                    <TrustStrip locale={locale} />
                                 </td>
                             </tr>
                             <tr>
@@ -283,15 +291,18 @@ export function UserFooter({
                                 >
                                     {showAccountLinks ? (
                                         <>
-                                            Recibís este correo porque tenés una cuenta en Hospeda.
+                                            {copy.whyYouGetIt}
                                             <br />
                                             <a
-                                                href={resolveEmailPreferencesUrl()}
+                                                href={localizeEmailSiteUrl({
+                                                    url: resolveEmailPreferencesUrl(),
+                                                    locale
+                                                })}
                                                 className={EMAIL_USER_CLASSES.footerLink}
                                                 style={smallLinkStyle}
                                                 data-layout-link="preferences"
                                             >
-                                                {EMAIL_USER_PREFERENCES_LABEL}
+                                                {copy.preferences}
                                             </a>
                                             &nbsp;·&nbsp;
                                             <a

@@ -1,0 +1,12 @@
+{
+    "menu": "Traducir toda la carta con IA",
+    "section": "Traducir sección con IA",
+    "dish": "Traducir plato con IA",
+    "loading": "Generando propuestas de traducción…",
+    "review": "Propuesta de traducción",
+    "reviewHint": "Podés corregir estos textos antes de aceptar. La traducción se aplica al guardar la carta.",
+    "accept": "Aceptar propuesta",
+    "discard": "Descartar propuesta",
+    "partial": "No se pudieron traducir todos los textos. Podés revisar las propuestas disponibles.",
+    "error": "No pudimos generar la propuesta de traducción. Intentá de nuevo."
+}

@@ -39,6 +39,7 @@ import { adminSetFeaturedVenueMediaRoute } from './setFeaturedMedia';
 import { adminUpdateVenueRoute } from './update';
 import { adminUpdateVenueFaqRoute } from './updateFaq';
 import { adminUpdateVenueMediaRoute } from './updateMedia';
+import { adminListPendingVenueVideosRoute, adminModerateVenueVideoRoute } from './videoModeration';
 
 const app = createRouter();
 
@@ -51,6 +52,11 @@ app.route('/', adminCreateVenueRoute);
 // POST /batch - Batch operations
 // Registered before /{id} routes to prevent "batch" matching as a UUID param
 app.route('/', adminBatchVenuesRoute);
+
+// GET /videos/review + PATCH /:id/videos/:assetId/moderation - hosted video review (HOS-3066)
+// The queue is registered before /{id} routes so "videos" is not captured as a UUID param.
+app.route('/', adminListPendingVenueVideosRoute);
+app.route('/', adminModerateVenueVideoRoute);
 
 // Review admin routes (list, getById, update, delete, moderate)
 // Registered before /{id} routes to prevent "reviews" matching as a UUID param

@@ -79,6 +79,12 @@ const MIGRATION_0277 = path.join(
     'packages/db/src/migrations/0277_hos2033_video_catalog_key.sql'
 );
 
+// HOS-3066: the venue and experience video keys (and their add-ons, which these loads ignore).
+const MIGRATION_0298 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0298_hos3066_video_upload_catalog.sql'
+);
+
 const GREEN = {
     '0001_unrelated.sql': 'CREATE TABLE "x" ("id" integer);\n',
     '0129_gorgeous_storm.sql': readFileSync(MIGRATION_0129, 'utf8'),
@@ -89,6 +95,7 @@ const GREEN = {
     '0268_hos2185_whatsapp_catalog_keys.sql': readFileSync(MIGRATION_0268, 'utf8'),
     '0273_hos2783_counting_window.sql': SQL_0273,
     '0277_hos2033_video_catalog_key.sql': readFileSync(MIGRATION_0277, 'utf8'),
+    '0298_hos3066_video_upload_catalog.sql': readFileSync(MIGRATION_0298, 'utf8'),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,
@@ -123,7 +130,10 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'max_photos_per_venue',
                         'max_photos_per_experience',
                         // HOS-2783 (0273).
-                        'max_whatsapp_interactions_per_trial'
+                        'max_whatsapp_interactions_per_trial',
+                        // HOS-3066 (0298).
+                        'can_upload_venue_video',
+                        'can_upload_experience_video'
                     ].includes(d.key)
             )
         });

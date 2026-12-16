@@ -240,6 +240,7 @@ export function VenueMenuManager({
                         />
 
                         <VenueMenuCourses
+                            listingId={listingId}
                             t={t}
                             locale={locale}
                             menu={menu}

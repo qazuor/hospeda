@@ -79,6 +79,14 @@ const EXCEPTIONS: Readonly<Record<string, ListException>> = {
         allowed: [`array: ${LISTING3}`],
         reason: 'QR subjects (the three listing verticals), a different concept.'
     },
+    'apps/web/src/components/maps/ListingMap.client.tsx': {
+        allowed: [`union: ${LISTING3}`],
+        reason: 'Map pin targets (the three listing verticals with map pages), a different concept.'
+    },
+    'packages/schemas/src/enums/newsletter-dynamic-entity-type.enum.ts': {
+        allowed: [`array: ${LISTING3}`],
+        reason: 'Newsletter dynamic block types enabled so far (HOS-2642), a different concept that grows one type at a time.'
+    },
     'apps/api/src/routes/user-bookmark-collection/protected/getById.ts': {
         allowed: [`union: ${FAVORITE4}`, `array: ${BOOKMARK5}`],
         reason: 'Bookmarkable entity types, a different concept.'

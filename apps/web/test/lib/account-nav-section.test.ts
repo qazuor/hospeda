@@ -22,6 +22,11 @@ describe('canonical account route sections', () => {
         ['/es/mi-cuenta/comercio/?filter=all&vertical=experience#top', 'comercio-experience'],
         ['/es/mi-cuenta/comercio/venue/example-id/editar/fotos/', 'comercio-venue'],
         ['/es/mi-cuenta/comercio/experience/example-id/editar/', 'comercio-experience'],
+        // HOS-3050: the account-wide received reviews have their own key; the
+        // per-listing reviews page keeps its listing's area.
+        ['/es/mi-cuenta/comercio/venue/resenas/', 'comercio-venue-resenas'],
+        ['mi-cuenta/comercio/experience/resenas', 'comercio-experience-resenas'],
+        ['/es/mi-cuenta/comercio/venue/example-id/resenas/', 'comercio-venue'],
         ['promociones', 'promociones']
     ])('maps %s to its canonical parent %s', (href, expected) => {
         const section = getActiveSectionKey({ href });

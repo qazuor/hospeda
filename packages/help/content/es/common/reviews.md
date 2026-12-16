@@ -51,7 +51,9 @@ Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:pag
 
 ### Reseñas de un local o una experiencia {#locales-experiencias}
 
-Entrá a la publicación (desde «Mis locales» o «Mis experiencias») y tocá «Reseñas» en sus herramientas. Ahí ves las reseñas de esa publicación, podés filtrar «Sin responder» y responder, editar o eliminar tu respuesta igual que en un alojamiento. Cada local y cada experiencia tiene su propia pantalla de reseñas.
+Tenés dos formas de llegar. Desde «Reseñas recibidas», dentro del área «Comer y salir» o «Experiencias» del menú de tu cuenta, ves en una sola lista las reseñas de todos tus locales o de todas tus experiencias, y cada reseña indica a qué publicación pertenece. O entrá a una publicación (desde «Mis locales» o «Mis experiencias») y tocá «Reseñas» en sus herramientas para ver solo las de esa publicación. En las dos pantallas podés filtrar «Sin responder» y responder, editar o eliminar tu respuesta igual que en un alojamiento.
+
+Cuando una reseña de tu local o de tu experiencia se aprueba y pasa a verse en el sitio, te avisamos por correo, en tu idioma, con un enlace a la pantalla de reseñas de esa publicación. Las reseñas pendientes o rechazadas no generan aviso.
 
 ### Responder una reseña {#received}
 

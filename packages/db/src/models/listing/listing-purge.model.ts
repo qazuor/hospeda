@@ -44,6 +44,18 @@ const MEDIA_FKS: Record<ListingVertical, string> = {
 };
 
 /**
+ * The own-MP4 asset table of each vertical and the column that names the listing
+ * (HOS-2033, HOS-3066). Its rows are hidden and queued for provider removal, never deleted:
+ * the row stays until the provider acknowledges the removal.
+ */
+const VIDEO_ASSET_TABLES: Record<ListingVertical, { readonly table: string; readonly fk: string }> =
+    {
+        accommodation: { table: 'accommodation_video_asset', fk: 'accommodation_id' },
+        venue: { table: 'venue_video_asset', fk: 'venue_id' },
+        experience: { table: 'experience_video_asset', fk: 'experience_id' }
+    };
+
+/**
  * One table whose rows are deleted with a listing. `fk` is the column that names the
  * listing; `'entity_id'` means a polymorphic pair deleted together with its
  * `entity_type`. `entityType` overrides the value that pair is matched against, for
@@ -231,15 +243,14 @@ export const listingPurgeModel = {
               AND remote_deletion_pending_at IS NULL
             RETURNING id, public_id`);
 
-        if (vertical === 'accommodation') {
-            // HOS-2033: a hosted video is hidden and queued for provider removal in the same
-            // transaction; the `accommodation-video-cleanup` job completes the removal.
-            await tx.execute(sql`UPDATE accommodation_video_asset
-                SET deleted_at = COALESCE(deleted_at, ${at}),
-                    provider_deletion_pending_at = COALESCE(provider_deletion_pending_at, ${at}),
-                    updated_at = ${at}
-                WHERE accommodation_id = ${listingId} AND provider_deleted_at IS NULL`);
-        }
+        // HOS-2033, HOS-3066: a hosted video is hidden and queued for provider removal in the
+        // same transaction; the vertical's `<vertical>-video-cleanup` job completes the removal.
+        const video = VIDEO_ASSET_TABLES[vertical];
+        await tx.execute(sql`UPDATE ${sql.identifier(video.table)}
+            SET deleted_at = COALESCE(deleted_at, ${at}),
+                provider_deletion_pending_at = COALESCE(provider_deletion_pending_at, ${at}),
+                updated_at = ${at}
+            WHERE ${sql.identifier(video.fk)} = ${listingId} AND provider_deleted_at IS NULL`);
 
         const markedCalendar = await MARK_CALENDAR[vertical]({ tx, listingId, at });
         const closedAlerts = await CLOSE_PRICE_ALERTS[vertical]({ tx, listingId });

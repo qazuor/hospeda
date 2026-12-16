@@ -43,12 +43,13 @@ related:
   - accommodation-basic-info
   - opening-hours
   - photos
+  - seo-google
 covers:
   - "file:apps/web/src/components/listing/editor/BasicInfoSection.client.tsx"
 entryFor:
   - "section:venue.datos"
   - "section:experience.datos"
-reviewedAt: "2026-12-09"
+reviewedAt: "2026-12-15"
 ---
 
 ## Qué podés hacer
@@ -70,6 +71,7 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 - Mientras es borrador, la dirección web sigue al nombre.
 - La «Descripción ampliada» admite formato (negritas, listas, títulos).
 - Los «Rubros» existen solo en los comercios.
+- Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.
 
 ## Qué NO esperar
 

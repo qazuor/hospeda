@@ -376,6 +376,22 @@ export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
 ] as const;
 
 /**
+ * HOS-3066 (owner decision, 2026-12-15): the three listing verticals work alike, so the
+ * Professional and Premium plans of the venue and experience verticals carry the own-MP4
+ * upload entitlement of THEIR vertical, as accommodation's do (HOS-2033). Read by
+ * data-migration 0220, which grants each key to EVERY version of its plans through the
+ * bounded additive-grant lane, so live subscribers (pinned to their version) receive it
+ * too. Basico gets it through the `<vertical>-video-upload` add-on; the trial plans are
+ * deliberately absent, as for accommodation.
+ */
+export const PRODUCTION_PLAN_LISTING_VIDEO_UPLOAD_GRANTS = [
+    { vertical: 'venue', slug: 'venue-pro', key: 'can_upload_venue_video' },
+    { vertical: 'venue', slug: 'venue-premium', key: 'can_upload_venue_video' },
+    { vertical: 'experience', slug: 'experience-pro', key: 'can_upload_experience_video' },
+    { vertical: 'experience', slug: 'experience-premium', key: 'can_upload_experience_video' }
+] as const;
+
+/**
  * HOS-2938 (owner decision, 2026-12-09): advanced statistics are a Premium perk in every
  * listing vertical. Accommodation Premium already carries `view_advanced_stats` in the V2.4b
  * baseline; this list adds the venue and experience Premium plans. Read by data-migration

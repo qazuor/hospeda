@@ -158,7 +158,9 @@
             "title": "Vídeos",
             "play": "Reproduzir vídeo",
             "playNamed": "Reproduzir vídeo: {{caption}}",
-            "openExternal": "Assistir no {{provider}} (abre em uma nova aba)"
+            "openExternal": "Assistir no {{provider}} (abre em uma nova aba)",
+            "hostedTitle": "Vídeo do local",
+            "hostedPlay": "Reproduzir o vídeo do local"
         },
         "promotions": {
             "title": "Promoções",

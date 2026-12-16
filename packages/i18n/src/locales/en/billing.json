@@ -639,6 +639,8 @@
         "can_use_rich_description": "Rich descriptions",
         "can_embed_video": "Embed videos in your listing",
         "can_upload_accommodation_video": "Upload your own video (MP4)",
+        "can_upload_venue_video": "Upload your own venue video (MP4)",
+        "can_upload_experience_video": "Upload your own experience video (MP4)",
         "can_use_calendar": "Availability calendar",
         "can_sync_external_calendar": "Sync external calendars",
         "can_contact_whatsapp_display": "Show WhatsApp contact",
@@ -937,6 +939,14 @@
         "accommodation-video-upload": {
             "name": "Own video for your accommodation",
             "description": "Upload your own MP4 video to your accommodation. It shows with a cover image and plays only when a visitor chooses, once the team has reviewed it."
+        },
+        "venue-video-upload": {
+            "name": "Own video for your venue",
+            "description": "Upload your own MP4 video to your Comer y salir venue. It shows with a cover image and plays only when a visitor chooses, once the team has reviewed it."
+        },
+        "experience-video-upload": {
+            "name": "Own video for your experience",
+            "description": "Upload your own MP4 video to your experience. It shows with a cover image and plays only when a visitor chooses, once the team has reviewed it."
         },
         "advanced-stats-accommodation": {
             "name": "Advanced stats for accommodations",

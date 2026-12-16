@@ -50,7 +50,18 @@ function ExperienceSeoPage() {
                                 ? updateExperience.error.message
                                 : undefined
                         }
-                        onSave={(seo) => updateExperience.mutateAsync({ id, data: { seo } })}
+                        onSave={(seo) =>
+                            updateExperience.mutateAsync({
+                                id,
+                                // SEO merges per field; an empty input must explicitly clear it.
+                                data: {
+                                    seo: seo && {
+                                        title: seo.title ?? '',
+                                        description: seo.description ?? ''
+                                    }
+                                }
+                            })
+                        }
                     />
                 )}
             </div>

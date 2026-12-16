@@ -297,6 +297,7 @@
                 "contactSocial": "Contacto y redes",
                 "seo": "Buscadores (Google)",
                 "seoDescription": "Elegí cómo se muestra tu alojamiento cuando alguien lo encuentra en Google. Los dos campos son opcionales: si los dejás vacíos, publicamos el nombre y el resumen de tu propiedad.",
+                "listingSeoDescription": "Elegí cómo se muestra tu ficha cuando alguien la encuentra en Google. Si dejás los campos vacíos, usamos el nombre y el resumen de la ficha.",
                 "aiQuestions": "Preguntas a la IA",
                 "policies": "Políticas"
             },
@@ -356,6 +357,8 @@
                 "seoTitleHint": "El título en negrita que se ve en el resultado de búsqueda. Por ahora solo se aplica en español — en inglés y portugués se sigue mostrando el nombre de tu propiedad.",
                 "seoDescription": "Descripción para Google",
                 "seoDescriptionHint": "El texto que se ve debajo del título en el resultado de búsqueda. Como el título, por ahora solo se aplica en español.",
+                "listingSeoTitleHint": "El título que se muestra en el resultado de búsqueda. Se usa el mismo texto en todos los idiomas de tu ficha.",
+                "listingSeoDescriptionHint": "El texto que se muestra debajo del título. Se usa el mismo texto en todos los idiomas de tu ficha.",
                 "seoDefaultPreview": "Si lo dejás vacío, se publica: «{{value}}»"
             },
             "photo": {
@@ -803,6 +806,8 @@
                 "removed": "Video eliminado.",
                 "notEntitled": "Tu plan no incluye subir un video propio. Podés sumarlo con el complemento o pasarte a un plan Profesional o Premium.",
                 "quotaReached": "Esta propiedad ya tiene un video. Eliminalo para subir otro.",
+                "quotaReachedVenue": "Este local ya tiene un video. Eliminalo para subir otro.",
+                "quotaReachedExperience": "Esta experiencia ya tiene un video. Eliminalo para subir otro.",
                 "errors": {
                     "FILE_TOO_LARGE": "El video pesa más de {{mb}} MB.",
                     "INVALID_TYPE": "El archivo tiene que ser un video MP4.",

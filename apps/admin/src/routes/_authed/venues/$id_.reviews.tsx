@@ -1,22 +1,37 @@
-/**
- * Venue Reviews Tab Route (HOS-2707)
- *
- * Moderation of the owner's replies to this venue's reviews. Counterpart of
- * `accommodations/$id_.reviews.tsx` limited to the replies: the full review
- * moderation pages of the vertical are a separate piece of work (HOS-3051).
- */
-
 import { createFileRoute } from '@tanstack/react-router';
 import { PageTabs, venueTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
-import { ListingReviewRepliesSection } from '@/features/listing';
+import { ListingReviewRepliesSection } from '@/features/listing/components/ListingReviewRepliesSection';
+import {
+    ListingReviewsSection,
+    useListingReviewFilters
+} from '@/features/listing/components/ListingReviewsSection';
+import { VenueReviewDimensions } from '@/features/venue/components/VenueReviewDimensions';
+import { venueHooks } from '@/features/venue/hooks/useVenueQuery';
 
+/** Moderation route for reviews and owner replies on one venue. */
 export const Route = createFileRoute('/_authed/venues/$id_/reviews')({
     component: VenueReviewsPage
 });
 
 function VenueReviewsPage() {
     const { id } = Route.useParams();
+    return (
+        <VenueReviews
+            key={id}
+            id={id}
+        />
+    );
+}
+
+function VenueReviews({ id }: { readonly id: string }) {
+    const filters = useListingReviewFilters();
+    const reviews = venueHooks.useReviewsQuery({
+        page: filters.page,
+        pageSize: filters.pageSize,
+        filters: { ...filters.status, venueId: id }
+    });
+    const moderate = venueHooks.useModerateReviewMutation();
 
     return (
         <SidebarPageLayout titleKey="admin-pages.titles.venuesView">
@@ -26,6 +41,12 @@ function VenueReviewsPage() {
                     basePath={`/venues/${id}`}
                 />
 
+                <ListingReviewsSection
+                    filters={filters}
+                    reviews={reviews}
+                    moderate={moderate}
+                    renderDimensions={(review) => <VenueReviewDimensions rating={review.rating} />}
+                />
                 <ListingReviewRepliesSection
                     vertical="venue"
                     listingId={id}

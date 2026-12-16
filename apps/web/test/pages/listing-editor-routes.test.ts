@@ -61,6 +61,7 @@ const SECTION_COMPONENTS: Readonly<Record<string, string>> = {
     // HOS-2495: the shared photo editor replaced the listing-only MediaSection.
     PhotoSection: 'fotos.astro',
     FaqSection: 'preguntas.astro',
+    SeoForm: 'seo.astro',
     // HOS-895. Listed for the same reason as the two above: the panel fetches
     // its own carta on mount, so a stray re-import onto another route would put
     // a `GET .../menu` on a page that does not show one — the weight the split
@@ -79,6 +80,11 @@ const SECTION_COMPONENTS: Readonly<Record<string, string>> = {
 };
 
 describe('venue/experience editor routes — one file per section', () => {
+    it.each(['venue', 'experience'] as const)('shows the SEO section for %s', (vertical) => {
+        const sections = buildListingEditorSections({ vertical, sectionStates: {} });
+
+        expect(sections).toContainEqual(expect.objectContaining({ slug: 'seo', saveModel: 'bar' }));
+    });
     it('should have a route file for every registry section, plus the hub', () => {
         for (const section of ALL_SECTIONS) {
             expect(ROUTE_FILES, `missing route file ${section.slug}.astro`).toContain(

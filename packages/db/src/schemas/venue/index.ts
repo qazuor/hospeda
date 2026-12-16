@@ -9,3 +9,4 @@ export * from './venue_menu_item.dbschema.ts';
 export * from './venue_menu_section.dbschema.ts';
 export * from './venue_review.dbschema.ts';
 export * from './venue_review_reply.dbschema.ts';
+export * from './venue_video_asset.dbschema.ts';

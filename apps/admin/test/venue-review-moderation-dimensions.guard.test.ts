@@ -23,12 +23,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const ROUTE_PATH = '../src/routes/_authed/venues/$id.tsx';
+const ROUTE_PATH = '../src/routes/_authed/venues/$id_.reviews.tsx';
 const HELPER_PATH = '../src/features/venue/config/venue-review-dimensions.ts';
 const COMPONENT_PATH = '../src/features/venue/components/VenueReviewDimensions.tsx';
 
 const SCANNED = [
-    ['venue detail route', ROUTE_PATH],
+    ['venue reviews route', ROUTE_PATH],
     ['venue review dimensions helper', HELPER_PATH],
     ['VenueReviewDimensions component', COMPONENT_PATH]
 ] as const;
@@ -52,12 +52,12 @@ describe('TEST:7.5:3 AC:7:6 the venue review moderation view shows the voted dim
 
         expect(
             source,
-            'The venue detail route does not import VenueReviewDimensions: the moderation panel can never show the breakdown.'
+            'The venue reviews route does not import VenueReviewDimensions: the moderation panel can never show the breakdown.'
         ).toMatch(/import\s*\{[^}]*VenueReviewDimensions[^}]*\}/);
 
         expect(
             dimensionsBlock(source),
-            'The venue detail route does not feed VenueReviewDimensions the review rating.'
+            'The venue reviews route does not feed VenueReviewDimensions the review rating.'
         ).toContain('rating={review.rating}');
     });
 

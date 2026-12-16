@@ -58,6 +58,9 @@ export const receivedInputSchema = ListingReceivedReviewsQuerySchema.extend({
     listingId: uuidSchema
 });
 
+/** Input of `listReceivedByOwner`: the per-listing query without the listing. */
+export const receivedByOwnerInputSchema = ListingReceivedReviewsQuerySchema;
+
 /**
  * The state an owner reply written now is born in: APPROVED unless the content
  * filter flags it (or the moderation engine is degraded).

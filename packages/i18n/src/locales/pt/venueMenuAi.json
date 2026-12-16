@@ -1,0 +1,12 @@
+{
+    "menu": "Traduzir todo o cardápio com IA",
+    "section": "Traduzir seção com IA",
+    "dish": "Traduzir prato com IA",
+    "loading": "Gerando sugestões de tradução…",
+    "review": "Sugestão de tradução",
+    "reviewHint": "Você pode editar as traduções antes de aceitar. As alterações são aplicadas ao salvar o cardápio.",
+    "accept": "Aceitar sugestão",
+    "discard": "Descartar sugestão",
+    "partial": "Alguns textos não puderam ser traduzidos. Você pode revisar as sugestões disponíveis.",
+    "error": "Não foi possível gerar a sugestão de tradução. Tente novamente."
+}
