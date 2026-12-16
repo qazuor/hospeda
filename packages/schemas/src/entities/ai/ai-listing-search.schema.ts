@@ -84,6 +84,13 @@ export const AiListingSearchParamValueSchema = z.union([
 ]);
 
 /**
+ * Most unapplied terms one `filters` event lists (HOS-3049). The API keeps the
+ * first ones and reports how many it left out in `unappliedTermsOmitted`, so
+ * the event always validates and nothing is silently lost.
+ */
+export const AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS = 20;
+
+/**
  * Payload of the `filters` SSE event for a venue / experience search turn.
  *
  * @property vertical - Which listing the params belong to.
@@ -92,7 +99,10 @@ export const AiListingSearchParamValueSchema = z.union([
  *   centavos, like the endpoint expects.
  * @property intent - The accumulated slot bag; echoed back next turn.
  * @property confidence - Model's self-assessed extraction confidence in [0, 1].
- * @property unappliedTerms - Request parts that became neither a filter nor `q`.
+ * @property unappliedTerms - Request parts that became neither a filter nor `q`
+ *   (at most {@link AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS}).
+ * @property unappliedTermsOmitted - How many more unapplied terms were left out
+ *   of `unappliedTerms` by the cap.
  */
 export const AiListingSearchFiltersEventSchema = z.object({
     vertical: AiListingSearchVerticalSchema,
@@ -103,7 +113,11 @@ export const AiListingSearchFiltersEventSchema = z.object({
      * HOS-3049: parts of the request that could not be applied as a filter nor
      * as the (single-term) free-text query. The panel tells the user about them.
      */
-    unappliedTerms: z.array(z.string().trim().min(1).max(100)).max(20).optional()
+    unappliedTerms: z
+        .array(z.string().trim().min(1).max(100))
+        .max(AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS)
+        .optional(),
+    unappliedTermsOmitted: z.number().int().min(0).optional()
 });
 
 /** Inferred type of {@link AiListingSearchFiltersEventSchema}. */

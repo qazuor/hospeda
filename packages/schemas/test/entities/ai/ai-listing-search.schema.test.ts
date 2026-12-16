@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS,
     AiListingSearchFiltersEventSchema,
     AiListingSearchIntentSchema,
     AiSearchChatRequestSchema,
@@ -120,5 +121,30 @@ describe('AiListingSearchFiltersEventSchema (HOS-3049)', () => {
         // Assert
         expect(ok.success).toBe(true);
         expect(empty.success).toBe(false);
+    });
+
+    it('caps the listed terms at the shared constant and takes a non-negative omitted count', () => {
+        // Arrange
+        const base = { vertical: 'venue', params: {}, intent: {} };
+        const terms = (n: number) => Array.from({ length: n }, (_, i) => `term ${i}`);
+
+        // Act / Assert
+        expect(
+            AiListingSearchFiltersEventSchema.safeParse({
+                ...base,
+                unappliedTerms: terms(AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS),
+                unappliedTermsOmitted: 3
+            }).success
+        ).toBe(true);
+        expect(
+            AiListingSearchFiltersEventSchema.safeParse({
+                ...base,
+                unappliedTerms: terms(AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS + 1)
+            }).success
+        ).toBe(false);
+        expect(
+            AiListingSearchFiltersEventSchema.safeParse({ ...base, unappliedTermsOmitted: -1 })
+                .success
+        ).toBe(false);
     });
 });
