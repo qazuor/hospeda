@@ -96,6 +96,10 @@ const GREEN = {
     '0273_hos2783_counting_window.sql': SQL_0273,
     '0277_hos2033_video_catalog_key.sql': readFileSync(MIGRATION_0277, 'utf8'),
     '0298_hos3066_video_upload_catalog.sql': readFileSync(MIGRATION_0298, 'utf8'),
+    '0302_melodic_wonder_man.sql': readFileSync(
+        path.join(REPO_ROOT, 'packages/db/src/migrations/0302_melodic_wonder_man.sql'),
+        'utf8'
+    ),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,
@@ -133,7 +137,9 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'max_whatsapp_interactions_per_trial',
                         // HOS-3066 (0298).
                         'can_upload_venue_video',
-                        'can_upload_experience_video'
+                        'can_upload_experience_video',
+                        'manage_experience_departures',
+                        'max_experience_departures'
                     ].includes(d.key)
             )
         });
