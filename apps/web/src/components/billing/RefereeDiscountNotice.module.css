@@ -1,0 +1,22 @@
+.notice {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: 42rem;
+    margin-inline: auto;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--core-card);
+}
+
+.notice p {
+    margin: 0;
+    color: var(--core-foreground);
+    line-height: 1.5;
+}
+
+.note {
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body-sm);
+}
