@@ -26,6 +26,14 @@ import {
 
 afterAll(async () => closeServiceTestPool());
 
+/** The one model method the interleaving test wraps. */
+interface PausableModel {
+    applyModeration: (
+        input: object,
+        tx?: unknown
+    ) => Promise<{ row: unknown; changed: boolean } | null>;
+}
+
 type Tx = Parameters<Parameters<typeof withServiceTestTransaction>[0]>[0];
 
 const CASES = [
@@ -73,7 +81,7 @@ describe.each(CASES)('$name review moderation through the service', (fixture) =>
             decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED,
             reason?: string
         ) => service.moderateReviewWithOutcome({ id: reviewId, decision, reason }, admin, ctx);
-        return { decide };
+        return { decide, service, admin, ctx, reviewId };
     }
 
     it('lets exactly one of two identical concurrent approvals transition', async () => {
@@ -113,21 +121,47 @@ describe.each(CASES)('$name review moderation through the service', (fixture) =>
         });
     });
 
-    it('an opposite decision wins over a duplicate that asked before it', async () => {
+    it('a duplicate paused right after its no-op cannot revert an opposite decision made meanwhile', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { decide } = await setup(tx);
+            const { decide, service, admin, ctx, reviewId } = await setup(tx);
             await decide(ModerationStatusEnum.APPROVED);
 
-            // Duplicate approval (reads APPROVED), then the opposite decision, then the
-            // duplicate's follow-up: the follow-up must not bring APPROVED back.
-            const duplicate = await decide(ModerationStatusEnum.APPROVED);
-            const opposite = await decide(ModerationStatusEnum.REJECTED);
-            const final = await decide(ModerationStatusEnum.REJECTED);
+            // Pause the DUPLICATE approval right after the conditional write answered
+            // `changed: false`: whatever the service does next (an extra state write, a
+            // follow-up update) can only happen after the opposite decision completed.
+            const model = (service as unknown as { model: PausableModel }).model;
+            const original = model.applyModeration.bind(model);
+            let release: () => void = () => undefined;
+            const gate = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            let markPaused: () => void = () => undefined;
+            const paused = new Promise<void>((resolve) => {
+                markPaused = resolve;
+            });
+            model.applyModeration = async (input, tx2) => {
+                const outcome = await original(input, tx2);
+                if (outcome && !outcome.changed) {
+                    markPaused();
+                    await gate;
+                }
+                return outcome;
+            };
 
-            expect(duplicate.data?.transitioned).toBe(false);
+            const duplicate = decide(ModerationStatusEnum.APPROVED); // finds APPROVED: no-op
+            await paused;
+            const opposite = await decide(ModerationStatusEnum.REJECTED); // runs to completion
+            release();
+            const duplicateResult = await duplicate;
+
+            // Read the final row WITHOUT issuing another decision.
+            const final = await service.getById(admin, reviewId, ctx);
+
             expect(opposite.data?.transitioned).toBe(true);
-            expect(final.data?.transitioned).toBe(false);
-            expect(final.data?.review.moderationState).toBe(ModerationStatusEnum.REJECTED);
+            expect(duplicateResult.data?.transitioned).toBe(false);
+            expect((final.data as { moderationState?: string } | undefined)?.moderationState).toBe(
+                ModerationStatusEnum.REJECTED
+            );
         });
     });
 
