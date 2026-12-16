@@ -2,41 +2,20 @@
  * HOS-3086 — a refused succession link reaches the operator as a localized
  * message under the `succeededByEventId` field.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { trans } from '@repo/i18n';
 import { EVENT_SUCCESSION_MAX_DEPTH, EventSuccessionErrorReason } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { parseApiValidationErrors } from '../../../src/lib/errors/parse-api-validation-errors';
 import { parseEventSuccessionError } from '../../../src/lib/errors/parse-event-succession-error';
 
 const LOCALES = ['es', 'en', 'pt'] as const;
-
-type Catalog = {
-    readonly eventSuccession: {
-        readonly label: string;
-        readonly description: string;
-        readonly placeholder: string;
-        readonly errors: Readonly<Record<string, string>>;
-    };
-};
-
-const catalog = (locale: (typeof LOCALES)[number]): Catalog =>
-    JSON.parse(
-        readFileSync(
-            resolve(
-                __dirname,
-                `../../../../../packages/i18n/src/locales/${locale}/admin-entities.json`
-            ),
-            'utf8'
-        )
-    ) as Catalog;
+const PREFIX = 'admin-entities.eventSuccession';
 
 /** A `t` over one real locale catalog, interpolating `{name}` params. */
 const realT =
     (locale: (typeof LOCALES)[number]) =>
     (key: string, params?: Record<string, unknown>): string => {
-        const leaf = key.replace('admin-entities.eventSuccession.errors.', '');
-        const text = catalog(locale).eventSuccession.errors[leaf] ?? `[MISSING: ${key}]`;
+        const text = trans[locale][key] ?? `[MISSING: ${key}]`;
         return text.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? ''));
     };
 
@@ -102,17 +81,15 @@ describe('parseEventSuccessionError (HOS-3086)', () => {
 
 describe('event succession field copy (HOS-3086)', () => {
     it('exists in es, en and pt, translated', () => {
-        // Act
-        const [es, en, pt] = LOCALES.map((locale) => catalog(locale).eventSuccession);
-
         // Assert
         for (const field of ['label', 'description', 'placeholder'] as const) {
-            expect(es?.[field]).toBeTruthy();
-            expect(en?.[field]).toBeTruthy();
-            expect(pt?.[field]).toBeTruthy();
-            expect(en?.[field]).not.toBe(es?.[field]);
-            expect(pt?.[field]).not.toBe(es?.[field]);
+            const [es, en, pt] = LOCALES.map((locale) => trans[locale][`${PREFIX}.${field}`]);
+            expect(es).toBeTruthy();
+            expect(en).toBeTruthy();
+            expect(pt).toBeTruthy();
+            expect(en).not.toBe(es);
+            expect(pt).not.toBe(es);
         }
-        expect(es?.label).toBe('Continúa a la edición');
+        expect(trans.es[`${PREFIX}.label`]).toBe('Continúa a la edición');
     });
 });
