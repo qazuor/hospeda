@@ -96,7 +96,9 @@ describe('EventConsolidatedConfig', () => {
 
             // Assert
             expect(field?.type).toBe(FieldTypeEnum.EVENT_SELECT);
-            expect(field?.label).toBe('Continúa a la edición');
+            expect(field?.label).toBe('admin-entities.eventSuccession.label');
+            expect(field?.description).toBe('admin-entities.eventSuccession.description');
+            expect(field?.placeholder).toBe('admin-entities.eventSuccession.placeholder');
             expect(field?.required).toBe(false);
             expect((field?.typeConfig as { searchMode?: string } | undefined)?.searchMode).toBe(
                 'server'

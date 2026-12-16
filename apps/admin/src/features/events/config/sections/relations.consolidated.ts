@@ -1,11 +1,16 @@
+import type { useTranslations } from '@repo/i18n';
 import { PermissionEnum } from '@repo/schemas';
 import { FieldTypeEnum, LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
 
 /**
- * Consolidated configuration for the Relations section of event
+ * Consolidated configuration for the Relations section of event.
+ *
+ * @param t - Translation function from `useTranslations()`.
  */
-export const createRelationsConsolidatedSection = (): ConsolidatedSectionConfig => ({
+export const createRelationsConsolidatedSection = (
+    t: ReturnType<typeof useTranslations>['t']
+): ConsolidatedSectionConfig => ({
     id: 'relations',
     title: 'Ubicación y Organizador',
     description: 'Relaciones con ubicación y organizador del evento',
@@ -82,10 +87,9 @@ export const createRelationsConsolidatedSection = (): ConsolidatedSectionConfig 
             type: FieldTypeEnum.EVENT_SELECT,
             required: false,
             modes: ['view', 'edit'],
-            label: 'Continúa a la edición',
-            description:
-                'Edición siguiente de este evento recurrente. Cuando esa edición esté publicada, la página de este evento redirige (301) a ella. Quitar el vínculo deshace la redirección.',
-            placeholder: 'Busca la edición siguiente',
+            label: t('admin-entities.eventSuccession.label'),
+            description: t('admin-entities.eventSuccession.description'),
+            placeholder: t('admin-entities.eventSuccession.placeholder'),
             sendNullWhenCleared: true,
             permissions: {
                 view: [PermissionEnum.EVENT_VIEW_ALL],
