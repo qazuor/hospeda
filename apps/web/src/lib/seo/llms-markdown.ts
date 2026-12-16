@@ -64,7 +64,7 @@ export function truncateSummary({
     readonly maxLength: number;
     readonly maxSentences?: number;
 }): string {
-    const collapsed = text.replace(/\s+/g, ' ').trim();
+    const collapsed = normalizeInline(text);
     if (!collapsed) return '';
     const sentences = collapsed.split(/(?<=[.!?…])\s+/);
     const kept =
@@ -77,9 +77,49 @@ export function truncateSummary({
     return `${cut}…`;
 }
 
-/** Escapes the characters that would end or break a markdown link label. */
-function escapeLinkText(text: string): string {
-    return text.replace(/([[\]\\])/g, '\\$1');
+/**
+ * Control characters, line/paragraph separators and any whitespace run.
+ * Entity text is user-editable: a raw newline would let a name start a new
+ * markdown line, heading or link in a file LLMs read as instructions.
+ */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
+const UNSAFE_WHITESPACE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029\s]+/g;
+
+/**
+ * Collapses every control character, line break (including U+2028/U+2029)
+ * and whitespace run to one space, and trims. Applied to every interpolated
+ * entity field so none of them can break out of its list line.
+ *
+ * @param text - Raw entity text.
+ * @returns Single-line text.
+ */
+export function normalizeInline(text: string): string {
+    return text.replace(UNSAFE_WHITESPACE, ' ').trim();
+}
+
+/**
+ * Makes entity text safe as a markdown link label (or any inline fragment that
+ * must not open a link, autolink or HTML tag): normalized to one line, with
+ * `[`, `]`, `\`, `(`, `)`, `<` and `>` backslash-escaped.
+ *
+ * @param text - Raw entity text.
+ * @returns Escaped single-line text.
+ */
+export function escapeLinkText(text: string): string {
+    return normalizeInline(text).replace(/([[\]\\()<>])/g, '\\$1');
+}
+
+/**
+ * Makes entity prose safe after the `: ` of a list line: one line, and no
+ * `[`, `]`, `<`, `>` (or a `\` that could un-escape them) able to open a link
+ * or tag. Parentheses stay readable: without a `[...]` before them they
+ * cannot form a link.
+ *
+ * @param text - Already normalized entity prose.
+ * @returns Escaped text.
+ */
+function escapeDescription(text: string): string {
+    return normalizeInline(text).replace(/([[\]\\<>])/g, '\\$1');
 }
 
 /** One llms.txt list line: `- [label](url): description`. */
@@ -180,13 +220,13 @@ function eventDescription({
     readonly maxSentences?: number;
 }): string {
     const schedule = formatEventSchedule({ event });
-    const facts = [schedule, event.place].filter(Boolean).join(', en ');
+    const facts = [schedule, escapeLinkText(event.place)].filter(Boolean).join(', en ');
     const summary = truncateSummary({
         text: event.summary,
         maxLength: summaryMaxLength,
         maxSentences
     });
-    return [facts, summary].filter(Boolean).join('. ');
+    return [facts, escapeDescription(summary)].filter(Boolean).join('. ');
 }
 
 function organizationLines({ siteUrl }: { readonly siteUrl: string }): readonly string[] {
@@ -247,7 +287,9 @@ function entityLines({
         linkLine({
             label: entity.name,
             url: pageUrl({ siteUrl, path: pathFor(entity.slug) }),
-            description: truncateSummary({ text: entity.summary, maxLength, maxSentences })
+            description: escapeDescription(
+                truncateSummary({ text: entity.summary, maxLength, maxSentences })
+            )
         })
     );
 }

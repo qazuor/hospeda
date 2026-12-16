@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     fetchAllPublicItems,
     isPubliclyListed,
+    isSafeSlug,
     LlmsCatalogUnavailableError
 } from '../../../src/lib/seo/llms-catalog';
 
@@ -107,5 +108,20 @@ describe('isPubliclyListed', () => {
         [{ lifecycleState: 'ARCHIVED' }, false]
     ])('%j → %s', (item, expected) => {
         expect(isPubliclyListed(item)).toBe(expected);
+    });
+});
+
+describe('isSafeSlug', () => {
+    it.each([
+        ['colon', true],
+        ['casa-de-campo-2', true],
+        ['../admin', false],
+        ['a/b', false],
+        ['con espacio', false],
+        ['Mayus', false],
+        ['x)](https://evil.example', false],
+        ['', false]
+    ])('%j → %s', (slug, expected) => {
+        expect(isSafeSlug(slug)).toBe(expected);
     });
 });

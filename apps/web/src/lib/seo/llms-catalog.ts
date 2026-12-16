@@ -149,10 +149,27 @@ export function isPubliclyListed(item: RawItem): boolean {
     return true;
 }
 
+/**
+ * The only slugs a URL is built from. A slug outside it (`/`, spaces, `..`,
+ * markdown) could escape its path segment or the link it is written in, so the
+ * entity is dropped rather than encoded: a public page never has such a slug.
+ */
+const SAFE_SLUG = /^[a-z0-9-]+$/;
+
+/**
+ * Whether a slug is safe to build an `/es/<kind>/<slug>/` URL from.
+ *
+ * @param slug - Raw slug.
+ * @returns `true` for lowercase ASCII letters, digits and hyphens only.
+ */
+export function isSafeSlug(slug: string): boolean {
+    return SAFE_SLUG.test(slug);
+}
+
 function toEntity(item: RawItem): LlmsEntity | null {
     const slug = readString(item.slug);
     const name = readString(item.name) || readString(item.title);
-    if (!slug || !name || !isPubliclyListed(item)) return null;
+    if (!slug || !name || !isSafeSlug(slug) || !isPubliclyListed(item)) return null;
     return { slug, name, summary: readString(item.summary) };
 }
 
