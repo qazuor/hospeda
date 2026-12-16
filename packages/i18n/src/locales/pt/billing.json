@@ -316,6 +316,19 @@
                 "partner": "parceiros",
                 "unknown": "Hospeda",
                 "venue": "Comer e sair"
+            },
+            "promoCode": {
+                "label": "Você tem um código de desconto? (opcional)",
+                "hint": "Se você tem um código promocional, digite aqui.",
+                "errors": {
+                    "notFound": "Não encontramos esse código. Confira ou deixe o campo vazio.",
+                    "notForVertical": "Este código não pode ser usado com este plano.",
+                    "notAvailable": "Este código não está mais disponível.",
+                    "unsupportedCurrency": "Este código não está disponível para a moeda deste plano.",
+                    "belowProviderMinimum": "Com este código, o valor ficaria abaixo do mínimo que o Mercado Pago permite cobrar.",
+                    "alreadyRedeemed": "Você já usou este código.",
+                    "notCombinable": "Este código não pode ser combinado com o seu desconto por indicação."
+                }
             }
         },
         "return": {
@@ -1099,5 +1112,20 @@
             "next": "Próxima renovação: {{date}}",
             "withSubscription": "Renova com a sua assinatura"
         }
+    },
+    "referee": {
+        "notice": {
+            "firstCharge": "{{discount}} de desconto no seu primeiro pagamento mensal, graças à sua indicação.",
+            "nCharges_one": "{{discount}} de desconto no seu primeiro pagamento mensal, graças à sua indicação.",
+            "nCharges_other": "{{discount}} de desconto nos seus primeiros {{count}} pagamentos mensais, graças à sua indicação.",
+            "forever": "{{discount}} de desconto em todos os seus pagamentos mensais, graças à sua indicação."
+        },
+        "invited": {
+            "firstCharge": "Você foi convidado: {{discount}} de desconto no seu primeiro pagamento mensal.",
+            "nCharges_one": "Você foi convidado: {{discount}} de desconto no seu primeiro pagamento mensal.",
+            "nCharges_other": "Você foi convidado: {{discount}} de desconto nos seus primeiros {{count}} pagamentos mensais.",
+            "forever": "Você foi convidado: {{discount}} de desconto em todos os seus pagamentos mensais."
+        },
+        "monthlyOnly": "O desconto por indicação vale apenas para planos mensais."
     }
 }

@@ -1906,7 +1906,8 @@
                 "uses": "Usos",
                 "validity": "Vigencia",
                 "status": "Estado",
-                "actions": "Acciones"
+                "actions": "Acciones",
+                "purpose": "Uso del sistema"
             },
             "availability": {
                 "open": "Abierto",
@@ -1969,7 +1970,9 @@
                 "noEndDate": "Dejalo vacío para no fijar fecha de fin.",
                 "stackable": "Se puede apilar con otra promo activa",
                 "usableWithAnother": "Usable con otra promo activa",
-                "stackableHelp": "Estas opciones rigen sólo entre promos; no configuran combinaciones con cortesías o grants."
+                "stackableHelp": "Estas opciones rigen sólo entre promos; no configuran combinaciones con cortesías o grants.",
+                "referralReferee": "Reservar para el programa de referidos",
+                "referralRefereeHelp": "Los clientes no pueden escribirlo; lo aplica el programa de referidos. Sólo para descuentos."
             },
             "rejections": {
                 "forbidden": "Sólo una persona SUPER_ADMIN puede crear o cerrar códigos.",
@@ -1984,6 +1987,9 @@
                 "createError": "No se pudo crear el código promocional.",
                 "closed": "Código promocional cerrado.",
                 "closeError": "No se pudo cerrar el código promocional."
+            },
+            "systemPurpose": {
+                "REFERRAL_REFEREE": "Referidos"
             }
         }
     },
@@ -2976,5 +2982,149 @@
         "notSettleable": "Este pago no admite asentar un reembolso: está en estado «{{status}}».",
         "settleNoPermission": "No tenés permiso para asentar reembolsos hechos por fuera del sistema.",
         "settled": "Reembolso {{refundId}} asentado con estado {{status}}."
+    },
+    "referrals": {
+        "title": "Referidos",
+        "description": "Listado de referidos, anulaciones y valores del programa.",
+        "loading": "Cargando referidos...",
+        "loadError": "No se pudieron cargar los referidos.",
+        "retry": "Reintentar",
+        "empty": "No hay referidos para estos filtros.",
+        "pagination": "Paginación",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "cancel": "Cancelar",
+        "noReward": "Sin premio",
+        "total": "Total",
+        "columns": {
+            "referrer": "Quien refiere",
+            "referee": "Referido",
+            "code": "Código",
+            "status": "Estado",
+            "reward": "Premio",
+            "createdAt": "Alta",
+            "actions": "Acciones"
+        },
+        "filters": {
+            "status": "Estado",
+            "allStatuses": "Todos los estados",
+            "referrer": "ID de quien refiere",
+            "referrerPlaceholder": "UUID del usuario",
+            "clear": "Limpiar",
+            "referrerInvalid": "Ingresá un UUID válido: mientras tanto el filtro no se aplica."
+        },
+        "status": {
+            "SIGNED_UP": "Registrado",
+            "QUALIFYING": "En espera",
+            "QUALIFIED": "Calificado",
+            "REWARDED": "Premiado",
+            "VOIDED": "Anulado"
+        },
+        "voidReason": {
+            "SELF": "Autoreferido",
+            "PRIOR_SUBSCRIBER": "Ya era suscriptor",
+            "REFUNDED": "Reembolsado",
+            "CHARGEBACK": "Contracargo",
+            "ADMIN": "Anulado por un admin"
+        },
+        "needsReview": {
+            "label": "Requiere revisión",
+            "hint": "El sistema no pudo determinar si el beneficio se aplicó. Revisá en MercadoPago y marcalo aplicado, reintentalo o anulalo."
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Pendiente de aplicar",
+            "APPLIED": "Aplicado",
+            "VOIDED": "Anulado",
+            "OVER_CAP": "Sobre el tope"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Mes de cortesía",
+            "TRIAL_EXTENSION": "Extensión de prueba",
+            "BANKED_MONTH": "Mes acumulado"
+        },
+        "months_one": "{{count}} mes",
+        "months_other": "{{count}} meses",
+        "voidReferral": {
+            "button": "Anular referido",
+            "title": "Anular referido",
+            "description": "El referido queda anulado y no genera premio. Si tenía un premio pendiente, también se anula.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "Por qué se anula",
+            "reasonRequired": "El motivo es obligatorio.",
+            "confirm": "Anular referido"
+        },
+        "voidReward": {
+            "button": "Anular premio",
+            "title": "Anular premio",
+            "description": "Solo se puede anular un premio que todavía no se aplicó.",
+            "reasonLabel": "Motivo (opcional)",
+            "reasonPlaceholder": "Por qué se anula",
+            "confirm": "Anular premio"
+        },
+        "markApplied": {
+            "button": "Marcar aplicado",
+            "title": "Marcar premio aplicado",
+            "description": "Confirmá que verificaste en MercadoPago que la cortesía o la extensión de prueba se aplicó. El premio queda aplicado, cuenta para el tope anual y se envía el mail de recompensa si todavía no salió.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "Qué verificaste y dónde",
+            "confirm": "Marcar aplicado"
+        },
+        "retryReward": {
+            "button": "Reintentar",
+            "title": "Reintentar premio",
+            "description": "Se libera el premio para que el proceso automático lo vuelva a aplicar. Solo se permite cuando está probado que el intento anterior no aplicó nada.",
+            "reasonLabel": "Motivo",
+            "reasonPlaceholder": "Por qué se reintenta",
+            "confirm": "Reintentar"
+        },
+        "stuckReward": {
+            "reasonRequired": "El motivo es obligatorio."
+        },
+        "toasts": {
+            "referralVoidedTitle": "Referido anulado",
+            "referralVoidedMessage": "El referido quedó anulado y no genera premio.",
+            "rewardVoidedTitle": "Premio anulado",
+            "rewardVoidedMessage": "El premio pendiente quedó anulado.",
+            "programSavedTitle": "Programa actualizado",
+            "programSavedMessage": "Los valores del programa se guardaron.",
+            "error": "No se pudo completar la acción.",
+            "rewardMarkedAppliedTitle": "Premio aplicado",
+            "rewardMarkedAppliedMessage": "El premio quedó marcado como aplicado.",
+            "rewardRetriedTitle": "Premio liberado",
+            "rewardRetriedMessage": "El proceso automático va a volver a aplicar el premio."
+        },
+        "rejections": {
+            "REFERRAL_ADMIN_FORBIDDEN": "No tenés permiso para esta acción.",
+            "REFERRAL_NOT_FOUND": "El referido no existe.",
+            "REFERRAL_REWARD_NOT_FOUND": "El premio no existe.",
+            "REFERRAL_NOT_VOIDABLE": "Este referido ya no se puede anular.",
+            "REFERRAL_REWARD_NOT_VOIDABLE": "Este premio ya no se puede anular.",
+            "REFERRAL_REWARD_IN_FLIGHT": "El premio se está aplicando en este momento. Probá de nuevo en unos minutos.",
+            "REFERRAL_PROGRAM_STALE": "Otro admin cambió los valores del programa. Cargamos los valores actuales: revisá y volvé a aplicar tu cambio.",
+            "INVALID_REFERRAL_PROGRAM_INPUT": "Los valores del programa no son válidos.",
+            "REFERRAL_REWARD_NOT_STUCK": "Este premio ya no está trabado. Recargá la lista.",
+            "REFERRAL_REWARD_RETRY_UNSAFE": "No se puede reintentar: no se sabe si el beneficio ya se aplicó. Verificalo en MercadoPago y usá «Marcar aplicado», o anulá el premio.",
+            "REFERRAL_REWARD_CLAIM_UNREADABLE": "No se puede leer el intento trabado. Anulá el premio."
+        },
+        "program": {
+            "title": "Valores del programa",
+            "description": "Estos valores rigen para los referidos nuevos y para el barrido de premios.",
+            "loading": "Cargando valores...",
+            "loadError": "No se pudieron cargar los valores del programa.",
+            "rewardMonths": "Meses de premio por referido",
+            "holdDays": "Días de espera tras el primer cobro",
+            "annualCapMonths": "Tope de meses por año",
+            "cookieDays": "Días de vigencia de la cookie",
+            "enabled": "Programa habilitado",
+            "save": "Guardar valores",
+            "invalid": "Revisá los valores: los números deben ser enteros positivos (la espera puede ser 0).",
+            "updatedAt": "Última edición: {{date}}",
+            "noChanges": "No hay cambios para guardar.",
+            "refereePromoCodeId": "Código de descuento del referido",
+            "refereePromoCodeNone": "Ninguno (sin descuento para el referido)",
+            "refereePromoCodeHint": "Se aplica en el primer cobro mensual del referido.",
+            "refereePromoCodeClosed": "{{code}} (cerrado)",
+            "refereePromoCodesError": "No se pudieron cargar los códigos de descuento."
+        }
     }
 }

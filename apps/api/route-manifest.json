@@ -707,6 +707,34 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing/referrals"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/:id/void"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/mark-applied"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/retry"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/void"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/comments"
         },
         {
@@ -4194,6 +4222,14 @@
             "path": "/api/v1/protected/recommendations"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/referrals/me"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/referrals/referee-discount"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/protected/search-history"
         },
@@ -5136,6 +5172,14 @@
         {
             "method": "GET",
             "path": "/api/v1/public/qr/:slug"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/referrals/r/:code"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/referrals/referee-offer"
         },
         {
             "method": "GET",

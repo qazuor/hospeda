@@ -23,7 +23,8 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 
 import { CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
-import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import { isListingIndexable } from '@/lib/seo/listing-indexability';
 import { hasOnlyPaginationParams } from '@/lib/cache/listing-cache';
 import { isPageOutOfRange } from '@/lib/listing/listing-pagination';
 const locale = Astro.locals.locale as SupportedLocale;
@@ -37,6 +38,8 @@ if (!locResult.ok) return new Response(null, { status: 404 });
 const locData = locResult.data as Record<string, unknown>;
 const locationId = String(locData.id || '');
 const locationName = String(locData.name || slug);
+const city = locData.cityDestination;
+const destinationName = city && typeof city === 'object' && 'name' in city && typeof city.name === 'string' ? city.name : locationName;
 
 // --- Edge cacheability (HOS-369 W2-3) ---
 // After the two 404 guards, so an error response is never marked shareable.
@@ -71,6 +74,8 @@ const result = locationDestinationId
 const hasError = result !== null && !result.ok;
 const items = result?.ok ? result.data.items : [];
 const total = result?.ok ? result.data.pagination.total : 0;
+const fetchOk = result?.ok === true && !result.degraded && !locResult.degraded;
+markResponseDegradedFromApi({ locals: Astro.locals, results: result ? [locResult, result] : [locResult] });
 const totalPages = result?.ok ? result.data.pagination.totalPages : 0;
 if (isPageOutOfRange({ page, totalPages: result?.ok ? totalPages : null })) {
 	return new Response(null, { status: 404 });
@@ -80,7 +85,7 @@ const baseUrl = buildUrl({ locale, path: `eventos/en/${slug}` });
 
 ---
 
-<ListingLayout locale={locale} title={`${locationName} - ${t('events.title', 'Eventos')}`} showFilters={false} totalCount={total}>
+<ListingLayout locale={locale} title={`${locationName} - ${t('events.title', 'Eventos')}`} description={t('events.locationMetaDescription', undefined, { type: t('events.title'), location: locationName, destination: destinationName })} noindex={!isListingIndexable({ fetchOk, total })} showFilters={false} totalCount={total}>
 	<Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'events' }), path: 'eventos' }, { label: locationName }]} />
 	<ListingPageHeader slot="page-header" locale={locale} tagline={t('events.byLocation.tagline', 'Lugar')} title={locationName} />
 	{hasError && result && !result.ok && <ErrorBanner locale={locale} error={result.error} entityName="eventos" />}

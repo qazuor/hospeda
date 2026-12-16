@@ -902,6 +902,7 @@ export enum PermissionEnum {
     BILLING_MIGRATE_PLAN = 'billing.migratePlan', // Allows announcing or cancelling the migration of a retired plan version's customers (administrative action 17, NUCLEO/08 §3). SUPER_ADMIN-only.
     BILLING_PAUSE_SUBSCRIPTION = 'billing.pauseSubscription', // Allows pausing or resuming a customer's subscription (administrative action 9, NUCLEO/08 §3). SUPER_ADMIN-only.
     BILLING_CHANGE_SUBSCRIPTION_PLAN = 'billing.changeSubscriptionPlan', // Allows changing a customer's subscription plan (administrative action 10, NUCLEO/08 §3). SUPER_ADMIN-only.
+    BILLING_MANAGE_REFERRALS = 'billing.manageReferrals', // Allows listing referrals, voiding a referral or a pending reward, and editing the referral program values (HOS-3059). SUPER_ADMIN-only by role grant.
     USER_UPDATE_SELF = 'user.update.self', // Umbrella gate for the Mi cuenta area (Perfil, Preferencias, Notificaciones, Seguridad, Etiquetas). Distinct from USER_UPDATE_ANY (admin-on-other) and USER_UPDATE_PROFILE (legacy alias kept for back-compat).
     AI_SETTINGS_MANAGE = 'ai.settings.manage', // Allows managing AI provider credentials, settings, prompts, and usage reports (Plataforma → IA). SUPER_ADMIN-only (SPEC-173).
     AI_CONVERSATION_VIEW_ANY = 'aiConversation.viewAny', // Allows reading the listing AI chat conversations of any listing, anonymised and with personal data redacted (HOS-2075). SUPER_ADMIN-only.

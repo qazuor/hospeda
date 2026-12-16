@@ -83,7 +83,8 @@ describe('buildProfileHubSections', () => {
             'editProfile',
             'subscription',
             'preferences',
-            'newsletter'
+            'newsletter',
+            'referrals'
         ]);
         expect(section(sections, 'help')?.rows.map((row) => row.id)).toEqual(['whatsNew', 'help']);
         expect(section(sections, 'discover')?.rows.length).toBeGreaterThan(0);
@@ -125,7 +126,8 @@ describe('buildProfileHubSections', () => {
             'preferences',
             'newsletter',
             'aiAssistants',
-            'addons'
+            'addons',
+            'referrals'
         ]);
     });
 

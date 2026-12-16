@@ -6351,14 +6351,19 @@ export const billingSubscriptionApi = {
     /** Start signup for the selected billing option. */
     start({
         billingOptionId,
-        payerEmail
+        payerEmail,
+        promoCode
     }: {
         readonly billingOptionId: string;
         readonly payerEmail: string;
+        /** HOS-3104: a discount code typed at checkout; the key is omitted when empty. */
+        readonly promoCode?: string;
     }): Promise<ApiResult<StartSubscriptionResponse>> {
         return apiClient.postProtected<StartSubscriptionResponse>({
             path: `${PROTECTED}/billing/subscriptions`,
-            body: { billingOptionId, payerEmail }
+            body: promoCode
+                ? { billingOptionId, payerEmail, promoCode }
+                : { billingOptionId, payerEmail }
         });
     },
     /** Abandon a pending signup authorization attempt. */

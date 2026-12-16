@@ -60,8 +60,12 @@ import {
 } from '../fixtures/translation-payloads';
 
 vi.mock('../../src/lib/env', () => ({
+    isLoggingEnabled: () => false,
     getApiUrl: vi.fn(() => 'http://api.test'),
     getSiteUrl: vi.fn(() => 'https://hospeda.test')
+}));
+vi.mock('../../src/lib/events/annual-agenda', () => ({
+    discoverAgendaYears: async () => ({ years: [], degraded: false })
 }));
 
 const SITE = 'https://hospeda.test';
@@ -112,7 +116,15 @@ function listResponse(items: readonly unknown[]): Response {
     return new Response(
         JSON.stringify({
             success: true,
-            data: { items, pagination: { page: 1, pageSize: 100, total: items.length } }
+            data: {
+                items,
+                pagination: {
+                    page: 1,
+                    pageSize: 100,
+                    total: items.length,
+                    totalPages: items.length ? 1 : 0
+                }
+            }
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
@@ -268,7 +280,7 @@ describe('every entity detail page feeds the predicate to DetailLayout', () => {
 
     it('the sitemap passes each kind to the same predicate', () => {
         const src = readFileSync(
-            resolve(__dirname, '../../src/pages/sitemap-dynamic.xml.ts'),
+            resolve(__dirname, '../../src/lib/seo/entity-sitemaps.ts'),
             'utf8'
         );
         for (const kind of [
@@ -279,8 +291,8 @@ describe('every entity detail page feeds the predicate to DetailLayout', () => {
             'venue',
             'experience'
         ]) {
-            expect(src).toContain(`translationKind: '${kind}'`);
+            expect(src).toContain(`kind: '${kind}'`);
         }
-        expect(src).toContain('resolveTranslatedLocales({ entity: item, kind: translationKind })');
+        expect(src).toContain('resolveTranslatedLocales({ entity: item, kind: entityKind })');
     });
 });

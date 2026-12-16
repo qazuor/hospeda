@@ -1,9 +1,22 @@
-import { Text } from '@react-email/components';
+import { Link, Text } from '@react-email/components';
 import { Button, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 
 /** Subject of P1's credited-payment receipt notice (HOS-1675). */
 export const PAYMENT_CREDITED_SUBJECT = 'Recibimos tu pago';
+
+/** The referral program's values the receipt's call to action needs (HOS-3101). */
+export interface PaymentCreditedReferralCta {
+    /** Site origin the link is built on (no trailing slash). */
+    readonly baseUrl: string;
+    /** Months a referral earns, read from `referral_program` by the caller (G7). */
+    readonly rewardMonths: number;
+}
+
+/** «un mes» for one month, «N meses» otherwise. */
+function formatRewardMonths(months: number): string {
+    return months === 1 ? 'un mes' : `${months} meses`;
+}
 
 /** P1 transition: the credited-payment receipt email (HOS-1675). */
 export function PaymentCredited({
@@ -11,7 +24,8 @@ export function PaymentCredited({
     receiptNumber,
     creditedDate,
     planName,
-    receiptUrl
+    receiptUrl,
+    referralCta
 }: {
     readonly amount: string;
     /** User-facing plan the payment belongs to (HOS-1993); absent for add-ons and legacy rows. */
@@ -20,6 +34,8 @@ export function PaymentCredited({
     readonly creditedDate: string;
     /** Authenticated page that opens the receipt (HOS-2566); the button is omitted without it. */
     readonly receiptUrl?: string | null;
+    /** One line inviting the payer to the referral program (HOS-3101); omitted when the program is off. */
+    readonly referralCta?: PaymentCreditedReferralCta | null;
 }) {
     return (
         <EmailLayout previewText={PAYMENT_CREDITED_SUBJECT}>
@@ -36,6 +52,13 @@ export function PaymentCredited({
                 de tu pago.
             </Text>
             {receiptUrl ? <Button href={receiptUrl}>Ver recibo</Button> : null}
+            {referralCta ? (
+                <Text>
+                    <Link href={`${referralCta.baseUrl}/es/mi-cuenta/referidos/`}>
+                        {`Invitá a un colega y ganá ${formatRewardMonths(referralCta.rewardMonths)} gratis`}
+                    </Link>
+                </Text>
+            ) : null}
         </EmailLayout>
     );
 }

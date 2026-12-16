@@ -179,3 +179,99 @@ describe('HOS-1761 the promo code dialog keeps its footer visible', () => {
         expect(create).toBeInTheDocument();
     });
 });
+
+describe('HOS-3104 PromoCodeCreateDialog reserves a code for the referral program', () => {
+    beforeEach(() => {
+        fetchApi.mockReset();
+        fetchApi.mockResolvedValue({ data: { data: {} } });
+    });
+
+    function fillPercentDraft() {
+        fireEvent.change(screen.getByLabelText('Código (mayúsculas)'), {
+            target: { value: 'REFEREE50' }
+        });
+        fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '50' } });
+        fireEvent.change(screen.getByLabelText('Duración'), { target: { value: 'FIRST_CHARGE' } });
+    }
+
+    async function review() {
+        fireEvent.click(screen.getByRole('button', { name: 'Revisar' }));
+        await screen.findByTestId('promo-code-confirmation');
+    }
+
+    async function createAndGetBody() {
+        fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+        await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(1));
+        return fetchApi.mock.calls[0]?.[0].body as Record<string, unknown>;
+    }
+
+    it('sends systemPurpose REFERRAL_REFEREE when the box is checked and shows it in the review', async () => {
+        // Arrange
+        renderDialog();
+        fillPercentDraft();
+        // Act
+        fireEvent.click(screen.getByTestId('promo-code-referral-referee'));
+        await review();
+        const purpose = screen.getByTestId('promo-code-confirmation-purpose');
+        const body = await createAndGetBody();
+        // Assert
+        expect(purpose).toHaveTextContent('Referidos');
+        expect(body.systemPurpose).toBe('REFERRAL_REFEREE');
+    });
+
+    it('omits systemPurpose when the box is not checked', async () => {
+        // Arrange
+        renderDialog();
+        fillPercentDraft();
+        // Act
+        await review();
+        const body = await createAndGetBody();
+        // Assert
+        expect(screen.queryByTestId('promo-code-confirmation-purpose')).toBeNull();
+        expect(body).not.toHaveProperty('systemPurpose');
+    });
+
+    it('disables the box for a trial extension and never sends systemPurpose for it', async () => {
+        // Arrange
+        renderDialog();
+        fireEvent.change(screen.getByLabelText('Código (mayúsculas)'), {
+            target: { value: 'TRIAL10' }
+        });
+        fireEvent.click(screen.getByTestId('promo-code-referral-referee'));
+        expect(screen.getByTestId('promo-code-referral-referee')).toBeChecked();
+        // Act
+        fireEvent.change(screen.getByLabelText('Efecto'), { target: { value: 'TRIAL_EXTENSION' } });
+        // Assert
+        const box = screen.getByTestId('promo-code-referral-referee');
+        expect(box).toBeDisabled();
+        expect(box).not.toBeChecked();
+        await review();
+        const body = await createAndGetBody();
+        expect(body).not.toHaveProperty('systemPurpose');
+    });
+
+    it('re-enables the box, unchecked, when the effect goes back to a discount', () => {
+        // Arrange
+        renderDialog();
+        fireEvent.click(screen.getByTestId('promo-code-referral-referee'));
+        fireEvent.change(screen.getByLabelText('Efecto'), { target: { value: 'TRIAL_EXTENSION' } });
+        // Act
+        fireEvent.change(screen.getByLabelText('Efecto'), { target: { value: 'DISCOUNT' } });
+        // Assert
+        expect(screen.getByTestId('promo-code-referral-referee')).toBeEnabled();
+        expect(screen.getByTestId('promo-code-referral-referee')).not.toBeChecked();
+    });
+
+    it('never builds systemPurpose for a trial extension even if the flag is still set', () => {
+        // Arrange
+        const values = {
+            ...initialPromoCodeFormValues,
+            kind: 'TRIAL_EXTENSION' as const,
+            referralReferee: true
+        };
+        // Act
+        const request = makePromoCodeCreateRequest(values);
+        // Assert
+        expect(request).not.toHaveProperty('systemPurpose');
+    });
+});

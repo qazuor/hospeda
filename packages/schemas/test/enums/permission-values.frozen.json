@@ -138,6 +138,7 @@
     "billing.grantComplimentary",
     "billing.liftReconciliationMark",
     "billing.managePromoCodes",
+    "billing.manageReferrals",
     "billing.migratePlan",
     "billing.pauseSubscription",
     "billing.providerWatch.manage",

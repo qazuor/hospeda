@@ -13,7 +13,8 @@ import type {
     ListingNamesReader,
     PartnerClaimSecretIssuer,
     ReceiptAccessTokenIssuer,
-    ReconciliationSubjectsReader
+    ReconciliationSubjectsReader,
+    ReferralProgramReader
 } from '@repo/notifications';
 import { createOutboxMailRenderer } from '@repo/notifications';
 import { buildOutboxRendererRegistry } from '../email-outbox/outbox-renderer-registry.js';
@@ -65,6 +66,11 @@ export const previewIssueReceiptAccessToken: ReceiptAccessTokenIssuer = async ()
     token: 'preview-receipt-access-token-000000000000000'.slice(0, 43)
 });
 
+/** Fake referral-program reader: an enabled program, nothing read (HOS-3101). */
+export const previewReadReferralProgram: ReferralProgramReader = async () => ({
+    rewardMonths: 1
+});
+
 /** Fake claim-secret issuer: returns a fixed secret and writes nothing. */
 export const previewIssuePartnerClaimSecret: PartnerClaimSecretIssuer = async () => ({
     secret: PREVIEW_PARTNER_CLAIM_SECRET
@@ -99,6 +105,7 @@ export function buildEmailPreviewDeps(input: BuildEmailPreviewDepsInput): EmailC
         readReconciliationSubjects: previewReadReconciliationSubjects,
         issuePartnerClaimSecret: previewIssuePartnerClaimSecret,
         issueReceiptAccessToken: previewIssueReceiptAccessToken,
+        readReferralProgram: previewReadReferralProgram,
         ...(input.adminUrl ? { adminUrl: input.adminUrl } : {}),
         ...(input.environmentLabel ? { environmentLabel: input.environmentLabel } : {})
     });

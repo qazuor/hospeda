@@ -1,6 +1,19 @@
 import { z } from 'zod';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
 
+/**
+ * HOS-3104: the closed list of system flows a promo code can be reserved for.
+ * `@repo/db` builds `ck_promo_code_system_purpose` from it. A system code is
+ * never redeemed by typing it; the system applies it (the referral program
+ * applies `REFERRAL_REFEREE` to an attributed referee's first monthly payment).
+ */
+export const PROMO_SYSTEM_PURPOSE_VALUES = ['REFERRAL_REFEREE'] as const;
+
+/** Zod schema for {@link PROMO_SYSTEM_PURPOSE_VALUES}. */
+export const PromoSystemPurposeSchema = z.enum(PROMO_SYSTEM_PURPOSE_VALUES);
+/** One system purpose of a promo code. */
+export type PromoSystemPurpose = z.infer<typeof PromoSystemPurposeSchema>;
+
 /** Admin action 21 effect. FIXED values are expressed in minor currency units (centavos). */
 export const AdminPromoCodeEffectSchema = z.discriminatedUnion('kind', [
     z
@@ -36,9 +49,14 @@ export const AdminPromoCodeCreateRequestSchema = z
         validFrom: z.coerce.date().optional(),
         validUntil: z.coerce.date().nullable(),
         stackable: z.boolean(),
-        usableWithAnotherActive: z.boolean()
+        usableWithAnotherActive: z.boolean(),
+        /** HOS-3104: reserve the code for a system flow; omitted or null = a code people type. */
+        systemPurpose: PromoSystemPurposeSchema.nullable().optional()
     })
     .superRefine((input, ctx) => {
+        if (input.systemPurpose && input.effect.kind !== 'DISCOUNT') {
+            ctx.addIssue({ code: 'custom', path: ['systemPurpose'] });
+        }
         if (input.allVerticals !== (input.verticals === null)) {
             ctx.addIssue({ code: 'custom', path: ['verticals'] });
         }
@@ -77,6 +95,8 @@ export const AdminPromoCodeSchema = z.object({
     validUntil: z.string().datetime().nullable(),
     stackable: z.boolean(),
     usableWithAnotherActive: z.boolean(),
+    /** HOS-3104: the system flow that owns the code, null for a code people type. */
+    systemPurpose: PromoSystemPurposeSchema.nullable(),
     closedAt: z.string().datetime().nullable(),
     closedBy: z.string().uuid().nullable(),
     createdAt: z.string().datetime(),

@@ -29,6 +29,7 @@ export * from './reconciliation-mark-reasons.ts';
 export * from './reconciliation-summary-window.dbschema.ts';
 export * from './reconciliation-sweep-run.dbschema.ts';
 export * from './reference-tables.ts';
+export * from './referral.dbschema.ts';
 export * from './refund.dbschema.ts';
 export * from './refund-call.dbschema.ts';
 export * from './scheduled-change.dbschema.ts';

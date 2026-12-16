@@ -23,7 +23,8 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
-import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { applyCacheHeaders, markResponseDegradedFromApi } from '@/lib/cache/response-cache';
+import { isListingIndexable } from '@/lib/seo/listing-indexability';
 import { hasOnlyPaginationParams } from '@/lib/cache/listing-cache';
 import { isPageOutOfRange } from '@/lib/listing/listing-pagination';
 const locale = Astro.locals.locale as SupportedLocale;
@@ -62,6 +63,8 @@ const result = await eventsApi.list({ destinationId: destId, page, pageSize });
 const hasError = !result.ok;
 const items = result.ok ? result.data.items : [];
 const total = result.ok ? result.data.pagination.total : 0;
+const fetchOk = result.ok && !result.degraded && !destResult.degraded;
+markResponseDegradedFromApi({ locals: Astro.locals, results: [destResult, result] });
 const totalPages = result.ok ? result.data.pagination.totalPages : 0;
 if (isPageOutOfRange({ page, totalPages: result.ok ? totalPages : null })) {
 	return new Response(null, { status: 404 });
@@ -85,7 +88,7 @@ const heading = t('events.typeInLocation', '{{type}} en {{location}}', {
 
 ---
 
-<ListingLayout locale={locale} title={heading} showFilters={false} totalCount={total}>
+<ListingLayout locale={locale} title={heading} description={t('events.destinationMetaDescription', undefined, { listing: heading })} noindex={!isListingIndexable({ fetchOk, total })} showFilters={false} totalCount={total}>
 	<Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'destinations' }), path: 'destinos' }, { label: destName, path: `destinos/${slug}` }, { label: breadcrumbLabel({ t, key: 'events' }) }]} />
 	<ListingPageHeader slot="page-header" locale={locale} tagline={t('events.tagline', 'No te pierdas nada')} title={heading} />
 	{hasError && !result.ok && <ErrorBanner locale={locale} error={result.error} entityName="eventos" />}

@@ -16,15 +16,19 @@ import {
     type SignupTouristVipNotice,
     type SignupTrialNotice
 } from '@/lib/billing/signup-checkout';
+import { normalizeSignupPromoCode, readSignupPromoRejection } from '@/lib/billing/signup-promo';
 import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-email';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import { PaidSignupsPausedNotice } from './PaidSignupsPausedNotice';
 import { PayerEmailInput } from './PayerEmailInput';
 import { PendingAttemptPanel } from './PendingAttemptPanel';
+import { RefereeDiscountNotice } from './RefereeDiscountNotice.client';
 import { RememberedPayerEmailNote } from './RememberedPayerEmailNote';
 import styles from './SignupCheckout.module.css';
 import { SignupCheckoutSummary } from './SignupCheckoutSummary';
+import { SignupPromoCodeInput } from './SignupPromoCodeInput';
+import { TouristVipNoticeBlock } from './TouristVipNoticeBlock';
 
 /** Props for the minimum protected signup checkout island. */
 export interface SignupCheckoutProps {
@@ -39,12 +43,6 @@ export interface SignupCheckoutProps {
     readonly pendingAttempt: SignupPendingAttempt | null;
     readonly manualPaymentOnly: boolean;
 }
-
-const TOURIST_VIP_NOTICE_KEY: Record<SignupTouristVipNotice['kind'], string> = {
-    CANCELLED_ON_RETURN: 'billing.checkout.signup.touristVipNotice.cancelledOnReturn',
-    CANCELLED_ON_ACTIVATION: 'billing.checkout.signup.touristVipNotice.cancelledOnActivation',
-    UNKNOWN: 'billing.checkout.signup.touristVipNotice.unknown'
-};
 
 type CheckoutView =
     | { readonly state: 'idle' | 'submitting' }
@@ -118,6 +116,9 @@ export function SignupCheckout({
     useEffect(() => {
         if (refusedPayerEmail !== null) payerEmailInputRef.current?.focus();
     }, [refusedPayerEmail]);
+    // HOS-3104: the optional code typed at checkout, and why the API refused it.
+    const [promoCode, setPromoCode] = useState('');
+    const [promoErrorKey, setPromoErrorKey] = useState<string | null>(null);
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
 
     const start = async () => {
@@ -128,12 +129,21 @@ export function SignupCheckout({
             return;
         }
         setView({ state: 'submitting' });
+        setPromoErrorKey(null);
         try {
             const result = await billingSubscriptionApi.start({
                 billingOptionId,
-                payerEmail: resolvedEmail.email
+                payerEmail: resolvedEmail.email,
+                promoCode: normalizeSignupPromoCode({ value: promoCode })
             });
             if (!result.ok) {
+                const promoRejection = readSignupPromoRejection({ error: result.error });
+                if (promoRejection) {
+                    // The typed code was refused: keep the form open so it can be fixed or cleared.
+                    setPromoErrorKey(promoRejection.messageKey);
+                    setView({ state: 'idle' });
+                    return;
+                }
                 // HOS-1749: new paid signups are paused by an admin; retrying cannot help.
                 if (
                     result.error.status === 409 &&
@@ -271,6 +281,10 @@ export function SignupCheckout({
                             vertical={vertical}
                         />
                     )}
+                    <RefereeDiscountNotice
+                        locale={locale}
+                        cycle={planSummary?.cycle ?? null}
+                    />
                     {usingRememberedEmail ? (
                         <div className={styles.payerEmailField}>
                             <RememberedPayerEmailNote
@@ -301,6 +315,16 @@ export function SignupCheckout({
                             }
                         />
                     )}
+                    <SignupPromoCodeInput
+                        locale={locale}
+                        value={promoCode}
+                        errorKey={promoErrorKey}
+                        disabled={busy}
+                        onChange={(value) => {
+                            setPromoCode(value);
+                            setPromoErrorKey(null);
+                        }}
+                    />
                     {trialNotice && (
                         <div
                             className={styles.trialNotice}
@@ -332,39 +356,10 @@ export function SignupCheckout({
                         </div>
                     )}
                     {touristVipNotice && (
-                        <div
-                            className={styles.trialNotice}
-                            data-testid="signup-checkout-tourist-vip-notice"
-                            role="note"
-                        >
-                            {touristVipNotice.kind === 'CANCELLED_ON_ACTIVATION' ? (
-                                <p>
-                                    {touristVipNotice.paidUntil
-                                        ? t(
-                                              'billing.checkout.signup.touristVipNotice.cancelledOnActivationUntil',
-                                              undefined,
-                                              {
-                                                  date: formatSignupWindowEnd({
-                                                      iso: touristVipNotice.paidUntil,
-                                                      locale
-                                                  }).replace(/\.$/, '')
-                                              }
-                                          )
-                                        : t(TOURIST_VIP_NOTICE_KEY[touristVipNotice.kind])}
-                                </p>
-                            ) : touristVipNotice.kind === 'UNKNOWN' ? (
-                                <>
-                                    <p>{t(TOURIST_VIP_NOTICE_KEY[touristVipNotice.kind])}</p>
-                                    <p>
-                                        {t(
-                                            'billing.checkout.signup.touristVipNotice.unknownOnActivation'
-                                        )}
-                                    </p>
-                                </>
-                            ) : (
-                                <p>{t(TOURIST_VIP_NOTICE_KEY[touristVipNotice.kind])}</p>
-                            )}
-                        </div>
+                        <TouristVipNoticeBlock
+                            notice={touristVipNotice}
+                            locale={locale}
+                        />
                     )}
                     <div className={styles.actions}>
                         <LinkButton

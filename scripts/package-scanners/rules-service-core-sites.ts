@@ -81,7 +81,8 @@ const CANCEL_EXEMPT: Readonly<Record<string, string>> = {
     'reconciliation/sweep/our-cancellation-retry.ts': 'retries a decision already registered',
     'reconciliation/creations/creations-sweep.service.ts':
         'cancels duplicate creations that never became our row, AC:B11:23',
-    'subscription/start-subscription.service.ts':
+    // HOS-3104: moved out of start-subscription.service.ts (500-line cap) unchanged.
+    'subscription/close-declined-attempts.ts':
         'S1 re-cancels the preapproval of a CHARGE_DECLINED row whose S16 already registered',
     'subscription/suspend-for-arrears.service.ts':
         'S6 leaves the row SUSPENDED, live: not one of the eleven rows of salvedad 4, B11.md:372',
