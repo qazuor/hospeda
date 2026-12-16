@@ -403,5 +403,56 @@
             "paginationLabel": "Páginas de promoções",
             "tagline": "Para aproveitar"
         }
+    },
+    "markdownExport": {
+        "sections": {
+            "description": "Descrição",
+            "location": "Localização",
+            "details": "Detalhes",
+            "services": "Serviços e comodidades",
+            "prices": "Preços",
+            "hours": "Horários de funcionamento",
+            "directions": "Como chegar",
+            "dates": "Datas",
+            "requirements": "O que levar e requisitos",
+            "faqs": "Perguntas frequentes",
+            "reviews": "Avaliações"
+        },
+        "meta": {
+            "webPage": "Página na web",
+            "updated": "Atualizado",
+            "canonical": "Versão canônica (espanhol)",
+            "untranslatedNotice": "Esta ficha não está traduzida para este idioma; o conteúdo é exibido em espanhol."
+        },
+        "labels": {
+            "type": "Tipo de anúncio",
+            "category": "Categoria do conteúdo",
+            "destination": "Destino turístico",
+            "place": "Local do evento",
+            "capacity": "Capacidade (hóspedes)",
+            "bedrooms": "Quartos",
+            "beds": "Leitos",
+            "bathrooms": "Banheiros",
+            "priceFrom": "A partir de",
+            "perNight": "por noite",
+            "priceRange": "Faixa de preço",
+            "priceOnRequest": "Preço sob consulta",
+            "free": "Entrada gratuita para todos",
+            "duration": "Duração",
+            "durationMinutes_one": "{{count}} minuto de duração",
+            "durationMinutes_other": "{{count}} minutos de duração",
+            "meetingPoint": "Ponto de encontro",
+            "whatToBring": "O que levar",
+            "requirements": "Requisitos para participar",
+            "start": "Começa",
+            "end": "Termina",
+            "allDay": "O dia todo",
+            "closed": "Fechado",
+            "rating_one": "{{rating}} de 5 ({{count}} avaliação)",
+            "rating_other": "{{rating}} de 5 ({{count}} avaliações)",
+            "features": "Características do imóvel",
+            "amenities": "Comodidades oferecidas",
+            "published": "Publicado em"
+        }
     }
 }

@@ -403,5 +403,56 @@
             "paginationLabel": "Promotion pages",
             "tagline": "Worth it"
         }
+    },
+    "markdownExport": {
+        "sections": {
+            "description": "Description",
+            "location": "Location",
+            "details": "Details",
+            "services": "Services and amenities",
+            "prices": "Prices",
+            "hours": "Opening hours",
+            "directions": "How to get there",
+            "dates": "Dates",
+            "requirements": "What to bring and requirements",
+            "faqs": "Frequently asked questions",
+            "reviews": "Ratings"
+        },
+        "meta": {
+            "webPage": "Web page",
+            "updated": "Updated",
+            "canonical": "Canonical version (Spanish)",
+            "untranslatedNotice": "This listing is not translated into this language; the content is shown in Spanish."
+        },
+        "labels": {
+            "type": "Type",
+            "category": "Category",
+            "destination": "Destination",
+            "place": "Venue",
+            "capacity": "Capacity (guests)",
+            "bedrooms": "Bedrooms",
+            "beds": "Beds",
+            "bathrooms": "Bathrooms",
+            "priceFrom": "From",
+            "perNight": "per night",
+            "priceRange": "Price range",
+            "priceOnRequest": "Price on request",
+            "free": "Free entry",
+            "duration": "Duration",
+            "durationMinutes_one": "{{count}} minute",
+            "durationMinutes_other": "{{count}} minutes",
+            "meetingPoint": "Meeting point",
+            "whatToBring": "What to bring",
+            "requirements": "Requirements",
+            "start": "Starts",
+            "end": "Ends",
+            "allDay": "All day",
+            "closed": "Closed",
+            "rating_one": "{{rating}} out of 5 ({{count}} review)",
+            "rating_other": "{{rating}} out of 5 ({{count}} reviews)",
+            "features": "Features",
+            "amenities": "Amenities",
+            "published": "Published"
+        }
     }
 }

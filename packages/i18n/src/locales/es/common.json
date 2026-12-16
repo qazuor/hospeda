@@ -403,5 +403,56 @@
             "paginationLabel": "Páginas de promociones",
             "tagline": "Para aprovechar"
         }
+    },
+    "markdownExport": {
+        "sections": {
+            "description": "Descripción",
+            "location": "Ubicación",
+            "details": "Detalles",
+            "services": "Servicios y comodidades",
+            "prices": "Precios",
+            "hours": "Horarios",
+            "directions": "Cómo llegar",
+            "dates": "Fechas",
+            "requirements": "Qué llevar y requisitos",
+            "faqs": "Preguntas frecuentes",
+            "reviews": "Valoraciones"
+        },
+        "meta": {
+            "webPage": "Página web",
+            "updated": "Actualizado",
+            "canonical": "Versión canónica (español)",
+            "untranslatedNotice": "Esta ficha no está traducida a este idioma; el contenido se muestra en español."
+        },
+        "labels": {
+            "type": "Tipo",
+            "category": "Categoría",
+            "destination": "Destino",
+            "place": "Lugar",
+            "capacity": "Capacidad (personas)",
+            "bedrooms": "Dormitorios",
+            "beds": "Camas",
+            "bathrooms": "Baños",
+            "priceFrom": "Desde",
+            "perNight": "por noche",
+            "priceRange": "Rango de precios",
+            "priceOnRequest": "Precio a consultar",
+            "free": "Entrada gratuita",
+            "duration": "Duración",
+            "durationMinutes_one": "{{count}} minuto",
+            "durationMinutes_other": "{{count}} minutos",
+            "meetingPoint": "Punto de encuentro",
+            "whatToBring": "Qué llevar",
+            "requirements": "Requisitos",
+            "start": "Inicio",
+            "end": "Fin",
+            "allDay": "Todo el día",
+            "closed": "Cerrado",
+            "rating_one": "{{rating}} de 5 ({{count}} reseña)",
+            "rating_other": "{{rating}} de 5 ({{count}} reseñas)",
+            "features": "Características",
+            "amenities": "Comodidades",
+            "published": "Publicado"
+        }
     }
 }
