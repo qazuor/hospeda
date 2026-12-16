@@ -10,13 +10,14 @@
  * @module services/email-outbox/outbox-renderer-registry
  */
 
-import { getDb } from '@repo/db';
+import { getDb, referralProgramModel } from '@repo/db';
 import type {
     ListingNamesReader,
     OutboxMailRenderer,
     PartnerClaimSecretIssuer,
     ReceiptAccessTokenIssuer,
-    ReconciliationSubjectsReader
+    ReconciliationSubjectsReader,
+    ReferralProgramReader
 } from '@repo/notifications';
 import {
     createAiChatQuotaThresholdRenderers,
@@ -35,6 +36,8 @@ import {
     createListingArchivedRenderers,
     createListingRetentionRenderers,
     createPartnerApplicationRenderers,
+    createReferralProgressRenderers,
+    createReferralRewardEarnedRenderers,
     createTrialCampaignRenderers,
     createVerticalListingRenderers,
     OUTBOX_MAIL_RENDERERS
@@ -49,6 +52,8 @@ import { issuePartnerClaimSecret } from '../../utils/partner-application/partner
 import { resolvePartnerMailCopy } from '../../utils/partner-application/partner-mail-copy.js';
 import { resolveReconciliationReasonLabel } from '../../utils/reconciliation-summary/reconciliation-reason-label.js';
 import { readReconciliationSubjects } from '../../utils/reconciliation-summary/reconciliation-subjects-reader.js';
+import { resolveReferralProgressMailCopy } from '../../utils/referral-progress-mail-copy.js';
+import { resolveReferralRewardEarnedMailCopy } from '../../utils/referral-reward-earned-mail-copy.js';
 
 /** Input of {@link buildOutboxRendererRegistry}. */
 export interface BuildOutboxRendererRegistryInput {
@@ -66,14 +71,25 @@ export interface BuildOutboxRendererRegistryInput {
     readonly issuePartnerClaimSecret?: PartnerClaimSecretIssuer;
     /** Mints the «Ver recibo» token per send attempt (HOS-2765); the preview omits it. */
     readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
+    /** Reads the referral program for the receipt's invitation (HOS-3101); the preview injects a fake. */
+    readonly readReferralProgram?: ReferralProgramReader;
 }
+
+/**
+ * Production reader of the referral program: its reward months while enabled, `null`
+ * when it is disabled or was never seeded (the receipt then carries no invitation).
+ */
+const readReferralProgramFromDb: ReferralProgramReader = async () => {
+    const { program } = await referralProgramModel.getProgram();
+    return program?.enabled ? { rewardMonths: program.rewardMonths } : null;
+};
 
 /**
  * Builds the outbox renderer registry: shared, trial, renewal, grace, promo,
  * plan migration, courtesy, provider watch, reconciliation, manual payment and
  * installment, late refund, one-time add-on, signup, vertical listing,
- * on-archive, pre-archive/pre-deletion retention, and partner application
- * notices, keyed by outbox template identifier.
+ * on-archive, pre-archive/pre-deletion retention, partner application and
+ * referral reward and progress notices, keyed by outbox template identifier.
  *
  * Every database-backed collaborator is an optional input that defaults to the
  * production reader or writer; pass fakes to render without I/O.
@@ -145,7 +161,8 @@ export function buildOutboxRendererRegistry(
                         receiptId,
                         userId,
                         now: new Date()
-                    }))
+                    })),
+            readReferralProgram: input.readReferralProgram ?? readReferralProgramFromDb
         }),
         ...createVerticalListingRenderers({
             siteUrl: input.siteUrl,
@@ -157,6 +174,14 @@ export function buildOutboxRendererRegistry(
             siteUrl: input.siteUrl,
             issueClaimSecret: input.issuePartnerClaimSecret ?? issuePartnerClaimSecret,
             resolveCopy: resolvePartnerMailCopy
+        }),
+        ...createReferralRewardEarnedRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveReferralRewardEarnedMailCopy
+        }),
+        ...createReferralProgressRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveReferralProgressMailCopy
         })
     };
 }

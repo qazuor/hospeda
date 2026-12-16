@@ -1,7 +1,9 @@
 import type { TranslationKey } from '@repo/i18n';
 import {
+    type AdminPromoCode,
     type AdminPromoCodeEffect,
     type AdminPromoCodeRejectionSchema,
+    type PromoSystemPurpose,
     VerticalEnum
 } from '@repo/schemas';
 import type { z } from 'zod';
@@ -18,6 +20,8 @@ export type PromoCodeDraft = {
     readonly validUntil: string | Date | null;
     readonly stackable: boolean;
     readonly usableWithAnotherActive: boolean;
+    /** HOS-3104: the system flow the code is reserved for; absent or null for a typed code. */
+    readonly systemPurpose?: PromoSystemPurpose | null;
 };
 
 export type PromoCodeSummary = {
@@ -25,7 +29,37 @@ export type PromoCodeSummary = {
     readonly reach: string;
     readonly uses: string;
     readonly validity: string;
+    /** Localized system purpose, or null for a code people type. */
+    readonly purpose: string | null;
 };
+
+/** Localized copy key of each system purpose (HOS-3104). */
+export const PROMO_CODE_SYSTEM_PURPOSE_KEY: Record<PromoSystemPurpose, string> = {
+    REFERRAL_REFEREE: 'admin-billing.promoCodes.editor.systemPurpose.REFERRAL_REFEREE'
+};
+
+/** Builds the draft of a stored promo code so list rows and pickers describe it the same way. */
+export function promoCodeToDraft({
+    promoCode
+}: {
+    readonly promoCode: AdminPromoCode;
+}): PromoCodeDraft {
+    return {
+        code: promoCode.code,
+        effect:
+            promoCode.effect.kind === 'DISCOUNT' && promoCode.effect.discountKind === 'FIXED'
+                ? { ...promoCode.effect, pesos: fromMinorUnits({ minor: promoCode.effect.value }) }
+                : promoCode.effect,
+        allVerticals: promoCode.allVerticals,
+        verticals: promoCode.verticals,
+        totalQuota: promoCode.totalQuota,
+        validFrom: promoCode.validFrom,
+        validUntil: promoCode.validUntil,
+        stackable: promoCode.stackable,
+        usableWithAnotherActive: promoCode.usableWithAnotherActive,
+        systemPurpose: promoCode.systemPurpose
+    };
+}
 
 export type PromoCodeTranslator = (key: TranslationKey) => string;
 export type PromoCodePluralTranslator = (
@@ -168,7 +202,10 @@ export function describePromoCodeDraft({
               until: dateLabel(draft.validUntil, locale)
           })
         : fill(t('admin-billing.promoCodes.editor.validity.noEnd'), { from });
-    return { effect: effectText, reach, uses, validity };
+    const purpose = draft.systemPurpose
+        ? t(PROMO_CODE_SYSTEM_PURPOSE_KEY[draft.systemPurpose] as TranslationKey)
+        : null;
+    return { effect: effectText, reach, uses, validity, purpose };
 }
 
 /** Maps a known API rejection to its localized key and safely handles unknown reasons. */

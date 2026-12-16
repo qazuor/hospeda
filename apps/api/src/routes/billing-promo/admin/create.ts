@@ -44,7 +44,8 @@ export const adminCreatePromoCodeRoute = createAdminRoute({
                     verticals: result.verticals,
                     totalQuota: result.totalQuota,
                     validFrom: result.validFrom.toISOString(),
-                    validUntil: result.validUntil?.toISOString() ?? null
+                    validUntil: result.validUntil?.toISOString() ?? null,
+                    systemPurpose: result.systemPurpose
                 }
             });
             return {

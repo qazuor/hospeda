@@ -6,6 +6,7 @@ import { VerticalEnumSchema } from '@repo/schemas';
 import type { BillingFact } from '../facts/billing-fact-sink.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
+import { catchUpPromoExhaustion } from '../promo/promo-exhaustion-catch-up.js';
 import {
     cancelInheritedTouristVips,
     type TouristVipInheritancePort
@@ -157,6 +158,16 @@ export async function afterSubscriptionActivated(
         logger.error(
             { subscriptionId: subscription.id, vertical: subscription.vertical },
             'Activated subscription has no coverage subject to notify'
+        );
+    }
+
+    // HOS-3104: a first charge credited before this activation left S30 undone.
+    try {
+        await catchUpPromoExhaustion({ subscriptionId: subscription.id }, ports);
+    } catch (error) {
+        logger.error(
+            { subscriptionId: subscription.id, error },
+            'Promo exhaustion catch-up failed after activation commit'
         );
     }
 

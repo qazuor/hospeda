@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ReferralInviteCard } from '@/components/account/referrals/ReferralInviteCard.client';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { resolveEmailRefusalMessageKey } from '@/lib/billing/signup-checkout';
 import {
@@ -321,6 +322,12 @@ export function SubscriptionReturn({
                         {t('billing.checkout.return.confirmed.refresh')}
                     </button>
                 </>
+            )}
+            {view === 'confirmed' && !staleCard && (
+                <ReferralInviteCard
+                    locale={locale}
+                    variant="afterPayment"
+                />
             )}
             {retryMessageKey && <p role="alert">{t(retryMessageKey)}</p>}
             {(view === 'stillProcessing' || view === 'unknown') && recheck}

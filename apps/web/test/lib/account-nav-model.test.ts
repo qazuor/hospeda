@@ -257,6 +257,7 @@ describe('buildAccountNavModel: zoned shell (HOS-2551)', () => {
             expect(itemsOf(shell, 'perfil')).toEqual([
                 'editProfile',
                 'subscription',
+                'referrals',
                 'preferences',
                 'newsletter',
                 'aiAssistants'
@@ -372,6 +373,7 @@ describe('buildAccountNavModel: zoned shell (HOS-2551)', () => {
             expect(itemsOf(shell, 'perfil')).toEqual([
                 'editProfile',
                 'subscription',
+                'referrals',
                 'preferences',
                 'newsletter'
             ]);

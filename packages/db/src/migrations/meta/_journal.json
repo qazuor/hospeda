@@ -2108,6 +2108,27 @@
       "when": 1797429422633,
       "tag": "0301_hos3080_entity_slug_history",
       "breakpoints": true
+    },
+    {
+      "idx": 302,
+      "version": "7",
+      "when": 1797438416363,
+      "tag": "0302_hos3055_referral_program",
+      "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1797438417363,
+      "tag": "0303_hos3059_referral_admin_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1797438418363,
+      "tag": "0304_empty_silvermane",
+      "breakpoints": true
     }
   ]
 }

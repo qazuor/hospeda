@@ -7,7 +7,12 @@ import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
  */
 export const StartSubscriptionRequestSchema = z.strictObject({
     billingOptionId: z.uuid(),
-    payerEmail: z.string().trim().email().max(255)
+    payerEmail: z.string().trim().email().max(255),
+    /**
+     * HOS-3104: a discount code typed at checkout. It is redeemed on the pending
+     * subscription, so the first payment is already discounted.
+     */
+    promoCode: z.string().trim().min(1).max(64).optional()
 });
 
 export type StartSubscriptionRequest = z.infer<typeof StartSubscriptionRequestSchema>;

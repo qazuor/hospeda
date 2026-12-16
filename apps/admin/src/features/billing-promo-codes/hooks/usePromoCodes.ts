@@ -38,6 +38,42 @@ export function usePromoCodes({
     });
 }
 
+const REFEREE_PAGE_SIZE = 100;
+const REFEREE_MAX_PAGES = 50;
+
+/**
+ * Reads every promo code (the list API has no purpose filter, and caps a page at 100)
+ * and keeps the open ones reserved for the referral program, plus the full set so a
+ * caller can still resolve a code that has since been closed. Its key sits under the
+ * promo codes key, so creating or closing a code refreshes it.
+ */
+export function useRefereePromoCodes() {
+    return useQuery({
+        queryKey: [...promoCodesQueryKey, 'referee-candidates'],
+        queryFn: async (): Promise<{
+            readonly open: AdminPromoCode[];
+            readonly all: AdminPromoCode[];
+        }> => {
+            const all: AdminPromoCode[] = [];
+            for (let page = 1; page <= REFEREE_MAX_PAGES; page += 1) {
+                const response = await fetchApi<{ data: PromoCodeListResponse }>({
+                    path: `/api/v1/admin/billing-promo-codes?page=${page}&pageSize=${REFEREE_PAGE_SIZE}`
+                });
+                const { items, pagination } = response.data.data;
+                all.push(...items);
+                if (page >= pagination.totalPages) break;
+            }
+            return {
+                all,
+                open: all.filter(
+                    (code) => code.systemPurpose === 'REFERRAL_REFEREE' && code.closedAt === null
+                )
+            };
+        },
+        retry: false
+    });
+}
+
 /** Creates a promo code and invalidates every cached page after success. */
 export function useCreatePromoCodeMutation() {
     const queryClient = useQueryClient();
