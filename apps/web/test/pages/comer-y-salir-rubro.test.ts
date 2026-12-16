@@ -59,7 +59,7 @@ describe('comer-y-salir/rubro/[rubro]/index.astro', () => {
                 resolveAt
             );
             const cacheAt = src.indexOf('applyCacheHeaders({');
-            const listAt = src.indexOf('venueApi.list({');
+            const listAt = src.indexOf('venueApi.list({ ...query');
 
             expect(segment404At, 'segment 404 not found').toBeGreaterThan(resolveAt);
             expect(cacheAt, 'applyCacheHeaders not found').toBeGreaterThan(-1);
@@ -75,11 +75,11 @@ describe('comer-y-salir/rubro/[rubro]/index.astro', () => {
     });
 
     describe('data', () => {
-        it('passes the resolved business line to venueApi.list', () => {
-            const start = src.indexOf('venueApi.list({');
-            expect(start).toBeGreaterThan(-1);
-            const call = src.slice(start, src.indexOf(']);', start));
-            expect(call).toContain('businessLine: collection.businessLine');
+        it('passes the shared rubro URL-derived query to the public endpoint unchanged', () => {
+            expect(src).toContain('const { query, sortKey } = readVenueListingQuery({ url });');
+            expect(src).toContain(
+                'venueApi.list({ ...query, businessLine: collection.businessLine })'
+            );
         });
 
         it('404s a page beyond the last page through the shared predicate', () => {
@@ -139,8 +139,7 @@ describe('comer-y-salir/rubro/[rubro]/index.astro', () => {
             expect(tag).toContain('!featuresResult.ok');
         });
 
-        it('reads and forwards the amenities filter', () => {
-            expect(src).toContain("url.searchParams.get('amenities')");
+        it('uses the shared amenities query parameter to seed the sidebar', () => {
             expect(src).toContain('amenities: amenitiesParam');
             expect(src).toContain('if (amenitiesParam) initialParams.amenities = amenitiesParam;');
         });
