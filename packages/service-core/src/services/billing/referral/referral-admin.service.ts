@@ -13,6 +13,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
+import { isValidRefereePromoCode } from './referee-promo-code-pointer.js';
 import {
     assertReferralAdminPermitted,
     referralAdminRejection
@@ -288,6 +289,7 @@ function toProgram(row: {
     readonly annualCapMonths: number;
     readonly cookieDays: number;
     readonly enabled: boolean;
+    readonly refereePromoCodeId: string | null;
     readonly updatedAt: Date;
     readonly updatedBy: string | null;
 }): ReferralProgram {
@@ -298,6 +300,7 @@ function toProgram(row: {
         annualCapMonths: row.annualCapMonths,
         cookieDays: row.cookieDays,
         enabled: row.enabled,
+        refereePromoCodeId: row.refereePromoCodeId,
         updatedAt: row.updatedAt,
         updatedBy: row.updatedBy
     };
@@ -373,6 +376,7 @@ export async function updateReferralProgram(
             annualCapMonths: row.annualCapMonths,
             cookieDays: row.cookieDays,
             enabled: row.enabled,
+            refereePromoCodeId: row.refereePromoCodeId,
             ...input.values
         });
         if (!merged.success) {
@@ -382,6 +386,16 @@ export async function updateReferralProgram(
             });
         }
         const values: ReferralProgramValues = merged.data;
+        // HOS-3104: the referee discount points only at an open REFERRAL_REFEREE code.
+        if (
+            values.refereePromoCodeId !== row.refereePromoCodeId &&
+            !(await isValidRefereePromoCode({ tx, promoCodeId: values.refereePromoCodeId }))
+        ) {
+            throw referralAdminRejection({
+                reason: 'INVALID_REFERRAL_PROGRAM_INPUT',
+                message: 'The referee discount must be an open REFERRAL_REFEREE promo code'
+            });
+        }
         const [updated] = await tx
             .update(referralPrograms)
             .set({ ...values, updatedAt: ports.clock.now(), updatedBy: actor.id })

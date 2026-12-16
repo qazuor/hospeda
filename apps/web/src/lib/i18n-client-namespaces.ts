@@ -174,6 +174,9 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-1759 — the checkout island resolves the selected plan's localized
     // name through `billing/plan-name.ts`.
     'billing.plan',
+    // HOS-3104 — the referee discount notice (plans, checkout) and the invited banner
+    // (signup) render these keys in the browser.
+    'billing.referee',
     // HOS-2713 — the plan-change offer's card lists (limit line, traveler-VIP group, «ver todo»,
     // «este plan incluye») and the helper that reads `recommendedFor`.
     'pricing.group',

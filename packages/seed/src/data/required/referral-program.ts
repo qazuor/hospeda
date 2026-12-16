@@ -1,4 +1,5 @@
 import { type ReferralProgramValues, ReferralProgramValuesSchema } from '@repo/schemas';
+import { referralRefereePromoCodeBaseline } from './referral-referee-promo-code.js';
 
 /**
  * Baseline values of the customer referral program (HOS-3054 owner decision D4,
@@ -12,5 +13,7 @@ export const referralProgramBaseline: ReferralProgramValues = ReferralProgramVal
     holdDays: 30,
     annualCapMonths: 6,
     cookieDays: 30,
-    enabled: true
+    enabled: true,
+    // HOS-3104: the referee's first-payment discount (seeded before this row).
+    refereePromoCodeId: referralRefereePromoCodeBaseline.id
 });

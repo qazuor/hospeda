@@ -58,7 +58,10 @@ export class ReferralProgramModel extends BaseModelImpl<SelectReferralProgram> {
         readonly values: Pick<
             SelectReferralProgram,
             'rewardMonths' | 'holdDays' | 'annualCapMonths' | 'cookieDays' | 'enabled'
-        >;
+        > & {
+            /** HOS-3104: the referee discount code; omitted = none. */
+            readonly refereePromoCodeId?: string | null;
+        };
         readonly tx?: DrizzleClient;
     }): Promise<{ readonly inserted: boolean }> {
         const rows = await this.getClient(input.tx)

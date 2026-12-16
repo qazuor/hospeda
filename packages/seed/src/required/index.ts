@@ -23,6 +23,7 @@ import { seedPoiCategoryBackfill } from './poiCategoryBackfill.seed.js';
 import { seedPointsOfInterest } from './pointsOfInterest.seed.js';
 import { seedPostTags } from './postTags.seed.js';
 import { seedReferralProgram } from './referralProgram.seed.js';
+import { seedReferralRefereePromoCode } from './referralRefereePromoCode.seed.js';
 import { seedRevalidationConfig } from './revalidationConfig.seed.js';
 import { seedRolePermissions } from './rolePermissions.seed.js';
 import type { FailedRequiredSeedStep, RequiredSeedStep } from './runSteps.js';
@@ -116,6 +117,8 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
         {
             name: 'ReferralProgram',
             run: async () => {
+                // HOS-3104: the program points at the referee discount code.
+                await seedReferralRefereePromoCode();
                 await seedReferralProgram();
             }
         },

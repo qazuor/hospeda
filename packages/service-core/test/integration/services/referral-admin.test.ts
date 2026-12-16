@@ -1,4 +1,13 @@
-import { eq, getDb, inArray, referralPrograms, referralRewards, referrals, users } from '@repo/db';
+import {
+    eq,
+    getDb,
+    inArray,
+    promoCodes,
+    referralPrograms,
+    referralRewards,
+    referrals,
+    users
+} from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -21,6 +30,8 @@ const systemActor: Actor = {
     _isSystemActor: true
 };
 const referralIds: string[] = [];
+/** HOS-3104: promo codes the pointer tests create. */
+const promoCodeIds: string[] = [];
 const CLAIM = 'IN_FLIGHT:COURTESY:00000000-0000-4000-8000-000000000000:none:0:nonce';
 let admin: Actor;
 let adminId = '';
@@ -120,6 +131,10 @@ afterAll(async () => {
             .where(eq(referralPrograms.id, 1));
     } else {
         await getDb().delete(referralPrograms).where(eq(referralPrograms.id, 1));
+    }
+    if (promoCodeIds.length > 0) {
+        await getDb().update(referralPrograms).set({ refereePromoCodeId: null });
+        await getDb().delete(promoCodes).where(inArray(promoCodes.id, promoCodeIds));
     }
     if (userIds.length > 0) {
         await getDb().update(referralPrograms).set({ updatedBy: null });
@@ -452,6 +467,90 @@ describe('HOS-3059 referral admin service', () => {
                 )
             ).rejects.toMatchObject({ reason: 'REFERRAL_PROGRAM_STALE' });
             expect((await getReferralProgram({ actor: admin })).cookieDays).toBe(11);
+        });
+
+        describe('HOS-3104 referee discount pointer', () => {
+            async function insertCode(input: {
+                readonly systemPurpose: 'REFERRAL_REFEREE' | null;
+                readonly closedAt?: Date | null;
+            }): Promise<string> {
+                const [code] = await getDb()
+                    .insert(promoCodes)
+                    .values({
+                        code: `PTR-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+                        effectKind: 'DISCOUNT',
+                        discountKind: 'PERCENTAGE',
+                        value: 30,
+                        durationKind: 'FIRST_CHARGE',
+                        allVerticals: true,
+                        validFrom: new Date('2026-01-01T00:00:00.000Z'),
+                        stackable: false,
+                        usableWithAnotherActive: false,
+                        systemPurpose: input.systemPurpose,
+                        closedAt: input.closedAt ?? null,
+                        closedBy: input.closedAt ? adminId : null
+                    })
+                    .returning({ id: promoCodes.id });
+                if (!code) throw new Error('code missing');
+                promoCodeIds.push(code.id);
+                return code.id;
+            }
+
+            it('points the program at an open REFERRAL_REFEREE code, and back to none', async () => {
+                const codeId = await insertCode({ systemPurpose: 'REFERRAL_REFEREE' });
+                const before = await getReferralProgram({ actor: admin });
+                const pointed = await updateReferralProgram(
+                    {
+                        actor: admin,
+                        values: { refereePromoCodeId: codeId },
+                        expectedUpdatedAt: new Date(before.updatedAt)
+                    },
+                    { clock }
+                );
+                expect(pointed.refereePromoCodeId).toBe(codeId);
+                const cleared = await updateReferralProgram(
+                    {
+                        actor: admin,
+                        values: { refereePromoCodeId: null },
+                        expectedUpdatedAt: new Date(pointed.updatedAt)
+                    },
+                    { clock }
+                );
+                expect(cleared.refereePromoCodeId).toBeNull();
+            });
+
+            it.each([
+                ['a code people can type', { systemPurpose: null }],
+                ['a closed referee code', { systemPurpose: 'REFERRAL_REFEREE', closedAt: now }]
+            ] as const)('refuses %s and keeps the stored row', async (_label, code) => {
+                const codeId = await insertCode(code);
+                const before = await getReferralProgram({ actor: admin });
+                await expect(
+                    updateReferralProgram(
+                        {
+                            actor: admin,
+                            values: { refereePromoCodeId: codeId },
+                            expectedUpdatedAt: new Date(before.updatedAt)
+                        },
+                        { clock }
+                    )
+                ).rejects.toMatchObject({ reason: 'INVALID_REFERRAL_PROGRAM_INPUT' });
+                expect(await getReferralProgram({ actor: admin })).toEqual(before);
+            });
+
+            it('refuses an unknown code id', async () => {
+                const before = await getReferralProgram({ actor: admin });
+                await expect(
+                    updateReferralProgram(
+                        {
+                            actor: admin,
+                            values: { refereePromoCodeId: crypto.randomUUID() },
+                            expectedUpdatedAt: new Date(before.updatedAt)
+                        },
+                        { clock }
+                    )
+                ).rejects.toMatchObject({ reason: 'INVALID_REFERRAL_PROGRAM_INPUT' });
+            });
         });
 
         it('lets exactly one of two concurrent updates from the same read win', async () => {

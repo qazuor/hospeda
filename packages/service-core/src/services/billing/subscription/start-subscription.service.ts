@@ -27,10 +27,18 @@ import { readAnchoredBillingOption } from '../read-anchored-billing-option';
 import type { ArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
 import { assertPlanNotAlreadyGranted } from './assert-plan-not-already-granted';
 import { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
+import { resolveAuthorizationAmount } from './authorization-amount';
 import { buildAuthorizationReturnUrl } from './authorization-return-url';
 import type { BeforeCancelNoticeKind } from './before-cancel-notice-kinds';
 import type { TouristVipInheritancePort } from './cancel-inherited-tourist-vip.service';
 import type { ChargebackSuspensionNoticeContent } from './chargeback-suspension-notice';
+import { closeDeclinedAttempts } from './close-declined-attempts';
+import {
+    assertTypedCodeRedeemable,
+    attachPromoToKeptPending,
+    createPendingWithPromos,
+    pendingCarriesCode
+} from './create-pending-with-promos';
 import { creationKeyWriteFailed } from './creation-key-write-error';
 import {
     assertNewPaidSignupsOpen,
@@ -51,6 +59,7 @@ import {
 } from './resolve-live-commitment';
 
 export { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
+export { closeDeclinedAttempts } from './close-declined-attempts';
 
 const logger = createLogger('subscription-start');
 
@@ -97,6 +106,8 @@ export interface StartSubscriptionInput {
     readonly returnUrl: string;
     readonly payerEmail?: string;
     readonly paymentToken?: string;
+    /** HOS-3104: a discount code typed at checkout, redeemed on the pending row. */
+    readonly promoCode?: string;
 }
 
 export interface StartSubscriptionResult {
@@ -198,7 +209,8 @@ export async function authorizePendingSubscription(input: {
         throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Unsupported billing cycle');
     const sent: AuthorizeInput = {
         reference: pending.subscription.id,
-        amount: { amountMinor: option.amount, currency: option.currency },
+        // HOS-3104: the list amount with the row's live promos composed in.
+        amount: await resolveAuthorizationAmount({ subscription: pending.subscription, option }),
         cadence: { everyMonths: cadence },
         reason: input.reason,
         // HOS-1979: `input.returnUrl` is the site origin; the payer comes back to the
@@ -364,6 +376,14 @@ async function startCardSubscription(
     });
 
     await closeDeclinedAttempts({ userId: input.userId, vertical: choice.vertical }, ports);
+    const promoCode = input.promoCode?.trim() || undefined;
+    // HOS-3104: a code that can never be redeemed is refused before any attempt is touched.
+    if (promoCode)
+        await assertTypedCodeRedeemable({
+            code: promoCode,
+            vertical: choice.vertical,
+            now: ports.clock.now()
+        });
 
     // AC:B3:6 — the live commitment decides first. If it is a reusable pending
     // row, S1 answers with what is stored; otherwise it is the same 409 as
@@ -380,8 +400,30 @@ async function startCardSubscription(
             clock: ports.clock,
             payerEmail: input.payerEmail
         });
-        if (resolution.kind === 'REUSE') return resolution.result;
+        // HOS-3104: a reused link was created without a code typed now; replace it instead.
+        if (
+            resolution.kind === 'REUSE' &&
+            (!promoCode ||
+                (await pendingCarriesCode({
+                    subscriptionId: existing.subscription.id,
+                    code: promoCode
+                })))
+        )
+            return resolution.result;
         if (resolution.kind === 'RECREATE') {
+            // HOS-3104: attach first, so a refused code leaves no fresh key behind.
+            if (
+                promoCode &&
+                !(await pendingCarriesCode({
+                    subscriptionId: existing.subscription.id,
+                    code: promoCode
+                }))
+            )
+                await attachPromoToKeptPending({
+                    subscription: existing.subscription,
+                    promoCode,
+                    now: ports.clock.now()
+                });
             const minted = await subscriptionModel.mintKeyAfterRejectedCreation({
                 subscriptionId: existing.subscription.id,
                 rejectedKey: resolution.rejectedKey,
@@ -408,14 +450,18 @@ async function startCardSubscription(
     );
     let pending: PendingAuthorizationRow;
     try {
-        pending = await subscriptionModel.createPendingAuthorization({
-            userId: input.userId,
-            vertical: choice.vertical,
-            planVersionId: choice.planVersionId,
-            billingOptionId: choice.id,
-            declaredPayerEmail: input.payerEmail,
-            authorizationWindowDeadlineVersion: deadlines.version,
-            authorizationWindowEndsAt
+        pending = await createPendingWithPromos({
+            create: {
+                userId: input.userId,
+                vertical: choice.vertical,
+                planVersionId: choice.planVersionId,
+                billingOptionId: choice.id,
+                declaredPayerEmail: input.payerEmail,
+                authorizationWindowDeadlineVersion: deadlines.version,
+                authorizationWindowEndsAt
+            },
+            promoCode,
+            now: ports.clock.now()
         });
     } catch (error) {
         // The loser of a simultaneous race hits the partial unique index, not a
@@ -448,53 +494,4 @@ async function startCardSubscription(
         payerEmail: input.payerEmail,
         paymentToken: input.paymentToken
     });
-}
-
-/** Closes declined authorizations before either S1 payment method claims a commitment. */
-export async function closeDeclinedAttempts(
-    input: { readonly userId: string; readonly vertical: string },
-    ports: StartSubscriptionPorts
-): Promise<void> {
-    const declined = await subscriptionModel.findDeclinedWithProviderLinks(input);
-    let closing = false;
-    for (const row of declined) {
-        if (!row.providerLink) {
-            closing = true;
-            continue;
-        }
-        const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
-        actStartInstant({ act });
-        const read = await ports.provider.readAuthorization({
-            authorizationId: row.providerLink.providerId
-        });
-        const { snapshot } = assertFreshForAct({ read, act });
-        if (snapshot.status === 'cancelled') continue;
-        closing = true;
-        const notice = await ports.beforeCancelNotice.beforeCancel({
-            subscriptionId: row.subscription.id,
-            userId: input.userId,
-            kind: 'FIRST_CHARGE_DECLINED'
-        });
-        if (notice === 'SENT' || notice === 'NO_RECIPIENT' || notice === 'DELIVERY_EXHAUSTED') {
-            try {
-                await ports.provider.cancel({ authorizationId: row.providerLink.providerId });
-            } catch (error) {
-                logger.error(
-                    {
-                        subscriptionId: row.subscription.id,
-                        authorizationId: row.providerLink.providerId,
-                        error
-                    },
-                    'Previous declined authorization could not be cancelled'
-                );
-            }
-        }
-    }
-    if (closing)
-        throw new ServiceError(
-            ServiceErrorCode.ALREADY_EXISTS,
-            'Previous attempt is closing; try again in a few minutes',
-            undefined,
-            'PREVIOUS_ATTEMPT_CLOSING'
-        );
 }

@@ -39,6 +39,7 @@
  */
 
 import { AuthTabs } from '@/components/auth/AuthTabs.client';
+import { RefereeInvitedBanner } from '@/components/billing/RefereeInvitedBanner.client';
 import { resolveAuthTabsRedirectConfig } from '@/lib/auth-tabs-config';
 import { getAdminUrl, getSiteUrl, isProduction } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -148,6 +149,9 @@ const signInHref =
         <span class="signup-deco__dot signup-deco__dot--2"></span>
         <span class="signup-deco__dot signup-deco__dot--3"></span>
     </div>
+
+    {/* HOS-3104: read client-side from `?referral=1`, so this page stays cacheable. */}
+    <RefereeInvitedBanner client:idle locale={locale} />
 
     <AuthTabs
         client:load

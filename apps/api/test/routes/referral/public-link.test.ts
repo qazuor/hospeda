@@ -67,7 +67,10 @@ describe('GET /api/v1/public/referrals/r/:code', () => {
         });
 
         expect(res.status).toBe(302);
-        expect(res.headers.get('location')).toBe('https://hospeda.com.ar/es/auth/signup/');
+        // HOS-3104: a valid link flags the signup page so it shows the referee discount.
+        expect(res.headers.get('location')).toBe(
+            'https://hospeda.com.ar/es/auth/signup/?referral=1'
+        );
         expect(res.headers.get('cache-control')).toBe('no-store');
         expect(mockResolveReferralLink).toHaveBeenCalledWith({ code: 'ab3k9x2q' });
 

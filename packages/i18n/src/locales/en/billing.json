@@ -316,6 +316,19 @@
                 "partner": "partners",
                 "unknown": "Hospeda",
                 "venue": "Food & nightlife"
+            },
+            "promoCode": {
+                "label": "Do you have a discount code? (optional)",
+                "hint": "If you have a promo code, enter it here.",
+                "errors": {
+                    "notFound": "We could not find that code. Check it or leave the field empty.",
+                    "notForVertical": "This code cannot be used with this plan.",
+                    "notAvailable": "This code is no longer available.",
+                    "unsupportedCurrency": "This code is not available for the currency of this plan.",
+                    "belowProviderMinimum": "With this code, the amount would fall below the minimum Mercado Pago allows to charge.",
+                    "alreadyRedeemed": "You have already used this code.",
+                    "notCombinable": "This code cannot be combined with your referral discount."
+                }
             }
         },
         "return": {
@@ -1096,5 +1109,20 @@
             "next": "Next renewal: {{date}}",
             "withSubscription": "Renews with your subscription"
         }
+    },
+    "referee": {
+        "notice": {
+            "firstCharge": "{{discount}} off your first monthly payment, thanks to your referral.",
+            "nCharges_one": "{{discount}} off your first monthly payment, thanks to your referral.",
+            "nCharges_other": "{{discount}} off your first {{count}} monthly payments, thanks to your referral.",
+            "forever": "{{discount}} off all your monthly payments, thanks to your referral."
+        },
+        "invited": {
+            "firstCharge": "You were invited: {{discount}} off your first monthly payment.",
+            "nCharges_one": "You were invited: {{discount}} off your first monthly payment.",
+            "nCharges_other": "You were invited: {{discount}} off your first {{count}} monthly payments.",
+            "forever": "You were invited: {{discount}} off all your monthly payments."
+        },
+        "monthlyOnly": "The referral discount applies only to monthly plans."
     }
 }

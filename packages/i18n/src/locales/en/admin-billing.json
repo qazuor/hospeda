@@ -1906,7 +1906,8 @@
                 "uses": "Uses",
                 "validity": "Validity",
                 "status": "Status",
-                "actions": "Actions"
+                "actions": "Actions",
+                "purpose": "System use"
             },
             "availability": {
                 "open": "Open",
@@ -1969,7 +1970,9 @@
                 "noEndDate": "Leave empty for no end date.",
                 "stackable": "Can stack with another active promo",
                 "usableWithAnother": "Usable with another active promo",
-                "stackableHelp": "These options apply only between promos; they do not configure combinations with courtesy grants."
+                "stackableHelp": "These options apply only between promos; they do not configure combinations with courtesy grants.",
+                "referralReferee": "Reserve for the referral program",
+                "referralRefereeHelp": "Customers cannot type it; the referral program applies it. Discounts only."
             },
             "rejections": {
                 "forbidden": "Only a SUPER_ADMIN can create or close codes.",
@@ -1984,6 +1987,9 @@
                 "createError": "Could not create the promo code.",
                 "closed": "Promo code closed.",
                 "closeError": "Could not close the promo code."
+            },
+            "systemPurpose": {
+                "REFERRAL_REFEREE": "Referrals"
             }
         }
     },
@@ -3113,7 +3119,12 @@
             "save": "Save values",
             "invalid": "Check the values: numbers must be positive integers (the hold may be 0).",
             "updatedAt": "Last edited: {{date}}",
-            "noChanges": "There are no changes to save."
+            "noChanges": "There are no changes to save.",
+            "refereePromoCodeId": "Referee discount code",
+            "refereePromoCodeNone": "None (no referee discount)",
+            "refereePromoCodeHint": "Applied on the referee's first monthly charge.",
+            "refereePromoCodeClosed": "{{code}} (closed)",
+            "refereePromoCodesError": "Could not load the discount codes."
         }
     }
 }

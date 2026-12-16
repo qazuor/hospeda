@@ -1906,7 +1906,8 @@
                 "uses": "Usos",
                 "validity": "Vigencia",
                 "status": "Estado",
-                "actions": "Acciones"
+                "actions": "Acciones",
+                "purpose": "Uso del sistema"
             },
             "availability": {
                 "open": "Abierto",
@@ -1969,7 +1970,9 @@
                 "noEndDate": "Dejalo vacío para no fijar fecha de fin.",
                 "stackable": "Se puede apilar con otra promo activa",
                 "usableWithAnother": "Usable con otra promo activa",
-                "stackableHelp": "Estas opciones rigen sólo entre promos; no configuran combinaciones con cortesías o grants."
+                "stackableHelp": "Estas opciones rigen sólo entre promos; no configuran combinaciones con cortesías o grants.",
+                "referralReferee": "Reservar para el programa de referidos",
+                "referralRefereeHelp": "Los clientes no pueden escribirlo; lo aplica el programa de referidos. Sólo para descuentos."
             },
             "rejections": {
                 "forbidden": "Sólo una persona SUPER_ADMIN puede crear o cerrar códigos.",
@@ -1984,6 +1987,9 @@
                 "createError": "No se pudo crear el código promocional.",
                 "closed": "Código promocional cerrado.",
                 "closeError": "No se pudo cerrar el código promocional."
+            },
+            "systemPurpose": {
+                "REFERRAL_REFEREE": "Referidos"
             }
         }
     },
@@ -3113,7 +3119,12 @@
             "save": "Guardar valores",
             "invalid": "Revisá los valores: los números deben ser enteros positivos (la espera puede ser 0).",
             "updatedAt": "Última edición: {{date}}",
-            "noChanges": "No hay cambios para guardar."
+            "noChanges": "No hay cambios para guardar.",
+            "refereePromoCodeId": "Código de descuento del referido",
+            "refereePromoCodeNone": "Ninguno (sin descuento para el referido)",
+            "refereePromoCodeHint": "Se aplica en el primer cobro mensual del referido.",
+            "refereePromoCodeClosed": "{{code}} (cerrado)",
+            "refereePromoCodesError": "No se pudieron cargar los códigos de descuento."
         }
     }
 }

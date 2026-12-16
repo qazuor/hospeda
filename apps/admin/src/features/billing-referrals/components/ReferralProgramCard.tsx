@@ -14,6 +14,11 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
 import { adminLogger } from '@/utils/logger';
+import { useRefereePromoCodes } from '../../billing-promo-codes/hooks/usePromoCodes';
+import {
+    describePromoCodeDraft,
+    promoCodeToDraft
+} from '../../billing-promo-codes/promo-code-draft';
 import { useReferralProgram, useUpdateReferralProgramMutation } from '../hooks/useReferrals';
 import { referralRejectionLabel } from '../referral-labels';
 
@@ -62,7 +67,8 @@ function valuesToNumbers(program: AdminReferralProgram) {
         holdDays: program.holdDays,
         annualCapMonths: program.annualCapMonths,
         cookieDays: program.cookieDays,
-        enabled: program.enabled
+        enabled: program.enabled,
+        refereePromoCodeId: program.refereePromoCodeId
     };
 }
 
@@ -72,6 +78,8 @@ type ProgramFormValues = {
     annualCapMonths: string;
     cookieDays: string;
     enabled: boolean;
+    /** The program's referee promo code id, or '' for none. */
+    refereePromoCodeId: string;
 };
 
 function valuesOf(program: AdminReferralProgram): ProgramFormValues {
@@ -80,7 +88,8 @@ function valuesOf(program: AdminReferralProgram): ProgramFormValues {
         holdDays: String(program.holdDays),
         annualCapMonths: String(program.annualCapMonths),
         cookieDays: String(program.cookieDays),
-        enabled: program.enabled
+        enabled: program.enabled,
+        refereePromoCodeId: program.refereePromoCodeId ?? ''
     };
 }
 
@@ -97,9 +106,10 @@ function ReferralProgramForm({
     readonly program: AdminReferralProgram;
     readonly reload: () => Promise<AdminReferralProgram | undefined>;
 }) {
-    const { t, locale } = useTranslations();
+    const { t, tPlural, locale } = useTranslations();
     const { addToast } = useToast();
     const mutation = useUpdateReferralProgramMutation();
+    const refereeCodes = useRefereePromoCodes();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [baseline, setBaseline] = useState(program);
     const key = (value: string) => t(value as TranslationKey);
@@ -117,7 +127,9 @@ function ReferralProgramForm({
                 holdDays: Number(value.holdDays),
                 annualCapMonths: Number(value.annualCapMonths),
                 cookieDays: Number(value.cookieDays),
-                enabled: value.enabled
+                enabled: value.enabled,
+                refereePromoCodeId:
+                    value.refereePromoCodeId === '' ? null : value.refereePromoCodeId
             };
             const changed = Object.fromEntries(
                 Object.entries(current).filter(
@@ -218,6 +230,73 @@ function ReferralProgramForm({
                         {key('admin-billing.referrals.program.enabled')}
                     </label>
                 )}
+            </form.Field>
+            <form.Field name="refereePromoCodeId">
+                {(field) => {
+                    const open = refereeCodes.data?.open ?? [];
+                    const selected = refereeCodes.data?.all.find(
+                        (code) => code.id === field.state.value
+                    );
+                    const selectedIsOpen = open.some((code) => code.id === field.state.value);
+                    return (
+                        <div className="space-y-1">
+                            <Label htmlFor="referral-program-refereePromoCodeId">
+                                {key('admin-billing.referrals.program.refereePromoCodeId')}
+                            </Label>
+                            <select
+                                id="referral-program-refereePromoCodeId"
+                                data-testid="referral-program-refereePromoCodeId"
+                                className="h-10 w-full rounded-md border bg-background px-3"
+                                disabled={refereeCodes.isLoading}
+                                value={field.state.value}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                            >
+                                <option value="">
+                                    {key('admin-billing.referrals.program.refereePromoCodeNone')}
+                                </option>
+                                {field.state.value !== '' && !selectedIsOpen ? (
+                                    <option value={field.state.value}>
+                                        {t(
+                                            'admin-billing.referrals.program.refereePromoCodeClosed' as TranslationKey,
+                                            { code: selected?.code ?? field.state.value }
+                                        )}
+                                    </option>
+                                ) : null}
+                                {open.map((code) => (
+                                    <option
+                                        key={code.id}
+                                        value={code.id}
+                                    >
+                                        {code.code}
+                                    </option>
+                                ))}
+                            </select>
+                            {selected ? (
+                                <p
+                                    data-testid="referral-program-refereePromoCodeEffect"
+                                    className="text-sm"
+                                >
+                                    {
+                                        describePromoCodeDraft({
+                                            draft: promoCodeToDraft({ promoCode: selected }),
+                                            locale,
+                                            t: key,
+                                            tPlural: (k, count, params) => tPlural(k, count, params)
+                                        }).effect
+                                    }
+                                </p>
+                            ) : null}
+                            <p className="text-muted-foreground text-xs">
+                                {key('admin-billing.referrals.program.refereePromoCodeHint')}
+                            </p>
+                            {refereeCodes.isError ? (
+                                <p role="alert">
+                                    {key('admin-billing.referrals.program.refereePromoCodesError')}
+                                </p>
+                            ) : null}
+                        </div>
+                    );
+                }}
             </form.Field>
             {errorMessage ? <p role="alert">{errorMessage}</p> : null}
             <p className="text-muted-foreground text-xs">
