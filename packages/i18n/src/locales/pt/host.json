@@ -705,7 +705,7 @@
                     "change": "Alterar calendário",
                     "currentLabel": "Calendário sincronizado:",
                     "primaryName": "Calendário principal",
-                    "primaryBadge": "Principal",
+                    "primaryBadge": "Primário",
                     "noReservations": "Não encontramos reservas neste calendário. É o correto?"
                 }
             },
