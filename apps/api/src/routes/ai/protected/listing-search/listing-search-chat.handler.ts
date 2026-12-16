@@ -22,7 +22,7 @@
  * @module apps/api/routes/ai/protected/listing-search/listing-search-chat.handler
  */
 
-import type { AiService } from '@repo/ai-core';
+import { type AiService, composeSystemPrompt, resolveSystemPrompt } from '@repo/ai-core';
 import type { AiListingSearchVertical } from '@repo/schemas';
 import { createConfiguredAiService } from '../../../../services/ai-service.factory.js';
 import { apiLogger } from '../../../../utils/logger.js';
@@ -37,11 +37,7 @@ import {
     normalizeListingModelOutput,
     sanitizeListingIntent
 } from './listing-search.model-output.js';
-import {
-    buildListingExtractionSystemPrompt,
-    buildListingReplyMessages,
-    buildListingSearchPrompt
-} from './listing-search.prompt.js';
+import { buildListingReplyMessages, buildListingSearchPrompt } from './listing-search.prompt.js';
 import { LISTING_SEARCH_VERTICALS } from './listing-search.registry.js';
 import type { ListingSearchVerticalDefinition } from './listing-search.types.js';
 
@@ -79,9 +75,10 @@ export async function runListingSearchChat(
     // 2. Catalog rows double as the prompt allowlist and the slug resolver.
     const catalog = await loadListingCatalog({ vertical });
 
-    // 3. Intent extraction. `systemPrompt` replaces DEFAULT_PROMPTS['search'],
-    // which describes accommodation slots only.
+    // 3. Resolve the vertical's editable extraction prompt independently of
+    // `search`, which still owns provider routing, safety, and metering.
     const aiService = await createConfiguredAiService();
+    const { content, rules } = await resolveSystemPrompt({ feature: `search_${vertical}` });
     type GenerateObjectSchema = Parameters<AiService['generateObject']>[1];
     // TYPE-WORKAROUND: same nominal Zod-version mismatch as search-chat.ts; the
     // normalizer below re-validates every slot against the canonical schema.
@@ -91,7 +88,7 @@ export async function runListingSearchChat(
         {
             feature: 'search',
             prompt: buildListingSearchPrompt({ catalog, currentFilters, history, message }),
-            systemPrompt: buildListingExtractionSystemPrompt({ definition }),
+            systemPrompt: composeSystemPrompt({ content, rules }),
             locale
         },
         outputSchema

@@ -11,6 +11,7 @@
  */
 
 import { AlertCircleIcon, CheckCircleIcon, LoaderIcon, SaveIcon } from '@repo/icons';
+import type { AiPromptFeature } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
@@ -19,13 +20,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
-    type AiFeatureId,
     type AiPromptVersion,
     FEATURE_LABELS,
     useAiPromptsQuery,
     useCreateAiPromptMutation
 } from '@/features/ai-settings';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslations } from '@/hooks/use-translations';
 import { getFriendlyErrorInfo, reportError } from '@/lib/errors';
 
 export const Route = createFileRoute('/_authed/ai/prompts')({
@@ -36,10 +37,12 @@ export const Route = createFileRoute('/_authed/ai/prompts')({
 // Constants
 // ---------------------------------------------------------------------------
 
-const ALL_FEATURES: AiFeatureId[] = [
+const ALL_FEATURES: readonly AiPromptFeature[] = [
     'text_improve',
     'chat',
     'search',
+    'search_venue',
+    'search_experience',
     'support',
     'translate',
     'accommodation_import',
@@ -51,7 +54,12 @@ const ALL_FEATURES: AiFeatureId[] = [
 // FeaturePromptEditor (sub-component)
 // ---------------------------------------------------------------------------
 
-function FeaturePromptEditor({ feature }: { readonly feature: AiFeatureId }) {
+function FeaturePromptEditor({ feature }: { readonly feature: AiPromptFeature }) {
+    const { t } = useTranslations();
+    const featureLabel =
+        feature === 'search_venue' || feature === 'search_experience'
+            ? t(`admin-pages.ai.promptFeatures.${feature}`)
+            : FEATURE_LABELS[feature];
     const { addToast } = useToast();
     const { data: prompts, isLoading, error } = useAiPromptsQuery(feature);
     const createMutation = useCreateAiPromptMutation();
@@ -86,11 +94,11 @@ function FeaturePromptEditor({ feature }: { readonly feature: AiFeatureId }) {
                 feature,
                 content: draftContent.trim(),
                 rules: draftRules.trim() || undefined,
-                activate: true
+                isActive: true
             });
             addToast({
                 title: 'Prompt guardado',
-                message: `Nueva versión del prompt de ${FEATURE_LABELS[feature]} creada y activada.`,
+                message: `Nueva versión del prompt de ${featureLabel} creada y activada.`,
                 variant: 'success'
             });
         } catch (err) {
@@ -108,11 +116,11 @@ function FeaturePromptEditor({ feature }: { readonly feature: AiFeatureId }) {
                 feature,
                 content: prompt.content,
                 rules: prompt.rules || undefined,
-                activate: true
+                isActive: true
             });
             addToast({
                 title: 'Prompt activado',
-                message: `Versión ${prompt.version} de ${FEATURE_LABELS[feature]} activada.`,
+                message: `Versión ${prompt.version} de ${featureLabel} activada.`,
                 variant: 'success'
             });
         } catch (err) {
@@ -156,7 +164,7 @@ function FeaturePromptEditor({ feature }: { readonly feature: AiFeatureId }) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{FEATURE_LABELS[feature]}</CardTitle>
+                <CardTitle>{featureLabel}</CardTitle>
                 <CardDescription>
                     {activePrompt
                         ? `Versión activa: v${activePrompt.version} — ${new Date(activePrompt.createdAt).toLocaleDateString('es-AR')}`
