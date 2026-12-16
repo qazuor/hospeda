@@ -3790,6 +3790,10 @@
             "path": "/api/v1/protected/experiences/:id/whatsapp"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/compare"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/experiences/mine"
         },
@@ -4544,6 +4548,10 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/venues/:venueId/reviews/received"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/compare"
         },
         {
             "method": "GET",
