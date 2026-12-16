@@ -141,7 +141,7 @@ const VENUE_SECTION_PRESENTATION = {
     externalReputation: {
         slug: 'reputacion',
         saveModel: 'auto',
-        labelKey: 'host.properties.editor.section.externalReputation'
+        labelKey: 'listing.owner.editor.sectionNav.externalReputation'
     }
 } satisfies Record<ListingSectionId<'venue'>, ListingSectionPresentation>;
 
@@ -209,7 +209,7 @@ const EXPERIENCE_SECTION_PRESENTATION = {
     externalReputation: {
         slug: 'reputacion',
         saveModel: 'auto',
-        labelKey: 'host.properties.editor.section.externalReputation'
+        labelKey: 'listing.owner.editor.sectionNav.externalReputation'
     }
 } satisfies Record<ListingSectionId<'experience'>, ListingSectionPresentation>;
 
