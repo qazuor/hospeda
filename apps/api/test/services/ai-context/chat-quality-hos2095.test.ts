@@ -175,7 +175,7 @@ describe('HOS-2095 #2 — human labels instead of enum values and slugs', () => 
 
     it('accommodation (pt): labels follow the page locale', () => {
         const ctx = buildCasaQuinta('pt');
-        expect(ctx).toContain('Chacara');
+        expect(ctx).toContain('Chácara');
         expect(ctx).not.toMatch(RAW_CODE_PATTERN);
     });
 

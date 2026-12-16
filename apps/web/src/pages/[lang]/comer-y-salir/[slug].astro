@@ -29,6 +29,7 @@ import { buildVenueContactBlock } from '@/lib/listing-contact/listing-contact-bl
 import { buildVenueLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
 import VenueSummary from '@/components/venue/VenueSummary.astro';
@@ -57,7 +58,7 @@ import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.clie
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
-import { toVenueDetailPageProps } from '@/lib/api/transforms';
+import { faqsInPageLanguage, toVenueDetailPageProps } from '@/lib/api/transforms';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
@@ -130,6 +131,12 @@ if (!result.ok) return respondToMissingDetail({
 });
 
 const raw = result.data as unknown as Record<string, unknown>;
+// HOS-3081: an /en/ or /pt/ page is indexable only when the entity is really
+// translated; otherwise it is noindex, canonical to /es/ and out of the
+// hreflang cluster. Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: raw, locale, kind: 'venue' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: raw, locale });
 
 // --- Publication gate (HOS-1641) ---
 // There is no second gate here on purpose: the public read answers ONLY a
@@ -202,8 +209,9 @@ const reviews: readonly VenueReviewPublicItem[] =
 const totalReviews: number =
     reviewsResult?.ok ? reviewsResult.data.pagination.total : venue.reviewsCount;
 
-// FAQs: prefer inline entity FAQs, fall back to standalone endpoint
-const faqs: readonly DetailFaq[] =
+// FAQs: prefer inline entity FAQs, fall back to standalone endpoint. HOS-3081:
+// only the FAQs translated into the page language are shown or marked up.
+const loadedFaqs: readonly DetailFaq[] =
     venue.faqs.length > 0
         ? venue.faqs
         : faqsResult?.ok && Array.isArray(faqsResult.data)
@@ -214,6 +222,7 @@ const faqs: readonly DetailFaq[] =
                 category: faq.category ? String(faq.category) : null
             }))
           : [];
+const faqs = faqsInPageLanguage(loadedFaqs, locale);
 
 // --- FAQPage JSON-LD when FAQs exist (HOS-2579 §6.6, same helper as accommodation) ---
 const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSections({
@@ -400,7 +409,8 @@ const venueDetailSectionBlocks: Readonly<
                 summary: venue.summary,
                 descriptionText,
                 richDescription: venue.richDescription,
-                locale
+                locale,
+                blockLang
             }
         }
     ],
@@ -461,7 +471,7 @@ const venueDetailSectionBlocks: Readonly<
     promotions: [{ Component: VenuePromotions, props: { venueId: venue.id, locale } }],
     faqs: faqs.length > 0 ? [{ Component: FaqAccordion, props: { faqs, lang: locale } }] : [],
     nightInfo: [
-        { Component: VenueNightInfo, props: { nightInfo: venue.nightInfo, locale } }
+        { Component: VenueNightInfo, props: { nightInfo: venue.nightInfo, locale, entryNoteLang: blockLang.entryNote } }
     ]
 };
 
@@ -517,13 +527,17 @@ const seoDescription =
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 
 // --- Header (HOS-2579): the shared frame, built from the detail data ---
-const headerProps = buildVenueHeader({
-    venue,
-    locale,
-    shareUrl: `${siteOrigin}${Astro.url.pathname}`,
-    bookmarkCount,
-    hasMobileGalleryControls: galleryImages.length > 0
-});
+// HOS-3081: the <h1> carries `lang` when the name fell back to Spanish.
+const headerProps = {
+    ...buildVenueHeader({
+        venue,
+        locale,
+        shareUrl: `${siteOrigin}${Astro.url.pathname}`,
+        bookmarkCount,
+        hasMobileGalleryControls: galleryImages.length > 0
+    }),
+    titleLang: blockLang.headline
+};
 ---
 
 <DetailLayout
@@ -539,6 +553,7 @@ const headerProps = buildVenueHeader({
     ogSubtitle={venue.destinationName}
     ogRating={venue.averageRating > 0 ? venue.averageRating.toFixed(1) : undefined}
     analyticsTag={venue.id}
+    translation={translation}
 >
     <VenueJsonLd
         slot="head-extra"

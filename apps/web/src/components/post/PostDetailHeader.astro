@@ -38,7 +38,11 @@ interface AuthorByline {
 
 interface Props {
 	readonly title: string;
+	/** `lang` of the title when it fell back to Spanish on an en/pt page (HOS-3081). */
+	readonly titleLang?: string;
 	readonly summary?: string;
+	/** `lang` of the summary when it fell back to Spanish on an en/pt page (HOS-3081). */
+	readonly summaryLang?: string;
 	readonly category: string;
 	readonly categoryColor: { readonly bg: string; readonly text: string };
 	readonly publishedAt: string | Date | null;
@@ -58,7 +62,9 @@ interface Props {
 
 const {
 	title,
+	titleLang,
 	summary,
+	summaryLang,
 	category,
 	categoryColor,
 	publishedAt,
@@ -129,9 +135,9 @@ const hasEngagement = likes > 0 || comments > 0 || shares > 0;
 				</div>
 			)}
 
-			<h1 class="post-header__title wh-compact-title">{title}</h1>
+			<h1 class="post-header__title wh-compact-title" lang={titleLang}>{title}</h1>
 
-			{summary && <p class="post-header__summary wh-compact-hide">{summary}</p>}
+			{summary && <p class="post-header__summary wh-compact-hide" lang={summaryLang}>{summary}</p>}
 
 			<div class="post-header__meta wh-compact-hide">
 				<span

@@ -72,7 +72,7 @@ const ICONS: Readonly<Record<HouseRuleRowId, typeof CheckInIcon>> = {
           <div class="house-rules__content">
             {!isPayments && <span class="house-rules__label">{row.label}</span>}
             <span class="house-rules__value">{row.value}</span>
-            {row.note && <span class="house-rules__note">{row.note}</span>}
+            {row.note && <span class="house-rules__note" lang={row.noteLang}>{row.note}</span>}
           </div>
         </li>
       );

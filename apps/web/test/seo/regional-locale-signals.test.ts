@@ -19,6 +19,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REGIONAL_LOCALE_TAGS, SUPPORTED_LOCALES, toRegionalLocaleTag } from '@/lib/i18n';
+import { resolveHreflangCluster } from '@/lib/seo/hreflang-cluster';
 
 const WEB_SRC = resolve(__dirname, '../../src');
 const seoHeadSrc = readFileSync(resolve(WEB_SRC, 'components/seo/SEOHead.astro'), 'utf8');
@@ -56,17 +57,28 @@ describe('REGIONAL_LOCALE_TAGS', () => {
 });
 
 describe('SEOHead emits regional hreflang ALONGSIDE the generic tags', () => {
+    // Since HOS-3081 the tags come from `resolveHreflangCluster`, so they are
+    // asserted on its real output rather than on the component source.
+    const canonical = 'https://hospeda.com.ar/en/alojamientos/casa-del-rio/';
+    const { alternates } = resolveHreflangCluster({ canonical, locale: 'en' });
+    const hrefOf = (hreflang: string) => alternates.find((a) => a.hreflang === hreflang)?.href;
+
+    it('renders exactly what resolveHreflangCluster returns', () => {
+        expect(seoHeadSrc).toContain('resolveHreflangCluster({');
+        expect(seoHeadSrc).toMatch(/hreflang=\{hreflang\}\s+href=\{href\}/);
+    });
+
     it('still emits the three generic tags and x-default', () => {
-        expect(seoHeadSrc).toMatch(/hreflang="es"\s+href=\{esUrl\}/);
-        expect(seoHeadSrc).toMatch(/hreflang="en"\s+href=\{enUrl\}/);
-        expect(seoHeadSrc).toMatch(/hreflang="pt"\s+href=\{ptUrl\}/);
-        expect(seoHeadSrc).toMatch(/hreflang="x-default"\s+href=\{esUrl\}/);
+        expect(hrefOf('es')).toBe('https://hospeda.com.ar/es/alojamientos/casa-del-rio/');
+        expect(hrefOf('en')).toBe(canonical);
+        expect(hrefOf('pt')).toBe('https://hospeda.com.ar/pt/alojamientos/casa-del-rio/');
+        expect(hrefOf('x-default')).toBe(hrefOf('es'));
     });
 
     it('adds one regional alternate per locale, pointing at the same URL', () => {
-        expect(seoHeadSrc).toMatch(/hreflang=\{REGIONAL_LOCALE_TAGS\.es\}\s+href=\{esUrl\}/);
-        expect(seoHeadSrc).toMatch(/hreflang=\{REGIONAL_LOCALE_TAGS\.en\}\s+href=\{enUrl\}/);
-        expect(seoHeadSrc).toMatch(/hreflang=\{REGIONAL_LOCALE_TAGS\.pt\}\s+href=\{ptUrl\}/);
+        for (const locale of SUPPORTED_LOCALES) {
+            expect(hrefOf(REGIONAL_LOCALE_TAGS[locale])).toBe(hrefOf(locale));
+        }
     });
 
     it('never hard-codes a regional tag as an hreflang literal', () => {

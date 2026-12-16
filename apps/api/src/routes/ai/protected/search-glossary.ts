@@ -67,7 +67,8 @@ export const ACCOMMODATION_TYPE_SYNONYMS: Readonly<
     [AccommodationTypeEnum.COUNTRY_HOUSE]: {
         es: ['casa quinta', 'casaquinta', 'quinta', 'casa de campo', 'chacra'],
         en: ['country home', 'farmhouse', 'weekend house'],
-        pt: ['chácara', 'sítio', 'casa de campo']
+        // HOS-3081: the pt label gained its accent; users still type it without.
+        pt: ['chácara', 'chacara', 'sítio', 'casa de campo']
     },
     [AccommodationTypeEnum.CABIN]: {
         es: ['cabaña', 'cabañas', 'cabana'],

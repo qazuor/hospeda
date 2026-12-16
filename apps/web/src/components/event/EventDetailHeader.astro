@@ -34,6 +34,10 @@ interface Props {
     readonly name: string;
     /** Short lead-in shown under the title. Omitted when the event has none. */
     readonly summary?: string | null;
+    /** `lang` of the title when it fell back to Spanish on an en/pt page (HOS-3081). */
+    readonly nameLang?: string;
+    /** `lang` of the summary when it fell back to Spanish on an en/pt page (HOS-3081). */
+    readonly summaryLang?: string;
     readonly category: string;
     readonly startDate: string | Date;
     readonly endDate?: string | Date | null;
@@ -57,6 +61,8 @@ const {
     eventId,
     name,
     summary,
+    nameLang,
+    summaryLang,
     category,
     startDate,
     endDate,
@@ -143,9 +149,9 @@ const cancelledStyle = `background-color: ${cancelledColors.bg}; color: ${cancel
                 )}
             </div>
 
-            <h1 class="event-header__title wh-compact-title">{name}</h1>
+            <h1 class="event-header__title wh-compact-title" lang={nameLang}>{name}</h1>
 
-            {summary && <p class="event-header__summary wh-compact-hide">{summary}</p>}
+            {summary && <p class="event-header__summary wh-compact-hide" lang={summaryLang}>{summary}</p>}
 
             <div class="event-header__meta wh-compact-hide">
                 {startDate && (

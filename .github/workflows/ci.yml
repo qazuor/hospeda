@@ -497,9 +497,6 @@ jobs:
       # GUARD:G-FAC-04 (HOS-1838). Section and trait gates use catalog keys.
       - name: Check no section key literals (GUARD:G-FAC-04)
         run: pnpm check:no-section-key-literals
-      # GUARD:G-FAC-03 (HOS-1844). Business lines are decided only by the resolver and read only by inventoried modules.
-      - name: Check business line decisions and readers (GUARD:G-FAC-03)
-        run: pnpm check:business-line-decisions
       # GUARD:G-FAC-05 (HOS-1860, leaf 5.8). The closed list of files the
       # catalog-derived editor replaces carries no dispatch by vertical, section
       # id, listing type or review dimension.
@@ -815,6 +812,13 @@ jobs:
       # A system actor must be built by createSystemActor in @repo/service-core.
       - name: Check system actors are built only by the factory (GUARD:G19)
         run: pnpm check:system-actor-factory
+      # GUARD:G-FAC-03 (HOS-1844). Business lines are decided only by the resolver and read only by inventoried modules.
+      # HOS-3013 rebalance: moved here from Guards (1/2). Measured over 5 staging runs
+      # (49711614877 to 49801130868), it averaged 51 s. Guards (1/2) averaged ~280 s and hit
+      # 320-328 s twice, while this job averaged ~175 s. The step needs only the checkout and
+      # the pnpm install.
+      - name: Check business line decisions and readers (GUARD:G-FAC-03)
+        run: pnpm check:business-line-decisions
       # HOS-2808 (CI epic HOS-2799, T-7.5). Its own step, like every guard here. Every admin
       # route `beforeLoad` declares a real PermissionEnum member (or a named access gate),
       # and the routes the retired per-route tests pinned keep their permission and screen.
