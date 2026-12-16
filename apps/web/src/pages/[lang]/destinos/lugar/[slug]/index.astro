@@ -34,6 +34,8 @@ import { translatePoiCategoryLabel } from '@/lib/poi-labels';
 import { translatePoiName } from '@/lib/poi-labels';
 import { resolveI18nText } from '@/lib/resolve-i18n-text';
 import { buildUrl } from '@/lib/urls';
+import { getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { LocationIcon } from '@repo/icons';
 
 import { buildEntityCacheTags } from '@repo/cache-tags';
@@ -185,7 +187,6 @@ const seoDescription = description
 	? `${description} ${t('destinations.poiPage.seoSuffix', 'Cómo llegar, en qué destinos está y dónde alojarte cerca.')}`
 	: `${name}. ${t('destinations.poiPage.seoSuffix', 'Cómo llegar, en qué destinos está y dónde alojarte cerca.')}`;
 
-const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 const canonicalPath = buildUrl({ locale, path: `destinos/lugar/${slug}` });
 
 ---
@@ -201,7 +202,7 @@ const canonicalPath = buildUrl({ locale, path: `destinos/lugar/${slug}` });
 		schemaType="TouristAttraction"
 		name={name}
 		description={description || name}
-		url={`${siteOrigin}${canonicalPath}`}
+		url={buildCanonicalUrl({ path: canonicalPath, siteUrl: getSiteUrl() })}
 		address={primaryDestination
 			? {
 					...(address ? { streetAddress: address } : {}),
