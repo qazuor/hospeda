@@ -2,7 +2,7 @@
  * @fileoverview
  * HOS-3048: grants the venue and experience verify permissions (`venue.verify`,
  * `experience.verify`) to SUPER_ADMIN and ADMIN, mirroring `accommodation.verify`. Run
- * `db:migrate` (0300) first or the new enum values fail with
+ * `db:migrate` (0301) first or the new enum values fail with
  * `invalid input value for enum permission_enum`. The baseline
  * (`rolePermissions.seed.ts`) carries the same grants for fresh DBs (dual-write rule).
  */
