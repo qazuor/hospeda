@@ -2668,7 +2668,7 @@ const OPENING_HOURS_DAY_KEY: Readonly<Record<string, string>> = {
  *
  * Returns `null` when absent or in an unexpected shape.
  */
-function normalizeOpeningHours(raw: unknown): Record<string, VenueOpeningHoursEntry> | null {
+export function normalizeOpeningHours(raw: unknown): Record<string, VenueOpeningHoursEntry> | null {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const days = (raw as Record<string, unknown>).days;
     if (!days || typeof days !== 'object' || Array.isArray(days)) return null;

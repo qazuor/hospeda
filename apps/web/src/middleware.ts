@@ -45,6 +45,7 @@ import { isCspReportSampled } from '@repo/utils';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { collectCspHashes } from '../integrations/csp-hash-collector';
 import { answerReceiptCapabilityRequest } from './lib/account/receipt-capability';
+import { destinationsApi } from './lib/api/endpoints';
 import { extractVisitorIp, runWithVisitorIp } from './lib/api/visitor-ip-context';
 import { LISTING_PRIVATE_CONTROL } from './lib/cache/listing-cache';
 import { schedulePurgeOnDeploy } from './lib/cache/purge-on-deploy';
@@ -60,6 +61,13 @@ import { DEFAULT_LOCALE, isValidLocale } from './lib/i18n';
 import { initIconSprite } from './lib/icon-sprite';
 import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
+import {
+    isMarkdownTwinPath,
+    matchDestinationHierarchyPath,
+    matchMarkdownDetailPath,
+    negotiateDestinationHierarchyRedirect,
+    negotiateMarkdownRedirect
+} from './lib/markdown-export/markdown-routes';
 import {
     buildChangePasswordRedirect,
     buildCspHeader,
@@ -349,26 +357,33 @@ async function runMiddlewarePipeline(
     // a chance to resolve the alias, forcing a SECOND request to discover
     // it. Checking here first means the fully-resolved destination is used
     // directly, so even a slash-missing legacy link takes exactly one hop.
+    //
+    // HOS-962: the Markdown twins (`/es/alojamientos/casa.md`) are the one
+    // exemption. An extension route never resolves with a slash, and this is
+    // the ONLY step they skip: an exact matcher, never "any path ending in
+    // `.md`", so every other guard below still runs on them.
     if (path !== '/' && !path.endsWith('/')) {
-        const search = context.url.search;
-        const pathWithSlash = `${path}/`;
-        const legacyRedirect = resolveLegacyRedirectTarget({ path: pathWithSlash });
-        // HOS-2359 (OD-6): every redirect below that copies `search` goes
-        // through `buildRedirectResponse`, which marks it no-store when the
-        // query is non-empty — a cached redirect would replay one visitor's
-        // UTMs to the next.
-        if (legacyRedirect) {
+        if (!isMarkdownTwinPath({ path })) {
+            const search = context.url.search;
+            const pathWithSlash = `${path}/`;
+            const legacyRedirect = resolveLegacyRedirectTarget({ path: pathWithSlash });
+            // HOS-2359 (OD-6): every redirect below that copies `search` goes
+            // through `buildRedirectResponse`, which marks it no-store when the
+            // query is non-empty — a cached redirect would replay one visitor's
+            // UTMs to the next.
+            if (legacyRedirect) {
+                return buildRedirectResponse({
+                    context,
+                    location: `${legacyRedirect.target}${search}`,
+                    status: legacyRedirect.status
+                });
+            }
             return buildRedirectResponse({
                 context,
-                location: `${legacyRedirect.target}${search}`,
-                status: legacyRedirect.status
+                location: `${pathWithSlash}${search}`,
+                status: 301
             });
         }
-        return buildRedirectResponse({
-            context,
-            location: `${pathWithSlash}${search}`,
-            status: 301
-        });
     }
 
     // Step 3.1: Legacy URL aliases (the position ordinary, already-slashed
@@ -429,6 +444,27 @@ async function runMiddlewarePipeline(
 
     // Step 5: Store the validated locale in locals for downstream pages/components.
     (context.locals as { locale: typeof locale }).locale = locale;
+
+    // Step 5b (HOS-962): an agent that asks a public detail URL for Markdown
+    // (`Accept: text/markdown` preferred over `text/html`) is sent to the
+    // `.md` twin with a non-storable 303. The body is never served on the HTML
+    // URL itself: the edge does not vary its cache by `Accept`, so a Markdown
+    // body there could be replayed to a browser. See
+    // `lib/markdown-export/markdown-routes.ts` for the whole decision.
+    // A hierarchical destination URL (`/es/destinos/entre-rios/colon/`) does
+    // not carry the twin's slug, so it is resolved with the page's own lookup;
+    // that read happens only for a request that asked for Markdown.
+    const acceptHeader = context.request.headers.get('accept');
+    const markdownRedirect =
+        negotiateMarkdownRedirect({ method: context.request.method, path, accept: acceptHeader }) ??
+        (await negotiateDestinationHierarchyRedirect({
+            method: context.request.method,
+            path,
+            accept: acceptHeader,
+            resolvePath: ({ path: destinationPath }) =>
+                destinationsApi.getByPath({ path: destinationPath })
+        }));
+    if (markdownRedirect) return markdownRedirect;
 
     // Step 6: Parse the session only for routes that actually need it.
     // Calling the auth API on every request would be wasteful; public pages
@@ -738,6 +774,16 @@ async function runMiddlewarePipeline(
         if (NOINDEX_HOSTS.includes(requestHost)) {
             response.headers.set('X-Robots-Tag', 'noindex, nofollow');
         }
+    }
+
+    // Step 10b (HOS-962): a public detail URL negotiates on `Accept` (Step 5b),
+    // so its HTML says so. Inert at the edge today (Cloudflare ignores `Vary`
+    // outside a Cache Rule's Vary setting) but correct for every other cache.
+    if (
+        matchMarkdownDetailPath({ path }) !== null ||
+        matchDestinationHierarchyPath({ path }) !== null
+    ) {
+        response.headers.append('Vary', 'Accept');
     }
 
     // Step 11: Emit the `Cache-Tag` header so this response can be purged
