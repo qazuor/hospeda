@@ -1,0 +1,243 @@
+/**
+ * Google Calendar selection service tests (HOS-3112).
+ *
+ * Covers listing the account's calendars, validating + saving a selection,
+ * the full replacement of the previous calendar's occupancy rows on change,
+ * and the "found no reservations" signal read by the status route.
+ *
+ * @module test/services/google-calendar/google-calendar-selection.service
+ */
+
+import { CalendarSyncStatusEnum } from '@repo/schemas';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    describeGoogleConnection,
+    listGoogleCalendars,
+    selectGoogleCalendar
+} from '../../../src/services/google-calendar/google-calendar-selection.service.js';
+
+const {
+    mockGetGoogleCredential,
+    mockGetValidGoogleToken,
+    mockListCalendars,
+    mockGetCalendarListEntry,
+    mockSync,
+    mockUpdateExternalCalendarId,
+    mockReplaceFutureSyncOccupancy,
+    mockFindByAccommodation
+} = vi.hoisted(() => ({
+    mockGetGoogleCredential: vi.fn(),
+    mockGetValidGoogleToken: vi.fn(),
+    mockListCalendars: vi.fn(),
+    mockGetCalendarListEntry: vi.fn(),
+    mockSync: vi.fn(),
+    mockUpdateExternalCalendarId: vi.fn(),
+    mockReplaceFutureSyncOccupancy: vi.fn(),
+    mockFindByAccommodation: vi.fn()
+}));
+
+vi.mock('../../../src/services/google-calendar/google-calendar-credential.repository.js', () => ({
+    getGoogleCredential: mockGetGoogleCredential
+}));
+vi.mock('../../../src/services/google-calendar/google-token.service.js', () => ({
+    getValidGoogleToken: mockGetValidGoogleToken
+}));
+vi.mock(
+    '../../../src/services/google-calendar/google-calendar-client.js',
+    async (importOriginal) => {
+        const actual =
+            await importOriginal<
+                typeof import('../../../src/services/google-calendar/google-calendar-client.js')
+            >();
+        return {
+            ...actual,
+            listCalendars: mockListCalendars,
+            getCalendarListEntry: mockGetCalendarListEntry
+        };
+    }
+);
+vi.mock('../../../src/services/google-calendar/google-calendar-sync.service.js', () => ({
+    syncAccommodationCalendar: mockSync
+}));
+vi.mock('@repo/db', () => ({
+    accommodationCalendarSyncModel: { updateExternalCalendarId: mockUpdateExternalCalendarId },
+    accommodationOccupancyModel: {
+        replaceFutureSyncOccupancy: mockReplaceFutureSyncOccupancy,
+        findByAccommodation: mockFindByAccommodation
+    }
+}));
+vi.mock('../../../src/utils/logger.js', () => ({
+    apiLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+}));
+
+const ACC = 'acc-1';
+const CALENDARS = [
+    { id: 'host@gmail.com', name: 'Host', color: '#9fe1e7', primary: true },
+    { id: 'reservas@group.calendar.google.com', name: 'Reservas', color: '#f83a22', primary: false }
+];
+
+const credential = (overrides: Record<string, unknown> = {}) => ({
+    accessToken: 'a',
+    refreshToken: 'r',
+    expiresAt: null,
+    externalCalendarId: 'primary',
+    syncToken: null,
+    isActive: true,
+    createdById: 'user-1',
+    ...overrides
+});
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetGoogleCredential.mockResolvedValue(credential());
+    mockGetValidGoogleToken.mockResolvedValue('token');
+    mockListCalendars.mockResolvedValue(CALENDARS);
+    mockSync.mockResolvedValue({ status: 'ok', eventsProcessed: 0 });
+    mockUpdateExternalCalendarId.mockResolvedValue({});
+    mockReplaceFutureSyncOccupancy.mockResolvedValue({ removed: 3, inserted: 0 });
+    mockFindByAccommodation.mockResolvedValue([]);
+});
+
+describe('listGoogleCalendars', () => {
+    it('returns the account calendars and resolves the legacy "primary" alias to its real id', async () => {
+        // Arrange: stored id is the legacy alias.
+        // Act
+        const result = await listGoogleCalendars({ accommodationId: ACC });
+        // Assert
+        expect(result).toEqual({
+            status: 'ok',
+            calendars: CALENDARS,
+            selectedCalendarId: 'host@gmail.com'
+        });
+    });
+
+    it('marks the stored non-primary calendar as selected', async () => {
+        mockGetGoogleCredential.mockResolvedValue(
+            credential({ externalCalendarId: 'reservas@group.calendar.google.com' })
+        );
+        const result = await listGoogleCalendars({ accommodationId: ACC });
+        expect(result).toMatchObject({
+            status: 'ok',
+            selectedCalendarId: 'reservas@group.calendar.google.com'
+        });
+    });
+
+    it('reports not_connected without calling Google when there is no active connection', async () => {
+        mockGetGoogleCredential.mockResolvedValue(credential({ isActive: false }));
+        const result = await listGoogleCalendars({ accommodationId: ACC });
+        expect(result).toEqual({ status: 'not_connected' });
+        expect(mockListCalendars).not.toHaveBeenCalled();
+    });
+
+    it('reports upstream_error when Google fails', async () => {
+        mockListCalendars.mockRejectedValue(new Error('boom'));
+        const result = await listGoogleCalendars({ accommodationId: ACC });
+        expect(result).toEqual({ status: 'upstream_error', message: 'boom' });
+    });
+});
+
+describe('selectGoogleCalendar', () => {
+    it('saves the new calendar, wipes ALL previous Google occupancy rows, then syncs (in that order)', async () => {
+        // Act
+        const result = await selectGoogleCalendar({
+            accommodationId: ACC,
+            calendarId: 'reservas@group.calendar.google.com'
+        });
+        // Assert
+        expect(result).toMatchObject({
+            status: 'ok',
+            calendarId: 'reservas@group.calendar.google.com',
+            calendarName: 'Reservas'
+        });
+        expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith({
+            accommodationId: ACC,
+            provider: 'GOOGLE_CALENDAR',
+            externalCalendarId: 'reservas@group.calendar.google.com'
+        });
+        // Empty desired set + all-time lower bound = nothing of the old calendar survives.
+        expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
+            accommodationId: ACC,
+            source: 'GOOGLE_CALENDAR',
+            fromDate: '0001-01-01',
+            rows: [],
+            createdById: 'user-1'
+        });
+        const order = (m: { mock: { invocationCallOrder: number[] } }) =>
+            m.mock.invocationCallOrder[0] as number;
+        expect(order(mockUpdateExternalCalendarId)).toBeLessThan(
+            order(mockReplaceFutureSyncOccupancy)
+        );
+        expect(order(mockReplaceFutureSyncOccupancy)).toBeLessThan(order(mockSync));
+    });
+
+    it('does not wipe rows when the chosen calendar is the one already synced (primary alias)', async () => {
+        await selectGoogleCalendar({ accommodationId: ACC, calendarId: 'host@gmail.com' });
+        expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
+        expect(mockSync).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects an id that is not in the account list and changes nothing', async () => {
+        const result = await selectGoogleCalendar({
+            accommodationId: ACC,
+            calendarId: 'someone-elses@group.calendar.google.com'
+        });
+        expect(result).toEqual({ status: 'invalid_calendar' });
+        expect(mockUpdateExternalCalendarId).not.toHaveBeenCalled();
+        expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
+        expect(mockSync).not.toHaveBeenCalled();
+    });
+
+    it('reports not_connected when the connection is inactive', async () => {
+        mockGetGoogleCredential.mockResolvedValue(null);
+        const result = await selectGoogleCalendar({ accommodationId: ACC, calendarId: 'x' });
+        expect(result).toEqual({ status: 'not_connected' });
+    });
+});
+
+describe('describeGoogleConnection', () => {
+    const base = {
+        accommodationId: ACC,
+        lastSyncStatus: CalendarSyncStatusEnum.OK,
+        lastSyncAt: new Date('2026-12-16T12:00:00Z'),
+        externalCalendarId: 'reservas@group.calendar.google.com'
+    };
+
+    it('flags noOccupancyFound when an OK sync left no Google rows', async () => {
+        mockGetCalendarListEntry.mockResolvedValue(CALENDARS[1]);
+        mockFindByAccommodation.mockResolvedValue([{ source: 'MANUAL' }]);
+        const result = await describeGoogleConnection(base);
+        expect(result).toEqual({
+            externalCalendarId: 'reservas@group.calendar.google.com',
+            externalCalendarName: 'Reservas',
+            noOccupancyFound: true
+        });
+    });
+
+    it('does not flag when a Google row exists', async () => {
+        mockGetCalendarListEntry.mockResolvedValue(CALENDARS[1]);
+        mockFindByAccommodation.mockResolvedValue([{ source: 'GOOGLE_CALENDAR' }]);
+        expect((await describeGoogleConnection(base)).noOccupancyFound).toBe(false);
+    });
+
+    it('does not flag before any sync ran or after a failed one', async () => {
+        mockGetCalendarListEntry.mockResolvedValue(null);
+        const pending = await describeGoogleConnection({
+            ...base,
+            lastSyncStatus: CalendarSyncStatusEnum.PENDING,
+            lastSyncAt: null
+        });
+        const failed = await describeGoogleConnection({
+            ...base,
+            lastSyncStatus: CalendarSyncStatusEnum.ERROR
+        });
+        expect(pending.noOccupancyFound).toBe(false);
+        expect(failed.noOccupancyFound).toBe(false);
+        expect(mockFindByAccommodation).not.toHaveBeenCalled();
+    });
+
+    it('leaves the name null instead of throwing when Google fails', async () => {
+        mockGetValidGoogleToken.mockRejectedValue(new Error('token'));
+        const result = await describeGoogleConnection(base);
+        expect(result.externalCalendarName).toBeNull();
+    });
+});

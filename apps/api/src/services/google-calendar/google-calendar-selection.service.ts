@@ -1,0 +1,245 @@
+/**
+ * Google Calendar selection service (HOS-3112).
+ *
+ * Lets a host choose WHICH calendar of their Google account feeds an
+ * accommodation's occupancy calendar. Until HOS-3112 the connection always read
+ * `primary`, so a host who kept bookings in another calendar got a sync that
+ * "succeeded" with zero events and nobody noticed.
+ *
+ * Three operations, none of which throws for operational failures (the route
+ * maps the discriminated result to the API error contract):
+ *
+ * - {@link listGoogleCalendars} — the account's calendars + which one is synced.
+ * - {@link selectGoogleCalendar} — change the synced calendar. The occupancy
+ *   rows written from the previous calendar are removed ENTIRELY (past and
+ *   future) before the new calendar syncs, so nothing of the old one survives.
+ * - {@link describeGoogleConnection} — read-side extras for the status route:
+ *   the calendar's display name and the "found no reservations" signal.
+ *
+ * @module services/google-calendar/google-calendar-selection.service
+ */
+
+import { accommodationCalendarSyncModel, accommodationOccupancyModel } from '@repo/db';
+import {
+    type CalendarSyncResult,
+    CalendarSyncStatusEnum,
+    type GoogleCalendarOption,
+    OccupancySourceEnum
+} from '@repo/schemas';
+import { apiLogger } from '../../utils/logger.js';
+import {
+    GoogleCalendarApiError,
+    getCalendarListEntry,
+    listCalendars
+} from './google-calendar-client.js';
+import { getGoogleCredential } from './google-calendar-credential.repository.js';
+import { syncAccommodationCalendar } from './google-calendar-sync.service.js';
+import { getValidGoogleToken } from './google-token.service.js';
+
+const PROVIDER = OccupancySourceEnum.GOOGLE_CALENDAR;
+
+/** The alias stored by connections made before the picker existed. */
+export const PRIMARY_CALENDAR_ALIAS = 'primary';
+
+/** Lower bound that makes `replaceFutureSyncOccupancy` clear EVERY row of a source. */
+const ALL_TIME_FROM_DATE = '0001-01-01';
+
+/** Failure shared by the operations that talk to Google. */
+export type GoogleSelectionFailure =
+    | { readonly status: 'not_connected' }
+    | { readonly status: 'upstream_error'; readonly message: string };
+
+/** Result of {@link listGoogleCalendars}. */
+export type ListGoogleCalendarsResult =
+    | {
+          readonly status: 'ok';
+          readonly calendars: readonly GoogleCalendarOption[];
+          readonly selectedCalendarId: string | null;
+      }
+    | GoogleSelectionFailure;
+
+/** Result of {@link selectGoogleCalendar}. */
+export type SelectGoogleCalendarResult =
+    | {
+          readonly status: 'ok';
+          readonly calendarId: string;
+          readonly calendarName: string;
+          readonly sync: CalendarSyncResult;
+      }
+    | { readonly status: 'invalid_calendar' }
+    | GoogleSelectionFailure;
+
+/**
+ * Resolves the stored calendar id to a real id from the account's list: the
+ * legacy `primary` alias maps to the primary calendar's id.
+ */
+const resolveSelectedId = (
+    stored: string | null,
+    calendars: readonly GoogleCalendarOption[]
+): string | null => {
+    if (stored === null) {
+        return null;
+    }
+    if (stored === PRIMARY_CALENDAR_ALIAS) {
+        return calendars.find((c) => c.primary)?.id ?? null;
+    }
+    return calendars.some((c) => c.id === stored) ? stored : null;
+};
+
+/** Reads the active connection's stored calendar id, or `null` when not connected. */
+const loadActiveConnection = async (accommodationId: string) => {
+    const credential = await getGoogleCredential({ accommodationId });
+    if (credential === null || !credential.isActive) {
+        return null;
+    }
+    return credential;
+};
+
+/**
+ * Lists the calendars of the connected Google account and which one is synced.
+ *
+ * @param params.accommodationId - The accommodation whose connection to read.
+ * @returns The calendars, or a failure (`not_connected`, `upstream_error`).
+ */
+export const listGoogleCalendars = async (params: {
+    accommodationId: string;
+}): Promise<ListGoogleCalendarsResult> => {
+    const { accommodationId } = params;
+    const credential = await loadActiveConnection(accommodationId);
+    if (credential === null) {
+        return { status: 'not_connected' };
+    }
+    try {
+        const accessToken = await getValidGoogleToken({ accommodationId });
+        const calendars = await listCalendars({ accessToken });
+        return {
+            status: 'ok',
+            calendars,
+            selectedCalendarId: resolveSelectedId(credential.externalCalendarId, calendars)
+        };
+    } catch (error) {
+        return {
+            status: 'upstream_error',
+            message: error instanceof Error ? error.message : String(error)
+        };
+    }
+};
+
+/**
+ * Changes the calendar an accommodation syncs and re-syncs it.
+ *
+ * The chosen id must belong to the account's own calendar list: it is looked up
+ * server-side, never trusted from the client. When the calendar really changes,
+ * every `GOOGLE_CALENDAR` occupancy row of the accommodation is deleted before
+ * the new sync runs, so a failed or empty new sync cannot leave the old
+ * calendar's days blocked. `MANUAL` and other providers' rows are untouched.
+ *
+ * @param params.accommodationId - The accommodation whose connection changes.
+ * @param params.calendarId - The id of one of the account's calendars.
+ * @returns The new selection plus the sync result, or a failure.
+ */
+export const selectGoogleCalendar = async (params: {
+    accommodationId: string;
+    calendarId: string;
+}): Promise<SelectGoogleCalendarResult> => {
+    const { accommodationId, calendarId } = params;
+    const credential = await loadActiveConnection(accommodationId);
+    if (credential === null) {
+        return { status: 'not_connected' };
+    }
+
+    let calendars: GoogleCalendarOption[];
+    try {
+        const accessToken = await getValidGoogleToken({ accommodationId });
+        calendars = await listCalendars({ accessToken });
+    } catch (error) {
+        return {
+            status: 'upstream_error',
+            message: error instanceof Error ? error.message : String(error)
+        };
+    }
+
+    const chosen = calendars.find((c) => c.id === calendarId);
+    if (chosen === undefined) {
+        return { status: 'invalid_calendar' };
+    }
+
+    const currentId = resolveSelectedId(credential.externalCalendarId, calendars);
+    const unchanged = currentId === chosen.id;
+
+    await accommodationCalendarSyncModel.updateExternalCalendarId({
+        accommodationId,
+        provider: PROVIDER,
+        externalCalendarId: chosen.id
+    });
+
+    if (!unchanged) {
+        await accommodationOccupancyModel.replaceFutureSyncOccupancy({
+            accommodationId,
+            source: PROVIDER,
+            fromDate: ALL_TIME_FROM_DATE,
+            rows: [],
+            createdById: credential.createdById
+        });
+    }
+
+    const sync = await syncAccommodationCalendar({ accommodationId });
+    return { status: 'ok', calendarId: chosen.id, calendarName: chosen.name, sync };
+};
+
+/** Extras the status route adds to a Google connection row. */
+export interface GoogleConnectionDescription {
+    /** The stored calendar id (`primary` alias included), or `null`. */
+    readonly externalCalendarId: string | null;
+    /** Display name of that calendar, or `null` when Google could not be asked. */
+    readonly externalCalendarName: string | null;
+    /** `true` when the last sync succeeded and left no occupancy row from this calendar. */
+    readonly noOccupancyFound: boolean;
+}
+
+/**
+ * Describes an active Google connection for the status read: which calendar it
+ * reads (name best-effort) and whether the last successful sync found nothing.
+ *
+ * Never throws: a Google or token failure only leaves the name `null`.
+ *
+ * @param params.accommodationId - The accommodation.
+ * @param params.lastSyncStatus - The connection's last sync outcome.
+ * @param params.lastSyncAt - When the last sync ran, if ever.
+ * @param params.externalCalendarId - The stored calendar id.
+ */
+export const describeGoogleConnection = async (params: {
+    accommodationId: string;
+    lastSyncStatus: CalendarSyncStatusEnum;
+    lastSyncAt: Date | null;
+    externalCalendarId: string | null;
+}): Promise<GoogleConnectionDescription> => {
+    const { accommodationId, lastSyncStatus, lastSyncAt, externalCalendarId } = params;
+
+    let externalCalendarName: string | null = null;
+    if (externalCalendarId !== null) {
+        try {
+            const accessToken = await getValidGoogleToken({ accommodationId });
+            const entry = await getCalendarListEntry({
+                accessToken,
+                calendarId: externalCalendarId
+            });
+            externalCalendarName = entry?.name ?? null;
+        } catch (error) {
+            if (!(error instanceof GoogleCalendarApiError)) {
+                apiLogger.debug(
+                    { accommodationId },
+                    'google-calendar-selection: calendar name lookup failed'
+                );
+            }
+        }
+    }
+
+    let noOccupancyFound = false;
+    if (lastSyncStatus === CalendarSyncStatusEnum.OK && lastSyncAt !== null) {
+        const rows = await accommodationOccupancyModel.findByAccommodation({ accommodationId });
+        noOccupancyFound = !rows.some((row) => row.source === PROVIDER);
+    }
+
+    return { externalCalendarId, externalCalendarName, noOccupancyFound };
+};

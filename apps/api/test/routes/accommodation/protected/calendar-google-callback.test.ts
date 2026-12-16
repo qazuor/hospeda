@@ -1,0 +1,122 @@
+/**
+ * Google OAuth callback (HOS-3112 / HOS-3113):
+ * - the first sync runs right after the connection is saved (no "Sync now" needed);
+ * - a failing first sync never fails the connect;
+ * - a RECONNECT keeps the calendar the host already chose instead of resetting to primary.
+ */
+
+import { RoleEnum } from '@repo/schemas';
+import { Hono } from 'hono';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppBindings } from '../../../../src/types';
+
+const { mockValidateState, mockExchange, mockSaveConnection, mockGetCredential, mockSync } =
+    vi.hoisted(() => ({
+        mockValidateState: vi.fn(),
+        mockExchange: vi.fn(),
+        mockSaveConnection: vi.fn(),
+        mockGetCredential: vi.fn(),
+        mockSync: vi.fn()
+    }));
+
+vi.mock(
+    '../../../../src/services/google-calendar/calendar-oauth-state.js',
+    async (importActual) => ({
+        ...(await importActual<
+            typeof import('../../../../src/services/google-calendar/calendar-oauth-state.js')
+        >()),
+        validateAndConsumeCalendarOAuthState: mockValidateState
+    })
+);
+vi.mock('../../../../src/services/google-calendar/google-oauth-client.js', () => ({
+    exchangeAuthorizationCode: mockExchange
+}));
+vi.mock(
+    '../../../../src/services/google-calendar/google-calendar-credential.repository.js',
+    () => ({ saveGoogleConnection: mockSaveConnection, getGoogleCredential: mockGetCredential })
+);
+vi.mock('../../../../src/services/google-calendar/google-calendar-sync.service.js', () => ({
+    syncAccommodationCalendar: mockSync
+}));
+
+vi.mock('../../../../src/utils/env.js', async (importActual) => {
+    const actual = await importActual<typeof import('../../../../src/utils/env.js')>();
+    return {
+        ...actual,
+        env: {
+            ...actual.env,
+            HOSPEDA_GOOGLE_CALENDAR_CLIENT_ID: 'id',
+            HOSPEDA_GOOGLE_CALENDAR_CLIENT_SECRET: 'secret',
+            HOSPEDA_GOOGLE_CALENDAR_REDIRECT_URI: 'http://x/cb'
+        }
+    };
+});
+
+const { protectedCalendarGoogleCallbackRoute } = await import(
+    '../../../../src/routes/accommodation/protected/calendarGoogleCallback.js'
+);
+const { CALENDAR_OAUTH_STATE_COOKIE } = await import(
+    '../../../../src/services/google-calendar/calendar-oauth-state.js'
+);
+
+const GUEST_ID = '00000000-0000-4000-8000-000000000000';
+const ACC = '33333333-3333-4333-8333-333333333333';
+
+const callback = () => {
+    const app = new Hono<AppBindings>();
+    app.use((c, next) => {
+        c.set('actor', { id: GUEST_ID, roles: [RoleEnum.GUEST], permissions: [] });
+        return next();
+    });
+    app.route('/', protectedCalendarGoogleCallbackRoute);
+    return app.request('/calendar-sync/google/callback?code=c&state=s1', {
+        headers: { cookie: `${CALENDAR_OAUTH_STATE_COOKIE}=s1` }
+    });
+};
+
+beforeEach(() => {
+    mockValidateState.mockReturnValue({ accommodationId: ACC, userId: 'u1', returnTo: '/p' });
+    mockExchange.mockResolvedValue({ accessToken: 'a', refreshToken: 'r', expiresIn: 3600 });
+    mockSaveConnection.mockResolvedValue(undefined);
+    mockGetCredential.mockResolvedValue(null);
+    mockSync.mockResolvedValue({ status: 'ok' });
+});
+
+afterEach(() => {
+    vi.clearAllMocks();
+});
+
+describe('GET /calendar-sync/google/callback', () => {
+    it('runs the first sync after saving the connection and redirects as connected', async () => {
+        const res = await callback();
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toContain('calendarSync=connected');
+        expect(mockSync).toHaveBeenCalledWith({ accommodationId: ACC });
+        const saved = mockSaveConnection.mock.invocationCallOrder[0] as number;
+        const synced = mockSync.mock.invocationCallOrder[0] as number;
+        expect(saved).toBeLessThan(synced);
+    });
+
+    it('still redirects as connected when the first sync throws', async () => {
+        mockSync.mockRejectedValue(new Error('boom'));
+        const res = await callback();
+        expect(res.headers.get('location')).toContain('calendarSync=connected');
+    });
+
+    it('uses primary on a first connect', async () => {
+        await callback();
+        expect(mockSaveConnection).toHaveBeenCalledWith(
+            expect.objectContaining({ externalCalendarId: 'primary' })
+        );
+    });
+
+    it('keeps the already-chosen calendar on a reconnect', async () => {
+        mockGetCredential.mockResolvedValue({
+            externalCalendarId: 'reservas@group.calendar.google.com'
+        });
+        await callback();
+        expect(mockSaveConnection).toHaveBeenCalledWith(
+            expect.objectContaining({ externalCalendarId: 'reservas@group.calendar.google.com' })
+        );
+    });
+});

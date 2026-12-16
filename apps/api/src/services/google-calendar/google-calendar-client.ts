@@ -307,3 +307,131 @@ export const listEvents = async (input: ListEventsInput): Promise<ListEventsResu
         ...(raw.nextSyncToken === undefined ? {} : { nextSyncToken: raw.nextSyncToken })
     };
 };
+
+/** Base URL for the Google Calendar API v3 `calendarList` collection. */
+const GOOGLE_CALENDAR_LIST_URL = 'https://www.googleapis.com/calendar/v3/users/me/calendarList';
+
+/**
+ * One entry of the account's calendar list (HOS-3112). Only the fields the
+ * calendar picker needs.
+ */
+export interface GoogleCalendarListEntry {
+    /** Calendar id used in `events.list`. */
+    readonly id: string;
+    /** Display name: the user's own override when set, else Google's summary. */
+    readonly name: string;
+    /** Hex background colour, when Google provides one. */
+    readonly color: string | null;
+    /** Whether this is the account's primary calendar. */
+    readonly primary: boolean;
+}
+
+/** Raw `calendarList` entry as Google returns it. */
+interface RawCalendarListEntry {
+    id?: string;
+    summary?: string;
+    summaryOverride?: string;
+    backgroundColor?: string;
+    primary?: boolean;
+    deleted?: boolean;
+}
+
+/**
+ * Maps a raw `calendarList` entry to a {@link GoogleCalendarListEntry}, or
+ * `null` when it is unusable (no id, or deleted).
+ */
+const toListEntry = (raw: RawCalendarListEntry): GoogleCalendarListEntry | null => {
+    if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.deleted === true) {
+        return null;
+    }
+    const override = raw.summaryOverride?.trim();
+    const summary = raw.summary?.trim();
+    return {
+        id: raw.id,
+        name: override || summary || raw.id,
+        color: typeof raw.backgroundColor === 'string' ? raw.backgroundColor : null,
+        primary: raw.primary === true
+    };
+};
+
+/**
+ * Lists every calendar of the connected Google account (`calendarList.list`),
+ * following pagination. Works with the `calendar.readonly` scope the connection
+ * already holds.
+ *
+ * @param input.accessToken - A valid Google OAuth access token.
+ * @returns The account's calendars, in Google's order.
+ * @throws {GoogleCalendarApiError} On any non-2xx response.
+ */
+export const listCalendars = async (input: {
+    readonly accessToken: string;
+}): Promise<GoogleCalendarListEntry[]> => {
+    const entries: GoogleCalendarListEntry[] = [];
+    let pageToken: string | undefined;
+
+    do {
+        const query = new URLSearchParams({ maxResults: '250' });
+        if (pageToken !== undefined) {
+            query.set('pageToken', pageToken);
+        }
+        const response = await fetch(`${GOOGLE_CALENDAR_LIST_URL}?${query.toString()}`, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${input.accessToken}`, Accept: 'application/json' }
+        });
+        if (!response.ok) {
+            const body = await tryParseJson(response);
+            throw new GoogleCalendarApiError(
+                `Google Calendar calendarList.list failed with status ${response.status}`,
+                response.status,
+                body
+            );
+        }
+        const raw = (await response.json()) as {
+            items?: RawCalendarListEntry[];
+            nextPageToken?: string;
+        };
+        for (const item of raw.items ?? []) {
+            const entry = toListEntry(item);
+            if (entry !== null) {
+                entries.push(entry);
+            }
+        }
+        pageToken = raw.nextPageToken;
+    } while (pageToken !== undefined);
+
+    return entries;
+};
+
+/**
+ * Reads a single calendar of the account's list (`calendarList.get`). Accepts
+ * the `primary` alias.
+ *
+ * @param input.accessToken - A valid Google OAuth access token.
+ * @param input.calendarId - The calendar id (or `primary`).
+ * @returns The entry, or `null` when Google answers 404 or the entry is unusable.
+ * @throws {GoogleCalendarApiError} On any other non-2xx response.
+ */
+export const getCalendarListEntry = async (input: {
+    readonly accessToken: string;
+    readonly calendarId: string;
+}): Promise<GoogleCalendarListEntry | null> => {
+    const response = await fetch(
+        `${GOOGLE_CALENDAR_LIST_URL}/${encodeURIComponent(input.calendarId)}`,
+        {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${input.accessToken}`, Accept: 'application/json' }
+        }
+    );
+    if (response.status === 404) {
+        return null;
+    }
+    if (!response.ok) {
+        const body = await tryParseJson(response);
+        throw new GoogleCalendarApiError(
+            `Google Calendar calendarList.get failed with status ${response.status}`,
+            response.status,
+            body
+        );
+    }
+    return toListEntry((await response.json()) as RawCalendarListEntry);
+};

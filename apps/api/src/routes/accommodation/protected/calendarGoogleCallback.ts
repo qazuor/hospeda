@@ -40,12 +40,17 @@ import {
     CALENDAR_OAUTH_STATE_COOKIE,
     validateAndConsumeCalendarOAuthState
 } from '../../../services/google-calendar/calendar-oauth-state';
-import { saveGoogleConnection } from '../../../services/google-calendar/google-calendar-credential.repository';
+import {
+    getGoogleCredential,
+    saveGoogleConnection
+} from '../../../services/google-calendar/google-calendar-credential.repository';
+import { syncAccommodationCalendar } from '../../../services/google-calendar/google-calendar-sync.service';
 import { exchangeAuthorizationCode } from '../../../services/google-calendar/google-oauth-client';
 import { env } from '../../../utils/env';
+import { apiLogger } from '../../../utils/logger';
 import { createPublicRoute } from '../../../utils/route-factory';
 
-/** Default calendar to sync on first connect. */
+/** Calendar synced on a FIRST connect, until the host picks one in the web picker (HOS-3112). */
 const DEFAULT_CALENDAR_ID = 'primary';
 
 /** Documentation-only schema — the handler always returns a raw 302 redirect. */
@@ -164,9 +169,16 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
                 redirectUri: env.HOSPEDA_GOOGLE_CALENDAR_REDIRECT_URI
             });
 
+            // HOS-3112: a RECONNECT (e.g. after a revoked grant) keeps the calendar
+            // the host already chose instead of silently falling back to primary,
+            // which would leave the old calendar's occupancy rows in place.
+            const existing = await getGoogleCredential({
+                accommodationId: consumed.accommodationId
+            });
+
             await saveGoogleConnection({
                 accommodationId: consumed.accommodationId,
-                externalCalendarId: DEFAULT_CALENDAR_ID,
+                externalCalendarId: existing?.externalCalendarId ?? DEFAULT_CALENDAR_ID,
                 accessToken: tokens.accessToken,
                 refreshToken: tokens.refreshToken ?? null,
                 tokenScope: tokens.scope ?? null,
@@ -183,6 +195,21 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
                     ...(consumed.returnTo === undefined ? {} : { returnTo: consumed.returnTo })
                 }),
                 302
+            );
+        }
+
+        // HOS-3113: the first sync runs on connect, so the host does not have to
+        // press "Sync now". The connection is already saved: a failure here only
+        // leaves the sync-state ERROR (shown in the panel), never fails the connect.
+        try {
+            await syncAccommodationCalendar({ accommodationId: consumed.accommodationId });
+        } catch (error) {
+            apiLogger.warn(
+                {
+                    accommodationId: consumed.accommodationId,
+                    error: error instanceof Error ? error.message : String(error)
+                },
+                'calendarGoogleCallback: first sync threw unexpectedly (connection still saved)'
             );
         }
 

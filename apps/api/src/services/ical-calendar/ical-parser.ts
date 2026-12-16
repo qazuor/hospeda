@@ -256,6 +256,7 @@ const toDateMarker = (value: VEvent['start'] | undefined): DateOrDateTimeMarker 
  *
  * @param input.icsText - The raw `.ics` feed contents.
  * @param input.fromDate - Inclusive lower bound (`YYYY-MM-DD`) for returned rows.
+ * @param input.today - Optional; keeps every day of an in-progress/upcoming event (HOS-3115).
  * @returns An {@link IcalParseResult} — never throws.
  *
  * @example
@@ -269,8 +270,15 @@ const toDateMarker = (value: VEvent['start'] | undefined): DateOrDateTimeMarker 
 export const parseIcsToRows = async (input: {
     readonly icsText: string;
     readonly fromDate: string;
+    /**
+     * "Today" (`YYYY-MM-DD`). When given, an event whose exclusive end is after
+     * today keeps ALL its days, even those before `fromDate` (HOS-3115: an
+     * in-progress stay is imported from its real start). Omit to clip every
+     * event at `fromDate`.
+     */
+    readonly today?: string;
 }): Promise<IcalParseResult> => {
-    const { icsText, fromDate } = input;
+    const { icsText, fromDate, today } = input;
 
     let parsed: Awaited<ReturnType<typeof ical.async.parseICS>>;
     try {
@@ -301,7 +309,10 @@ export const parseIcsToRows = async (input: {
     // order) to cover a date wins its provenance — same collapse rule as the
     // Google Calendar sync. Each entry carries the winning VEVENT's UID and
     // (HOS-175) its trimmed SUMMARY title, or `null` when absent.
-    const desired = new Map<string, { readonly uid: string; readonly title: string | null }>();
+    const desired = new Map<
+        string,
+        { readonly uid: string; readonly title: string | null; readonly endDate: string }
+    >();
     for (const event of events) {
         if (typeof event.uid !== 'string' || event.uid.length === 0) {
             continue;
@@ -343,13 +354,15 @@ export const parseIcsToRows = async (input: {
 
         for (const date of enumerateHalfOpenDates(startDate, endDate)) {
             if (!desired.has(date)) {
-                desired.set(date, { uid: event.uid, title });
+                desired.set(date, { uid: event.uid, title, endDate });
             }
         }
     }
 
     const rows: IcalOccupancyRow[] = [...desired]
-        .filter(([date]) => date >= fromDate)
+        .filter(
+            ([date, { endDate }]) => date >= fromDate || (today !== undefined && endDate > today)
+        )
         .map(([date, { uid, title }]) => ({ date, externalEventId: uid, title }));
 
     return { ok: true, rows };
@@ -365,6 +378,7 @@ export const parseIcsToRows = async (input: {
  * @param input.feedUrl - The user-supplied `.ics` feed URL. Must be HTTPS —
  * `safeExternalFetch` rejects any other scheme.
  * @param input.fromDate - Inclusive lower bound (`YYYY-MM-DD`) for returned rows.
+ * @param input.today - Optional; keeps every day of an in-progress/upcoming event (HOS-3115).
  * @param input.timeoutMs - Forwarded to `safeExternalFetch` (default 8s).
  * @param input.maxBytes - Forwarded to `safeExternalFetch` (default 3 MB).
  * @returns An {@link IcalParseResult} — never throws.
@@ -380,10 +394,11 @@ export const parseIcsToRows = async (input: {
 export const fetchAndParseIcsFeed = async (input: {
     readonly feedUrl: string;
     readonly fromDate: string;
+    readonly today?: string;
     readonly timeoutMs?: SafeFetchInput['timeoutMs'];
     readonly maxBytes?: SafeFetchInput['maxBytes'];
 }): Promise<IcalParseResult> => {
-    const { feedUrl, fromDate, timeoutMs, maxBytes } = input;
+    const { feedUrl, fromDate, today, timeoutMs, maxBytes } = input;
 
     const fetchResult = await safeExternalFetch({
         url: feedUrl,
@@ -395,5 +410,9 @@ export const fetchAndParseIcsFeed = async (input: {
         return { ok: false, kind: 'fetch_error', message: fetchResult.error };
     }
 
-    return parseIcsToRows({ icsText: fetchResult.body, fromDate });
+    return parseIcsToRows({
+        icsText: fetchResult.body,
+        fromDate,
+        ...(today === undefined ? {} : { today })
+    });
 };
