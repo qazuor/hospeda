@@ -3,13 +3,16 @@ import { ServiceError } from '@repo/service-core';
 
 /**
  * Error codes a single comparable listing may answer with and still be
- * dropped silently from the comparison (not viewable by this actor, gone, or
+ * dropped silently from the comparison (not publicly viewable, gone, or
  * soft-deleted). Anything else is a real failure and aborts the request.
  */
 const SILENT_DROP_CODES: ReadonlySet<string> = new Set([
     ServiceErrorCode.NOT_FOUND,
     ServiceErrorCode.FORBIDDEN,
-    ServiceErrorCode.UNAUTHORIZED
+    ServiceErrorCode.UNAUTHORIZED,
+    // Published, then deleted: omitted like any other non-viewable listing, so one retired
+    // id never aborts the batch (and the response says nothing about it).
+    ServiceErrorCode.GONE
 ]);
 
 /** Result shape every service `getById` answers with. */

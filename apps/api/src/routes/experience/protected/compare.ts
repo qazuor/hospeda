@@ -9,7 +9,7 @@ import {
 import { ExperienceService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
-import { getActorFromContext } from '../../../utils/actor';
+import { createGuestActor, getActorFromContext } from '../../../utils/actor';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import {
     fetchExperienceAmenities,
@@ -54,6 +54,7 @@ export const compareExperiencesRoute = createProtectedRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const input = body as { ids: string[] };
+        const publicActor = createGuestActor();
         await enforceUserGate({
             userId: actor.id,
             vertical: VerticalEnum.TOURIST,
@@ -63,7 +64,9 @@ export const compareExperiencesRoute = createProtectedRoute({
 
         const items = await loadComparableListings({
             ids: input.ids,
-            read: (id) => experienceService.getById(actor, id),
+            // Rows are strictly PUBLIC whoever compares (no own drafts, no `*_VIEW_ALL` staff
+            // bypass): the read runs as a guest. The authenticated actor only feeds the gate.
+            read: (id) => experienceService.getById(publicActor, id),
             project: async (experience) => {
                 const [amenities, features] = await Promise.all([
                     fetchExperienceAmenities(experience.id),

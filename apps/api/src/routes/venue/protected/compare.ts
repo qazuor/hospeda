@@ -9,7 +9,7 @@ import {
 import { VenueService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
-import { getActorFromContext } from '../../../utils/actor';
+import { createGuestActor, getActorFromContext } from '../../../utils/actor';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import { fetchVenueAmenities, fetchVenueFeatures } from '../../../utils/listing-catalog-relations';
 import { loadComparableListings } from '../../../utils/listing-compare';
@@ -51,6 +51,7 @@ export const compareVenuesRoute = createProtectedRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const input = body as { ids: string[] };
+        const publicActor = createGuestActor();
         await enforceUserGate({
             userId: actor.id,
             vertical: VerticalEnum.TOURIST,
@@ -60,7 +61,9 @@ export const compareVenuesRoute = createProtectedRoute({
 
         const items = await loadComparableListings({
             ids: input.ids,
-            read: (id) => venueService.getById(actor, id),
+            // Rows are strictly PUBLIC whoever compares (no own drafts, no `*_VIEW_ALL` staff
+            // bypass): the read runs as a guest. The authenticated actor only feeds the gate.
+            read: (id) => venueService.getById(publicActor, id),
             project: async (venue) => {
                 const [amenities, features] = await Promise.all([
                     fetchVenueAmenities(venue.id),
