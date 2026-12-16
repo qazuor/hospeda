@@ -231,6 +231,44 @@ describe('ListingSearchChatPanel', () => {
         expect((await screen.findByTestId('ai-search-unapplied')).textContent).toBe(text);
     });
 
+    it.each([
+        ['es', 'Mensaje', 'No pude filtrar por: a, b y 3 más'],
+        ['en', 'Message', "I couldn't filter by: a, b and 3 more"],
+        ['pt', 'Mensagem', 'Não consegui filtrar por: a, b e mais 3']
+    ] as const)('%s: says how many more terms were left out', async (locale, label, text) => {
+        // Arrange
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { q: 'pizza' },
+                        intent: { q: 'pizza' },
+                        unappliedTerms: ['a', 'b'],
+                        unappliedTermsOmitted: 3
+                    }
+                },
+                { event: 'token', data: { delta: 'Ok.' } },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale={locale}
+                apiUrl="http://localhost:3001"
+                currentUrl={`/${locale}/comer-y-salir/`}
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('pizza', label);
+
+        // Assert
+        expect((await screen.findByTestId('ai-search-unapplied')).textContent).toBe(text);
+    });
+
     it('shows no unapplied notice when everything was applied', async () => {
         // Arrange
         fetchMock.mockResolvedValue(

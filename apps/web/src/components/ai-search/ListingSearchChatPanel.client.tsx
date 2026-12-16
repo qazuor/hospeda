@@ -255,6 +255,10 @@ export function ListingSearchChatPanel({
                                 {t('aiSearch.listing.unapplied', 'No pude filtrar por: {{terms}}', {
                                     terms: chat.unappliedTerms.join(', ')
                                 })}
+                                {chat.unappliedTermsOmitted > 0 &&
+                                    ` ${t('aiSearch.listing.unappliedMore', 'y {{count}} más', {
+                                        count: chat.unappliedTermsOmitted
+                                    })}`}
                             </p>
                         )}
                     </div>

@@ -49,6 +49,8 @@ export interface UseListingSearchChatReturn {
      * text (the listing matches one text term only); shown to the user.
      */
     readonly unappliedTerms: readonly string[];
+    /** How many more unapplied terms the API left out of the list (ronda 4). */
+    readonly unappliedTermsOmitted: number;
     /** Model confidence of the last turn; `null` before the first turn. */
     readonly confidence: number | null;
     readonly error: string | null;
@@ -69,6 +71,7 @@ const INITIAL_STATE: State = {
     intent: null,
     resultsHref: null,
     unappliedTerms: [],
+    unappliedTermsOmitted: 0,
     confidence: null,
     error: null,
     errorCode: null,
@@ -118,6 +121,7 @@ export function reduceListingSearchEvent(input: {
                 ...state,
                 intent: event.filters.intent,
                 unappliedTerms: event.filters.unappliedTerms ?? [],
+                unappliedTermsOmitted: event.filters.unappliedTermsOmitted ?? 0,
                 confidence: event.filters.confidence ?? null,
                 resultsHref: LISTING_SEARCH_WEB_VERTICALS[vertical].buildResultsHref({
                     locale,
