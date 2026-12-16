@@ -1294,6 +1294,10 @@
             "path": "/api/v1/admin/experiences/:id/purge"
         },
         {
+            "method": "PATCH",
+            "path": "/api/v1/admin/experiences/:id/videos/:assetId/moderation"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/experiences/batch"
         },
@@ -1328,6 +1332,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/experiences/reviews/replies/:id/moderate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/experiences/videos/review"
         },
         {
             "method": "GET",
@@ -2858,6 +2866,10 @@
             "path": "/api/v1/admin/venues/:id/purge"
         },
         {
+            "method": "PATCH",
+            "path": "/api/v1/admin/venues/:id/videos/:assetId/moderation"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/venues/batch"
         },
@@ -2908,6 +2920,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/venues/reviews/replies/:id/moderate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/venues/videos/review"
         },
         {
             "method": "GET",
@@ -3771,6 +3787,18 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/videos/uploads"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/videos/uploads"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/videos/uploads/:assetId"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/experiences/:id/whatsapp"
         },
         {
@@ -4492,6 +4520,18 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/unpublish"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/videos/uploads"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/videos/uploads"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/videos/uploads/:assetId"
         },
         {
             "method": "GET",

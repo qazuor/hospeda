@@ -2077,15 +2077,29 @@
     {
       "idx": 297,
       "version": "7",
-      "when": 1797380539620,
-      "tag": "0297_hos3055_referral_program",
+      "when": 1797378714600,
+      "tag": "0297_hos3066_listing_video_asset",
       "breakpoints": true
     },
     {
       "idx": 298,
       "version": "7",
-      "when": 1797380540620,
-      "tag": "0298_hos3059_referral_admin_permission",
+      "when": 1797378715600,
+      "tag": "0298_hos3066_video_upload_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1797385950588,
+      "tag": "0299_hos3055_referral_program",
+      "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1797385951588,
+      "tag": "0300_hos3059_referral_admin_permission",
       "breakpoints": true
     }
   ]

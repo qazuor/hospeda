@@ -40,7 +40,7 @@ describe('TEST:V6:14 GUARD:G-R9 - every table hanging from a listing has a PURGE
     it('accepts the repository tree', () => {
         const result = run();
         expect(result.exitCode).toBe(0);
-        expect(result.output).toContain('31 tables hang by FK and 18 by entity_type');
+        expect(result.output).toContain('33 tables hang by FK and 18 by entity_type');
         expect(result.output).toMatch(/^OK GUARD:G-R9: /);
     });
 
@@ -61,6 +61,54 @@ describe('TEST:V6:14 GUARD:G-R9 - every table hanging from a listing has a PURGE
             `FAIL GUARD:G-R9: ${NEW_TABLE_FILE}:5 table new_table hangs from a listing (fk -> accommodations)`
         );
         expect(result.output).toContain(PURGED_LIST_PATH);
+    });
+
+    it('rejects a table whose listing FK is built by a shared column builder (HOS-3066)', () => {
+        const result = check({
+            [NEW_TABLE_FILE]:
+                HEADER +
+                "import { assetColumns } from '../listing/asset-columns';\n" +
+                'export const newTable = pgTable(\n' +
+                "    'new_table',\n" +
+                "    assetColumns({ listingColumn: 'venue_id', listingRef: () => venues.id })\n" +
+                ');\n'
+        });
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(
+            `FAIL GUARD:G-R9: ${NEW_TABLE_FILE}:6 table new_table hangs from a listing (fk -> venues)`
+        );
+    });
+
+    it.each([
+        [
+            'packages/db/src/schemas/venue/venue_video_asset.dbschema.ts',
+            'venue_video_asset',
+            'venues'
+        ],
+        [
+            'packages/db/src/schemas/experience/experience_video_asset.dbschema.ts',
+            'experience_video_asset',
+            'experiences'
+        ]
+    ])('sees the builder FK of the real %s (HOS-3066)', (file, table, target) => {
+        const found = findHangingTables({
+            file,
+            source: readFileSync(path.join(REPO_ROOT, file), 'utf8')
+        });
+        expect(found.map((row) => ({ table: row.table, reason: row.reason }))).toEqual([
+            { table, reason: { kind: 'fk', target } }
+        ]);
+    });
+
+    it('rejects the repository tree once a builder-built video table loses its row', () => {
+        const rows = JSON.parse(REAL_LIST) as Array<{ table: string }>;
+        const without = JSON.stringify(rows.filter((row) => row.table !== 'venue_video_asset'));
+        const file = 'packages/db/src/schemas/venue/venue_video_asset.dbschema.ts';
+        const result = check({ [file]: readFileSync(path.join(REPO_ROOT, file), 'utf8') }, without);
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(
+            'table venue_video_asset hangs from a listing (fk -> venues)'
+        );
     });
 
     it('rejects the same table declared with foreignKey() to venues', () => {

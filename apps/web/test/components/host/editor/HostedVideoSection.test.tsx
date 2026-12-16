@@ -8,10 +8,10 @@ const api = vi.hoisted(() => ({
     remove: vi.fn()
 }));
 
-vi.mock('@/lib/media/accommodation-video-api', () => ({
-    getAccommodationVideo: api.get,
-    uploadAccommodationVideo: api.upload,
-    deleteAccommodationVideo: api.remove
+vi.mock('@/lib/media/listing-video-api', () => ({
+    getListingVideo: api.get,
+    uploadListingVideo: api.upload,
+    deleteListingVideo: api.remove
 }));
 vi.mock('@/components/host/editor/HostedVideoSection.module.css', () => ({
     default: new Proxy({} as Record<string, string>, { get: (_t, p) => String(p) })
@@ -69,7 +69,8 @@ describe('HostedVideoSection (HOS-2033)', () => {
         render(
             <HostedVideoSection
                 locale="es"
-                accommodationId="a1"
+                vertical="accommodation"
+                listingId="a1"
             />
         );
         await waitFor(() => expect(api.get).toHaveBeenCalled());
@@ -89,7 +90,8 @@ describe('HostedVideoSection (HOS-2033)', () => {
         render(
             <HostedVideoSection
                 locale="es"
-                accommodationId="a1"
+                vertical="accommodation"
+                listingId="a1"
             />
         );
         await waitFor(() => expect(api.get).toHaveBeenCalled());
@@ -107,7 +109,8 @@ describe('HostedVideoSection (HOS-2033)', () => {
         render(
             <HostedVideoSection
                 locale="es"
-                accommodationId="a1"
+                vertical="accommodation"
+                listingId="a1"
             />
         );
         await waitFor(() => expect(api.get).toHaveBeenCalled());
@@ -135,7 +138,8 @@ describe('HostedVideoSection (HOS-2033)', () => {
         render(
             <HostedVideoSection
                 locale="es"
-                accommodationId="a1"
+                vertical="accommodation"
+                listingId="a1"
             />
         );
         await waitFor(() => expect(api.get).toHaveBeenCalled());
@@ -148,6 +152,31 @@ describe('HostedVideoSection (HOS-2033)', () => {
         expect(screen.getByText('Elegir video')).toBeTruthy();
     });
 
+    it.each([
+        ['accommodation', 'Esta propiedad ya tiene un video.'],
+        ['venue', 'Este local ya tiene un video.'],
+        ['experience', 'Esta experiencia ya tiene un video.']
+    ] as const)('%s: reads and writes its own collection and names its listing when the slot is taken (HOS-3066)', async (vertical, message) => {
+        api.upload.mockResolvedValue({ ok: false, status: 409, reason: 'VIDEO_QUOTA_REACHED' });
+        render(
+            <HostedVideoSection
+                locale="es"
+                vertical={vertical}
+                listingId="l1"
+            />
+        );
+        await waitFor(() => expect(api.get).toHaveBeenCalledWith({ vertical, listingId: 'l1' }));
+
+        fireEvent.change(screen.getByTestId('hosted-video-input'), {
+            target: { files: [file('video/mp4')] }
+        });
+
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(api.upload).toHaveBeenCalledWith(
+            expect.objectContaining({ vertical, listingId: 'l1' })
+        );
+    });
+
     it('lets the owner delete a rejected video and shows the reason', async () => {
         api.get.mockResolvedValue({
             ok: true,
@@ -157,7 +186,8 @@ describe('HostedVideoSection (HOS-2033)', () => {
         render(
             <HostedVideoSection
                 locale="es"
-                accommodationId="a1"
+                vertical="accommodation"
+                listingId="a1"
             />
         );
 
@@ -165,7 +195,11 @@ describe('HostedVideoSection (HOS-2033)', () => {
         fireEvent.click(screen.getByText('Eliminar video'));
 
         await waitFor(() =>
-            expect(api.remove).toHaveBeenCalledWith({ accommodationId: 'a1', assetId: VIDEO.id })
+            expect(api.remove).toHaveBeenCalledWith({
+                vertical: 'accommodation',
+                listingId: 'a1',
+                assetId: VIDEO.id
+            })
         );
         expect(await screen.findByText('Elegir video')).toBeTruthy();
     });
@@ -175,7 +209,8 @@ describe('HostedVideoSection (HOS-2033)', () => {
         render(
             <HostedVideoSection
                 locale="es"
-                accommodationId="a1"
+                vertical="accommodation"
+                listingId="a1"
             />
         );
         await waitFor(() => expect(api.get).toHaveBeenCalled());

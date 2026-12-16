@@ -1,7 +1,8 @@
 ---
 /**
  * @file HostedVideoPlayer.astro
- * @description The owner's own MP4 on the accommodation detail page (HOS-2033).
+ * @description The owner's own MP4 on the detail page of every listing vertical
+ * (accommodation HOS-2033, venue and experience HOS-3066). `scope` only picks the wording.
  *
  * Poster first: `preload="none"` means the browser fetches NO video bytes until the visitor
  * presses play, and there is no `autoplay`, so audio never starts on its own. Native
@@ -22,16 +23,41 @@ interface Props {
 		readonly posterUrl: string;
 	};
 	readonly locale: SupportedLocale;
+	/** Which vertical's wording to use; defaults to accommodation. */
+	readonly scope?: 'accommodation' | 'venue' | 'experience';
 }
 
-const { video, locale } = Astro.props;
+const { video, locale, scope = 'accommodation' } = Astro.props;
 const { t } = createTranslations(locale);
+
+/** Static keys per scope: the key-usage guards read the source, so no key is assembled at runtime. */
+const COPY = {
+	accommodation: {
+		title: { key: 'accommodations.detail.videos.hostedTitle', fallback: 'Video del alojamiento' },
+		play: {
+			key: 'accommodations.detail.videos.hostedPlay',
+			fallback: 'Reproducir el video del alojamiento'
+		}
+	},
+	venue: {
+		title: { key: 'venue.detail.videos.hostedTitle', fallback: 'Video del local' },
+		play: { key: 'venue.detail.videos.hostedPlay', fallback: 'Reproducir el video del local' }
+	},
+	experience: {
+		title: { key: 'experience.detail.videos.hostedTitle', fallback: 'Video de la experiencia' },
+		play: {
+			key: 'experience.detail.videos.hostedPlay',
+			fallback: 'Reproducir el video de la experiencia'
+		}
+	}
+} as const;
+const copy = COPY[scope];
 ---
 
 {video && (
 	<section class="hosted-video" aria-labelledby="hosted-video-title" data-testid="hosted-video">
 		<h2 id="hosted-video-title" class="hosted-video__title">
-			{t('accommodations.detail.videos.hostedTitle', 'Video del alojamiento')}
+			{t(copy.title.key, copy.title.fallback)}
 		</h2>
 		<!-- No captions track: the owner's clip has none; the visitor controls playback and sound. -->
 		<video
@@ -42,7 +68,7 @@ const { t } = createTranslations(locale);
 			poster={video.posterUrl}
 			width={video.width}
 			height={video.height}
-			aria-label={t('accommodations.detail.videos.hostedPlay', 'Reproducir el video del alojamiento')}
+			aria-label={t(copy.play.key, copy.play.fallback)}
 		>
 			<source src={video.playbackUrl} type="video/mp4" />
 		</video>

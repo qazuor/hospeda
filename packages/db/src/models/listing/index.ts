@@ -13,3 +13,4 @@ export * from './listing-retention-schedule.model.ts';
 export * from './listing-review-reply.types.ts';
 export * from './listing-review-unanswered.ts';
 export * from './listing-reviews-shown.ts';
+export * from './listing-video-asset.model.ts';

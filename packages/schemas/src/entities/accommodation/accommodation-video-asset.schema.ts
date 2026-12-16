@@ -97,3 +97,54 @@ export type AccommodationVideoUploadErrorReason = z.infer<
 export type AccommodationVideoModerationBody = z.infer<
     typeof AccommodationVideoModerationBodySchema
 >;
+
+/*
+ * HOS-3066: venue and experience listings take the same own MP4 with the same rules, so the
+ * three verticals share these shapes. The neutral names below are what non-accommodation
+ * code imports; they are the SAME schemas, not copies.
+ */
+
+/** Public projection of an approved, ready hosted video of any listing vertical. */
+export const ListingHostedVideoPublicSchema = AccommodationHostedVideoPublicSchema;
+
+/**
+ * The `hostedVideo` field the venue and experience public payloads spread in (HOS-3066): the
+ * own MP4 of the listing, the same projection accommodation publishes (HOS-2033). Present only
+ * when the asset is READY and APPROVED, not deleted, and the OWNER holds the vertical's
+ * `can_upload_<vertical>_video` key (plan or listing add-on): owner-derived, never
+ * viewer-derived, because the payload is shared-cached. Detail routes only.
+ */
+export const ListingHostedVideoPublicFields = {
+    hostedVideo: ListingHostedVideoPublicSchema.optional()
+} as const;
+
+/** Owner view of the hosted video of any listing vertical. */
+export const ListingVideoAssetOwnerSchema = AccommodationVideoAssetOwnerSchema;
+
+/** Response of the owner `GET`/`POST` video routes of any listing vertical. */
+export const ListingVideoUploadStatusSchema = AccommodationVideoUploadStatusSchema;
+
+/** Path id of one hosted video of any listing vertical. */
+export const ListingVideoAssetIdSchema = AccommodationVideoAssetIdSchema;
+
+/** Admin review queue entry of a venue or experience video. Preview URLs are private. */
+export const ListingVideoReviewItemSchema = AccommodationVideoAssetOwnerSchema.extend({
+    listingId: z.string().uuid()
+});
+
+/** Admin review queue page of a venue or experience vertical. */
+export const ListingVideoReviewListSchema = z.object({
+    items: z.array(ListingVideoReviewItemSchema)
+});
+
+/** Admin moderation body of a hosted video of any listing vertical. */
+export const ListingVideoModerationBodySchema = AccommodationVideoModerationBodySchema;
+
+/** Public projection of an approved, ready hosted video of any listing vertical. */
+export type ListingHostedVideoPublic = AccommodationHostedVideoPublic;
+/** Owner view of the hosted video of any listing vertical (private preview URLs). */
+export type ListingVideoAssetOwner = AccommodationVideoAssetOwner;
+/** Why an own-video upload of any listing vertical was refused. */
+export type ListingVideoUploadErrorReason = AccommodationVideoUploadErrorReason;
+/** Admin review queue entry of a venue or experience video. */
+export type ListingVideoReviewItem = z.infer<typeof ListingVideoReviewItemSchema>;

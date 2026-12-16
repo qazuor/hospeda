@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Data migration: 0220-hos-3055-referral-program
+ * Data migration: 0221-hos-3055-referral-program
  *
  * Inserts the singleton `referral_program` row on live environments with the
  * owner's D4 values (HOS-3054), read from the same baseline fixture the
@@ -15,7 +15,7 @@ import { seedReferralProgram } from '../required/referralProgram.seed.js';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 export const meta = {
-    name: '0220-hos-3055-referral-program',
+    name: '0221-hos-3055-referral-program',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];

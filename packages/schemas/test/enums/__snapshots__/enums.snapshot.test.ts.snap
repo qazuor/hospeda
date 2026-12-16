@@ -154,6 +154,8 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
   },
   "ENABLED_DYNAMIC_ENTITY_TYPES": [
     "ACCOMMODATION",
+    "VENUE",
+    "EXPERIENCE",
     "WHATS_NEW",
   ],
   "EntityInteractionKindEnum": {

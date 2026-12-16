@@ -21,6 +21,7 @@
  */
 
 import type { CronCategory } from '@repo/schemas';
+import { LISTING_VIDEO_CLEANUP_SCHEDULE } from './schedules/listing-video.schedule';
 
 /**
  * Metadata describing a single scheduled cron job.
@@ -86,6 +87,7 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description:
             'Remove deleted, failed and abandoned accommodation videos from the media provider, retrying until it acknowledges.'
     },
+    LISTING_VIDEO_CLEANUP_SCHEDULE,
     {
         name: 'listing-retention-pass',
         displayName: 'Avisos de retención y borrado del día 180',

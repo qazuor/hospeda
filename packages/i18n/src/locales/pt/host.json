@@ -806,6 +806,8 @@
                 "removed": "Vídeo excluído.",
                 "notEntitled": "Seu plano não inclui enviar um vídeo próprio. Adicione com o complemento ou passe para um plano Profissional ou Premium.",
                 "quotaReached": "Esta propriedade já tem um vídeo. Exclua-o para enviar outro.",
+                "quotaReachedVenue": "Este local já tem um vídeo. Exclua-o para enviar outro.",
+                "quotaReachedExperience": "Esta experiência já tem um vídeo. Exclua-o para enviar outro.",
                 "errors": {
                     "FILE_TOO_LARGE": "O vídeo tem mais de {{mb}} MB.",
                     "INVALID_TYPE": "O arquivo precisa ser um vídeo MP4.",

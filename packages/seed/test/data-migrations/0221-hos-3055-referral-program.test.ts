@@ -6,7 +6,7 @@ vi.mock('../../src/required/referralProgram.seed.js', () => ({
     seedReferralProgram: mockSeedReferralProgram
 }));
 
-import { up } from '../../src/data-migrations/0220-hos-3055-referral-program.js';
+import { up } from '../../src/data-migrations/0221-hos-3055-referral-program.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 /** A migration context; the migration only hands `db` to the shared seeder. */
@@ -20,7 +20,7 @@ function fakeContext(): SeedMigrationCtx {
     };
 }
 
-describe('0220-hos-3055-referral-program', () => {
+describe('0221-hos-3055-referral-program', () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });

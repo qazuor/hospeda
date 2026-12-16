@@ -3,6 +3,7 @@ import {
     DYNAMIC_SOURCES_BY_ENTITY_TYPE,
     DynamicBlockConfigSchema,
     ENABLED_DYNAMIC_ENTITY_TYPES,
+    isDynamicSourceReserved,
     NewsletterDynamicEntityTypeEnum,
     NewsletterDynamicSourceEnum,
     NewsletterIfBelowMinEnum
@@ -216,12 +217,13 @@ export function DynamicBlockConfigPanel({
                                         <option
                                             key={source}
                                             value={source}
-                                            disabled={
-                                                source === NewsletterDynamicSourceEnum.FEATURED
-                                            }
+                                            disabled={isDynamicSourceReserved({
+                                                entityType,
+                                                source
+                                            })}
                                         >
                                             {t(`admin-newsletter.dynamicBlock.sources.${source}`)}
-                                            {source === NewsletterDynamicSourceEnum.FEATURED
+                                            {isDynamicSourceReserved({ entityType, source })
                                                 ? ` — ${t('admin-newsletter.dynamicBlock.comingSoon')}`
                                                 : ''}
                                         </option>
