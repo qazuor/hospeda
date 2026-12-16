@@ -1906,7 +1906,8 @@
                 "uses": "Usos",
                 "validity": "Validade",
                 "status": "Status",
-                "actions": "Ações"
+                "actions": "Ações",
+                "purpose": "Uso do sistema"
             },
             "availability": {
                 "open": "Aberto",
@@ -1969,7 +1970,9 @@
                 "noEndDate": "Deixe vazio para não definir uma data final.",
                 "stackable": "Pode acumular com outra promo ativa",
                 "usableWithAnother": "Usável com outra promo ativa",
-                "stackableHelp": "Estas opções valem somente entre promos; não configuram combinações com cortesias ou grants."
+                "stackableHelp": "Estas opções valem somente entre promos; não configuram combinações com cortesias ou grants.",
+                "referralReferee": "Reservar para o programa de indicações",
+                "referralRefereeHelp": "Os clientes não podem digitá-lo; o programa de indicações o aplica. Somente para descontos."
             },
             "rejections": {
                 "forbidden": "Somente uma pessoa SUPER_ADMIN pode criar ou fechar códigos.",
@@ -1984,6 +1987,9 @@
                 "createError": "Não foi possível criar o código promocional.",
                 "closed": "Código promocional fechado.",
                 "closeError": "Não foi possível fechar o código promocional."
+            },
+            "systemPurpose": {
+                "REFERRAL_REFEREE": "Indicações"
             }
         }
     },
@@ -3087,7 +3093,12 @@
             "save": "Salvar valores",
             "invalid": "Confira os valores: os números devem ser inteiros positivos (a espera pode ser 0).",
             "updatedAt": "Última edição: {{date}}",
-            "noChanges": "Não há alterações para salvar."
+            "noChanges": "Não há alterações para salvar.",
+            "refereePromoCodeId": "Código de desconto do indicado",
+            "refereePromoCodeNone": "Nenhum (sem desconto para o indicado)",
+            "refereePromoCodeHint": "Aplicado na primeira cobrança mensal do indicado.",
+            "refereePromoCodeClosed": "{{code}} (encerrado)",
+            "refereePromoCodesError": "Não foi possível carregar os códigos de desconto."
         }
     }
 }
