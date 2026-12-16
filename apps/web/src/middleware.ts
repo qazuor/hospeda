@@ -45,6 +45,7 @@ import { isCspReportSampled } from '@repo/utils';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { collectCspHashes } from '../integrations/csp-hash-collector';
 import { answerReceiptCapabilityRequest } from './lib/account/receipt-capability';
+import { destinationsApi } from './lib/api/endpoints';
 import { extractVisitorIp, runWithVisitorIp } from './lib/api/visitor-ip-context';
 import { LISTING_PRIVATE_CONTROL } from './lib/cache/listing-cache';
 import { schedulePurgeOnDeploy } from './lib/cache/purge-on-deploy';
@@ -62,7 +63,9 @@ import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
 import {
     isMarkdownTwinPath,
+    matchDestinationHierarchyPath,
     matchMarkdownDetailPath,
+    negotiateDestinationHierarchyRedirect,
     negotiateMarkdownRedirect
 } from './lib/markdown-export/markdown-routes';
 import {
@@ -448,11 +451,19 @@ async function runMiddlewarePipeline(
     // URL itself: the edge does not vary its cache by `Accept`, so a Markdown
     // body there could be replayed to a browser. See
     // `lib/markdown-export/markdown-routes.ts` for the whole decision.
-    const markdownRedirect = negotiateMarkdownRedirect({
-        method: context.request.method,
-        path,
-        accept: context.request.headers.get('accept')
-    });
+    // A hierarchical destination URL (`/es/destinos/entre-rios/colon/`) does
+    // not carry the twin's slug, so it is resolved with the page's own lookup;
+    // that read happens only for a request that asked for Markdown.
+    const acceptHeader = context.request.headers.get('accept');
+    const markdownRedirect =
+        negotiateMarkdownRedirect({ method: context.request.method, path, accept: acceptHeader }) ??
+        (await negotiateDestinationHierarchyRedirect({
+            method: context.request.method,
+            path,
+            accept: acceptHeader,
+            resolvePath: ({ path: destinationPath }) =>
+                destinationsApi.getByPath({ path: destinationPath })
+        }));
     if (markdownRedirect) return markdownRedirect;
 
     // Step 6: Parse the session only for routes that actually need it.
@@ -768,7 +779,10 @@ async function runMiddlewarePipeline(
     // Step 10b (HOS-962): a public detail URL negotiates on `Accept` (Step 5b),
     // so its HTML says so. Inert at the edge today (Cloudflare ignores `Vary`
     // outside a Cache Rule's Vary setting) but correct for every other cache.
-    if (matchMarkdownDetailPath({ path }) !== null) {
+    if (
+        matchMarkdownDetailPath({ path }) !== null ||
+        matchDestinationHierarchyPath({ path }) !== null
+    ) {
         response.headers.append('Vary', 'Accept');
     }
 

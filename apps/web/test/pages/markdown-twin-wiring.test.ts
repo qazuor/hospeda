@@ -53,6 +53,39 @@ describe('Markdown twin wiring (HOS-962)', () => {
         });
     }
 
+    it.each([
+        ['comer-y-salir', 'venueApi'],
+        ['experiencias', 'experiencesApi']
+    ])('%s/[slug].md.ts reads the dedicated FAQ endpoint the page reads', (segment, api) => {
+        const source = read(`pages/[lang]/${segment}/[slug].md.ts`).replace(/\s+/g, ' ');
+        expect(source).toContain(
+            `loadSupplement: createListingFaqSupplement({ fetchFaqs: ({ id }) => ${api}.getFaqs({ id }) })`
+        );
+    });
+
+    it('destinos/[slug].md.ts makes the same three count reads as the page', () => {
+        const twin = read('pages/[lang]/destinos/[slug].md.ts').replace(/\s+/g, ' ');
+        const page = read('pages/[lang]/destinos/[...path].astro');
+        const pairs = [
+            [
+                'accommodationsApi.getByDestination({ destinationId })',
+                'accommodationsApi.getByDestination({ destinationId: destId })'
+            ],
+            [
+                'eventsApi.list({ pageSize: 3, destinationId })',
+                'eventsApi.list({ pageSize: 3, destinationId: destId })'
+            ],
+            ['destinationsApi.getStats({ id })', 'destinationsApi.getStats({ id: destId })']
+        ] as const;
+        for (const [inTwin, inPage] of pairs) {
+            expect(twin).toContain(inTwin);
+            expect(page).toContain(inPage);
+        }
+        expect(twin).toContain('loadSupplement: createDestinationSupplement({');
+        expect(page).toContain('resolveDestinationNoindex({');
+        expect(page).toContain('noindex={isThinContent}');
+    });
+
     it('DetailLayout renders the alternate link', () => {
         const source = read('layouts/DetailLayout.astro');
         expect(source).toContain(
@@ -62,11 +95,14 @@ describe('Markdown twin wiring (HOS-962)', () => {
 
     it('the middleware negotiates before parsing the session and varies the detail HTML', () => {
         const source = read('middleware.ts');
-        const negotiate = source.indexOf('const markdownRedirect = negotiateMarkdownRedirect(');
+        const negotiate = source.indexOf('const markdownRedirect =');
         const session = source.indexOf('const needsSession =');
         expect(negotiate).toBeGreaterThan(-1);
         expect(negotiate).toBeLessThan(session);
         expect(source).toContain('if (markdownRedirect) return markdownRedirect;');
+        expect(source).toContain('(await negotiateDestinationHierarchyRedirect({');
+        expect(source).toContain('destinationsApi.getByPath({ path: destinationPath })');
+        expect(source).toContain('matchDestinationHierarchyPath({ path }) !== null');
         expect(source).toContain("response.headers.append('Vary', 'Accept');");
     });
 });

@@ -222,12 +222,96 @@ export function negotiateMarkdownRedirect({
     if (!prefersMarkdown({ accept })) return null;
     const match = matchMarkdownDetailPath({ path });
     if (match === null) return null;
+    return seeOtherMarkdown({ location: buildMarkdownPath(match) });
+}
+
+/** The non-storable 303 to a twin, varied on `Accept`. */
+function seeOtherMarkdown({ location }: { readonly location: string }): Response {
     return new Response(null, {
         status: 303,
         headers: {
-            Location: buildMarkdownPath(match),
+            Location: location,
             Vary: 'Accept',
             'Cache-Control': 'private, no-store'
         }
+    });
+}
+
+/** A hierarchical destination URL: its locale and the path `getByPath` resolves. */
+export interface DestinationHierarchyMatch {
+    readonly locale: SupportedLocale;
+    /** `/entre-rios/colon` for `/es/destinos/entre-rios/colon/`. */
+    readonly path: string;
+}
+
+/**
+ * Matches a hierarchical destination detail URL
+ * (`/{lang}/destinos/{parent}/.../{slug}/`), the multi-segment form
+ * `destinos/[...path].astro` resolves with `destinationsApi.getByPath`. The
+ * single-segment form is {@link matchMarkdownDetailPath}'s. A path under a
+ * reserved sibling route (`/destinos/atraccion/...`) or a paginated one is not
+ * a destination.
+ *
+ * @param params.path - URL pathname.
+ * @returns The match, or `null`.
+ */
+export function matchDestinationHierarchyPath({
+    path
+}: {
+    readonly path: string;
+}): DestinationHierarchyMatch | null {
+    const match = /^\/([^/]+)\/destinos\/((?:[a-z0-9]+(?:-[a-z0-9]+)*\/){2,})$/.exec(path);
+    if (!match) return null;
+    const [, lang = '', rest = ''] = match;
+    if (!isValidLocale(lang)) return null;
+    const segments = rest.split('/').filter(Boolean);
+    const { reserved } = MARKDOWN_ENTITY_ROUTES.destination;
+    if (reserved.includes(segments[0] ?? '') || segments.includes('page')) return null;
+    return { locale: lang, path: `/${segments.join('/')}` };
+}
+
+/** Resolves a hierarchical destination path to its public payload. */
+export type DestinationPathResolver = (params: {
+    readonly path: string;
+}) => Promise<{ readonly ok: boolean; readonly data?: unknown }>;
+
+/**
+ * The `303` a HIERARCHICAL destination URL answers to a request that prefers
+ * Markdown. Unlike the single-segment form, the URL does not carry the slug the
+ * twin is addressed by, so it is resolved with the page's own lookup
+ * (`getByPath`). Anything that does not resolve falls through to the HTML page,
+ * which owns the 404/410/301 answers.
+ *
+ * @param params.method - Request method; only `GET`/`HEAD` negotiate.
+ * @param params.path - URL pathname.
+ * @param params.accept - `Accept` request header.
+ * @param params.resolvePath - The page's path lookup.
+ * @returns The redirect response, or `null`.
+ */
+export async function negotiateDestinationHierarchyRedirect({
+    method,
+    path,
+    accept,
+    resolvePath
+}: {
+    readonly method: string;
+    readonly path: string;
+    readonly accept: string | null;
+    readonly resolvePath: DestinationPathResolver;
+}): Promise<Response | null> {
+    if (method !== 'GET' && method !== 'HEAD') return null;
+    if (!prefersMarkdown({ accept })) return null;
+    const match = matchDestinationHierarchyPath({ path });
+    if (match === null) return null;
+    let slug: unknown;
+    try {
+        const result = await resolvePath({ path: match.path });
+        slug = result.ok ? (result.data as { slug?: unknown } | undefined)?.slug : undefined;
+    } catch {
+        return null;
+    }
+    if (typeof slug !== 'string' || slug === '') return null;
+    return seeOtherMarkdown({
+        location: buildMarkdownPath({ entityType: 'destination', locale: match.locale, slug })
     });
 }

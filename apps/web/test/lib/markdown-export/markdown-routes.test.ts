@@ -3,12 +3,14 @@
  */
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     buildMarkdownPath,
     isMarkdownTwinPath,
     MARKDOWN_ENTITY_ROUTES,
+    matchDestinationHierarchyPath,
     matchMarkdownDetailPath,
+    negotiateDestinationHierarchyRedirect,
     negotiateMarkdownRedirect,
     prefersMarkdown
 } from '@/lib/markdown-export/markdown-routes';
@@ -165,5 +167,72 @@ describe('isStaticAssetRoute never bypasses .md (security review, HOS-962)', () 
         '/README.md'
     ])('runs the middleware for %s', (path) => {
         expect(isStaticAssetRoute({ path })).toBe(false);
+    });
+});
+
+describe('hierarchical destination URLs (review round 1, point 2)', () => {
+    it.each([
+        ['/es/destinos/entre-rios/colon/', 'es', '/entre-rios/colon'],
+        [
+            '/pt/destinos/entre-rios/departamento-colon/colon/',
+            'pt',
+            '/entre-rios/departamento-colon/colon'
+        ]
+    ])('matches %s', (path, locale, apiPath) => {
+        expect(matchDestinationHierarchyPath({ path })).toEqual({ locale, path: apiPath });
+    });
+
+    it.each([
+        '/es/destinos/colon/',
+        '/es/destinos/atraccion/termas/',
+        '/es/destinos/lugar/x/',
+        '/es/destinos/entre-rios/page/2/',
+        '/fr/destinos/entre-rios/colon/',
+        '/es/destinos/entre-rios/colon',
+        '/es/alojamientos/entre-rios/colon/'
+    ])('does not match %s', (path) => {
+        expect(matchDestinationHierarchyPath({ path })).toBeNull();
+    });
+
+    it('resolves the path with getByPath and answers a non-storable 303 to the slug twin', async () => {
+        // Arrange
+        const resolvePath = vi.fn(async () => ({ ok: true, data: { slug: 'colon', id: 'd1' } }));
+
+        // Act
+        const response = await negotiateDestinationHierarchyRedirect({
+            method: 'GET',
+            path: '/en/destinos/entre-rios/colon/',
+            accept: 'text/markdown',
+            resolvePath
+        });
+
+        // Assert
+        expect(resolvePath).toHaveBeenCalledWith({ path: '/entre-rios/colon' });
+        expect(response?.status).toBe(303);
+        expect(response?.headers.get('Location')).toBe('/en/destinos/colon.md');
+        expect(response?.headers.get('Vary')).toBe('Accept');
+        expect(response?.headers.get('Cache-Control')).toBe('private, no-store');
+    });
+
+    it('never calls the API for a browser, and falls through when the path does not resolve', async () => {
+        const browser = vi.fn();
+        const unresolved = vi.fn(async () => ({ ok: false }));
+
+        const forBrowser = await negotiateDestinationHierarchyRedirect({
+            method: 'GET',
+            path: '/es/destinos/entre-rios/colon/',
+            accept: 'text/html,*/*;q=0.8',
+            resolvePath: browser
+        });
+        const forMissing = await negotiateDestinationHierarchyRedirect({
+            method: 'GET',
+            path: '/es/destinos/entre-rios/nada/',
+            accept: 'text/markdown',
+            resolvePath: unresolved
+        });
+
+        expect(forBrowser).toBeNull();
+        expect(browser).not.toHaveBeenCalled();
+        expect(forMissing).toBeNull();
     });
 });

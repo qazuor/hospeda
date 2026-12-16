@@ -13,9 +13,20 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { parseSessionUserMock } = vi.hoisted(() => ({
-    parseSessionUserMock: vi.fn().mockResolvedValue(null)
+const { parseSessionUserMock, getByPathMock } = vi.hoisted(() => ({
+    parseSessionUserMock: vi.fn().mockResolvedValue(null),
+    getByPathMock: vi.fn()
 }));
+
+// Only the hierarchical destination lookup is replaced; the module's other
+// exports stay real.
+vi.mock('../src/lib/api/endpoints', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../src/lib/api/endpoints')>();
+    return {
+        ...actual,
+        destinationsApi: { ...actual.destinationsApi, getByPath: getByPathMock }
+    };
+});
 
 vi.mock('../src/lib/middleware-helpers', async (importOriginal) => {
     const actual = await importOriginal<typeof import('../src/lib/middleware-helpers')>();
@@ -36,11 +47,13 @@ const TWIN_CACHE_CONTROL = 'public, s-maxage=3600, stale-while-revalidate=3600';
 function createContext({
     pathname,
     host = 'hospeda.test',
-    cookieHeader = null
+    cookieHeader = null,
+    accept = null
 }: {
     readonly pathname: string;
     readonly host?: string;
     readonly cookieHeader?: string | null;
+    readonly accept?: string | null;
 }) {
     const locals: Record<string, unknown> = {};
     return {
@@ -50,7 +63,10 @@ function createContext({
         isPrerendered: false,
         request: {
             method: 'GET',
-            headers: new Headers(cookieHeader ? { cookie: cookieHeader } : {})
+            headers: new Headers({
+                ...(cookieHeader ? { cookie: cookieHeader } : {}),
+                ...(accept ? { accept } : {})
+            })
         },
         redirect: vi.fn(
             (url: string, status = 302) =>
@@ -75,6 +91,7 @@ function twinResponse(): Response {
 
 beforeEach(() => {
     parseSessionUserMock.mockClear();
+    getByPathMock.mockReset();
 });
 
 describe('middleware and .md paths (HOS-962)', () => {
@@ -129,5 +146,45 @@ describe('middleware and .md paths (HOS-962)', () => {
 
         expect(response?.status).toBe(404);
         expect(response?.headers.get('Cache-Control')).toBe('no-store');
+    });
+
+    it('sends an agent on a hierarchical destination URL to its twin, resolved with getByPath', async () => {
+        // Arrange
+        getByPathMock.mockResolvedValue({ ok: true, data: { id: 'd1', slug: 'colon' } });
+        const context = createContext({
+            pathname: '/es/destinos/entre-rios/colon/',
+            accept: 'text/markdown'
+        });
+        const next = vi.fn();
+
+        // Act
+        const response = await onRequest(context as never, next);
+
+        // Assert
+        expect(getByPathMock).toHaveBeenCalledWith({ path: '/entre-rios/colon' });
+        expect(response?.status).toBe(303);
+        expect(response?.headers.get('Location')).toBe('/es/destinos/colon.md');
+        expect(response?.headers.get('Cache-Control')).toBe('private, no-store');
+        expect(next).not.toHaveBeenCalled();
+    });
+
+    it('serves the hierarchical HTML to a browser with Vary: Accept and its cache untouched', async () => {
+        const context = createContext({
+            pathname: '/es/destinos/entre-rios/colon/',
+            accept: 'text/html,application/xhtml+xml,*/*;q=0.8'
+        });
+        const next = vi.fn().mockResolvedValue(
+            new Response('<html></html>', {
+                status: 200,
+                headers: { 'Content-Type': 'text/html', 'Cache-Control': TWIN_CACHE_CONTROL }
+            })
+        );
+
+        const response = await onRequest(context as never, next);
+
+        expect(getByPathMock).not.toHaveBeenCalled();
+        expect(response?.status).toBe(200);
+        expect(response?.headers.get('Vary')).toContain('Accept');
+        expect(response?.headers.get('Cache-Control')).toBe(TWIN_CACHE_CONTROL);
     });
 });
