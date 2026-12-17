@@ -719,13 +719,13 @@ const headerProps = {
 
         <!-- Slot 8: reviews preview + form (not catalog sections). -->
         <ListingDetailSlot name="reviews">
-            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
             <VenueReviewsPreview
                 reviews={reviews}
                 totalReviews={totalReviews}
                 locale={locale}
                 dimensionRatings={dimensionRatings}
             />
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
 
             <!-- Leave a review (authenticated visitors submit; anonymous see a sign-in CTA) -->
             <section class="venue-detail__review-form">

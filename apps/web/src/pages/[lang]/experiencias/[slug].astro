@@ -516,7 +516,6 @@ const headerProps = {
 
         <!-- Slot 8: reviews (interactive island). -->
         <ListingDetailSlot name="reviews">
-            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
             <ExperienceReviews
                 client:visible
                 experienceId={experience.id}
@@ -526,6 +525,7 @@ const headerProps = {
                 locale={locale}
                 signInHref={buildLoginRedirect({ locale, currentUrl: `${canonicalPath}#${LISTING_SECTION_IDS.reviews}` })}
             />
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
         </ListingDetailSlot>
 
         <!-- Slot 10: phone / email / website / socials the provider filled in
