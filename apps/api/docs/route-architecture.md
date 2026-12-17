@@ -798,7 +798,7 @@ Reviews have their own admin sub-router mounted at
 | `DELETE` | `/api/v1/protected/venues/{id}/faqs/{faqId}` | Auth only | Removal always allowed |
 | `PUT` | `/api/v1/protected/venues/{id}/faqs/reorder` | `VENUE_EDIT_OWN` | Bulk displayOrder update |
 | `GET` | `/api/v1/protected/venues/{id}/photo-allowance` | none (`listingAccess` READ_OWN: ownership is the gate) | HOS-2495: the photo cap step 7 enforces (`ListingPhotoAllowanceSchema`): `LIMITED` / `UNLIMITED` / `NONE` with `used`, `hiddenCount`, `coverAllowed` and a `breakdown` that adds up to the cap or is `null`. An owner without coverage gets `status: 'NONE'`, never a 403; a foreign listing answers **404**. The shared web photo editor reads it. |
-| `POST` | `/api/v1/protected/venues/{venueId}/reviews` | `VENUE_REVIEW_CREATE` (HOS-3133) | Also requires the reviewer to hold `write_reviews` (step 6). Order: 401 → 403 → 400 → 404. Review is APPROVED unless the content filter holds it PENDING (HOS-3116); one per user per listing enforced |
+| `POST` | `/api/v1/protected/venues/{venueId}/reviews` | `VENUE_REVIEW_CREATE` (HOS-3133) | Also requires the reviewer to hold `write_reviews`. Order: 401 unauthenticated → 403 account verification / route permission → 400 input shape → 404 listing missing or not visible → 403 `ENTITLEMENT_REQUIRED` without `write_reviews`. Review is APPROVED unless the content filter holds it PENDING (HOS-3116); one per user per listing enforced |
 
 ### Admin tier
 
@@ -867,7 +867,7 @@ Reviews have their own admin sub-router mounted at
 | `DELETE` | `/api/v1/protected/experiences/{id}/faqs/{faqId}` | Auth only | Removal always allowed |
 | `PUT` | `/api/v1/protected/experiences/{id}/faqs/reorder` | `EXPERIENCE_EDIT_OWN` | Bulk displayOrder update |
 | `GET` | `/api/v1/protected/experiences/{id}/photo-allowance` | none (`listingAccess` READ_OWN: ownership is the gate) | HOS-2495: the photo cap step 7 enforces (`ListingPhotoAllowanceSchema`): `LIMITED` / `UNLIMITED` / `NONE` with `used`, `hiddenCount`, `coverAllowed` and a `breakdown` that adds up to the cap or is `null`. An owner without coverage gets `status: 'NONE'`, never a 403; a foreign listing answers **404**. The shared web photo editor reads it. |
-| `POST` | `/api/v1/protected/experiences/{experienceId}/reviews` | `EXPERIENCE_REVIEW_CREATE` (HOS-3133) | Also requires the reviewer to hold `write_reviews` (step 6). Order: 401 → 403 → 400 → 404. Review is APPROVED unless the content filter holds it PENDING (HOS-3116); one per user per listing enforced |
+| `POST` | `/api/v1/protected/experiences/{experienceId}/reviews` | `EXPERIENCE_REVIEW_CREATE` (HOS-3133) | Also requires the reviewer to hold `write_reviews`. Order: 401 unauthenticated → 403 account verification / route permission → 400 input shape → 404 listing missing or not visible → 403 `ENTITLEMENT_REQUIRED` without `write_reviews`. Review is APPROVED unless the content filter holds it PENDING (HOS-3116); one per user per listing enforced |
 
 ### Admin tier
 
