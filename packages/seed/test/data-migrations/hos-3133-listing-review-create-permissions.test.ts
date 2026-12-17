@@ -1,6 +1,6 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import { GRANTS } from '../../src/data-migrations/0233-hos-3133-listing-review-create-permissions.js';
+import { GRANTS } from '../../src/data-migrations/0234-hos-3133-listing-review-create-permissions.js';
 import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
 describe('HOS-3133 review-create role grants', () => {

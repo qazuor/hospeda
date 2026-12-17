@@ -2,7 +2,7 @@ import { eq, getDb, initializeDb, resetDb, rolePermission } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { up } from '../../src/data-migrations/0233-hos-3133-listing-review-create-permissions.js';
+import { up } from '../../src/data-migrations/0234-hos-3133-listing-review-create-permissions.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 

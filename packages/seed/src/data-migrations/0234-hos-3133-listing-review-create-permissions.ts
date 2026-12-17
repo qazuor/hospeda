@@ -2,9 +2,9 @@ import { rolePermission } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
-/** Requires the structural migration adding both values to permission_enum. */
+/** Requires structural migration 0313 (adds both values to permission_enum). */
 export const meta = {
-    name: '0233-hos-3133-listing-review-create-permissions',
+    name: '0234-hos-3133-listing-review-create-permissions',
     group: 'required',
     destructive: false,
     requiresColumns: [
