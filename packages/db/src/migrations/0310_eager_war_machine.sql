@@ -1,0 +1,2 @@
+ALTER TYPE "public"."permission_enum" ADD VALUE 'venue.createReview' BEFORE 'venue.moderationChange';--> statement-breakpoint
+ALTER TYPE "public"."permission_enum" ADD VALUE 'experience.createReview' BEFORE 'experience.moderationChange';
