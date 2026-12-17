@@ -2,7 +2,7 @@ import { initializeDb, resetDb } from '@repo/db';
 import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { grantExperienceDepartures } from '../../src/data-migrations/0227-hos-1040-experience-departures-grant.js';
+import { grantExperienceDepartures } from '../../src/data-migrations/0233-hos-1040-experience-departures-grant.js';
 import { scratchDatabase } from '../integration/support/scratch-database.js';
 
 const database = scratchDatabase({ name: 'hospeda_it_hos1040_departures' });

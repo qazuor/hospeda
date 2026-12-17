@@ -4,7 +4,7 @@ import {
     EXPERIENCE_DEPARTURE_GRANTS,
     grantExperienceDepartures,
     meta
-} from '../../src/data-migrations/0227-hos-1040-experience-departures-grant.js';
+} from '../../src/data-migrations/0233-hos-1040-experience-departures-grant.js';
 
 it('keeps the plan policy and reports actual insert counts', async () => {
     const execute = vi

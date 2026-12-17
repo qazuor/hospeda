@@ -4,7 +4,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Additive catalog publication, including versions pinned by existing subscribers. */
 export const meta = {
-    name: '0227-hos-1040-experience-departures-grant',
+    name: '0233-hos-1040-experience-departures-grant',
     group: 'required',
     contentOnly: true
 } as const satisfies SeedMigrationModule['meta'];

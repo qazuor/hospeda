@@ -1,5 +1,5 @@
 import { withTransaction } from '@repo/db';
-import { grantExperienceDepartures } from '../data-migrations/0227-hos-1040-experience-departures-grant.js';
+import { grantExperienceDepartures } from '../data-migrations/0233-hos-1040-experience-departures-grant.js';
 import { describeError } from '../utils/errorSerialization.js';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';

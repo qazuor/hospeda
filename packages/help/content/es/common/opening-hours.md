@@ -47,14 +47,14 @@ covers:
   - "file:packages/schemas/src/common/opening-hours.schema.ts"
   - "file:apps/web/src/components/experience/ExperienceDeparturesEditor.client.tsx"
   - "file:packages/service-core/src/services/experience/experience-departure.service.ts"
-  - "file:packages/seed/src/data-migrations/0227-hos-1040-experience-departures-grant.ts"
+  - "file:packages/seed/src/data-migrations/0233-hos-1040-experience-departures-grant.ts"
   - "entitlement:manage_experience_departures"
   - "limit:max_experience_departures"
 entryFor:
   - "section:venue.horarios"
   - "section:experience.horarios"
   - "section:experience.salidas"
-reviewedAt: "2026-12-16"
+reviewedAt: "2026-12-17"
 ---
 
 ## Qué podés hacer
