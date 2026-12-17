@@ -36,6 +36,7 @@ import type {
 } from '@repo/schemas';
 import { apiClient } from './client';
 import type { ExperienceListParams } from './experience-list-params';
+import { unwrapFaqListResult } from './faq-list';
 import { SSR_PUBLIC_CACHE_TTL_MS } from './ssr-cache';
 import type { ApiResult, PaginatedResponse, PaginationMeta } from './types';
 
@@ -1769,8 +1770,10 @@ export const venueApi = {
      *
      * GET /api/v1/public/venues/:id/faqs
      */
-    getFaqs({ id }: { readonly id: string }): Promise<ApiResult<ReadonlyArray<unknown>>> {
-        return apiClient.get({ path: `${BASE}/venues/${id}/faqs` });
+    async getFaqs({ id }: { readonly id: string }): Promise<ApiResult<ReadonlyArray<unknown>>> {
+        // The route answers `data: { faqs }`; consumers read the list (HOS-962).
+        const result = await apiClient.get<unknown>({ path: `${BASE}/venues/${id}/faqs` });
+        return unwrapFaqListResult({ result });
     }
 };
 
@@ -1856,8 +1859,10 @@ export const experiencesApi = {
      *
      * GET /api/v1/public/experiences/:id/faqs
      */
-    getFaqs({ id }: { readonly id: string }): Promise<ApiResult<ReadonlyArray<unknown>>> {
-        return apiClient.get({ path: `${BASE}/experiences/${id}/faqs` });
+    async getFaqs({ id }: { readonly id: string }): Promise<ApiResult<ReadonlyArray<unknown>>> {
+        // The route answers `data: { faqs }`; consumers read the list (HOS-962).
+        const result = await apiClient.get<unknown>({ path: `${BASE}/experiences/${id}/faqs` });
+        return unwrapFaqListResult({ result });
     }
 };
 

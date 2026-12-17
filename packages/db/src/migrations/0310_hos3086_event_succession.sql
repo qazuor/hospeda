@@ -1,0 +1,3 @@
+ALTER TABLE "events" ADD COLUMN "succeeded_by_event_id" uuid;--> statement-breakpoint
+ALTER TABLE "events" ADD CONSTRAINT "events_succeeded_by_event_id_events_id_fk" FOREIGN KEY ("succeeded_by_event_id") REFERENCES "public"."events"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "events_succeeded_by_event_id_idx" ON "events" USING btree ("succeeded_by_event_id");

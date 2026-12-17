@@ -17,5 +17,7 @@ export * from './event.query.schema.js'; // List, Search, Summary, Stats, Filter
 // Relations
 export * from './event.relations.schema.js'; // Schemas with related entities
 export * from './event.schema.js'; // Main entity schema
+// Edition succession (HOS-3086)
+export * from './event.succession.schema.js';
 // Subtypes - all subschemas are now organized in subtypes folder
 export * from './subtypes/index.js';

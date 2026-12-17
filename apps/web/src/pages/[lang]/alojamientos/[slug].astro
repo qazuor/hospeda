@@ -57,6 +57,7 @@ import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracke
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import ListingPriceAlert from '@/components/accommodation/ListingPriceAlert.astro';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { buildDestinationPlaceUrl, readJsonLdDate } from '@/lib/seo/entity-jsonld';
 import { readComparePlan } from '@/lib/billing/compare-plan';
@@ -639,6 +640,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
     showSidebar={true}
     analyticsTag={accommodation.id}
     translation={translation}
+    markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'accommodation', locale, slug })}
 >
     <LodgingBusinessJsonLd
         slot="head-extra"

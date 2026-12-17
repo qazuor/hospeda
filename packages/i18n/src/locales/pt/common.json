@@ -249,6 +249,46 @@
     },
     "skipToContent": "Pular para o conteúdo principal",
     "scrollToTop": "Voltar ao topo",
+    "llms": {
+        "sections": {
+            "organization": "Organização",
+            "destinations": "Destinos",
+            "accommodationTypes": "Hospedagens por tipo",
+            "upcomingEvents": "Próximos eventos",
+            "recentGuides": "Guias recentes",
+            "accommodations": "Hospedagens",
+            "events": "Eventos",
+            "posts": "Guias e publicações",
+            "venues": "Comer e sair",
+            "experiences": "Experiências"
+        },
+        "empty": "(nada publicado por enquanto)",
+        "listingCount_one": "{{count}} hospedagem publicada.",
+        "listingCount_other": "{{count}} hospedagens publicadas.",
+        "eventFacts": "{{date}}, em {{place}}",
+        "unavailable": "O índice para assistentes de IA está indisponível no momento. Tente novamente em alguns minutos.",
+        "organization": {
+            "about": "Sobre a {{brand}}",
+            "serviceArea": "Área de atuação: {{region}}. Sede em {{city}}, {{province}}.",
+            "contact": "Contato",
+            "contactEmail": "E-mail: {{email}}.",
+            "social": "{{brand}} no {{platform}}",
+            "socialDescription": "perfil oficial da marca."
+        },
+        "optional": {
+            "full": "Conteúdo completo",
+            "fullDescription": "resumo de cada destino, hospedagem, evento, guia, lugar para comer e sair e experiência.",
+            "sitemap": "Mapa do site (XML)",
+            "sitemapDescription": "todas as URLs indexáveis.",
+            "accommodations": "Hospedagens",
+            "destinations": "Destinos",
+            "events": "Eventos",
+            "venues": "Comer e sair",
+            "experiences": "Experiências",
+            "posts": "Publicações",
+            "faq": "Perguntas frequentes"
+        }
+    },
     "sitemap": {
         "title": "Mapa do Site",
         "description": "Mapa do site da Hospeda. Encontre rapidamente todas as páginas, acomodações, destinos, eventos e recursos disponíveis em nossa plataforma",
@@ -403,6 +443,57 @@
             "next": "Próxima",
             "paginationLabel": "Páginas de promoções",
             "tagline": "Para aproveitar"
+        }
+    },
+    "markdownExport": {
+        "sections": {
+            "description": "Descrição",
+            "location": "Localização",
+            "details": "Detalhes",
+            "services": "Serviços e comodidades",
+            "prices": "Preços",
+            "hours": "Horários de funcionamento",
+            "directions": "Como chegar",
+            "dates": "Datas",
+            "requirements": "O que levar e requisitos",
+            "faqs": "Perguntas frequentes",
+            "reviews": "Avaliações"
+        },
+        "meta": {
+            "webPage": "Página na web",
+            "updated": "Atualizado",
+            "canonical": "Versão canônica (espanhol)",
+            "untranslatedNotice": "Esta ficha não está traduzida para este idioma; o conteúdo é exibido em espanhol."
+        },
+        "labels": {
+            "type": "Tipo de anúncio",
+            "category": "Categoria do conteúdo",
+            "destination": "Destino turístico",
+            "place": "Local do evento",
+            "capacity": "Capacidade (hóspedes)",
+            "bedrooms": "Quartos",
+            "beds": "Leitos",
+            "bathrooms": "Banheiros",
+            "priceFrom": "A partir de",
+            "perNight": "por noite",
+            "priceRange": "Faixa de preço",
+            "priceOnRequest": "Preço sob consulta",
+            "free": "Entrada gratuita para todos",
+            "duration": "Duração",
+            "durationMinutes_one": "{{count}} minuto de duração",
+            "durationMinutes_other": "{{count}} minutos de duração",
+            "meetingPoint": "Ponto de encontro",
+            "whatToBring": "O que levar",
+            "requirements": "Requisitos para participar",
+            "start": "Começa",
+            "end": "Termina",
+            "allDay": "O dia todo",
+            "closed": "Fechado",
+            "rating_one": "{{rating}} de 5 ({{count}} avaliação)",
+            "rating_other": "{{rating}} de 5 ({{count}} avaliações)",
+            "features": "Características do imóvel",
+            "amenities": "Comodidades oferecidas",
+            "published": "Publicado em"
         }
     }
 }

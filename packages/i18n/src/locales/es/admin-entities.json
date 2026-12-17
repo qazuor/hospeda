@@ -1421,5 +1421,16 @@
         "revokeConflict": "No se puede quitar: la ficha está publicada y otra ficha publicada del mismo dueño ocupa la misma dirección.",
         "revokeConflictLink": "Ver la ficha que choca",
         "genericError": "No se pudo completar la acción."
+    },
+    "eventSuccession": {
+        "label": "Continúa a la edición",
+        "description": "Edición siguiente de este evento recurrente. Cuando esa edición esté publicada, la página de este evento redirige (301) a ella. Quitar el vínculo deshace la redirección.",
+        "placeholder": "Buscá la edición siguiente",
+        "errors": {
+            "EVENT_SUCCESSION_SELF_LINK": "Un evento no puede continuar en sí mismo. Elegí otra edición.",
+            "EVENT_SUCCESSION_CYCLE": "Esa edición ya continúa, directa o indirectamente, en este evento. Vincularla formaría un ciclo.",
+            "EVENT_SUCCESSION_TARGET_NOT_FOUND": "La edición elegida no existe o fue eliminada.",
+            "EVENT_SUCCESSION_TOO_DEEP": "La cadena de ediciones superaría el máximo de {max} vínculos."
+        }
     }
 }

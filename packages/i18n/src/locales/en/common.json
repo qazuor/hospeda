@@ -249,6 +249,46 @@
     },
     "skipToContent": "Skip to main content",
     "scrollToTop": "Back to top",
+    "llms": {
+        "sections": {
+            "organization": "Organization",
+            "destinations": "Destinations",
+            "accommodationTypes": "Accommodation by type",
+            "upcomingEvents": "Upcoming events",
+            "recentGuides": "Recent guides",
+            "accommodations": "Accommodation",
+            "events": "Events",
+            "posts": "Guides and articles",
+            "venues": "Eat and go out",
+            "experiences": "Experiences"
+        },
+        "empty": "(nothing published yet)",
+        "listingCount_one": "{{count}} published listing.",
+        "listingCount_other": "{{count}} published listings.",
+        "eventFacts": "{{date}}, at {{place}}",
+        "unavailable": "The index for AI assistants is temporarily unavailable. Please try again in a few minutes.",
+        "organization": {
+            "about": "About {{brand}}",
+            "serviceArea": "Service area: {{region}}. Based in {{city}}, {{province}}.",
+            "contact": "Contact",
+            "contactEmail": "Email: {{email}}.",
+            "social": "{{brand}} on {{platform}}",
+            "socialDescription": "official brand profile."
+        },
+        "optional": {
+            "full": "Full content",
+            "fullDescription": "summary of every destination, accommodation, event, guide, place to eat and go out, and experience.",
+            "sitemap": "XML sitemap",
+            "sitemapDescription": "every indexable URL.",
+            "accommodations": "Accommodation",
+            "destinations": "Destinations",
+            "events": "Events",
+            "venues": "Eat and go out",
+            "experiences": "Experiences",
+            "posts": "Articles",
+            "faq": "Frequently asked questions"
+        }
+    },
     "sitemap": {
         "title": "Sitemap",
         "description": "Hospeda sitemap. Quickly find all pages, accommodations, destinations, events and resources available on our platform",
@@ -403,6 +443,57 @@
             "next": "Next",
             "paginationLabel": "Promotion pages",
             "tagline": "Worth it"
+        }
+    },
+    "markdownExport": {
+        "sections": {
+            "description": "Description",
+            "location": "Location",
+            "details": "Details",
+            "services": "Services and amenities",
+            "prices": "Prices",
+            "hours": "Opening hours",
+            "directions": "How to get there",
+            "dates": "Dates",
+            "requirements": "What to bring and requirements",
+            "faqs": "Frequently asked questions",
+            "reviews": "Ratings"
+        },
+        "meta": {
+            "webPage": "Web page",
+            "updated": "Updated",
+            "canonical": "Canonical version (Spanish)",
+            "untranslatedNotice": "This listing is not translated into this language; the content is shown in Spanish."
+        },
+        "labels": {
+            "type": "Type",
+            "category": "Category",
+            "destination": "Destination",
+            "place": "Venue",
+            "capacity": "Capacity (guests)",
+            "bedrooms": "Bedrooms",
+            "beds": "Beds",
+            "bathrooms": "Bathrooms",
+            "priceFrom": "From",
+            "perNight": "per night",
+            "priceRange": "Price range",
+            "priceOnRequest": "Price on request",
+            "free": "Free entry",
+            "duration": "Duration",
+            "durationMinutes_one": "{{count}} minute",
+            "durationMinutes_other": "{{count}} minutes",
+            "meetingPoint": "Meeting point",
+            "whatToBring": "What to bring",
+            "requirements": "Requirements",
+            "start": "Starts",
+            "end": "Ends",
+            "allDay": "All day",
+            "closed": "Closed",
+            "rating_one": "{{rating}} out of 5 ({{count}} review)",
+            "rating_other": "{{rating}} out of 5 ({{count}} reviews)",
+            "features": "Features",
+            "amenities": "Amenities",
+            "published": "Published"
         }
     }
 }

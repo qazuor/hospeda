@@ -203,7 +203,10 @@ export const EntityPageBase = <T = Record<string, unknown>>({
             const { payload } = buildEntityUpdatePayload({
                 fieldIds: allFields.map((field) => field.id),
                 values,
-                initialValues: preparedValues
+                initialValues: preparedValues,
+                nullWhenClearedFieldIds: allFields
+                    .filter((field) => field.sendNullWhenCleared)
+                    .map((field) => field.id)
             });
 
             if (payload === null) {

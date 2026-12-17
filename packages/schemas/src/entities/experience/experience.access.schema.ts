@@ -251,7 +251,10 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
                 // HOS-117: localized FAQ text (nullable until translations are written).
                 questionI18n: I18nTextSchema.nullish(),
                 answerI18n: I18nTextSchema.nullish(),
-                category: z.string().nullable()
+                category: z.string().nullable(),
+                // HOS-962: whether agent channels (AI chat, the Markdown twin) may
+                // use this FAQ. Absent on rows that predate the flag (reads as `true`).
+                isUsableByAi: z.boolean().optional()
             })
         )
         .optional(),

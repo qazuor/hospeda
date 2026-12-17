@@ -48,6 +48,7 @@ export const webNamespaces = [
     'publish',
     'search',
     'terms',
+    'type-landings',
     'ui',
     'fields',
     'exchange-rate',
@@ -163,6 +164,7 @@ import searchEn from './locales/en/search.json';
 import socialEn from './locales/en/social.json';
 import tagsEn from './locales/en/tags.json';
 import termsEn from './locales/en/terms.json';
+import typeLandingsEn from './locales/en/type-landings.json';
 import uiEn from './locales/en/ui.json';
 import validationEn from './locales/en/validation.json';
 import venueEn from './locales/en/venue.json';
@@ -222,6 +224,7 @@ import searchEs from './locales/es/search.json';
 import socialEs from './locales/es/social.json';
 import tagsEs from './locales/es/tags.json';
 import termsEs from './locales/es/terms.json';
+import typeLandingsEs from './locales/es/type-landings.json';
 import uiEs from './locales/es/ui.json';
 import validationEs from './locales/es/validation.json';
 import venueEs from './locales/es/venue.json';
@@ -282,6 +285,7 @@ import searchPt from './locales/pt/search.json';
 import socialPt from './locales/pt/social.json';
 import tagsPt from './locales/pt/tags.json';
 import termsPt from './locales/pt/terms.json';
+import typeLandingsPt from './locales/pt/type-landings.json';
 import uiPt from './locales/pt/ui.json';
 import validationPt from './locales/pt/validation.json';
 import venuePt from './locales/pt/venue.json';
@@ -348,6 +352,7 @@ export const rawWebTranslations = {
         venueMenuAi: venueMenuAiEs,
         'google-calendar': googleCalendarEs,
         listing: listingEs,
+        'type-landings': typeLandingsEs,
         experience: experienceEs,
         social: socialEs,
         notifications: notificationsEs,
@@ -406,6 +411,7 @@ export const rawWebTranslations = {
         venueMenuAi: venueMenuAiEn,
         'google-calendar': googleCalendarEn,
         listing: listingEn,
+        'type-landings': typeLandingsEn,
         experience: experienceEn,
         social: socialEn,
         notifications: notificationsEn,
@@ -464,6 +470,7 @@ export const rawWebTranslations = {
         venueMenuAi: venueMenuAiPt,
         'google-calendar': googleCalendarPt,
         listing: listingPt,
+        'type-landings': typeLandingsPt,
         experience: experiencePt,
         social: socialPt,
         notifications: notificationsPt,

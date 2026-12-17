@@ -66,6 +66,12 @@ interface Props {
 	 * content is not entity data.
 	 */
 	readonly translation?: EntityTranslationSeo;
+	/**
+	 * Absolute URL of the page's Markdown twin (HOS-962), from
+	 * `buildMarkdownUrl`. Emitted as `<link rel="alternate" type="text/markdown">`
+	 * so agents can discover it. Omit it for pages without a twin.
+	 */
+	readonly markdownAlternateHref?: string;
 }
 
 const {
@@ -86,6 +92,7 @@ const {
 	analyticsTag,
 	tightBreadcrumbs = false,
 	translation,
+	markdownAlternateHref,
 } = Astro.props;
 
 const siteBase = getSiteUrl();
@@ -117,6 +124,11 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 		articleModifiedTime={articleModifiedTime}
 		translatedLocales={translation?.translatedLocales}
 	/>
+	<Fragment slot="head">
+		{markdownAlternateHref && (
+			<link rel="alternate" type="text/markdown" href={markdownAlternateHref} />
+		)}
+	</Fragment>
 	<slot name="head-extra" slot="head" />
 
 	<!-- WaveHeader wraps everything so sticky bar has full-page-height parent -->

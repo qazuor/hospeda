@@ -23,6 +23,47 @@ import { buildUrl } from '@/lib/urls';
 import { buildCanonicalUrl } from './canonical-url';
 import { ENTITY_PUBLIC_PATHS, type NotifiableEntityType } from './entity-public-urls';
 
+/** A retired slug's successor, as the resolver reports it. */
+export interface RetiredSlugTarget {
+    /** The entity's current slug. */
+    readonly currentSlug: string;
+    /** The entity's id (tags the redirect so a write to the target purges it). */
+    readonly entityId: string;
+}
+
+/**
+ * Asks the API whether `slug` is a retired slug of an entity and, if so, what
+ * the entity's current slug is (HOS-3080).
+ *
+ * Shared by the HTML detail pages ({@link resolveRetiredSlugRedirect}) and the
+ * Markdown twins (HOS-962), which answer the same 301 to a different URL.
+ *
+ * @param params.entityType - Which entity the slug was asked for.
+ * @param params.slug - The slug that was not found.
+ * @returns The target, or `null` when there is none or the lookup failed.
+ */
+export async function lookupRetiredSlug({
+    entityType,
+    slug
+}: {
+    readonly entityType: NotifiableEntityType;
+    readonly slug: string;
+}): Promise<RetiredSlugTarget | null> {
+    let result: Awaited<ReturnType<typeof slugRedirectsApi.resolve>>;
+    try {
+        result = await slugRedirectsApi.resolve({ entityType, slug });
+    } catch {
+        return null;
+    }
+    if (!result.ok) return null;
+
+    const parsed = SlugRedirectResolveResponseSchema.safeParse(result.data);
+    if (!parsed.success) return null;
+    const { currentSlug, entityId } = parsed.data;
+    if (currentSlug === slug) return null;
+    return { currentSlug, entityId };
+}
+
 /** Input of {@link resolveRetiredSlugRedirect}. */
 export interface ResolveRetiredSlugRedirectInput {
     /** Which detail page could not find the slug. */
@@ -69,18 +110,9 @@ export async function resolveRetiredSlugRedirect({
     headers,
     search
 }: ResolveRetiredSlugRedirectInput): Promise<Response | null> {
-    let result: Awaited<ReturnType<typeof slugRedirectsApi.resolve>>;
-    try {
-        result = await slugRedirectsApi.resolve({ entityType, slug });
-    } catch {
-        return null;
-    }
-    if (!result.ok) return null;
-
-    const parsed = SlugRedirectResolveResponseSchema.safeParse(result.data);
-    if (!parsed.success) return null;
-    const { currentSlug, entityId } = parsed.data;
-    if (currentSlug === slug) return null;
+    const retired = await lookupRetiredSlug({ entityType, slug });
+    if (retired === null) return null;
+    const { currentSlug, entityId } = retired;
 
     // Absolute and canonical (the public site origin), same language; the
     // query is appended after, because the canonical builder drops it.

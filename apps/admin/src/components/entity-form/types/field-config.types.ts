@@ -578,4 +578,4 @@ export type FieldConfig = {
      * test fails if it comes back.
      */
     typeConfig?: FieldTypeConfig;
-};
+} & import('./field-clear.types').FieldClearBehaviour;
