@@ -26,14 +26,18 @@ import type {
     AccommodationModel,
     DrizzleClient
 } from '@repo/db';
+import { ExternalReputationParentModel } from '@repo/db';
 import type {
     AccommodationExternalListing,
     CreateAccommodationExternalListingInput,
+    ReputationTarget,
     UpdateAccommodationExternalListingInput
 } from '@repo/schemas';
 import {
     CreateAccommodationExternalListingSchema,
     PermissionEnum,
+    REPUTATION_FK,
+    REPUTATION_PLATFORMS,
     ServiceErrorCode,
     UpdateAccommodationExternalListingSchema
 } from '@repo/schemas';
@@ -41,8 +45,12 @@ import { z } from 'zod';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { logError } from '../../utils/logging.js';
-import { hasPermission } from '../../utils/permission.js';
 import { extractPostgresErrorCause } from '../../utils/postgres-error-cause.js';
+import {
+    assertReputationEdit,
+    reputationParentNotFound,
+    reputationScope
+} from './reputation-scope.js';
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -55,39 +63,19 @@ import { extractPostgresErrorCause } from '../../utils/postgres-error-cause.js';
  *
  * @throws {ServiceError} FORBIDDEN if the permission check fails.
  */
-function assertCanUpdateAccommodation(actor: Actor, accommodationOwnerId: string): void {
-    const hasAny = hasPermission(actor, PermissionEnum.ACCOMMODATION_UPDATE_ANY);
-    const hasOwn = hasPermission(actor, PermissionEnum.ACCOMMODATION_UPDATE_OWN);
-
-    if (hasAny) {
-        return;
-    }
-
-    if (hasOwn && actor.id === accommodationOwnerId) {
-        return;
-    }
-
-    throw new ServiceError(
-        ServiceErrorCode.FORBIDDEN,
-        'Permission denied: ACCOMMODATION_UPDATE_OWN or ACCOMMODATION_UPDATE_ANY required, and actor must own the accommodation'
-    );
-}
 
 /**
  * Returns the `ownerId` of the accommodation, throwing NOT_FOUND when it does
  * not exist or has been soft-deleted.
  */
 async function resolveAccommodationOwnerId(
-    accommodationModel: AccommodationModel,
-    accommodationId: string,
+    accommodationModel: AccommodationModel | ExternalReputationParentModel,
+    target: ReputationTarget,
     tx?: DrizzleClient
 ): Promise<string> {
-    const accommodation = await accommodationModel.findById(accommodationId, tx);
+    const accommodation = await accommodationModel.findById(target.listingId, tx);
     if (!accommodation || accommodation.deletedAt !== null) {
-        throw new ServiceError(
-            ServiceErrorCode.NOT_FOUND,
-            `Accommodation not found: ${accommodationId}`
-        );
+        throw reputationParentNotFound(target);
     }
     return accommodation.ownerId;
 }
@@ -148,10 +136,17 @@ export class AccommodationExternalListingService {
      */
     async add(
         actor: Actor,
-        data: CreateAccommodationExternalListingInput,
+        data:
+            | CreateAccommodationExternalListingInput
+            | (ReputationTarget & Omit<CreateAccommodationExternalListingInput, 'accommodationId'>),
         ctx?: ServiceContext
     ): Promise<ServiceOutput<AccommodationExternalListing>> {
-        const parsed = CreateAccommodationExternalListingSchema.safeParse(data);
+        const target = 'vertical' in data ? data : (data.accommodationId ?? '');
+        const scope = reputationScope(target);
+        const parsed = CreateAccommodationExternalListingSchema.safeParse({
+            ...data,
+            accommodationId: scope.listingId
+        });
         if (!parsed.success) {
             return {
                 error: {
@@ -161,17 +156,29 @@ export class AccommodationExternalListingService {
             };
         }
 
+        if (!REPUTATION_PLATFORMS[scope.vertical].includes(parsed.data.platform)) {
+            return {
+                error: {
+                    code: ServiceErrorCode.VALIDATION_ERROR,
+                    message: 'Platform is not available for this vertical'
+                }
+            };
+        }
         try {
             const ownerId = await resolveAccommodationOwnerId(
-                this.accommodationModel,
-                parsed.data.accommodationId,
+                typeof target === 'string'
+                    ? this.accommodationModel
+                    : new ExternalReputationParentModel(scope.vertical),
+                scope,
                 ctx?.tx
             );
-            assertCanUpdateAccommodation(actor, ownerId);
+            assertReputationEdit(actor, scope, ownerId);
 
             const row = await this.listingModel.create(
                 {
                     ...parsed.data,
+                    accommodationId: null,
+                    ...scope.filter,
                     verified: false,
                     createdById: actor.id,
                     // TYPE-WORKAROUND: BaseModel.create inferred type omits the audit fields.
@@ -245,7 +252,8 @@ export class AccommodationExternalListingService {
         actor: Actor,
         id: string,
         data: UpdateAccommodationExternalListingInput,
-        ctx?: ServiceContext
+        ctx?: ServiceContext,
+        target?: ReputationTarget
     ): Promise<ServiceOutput<AccommodationExternalListing>> {
         const parsed = UpdateAccommodationExternalListingSchema.safeParse(data);
         if (!parsed.success) {
@@ -259,7 +267,13 @@ export class AccommodationExternalListingService {
 
         try {
             const listing = await this.listingModel.findById(id, ctx?.tx);
-            if (!listing || listing.deletedAt !== null) {
+            const parentId = listing?.[REPUTATION_FK[target?.vertical ?? 'accommodation']];
+            if (
+                !listing ||
+                listing.deletedAt !== null ||
+                !parentId ||
+                (target && parentId !== target.listingId)
+            ) {
                 return {
                     error: {
                         code: ServiceErrorCode.NOT_FOUND,
@@ -268,12 +282,15 @@ export class AccommodationExternalListingService {
                 };
             }
 
+            const scope = reputationScope(target ?? parentId);
             const ownerId = await resolveAccommodationOwnerId(
-                this.accommodationModel,
-                listing.accommodationId,
+                target
+                    ? new ExternalReputationParentModel(scope.vertical)
+                    : this.accommodationModel,
+                scope,
                 ctx?.tx
             );
-            assertCanUpdateAccommodation(actor, ownerId);
+            assertReputationEdit(actor, scope, ownerId);
 
             const updated = await this.listingModel.update(
                 { id },
@@ -333,10 +350,21 @@ export class AccommodationExternalListingService {
      * @param ctx - Optional service context (transaction).
      * @returns `{ data: true }` on success; a typed error on failure.
      */
-    async remove(actor: Actor, id: string, ctx?: ServiceContext): Promise<ServiceOutput<boolean>> {
+    async remove(
+        actor: Actor,
+        id: string,
+        ctx?: ServiceContext,
+        target?: ReputationTarget
+    ): Promise<ServiceOutput<boolean>> {
         try {
             const listing = await this.listingModel.findById(id, ctx?.tx);
-            if (!listing || listing.deletedAt !== null) {
+            const parentId = listing?.[REPUTATION_FK[target?.vertical ?? 'accommodation']];
+            if (
+                !listing ||
+                listing.deletedAt !== null ||
+                !parentId ||
+                (target && parentId !== target.listingId)
+            ) {
                 return {
                     error: {
                         code: ServiceErrorCode.NOT_FOUND,
@@ -345,12 +373,15 @@ export class AccommodationExternalListingService {
                 };
             }
 
+            const scope = reputationScope(target ?? parentId);
             const ownerId = await resolveAccommodationOwnerId(
-                this.accommodationModel,
-                listing.accommodationId,
+                target
+                    ? new ExternalReputationParentModel(scope.vertical)
+                    : this.accommodationModel,
+                scope,
                 ctx?.tx
             );
-            assertCanUpdateAccommodation(actor, ownerId);
+            assertReputationEdit(actor, scope, ownerId);
 
             await this.listingModel.softDelete({ id }, actor.id, ctx?.tx);
 
@@ -394,11 +425,17 @@ export class AccommodationExternalListingService {
      */
     async setMasterToggle(
         actor: Actor,
-        accommodationId: string,
+        target: string | ReputationTarget,
         value: boolean,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<boolean>> {
         const idSchema = z.string().uuid();
+        const scope = reputationScope(target);
+        const accommodationId = scope.listingId;
+        const parentModel =
+            typeof target === 'string'
+                ? this.accommodationModel
+                : new ExternalReputationParentModel(scope.vertical);
         const parsed = idSchema.safeParse(accommodationId);
         if (!parsed.success) {
             return {
@@ -410,12 +447,8 @@ export class AccommodationExternalListingService {
         }
 
         try {
-            const ownerId = await resolveAccommodationOwnerId(
-                this.accommodationModel,
-                accommodationId,
-                ctx?.tx
-            );
-            assertCanUpdateAccommodation(actor, ownerId);
+            const ownerId = await resolveAccommodationOwnerId(parentModel, scope, ctx?.tx);
+            assertReputationEdit(actor, scope, ownerId);
 
             // TYPE-WORKAROUND: the additive `showExternalReputation` /
             // `externalReputationToggleDecidedAt` columns and the audit field
@@ -425,14 +458,14 @@ export class AccommodationExternalListingService {
             // Every manual toggle records the owner's decision. That timestamp is
             // what permanently disables the one-time automatic enable, so it must
             // be written for BOTH `true` and `false`.
-            await this.accommodationModel.update(
+            await parentModel.update(
                 { id: accommodationId },
                 {
                     showExternalReputation: value,
                     externalReputationToggleDecidedAt: new Date(),
                     updatedById: actor.id
                     // TYPE-WORKAROUND: additive audit columns are absent from the entity update input type.
-                } as unknown as Parameters<typeof this.accommodationModel.update>[1],
+                },
                 ctx?.tx
             );
 

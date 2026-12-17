@@ -388,6 +388,7 @@ const coverageStepCoverage: ApiStaticRule = {
         // HOS-3066: venue|experience protected/videoUploads.ts (EDIT) and admin/videoModeration.ts (exempt).
         // HOS-3048: venue|experience admin/verify.ts (exempt, as accommodation's).
         // HOS-3128: venue|experience protected/compare.ts (exempt, tourist read POST).
+        // HOS-3048: reputation uses shared factories outside the vertical directories; no new files in this inventory.
         if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 163)
             violations.push('the frozen inventory must hold 163 routes');
         if (

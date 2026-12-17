@@ -166,6 +166,8 @@ const VENUE_CATALOG_PRESENTATION = {
     promotions: { unreleased: true },
     faqs: {},
     nightInfo: {},
+    // HOS-3048: common section with no entitlement, so no plan-table row.
+    externalReputation: {},
     translations: {},
     seo: {}
 } satisfies Record<ListingSectionId<'venue'>, SectionCatalogPresentation>;
@@ -220,6 +222,8 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
     // HOS-2705: same as venue, HOS-2262 owns the plan-table row.
     promotions: { unreleased: true },
     faqs: {},
+    // HOS-3048: common section with no entitlement, so no plan-table row.
+    externalReputation: {},
     translations: {},
     seo: {}
 } satisfies Record<ListingSectionId<'experience'>, SectionCatalogPresentation>;

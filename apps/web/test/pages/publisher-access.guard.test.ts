@@ -95,9 +95,10 @@ describe('publisher directory direct guards', () => {
         // 58 = 57 + the per-listing reviews page, comercio/[vertical]/[id]/resenas (HOS-2707).
         // 60 = 58 + the owner SEO editor page, comercio/[vertical]/[id]/editar/seo (HOS-3047)
         // + the account-wide reviews page, comercio/[vertical]/resenas (HOS-3050).
+        // 61 = 60 + the owner reputation editor page, comercio/[vertical]/[id]/editar/reputacion (HOS-3048).
         expect(inventory.length).toBeGreaterThan(0);
-        // 61 = 60 + the experience promotions entry, comercio/promociones-experiencias (HOS-2705).
-        expect(inventory).toHaveLength(61);
+        // 62 = 61 + the experience promotions entry, comercio/promociones-experiencias (HOS-2705).
+        expect(inventory).toHaveLength(62);
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {
         const source = readFileSync(resolve(root, relative), 'utf8');

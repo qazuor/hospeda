@@ -24,8 +24,13 @@
  */
 
 import type { InsertAccommodationExternalReputation, PendingRunRow } from '@repo/db';
-import { AccommodationExternalReputationModel, AccommodationModel } from '@repo/db';
+import {
+    AccommodationExternalReputationModel,
+    AccommodationModel,
+    ExternalReputationParentModel
+} from '@repo/db';
 import type { ExternalPlatformEnum } from '@repo/schemas';
+import { reputationTargetFromRow } from '@repo/schemas';
 import {
     emptyReputationResult,
     getApifyDatasetItems,
@@ -166,6 +171,10 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
 
         for (const row of pendingRows) {
             try {
+                const target = reputationTargetFromRow(row);
+                const parentModel = row.accommodationId
+                    ? accommodationModel
+                    : new ExternalReputationParentModel(target.vertical);
                 // Guard: apifyRunId is non-null by model construction (OQ-1 guarantee),
                 // but we verify defensively to avoid a runtime error.
                 const runId = row.apifyRunId;
@@ -210,6 +219,7 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
                         adapter.mapDatasetItems?.(items, listing) ?? emptyReputationResult();
 
                     await reputationModel.upsertReputation({
+                        ...(row.accommodationId ? {} : { target }),
                         accommodationId: row.accommodationId,
                         platform: row.platform as InsertAccommodationExternalReputation['platform'],
                         listingId: row.listingId,
@@ -249,11 +259,9 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
                         ) {
                             try {
                                 const { enabled } =
-                                    await accommodationModel.autoEnableExternalReputationIfUndecided(
-                                        {
-                                            id: row.accommodationId
-                                        }
-                                    );
+                                    await parentModel.autoEnableExternalReputationIfUndecided({
+                                        id: target.listingId
+                                    });
                                 if (enabled) {
                                     logger.info(
                                         'Auto-enabled external reputation after first working provider',
@@ -278,7 +286,7 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
                         }
                     } finally {
                         invalidateCacheByPathPrefix({
-                            pathPrefix: '/api/v1/public/accommodations'
+                            pathPrefix: `/api/v1/public/${target.vertical}s`
                         });
                     }
 
@@ -297,6 +305,7 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
                     // Terminal Apify failure — mark error, clear run IDs.
                     // ---------------------------------------------------------------
                     await reputationModel.upsertReputation({
+                        ...(row.accommodationId ? {} : { target }),
                         accommodationId: row.accommodationId,
                         platform: row.platform as InsertAccommodationExternalReputation['platform'],
                         listingId: row.listingId,
@@ -324,6 +333,7 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
                     if (age > timeoutMs) {
                         // Timeout sweep — run has been active too long; mark error.
                         await reputationModel.upsertReputation({
+                            ...(row.accommodationId ? {} : { target }),
                             accommodationId: row.accommodationId,
                             platform:
                                 row.platform as InsertAccommodationExternalReputation['platform'],

@@ -1,4 +1,8 @@
-import type { AccommodationExternalListing } from '@repo/schemas';
+import {
+    type AccommodationExternalListing,
+    REPUTATION_FK,
+    type ReputationTarget
+} from '@repo/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodationExternalListings } from '../../schemas/accommodation-external/accommodation_external_listings.dbschema.ts';
@@ -39,11 +43,15 @@ export class AccommodationExternalListingModel extends BaseModelImpl<Accommodati
      * @throws DbError if the database query fails.
      */
     async findByAccommodation(
-        accommodationId: string,
+        target: string | ReputationTarget,
         tx?: DrizzleClient
     ): Promise<AccommodationExternalListing[]> {
         const db = this.getClient(tx);
-        const logContext = { accommodationId };
+        const { vertical, listingId } =
+            typeof target === 'string'
+                ? { vertical: 'accommodation' as const, listingId: target }
+                : target;
+        const logContext = { vertical, listingId };
 
         try {
             const results = await db
@@ -51,7 +59,7 @@ export class AccommodationExternalListingModel extends BaseModelImpl<Accommodati
                 .from(accommodationExternalListings)
                 .where(
                     and(
-                        eq(accommodationExternalListings.accommodationId, accommodationId),
+                        eq(accommodationExternalListings[REPUTATION_FK[vertical]], listingId),
                         isNull(accommodationExternalListings.deletedAt)
                     )
                 )

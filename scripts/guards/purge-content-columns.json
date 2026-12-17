@@ -2,8 +2,8 @@
     "systemColumns": {
         "counts": {
             "accommodations": 34,
-            "venues": 31,
-            "experiences": 25
+            "venues": 34,
+            "experiences": 28
         },
         "rows": [
             {
@@ -29,6 +29,30 @@
             {
                 "key": "accommodations.featured_by_entitlement",
                 "reason": "Denormalized billing-state flag written by the entitlement sync; derived, not owner content."
+            },
+            {
+                "key": "venues.show_external_reputation",
+                "reason": "Owner display preference, same as accommodations."
+            },
+            {
+                "key": "venues.external_reputation_toggle_decided_at",
+                "reason": "Owner preference audit, same as accommodations."
+            },
+            {
+                "key": "venues.external_reputation_auto_enabled_at",
+                "reason": "Owner preference audit, same as accommodations."
+            },
+            {
+                "key": "experiences.show_external_reputation",
+                "reason": "Owner display preference, same as accommodations."
+            },
+            {
+                "key": "experiences.external_reputation_toggle_decided_at",
+                "reason": "Owner preference audit, same as accommodations."
+            },
+            {
+                "key": "experiences.external_reputation_auto_enabled_at",
+                "reason": "Owner preference audit, same as accommodations."
             },
             {
                 "key": "accommodations.show_external_reputation",

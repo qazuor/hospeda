@@ -19,6 +19,7 @@
  */
 
 import { StarIcon } from '@repo/icons';
+import type { ReputationVertical } from '@repo/schemas';
 import { useCallback, useMemo } from 'react';
 import { Alert } from '@/components/account/ui/Alert';
 import { EmptyState } from '@/components/account/ui/EmptyState';
@@ -43,16 +44,17 @@ export type {
     ReputationMeta
 } from './external-reputation/external-reputation-types';
 
-/** The editor shell renders the same anchor in its help link. */
-const HELP_ANCHOR = sectionHelpAnchor({
-    vertical: 'accommodation',
-    slug: 'reputacion'
-}) as `section:${string}.${string}`;
+const reputationDescription = {
+    accommodation: 'external-reputation.ownerConfig.googleOnlyExplainer',
+    venue: 'external-reputation.ownerConfig.googleListingExplainer',
+    experience: 'external-reputation.ownerConfig.googleListingExplainer'
+} as const;
 
 /** Props for ExternalReputationSection. */
 export interface ExternalReputationSectionProps {
     readonly locale: SupportedLocale;
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
 }
 
 /**
@@ -66,21 +68,23 @@ export interface ExternalReputationSectionProps {
  */
 export function ExternalReputationSection({
     locale,
-    accommodationId
+    accommodationId,
+    vertical = 'accommodation'
 }: ExternalReputationSectionProps) {
     // Memoized so `t` keeps a stable reference: a new `t` every render would
     // re-trigger the mount load in an infinite loop (fetch -> setState ->
     // render -> new `t` -> fetch ...).
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
 
-    const data = useExternalListings({ accommodationId, t });
+    const data = useExternalListings({ accommodationId, vertical, t });
     const addForm = useAddListing({
         accommodationId,
+        vertical,
         listings: data.listings,
         reload: data.reload,
         t
     });
-    const refresh = useReputationRefresh({ accommodationId, reload: data.reload, t });
+    const refresh = useReputationRefresh({ accommodationId, vertical, reload: data.reload, t });
     const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
 
     const requestRemove = useCallback(
@@ -110,8 +114,10 @@ export function ExternalReputationSection({
     return (
         <Section
             title={t('external-reputation.ownerConfig.title')}
-            description={t('external-reputation.ownerConfig.googleOnlyExplainer')}
-            helpId={HELP_ANCHOR}
+            description={t(reputationDescription[vertical])}
+            helpId={
+                sectionHelpAnchor({ vertical, slug: 'reputacion' }) as `section:${string}.${string}`
+            }
         >
             <div className={styles.stack}>
                 {data.showAutoEnabledNotice && (

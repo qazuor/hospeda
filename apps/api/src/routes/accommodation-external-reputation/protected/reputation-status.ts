@@ -36,6 +36,7 @@ import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { getReputationAdapterCredentials } from '../../../utils/reputation-credentials';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { type GoogleReputationRoute, routeTarget } from '../vertical';
 
 // ---------------------------------------------------------------------------
 // Module-level instances (mirrors refresh.ts pattern)
@@ -111,28 +112,40 @@ const ReputationStatusResponseSchema = z.object({
  * Does NOT trigger any Apify calls. Pure DB read.
  * `run_status` is internal — never exposed on any /public route.
  */
-export const protectedReputationStatusRoute = createProtectedRoute({
-    method: 'get',
-    path: '/{id}/external-reputation/status',
-    summary: 'Get external reputation refresh status',
-    description:
-        'Returns the current async run state for all platforms linked to the accommodation. Used by the owner panel to poll for Apify run completion. Does not trigger any Apify calls. Only accessible by the accommodation owner.',
-    tags: ['Accommodations', 'External Reputation'],
-    requestParams: {
-        id: AccommodationIdSchema
-    },
-    responseSchema: ReputationStatusResponseSchema,
-    successStatusCode: 200,
-    handler: async (ctx: Context, params: Record<string, unknown>) => {
-        const actor = getActorFromContext(ctx);
-        const accommodationId = params.id as string;
+/** Build the protected polling route. */
+export const createReputationStatusRoute = (config?: GoogleReputationRoute) =>
+    createProtectedRoute({
+        method: 'get',
+        path: '/{id}/external-reputation/status',
+        anyOfPermissions: config ? [[config.own, config.editAll]] : undefined,
+        summary: 'Get external reputation refresh status',
+        description:
+            'Returns the current async run state for all platforms linked to the accommodation. Used by the owner panel to poll for Apify run completion. Does not trigger any Apify calls. Only accessible by the accommodation owner.',
+        tags: ['Accommodations', 'External Reputation'],
+        requestParams: {
+            id: AccommodationIdSchema
+        },
+        responseSchema: ReputationStatusResponseSchema,
+        successStatusCode: 200,
+        handler: async (ctx: Context, params: Record<string, unknown>) => {
+            const actor = getActorFromContext(ctx);
+            const accommodationId = params.id as string;
 
-        const result = await reputationService.getRefreshStatus(accommodationId, actor);
+            const result = await reputationService.getRefreshStatus(
+                routeTarget(accommodationId, config),
+                actor
+            );
 
-        if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message, result.error.details);
+            if (result.error) {
+                throw new ServiceError(
+                    result.error.code,
+                    result.error.message,
+                    result.error.details
+                );
+            }
+
+            return result.data;
         }
+    });
 
-        return result.data;
-    }
-});
+export const protectedReputationStatusRoute = createReputationStatusRoute();

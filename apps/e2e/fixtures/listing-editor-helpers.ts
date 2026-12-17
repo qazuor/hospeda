@@ -84,6 +84,8 @@ export type ListingEditorSection =
     // adds after faqs. Named here so the route parity guard can address it.
     | 'de-noche'
     | 'traducciones'
+    // HOS-3048 — every vertical: the external (Google) reputation section.
+    | 'reputacion'
     | 'seo';
 
 /**

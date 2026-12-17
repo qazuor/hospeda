@@ -58,6 +58,8 @@ import ExperienceContactSection from '@/components/experience/ExperienceContactS
 import ExperienceFaqs from '@/components/experience/ExperienceFaqs.astro';
 import ExperiencePromotions from '@/components/experience/ExperiencePromotions.astro';
 import { ExperienceReviews } from '@/components/experience/ExperienceReviews.client';
+import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
+import { getListingExternalReputation } from '@/lib/api/endpoints';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
@@ -125,6 +127,7 @@ const blockLang = resolveBlockLangs({ entity: raw, locale });
 // public payload carries no publication field to re-check.
 
 const experience = toExperienceDetailPageProps({ item: raw, locale });
+const reputationPromise = getListingExternalReputation({ vertical: 'experience', listingId: experience.id });
 
 // --- Edge cacheability (HOS-369 W2-4) ---
 // After the guard above — the 404/410 for missing, soft-deleted or
@@ -172,6 +175,7 @@ const [secondary, similarSettled, nearbySettled] = await Promise.all([
     Promise.allSettled([experiencesApi.getNearbyPois({ slug: experience.slug })]).then(([result]) => result)
 ]);
 const { reviews, totalReviews } = secondary;
+const reputation = await reputationPromise;
 // HOS-3081: only the FAQs translated into the page language are shown or marked up.
 const faqs = faqsInPageLanguage(secondary.faqs, locale);
 const similar = similarSettled.status === 'fulfilled' ? similarSettled.value : null;
@@ -523,6 +527,7 @@ const headerProps = {
                 locale={locale}
                 signInHref={buildLoginRedirect({ locale, currentUrl: `${canonicalPath}#${LISTING_SECTION_IDS.reviews}` })}
             />
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
         </ListingDetailSlot>
 
         <!-- Slot 10: phone / email / website / socials the provider filled in

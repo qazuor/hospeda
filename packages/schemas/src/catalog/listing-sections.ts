@@ -198,6 +198,14 @@ export const LISTING_SECTIONS = {
             fields: ['seo'],
             order: 15,
             group: 'management'
+        },
+        {
+            id: 'externalReputation',
+            vertical: 'venue',
+            common: true,
+            fields: [],
+            order: 16,
+            group: 'management'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
     experience: [
@@ -347,6 +355,14 @@ export const LISTING_SECTIONS = {
             vertical: 'experience',
             common: true,
             fields: ['seo'],
+            order: 12,
+            group: 'management'
+        },
+        {
+            id: 'externalReputation',
+            vertical: 'experience',
+            common: true,
+            fields: [],
             order: 12,
             group: 'management'
         }

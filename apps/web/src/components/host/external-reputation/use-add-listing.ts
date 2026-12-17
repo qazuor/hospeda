@@ -6,15 +6,12 @@
  * because nothing was saved.
  */
 
+import { REPUTATION_PLATFORMS, type ReputationVertical } from '@repo/schemas';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { runEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
 import type { TranslationFn } from '@/lib/i18n';
 import { createExternalListing, isValidListingUrl } from './external-reputation-api';
-import {
-    type ExternalListingRow,
-    type ExternalPlatform,
-    PLATFORMS
-} from './external-reputation-types';
+import type { ExternalListingRow, ExternalPlatform } from './external-reputation-types';
 
 /** Return shape of {@link useAddListing}. */
 export interface UseAddListingResult {
@@ -44,11 +41,13 @@ export interface UseAddListingResult {
  */
 export function useAddListing({
     accommodationId,
+    vertical = 'accommodation',
     listings,
     reload,
     t
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
     readonly listings: readonly ExternalListingRow[];
     readonly reload: () => Promise<void>;
     readonly t: TranslationFn;
@@ -70,8 +69,8 @@ export function useAddListing({
         const taken = new Set<string>(
             listings.filter((row) => row.deletedAt == null).map((row) => row.platform)
         );
-        return PLATFORMS.filter((candidate) => !taken.has(candidate));
-    }, [listings]);
+        return REPUTATION_PLATFORMS[vertical].filter((candidate) => !taken.has(candidate));
+    }, [listings, vertical]);
 
     // Keep the selection valid as the available set changes. Guarded so it
     // converges after a single render instead of looping.
@@ -106,6 +105,7 @@ export function useAddListing({
             save: async () => {
                 const result = await createExternalListing({
                     accommodationId,
+                    vertical,
                     platform,
                     url: trimmed,
                     showLink,
@@ -133,7 +133,7 @@ export function useAddListing({
         setShowLink(false);
         setShowReviews(false);
         await reload();
-    }, [accommodationId, platform, url, showLink, showReviews, reload, t]);
+    }, [accommodationId, vertical, platform, url, showLink, showReviews, reload, t]);
 
     submitRef.current = submit;
 
