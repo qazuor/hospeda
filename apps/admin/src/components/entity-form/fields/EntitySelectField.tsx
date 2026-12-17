@@ -35,8 +35,12 @@ export interface EntitySelectFieldProps {
     config: FieldConfig;
     /** Current field value */
     value?: string | string[];
-    /** Change handler */
-    onChange?: (value: string | string[]) => void;
+    /**
+     * Change handler. A cleared single select reports `undefined`, never `''`:
+     * an empty string fails every `uuid().nullish()` schema, so «Limpiar
+     * selección» could never be saved (HOS-3140).
+     */
+    onChange?: (value: string | string[] | undefined) => void;
     /** Whether the field is disabled */
     disabled?: boolean;
     /** Whether the field is required */
@@ -334,7 +338,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
         const handleSelect = (selectedValue: string) => {
             // Handle clear selection
             if (selectedValue === '__CLEAR_SELECTION__') {
-                onChange?.(isMultiple ? [] : '');
+                onChange?.(isMultiple ? [] : undefined);
                 setOpen(false);
                 return;
             }
@@ -355,7 +359,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                     : [...currentValues, selectedValue];
                 onChange?.(updatedValues);
             } else {
-                const newValue = selectedValue === value ? '' : selectedValue;
+                const newValue = selectedValue === value ? undefined : selectedValue;
                 onChange?.(newValue);
                 setOpen(false);
             }

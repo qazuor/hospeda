@@ -163,3 +163,41 @@ describe('EntitySelectField - ENTITY_SELECT regression', () => {
         expect(screen.queryByText('Plumbing')).not.toBeInTheDocument();
     });
 });
+
+describe('EntitySelectField - clearing a single select (HOS-3140)', () => {
+    it('reports undefined, never an empty string, on «Limpiar selección»', async () => {
+        // Arrange
+        const onChange = vi.fn();
+        const loadByIdsFn = vi.fn<LoadByIdsFn>(async (ids: string[]) =>
+            OPTIONS.filter((o) => ids.includes(o.value))
+        );
+        const base = buildConfig({
+            type: FieldTypeEnum.ENTITY_SELECT,
+            multiple: false,
+            loadByIdsFn,
+            loadAllFn: vi.fn<LoadAllFn>(async () => OPTIONS)
+        }) as unknown as { typeConfig: Record<string, unknown> };
+        const config = {
+            ...base,
+            typeConfig: { ...base.typeConfig, clearable: true }
+        } as unknown as FieldConfig;
+        await act(async () => {
+            render(
+                <EntitySelectField
+                    config={config}
+                    value="cat-2"
+                    onChange={onChange}
+                />
+            );
+        });
+        await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('Electrical'));
+
+        // Act
+        fireEvent.click(screen.getByRole('combobox'));
+        fireEvent.click(await screen.findByText('ui.entitySelect.clearSelection'));
+
+        // Assert: '' fails every uuid().nullish() schema; undefined passes.
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith(undefined);
+    });
+});
