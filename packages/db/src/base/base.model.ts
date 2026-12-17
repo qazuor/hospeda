@@ -22,8 +22,16 @@ const DEFAULT_PAGE_SIZE = 20;
 /**
  * Transforms relations config to Drizzle ORM syntax.
  * Converts { sponsorship: { sponsor: true } } to { sponsorship: { with: { sponsor: true } } }
+ *
+ * Exported so model overrides that query Drizzle directly (e.g. the event
+ * `startDate` sort branch) keep nested relations instead of flattening them
+ * to booleans (HOS-3140).
+ *
+ * @param relations - Relations config, booleans or nested objects.
+ * @param depth - Current recursion depth (internal).
+ * @returns The Drizzle `with` object.
  */
-function transformRelationsForDrizzle(
+export function transformRelationsForDrizzle(
     relations: Record<string, boolean | Record<string, unknown>>,
     depth = 0
 ): Record<string, boolean | { with: Record<string, unknown> }> {

@@ -1,7 +1,7 @@
 import type { Event } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
 import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { BaseModelImpl } from '../../base/base.model.ts';
+import { BaseModelImpl, transformRelationsForDrizzle } from '../../base/base.model.ts';
 import { events } from '../../schemas/event/event.dbschema.ts';
 import { userBookmarks } from '../../schemas/user/user_bookmark.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -371,11 +371,17 @@ export class EventModel extends BaseModelImpl<Event> {
             const orderExpr = buildStartDateOrderExpr(sortOrder);
 
             // Translate the relations record into the shape Drizzle's
-            // relational query API expects (boolean flags per relation key).
-            const withObj: Record<string, boolean> = {};
+            // relational query API expects. Nested configs (the public card
+            // surfaces load `location: { destination: true }`) must become
+            // `{ with: ... }`: flattening them to `true` silently dropped
+            // `location.destination`, so every `sortBy=startDate` list lost
+            // `location.cityDestination` (HOS-3140).
+            const validRelations: Record<string, boolean | Record<string, unknown>> = {};
             for (const key of this.validRelationKeys) {
-                if (relations[key as string]) withObj[key as string] = true;
+                const value = relations[key as string];
+                if (value) validRelations[key as string] = value;
             }
+            const withObj = transformRelationsForDrizzle(validRelations);
 
             const [items, total] = await Promise.all([
                 db.query.events.findMany({

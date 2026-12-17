@@ -210,6 +210,18 @@ export function createOptionsSelectUtils(
         description: item.slug || undefined
     });
 
+    // `loadByIds` reads the batch / getById endpoints, which return the ENTITY,
+    // not an `/options` item: there is no `label`. Mirror the `/options` label
+    // rule (`name`, or `placeName ?? slug` for event locations) so a stored
+    // value outside the first options page still shows its text (HOS-3140).
+    const entityToOption = (item: OptionsItem): SelectOption => {
+        const label = [item.label, item.name, item.placeName, item.slug, item.id].find(
+            (candidate): candidate is string =>
+                typeof candidate === 'string' && candidate.trim().length > 0
+        );
+        return { ...toOption(item), label: label ?? item.id };
+    };
+
     const search = async (query: string): Promise<SelectOption[]> => {
         if (!query.trim()) return [];
         try {
@@ -238,7 +250,7 @@ export function createOptionsSelectUtils(
                     body: { ids, fields: batchFields ?? ['id'] }
                 });
                 const items = response.data?.data ?? [];
-                return items.filter((i): i is OptionsItem => i !== null).map(toOption);
+                return items.filter((i): i is OptionsItem => i !== null).map(entityToOption);
             }
 
             // Fallback: N parallel getById requests.
@@ -255,7 +267,7 @@ export function createOptionsSelectUtils(
                 }
             };
             const results = await Promise.all(ids.map(fetchOne));
-            return results.filter((i): i is OptionsItem => i !== null).map(toOption);
+            return results.filter((i): i is OptionsItem => i !== null).map(entityToOption);
         } catch (error) {
             adminLogger.error(
                 `Error loading ${entityName} by IDs (options):`,
