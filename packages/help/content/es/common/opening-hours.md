@@ -99,7 +99,7 @@ La agenda es informativa: no recibe reservas ni descuenta lugares automáticamen
 
 En {{link:plans:experience|la comparación de planes para experiencias}}, buscá «Salidas programadas» y «Salidas futuras de experiencias». Ahí vas a ver qué plan no incluye la función, cuál tiene un tope y cuál permite programar salidas sin límite. Si tu plan no la incluye, no podés publicar salidas.
 
-Si tu plan incluye la función, tu tope de salidas futuras es {{limit:max_experience_departures:experience}}. Se comparte entre todas tus experiencias, no se aplica por ficha. Las salidas futuras marcadas como «Programada» o «Completa» cuentan; las pasadas, canceladas o eliminadas no. Si llegás al tope, podés esperar a que pase una salida, cancelar una que no se vaya a realizar o cambiar de plan.
+Si tu plan incluye la función, el tope de salidas futuras es: {{limit:max_experience_departures:experience}}. Se comparte entre todas tus experiencias, no se aplica por ficha. Las salidas futuras marcadas como «Programada» o «Completa» cuentan; las pasadas, canceladas o eliminadas no. Si llegás al tope, podés esperar a que pase una salida, cancelar una que no se vaya a realizar o cambiar de plan.
 
 ### Dice que la hora de cierre no puede ser igual a la de apertura {#horas-iguales}
 
