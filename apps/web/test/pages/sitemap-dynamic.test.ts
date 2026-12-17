@@ -288,9 +288,9 @@ describe('Dynamic sitemaps', () => {
         expect(xml).toContain(url('/eventos/past/'));
         expect(xml).not.toContain(url('/destinos/past-town/eventos/'));
         expect(xml).not.toContain(url('/eventos/en/past-hall/'));
-        const category = entryFor(xml, '/eventos/categoria/musica/');
-        expect(category).toContain(url('/eventos/categoria/musica/'));
-        expect(category).not.toContain('<lastmod>');
+        // The category page counts only what the default events read returns; a
+        // past-only category is noindex there, so it must not be listed.
+        expect(xml).not.toContain(url('/eventos/categoria/musica/'));
     });
 
     it('leaves out a superseded edition and keeps a past event without a successor', async () => {
@@ -328,5 +328,51 @@ describe('Dynamic sitemaps', () => {
         }
         expect(xml).toContain(url('/eventos/fiesta-2020/'));
         expect(xml).toContain(url('/eventos/fiesta-2026/'));
+    });
+
+    it('lists an event category only when it has events, matching its noindex page', async () => {
+        mockCatalog((resource, params) => {
+            if (resource !== 'events' || params.has('startDateAfter')) return undefined;
+            return list([{ slug: 'recital', category: 'MUSIC' }]);
+        });
+        const source = readFileSync(
+            new URL(
+                '../../src/pages/[lang]/eventos/categoria/[category]/index.astro',
+                import.meta.url
+            ),
+            'utf8'
+        );
+
+        const response = await child(context('events'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
+        expect(source).toContain('const noindex = result.ok && total === 0;');
+        for (const locale of ['es', 'en', 'pt']) {
+            expect(xml).toContain(url('/eventos/categoria/musica/', locale));
+            expect(xml).not.toContain(url('/eventos/categoria/teatro/', locale));
+        }
+    });
+
+    it('serves the partners sitemap when the list returns object types', async () => {
+        mockCatalog((resource) =>
+            resource === 'partners'
+                ? list([
+                      {
+                          id: '6d70477d-618f-4b6e-a04c-8cabc0543f72',
+                          slug: 'smoke-1115-b-gold',
+                          description: 'Gold partner',
+                          hasPublicPage: true,
+                          type: { slug: 'business', name: 'Comercio', nameI18n: { es: 'Comercio' } }
+                      }
+                  ])
+                : undefined
+        );
+
+        const response = await child(context('partners'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
+        expect(xml).toContain(url('/partners/smoke-1115-b-gold/'));
     });
 });

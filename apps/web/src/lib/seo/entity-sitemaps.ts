@@ -228,10 +228,12 @@ function buildGroupEntries({
                 keyOf: (item) => (typeof item.category === 'string' ? item.category : undefined)
             });
             for (const [category, slug] of Object.entries(EVENT_CATEGORY_SLUG_BY_ENUM)) {
+                // The category page is noindex when it has no events, so an empty
+                // category is left out (same population as the destination listings).
                 entries.push(
-                    ...listing(
+                    ...nonemptyListing(
                         `/eventos/categoria/${slug}/`,
-                        byCategory.get(category) ?? [],
+                        byCategory.get(category),
                         'monthly'
                     )
                 );
