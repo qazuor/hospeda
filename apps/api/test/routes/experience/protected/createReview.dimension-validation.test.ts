@@ -7,6 +7,7 @@
  * route runs the real `ExperienceReviewService._beforeCreate`; only the DB
  * models are stubbed.
  */
+import { PermissionEnum } from '@repo/schemas';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
@@ -102,7 +103,7 @@ const actorHeaders = {
     'user-agent': 'vitest',
     'x-mock-actor-role': 'USER',
     'x-mock-actor-id': ACTOR_ID,
-    'x-mock-actor-permissions': '[]'
+    'x-mock-actor-permissions': JSON.stringify([PermissionEnum.EXPERIENCE_REVIEW_CREATE])
 };
 
 describe('AC:3:13 — experience review with the four dimensions over HTTP', () => {

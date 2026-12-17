@@ -1,6 +1,6 @@
 /**
  * Protected create venue review endpoint (T-044)
- * A logged-in tourist (or any authenticated user) submits a review for a venue listing.
+ * An authenticated user with review-create permission submits a review for a venue listing.
  *
  * Behavior:
  * - moderationState is resolved by VenueReviewService._beforeCreate() (HOS-3116): APPROVED
@@ -10,6 +10,7 @@
  */
 
 import {
+    PermissionEnum,
     ServiceErrorCode,
     VenueReviewCreateInputSchema,
     VenueReviewSchema,
@@ -69,6 +70,7 @@ export const protectedCreateVenueReviewRoute = createProtectedRoute({
     description:
         'Submits a new review for a venue listing. The review is published at once unless the content filter holds it for moderation.',
     tags: ['Venue', 'Venue Reviews'],
+    requiredPermissions: [PermissionEnum.VENUE_REVIEW_CREATE],
     requestParams: {
         venueId: VenueReviewCreateInputSchema.shape.venueId
     },
@@ -86,7 +88,7 @@ export const protectedCreateVenueReviewRoute = createProtectedRoute({
         };
 
         const service = new VenueReviewService({ logger: apiLogger });
-        // Error-contract order: existence/visibility (404) first, then the entitlement gate.
+        // After auth, permission and input validation: listing visibility, then entitlement.
         await assertListingWritable({ vertical: 'venue', actor, listingId: input.venueId });
         await enforceUserGate({
             userId: actor.id,

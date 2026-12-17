@@ -15,6 +15,7 @@
  * - `food: 0` → 400 by shape
  * - nonexistent venue with `food` → 404, not 400
  */
+import { PermissionEnum } from '@repo/schemas';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
@@ -111,7 +112,7 @@ const actorHeaders = {
     'user-agent': 'vitest',
     'x-mock-actor-role': 'USER',
     'x-mock-actor-id': ACTOR_ID,
-    'x-mock-actor-permissions': '[]'
+    'x-mock-actor-permissions': JSON.stringify([PermissionEnum.VENUE_REVIEW_CREATE])
 };
 
 function setVenue(overrides: Record<string, unknown> = {}) {
