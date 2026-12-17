@@ -99,7 +99,16 @@ export const EventSchema = z.object({
 
     // Location references
     locationId: EventLocationIdSchema.nullish(),
-    organizerId: EventOrganizerIdSchema.nullish()
+    organizerId: EventOrganizerIdSchema.nullish(),
+
+    /**
+     * HOS-3086: the next edition of this recurring event, linked by hand in
+     * the admin. Once the chain reaches a published edition, this event's
+     * public page answers 301 to it. Internal: never picked into the public
+     * or protected payloads (an unpublished successor's id is not public);
+     * the public payload carries the resolved `successor` instead.
+     */
+    succeededByEventId: EventIdSchema.nullish()
 });
 
 /**

@@ -292,4 +292,41 @@ describe('Dynamic sitemaps', () => {
         expect(category).toContain(url('/eventos/categoria/musica/'));
         expect(category).not.toContain('<lastmod>');
     });
+
+    it('leaves out a superseded edition and keeps a past event without a successor', async () => {
+        mockCatalog((resource, params) => {
+            if (resource !== 'events' || !params.has('startDateAfter')) return undefined;
+            return list([
+                {
+                    id: '00000000-0000-4000-8000-000000002025',
+                    slug: 'fiesta-2025',
+                    date: { start: '2025-02-01T00:00:00Z' },
+                    successor: {
+                        id: '00000000-0000-4000-8000-000000002026',
+                        slug: 'fiesta-2026'
+                    }
+                },
+                {
+                    id: '00000000-0000-4000-8000-000000002020',
+                    slug: 'fiesta-2020',
+                    date: { start: '2020-02-01T00:00:00Z' }
+                },
+                {
+                    id: '00000000-0000-4000-8000-000000002026',
+                    slug: 'fiesta-2026',
+                    date: { start: '2026-02-01T00:00:00Z' }
+                }
+            ]);
+        });
+
+        const response = await child(context('events'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
+        for (const locale of ['es', 'en', 'pt']) {
+            expect(xml).not.toContain(url('/eventos/fiesta-2025/', locale));
+        }
+        expect(xml).toContain(url('/eventos/fiesta-2020/'));
+        expect(xml).toContain(url('/eventos/fiesta-2026/'));
+    });
 });

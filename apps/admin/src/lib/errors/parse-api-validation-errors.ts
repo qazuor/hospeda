@@ -29,6 +29,7 @@
 import { resolveValidationMessage } from '@repo/i18n';
 import { z } from 'zod';
 import { parseBusinessLinesError } from './parse-business-lines-error';
+import { parseEventSuccessionError } from './parse-event-succession-error';
 
 // ---------------------------------------------------------------------------
 // Zod schema for the standardized API validation error envelope
@@ -198,5 +199,5 @@ export function parseApiValidationErrors({
         return fieldErrors;
     }
 
-    return parseBusinessLinesError({ error, t });
+    return { ...parseBusinessLinesError({ error, t }), ...parseEventSuccessionError({ error, t }) };
 }
