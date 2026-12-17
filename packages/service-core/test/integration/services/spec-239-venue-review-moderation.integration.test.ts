@@ -31,9 +31,13 @@ import {
     withServiceTestTransaction
 } from './helpers';
 
-/** Creates a tourist actor (any authenticated user) for review submission. */
+/** Creates a tourist actor with venue review-create permission. */
 function createTouristActor(userId: string): Actor {
-    return { id: userId, roles: [RoleEnum.USER], permissions: [] };
+    return {
+        id: userId,
+        roles: [RoleEnum.USER],
+        permissions: [PermissionEnum.VENUE_REVIEW_CREATE]
+    };
 }
 
 /** Inserts a minimal user row and returns its ID (used for tourist actors). */

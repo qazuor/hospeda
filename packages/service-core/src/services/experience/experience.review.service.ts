@@ -175,17 +175,17 @@ export class ExperienceReviewService extends BaseCrudService<
     // -----------------------------------------------------------------------
 
     /**
-     * Any authenticated user may submit a review (tourist path).
+     * Requires experience review-create permission.
      *
      * @param actor - The actor performing the action.
      * @param _data - The create payload (unused).
-     * @throws {ServiceError} FORBIDDEN when actor is not authenticated.
+     * @throws {ServiceError} FORBIDDEN when the actor is missing or lacks permission.
      */
     protected _canCreate(actor: Actor, _data: ExperienceReviewCreateInput): void {
-        if (!actor?.id) {
+        if (!actor?.id || !hasPermission(actor, PermissionEnum.EXPERIENCE_REVIEW_CREATE)) {
             throw new ServiceError(
                 ServiceErrorCode.FORBIDDEN,
-                'Permission denied: authentication required to submit an experience review'
+                'Permission denied to create experience review'
             );
         }
     }

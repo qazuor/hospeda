@@ -133,7 +133,7 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
         makeEntity: () => reviewRow({ venueId: LISTING_ID }),
         makeActor: makePlainActor,
         permissions: {
-            create: null,
+            create: [PermissionEnum.VENUE_REVIEW_CREATE],
             view: [],
             list: null,
             softDelete: [PermissionEnum.VENUE_EDIT_ALL],
@@ -153,7 +153,7 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
         makeEntity: () => reviewRow({ experienceId: LISTING_ID }),
         makeActor: makePlainActor,
         permissions: {
-            create: null,
+            create: [PermissionEnum.EXPERIENCE_REVIEW_CREATE],
             view: [],
             list: null,
             softDelete: [PermissionEnum.EXPERIENCE_EDIT_ALL],
