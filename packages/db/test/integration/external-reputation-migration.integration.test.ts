@@ -8,7 +8,7 @@ afterAll(closeTestPool);
 
 it('preserves legacy reputation rows, accepts venue rows and rejects mixed parents', async () => {
     const migration = readFileSync(
-        new URL('../../src/migrations/0310_lonely_earthquake.sql', import.meta.url),
+        new URL('../../src/migrations/0311_lonely_earthquake.sql', import.meta.url),
         'utf8'
     );
     await withTestTransaction(async (tx) => {
