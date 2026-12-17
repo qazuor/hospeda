@@ -1,6 +1,7 @@
 /**
  * Protected create experience review endpoint (T-020)
- * A logged-in tourist (or any authenticated user) submits a review for an experience listing.
+ * An authenticated user with review-create permission (EXPERIENCE_REVIEW_CREATE, HOS-3133)
+ * submits a review for an experience listing.
  *
  * Behavior:
  * - moderationState is resolved by ExperienceReviewService._beforeCreate() (HOS-3116): APPROVED
