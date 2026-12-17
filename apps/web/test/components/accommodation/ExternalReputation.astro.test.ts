@@ -154,7 +154,7 @@ it.each([
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '')
         .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^\s*\/\/.*$/gm, '');
+        .replace(/(^|[^:])\/\/.*$/gm, '$1');
     const slotStart = source.indexOf('<ListingDetailSlot name="reviews"');
     expect(slotStart, 'the page declares a reviews slot').toBeGreaterThanOrEqual(0);
     const slotEnd = source.indexOf('</ListingDetailSlot>', slotStart);
