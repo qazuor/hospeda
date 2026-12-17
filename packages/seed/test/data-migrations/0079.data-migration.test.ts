@@ -80,9 +80,23 @@ function expectedSeedFor(args: {
     return [...new Set([...args.own, ...added])].sort();
 }
 
-/** Every `gastronomy.*` / `experience.*` value the enum defines. */
+/**
+ * Consumer-side permissions that share the vertical prefix but are NOT vertical
+ * management. HOS-1077 protects management permissions (held only by admins and
+ * owners); creating a review is open to any authenticated reviewer. Owner
+ * decision (HOS-3133): granted to SUPER_ADMIN, ADMIN, EDITOR, HOST and USER,
+ * mirroring accommodation's review-create permission.
+ */
+const CONSUMER_SIDE_VERTICAL_PERMISSIONS: ReadonlySet<string> = new Set([
+    PermissionEnum.VENUE_REVIEW_CREATE,
+    PermissionEnum.EXPERIENCE_REVIEW_CREATE
+]);
+
+/** Every `gastronomy.*` / `experience.*` management value the enum defines. */
 const ALL_VERTICAL_PERMISSIONS = Object.values(PermissionEnum).filter(
-    (value) => value.startsWith('gastronomy.') || value.startsWith('experience.')
+    (value) =>
+        (value.startsWith('gastronomy.') || value.startsWith('experience.')) &&
+        !CONSUMER_SIDE_VERTICAL_PERMISSIONS.has(value)
 );
 
 /**
