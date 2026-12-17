@@ -102,3 +102,62 @@ describe('buildEntityUpdatePayload', () => {
         expect(payload).toStrictEqual({ name: 'B' });
     });
 });
+
+describe('buildEntityUpdatePayload — nullWhenClearedFieldIds (HOS-3086)', () => {
+    const SUCCESSOR = '00000000-0000-4000-8000-000000002028';
+
+    it('sends null when a linked successor is cleared', () => {
+        // Arrange
+        const initialValues = { name: 'Fiesta 2027', succeededByEventId: SUCCESSOR };
+        const values = { name: 'Fiesta 2027', succeededByEventId: undefined };
+
+        // Act
+        const { payload } = buildEntityUpdatePayload({
+            fieldIds: ['name', 'succeededByEventId'],
+            values,
+            initialValues,
+            nullWhenClearedFieldIds: ['succeededByEventId']
+        });
+
+        // Assert
+        expect(payload).toStrictEqual({ succeededByEventId: null });
+    });
+
+    it('sends the new successor when one is picked', () => {
+        // Act
+        const { payload } = buildEntityUpdatePayload({
+            fieldIds: ['succeededByEventId'],
+            values: { succeededByEventId: SUCCESSOR },
+            initialValues: { succeededByEventId: null },
+            nullWhenClearedFieldIds: ['succeededByEventId']
+        });
+
+        // Assert
+        expect(payload).toStrictEqual({ succeededByEventId: SUCCESSOR });
+    });
+
+    it('sends nothing when the field was empty and stays empty', () => {
+        // Act
+        const { payload } = buildEntityUpdatePayload({
+            fieldIds: ['succeededByEventId'],
+            values: { succeededByEventId: undefined },
+            initialValues: { succeededByEventId: null },
+            nullWhenClearedFieldIds: ['succeededByEventId']
+        });
+
+        // Assert
+        expect(payload).toBeNull();
+    });
+
+    it('keeps the old omit-on-clear behaviour for fields that did not opt in', () => {
+        // Act
+        const { payload } = buildEntityUpdatePayload({
+            fieldIds: ['organizerId'],
+            values: { organizerId: undefined },
+            initialValues: { organizerId: SUCCESSOR }
+        });
+
+        // Assert
+        expect(payload).toBeNull();
+    });
+});

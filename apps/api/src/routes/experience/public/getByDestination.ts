@@ -7,6 +7,7 @@
  * (that is AccommodationService-specific); the destinationId scalar filter in
  * _executeSearch provides equivalent behaviour.
  */
+import { ownerPromotionModel } from '@repo/db';
 import { ExperiencePublicListItemSchema } from '@repo/schemas';
 import { ExperienceService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -51,14 +52,19 @@ export const publicGetExperiencesByDestinationRoute = createPublicListRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
 
+        const projected = await projectPublicListings({
+            vertical: 'experience',
+            listings: result.data?.items || [],
+            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        });
+        // HOS-2705: presence-only «Promo» / «VIP» badge, as the venue list does.
+        const badges = await ownerPromotionModel.findExperienceIdsWithActivePromo({
+            experienceIds: projected.map((item) => item.id)
+        });
         return {
             // HOS-1049: withheld on lists, same reason as `list.ts`.
             items: withPublicIsFeaturedList(
-                await projectPublicListings({
-                    vertical: 'experience',
-                    listings: result.data?.items || [],
-                    onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
-                })
+                projected.map((item) => ({ ...item, promoBadge: badges.get(item.id) }))
             ),
             pagination: getPaginationResponse(result.data?.total || 0, { page, pageSize })
         };

@@ -223,6 +223,7 @@
         },
         "faq": {
             "generalCategory": "Geral",
+            "keyTitle": "Perguntas essenciais para sua visita",
             "title": "Perguntas frequentes"
         },
         "gallery": {
@@ -303,10 +304,10 @@
         "noEventsMessage": "Não há eventos programados para este destino no momento.",
         "accommodationsIn": "Acomodações em",
         "eventsIn": "Eventos em",
-        "accommodationCount_one": "{{count}} acomodacao disponivel",
-        "accommodationCount_other": "{{count}} acomodacoes disponiveis",
-        "eventCount_one": "{{count}} evento proximo",
-        "eventCount_other": "{{count}} eventos proximos",
+        "accommodationCount_one": "{{count}} acomodação disponível",
+        "accommodationCount_other": "{{count}} acomodações disponíveis",
+        "eventCount_one": "{{count}} evento próximo",
+        "eventCount_other": "{{count}} eventos próximos",
         "pointsOfInterestTitle": "Pontos de interesse",
         "pointsOfInterestFilterLabel": "Filtrar por categoria",
         "pointsOfInterestFilterClear": "Limpar ({{count}})",

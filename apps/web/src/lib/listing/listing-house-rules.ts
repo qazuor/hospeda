@@ -19,7 +19,9 @@
  * @module lib/listing/listing-house-rules
  */
 
+import type { SupportedLocale } from '../i18n';
 import { resolveI18nText } from '../resolve-i18n-text';
+import { resolveNoteFallbackLang } from '../seo/translation-indexability';
 import type {
     ListingPolicyNote,
     ListingPolicyTimeWindow,
@@ -51,6 +53,11 @@ export interface HouseRuleRow {
     readonly value: string;
     /** Owner note resolved to the page locale, when present. */
     readonly note?: string;
+    /**
+     * `lang` of the note when it fell back to another language than the
+     * page's (HOS-3081). Absent = the page language.
+     */
+    readonly noteLang?: string;
 }
 
 function windowText({
@@ -94,15 +101,21 @@ const RESERVATIONS_FALLBACK = {
     not_accepted: 'No toma reservas'
 } as const;
 
-/** Resolves an optional owner note to the page locale; `''` when absent. */
-function noteText({
+/**
+ * Resolves an optional owner note to the page locale, with the `lang` it needs
+ * when it fell back to another language. `{}` when there is no note.
+ */
+function noteFields({
     notes,
     locale
 }: {
     readonly notes: ListingPolicyNote | undefined;
     readonly locale: string;
-}): string {
-    return notes ? resolveI18nText(notes, locale).trim() : '';
+}): { readonly note?: string; readonly noteLang?: string } {
+    const note = notes ? resolveI18nText(notes, locale).trim() : '';
+    if (!note) return {};
+    const noteLang = resolveNoteFallbackLang({ value: notes, locale: locale as SupportedLocale });
+    return noteLang ? { note, noteLang } : { note };
 }
 
 /** The events row: the yes/no, plus the informed details when allowed (HOS-2122). */
@@ -149,8 +162,12 @@ function eventsRow({
     if (details.extraCost === true) {
         parts.push(t('listing.policies.eventsDetails.extraCost', 'con cargo extra'));
     }
-    const note = noteText({ notes: details.notes, locale });
-    return { id: 'eventsAllowed', label, value: parts.join(' · '), ...(note ? { note } : {}) };
+    return {
+        id: 'eventsAllowed',
+        label,
+        value: parts.join(' · '),
+        ...noteFields({ notes: details.notes, locale })
+    };
 }
 
 /**
@@ -212,12 +229,11 @@ export function buildHouseRuleRows({
             admission !== 'no' && extraCost === true
                 ? `${admissionText} · ${t('listing.policies.pets.extraCost', 'con cargo extra')}`
                 : admissionText;
-        const note = noteText({ notes, locale });
         rows.push({
             id: 'pets',
             label: t('listing.policies.pets.label', 'Mascotas'),
             value,
-            ...(note ? { note } : {})
+            ...noteFields({ notes, locale })
         });
     }
 
@@ -249,12 +265,11 @@ export function buildHouseRuleRows({
                       }
                   )
             : t('listing.policies.deposit.no', 'No se pide seña');
-        const note = required ? noteText({ notes, locale }) : '';
         rows.push({
             id: 'deposit',
             label: t('listing.policies.deposit.label', 'Seña para reservar'),
             value,
-            ...(note ? { note } : {})
+            ...(required ? noteFields({ notes, locale }) : {})
         });
     }
 

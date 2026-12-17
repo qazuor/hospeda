@@ -1,4 +1,8 @@
-import { type ProtectedEffectiveSetResponse, VenuePromoBadgeSchema } from '@repo/schemas';
+import {
+    ExperiencePromoBadgeSchema,
+    type ProtectedEffectiveSetResponse,
+    VenuePromoBadgeSchema
+} from '@repo/schemas';
 /**
  * Centralized API response to card component prop transformations.
  *
@@ -173,6 +177,11 @@ function mapDetailFaqs(raw: unknown, locale: string): DetailFaq[] {
  * nothing: it tells a crawler the English page is written in English and then
  * serves it Spanish prose.
  *
+ * HOS-3081 made this the ONE FAQ criterion of every detail page (accommodation,
+ * venue and experience used to render the Spanish fallback under /en and /pt).
+ * A FAQ without `resolvedLocale` was not routed through i18n (the standalone
+ * FAQ endpoints return the plain Spanish columns), so it counts as `es`.
+ *
  * Under /es every FAQ resolves to Spanish, so nothing is ever hidden there. A
  * FAQ whose question and answer disagree is reported as Spanish by
  * {@link mapDetailFaqs} and is therefore dropped too — a half-translated pair
@@ -186,14 +195,16 @@ export function faqsInPageLanguage<T extends Pick<DetailFaq, 'resolvedLocale'>>(
     faqs: ReadonlyArray<T>,
     locale: string
 ): T[] {
-    return faqs.filter((faq) => faq.resolvedLocale === locale);
+    return faqs.filter((faq) => (faq.resolvedLocale ?? 'es') === locale);
 }
 
 export function faqSetInLanguage(
     faqs: ReadonlyArray<Pick<DetailFaq, 'resolvedLocale'>>,
     locale: string
 ): string {
-    return faqs.length > 0 && faqs.every((faq) => faq.resolvedLocale === locale) ? locale : 'es';
+    return faqs.length > 0 && faqs.every((faq) => (faq.resolvedLocale ?? 'es') === locale)
+        ? locale
+        : 'es';
 }
 
 // --- Accommodation Card Data (Detailed) --- unique to transforms
@@ -2657,7 +2668,7 @@ const OPENING_HOURS_DAY_KEY: Readonly<Record<string, string>> = {
  *
  * Returns `null` when absent or in an unexpected shape.
  */
-function normalizeOpeningHours(raw: unknown): Record<string, VenueOpeningHoursEntry> | null {
+export function normalizeOpeningHours(raw: unknown): Record<string, VenueOpeningHoursEntry> | null {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const days = (raw as Record<string, unknown>).days;
     if (!days || typeof days !== 'object' || Array.isArray(days)) return null;
@@ -2776,6 +2787,8 @@ export function toVenueCardProps({
         averageRating: Number(item.averageRating ?? 0),
         reviewsCount: Number(item.reviewsCount ?? 0),
         isFeatured: Boolean(item.isFeatured),
+        // HOS-3048: the owner's HAS_VERIFICATION_BADGE gate is already applied server-side.
+        isVerified: Boolean(item.isVerified),
         promoBadge: VenuePromoBadgeSchema.safeParse(item.promoBadge).data,
         openingHours: normalizeOpeningHours(item.openingHours),
         createdAt: item.createdAt ? String(item.createdAt) : null,
@@ -3278,6 +3291,10 @@ export function toExperienceCardProps({
         averageRating: Number(item.averageRating ?? 0),
         reviewsCount: Number(item.reviewsCount ?? 0),
         isFeatured: Boolean(item.isFeatured),
+        // HOS-2705: presence-only promotion marker, like the venue's.
+        promoBadge: ExperiencePromoBadgeSchema.safeParse(item.promoBadge).data,
+        // HOS-3048: the owner's HAS_VERIFICATION_BADGE gate is already applied server-side.
+        isVerified: Boolean(item.isVerified),
         // Experience reuses the venue structured-hours normalizer (shared
         // OpeningHoursSchema source); see normalizeOpeningHours (Bug B8 fix).
         openingHours: normalizeOpeningHours(item.openingHours),

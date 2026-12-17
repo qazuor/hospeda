@@ -65,6 +65,7 @@
         "proposedRefunds": "Devoluciones propuestas",
         "invoices": "Facturas",
         "promoCodes": "Códigos Promocionales",
+        "referrals": "Referidos",
         "deadlines": "Plazos",
         "sponsorships": "Patrocinios",
         "ownerPromotions": "Promociones de Propietarios",
@@ -99,6 +100,7 @@
         "hostTrades": "Directorio de Oficios",
         "featureFlags": "Feature Flags",
         "partnerApplications": "Postulaciones de aliados",
+        "integrations": "Integraciones",
         "configuration": "Configuración"
     },
     "sponsors": "Patrocinadores",

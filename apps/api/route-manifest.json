@@ -707,6 +707,34 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing/referrals"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/:id/void"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/billing/referrals/program"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/mark-applied"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/retry"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/referrals/rewards/:id/void"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/comments"
         },
         {
@@ -1214,6 +1242,10 @@
             "path": "/api/v1/admin/experiences/:id/assign-owner"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/external-reputation/disable"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/experiences/:id/faqs"
         },
@@ -1272,6 +1304,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/purge"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/verify"
         },
         {
             "method": "PATCH",
@@ -2774,6 +2810,10 @@
             "path": "/api/v1/admin/venues/:id/business-lines"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/:id/external-reputation/disable"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/venues/:id/faqs"
         },
@@ -2844,6 +2884,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/venues/:id/purge"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/:id/verify"
         },
         {
             "method": "PATCH",
@@ -3686,6 +3730,34 @@
             "path": "/api/v1/protected/experiences/:id/certificates/:certificateId/pdf"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/external-listings"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/external-listings"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/external-reputation/master-toggle"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/external-reputation/refresh"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/external-reputation/status"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/faqs"
         },
@@ -3736,6 +3808,26 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/experiences/:id/photo-allowance"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/promotions"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/experiences/:id/promotions/:promotionId"
         },
         {
             "method": "POST",
@@ -4182,6 +4274,14 @@
             "path": "/api/v1/protected/recommendations"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/referrals/me"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/referrals/referee-discount"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/protected/search-history"
         },
@@ -4368,6 +4468,34 @@
         {
             "method": "PUT",
             "path": "/api/v1/protected/venues/:id/events"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/external-listings"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/external-listings"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:id/external-listings/:listingId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:id/external-reputation/master-toggle"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/external-reputation/refresh"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/external-reputation/status"
         },
         {
             "method": "POST",
@@ -4903,11 +5031,19 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/experiences/:experienceId/promotions"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/experiences/:experienceId/reviews"
         },
         {
             "method": "GET",
             "path": "/api/v1/public/experiences/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/:id/external-reputation"
         },
         {
             "method": "GET",
@@ -5127,6 +5263,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/referrals/r/:code"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/referrals/referee-offer"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/session-recording"
         },
         {
@@ -5168,6 +5312,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:id/external-reputation"
         },
         {
             "method": "GET",

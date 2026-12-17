@@ -228,7 +228,7 @@ export function AlertsList({
             await askConfirmation({
                 title: t('account.alerts.deleteConfirmTitle'),
                 description: t('account.alerts.deleteConfirmBody', undefined, {
-                    name: alert.accommodationName
+                    name: alert.experienceName ?? alert.accommodationName
                 }),
                 confirmLabel: t('account.alerts.deleteOneConfirm'),
                 cancelLabel: t('account.alerts.deleteCancel'),
@@ -356,7 +356,7 @@ export function AlertsList({
             <ListRow
                 key={alert.id}
                 rowId={alert.id}
-                title={alert.accommodationName}
+                title={alert.experienceName ?? alert.accommodationName}
                 // The API response has no `accommodationSlug`, only the name: plain text
                 // until a follow-up adds the slug to `PriceAlertResponseSchema`.
                 meta={
@@ -383,7 +383,7 @@ export function AlertsList({
                         variant="danger-ghost"
                         size="sm"
                         onClick={() => void requestDelete(alert)}
-                        aria-label={`${t('account.alerts.deleteOne')}: ${alert.accommodationName}`}
+                        aria-label={`${t('account.alerts.deleteOne')}: ${alert.experienceName ?? alert.accommodationName}`}
                     >
                         {t('account.alerts.deleteOne')}
                     </Button>

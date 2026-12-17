@@ -51,23 +51,28 @@ describe('buildFaqJsonLdSections (HOS-2579 AC-22)', () => {
         expect(result.sections).toStrictEqual([]);
     });
 
-    it('declares es when any FAQ text is not in the page locale (HOS-117)', () => {
+    it('drops the FAQs not translated into the page locale (HOS-3081)', () => {
         // Arrange
         const faqs = [faq('Q1', 'A1', 'pt'), faq('Q2', 'A2', 'es')];
 
         // Act
         const result = buildFaqJsonLdSections({ faqs, locale: 'pt' });
 
-        // Assert
-        expect(result.inLanguage).toBe('es');
+        // Assert: the Spanish FAQ is neither marked up nor drags inLanguage to es.
+        expect(result.sections).toStrictEqual([{ heading: 'Q1', body: 'A1' }]);
+        expect(result.inLanguage).toBe('pt');
     });
 
-    it('declares es for fallback FAQs without a resolved locale', () => {
+    it('treats fallback FAQs without a resolved locale as Spanish (HOS-3081)', () => {
         // Act
-        const result = buildFaqJsonLdSections({ faqs: [faq('Q', 'A')], locale: 'en' });
+        const underEn = buildFaqJsonLdSections({ faqs: [faq('Q', 'A')], locale: 'en' });
+        const underEs = buildFaqJsonLdSections({ faqs: [faq('Q', 'A')], locale: 'es' });
 
         // Assert
-        expect(result.inLanguage).toBe('es');
+        expect(underEn.sections).toStrictEqual([]);
+        expect(underEn.inLanguage).toBe('es');
+        expect(underEs.sections).toStrictEqual([{ heading: 'Q', body: 'A' }]);
+        expect(underEs.inLanguage).toBe('es');
     });
 
     it('drops FAQs whose question or answer is blank', () => {

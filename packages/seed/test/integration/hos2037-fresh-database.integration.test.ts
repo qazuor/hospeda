@@ -175,19 +175,36 @@ describe('HOS-2037 fresh database (migrate, seed, data-migrate)', () => {
             expect(row?.max_limit, slug).toBe(limit);
         }
 
-        const protectedSlugs = new Set(['venue-basico']);
-        const protectedVerticals = new Set(['accommodation', 'experience']);
-        const protectedBefore = promoRowsBeforeDataMigrations.filter((row) => {
-            const [vertical, slug] = row.split('|');
-            return protectedSlugs.has(slug ?? '') || protectedVerticals.has(vertical ?? '');
-        });
+        // The final promotion catalog is EXACTLY the initial one plus the rows the later
+        // data-migrations add, so a lost or altered pre-existing row fails the equality:
+        // - 0187 (HOS-2282): venue Pro and Premium (asserted per version above);
+        // - 0223 (HOS-2705): venue Basico and the three experience plans.
         const after = await promotionCatalogRows(scratch);
-        const protectedAfter = after.filter((row) => {
-            const [vertical, slug] = row.split('|');
-            return protectedSlugs.has(slug ?? '') || protectedVerticals.has(vertical ?? '');
-        });
-        expect(protectedAfter).toEqual(protectedBefore);
-        expect(protectedAfter.filter((row) => row.startsWith('venue|venue-basico|'))).toEqual([]);
+        const expectedAdded = [
+            'experience|experience-basico|entitlement|create_promotions|null',
+            'experience|experience-basico|limit|max_active_promotions|2',
+            'experience|experience-premium|entitlement|create_promotions|null',
+            'experience|experience-premium|limit|max_active_promotions|2147483647',
+            'experience|experience-pro|entitlement|create_promotions|null',
+            'experience|experience-pro|limit|max_active_promotions|5',
+            'venue|venue-basico|entitlement|create_promotions|null',
+            'venue|venue-basico|limit|max_active_promotions|2'
+        ];
+        const venueProPremium = [
+            'venue|venue-premium|entitlement|create_promotions|null',
+            'venue|venue-premium|limit|max_active_promotions|2147483647',
+            'venue|venue-pro|entitlement|create_promotions|null',
+            'venue|venue-pro|limit|max_active_promotions|5'
+        ];
+        expect([...after].sort()).toEqual(
+            [...promoRowsBeforeDataMigrations, ...expectedAdded, ...venueProPremium].sort()
+        );
+        expect(
+            after.filter(
+                (row) =>
+                    !promoRowsBeforeDataMigrations.includes(row) && !venueProPremium.includes(row)
+            )
+        ).toHaveLength(8);
 
         const ledger = await scratch.query<{ n: string }>(
             `SELECT count(*)::text AS n FROM seed_migrations WHERE name = '0187-hos-2282-venue-promotions-grant'`

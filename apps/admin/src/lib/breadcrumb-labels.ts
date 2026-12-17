@@ -24,6 +24,7 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
     '/billing/reconciliation': 'admin-menu.billing.reconciliation',
     '/billing/reconciliation/refunds': 'admin-menu.billing.proposedRefunds',
     '/billing/promo-codes': 'admin-menu.billing.promoCodes',
+    '/billing/referrals': 'admin-menu.billing.referrals',
     '/billing/deadlines': 'admin-menu.billing.deadlines',
     '/billing/settings': 'admin-menu.billing.settings',
     '/billing/plan-catalog': 'admin-menu.billing.planCatalog',
@@ -36,6 +37,7 @@ export const breadcrumbLabels: Readonly<Record<string, string>> = {
     '/platform': 'admin-menu.platform.title',
     '/platform/configuration': 'admin-menu.platform.configuration',
     '/platform/partner-applications': 'admin-menu.platform.partnerApplications',
+    '/platform/integrations': 'admin-menu.platform.integrations',
 
     // Notifications (top-level)
     '/notifications': 'admin-menu.notifications',

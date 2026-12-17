@@ -69,7 +69,7 @@ const isAnonymousActor = (actor: Actor): boolean =>
 export type { VenueOrExperience };
 
 /**
- * The seven authorities every listing vertical needs, named independently of
+ * The authorities every listing vertical needs, named independently of
  * which enum family provides them.
  */
 export type ListingPermissionSlot =
@@ -79,7 +79,8 @@ export type ListingPermissionSlot =
     | 'editAll'
     | 'delete'
     | 'moderateReview'
-    | 'moderationChange';
+    | 'moderationChange'
+    | 'verify';
 
 /**
  * The per-vertical permission families.
@@ -98,7 +99,8 @@ const VERTICAL_PERMISSIONS: Readonly<
         editAll: PermissionEnum.VENUE_EDIT_ALL,
         delete: PermissionEnum.VENUE_DELETE,
         moderateReview: PermissionEnum.VENUE_MODERATE_REVIEW,
-        moderationChange: PermissionEnum.VENUE_MODERATION_CHANGE
+        moderationChange: PermissionEnum.VENUE_MODERATION_CHANGE,
+        verify: PermissionEnum.VENUE_VERIFY
     },
     experience: {
         editOwn: PermissionEnum.EXPERIENCE_EDIT_OWN,
@@ -107,7 +109,8 @@ const VERTICAL_PERMISSIONS: Readonly<
         editAll: PermissionEnum.EXPERIENCE_EDIT_ALL,
         delete: PermissionEnum.EXPERIENCE_DELETE,
         moderateReview: PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
-        moderationChange: PermissionEnum.EXPERIENCE_MODERATION_CHANGE
+        moderationChange: PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
+        verify: PermissionEnum.EXPERIENCE_VERIFY
     }
 };
 

@@ -26,6 +26,8 @@ keywords:
   - "descripcion ampliada"
   - "rubros"
   - "categoria"
+  - "verificado"
+  - "insignia verificado"
 destinations:
   - kind: ownEditorSection
     vertical: venue
@@ -45,6 +47,7 @@ related:
   - photos
   - seo-google
 covers:
+  - "entitlement:has_verification_badge"
   - "file:apps/web/src/components/listing/editor/BasicInfoSection.client.tsx"
 entryFor:
   - "section:venue.datos"
@@ -75,6 +78,7 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 
 ## Qué NO esperar
 
+- Marcar tu comercio o experiencia como verificado: la insignia «Verificado» la pone el equipo de Hospeda, no se pide desde este editor, y se muestra al público solo si tu plan la incluye.
 - «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.
 - Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.
 - Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.

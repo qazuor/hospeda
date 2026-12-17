@@ -26,6 +26,10 @@ import {
     publicAccommodationRoutes
 } from './accommodation';
 import { adminExternalReputationRoutes } from './accommodation-external-reputation/admin/index.js';
+import {
+    experienceReputation,
+    venueReputation
+} from './accommodation-external-reputation/google-routes.js';
 import { protectedExternalReputationRoutes } from './accommodation-external-reputation/protected/index.js';
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
 import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
@@ -72,6 +76,7 @@ import { adminBillingPriceRoutes } from './billing-price/admin/index.js';
 import { adminBillingPromoCodeRoutes } from './billing-promo/admin/index.js';
 import { protectedBillingPromoRoutes } from './billing-promo/index.js';
 import { adminBillingReconciliationRoutes } from './billing-reconciliation/admin/index.js';
+import { adminBillingReferralRoutes } from './billing-referral/admin/index.js';
 import { adminBillingRefundRoutes } from './billing-refund/admin/index.js';
 import { adminBillingSubscriptionRoutes } from './billing-subscription/admin/inspect.js';
 import {
@@ -208,6 +213,7 @@ import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
 import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
 import { protectedRecommendationsRoutes } from './recommendations';
+import { protectedReferralRoutes, publicReferralRoutes } from './referral';
 import { revalidationRouter } from './revalidation';
 import { robotsRoute } from './robots';
 import { protectedSearchHistoryRoutes } from './search-history';
@@ -389,6 +395,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Mounted at /api/v1/public/accommodations so routes resolve as:
         //   GET /api/v1/public/accommodations/:id/external-reputation
         app.route('/api/v1/public/accommodations', publicExternalReputationRoutes);
+        app.route('/api/v1/public/venues', venueReputation.public);
+        app.route('/api/v1/public/experiences', experienceReputation.public);
         // Venue listings (SPEC-239 T-042)
         app.route('/api/v1/public/venues', publicVenueRoutes);
         // Experience listings (SPEC-240 T-019)
@@ -429,6 +437,11 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // uncached — the response both counts a scan and carries an
         // operator-editable target.
         app.route('/api/v1/public/qr', publicQrCodeRoutes);
+
+        // Referral links (HOS-3056): `/r/:code` sets the `hospeda_ref`
+        // attribution cookie (lifetime from `referral_program`) and 302s to the
+        // signup page. Deliberately uncached — the response carries Set-Cookie.
+        app.route('/api/v1/public/referrals', publicReferralRoutes);
 
         // Retired-slug resolver (HOS-3080): the web detail pages ask it after a
         // not-found and answer 301 to the entity's current slug. Not in the
@@ -553,6 +566,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/price-alerts', protectedPriceAlertRoutes);
         // Personalized recommendations feed (SPEC-284 — entitlement-gated, binary in v1)
         app.route('/api/v1/protected/recommendations', protectedRecommendationsRoutes);
+        // Referrals (HOS-3058): the referrer's link, referrals and reward summary.
+        app.route('/api/v1/protected/referrals', protectedReferralRoutes);
         // Evict the public accommodation cache after any successful accommodation write
         // in BOTH tiers (HOS-2063). Registered ahead of every accommodation router.
         mountAccommodationCacheInvalidation({ app });
@@ -566,6 +581,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         //   PATCH    /api/v1/protected/accommodations/:id/external-reputation/master-toggle
         //   POST     /api/v1/protected/accommodations/:id/external-reputation/refresh
         app.route('/api/v1/protected/accommodations', protectedExternalReputationRoutes);
+        app.route('/api/v1/protected/venues', venueReputation.owner);
+        app.route('/api/v1/protected/experiences', experienceReputation.owner);
         // Venue listings (SPEC-239 T-043 / T-044)
         app.route('/api/v1/protected/venues', protectedVenueRoutes);
         // Experience listings (SPEC-240 T-020)
@@ -658,6 +675,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Mounted at /api/v1/admin/accommodations so routes resolve as:
         //   POST /api/v1/admin/accommodations/:id/external-reputation/disable
         app.route('/api/v1/admin/accommodations', adminExternalReputationRoutes);
+        app.route('/api/v1/admin/venues', venueReputation.admin);
+        app.route('/api/v1/admin/experiences', experienceReputation.admin);
         // Venue listings (SPEC-239 T-045 / T-046)
         app.route('/api/v1/admin/venues', adminVenueRoutes);
         // Experience listings (SPEC-240 T-021)
@@ -781,6 +800,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/billing-reconciliation', adminBillingReconciliationRoutes);
         app.route('/api/v1/admin/billing-permanent-grants', adminBillingPermanentGrantRoutes);
         app.route('/api/v1/admin/billing-promo-codes', adminBillingPromoCodeRoutes);
+        // HOS-3059: referral program admin (BILLING_MANAGE_REFERRALS)
+        app.route('/api/v1/admin/billing/referrals', adminBillingReferralRoutes);
         app.route('/api/v1/admin/billing-prices', adminBillingPriceRoutes);
         app.route('/api/v1/admin/plan-migrations', adminPlanMigrationRoutes);
         app.route('/api/v1/admin/billing-addon-products', adminBillingAddonProductRoutes);

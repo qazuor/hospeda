@@ -39,6 +39,7 @@ import { adminSetFeaturedVenueMediaRoute } from './setFeaturedMedia';
 import { adminUpdateVenueRoute } from './update';
 import { adminUpdateVenueFaqRoute } from './updateFaq';
 import { adminUpdateVenueMediaRoute } from './updateMedia';
+import { adminVerifyVenueRoute } from './verify';
 import { adminListPendingVenueVideosRoute, adminModerateVenueVideoRoute } from './videoModeration';
 
 const app = createRouter();
@@ -92,6 +93,9 @@ app.route('/', adminPatchVenueRoute);
 
 // POST /:id/assign-owner - Set/replace listing owner
 app.route('/', adminAssignVenueOwnerRoute);
+
+// POST /:id/verify - Verify / unverify listing (HOS-3048)
+app.route('/', adminVerifyVenueRoute);
 
 // POST /:id/moderate - ACC:12 two-level publication moderation; the legacy moderation column was retired by V6.9b.
 app.route('/', adminModerateVenueRoute);

@@ -23,7 +23,7 @@ import {
     AccommodationExternalReputationModel,
     AccommodationModel
 } from '@repo/db';
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, type ReputationTarget } from '@repo/schemas';
 import { AccommodationExternalReputationService, createSystemActor } from '@repo/service-core';
 import { invalidateCacheByPathPrefix } from '../../middlewares/cache.js';
 import { getReputationAdapterCredentials } from '../../utils/reputation-credentials.js';
@@ -159,7 +159,7 @@ export const refreshExternalReputationJob: CronJobDefinition = {
         );
 
         // --- Collect accommodation IDs to process ---
-        let accommodationIds: string[];
+        let accommodationIds: Array<string | ReputationTarget>;
         try {
             accommodationIds = await getEnabledAccommodationIds();
         } catch (fetchErr) {
@@ -202,21 +202,32 @@ export const refreshExternalReputationJob: CronJobDefinition = {
             // Non-fatal: proceed without TTL ordering
             logger.warn('Could not fetch Google snippet timestamps — TTL ordering skipped');
         }
-        sortByGoogleTtlUrgency(accommodationIds, googleTimestamps, ttlDays);
+        const targetsByKey = new Map(
+            accommodationIds.map((target) => [
+                typeof target === 'string' ? target : `${target.vertical}:${target.listingId}`,
+                target
+            ])
+        );
+        const orderedKeys = [...targetsByKey.keys()];
+        sortByGoogleTtlUrgency(orderedKeys, googleTimestamps, ttlDays);
 
         // --- Process each accommodation ---
         let processed = 0;
+        // The reported count includes failed attempts; those alone must not trigger eviction.
+        let shouldInvalidateAccommodations = false;
         let errors = 0;
         const errorDetails: Array<{ accommodationId: string; error: string }> = [];
 
-        for (const accommodationId of accommodationIds) {
+        for (const accommodationId of orderedKeys) {
+            const target = targetsByKey.get(accommodationId);
+            if (!target) continue;
             try {
-                const result = await service.refresh(
-                    accommodationId,
-                    CRON_SYSTEM_ACTOR,
-                    undefined,
-                    { bypassRateLimit: true }
-                );
+                const result =
+                    typeof target === 'string'
+                        ? await service.refresh(target, CRON_SYSTEM_ACTOR, undefined, {
+                              bypassRateLimit: true
+                          })
+                        : await service.refreshScheduled(target, CRON_SYSTEM_ACTOR);
 
                 if (result.error) {
                     logger.warn('Reputation refresh returned service error', {
@@ -229,6 +240,14 @@ export const refreshExternalReputationJob: CronJobDefinition = {
                 } else {
                     // SPEC-250 Phase 4: refresh() now returns the inline/async split shape.
                     const { inlineSucceeded, enqueuedAsync, inlineFailed } = result.data;
+                    if (
+                        typeof target === 'string' &&
+                        (inlineFailed.length === 0 ||
+                            inlineSucceeded.length > 0 ||
+                            enqueuedAsync.length > 0)
+                    ) {
+                        shouldInvalidateAccommodations = true;
+                    }
                     logger.info('Reputation refresh succeeded for accommodation', {
                         accommodationId,
                         inlineSucceeded: inlineSucceeded.length,
@@ -260,8 +279,19 @@ export const refreshExternalReputationJob: CronJobDefinition = {
         }
 
         // HOS-2002: a background write the HTTP invalidation never sees.
-        if (processed > 0) {
-            invalidateCacheByPathPrefix({ pathPrefix: '/api/v1/public/accommodations' });
+        const touchedVerticals = new Set(
+            accommodationIds.map((target) =>
+                typeof target === 'string' ? 'accommodation' : target.vertical
+            )
+        );
+        for (const vertical of touchedVerticals) {
+            if (
+                vertical === 'accommodation' &&
+                !(processed > 0 && shouldInvalidateAccommodations)
+            ) {
+                continue;
+            }
+            invalidateCacheByPathPrefix({ pathPrefix: `/api/v1/public/${vertical}s` });
         }
 
         const durationMs = Date.now() - startedAt.getTime();

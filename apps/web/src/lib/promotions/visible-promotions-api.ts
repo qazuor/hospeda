@@ -68,7 +68,7 @@ function shared<T>(input: {
  */
 export function fetchVisiblePromotions(input: {
     readonly apiUrl: string;
-    readonly entityType: 'accommodation' | 'venue';
+    readonly entityType: 'accommodation' | 'venue' | 'experience';
     readonly entityId: string;
     readonly seed: string;
 }): Promise<PromotionsReadResult<PromotionVisibleResponse>> {

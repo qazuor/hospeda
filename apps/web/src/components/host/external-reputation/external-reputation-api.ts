@@ -12,6 +12,7 @@
  * inside a call it degrades to this section's own error message.
  */
 
+import type { ReputationVertical } from '@repo/schemas';
 import {
     AccommodationExternalListingSchema,
     type AccommodationExternalListingsResponse,
@@ -60,8 +61,19 @@ interface ErrorBody {
 }
 
 /** Absolute API base + protected prefix. */
-function protectedBase({ accommodationId }: { readonly accommodationId: string }): string {
-    return `${getApiUrl()}/api/v1/protected/accommodations/${accommodationId}`;
+function protectedBase({
+    accommodationId,
+    vertical = 'accommodation'
+}: {
+    readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
+}): string {
+    const paths = {
+        accommodation: `/api/v1/protected/accommodations/${accommodationId}`,
+        venue: `/api/v1/protected/venues/${accommodationId}`,
+        experience: `/api/v1/protected/experiences/${accommodationId}`
+    };
+    return `${getApiUrl()}${paths[vertical]}`;
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
@@ -75,14 +87,19 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
  * @returns The parsed payload, or a failure.
  */
 export async function loadExternalListings({
-    accommodationId
+    accommodationId,
+    vertical
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
 }): Promise<LoadListingsResult> {
     try {
-        const res = await fetch(`${protectedBase({ accommodationId })}/external-listings`, {
-            credentials: 'include'
-        });
+        const res = await fetch(
+            `${protectedBase({ accommodationId, vertical })}/external-listings`,
+            {
+                credentials: 'include'
+            }
+        );
         if (!res.ok) return { ok: false };
         const envelope = (await res.json()) as { data: unknown };
         const parsed = AccommodationExternalListingsResponseSchema.safeParse(envelope.data);
@@ -101,14 +118,16 @@ export async function loadExternalListings({
  */
 export async function saveMasterToggle({
     accommodationId,
+    vertical,
     value
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
     readonly value: boolean;
 }): Promise<boolean> {
     try {
         const res = await fetch(
-            `${protectedBase({ accommodationId })}/external-reputation/master-toggle`,
+            `${protectedBase({ accommodationId, vertical })}/external-reputation/master-toggle`,
             {
                 method: 'PATCH',
                 credentials: 'include',
@@ -147,24 +166,29 @@ export function isValidListingUrl({ url }: { readonly url: string }): boolean {
  */
 export async function createExternalListing({
     accommodationId,
+    vertical,
     platform,
     url,
     showLink,
     showReviews
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
     readonly platform: ExternalPlatform;
     readonly url: string;
     readonly showLink: boolean;
     readonly showReviews: boolean;
 }): Promise<CreateListingResult> {
     try {
-        const res = await fetch(`${protectedBase({ accommodationId })}/external-listings`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: JSON_HEADERS,
-            body: JSON.stringify({ platform, url, showLink, showReviews })
-        });
+        const res = await fetch(
+            `${protectedBase({ accommodationId, vertical })}/external-listings`,
+            {
+                method: 'POST',
+                credentials: 'include',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ platform, url, showLink, showReviews })
+            }
+        );
         if (res.ok) return { ok: true };
         const body = (await res.json().catch(() => ({}))) as ErrorBody;
         const isDuplicate =
@@ -188,18 +212,20 @@ export async function createExternalListing({
  */
 export async function saveListingToggle({
     accommodationId,
+    vertical,
     listingId,
     field,
     value
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
     readonly listingId: string;
     readonly field: ListingToggleField;
     readonly value: boolean;
 }): Promise<boolean> {
     try {
         const res = await fetch(
-            `${protectedBase({ accommodationId })}/external-listings/${listingId}`,
+            `${protectedBase({ accommodationId, vertical })}/external-listings/${listingId}`,
             {
                 method: 'PATCH',
                 credentials: 'include',
@@ -221,14 +247,16 @@ export async function saveListingToggle({
  */
 export async function deleteExternalListing({
     accommodationId,
+    vertical,
     listingId
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
     readonly listingId: string;
 }): Promise<boolean> {
     try {
         const res = await fetch(
-            `${protectedBase({ accommodationId })}/external-listings/${listingId}`,
+            `${protectedBase({ accommodationId, vertical })}/external-listings/${listingId}`,
             { method: 'DELETE', credentials: 'include' }
         );
         return res.ok;
@@ -246,13 +274,15 @@ export async function deleteExternalListing({
  * @returns The refresh outcome.
  */
 export async function requestRefresh({
-    accommodationId
+    accommodationId,
+    vertical
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
 }): Promise<RefreshResult> {
     try {
         const res = await fetch(
-            `${protectedBase({ accommodationId })}/external-reputation/refresh`,
+            `${protectedBase({ accommodationId, vertical })}/external-reputation/refresh`,
             {
                 method: 'POST',
                 credentials: 'include'

@@ -13,6 +13,7 @@ import {
 import { AccommodationReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 
+import { notifyListingReviewPublished } from '../../../../lib/listing-review-notifications';
 import { createSlidingWindowPerUserRateLimit } from '../../../../middlewares/rate-limit';
 import { getActorFromContext } from '../../../../utils/actor';
 import { enforceUserGate } from '../../../../utils/listing-access/user-gate';
@@ -65,6 +66,11 @@ export const protectedCreateAccommodationReviewRoute = createProtectedRoute({
         const service = new AccommodationReviewService({ logger: apiLogger });
         const result = await service.create(actor, payload);
         if (result.error) throw new ServiceError(result.error.code, result.error.message);
+        // Born APPROVED (the content filter did not hold it): the owner hears now (HOS-3116).
+        await notifyListingReviewPublished({
+            vertical: VerticalEnum.ACCOMMODATION,
+            reviewId: result.data.id
+        });
         return result.data;
     },
     options: {

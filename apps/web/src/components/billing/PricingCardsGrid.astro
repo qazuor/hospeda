@@ -24,6 +24,7 @@
 
 import PricingCardItemLine from '@/components/billing/PricingCardItem.astro';
 import { PlanCardCta } from '@/components/billing/PlanCardCta.client';
+import { RefereeDiscountNotice } from '@/components/billing/RefereeDiscountNotice.client';
 import { TouristPlanAction } from '@/components/billing/TouristPlanAction.client';
 import { selectInheritedTouristPlan } from '@/lib/billing/plan-badge';
 import { PlanCardTrialGate } from '@/components/billing/PlanCardTrialGate.client';
@@ -245,6 +246,15 @@ const selectGroupName = `pricing-select-${audience}`;
 		an `annualPriceArs`, so `hasAnyAnnualPrice` is true for them — the guard
 		has to be the display mode, not the data.
 	*/}
+	{/*
+		HOS-3104: the referral discount notice. A client island, because who gets the discount is
+		per user and this page stays session-blind. It follows the toggle below: the discount line
+		on monthly, the monthly-only note on annual.
+	*/}
+	{hasPlans && ctaMode === 'checkout' && (
+		<RefereeDiscountNotice client:idle locale={locale} />
+	)}
+
 	{hasPlans && hasAnyAnnualPrice && priceMode === 'amount' && (
 		<div class="pricing-toggle-block">
 			<p class="pricing-toggle__question">{toggleQuestionLabel}</p>

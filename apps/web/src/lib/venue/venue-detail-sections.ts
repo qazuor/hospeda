@@ -56,6 +56,8 @@ export const VENUE_DETAIL_SECTION_BODY = {
     promotions: true,
     faqs: true,
     nightInfo: true,
+    // HOS-3048: painted by its own fixed public block, not by the catalog-ordered body.
+    externalReputation: false,
     translations: false,
     seo: false
 } satisfies Record<ListingSectionId<'venue'>, boolean>;

@@ -111,16 +111,17 @@
     "title": "Hospedagens",
     "tagline": "Encontre seu lugar ideal",
     "typeInLocation": "{{type}} em {{location}}",
-    "description": "Descubra hospedagens unicas e encontre o lugar perfeito para a sua proxima aventura.",
-    "emptyTitle": "Nenhuma hospedagem disponivel",
-    "emptyMessage": "Em breve adicionaremos mais opcoes de hospedagem para voce.",
+    "destinationMetaDescription": "{{listing}}: compare opções de hospedagem, confira as comodidades e escolha onde ficar na sua viagem.",
+    "description": "Descubra hospedagens únicas e encontre o lugar perfeito para a sua próxima aventura.",
+    "emptyTitle": "Nenhuma hospedagem disponível",
+    "emptyMessage": "Em breve adicionaremos mais opções de hospedagem para você.",
     "heading": "Hospedagens",
-    "subheading": "Descubra hospedagens unicas e encontre o lugar perfeito para a sua proxima aventura",
+    "subheading": "Descubra hospedagens únicas e encontre o lugar perfeito para a sua próxima aventura",
     "seeAll": "Ver todas as hospedagens →",
     "filters": {
         "title": "Filtros",
         "all": "Todos",
-        "hotels": "Hoteis",
+        "hotels": "Hotéis",
         "cabins": "Cabanas",
         "apartments": "Apartamentos",
         "hostels": "Hostels"
@@ -129,8 +130,8 @@
         "title": "Ordenar por",
         "default": "Recomendados",
         "featured": "Destaques",
-        "price.asc": "Preco: Menor para maior",
-        "price.desc": "Preco: Maior para menor",
+        "price.asc": "Preço: Menor para maior",
+        "price.desc": "Preço: Maior para menor",
         "rating": "Melhor avaliados",
         "recent": "Mais recentes",
         "name": "Nome",
@@ -182,35 +183,35 @@
         "allowsPets": "Aceita pets",
         "hasParking": "Estacionamento",
         "sortBy": "Ordenar",
-        "priceRange": "Preco: ${{min}}-${{max}}",
-        "minRating": "Avaliacao: {{min}}+",
-        "minGuests": "{{count}}+ hospedes",
+        "priceRange": "Preço: ${{min}}-${{max}}",
+        "minRating": "Avaliação: {{min}}+",
+        "minGuests": "{{count}}+ hóspedes",
         "minBedrooms": "{{count}}+ quartos",
         "minBathrooms": "{{count}}+ banheiros"
     },
     "card": {
-        "guests": "hospedes",
+        "guests": "hóspedes",
         "bedrooms": "quartos",
         "beds": "camas",
         "bathrooms": "banheiros",
         "per.night": "/noite",
-        "noRating": "Sem avaliacoes",
-        "consultPrice": "Consultar preco",
-        "reviews": "avaliacoes",
+        "noRating": "Sem avaliações",
+        "consultPrice": "Consultar preço",
+        "reviews": "avaliações",
         "typeInLocation": "{{type}} em {{location}}"
     },
     "details": {
-        "about": "Descricao",
-        "features": "Caracteristicas",
+        "about": "Descrição",
+        "features": "Características",
         "amenities": "Comodidades",
-        "schedule": "Horarios",
-        "location": "Localizacao",
-        "reviews": "Avaliacoes"
+        "schedule": "Horários",
+        "location": "Localização",
+        "reviews": "Avaliações"
     },
     "types": {
         "apartment": "Apartamento",
         "house": "Casa",
-        "country_house": "Chacara",
+        "country_house": "Chácara",
         "cabin": "Cabana",
         "hotel": "Hotel",
         "hostel": "Hostel",
@@ -288,25 +289,25 @@
     "entity": {
         "name": "Hospedagem",
         "namePlural": "Hospedagens",
-        "title": "Gestao de Hospedagens",
-        "description": "Administre as informacoes das hospedagens"
+        "title": "Gestão de Hospedagens",
+        "description": "Administre as informações das hospedagens"
     },
     "sections": {
         "basicInfo": {
-            "title": "Informacoes Basicas",
+            "title": "Informações Básicas",
             "description": "Dados principais da hospedagem"
         },
         "contactInfo": {
-            "title": "Informacoes de Contato",
+            "title": "Informações de Contato",
             "description": "Dados de contato e redes sociais"
         },
         "location": {
-            "title": "Localizacao",
-            "description": "Endereco e coordenadas geograficas"
+            "title": "Localização",
+            "description": "Endereço e coordenadas geográficas"
         },
         "states": {
             "title": "Status Administrativos",
-            "description": "Status de moderacao e administracao"
+            "description": "Status de moderação e administração"
         }
     },
     "typePage": {

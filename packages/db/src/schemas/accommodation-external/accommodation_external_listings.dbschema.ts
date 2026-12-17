@@ -1,9 +1,20 @@
 import type { AccommodationExternalListing } from '@repo/schemas';
-import { isNull, relations } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { isNull, relations, sql } from 'drizzle-orm';
+import {
+    boolean,
+    check,
+    index,
+    pgTable,
+    text,
+    timestamp,
+    uniqueIndex,
+    uuid
+} from 'drizzle-orm/pg-core';
 import { accommodations } from '../accommodation/accommodation.dbschema.ts';
 import { ExternalPlatformPgEnum, LifecycleStatusPgEnum } from '../enums.dbschema.ts';
+import { experiences } from '../experience/experiences.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
+import { venues } from '../venue/venue.dbschema.ts';
 import { accommodationExternalReputation } from './accommodation_external_reputation.dbschema.ts';
 
 /**
@@ -21,9 +32,13 @@ export const accommodationExternalListings = pgTable(
     {
         id: uuid('id').primaryKey().defaultRandom(),
         /** FK to the accommodation this listing belongs to. */
-        accommodationId: uuid('accommodation_id')
-            .notNull()
-            .references(() => accommodations.id, { onDelete: 'cascade' }),
+        accommodationId: uuid('accommodation_id').references(() => accommodations.id, {
+            onDelete: 'cascade'
+        }),
+        venueId: uuid('venue_id').references(() => venues.id, { onDelete: 'cascade' }),
+        experienceId: uuid('experience_id').references(() => experiences.id, {
+            onDelete: 'cascade'
+        }),
         /** Platform identifier (GOOGLE, BOOKING, AIRBNB, OTHER). */
         platform: ExternalPlatformPgEnum('platform').notNull(),
         /** Full public URL to the listing on the external platform. */
@@ -50,6 +65,20 @@ export const accommodationExternalListings = pgTable(
         lifecycleState: LifecycleStatusPgEnum('lifecycle_state').notNull().default('ACTIVE')
     },
     (table) => ({
+        exactlyOneListing: check(
+            'accommodation_external_listings_exactly_one_listing',
+            sql`num_nonnulls(${table.accommodationId}, ${table.venueId}, ${table.experienceId}) = 1`
+        ),
+        venueIndex: index('accommodation_external_listings_venue_id_idx').on(table.venueId),
+        experienceIndex: index('accommodation_external_listings_experience_id_idx').on(
+            table.experienceId
+        ),
+        venuePlatform: uniqueIndex('accommodation_external_listings_venue_platform_uniq')
+            .on(table.venueId, table.platform)
+            .where(isNull(table.deletedAt)),
+        experiencePlatform: uniqueIndex('accommodation_external_listings_experience_platform_uniq')
+            .on(table.experienceId, table.platform)
+            .where(isNull(table.deletedAt)),
         /** Index for the FK lookup — all listings for a given accommodation. */
         accommodation_external_listings_accommodationId_idx: index(
             'accommodation_external_listings_accommodationId_idx'

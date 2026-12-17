@@ -7,6 +7,11 @@ import {
     subscriptions
 } from '@repo/db';
 import { ServiceError } from '../../../../types';
+import { runIsolatedReferralStep } from '../../referral/referral-isolation';
+import {
+    defaultReferralPaymentVoid,
+    type ReferralPaymentVoid
+} from '../../referral/referral-void.service';
 import type {
     S12ChargebackInput,
     S12ChargebackResult
@@ -19,6 +24,7 @@ import {
 } from '../../subscription/suspend-for-chargeback.service';
 import { openReconciliationMark } from '../open-reconciliation-mark.service';
 import type { ReconciliationMarkPayments } from '../reconciliation-mark-payments.port';
+import { readChargebackRegisteredAt } from './chargeback-registered-at';
 
 /** Reason 17: the payer disputed a credited charge with their bank (MOT:17). */
 const CHARGEBACK_REASON = 'CONTRACARGO' as const satisfies ReconciliationMarkReason;
@@ -88,6 +94,8 @@ export function createChargebackDetection(ports: {
     readonly suspension?: ChargebackSuspension;
     readonly serviceEnd?: ChargebackServiceEnd;
     readonly clock?: Clock;
+    /** HOS-3057: the referral void; unwired, the production one. Tests may make it fail. */
+    readonly referralVoid?: ReferralPaymentVoid;
 }): ChargebackDetection {
     return {
         async detect(input) {
@@ -129,13 +137,46 @@ export function createChargebackDetection(ports: {
                     now: ports.clock?.now() ?? new Date()
                 });
             };
-            // S12 by its second event belongs to HOS-1633 (AC:B8a:7).
-            if (alreadyHung)
+            // HOS-3057 (AC-9): a registered chargeback of a referee's first charge voids the
+            // referral while its hold is not met, judged at the chargeback's REGISTRATION time
+            // (the payment's earliest CONTRACARGO hang), never at processing time, so a
+            // replayed notice or the sweep's ALREADY_MARKED catch-up still voids.
+            // Ordering (review H1): the mark is already committed by S14 in its own
+            // transaction; the void runs next, isolated in its own transaction with its failure
+            // logged and swallowed; S6/S12 run last. So a void failure never loses the mark nor
+            // skips S6/S12, and an S6/S12 failure never skips the void. The HOS-3060 sweep
+            // reconciliation repairs a lost void.
+            const referralVoid = ports.referralVoid ?? defaultReferralPaymentVoid;
+            const voidReferral = () =>
+                runIsolatedReferralStep({
+                    db: getDb(),
+                    step: 'VOID_ON_CHARGEBACK',
+                    context: { paymentId: payment.id },
+                    run: async (tx) => {
+                        const now = ports.clock?.now() ?? new Date();
+                        const { registeredAt } = await readChargebackRegisteredAt({
+                            tx,
+                            paymentId: payment.id
+                        });
+                        return referralVoid.voidForPayment({
+                            tx,
+                            paymentId: payment.id,
+                            reason: 'CHARGEBACK',
+                            eventAt: registeredAt ?? now,
+                            at: now
+                        });
+                    }
+                });
+            const alreadyMarked = async (): Promise<ChargebackDetectionResult> => {
+                await voidReferral();
                 return {
                     outcome: 'ALREADY_MARKED',
                     ...(ports.suspension ? { suspension: await suspend() } : {}),
                     ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(true) } : {})
                 };
+            };
+            // S12 by its second event belongs to HOS-1633 (AC:B8a:7).
+            if (alreadyHung) return alreadyMarked();
             try {
                 const opened = await openReconciliationMark(
                     {
@@ -147,6 +188,7 @@ export function createChargebackDetection(ports: {
                     },
                     { markPayments: ports.markPayments }
                 );
+                await voidReferral();
                 return {
                     outcome: 'MARKED',
                     markId: opened.mark.id,
@@ -155,11 +197,7 @@ export function createChargebackDetection(ports: {
                 };
             } catch (error) {
                 if (error instanceof ServiceError && error.reason === MARK_PAYMENT_ALREADY_HUNG)
-                    return {
-                        outcome: 'ALREADY_MARKED',
-                        ...(ports.suspension ? { suspension: await suspend() } : {}),
-                        ...(ports.serviceEnd ? { serviceEnd: await serviceEnd(true) } : {})
-                    };
+                    return alreadyMarked();
                 throw error;
             }
         }

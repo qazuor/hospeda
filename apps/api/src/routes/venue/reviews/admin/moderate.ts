@@ -17,7 +17,7 @@ import {
 import { ServiceError, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { notifyListingReviewApproved } from '../../../../lib/listing-review-notifications';
+import { notifyListingReviewPublished } from '../../../../lib/listing-review-notifications';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
@@ -71,11 +71,10 @@ export const adminModerateVenueReviewRoute = createAdminRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        await notifyListingReviewApproved({
+        // Notifies only if this approval makes the review public for the first time.
+        await notifyListingReviewPublished({
             vertical: VerticalEnum.VENUE,
-            listingId: result.data.review.venueId,
-            transitioned: result.data.transitioned,
-            review: result.data.review
+            reviewId: result.data.review.id
         });
 
         return result.data.review;

@@ -103,8 +103,14 @@ export const STATIC_PREFIXES = ['/_astro/', '/favicon', '/api/'] as const;
  * URL path prefixes that live OUTSIDE the `/{lang}/` tree on purpose, and must
  * therefore never be 301-redirected into it.
  *
- * There are two today, `/qr/` and `/go/`, for the same reason: the URL is
- * handed out once and can never acquire a locale afterwards.
+ * There are three today, `/qr/`, `/go/` and `/r/`, for the same reason: the
+ * URL is handed out once and can never acquire a locale afterwards.
+ *
+ * `/r/` (HOS-3056) carries the referral links (`/r/AB3K9X2Q/`) customers share.
+ * One letter is not locale-shaped, so it would be redirected intact to
+ * `/es/r/…/` rather than eaten, but the link is shared across languages and the
+ * redirect would cost an extra hop; the signup page it ends on is localized by
+ * the API from `Accept-Language`.
  *
  * `/go/` (HOS-2359) carries the presentation short links (`/go/aloj-wa/`) that
  * the team pastes into WhatsApp and other networks. It is two letters, so it
@@ -130,7 +136,7 @@ export const STATIC_PREFIXES = ['/_astro/', '/favicon', '/api/'] as const;
  * the 404 rewrite, so a slug that does not resolve reaches the real site 404
  * page instead of a blank body (HOS-981).
  */
-export const LANGUAGE_NEUTRAL_PREFIXES = ['/qr/', '/go/'] as const;
+export const LANGUAGE_NEUTRAL_PREFIXES = ['/qr/', '/go/', '/r/'] as const;
 
 /** Type representing a protected route segment. */
 export type ProtectedSegment = (typeof PROTECTED_SEGMENTS)[number];
@@ -174,6 +180,14 @@ export const AI_ASSISTANTS_PATH = 'mi-cuenta/asistentes-ia' as const;
  * venue list. See `lib/venue/venue-promotions-entry.ts`.
  */
 export const VENUE_PROMOTIONS_ENTRY_PATH = 'mi-cuenta/comercio/promociones' as const;
+
+/**
+ * Entry of «Mis promociones» in the «Experiencias» area (HOS-2705): a page that
+ * only redirects to the promos section of the owner's only experience, or to the
+ * experience list. Same shape as {@link VENUE_PROMOTIONS_ENTRY_PATH}.
+ */
+export const EXPERIENCE_PROMOTIONS_ENTRY_PATH =
+    'mi-cuenta/comercio/promociones-experiencias' as const;
 
 /**
  * Role values that skip the profile completion + set-password checks.

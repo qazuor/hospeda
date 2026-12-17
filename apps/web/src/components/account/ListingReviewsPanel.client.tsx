@@ -48,7 +48,9 @@ import {
 const PAGE_SIZE = 10;
 /** Same help article as the accommodation panel: it explains how replying works. */
 const HELP_ID = 'section:reviews.received' as const;
-type Filter = 'all' | 'unanswered';
+/** The list filters of the panel. */
+export type ListingReviewsFilter = 'all' | 'unanswered';
+type Filter = ListingReviewsFilter;
 
 /** What the panel renders: one page of reviews, with or without the listing each is on. */
 interface ReviewsPage {
@@ -69,6 +71,12 @@ export interface ListingReviewsPanelProps {
      * naming the listing it is on.
      */
     readonly listingId?: string;
+    /**
+     * Filter the list opens with. The account-wide page derives it from
+     * `?filtro=sin-responder` (the «reseñas por responder» pending item links there,
+     * HOS-3117). Defaults to `all`.
+     */
+    readonly initialFilter?: ListingReviewsFilter;
 }
 
 /**
@@ -93,10 +101,15 @@ function fetchReviewsPage({
 }
 
 /** Received reviews of one venue or experience (or of all of them), with the reply controls. */
-export function ListingReviewsPanel({ locale, vertical, listingId }: ListingReviewsPanelProps) {
+export function ListingReviewsPanel({
+    locale,
+    vertical,
+    listingId,
+    initialFilter = 'all'
+}: ListingReviewsPanelProps) {
     const t = createT(locale);
     const { tPlural } = createTranslations(locale);
-    const [filter, setFilter] = useState<Filter>('all');
+    const [filter, setFilter] = useState<Filter>(initialFilter);
     const [page, setPage] = useState(1);
     const [state, setState] = useState<AsyncResult<ReviewsPage>>({
         status: 'loading'

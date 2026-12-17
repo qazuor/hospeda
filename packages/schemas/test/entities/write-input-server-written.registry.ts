@@ -217,20 +217,24 @@ export const ENTITIES: readonly EntityEntry[] = [
                 name: 'EventCreateInputSchema',
                 schema: EventCreateInputSchema as unknown as Parseable,
                 tier: 'admin',
+                // HOS-3086: `succeededByEventId` is set by staff on purpose (the next edition
+                // of a recurring event); the service validates it under row locks.
                 accepts: fields(`
                     adminInfo authorId category contactInfo date description descriptionI18n
                     isFeatured lifecycleState locationId media moderationState name nameI18n
-                    organizerId pricing seo slug summary summaryI18n tags translationMeta visibility
+                    organizerId pricing seo slug succeededByEventId summary summaryI18n tags
+                    translationMeta visibility
                 `)
             },
             {
                 name: 'EventUpdateInputSchema',
                 schema: EventUpdateInputSchema as unknown as Parseable,
                 tier: 'admin',
+                // HOS-3086: see the create entry; `null` clears the link.
                 accepts: fields(`
                     adminInfo authorId category contactInfo date description descriptionI18n
-                    isFeatured locationId media name nameI18n organizerId pricing seo slug summary
-                    summaryI18n translationMeta
+                    isFeatured locationId media name nameI18n organizerId pricing seo slug
+                    succeededByEventId summary summaryI18n translationMeta
                 `)
             }
         ]
@@ -241,6 +245,9 @@ export const ENTITIES: readonly EntityEntry[] = [
         writableProbe: 'name',
         neverFromBody: {
             ...AUDIT_COLUMNS,
+            isVerified: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedAt: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedById: 'set by the admin verify endpoint (HOS-3048)',
             translationMeta: TRANSLATION_META_WRITE_OWNER,
             publicationStatus:
                 'written only by the PB publication transitions; a listing is born DRAFT (HOS-1641)'
@@ -322,6 +329,9 @@ export const ENTITIES: readonly EntityEntry[] = [
             menuFilePublicId:
                 'the provider-side asset handle the delete route destroys — a body-writable value deletes another venue’s file (HOS-895)',
             menuFileKind: 'derived from the uploaded file, alongside menuFileUrl (HOS-895)',
+            isVerified: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedAt: 'set by the admin verify endpoint (HOS-3048)',
+            verifiedById: 'set by the admin verify endpoint (HOS-3048)',
             publicationStatus:
                 'written only by the PB publication transitions; a listing is born DRAFT (HOS-1641)'
         },

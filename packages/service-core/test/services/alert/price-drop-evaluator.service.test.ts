@@ -10,8 +10,9 @@
  * AAA pattern throughout. One behaviour per test.
  */
 
-import type { AccommodationModel, TouristPriceAlertModel } from '@repo/db';
-import type { Accommodation, PriceAlert } from '@repo/schemas';
+import type { AccommodationModel, ExperienceModel, TouristPriceAlertModel } from '@repo/db';
+import type { Accommodation, Experience, PriceAlert } from '@repo/schemas';
+import { ExperiencePriceUnitEnum, PublicationStatusEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     calculatePriceDropMatch,
@@ -26,6 +27,7 @@ import { getMockId } from '../../factories/utilsFactory';
 const USER_ID = getMockId('user', 'price-drop-user');
 const ACCOMMODATION_ID = getMockId('accommodation', 'price-drop-accommodation');
 const ALERT_ID = getMockId('accommodation', 'price-drop-alert-id');
+const EXPERIENCE_ID = '8f72a456-085d-42c9-9223-622e4936ae3a';
 
 const WINDOW_START = new Date('2026-06-30T08:00:00.000Z');
 
@@ -72,6 +74,7 @@ function makeAccommodation(
 function makeService(deps: {
     alerts: PriceAlert[];
     accommodations: Accommodation[];
+    experiences?: Partial<Experience>[];
     globalDefaultThresholdPercent?: number;
 }) {
     const alertModel = {
@@ -84,11 +87,73 @@ function makeService(deps: {
     const service = new PriceDropEvaluatorService({
         alertModel: alertModel as unknown as TouristPriceAlertModel,
         accommodationModel: accommodationModel as unknown as AccommodationModel,
+        experienceModel: {
+            findByIds: vi.fn().mockResolvedValue(deps.experiences ?? [])
+        } as unknown as ExperienceModel,
         globalDefaultThresholdPercent: deps.globalDefaultThresholdPercent ?? 5
     });
 
     return { service, alertModel, accommodationModel };
 }
+
+describe('experience price drops', () => {
+    it.each([
+        [1_800_000, true],
+        [2_000_000, false],
+        [2_200_000, false],
+        [1_950_000, false]
+    ])('evaluates %s centavos against the subscription snapshot', async (priceFrom, qualifies) => {
+        const { service } = makeService({
+            alerts: [makeAlert({ accommodationId: null, experienceId: EXPERIENCE_ID })],
+            accommodations: [],
+            experiences: [
+                {
+                    id: EXPERIENCE_ID,
+                    name: 'Kayak',
+                    slug: 'kayak',
+                    updatedAt: WINDOW_START,
+                    priceFrom,
+                    priceUnit: ExperiencePriceUnitEnum.PER_PERSON,
+                    publicationStatus: PublicationStatusEnum.PUBLISHED
+                }
+            ]
+        });
+        const result = await service.evaluatePriceDrops({ since: WINDOW_START });
+        if (qualifies) {
+            expect(result.get(USER_ID)).toEqual([
+                expect.objectContaining({
+                    listingType: 'experience',
+                    experienceSlug: 'kayak',
+                    currentPrice: priceFrom,
+                    dropPercent: 10,
+                    currency: 'ARS'
+                })
+            ]);
+        } else {
+            expect(result.has(USER_ID)).toBe(false);
+        }
+    });
+
+    it('ignores an experience whose price was not touched inside the window', async () => {
+        const { service } = makeService({
+            alerts: [makeAlert({ accommodationId: null, experienceId: EXPERIENCE_ID })],
+            accommodations: [],
+            experiences: [
+                {
+                    id: EXPERIENCE_ID,
+                    name: 'Kayak',
+                    slug: 'kayak',
+                    updatedAt: new Date(WINDOW_START.getTime() - 1),
+                    priceFrom: 1_000_000,
+                    priceUnit: ExperiencePriceUnitEnum.PER_PERSON,
+                    publicationStatus: PublicationStatusEnum.PUBLISHED
+                }
+            ]
+        });
+        const result = await service.evaluatePriceDrops({ since: WINDOW_START });
+        expect(result.has(USER_ID)).toBe(false);
+    });
+});
 
 // ---------------------------------------------------------------------------
 // Pure computation

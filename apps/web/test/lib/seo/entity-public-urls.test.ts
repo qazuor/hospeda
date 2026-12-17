@@ -157,7 +157,7 @@ describe('buildEntityLocaleUrls', () => {
 
 describe('anti-drift: the sitemap consumes this map', () => {
     const sitemapSrc = readFileSync(
-        resolve(__dirname, '../../../src/pages/sitemap-dynamic.xml.ts'),
+        resolve(__dirname, '../../../src/lib/seo/entity-sitemaps.ts'),
         'utf8'
     );
 

@@ -91,8 +91,9 @@ const PAGES = EDITORS.flatMap(({ dir, registries }) =>
 );
 
 describe('editor save signal per page (HOS-2487, AC-3)', () => {
-    it('covers all 31 section pages', () => {
-        expect(PAGES).toHaveLength(31);
+    it('covers all 32 section pages', () => {
+        // 31 + `reputacion` (HOS-3048: venue/experience external reputation).
+        expect(PAGES).toHaveLength(32);
     });
 
     it('the shell mounts the shared chip for auto and bar sections, preserving SSR', () => {

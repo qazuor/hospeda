@@ -35,7 +35,8 @@ export type ListPriceAlertsInput = z.infer<typeof ListPriceAlertsInputSchema>;
  * conversation response schemas (`conversation.http.schema.ts`).
  */
 export const PriceAlertResponseSchema = PriceAlertSchema.extend({
-    accommodationName: z.string({ message: 'zodError.priceAlert.accommodationName.required' })
+    accommodationName: z.string({ message: 'zodError.priceAlert.accommodationName.required' }),
+    experienceName: z.string().optional()
 });
 
 /**

@@ -10,6 +10,7 @@ import {
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
+import { ExperiencePromoBadgeSchema } from '../ownerPromotion/owner-promotion.experience.schema.js';
 import { ExperienceSchema } from './experience.schema.js';
 
 /**
@@ -121,6 +122,10 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
     // Content
     summary: true,
     description: true,
+    // HOS-3048: the verification badge. The public projector removes it unless the owner's plan
+    // grants HAS_VERIFICATION_BADGE (the `verification` trait of `basicInfo`); the default then
+    // reads as `false`.
+    isVerified: true,
 
     // I18n translations
     nameI18n: true,
@@ -246,7 +251,10 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
                 // HOS-117: localized FAQ text (nullable until translations are written).
                 questionI18n: I18nTextSchema.nullish(),
                 answerI18n: I18nTextSchema.nullish(),
-                category: z.string().nullable()
+                category: z.string().nullable(),
+                // HOS-962: whether agent channels (AI chat, the Markdown twin) may
+                // use this FAQ. Absent on rows that predate the flag (reads as `true`).
+                isUsableByAi: z.boolean().optional()
             })
         )
         .optional(),
@@ -300,7 +308,9 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
      * `.optional()` because list payloads never resolve it — only the two
      * public detail routes do.
      */
-    meetingPointDirectionsEnabled: z.boolean().optional()
+    meetingPointDirectionsEnabled: z.boolean().optional(),
+    /** HOS-2705: presence-only promotion summary, attached to list and detail payloads. */
+    promoBadge: ExperiencePromoBadgeSchema.optional()
 });
 
 /**
@@ -339,6 +349,8 @@ export const ExperienceProtectedSchema = ExperienceSchema.pick({
     type: true,
     summary: true,
     description: true,
+    // HOS-3048: read-only for the owner; only the admin verify action writes it.
+    isVerified: true,
     // i18n translations — owner-editable, must round-trip to the owner editor
     // (SPEC-253). Without these the protected getById strips them and the editor
     // re-opens with empty TranslationPanel fields.

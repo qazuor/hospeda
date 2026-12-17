@@ -198,8 +198,10 @@
                 "dailySpecials": "Today's menu",
                 "venueEvents": "Events",
                 "venuePromotions": "Promotions",
+                "experiencePromotions": "Promotions",
                 "nightInfo": "Night out info",
                 "aiQuestions": "AI questions",
+                "externalReputation": "External reputation",
                 "seo": "Search engines (Google)"
             },
             "groups": {

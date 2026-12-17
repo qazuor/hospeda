@@ -1,6 +1,7 @@
 import {
     AccommodationModel,
     accommodationTargetCondition,
+    ExperienceModel,
     OwnerPromotionModel,
     VenueModel
 } from '@repo/db';
@@ -137,17 +138,22 @@ export class OwnerPromotionService extends BaseCrudService<
     /** Validates the target of a venue promotion (HOS-2270). */
     private readonly venueModel: VenueModel;
 
+    /** Validates the target of an experience promotion (HOS-2705). */
+    private readonly experienceModel: ExperienceModel;
+
     constructor(
         ctx: ServiceConfig & {
             model?: OwnerPromotionModel;
             accommodationModel?: AccommodationModel;
             venueModel?: VenueModel;
+            experienceModel?: ExperienceModel;
         }
     ) {
         super(ctx, OwnerPromotionService.ENTITY_NAME);
         this.model = ctx.model ?? new OwnerPromotionModel();
         this.accommodationModel = ctx.accommodationModel ?? new AccommodationModel();
         this.venueModel = ctx.venueModel ?? new VenueModel();
+        this.experienceModel = ctx.experienceModel ?? new ExperienceModel();
         /** Uses default _executeAdminSearch() - all filter fields map directly to table columns. */
         this.adminSearchSchema = OwnerPromotionAdminSearchSchema;
     }
@@ -189,6 +195,7 @@ export class OwnerPromotionService extends BaseCrudService<
             accommodationId: data.accommodationId,
             accommodationModel: this.accommodationModel,
             venueModel: this.venueModel,
+            experienceModel: this.experienceModel,
             tx: ctx.tx
         });
         await assertCreateBenefit({
@@ -409,6 +416,7 @@ export class OwnerPromotionService extends BaseCrudService<
                     data,
                     accommodationModel: this.accommodationModel,
                     venueModel: this.venueModel,
+                    experienceModel: this.experienceModel,
                     tx: ctx.tx
                 });
                 return {

@@ -72,7 +72,10 @@ vi.mock('@/hooks/use-media-upload', () => ({
 }));
 
 // @repo/schemas mock — provide ENTITY_GALLERY_CAPS + ModerationStatusEnum
-vi.mock('@repo/schemas', () => ({
+// Spread the real module so exports reached through shared code (e.g. the
+// error parsers in `@/lib/errors`) stay defined; only the values below are pinned.
+vi.mock('@repo/schemas', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/schemas')>()),
     ENTITY_GALLERY_CAPS: { post: 15, event: 10 },
     ModerationStatusEnum: { APPROVED: 'APPROVED', PENDING: 'PENDING', REJECTED: 'REJECTED' }
 }));

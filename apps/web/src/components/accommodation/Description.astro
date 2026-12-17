@@ -34,6 +34,7 @@
 
 import ClampedText from '@/components/listing/ClampedText.astro';
 import type { SupportedLocale } from '@/lib/i18n';
+import type { DescriptionBlockLang } from '@/lib/seo/translation-indexability';
 
 interface Props {
     /** Page locale (toggle labels of the clamped body). */
@@ -44,20 +45,25 @@ interface Props {
      * the parent page. Emitted via `set:html` — see the SECURITY note above.
      */
     readonly descriptionHtml: string;
+    /**
+     * Per-block `lang` for the parts that fell back to Spanish on an en/pt
+     * page (HOS-3081, `resolveFallbackLang`). Absent = the page language.
+     */
+    readonly blockLang?: DescriptionBlockLang;
 }
 
-const { lang, summary, descriptionHtml } = Astro.props;
+const { lang, summary, descriptionHtml, blockLang } = Astro.props;
 ---
 
 {summary && (
   <div class="description__summary">
-    <p>{summary}</p>
+    <p lang={blockLang?.summary}>{summary}</p>
   </div>
 )}
 
 {descriptionHtml && (
   <ClampedText lang={lang}>
-    <div class="description__body description__body--rich" set:html={descriptionHtml} />
+    <div class="description__body description__body--rich" lang={blockLang?.body} set:html={descriptionHtml} />
   </ClampedText>
 )}
 

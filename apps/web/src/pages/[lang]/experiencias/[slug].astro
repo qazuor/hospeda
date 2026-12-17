@@ -1,4 +1,5 @@
 ---
+import ListingPriceAlert from '@/components/accommodation/ListingPriceAlert.astro';
 /**
  * @file experiencias/[slug].astro
  * @description Experience detail page (SPEC-240 T-029).
@@ -26,6 +27,7 @@ import { buildExperienceContactBlock } from '@/lib/listing-contact/listing-conta
 import { buildExperienceLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
 import ExperienceDepartures from '@/components/experience/ExperienceDepartures.astro';
@@ -56,12 +58,15 @@ import ExperienceCancellationPolicy from '@/components/experience/ExperienceCanc
 import ExperiencePrivateGroups from '@/components/experience/ExperiencePrivateGroups.astro';
 import ExperienceContactSection from '@/components/experience/ExperienceContactSection.astro';
 import ExperienceFaqs from '@/components/experience/ExperienceFaqs.astro';
+import ExperiencePromotions from '@/components/experience/ExperiencePromotions.astro';
 import { ExperienceReviews } from '@/components/experience/ExperienceReviews.client';
+import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
+import { getListingExternalReputation } from '@/lib/api/endpoints';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { experiencesApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
-import { toExperienceDetailPageProps } from '@/lib/api/transforms';
+import { faqsInPageLanguage, toExperienceDetailPageProps } from '@/lib/api/transforms';
 import { buildExperienceGalleryImages } from '@/lib/experience/experience-gallery-images';
 import { fetchExperienceSecondaryData } from '@/lib/experience/experience-secondary-data';
 import { EXPERIENCE_CONTACT_ANCHOR_ID, hasPublicContactChannel } from '@/lib/experience-contact';
@@ -69,6 +74,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
@@ -109,6 +115,12 @@ if (!result.ok) return respondToMissingDetail({
 });
 
 const raw = result.data as unknown as Record<string, unknown>;
+// HOS-3081: an /en/ or /pt/ page is indexable only when the entity is really
+// translated; otherwise it is noindex, canonical to /es/ and out of the
+// hreflang cluster. Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: raw, locale, kind: 'experience' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: raw, locale });
 
 // --- Publication gate (HOS-1641) ---
 // There is no second gate here on purpose: the public read answers ONLY a
@@ -117,6 +129,7 @@ const raw = result.data as unknown as Record<string, unknown>;
 // public payload carries no publication field to re-check.
 
 const experience = toExperienceDetailPageProps({ item: raw, locale });
+const reputationPromise = getListingExternalReputation({ vertical: 'experience', listingId: experience.id });
 
 // --- Edge cacheability (HOS-369 W2-4) ---
 // After the guard above — the 404/410 for missing, soft-deleted or
@@ -166,7 +179,10 @@ const [secondary, similarSettled, nearbySettled, departures] = await Promise.all
 ]);
 if (!departures.ok) markResponseDegraded({ locals: Astro.locals });
 const upcomingDepartures = departures.ok ? transformExperienceDepartures(departures.data) : [];
-const { reviews, totalReviews, faqs } = secondary;
+const { reviews, totalReviews } = secondary;
+const reputation = await reputationPromise;
+// HOS-3081: only the FAQs translated into the page language are shown or marked up.
+const faqs = faqsInPageLanguage(secondary.faqs, locale);
 const similar = similarSettled.status === 'fulfilled' ? similarSettled.value : null;
 const nearby = nearbySettled.status === 'fulfilled' ? nearbySettled.value : null;
 if (!similar?.ok || similar.degraded || !nearby?.ok || nearby.degraded) {
@@ -322,13 +338,17 @@ const sectionTabs = buildListingSectionTabs({
 });
 
 // --- Header (HOS-2579): the shared frame, built from the detail data ---
-const headerProps = buildExperienceHeader({
-    experience,
-    locale,
-    shareUrl: `${siteOrigin}${Astro.url.pathname}`,
-    bookmarkCount,
-    hasMobileGalleryControls: galleryImages.length > 0
-});
+// HOS-3081: the <h1> carries `lang` when the name fell back to Spanish.
+const headerProps = {
+    ...buildExperienceHeader({
+        experience,
+        locale,
+        shareUrl: `${siteOrigin}${Astro.url.pathname}`,
+        bookmarkCount,
+        hasMobileGalleryControls: galleryImages.length > 0
+    }),
+    titleLang: blockLang.headline
+};
 ---
 
 <DetailLayout
@@ -344,6 +364,8 @@ const headerProps = buildExperienceHeader({
     ogSubtitle={experience.destinationName}
     ogRating={experience.averageRating > 0 ? experience.averageRating.toFixed(1) : undefined}
     analyticsTag={experience.id}
+    translation={translation}
+    markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'experience', locale, slug })}
 >
     <TouristAttractionJsonLd
         slot="head-extra"
@@ -438,6 +460,15 @@ const headerProps = buildExperienceHeader({
                 panelId={panelId}
                 fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             />
+            {experience.priceUnit === 'per_person' && (
+                <ListingPriceAlert
+                    experienceId={experience.id}
+                    locale={locale}
+                    apiUrl={getApiUrl()}
+                    placement="inline"
+                    price={contactPrice}
+                />
+            )}
         </ListingDetailSlot>
 
         <!-- Slot 3: description with «Leer más». -->
@@ -449,6 +480,7 @@ const headerProps = buildExperienceHeader({
                     description={experience.description}
                     richDescription={experience.richDescription}
                     locale={locale}
+                    blockLang={blockLang}
                 />
             </ListingDetailSlot>
         )}
@@ -468,6 +500,13 @@ const headerProps = buildExperienceHeader({
                 <OpeningHoursSection openingHours={openingHours} locale={locale} />
             </ListingDetailSlot>
         )}
+
+        <!-- Slot 6: promotions (HOS-2705). Per reader, so the island reads them in the
+             browser; the cached page carries none and an experience without any
+             active promotion renders nothing. -->
+        <ListingDetailSlot name="promotions">
+            <ExperiencePromotions experienceId={experience.id} locale={locale} />
+        </ListingDetailSlot>
 
         <!-- Slot 7: where the experience starts (HOS-1048). Renders nothing when
              the owner declared no meeting point. The meeting point TEXT carries
@@ -494,6 +533,7 @@ const headerProps = buildExperienceHeader({
                 locale={locale}
                 signInHref={buildLoginRedirect({ locale, currentUrl: `${canonicalPath}#${LISTING_SECTION_IDS.reviews}` })}
             />
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
         </ListingDetailSlot>
 
         <!-- Slot 10: phone / email / website / socials the provider filled in

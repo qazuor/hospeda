@@ -1421,5 +1421,16 @@
         "revokeConflict": "It cannot be removed: the listing is published and another published listing of the same owner holds the same address.",
         "revokeConflictLink": "View the colliding listing",
         "genericError": "The action could not be completed."
+    },
+    "eventSuccession": {
+        "label": "Continues in edition",
+        "description": "Next edition of this recurring event. Once that edition is published, this event's page redirects (301) to it. Removing the link undoes the redirect.",
+        "placeholder": "Search for the next edition",
+        "errors": {
+            "EVENT_SUCCESSION_SELF_LINK": "An event cannot continue in itself. Choose another edition.",
+            "EVENT_SUCCESSION_CYCLE": "That edition already continues, directly or indirectly, in this event. Linking it would create a cycle.",
+            "EVENT_SUCCESSION_TARGET_NOT_FOUND": "The chosen edition does not exist or was deleted.",
+            "EVENT_SUCCESSION_TOO_DEEP": "The chain of editions would exceed the maximum of {max} links."
+        }
     }
 }

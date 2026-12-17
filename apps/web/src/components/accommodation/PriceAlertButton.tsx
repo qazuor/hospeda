@@ -87,7 +87,9 @@ interface ErrorResponse {
 /** Props for the PriceAlertButton island. */
 export interface PriceAlertButtonProps {
     /** The accommodation this button subscribes/unsubscribes alerts for. */
-    readonly accommodationId: string;
+    readonly accommodationId?: string;
+    /** Experience target, supplied instead of an accommodation. */
+    readonly experienceId?: string;
     /** API base URL (PUBLIC_API_URL from env). */
     readonly apiUrl: string;
     /** Active locale for i18n and the upgrade-link URL. */
@@ -114,6 +116,7 @@ type SubmitPhase = 'idle' | 'creating' | 'cancelling';
  */
 export function PriceAlertButton({
     accommodationId,
+    experienceId,
     apiUrl,
     locale,
     planName = null,
@@ -126,7 +129,7 @@ export function PriceAlertButton({
     // Simple mode (no `initialUser`): `user` starts null, so the anonymous
     // branch is what renders on the server and on first paint.
     const { user } = useAccountPermissions();
-    const gate = usePriceAlertGateState({ accommodationId, skip: user === null });
+    const gate = usePriceAlertGateState({ accommodationId, experienceId, skip: user === null });
     const entitledBadge = <PlanBadge name={planName} />;
     const gateTrigger = useRef<HTMLButtonElement>(null);
     const titleId = useId();
@@ -245,7 +248,11 @@ export function PriceAlertButton({
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ accommodationId, targetPercentDrop })
+                body: JSON.stringify(
+                    experienceId
+                        ? { listingType: 'experience', experienceId, targetPercentDrop }
+                        : { accommodationId, targetPercentDrop }
+                )
             });
 
             if (!res.ok) {
@@ -287,6 +294,7 @@ export function PriceAlertButton({
     }, [
         base,
         accommodationId,
+        experienceId,
         createErrorMsg,
         createSuccessMsg,
         locale,

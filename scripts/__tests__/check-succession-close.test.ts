@@ -3,7 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CLOSER_FILE, OPENERS, run, WRITES_FILE } from '../check-succession-close.js';
+import {
+    CLOSER_FILE,
+    OPENERS,
+    PROMO_CARRY_WRITER,
+    run,
+    WRITES_FILE
+} from '../check-succession-close.js';
 import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 import { skipInCiWhenGuardHasOwnStep } from './helpers/guard-own-ci-step';
 
@@ -241,6 +247,24 @@ describe('TEST:B8b:21 AC:B8b:21 GUARD:G-R1-C', () => {
         red(
             file,
             'const patch = { subscriptionId: "new" }; export function move(tx: Tx) { return tx.update(promoRedemptions).set(patch); }',
+            'c5 promo immobility'
+        );
+    });
+    it('(c5) HOS-3104 exempts only carryRedemption in carriable-redemptions.ts', () => {
+        const file = PROMO_CARRY_WRITER.file;
+        const carry =
+            'export function carryRedemption(tx: Tx) { return tx.update(promoRedemptions).set({ subscriptionId: "new" }); }';
+        expect(run({ root: tree({ [file]: carry }), minScannedFiles: 1 })).toMatchObject({
+            exitCode: 0
+        });
+        red(
+            file,
+            `${carry}\nexport function other(tx: Tx) { return tx.update(promoRedemptions).set({ subscriptionId: "x" }); }`,
+            'c5 promo immobility'
+        );
+        red(
+            'packages/service-core/src/services/billing/promo/elsewhere.ts',
+            carry,
             'c5 promo immobility'
         );
     });

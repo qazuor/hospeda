@@ -2,8 +2,8 @@
     "systemColumns": {
         "counts": {
             "accommodations": 34,
-            "venues": 28,
-            "experiences": 22
+            "venues": 34,
+            "experiences": 28
         },
         "rows": [
             {
@@ -29,6 +29,30 @@
             {
                 "key": "accommodations.featured_by_entitlement",
                 "reason": "Denormalized billing-state flag written by the entitlement sync; derived, not owner content."
+            },
+            {
+                "key": "venues.show_external_reputation",
+                "reason": "Owner display preference, same as accommodations."
+            },
+            {
+                "key": "venues.external_reputation_toggle_decided_at",
+                "reason": "Owner preference audit, same as accommodations."
+            },
+            {
+                "key": "venues.external_reputation_auto_enabled_at",
+                "reason": "Owner preference audit, same as accommodations."
+            },
+            {
+                "key": "experiences.show_external_reputation",
+                "reason": "Owner display preference, same as accommodations."
+            },
+            {
+                "key": "experiences.external_reputation_toggle_decided_at",
+                "reason": "Owner preference audit, same as accommodations."
+            },
+            {
+                "key": "experiences.external_reputation_auto_enabled_at",
+                "reason": "Owner preference audit, same as accommodations."
             },
             {
                 "key": "accommodations.show_external_reputation",
@@ -171,6 +195,18 @@
                 "reason": "Destination classification; the purge keeps it so the ficha stays locatable."
             },
             {
+                "key": "venues.is_verified",
+                "reason": "Admin verification badge (HOS-3048); moderation state, not content."
+            },
+            {
+                "key": "venues.verified_at",
+                "reason": "Audit timestamp of the verification badge (HOS-3048)."
+            },
+            {
+                "key": "venues.verified_by_id",
+                "reason": "Audit actor of the verification badge (HOS-3048)."
+            },
+            {
                 "key": "venues.featured_by_entitlement",
                 "reason": "Denormalized billing-state flag written by the entitlement sync; derived, not owner content."
             },
@@ -257,6 +293,18 @@
             {
                 "key": "experiences.destination_id",
                 "reason": "Destination classification; the purge keeps it so the ficha stays locatable."
+            },
+            {
+                "key": "experiences.is_verified",
+                "reason": "Admin verification badge (HOS-3048); moderation state, not content."
+            },
+            {
+                "key": "experiences.verified_at",
+                "reason": "Audit timestamp of the verification badge (HOS-3048)."
+            },
+            {
+                "key": "experiences.verified_by_id",
+                "reason": "Audit actor of the verification badge (HOS-3048)."
             },
             {
                 "key": "experiences.featured_by_entitlement",

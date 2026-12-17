@@ -1,8 +1,8 @@
 {
     "carousel": {
         "previous": "Depoimento anterior",
-        "next": "Proximo depoimento",
-        "title": "Depoimentos de hospedes",
+        "next": "Próximo depoimento",
+        "title": "Depoimentos de hóspedes",
         "itemOf": "Depoimento {{current}} de {{total}}",
         "navigate": "Navegar entre depoimentos",
         "group": "Grupo de depoimentos {{number}}"
@@ -45,6 +45,7 @@
             "categoryHint": "Avalie cada categoria ou expanda para ajustar cada aspecto."
         },
         "venue": {
+            "publishedNotice": "Sua avaliação já está publicada e visível na ficha.",
             "pendingNotice": "Sua avaliação está pendente de aprovação e ficará visível após a revisão.",
             "alreadyReviewed": "Você já enviou uma avaliação para este lugar."
         },
@@ -79,6 +80,8 @@
         "cta": "Deixar avaliação",
         "signInCta": "Entre para opinar",
         "signInCtaHint": "Você precisa de uma conta para deixar sua avaliação.",
+        "publishedTitle": "Avaliação publicada",
+        "publishedBanner": "Sua avaliação já está publicada. Obrigado por compartilhar sua opinião!",
         "pendingTitle": "Avaliação em revisão",
         "pendingBanner": "Sua avaliação foi enviada e será publicada assim que nossa equipe aprová-la."
     },

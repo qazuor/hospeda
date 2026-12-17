@@ -76,6 +76,27 @@ function isPromoRedemptionReason(reason: string): reason is PromoRedemptionReaso
     return Object.hasOwn(errors, reason);
 }
 
+/**
+ * HOS-3104: the HTTP answer for a promo refusal, shared with the checkout,
+ * which redeems a typed code on the pending subscription. `null` when the
+ * error is not a promo refusal.
+ *
+ * @param input.error - Whatever the service threw
+ * @returns The error code, status and reason to answer, or null
+ */
+export function promoRefusalResponse(input: { readonly error: unknown }): {
+    readonly code: string;
+    readonly status: number;
+    readonly reason: PromoRedemptionReasonType;
+    readonly message: string;
+} | null {
+    const { error } = input;
+    if (!(error instanceof ServiceError) || !error.reason || !isPromoRedemptionReason(error.reason))
+        return null;
+    const mapped = errors[error.reason];
+    return { ...mapped, reason: error.reason, message: error.message };
+}
+
 export const protectedRedeemPromoCodeRoute = createProtectedRoute({
     method: 'post',
     path: '/redeem',

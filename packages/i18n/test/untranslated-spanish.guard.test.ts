@@ -80,6 +80,12 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Recibos: ['pt'],
     Anual: ['pt'],
     Trimestral: ['pt'],
+    // HOS-3058 Mi Cuenta referrals: identical spelling in Brazilian Portuguese.
+    '{{count}} meses': ['pt'],
+    Aplicado: ['pt'],
+    Anulado: ['pt'],
+    Recompensado: ['pt'],
+    'Meses aplicados': ['pt'],
     Semestral: ['pt'],
     // HOS-2756 listing hub: «Publicada» (publication state) and «Para atender»
     // (the hub's pending block) are correct Brazilian Portuguese as they stand.
@@ -236,6 +242,15 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     '{{shown}} de {{total}}': ['pt'],
     // Same word in Brazilian Portuguese (HOS-2413 account kit field hint).
     '(opcional)': ['pt'],
+    // HOS-3059 referral admin: same spelling in Brazilian Portuguese.
+    // Column header «Código» (the referral code).
+    Código: ['pt'],
+    // Reward / referral status words that are standard Portuguese too (rewarded, refunded).
+    // «Aplicado», «Anulado» and «{{count}} meses» are allowlisted by HOS-3058 above.
+    Premiado: ['pt'],
+    Reembolsado: ['pt'],
+    // Optional-reason field label; «Motivo (opcional)» is idiomatic Portuguese.
+    'Motivo (opcional)': ['pt'],
     // HOS-3128 comparison matrix labels: same spelling in Brazilian Portuguese, and the
     // duration unit abbreviations are shared by all three locales.
     Atributo: ['pt'],
@@ -245,7 +260,19 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Entrada: ['pt'],
     d: ['en', 'pt'],
     h: ['en', 'pt'],
-    min: ['en', 'pt']
+    min: ['en', 'pt'],
+    // HOS-3081: once the pt diacritics were restored these are spelled exactly
+    // like Spanish in Brazilian Portuguese (the unaccented forms were wrong in
+    // both languages, which is what hid them from this guard).
+    Título: ['pt'],
+    Próximos: ['pt'],
+    'Próximos eventos': ['pt'],
+    'Destino turístico': ['pt'],
+    'Número de reservas': ['pt'],
+    'Número de WhatsApp': ['pt'],
+    País: ['pt'],
+    // HOS-3081: a proper noun, written with its Spanish accent in every locale.
+    'Concepción del Uruguay': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */

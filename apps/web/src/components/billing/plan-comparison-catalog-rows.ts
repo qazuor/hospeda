@@ -85,6 +85,13 @@ const VENUE_CATALOG_PRESENTATION = {
                 labelKey: 'billing.comparison.row.richDescription',
                 descKey: 'billing.comparison.rowDesc.richDescription',
                 icon: COMPARISON_ROW_ICONS.richDescription
+            },
+            // HOS-3048: the verified badge is gated by the owner's key, as in accommodation.
+            verification: {
+                rowId: 'verificationBadge',
+                labelKey: 'billing.comparison.row.verificationBadge',
+                descKey: 'billing.comparison.rowDesc.verificationBadge',
+                icon: COMPARISON_ROW_ICONS.verificationBadge
             }
         }
     },
@@ -159,6 +166,8 @@ const VENUE_CATALOG_PRESENTATION = {
     promotions: { unreleased: true },
     faqs: {},
     nightInfo: {},
+    // HOS-3048: common section with no entitlement, so no plan-table row.
+    externalReputation: {},
     translations: {},
     seo: {}
 } satisfies Record<ListingSectionId<'venue'>, SectionCatalogPresentation>;
@@ -173,6 +182,13 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
                 labelKey: 'billing.comparison.row.richDescription',
                 descKey: 'billing.comparison.rowDesc.richDescription',
                 icon: COMPARISON_ROW_ICONS.richDescription
+            },
+            // HOS-3048: the verified badge is gated by the owner's key, as in accommodation.
+            verification: {
+                rowId: 'verificationBadge',
+                labelKey: 'billing.comparison.row.verificationBadge',
+                descKey: 'billing.comparison.rowDesc.verificationBadge',
+                icon: COMPARISON_ROW_ICONS.verificationBadge
             }
         }
     },
@@ -203,7 +219,11 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
         }
     },
     contact: {},
+    // HOS-2705: same as venue, HOS-2262 owns the plan-table row.
+    promotions: { unreleased: true },
     faqs: {},
+    // HOS-3048: common section with no entitlement, so no plan-table row.
+    externalReputation: {},
     translations: {},
     seo: {}
 } satisfies Record<ListingSectionId<'experience'>, SectionCatalogPresentation>;

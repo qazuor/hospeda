@@ -401,3 +401,25 @@ describe('resolveInitialModerationState', () => {
         });
     });
 });
+
+describe('venue and experience reviews follow the accommodation rule (HOS-3116)', () => {
+    it.each(['venue', 'experience'] as const)('%s: a clean review is APPROVED', (entityType) => {
+        expect(
+            resolveInitialModerationState({
+                entityType,
+                verificationLevel: 'semi',
+                moderationScore: 0
+            })
+        ).toBe(ModerationStatusEnum.APPROVED);
+    });
+
+    it.each(['venue', 'experience'] as const)('%s: a flagged review is PENDING', (entityType) => {
+        expect(
+            resolveInitialModerationState({
+                entityType,
+                verificationLevel: 'semi',
+                moderationScore: 0.9
+            })
+        ).toBe(ModerationStatusEnum.PENDING);
+    });
+});

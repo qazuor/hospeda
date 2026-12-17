@@ -63,9 +63,11 @@ const NO_ALERT: PriceAlertGateSnapshot = {
  */
 export function usePriceAlertGateState({
     accommodationId,
+    experienceId,
     skip = false
 }: {
-    readonly accommodationId: string;
+    readonly accommodationId?: string;
+    readonly experienceId?: string;
     readonly skip?: boolean;
 }): PriceAlertGateSnapshot {
     const [snapshot, setSnapshot] = useState<PriceAlertGateSnapshot>({
@@ -98,8 +100,13 @@ export function usePriceAlertGateState({
                 // The list endpoint returns the actor's full set — there is no
                 // `accommodationId` query filter, so match locally.
                 if (alertsResult.ok) {
-                    const match = (alertsResult.data.items ?? []).find(
-                        (item) => item.accommodationId === accommodationId
+                    const activeAlerts = (alertsResult.data.items ?? []).filter(
+                        (item) => item.isActive !== false
+                    );
+                    const match = activeAlerts.find((item) =>
+                        experienceId
+                            ? item.experienceId === experienceId
+                            : item.accommodationId === accommodationId
                     );
                     if (match) {
                         hasAlert = true;
@@ -110,7 +117,7 @@ export function usePriceAlertGateState({
                     }
                     const gate = resolvePriceAlertGate({
                         effectiveSet,
-                        currentAlertCount: alertsResult.data.items?.length ?? 0
+                        currentAlertCount: activeAlerts.length
                     });
                     canCreateAlerts = gate.canCreateAlerts;
                     maxReached = gate.maxReached;
@@ -136,7 +143,7 @@ export function usePriceAlertGateState({
         return () => {
             cancelled = true;
         };
-    }, [accommodationId, skip]);
+    }, [accommodationId, experienceId, skip]);
 
     return snapshot;
 }

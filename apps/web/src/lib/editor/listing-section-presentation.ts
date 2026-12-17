@@ -137,7 +137,12 @@ const VENUE_SECTION_PRESENTATION = {
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.translations'
     },
-    seo: LISTING_SEO_SECTION_PRESENTATION
+    seo: LISTING_SEO_SECTION_PRESENTATION,
+    externalReputation: {
+        slug: 'reputacion',
+        saveModel: 'auto',
+        labelKey: 'listing.owner.editor.sectionNav.externalReputation'
+    }
 } satisfies Record<ListingSectionId<'venue'>, ListingSectionPresentation>;
 
 /** Experience section presentation — one entry for every experience catalog section. */
@@ -187,6 +192,11 @@ const EXPERIENCE_SECTION_PRESENTATION = {
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.contactSocial'
     },
+    promotions: {
+        slug: 'promociones',
+        saveModel: 'auto',
+        labelKey: 'listing.owner.editor.sectionNav.experiencePromotions'
+    },
     faqs: {
         slug: 'preguntas',
         saveModel: 'auto',
@@ -200,7 +210,12 @@ const EXPERIENCE_SECTION_PRESENTATION = {
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.translations'
     },
-    seo: LISTING_SEO_SECTION_PRESENTATION
+    seo: LISTING_SEO_SECTION_PRESENTATION,
+    externalReputation: {
+        slug: 'reputacion',
+        saveModel: 'auto',
+        labelKey: 'listing.owner.editor.sectionNav.externalReputation'
+    }
 } satisfies Record<ListingSectionId<'experience'>, ListingSectionPresentation>;
 
 /** Accommodation section presentation — one entry for every accommodation catalog section. */

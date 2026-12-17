@@ -64,7 +64,7 @@ export const createEventConsolidatedConfig = (
         createBasicInfoConsolidatedSection(),
         createDatePricingConsolidatedSection(),
         createContactMediaConsolidatedSection(),
-        createRelationsConsolidatedSection(),
+        createRelationsConsolidatedSection(t),
         createContentStatesViewSection()
     ],
     metadata: {

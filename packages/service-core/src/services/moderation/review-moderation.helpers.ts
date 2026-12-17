@@ -9,6 +9,9 @@ export { MODERATION_PENDING_THRESHOLD };
  *
  * - `accommodation` — semi-verified (reviewer opened a conversation with the
  *   host). Defaults to APPROVED. Future: verified post-stay → stays APPROVED.
+ * - `venue` / `experience` — same posture as `accommodation` since HOS-3116: the
+ *   review publishes at once and only the content filter holds it. Before that
+ *   they were born PENDING behind a human gate.
  * - `destination`   — unverified (anyone can write). Must be human-moderated
  *   before public visibility.
  * - `hostTrade`     — a host reviewing a directory provider (HOS-376 §6.4).
@@ -32,6 +35,8 @@ export { MODERATION_PENDING_THRESHOLD };
 export type ReviewEntityType =
     | 'accommodation'
     | 'accommodationReply'
+    | 'venue'
+    | 'experience'
     | 'listingReply'
     | 'destination'
     | 'hostTrade'
@@ -114,7 +119,7 @@ export interface ResolveInitialModerationStateInput {
  * 3. `verificationLevel === 'verified'` → `APPROVED`
  *    Future reservation-verified reviews are pre-approved (Airbnb model).
  * 4. Entity-type default (spec §3.1, HOS-376 §6.4):
- *    - `accommodation` → `APPROVED`  (semi-verified, publish immediately)
+ *    - `accommodation` / `venue` / `experience` → `APPROVED`  (semi-verified, publish immediately)
  *    - `hostTrade`     → `APPROVED`  (a CONFIRMED usage backs it)
  *    - `destination`   → `PENDING`   (unverified, human gate required)
  *
@@ -188,6 +193,8 @@ export function resolveInitialModerationState(
     // Priority 4: per-entity default
     if (
         entityType === 'accommodation' ||
+        entityType === 'venue' ||
+        entityType === 'experience' ||
         entityType === 'accommodationReply' ||
         entityType === 'listingReply' ||
         entityType === 'hostTrade'

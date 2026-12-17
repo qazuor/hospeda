@@ -82,7 +82,15 @@ export interface BuildEntityUpdatePayloadInput {
     readonly values: Record<string, unknown>;
     /** The values the form was seeded with (`prepareFormValues` output). */
     readonly initialValues: Record<string, unknown>;
+    /**
+     * Top-level field ids that travel as `null` when cleared (a stored value
+     * that is now empty). See `FieldConfig.sendNullWhenCleared`.
+     */
+    readonly nullWhenClearedFieldIds?: readonly string[];
 }
+
+const isEmptyValue = (value: unknown): boolean =>
+    value === undefined || value === null || value === '';
 
 /**
  * Builds the update payload from what the user changed.
@@ -96,13 +104,25 @@ export interface BuildEntityUpdatePayloadInput {
 export function buildEntityUpdatePayload(input: BuildEntityUpdatePayloadInput): {
     readonly payload: Record<string, unknown> | null;
 } {
-    const { fieldIds, values, initialValues } = input;
+    const { fieldIds, values, initialValues, nullWhenClearedFieldIds = [] } = input;
 
-    const { changed } = pickChangedFields({
+    const { changed: picked } = pickChangedFields({
         fieldIds,
         readCurrent: (id) => readFieldValueForSave(values, id),
         readInitial: (id) => readFieldValueForSave(initialValues, id)
     });
+
+    // HOS-3086: a cleared reference must reach the server as `null`, or the
+    // stored link survives the save.
+    const changed: Record<string, unknown> = { ...picked };
+    for (const id of nullWhenClearedFieldIds) {
+        if (
+            isEmptyValue(readFieldValueForSave(values, id)) &&
+            !isEmptyValue(readFieldValueForSave(initialValues, id))
+        ) {
+            changed[id] = null;
+        }
+    }
 
     if (Object.keys(changed).length === 0) return { payload: null };
 

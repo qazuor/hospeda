@@ -3,8 +3,8 @@
  * A logged-in tourist (or any authenticated user) submits a review for an experience listing.
  *
  * Behavior:
- * - moderationState is forced to PENDING by ExperienceReviewService._beforeCreate()
- *   (defense-in-depth; any caller-supplied value is silently overridden).
+ * - moderationState is resolved by ExperienceReviewService._beforeCreate() (HOS-3116): APPROVED
+ *   unless the content filter holds it as PENDING; a caller-supplied value is ignored.
  * - One review per user per listing is enforced (ALREADY_EXISTS on duplicate).
  * - After creation, the listing's denormalized rating fields are recomputed.
  */
@@ -12,12 +12,15 @@
 import {
     ExperienceReviewCreateInputSchema,
     ExperienceReviewSchema,
-    ServiceErrorCode
+    ServiceErrorCode,
+    VerticalEnum
 } from '@repo/schemas';
-import { ExperienceReviewService, ServiceError } from '@repo/service-core';
+import { assertListingWritable, ExperienceReviewService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { notifyListingReviewPublished } from '../../../lib/listing-review-notifications';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
 import { getActorFromContext } from '../../../utils/actor';
+import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createProtectedRoute } from '../../../utils/route-factory';
@@ -64,7 +67,7 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
     path: '/{experienceId}/reviews',
     summary: 'Create experience review',
     description:
-        'Submits a new review for an experience listing. The review starts in PENDING state awaiting moderation.',
+        'Submits a new review for an experience listing. The review is published at once unless the content filter holds it for moderation.',
     tags: ['Experience', 'Experience Reviews'],
     requestParams: {
         experienceId: ExperienceReviewCreateInputSchema.shape.experienceId
@@ -83,6 +86,17 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
         };
 
         const service = new ExperienceReviewService({ logger: apiLogger });
+        // Error-contract order: existence/visibility (404) first, then the entitlement gate.
+        await assertListingWritable({
+            vertical: 'experience',
+            actor,
+            listingId: input.experienceId
+        });
+        await enforceUserGate({
+            userId: actor.id,
+            vertical: VerticalEnum.TOURIST,
+            keys: ['write_reviews']
+        });
         const result = await service.create(actor, input);
 
         if (result.error) {
@@ -113,6 +127,12 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
                 result.error.reason
             );
         }
+
+        // Born APPROVED (the content filter did not hold it): the owner hears now (HOS-3116).
+        await notifyListingReviewPublished({
+            vertical: VerticalEnum.EXPERIENCE,
+            reviewId: result.data.id
+        });
 
         return result.data;
     },

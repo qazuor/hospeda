@@ -37,6 +37,8 @@ import DestinationMiniMap from '@/components/destination/DestinationMiniMap.astr
 import DestinationSidebarCtas from '@/components/destination/DestinationSidebarCtas.astro';
 import DestinationStatsCard from '@/components/destination/DestinationStatsCard.astro';
 import DestinationFaqAccordion from '@/components/destination/DestinationFaqAccordion.astro';
+import DestinationKeyFaqs from '@/components/destination/DestinationKeyFaqs.astro';
+import { buildDestinationFaqSections, selectDestinationKeyFaqs } from '@/lib/faq/destination-key-faqs';
 import DestinationClimateCard from '@/components/destination/DestinationClimateCard.astro';
 import DestinationReviewsSection from '@/components/destination/DestinationReviewsSection.astro';
 import DestinationRelatedPosts from '@/components/destination/DestinationRelatedPosts.astro';
@@ -55,6 +57,7 @@ import {
 import { DestinationReviewSidebarCard } from '@/components/destination/DestinationReviewSidebarCard.client';
 import DestinationReviewSignInCta from '@/components/destination/DestinationReviewSignInCta.astro';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { buildDestinationPlaceUrl, readJsonLdDate } from '@/lib/seo/entity-jsonld';
 import {
@@ -70,6 +73,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { type I18nTextLike, resolveI18nTextWithLegacyFallback } from '@/lib/resolve-i18n-text';
 import { pickLocalizedSeo } from '@/lib/seo';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { buildUrl } from '@/lib/urls';
 import { AlertTriangleIcon } from '@repo/icons';
 import { renderContent } from '@/lib/render-content';
@@ -104,6 +108,13 @@ if (!result.ok) return respondToMissingDetail({
 });
 
 const dest = result.data as Record<string, unknown>;
+// HOS-3081: an /en/ or /pt/ page is indexable only when the destination prose
+// (summary + description; the name is a proper noun) is really translated;
+// otherwise it is noindex, canonical to /es/ and out of the hreflang cluster.
+// Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: dest, locale, kind: 'destination' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: dest, locale });
 // Destination names are proper nouns — never translated. Keep the plain value.
 const name = String(dest.name || '');
 // HOS-117: resolve localized summary/description prose (parity with the other
@@ -113,12 +124,13 @@ const summary = resolveI18nTextWithLegacyFallback({
 	legacy: dest.summary,
 	locale
 });
-const description =
-	resolveI18nTextWithLegacyFallback({
-		i18n: dest.descriptionI18n as I18nTextLike | string | undefined,
-		legacy: dest.description,
-		locale
-	}) || summary;
+const ownDescription = resolveI18nTextWithLegacyFallback({
+	i18n: dest.descriptionI18n as I18nTextLike | string | undefined,
+	legacy: dest.description,
+	locale
+});
+const description = ownDescription || summary;
+const descriptionLang = ownDescription ? blockLang.body : blockLang.summary;
 // HOS-117: route the page title/meta through pickLocalizedSeo like the other
 // detail pages, so the es-authored stored SEO override does not leak on en/pt.
 const seo = dest.seo as Record<string, unknown> | null | undefined;
@@ -279,7 +291,8 @@ const ratingBreakdown = dest.rating as Record<string, number | undefined> | null
 // page. Hidden until the translation exists — both here and in the JSON-LD,
 // which is already guarded on the derived `faqSections` being non-empty.
 const faqs = faqsInPageLanguage(toDestinationFaqs(dest.faqs, locale), locale);
-const faqSections = faqs.map((faq) => ({ heading: faq.question, body: faq.answer }));
+const { sections: faqSections } = buildDestinationFaqSections({ faqs });
+const { keyFaqs } = selectDestinationKeyFaqs({ faqs, locale });
 
 // --- Venue and experience previews (outside the count/robots load block below) ---
 const discoveryVerticals = ['venue', 'experience'] as const;
@@ -617,6 +630,8 @@ const isThinContent = resolveDestinationNoindex({
 	showBreadcrumbs={true}
 	showSidebar={true}
 	noindex={isThinContent}
+	translation={translation}
+	markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'destination', locale, slug })}
 >
 	<PlaceJsonLd
 		slot="head-extra"
@@ -645,6 +660,8 @@ const isThinContent = resolveDestinationNoindex({
 	</Fragment>
 
 	<div class="dest-detail">
+		{keyFaqs.length > 0 && <DestinationKeyFaqs faqs={keyFaqs} locale={locale} />}
+
 		<!-- Hero -->
 		<figure class="dest-detail__hero">
 			{featuredImageObj.url && !featuredImageObj.url.includes('placeholder') ? (
@@ -683,7 +700,7 @@ const isThinContent = resolveDestinationNoindex({
 		<!-- Description (markdown / HTML / plain text → sanitized HTML) -->
 		{safeDescriptionHtml && (
 			<div class="dest-detail__section dest-detail__description">
-				<div set:html={safeDescriptionHtml} />
+				<div lang={descriptionLang} set:html={safeDescriptionHtml} />
 			</div>
 		)}
 

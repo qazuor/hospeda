@@ -10,7 +10,7 @@
  * - setMasterToggle: happy path, admin, FORBIDDEN, VALIDATION_ERROR, INTERNAL_ERROR
  */
 
-import { DbError } from '@repo/db';
+import { DbError, ExternalReputationParentModel } from '@repo/db';
 import type { AccommodationExternalListing } from '@repo/schemas';
 import {
     ExternalPlatformEnum,
@@ -126,6 +126,55 @@ describe('AccommodationExternalListingService', () => {
     // -------------------------------------------------------------------------
 
     describe('add', () => {
+        it.each([
+            ['venue', 'venueId', PermissionEnum.VENUE_EDIT_OWN],
+            ['experience', 'experienceId', PermissionEnum.EXPERIENCE_EDIT_OWN]
+        ] as const)('uses the %s FK and hides foreign parents', async (vertical, fk, permission) => {
+            const create = vi.fn().mockResolvedValue({ id: LIST_ID });
+            const parent = vi.spyOn(ExternalReputationParentModel.prototype, 'findById');
+            const svc = new AccommodationExternalListingService(
+                ctx,
+                { create } as never,
+                {} as never
+            );
+            const input = {
+                vertical,
+                listingId: ACC_ID,
+                platform: ExternalPlatformEnum.GOOGLE,
+                url: 'https://maps.google.com/?cid=12345',
+                showLink: true,
+                showReviews: false
+            };
+            const actor = makeOwnerActor({ permissions: [permission] });
+            parent.mockResolvedValue({
+                ownerId: OWNER_ID,
+                deletedAt: null,
+                publicationStatus: 'PUBLISHED',
+                showExternalReputation: false,
+                externalReputationAutoEnabledAt: null,
+                externalReputationToggleDecidedAt: null
+            });
+            try {
+                const added = await svc.add(actor, input);
+                expect(added.error).toBeUndefined();
+                expect(create).toHaveBeenCalledWith(
+                    expect.objectContaining({ [fk]: ACC_ID, accommodationId: null }),
+                    undefined
+                );
+                create.mockClear();
+                expect(
+                    (await svc.add(actor, { ...input, platform: ExternalPlatformEnum.BOOKING }))
+                        .error?.code
+                ).toBe(ServiceErrorCode.VALIDATION_ERROR);
+                const foreign = await svc.add({ ...actor, id: NON_OWNER_ID }, input);
+                parent.mockResolvedValue(null);
+                expect(foreign).toEqual(await svc.add({ ...actor, id: NON_OWNER_ID }, input));
+                expect(foreign.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+                expect(create).not.toHaveBeenCalled();
+            } finally {
+                parent.mockRestore();
+            }
+        });
         it('should create a listing for the owner — happy path', async () => {
             const listingModel = makeListingModel();
             const accommodationModel = makeAccommodationModel();

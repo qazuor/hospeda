@@ -1,4 +1,9 @@
-import type { AccommodationExternalReputation, ExternalReputationRunStatus } from '@repo/schemas';
+import {
+    type AccommodationExternalReputation,
+    type ExternalReputationRunStatus,
+    REPUTATION_FK,
+    type ReputationTarget
+} from '@repo/schemas';
 import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodationExternalListings } from '../../schemas/accommodation-external/accommodation_external_listings.dbschema.ts';
@@ -58,12 +63,12 @@ export class AccommodationExternalReputationModel extends BaseModelImpl<Accommod
      * @throws DbError if the database query fails.
      */
     async upsertReputation(
-        data: InsertAccommodationExternalReputation,
+        data: InsertAccommodationExternalReputation & { readonly target?: ReputationTarget },
         tx?: DrizzleClient
     ): Promise<AccommodationExternalReputation> {
         const db = this.getClient(tx);
         const logContext = {
-            accommodationId: data.accommodationId,
+            parent: data.target ?? data.accommodationId,
             platform: data.platform
         };
         const now = new Date();
@@ -71,10 +76,18 @@ export class AccommodationExternalReputationModel extends BaseModelImpl<Accommod
         try {
             const results = await db
                 .insert(accommodationExternalReputation)
-                .values({ ...data, updatedAt: now })
+                .values({
+                    ...data,
+                    ...(data.target && {
+                        [REPUTATION_FK[data.target.vertical]]: data.target.listingId
+                    }),
+                    updatedAt: now
+                })
                 .onConflictDoUpdate({
                     target: [
-                        accommodationExternalReputation.accommodationId,
+                        accommodationExternalReputation[
+                            REPUTATION_FK[data.target?.vertical ?? 'accommodation']
+                        ],
                         accommodationExternalReputation.platform
                     ],
                     set: {
@@ -211,6 +224,8 @@ export class AccommodationExternalReputationModel extends BaseModelImpl<Accommod
                 .select({
                     id: accommodationExternalReputation.id,
                     accommodationId: accommodationExternalReputation.accommodationId,
+                    venueId: accommodationExternalReputation.venueId,
+                    experienceId: accommodationExternalReputation.experienceId,
                     platform: accommodationExternalReputation.platform,
                     listingId: accommodationExternalReputation.listingId,
                     apifyRunId: accommodationExternalReputation.apifyRunId,
@@ -316,7 +331,9 @@ export interface PendingRunRow {
     /** UUID of the reputation row. Used by `updateRunStatus()`. */
     readonly id: string;
     /** UUID of the accommodation. Used by `upsertReputation()`. */
-    readonly accommodationId: string;
+    readonly accommodationId: string | null;
+    readonly venueId?: string | null;
+    readonly experienceId?: string | null;
     /** Platform (GOOGLE, BOOKING, AIRBNB, OTHER). Used to resolve the adapter. */
     readonly platform: string;
     /** UUID of the linked listing row. */

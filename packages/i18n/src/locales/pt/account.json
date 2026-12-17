@@ -313,7 +313,8 @@
         "venueDashboard": "Painel de locais",
         "experienceDashboard": "Painel de experiências",
         "addons": "Complementos",
-        "receivedReviews": "Avaliações recebidas"
+        "receivedReviews": "Avaliações recebidas",
+        "referrals": "Indicações"
     },
     "doors": {
         "sectionLabel": "Descubra mais",
@@ -413,8 +414,8 @@
             "addressLine1": "Dirección",
             "city": "Ciudad",
             "country": "País",
-            "postalCode": "Código postal",
-            "province": "Provincia / Región",
+            "postalCode": "CEP",
+            "province": "Província / Região",
             "birthDate": "Fecha de nacimiento",
             "birthDateHint": "Formato: dd/mm/yyyy.",
             "phoneHint": "Escolha o país e informe seu número de telefone.",
@@ -824,7 +825,7 @@
         "cancelNotice": "Plano termina em {{date}}",
         "renewsOn": "Renova em {{date}}",
         "billingSection": "Faturamento",
-        "noBillingInfo": "Nenhuma informação de faturamento disponivel",
+        "noBillingInfo": "Nenhuma informação de faturamento disponível",
         "billingHint": "As informações de faturamento serão atualizadas quando você fizer sua primeira assinatura",
         "changePlanTitle": "Mudar plano",
         "changePlanConfirm": "Mudar para {{plan}}",
@@ -1320,9 +1321,9 @@
             "count_other": "{{count}} favoritos"
         },
         "empty": "Você não tem favoritos nesta categoria",
-        "emptyAction": "Comece explorando conteudo para salvar seus favoritos",
+        "emptyAction": "Comece explorando conteúdo para salvar seus favoritos",
         "delete": "Excluir",
-        "deleteSuccess": "Favorito excluido com sucesso",
+        "deleteSuccess": "Favorito excluído com sucesso",
         "deleteError": "Erro ao excluir favorito",
         "loadMore": "Carregar mais",
         "loading": "Carregando...",
@@ -1375,15 +1376,15 @@
         "destinationReview": "Avaliação de destino",
         "editButton": "Editar avaliação",
         "deleteButton": "Excluir avaliação",
-        "saveButton": "Salvar alteracoes",
+        "saveButton": "Salvar alterações",
         "cancelButton": "Cancelar",
         "deleteConfirm": "Tem certeza que deseja excluir esta avaliação? Esta ação não pode ser desfeita.",
         "updateSuccess": "Avaliação atualizada com sucesso",
         "updateError": "Erro ao atualizar avaliação",
-        "deleteSuccess": "Avaliação excluida com sucesso",
+        "deleteSuccess": "Avaliação excluída com sucesso",
         "deleteError": "Erro ao excluir avaliação",
-        "titleLabel": "Titulo",
-        "contentLabel": "Comentario",
+        "titleLabel": "Título",
+        "contentLabel": "Comentário",
         "ratingEditLabel": "Avaliação",
         "saving": "Salvando...",
         "deleting": "Excluindo...",
@@ -1412,7 +1413,7 @@
         "accountLabel": "Minha conta",
         "dashboard": {
             "title": "Minha conta",
-            "description": "Gerencie sua conta, favoritos, avaliações e preferencias.",
+            "description": "Gerencie sua conta, favoritos, avaliações e preferências.",
             "greeting": "Bem-vindo",
             "dashboardLabel": "Painel",
             "nav": {
@@ -1506,7 +1507,7 @@
         },
         "editProfile": {
             "title": "Editar perfil",
-            "description": "Atualize suas informações pessoais e preferencias de conta.",
+            "description": "Atualize suas informações pessoais e preferências de conta.",
             "identitySection": "Sua identidade",
             "contactSection": "Contato e localização",
             "aboutSection": "Sobre você",
@@ -1533,16 +1534,16 @@
             "headingDesc": "Responda às consultas dos viajantes e gerencie as conversas sobre seus anúncios."
         },
         "preferences": {
-            "title": "Preferencias",
-            "description": "Configure suas preferencias de conta no Hospeda",
-            "heading": "Preferencias",
-            "headingDesc": "Personalize sua experiencia no Hospeda",
+            "title": "Preferências",
+            "description": "Configure suas preferências de conta no Hospeda",
+            "heading": "Preferências",
+            "headingDesc": "Personalize sua experiência no Hospeda",
             "timezone": {
-                "section": "Fuso horario",
-                "description": "Fuso horario usado para exibir datas e horarios",
-                "current": "Fuso horario atual",
+                "section": "Fuso horário",
+                "description": "Fuso horário usado para exibir datas e horários",
+                "current": "Fuso horário atual",
                 "value": "America/Argentina/Buenos_Aires",
-                "note": "O fuso horario e ajustado automaticamente com base em sua localizacao"
+                "note": "O fuso horário é ajustado automaticamente com base em sua localização"
             }
         },
         "subscription": {
@@ -1550,7 +1551,7 @@
             "titleListing": "Assinatura de comércio",
             "description": "Gerencie seu plano e assinatura no Hospeda",
             "heading": "Minha assinatura",
-            "headingDesc": "Gerencie seu plano e preferencias de pagamento",
+            "headingDesc": "Gerencie seu plano e preferências de pagamento",
             "cancelModal": {
                 "body": "Para cancelar sua assinatura, envie um e-mail para info@hospeda.com.ar e um agente irá processá-la em breve. Seu plano continuará ativo até o final do período atual."
             },
@@ -1725,7 +1726,7 @@
             "locationRegionPlaceholder": "São Paulo",
             "locationCity": "Cidade",
             "locationCityPlaceholder": "São Paulo",
-            "birthDateOpenPicker": "Abrir calendario"
+            "birthDateOpenPicker": "Abrir calendário"
         },
         "moreDetails": {
             "toggle": "Mais detalhes",
@@ -1794,7 +1795,7 @@
         },
         "hidePassword": "Ocultar contraseña",
         "passwordStrength": {
-            "medium": "Media",
+            "medium": "Média",
             "strong": "Fuerte",
             "weak": "Débil"
         },
@@ -2438,7 +2439,7 @@
         "hidePassword": "Ocultar contraseña",
         "showPassword": "Mostrar contraseña",
         "strength": {
-            "medium": "Media",
+            "medium": "Média",
             "strong": "Segura",
             "weak": "Débil"
         },
@@ -2944,6 +2945,65 @@
         "draft_missing_publish_data": {
             "label": "Ficha inacabada",
             "description": "Complete os dados que faltam para publicá-la"
+        }
+    },
+    "referrals": {
+        "title": "Indicações",
+        "description": "Convide outras pessoas para o Hospeda com o seu link.",
+        "intro_one": "Você ganha {{count}} mês grátis por cada indicado que se tornar cliente.",
+        "intro_other": "Você ganha {{count}} meses grátis por cada indicado que se tornar cliente.",
+        "capNote_one": "Você pode ganhar até {{count}} mês por ano.",
+        "capNote_other": "Você pode ganhar até {{count}} meses por ano.",
+        "linkLabel": "Seu link de indicação",
+        "linkHint": "Seu código é {{code}}.",
+        "share": "Compartilhar",
+        "shareTitle": "Venha para o Hospeda",
+        "shareText": "Convido você para o Hospeda com o meu link.",
+        "whatsapp": "Compartilhar no WhatsApp",
+        "whatsappMessage": "Convido você para o Hospeda. Cadastre-se com o meu link:",
+        "summaryTitle": "Seus meses",
+        "summary": {
+            "applied": "Meses aplicados",
+            "banked": "Meses a aplicar",
+            "capRemaining": "Disponíveis este ano"
+        },
+        "months_one": "{{count}} mês",
+        "months_other": "{{count}} meses",
+        "listTitle": "Seus indicados",
+        "anonymous": "Pessoa sem nome",
+        "signedUpOn": "Cadastrou-se em {{date}}",
+        "status": {
+            "SIGNED_UP": "Cadastrado",
+            "QUALIFYING": "Primeiro pagamento recebido",
+            "QUALIFIED": "Qualificado",
+            "REWARDED": "Recompensado",
+            "VOIDED": "Anulado"
+        },
+        "rewardKind": {
+            "COURTESY_MONTH": "Mês grátis",
+            "TRIAL_EXTENSION": "Teste estendido",
+            "BANKED_MONTH": "Mês guardado"
+        },
+        "rewardStatus": {
+            "PENDING_APPLICATION": "Aguardando aplicação",
+            "APPLIED": "Aplicado",
+            "VOIDED": "Anulado",
+            "OVER_CAP": "Acima do limite anual"
+        },
+        "invite": {
+            "title_one": "Convide um colega e ganhe um mês grátis",
+            "title_other": "Convide um colega e ganhe {{count}} meses grátis",
+            "description": "Compartilhe o seu link: para cada colega que virar cliente, você soma tempo grátis na sua assinatura.",
+            "descriptionAfterPayment": "Seu pagamento já foi creditado. Se o Hospeda é útil para você, compartilhe o seu link com um colega e ganhe tempo grátis.",
+            "cta": "Ver o meu link"
+        },
+        "empty": {
+            "title": "Você ainda não tem indicados",
+            "description": "Compartilhe seu link: quando alguém se cadastrar com ele, você verá aqui."
+        },
+        "locked": {
+            "feature": "Programa de indicações",
+            "description": "O programa de indicações é para clientes com uma assinatura ativa ou um teste em andamento."
         }
     },
     "listingReviews": {

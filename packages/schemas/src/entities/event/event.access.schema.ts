@@ -12,6 +12,7 @@ import {
     EventOrganizerPublicSchema
 } from '../eventOrganizer/eventOrganizer.access.schema.js';
 import { EventSchema } from './event.schema.js';
+import { EventSuccessorPublicSchema } from './event.succession.schema.js';
 
 /**
  * The author projection carried by a PUBLIC event payload (HOS-375 §6.9 / G-7).
@@ -162,7 +163,15 @@ export const EventPublicSchema = EventSchema.pick({
      * Additive, so allowed by the package's additive-only compat policy: a
      * historic event payload without the key still parses.
      */
-    author: EventAuthorPublicSchema.nullish()
+    author: EventAuthorPublicSchema.nullish(),
+    /**
+     * HOS-3086: the last PUBLISHED edition of the chain that starts at this
+     * event, when there is one. The public detail page answers 301 to it and
+     * the sitemap leaves this event out. Resolved by `EventService` under the
+     * public read floor, actor-blind, so the payload stays shareable across
+     * the edge cache. Additive and nullish: a payload without it still parses.
+     */
+    successor: EventSuccessorPublicSchema.nullish()
 });
 
 export type EventPublic = z.infer<typeof EventPublicSchema>;

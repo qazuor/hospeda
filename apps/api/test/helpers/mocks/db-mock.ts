@@ -100,6 +100,10 @@ class GenericMockModel {
     async findVenueIdsWithActivePromo(_args: { readonly venueIds: readonly string[] }) {
         return new Map();
     }
+    /** HOS-2705: batch lookup for public experience promotion badges. */
+    async findExperienceIdsWithActivePromo(_args: { readonly experienceIds: readonly string[] }) {
+        return new Map();
+    }
     getTable() {
         return {};
     }
@@ -1880,9 +1884,14 @@ export function createDbMock() {
         OwnerPromotionTouristModel: GenericMockModel,
         ownerPromotionTouristModel: Object.assign(new GenericMockModel(), {
             findActiveForVenueAllAudiences: async () => [],
+            findActiveForExperienceAllAudiences: async () => [],
             findActiveListingPage: async () => ({ items: [], total: 0 }),
             findFirstActivatedBetween: async () => ({ items: [], total: 0 }),
-            findPublicPlaces: async () => ({ accommodations: new Map(), venues: new Map() }),
+            findPublicPlaces: async () => ({
+                accommodations: new Map(),
+                venues: new Map(),
+                experiences: new Map()
+            }),
             findAccommodationPromotionPresence: async () => new Map(),
             findActiveVipPromotions: async () => [],
             pauseVipPromotions: async () => []

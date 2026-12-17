@@ -29,6 +29,7 @@ import { buildVenueContactBlock } from '@/lib/listing-contact/listing-contact-bl
 import { buildVenueLocation } from '@/lib/listing-location/build-location-section';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
+import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
 import VenueSummary from '@/components/venue/VenueSummary.astro';
@@ -51,14 +52,17 @@ import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import VenueEventsCta from '@/components/venue/VenueEventsCta.astro';
 import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
+import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
+import { getListingExternalReputation } from '@/lib/api/endpoints';
 import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
 import FaqAccordion from '@/components/accommodation/FaqAccordion.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
-import { toVenueDetailPageProps } from '@/lib/api/transforms';
+import { faqsInPageLanguage, toVenueDetailPageProps } from '@/lib/api/transforms';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
@@ -130,6 +134,12 @@ if (!result.ok) return respondToMissingDetail({
 });
 
 const raw = result.data as unknown as Record<string, unknown>;
+// HOS-3081: an /en/ or /pt/ page is indexable only when the entity is really
+// translated; otherwise it is noindex, canonical to /es/ and out of the
+// hreflang cluster. Same predicate the sitemap uses.
+const translation = resolveEntityTranslationSeo({ entity: raw, locale, kind: 'venue' });
+// HOS-3081: `lang` of each prose block that falls back to Spanish on /en/ or /pt/.
+const blockLang = resolveBlockLangs({ entity: raw, locale });
 
 // --- Publication gate (HOS-1641) ---
 // There is no second gate here on purpose: the public read answers ONLY a
@@ -138,6 +148,7 @@ const raw = result.data as unknown as Record<string, unknown>;
 // public payload carries no publication field to re-check.
 
 const venue = toVenueDetailPageProps({ item: raw, locale });
+const reputationPromise = getListingExternalReputation({ vertical: 'venue', listingId: venue.id });
 const dimensionRatings = resolveDimensionAverages({ vertical: 'venue', rating: venue.rating });
 
 // --- Edge cacheability (HOS-369 W2-4) ---
@@ -197,13 +208,15 @@ const reviewsResult =
 const faqsResult =
     faqsSettled.status === 'fulfilled' ? faqsSettled.value : null;
 
+const reputation = await reputationPromise;
 const reviews: readonly VenueReviewPublicItem[] =
     reviewsResult?.ok ? reviewsResult.data.items : [];
 const totalReviews: number =
     reviewsResult?.ok ? reviewsResult.data.pagination.total : venue.reviewsCount;
 
-// FAQs: prefer inline entity FAQs, fall back to standalone endpoint
-const faqs: readonly DetailFaq[] =
+// FAQs: prefer inline entity FAQs, fall back to standalone endpoint. HOS-3081:
+// only the FAQs translated into the page language are shown or marked up.
+const loadedFaqs: readonly DetailFaq[] =
     venue.faqs.length > 0
         ? venue.faqs
         : faqsResult?.ok && Array.isArray(faqsResult.data)
@@ -214,6 +227,7 @@ const faqs: readonly DetailFaq[] =
                 category: faq.category ? String(faq.category) : null
             }))
           : [];
+const faqs = faqsInPageLanguage(loadedFaqs, locale);
 
 // --- FAQPage JSON-LD when FAQs exist (HOS-2579 §6.6, same helper as accommodation) ---
 const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSections({
@@ -400,7 +414,8 @@ const venueDetailSectionBlocks: Readonly<
                 summary: venue.summary,
                 descriptionText,
                 richDescription: venue.richDescription,
-                locale
+                locale,
+                blockLang
             }
         }
     ],
@@ -461,7 +476,7 @@ const venueDetailSectionBlocks: Readonly<
     promotions: [{ Component: VenuePromotions, props: { venueId: venue.id, locale } }],
     faqs: faqs.length > 0 ? [{ Component: FaqAccordion, props: { faqs, lang: locale } }] : [],
     nightInfo: [
-        { Component: VenueNightInfo, props: { nightInfo: venue.nightInfo, locale } }
+        { Component: VenueNightInfo, props: { nightInfo: venue.nightInfo, locale, entryNoteLang: blockLang.entryNote } }
     ]
 };
 
@@ -517,13 +532,17 @@ const seoDescription =
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 
 // --- Header (HOS-2579): the shared frame, built from the detail data ---
-const headerProps = buildVenueHeader({
-    venue,
-    locale,
-    shareUrl: `${siteOrigin}${Astro.url.pathname}`,
-    bookmarkCount,
-    hasMobileGalleryControls: galleryImages.length > 0
-});
+// HOS-3081: the <h1> carries `lang` when the name fell back to Spanish.
+const headerProps = {
+    ...buildVenueHeader({
+        venue,
+        locale,
+        shareUrl: `${siteOrigin}${Astro.url.pathname}`,
+        bookmarkCount,
+        hasMobileGalleryControls: galleryImages.length > 0
+    }),
+    titleLang: blockLang.headline
+};
 ---
 
 <DetailLayout
@@ -539,6 +558,8 @@ const headerProps = buildVenueHeader({
     ogSubtitle={venue.destinationName}
     ogRating={venue.averageRating > 0 ? venue.averageRating.toFixed(1) : undefined}
     analyticsTag={venue.id}
+    translation={translation}
+    markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'venue', locale, slug })}
 >
     <VenueJsonLd
         slot="head-extra"
@@ -706,6 +727,7 @@ const headerProps = buildVenueHeader({
                 locale={locale}
                 dimensionRatings={dimensionRatings}
             />
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
 
             <!-- Leave a review (authenticated visitors submit; anonymous see a sign-in CTA) -->
             <section class="venue-detail__review-form">

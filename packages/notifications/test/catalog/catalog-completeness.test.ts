@@ -60,7 +60,7 @@ describe('email catalog completeness', () => {
         ['conversation', 6],
         ['alert-digest', 1],
         ['newsletter', 4],
-        ['outbox', 66]
+        ['outbox', 68]
     ] as const)('has %s entries: %i', (sendPath, count) => {
         expect(EMAIL_CATALOG.filter((entry) => entry.sendPath === sendPath)).toHaveLength(count);
     });
