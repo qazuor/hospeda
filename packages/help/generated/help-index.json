@@ -1,5 +1,5 @@
 {
-  "contentHash": "b97dae10bfb6800660a81c1846e27fdf36da701bab009f047653759b4b9e28db",
+  "contentHash": "ac5ce0b952cef592311f1a5014238f4bd497e87fb37f6aeb179f8ba7c02f7910",
   "locales": {
     "es": [
       {
@@ -1438,8 +1438,13 @@
           "venue"
         ],
         "covers": [
+          "entitlement:manage_experience_departures",
+          "file:apps/web/src/components/experience/ExperienceDeparturesEditor.client.tsx",
           "file:apps/web/src/components/listing/editor/OpeningHoursSection.client.tsx",
-          "file:packages/schemas/src/common/opening-hours.schema.ts"
+          "file:packages/schemas/src/common/opening-hours.schema.ts",
+          "file:packages/seed/src/data-migrations/0233-hos-1040-experience-departures-grant.ts",
+          "file:packages/service-core/src/services/experience/experience-departure.service.ts",
+          "limit:max_experience_departures"
         ],
         "destinations": [
           {
@@ -1453,10 +1458,17 @@
             "label": "Horarios",
             "section": "openingHours",
             "vertical": "experience"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Salidas programadas",
+            "section": "departures",
+            "vertical": "experience"
           }
         ],
         "entryFor": [
           "section:experience.horarios",
+          "section:experience.salidas",
           "section:venue.horarios"
         ],
         "folder": "common",
@@ -1473,7 +1485,10 @@
           "turno partido",
           "abierto ahora",
           "dias que abro",
-          "dias cerrado"
+          "dias cerrado",
+          "salidas programadas",
+          "agregar salida",
+          "tope de salidas"
         ],
         "locale": "es",
         "public": false,
@@ -1482,7 +1497,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-17",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
@@ -1497,11 +1512,11 @@
               "Tocá «Guardar cambios»."
             ]
           },
-          "notExpect": "- Horarios especiales para una fecha o un feriado: los horarios son los mismos todas las semanas.\n- Horarios para un alojamiento: esta sección existe solo en comercios y experiencias.\n- El cartel «Abierto ahora» en las experiencias: se muestra solo en los comercios.",
-          "troubleshooting": "### Dice que la hora de cierre no puede ser igual a la de apertura {#horas-iguales}\n\nUn turno con la misma hora de apertura y de cierre no se acepta. Revisá las dos horas de ese turno.\n\n### Dice «Marcá el día como cerrado o cargá al menos un turno» {#dia-sin-turno}\n\nUn día marcado como abierto necesita al menos un turno. Cargá uno o pasalo a «Cerrado».\n\n### No puedo publicar mi comercio {#no-publica}\n\nRevisá que al menos un día esté abierto y tenga un turno cargado."
+          "notExpect": "- Horarios de atención especiales para una fecha o un feriado: los horarios se repiten todas las semanas. Si querés anunciar una fecha concreta para una experiencia, usá «Salidas programadas».\n- Horarios para un alojamiento: esta sección existe solo en comercios y experiencias.\n- El cartel «Abierto ahora» en las experiencias: se muestra solo en los comercios.",
+          "troubleshooting": "### ¿Cómo anuncio una salida para una fecha concreta? {#salidas-programadas}\n\nA diferencia de «Horarios», que se repite cada semana, cada salida tiene su propia fecha y hora. Para anunciar una salida, abrí {{link:section:experience:salidas|Salidas programadas}} en el editor de tu experiencia.\n\nTocá «Agregar salida» y elegí la fecha y la hora de Argentina. Si querés, indicá una capacidad informativa o agregá una nota privada. La nota no aparece en la ficha pública.\n\nTocá «Guardar salida». Si la experiencia está publicada, la salida se muestra en «Próximas salidas». Si se llena, podés marcarla como «Completa»; si no se realiza, cancelala para que deje de mostrarse.\n\nLa agenda es informativa: no recibe reservas ni descuenta lugares automáticamente.\n\n### Cuántas salidas podés programar {#tope-de-salidas}\n\nEn {{link:plans:experience|la comparación de planes para experiencias}}, buscá «Salidas programadas» y «Salidas futuras de experiencias». Ahí vas a ver qué plan no incluye la función, cuál tiene un tope y cuál permite programar salidas sin límite. Si tu plan no la incluye, no podés publicar salidas.\n\nSi tu plan incluye la función, tu tope de salidas futuras es {{limit:max_experience_departures:experience}}. Se comparte entre todas tus experiencias, no se aplica por ficha. Las salidas futuras marcadas como «Programada» o «Completa» cuentan; las pasadas, canceladas o eliminadas no. Si llegás al tope, podés esperar a que pase una salida, cancelar una que no se vaya a realizar o cambiar de plan.\n\n### Dice que la hora de cierre no puede ser igual a la de apertura {#horas-iguales}\n\nUn turno con la misma hora de apertura y de cierre no se acepta. Revisá las dos horas de ese turno.\n\n### Dice «Marcá el día como cerrado o cargá al menos un turno» {#dia-sin-turno}\n\nUn día marcado como abierto necesita al menos un turno. Cargá uno o pasalo a «Cerrado».\n\n### No puedo publicar mi comercio {#no-publica}\n\nRevisá que al menos un día esté abierto y tenga un turno cargado."
         },
-        "summary": "Cómo cargar los horarios de tu comercio o experiencia por día, con turnos partidos y turnos que pasan la medianoche.",
-        "title": "Horarios de atención",
+        "summary": "Cómo cargar los horarios semanales de tu comercio o experiencia y anunciar las próximas salidas de una experiencia.",
+        "title": "Horarios de atención y salidas programadas",
         "translation": null,
         "verticals": [
           "experience",

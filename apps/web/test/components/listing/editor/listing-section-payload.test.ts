@@ -170,7 +170,8 @@ describe('the owning sections are real sections', () => {
         // their routes render no form. `seo` (HOS-3047) is saved by its own
         // `SeoForm`, not by `ListingEditor`. `externalReputation` (HOS-3048) persists through its own
         // endpoints. `promotions` (HOS-2705) is managed through the
-        // promotion endpoints, never through the listing PATCH. Any OTHER section missing from the
+        // promotion endpoints, never through the listing PATCH. `departures` (HOS-1040) persists through
+        // its own departure endpoints. Any OTHER section missing from the
         // map would be a page with a Save button that saves nothing.
         const registryIds = buildListingEditorSections({
             vertical: 'experience',
@@ -180,6 +181,7 @@ describe('the owning sections are real sections', () => {
 
         expect(withoutKeys.sort()).toEqual([
             'aiQuestions',
+            'departures',
             'externalReputation',
             'faqs',
             'media',

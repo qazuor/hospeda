@@ -86,6 +86,8 @@ export type ListingEditorSection =
     | 'traducciones'
     // HOS-3048 — every vertical: the external (Google) reputation section.
     | 'reputacion'
+    // HOS-1040 — experience only: the scheduled departures section.
+    | 'salidas'
     | 'seo';
 
 /**

@@ -784,6 +784,8 @@
             "experienceDirections": "Como chegar ao ponto de encontro",
             "experienceVideos": "Vídeos na ficha",
             "experienceCertificate": "Certificado para quem participou",
+            "experienceDepartures": "Saídas programadas",
+            "experienceDepartureLimit": "Saídas futuras",
             "listingPdf": "Ficha para baixar em PDF",
             "aiChatListing": "Consultas por chat com IA por mês"
         },
@@ -834,6 +836,8 @@
             "experienceDirections": "Indique como chegar ao ponto de encontro para que ninguém se perca.",
             "experienceVideos": "Adicione vídeos do YouTube, Vimeo ou Dailymotion à página da sua experiência.",
             "experienceCertificate": "Emita um certificado para quem participou da sua experiência.",
+            "experienceDepartures": "Anuncie na sua ficha as próximas datas em que sua experiência sai.",
+            "experienceDepartureLimit": "Quantas saídas futuras você pode ter cadastradas entre todas as suas experiências.",
             "listingPdf": "Baixe a ficha da sua publicação em PDF para compartilhar ou imprimir.",
             "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário."
         },

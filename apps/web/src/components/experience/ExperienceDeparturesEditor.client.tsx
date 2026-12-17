@@ -6,6 +6,7 @@ import { useConfirm } from '@/components/account/ui/use-confirm';
 import { DEPARTURE_TIME_ZONE, experienceDeparturesApi } from '@/lib/api/experience-departures';
 import type { ApiResult } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
+import { sectionHelpId } from '@/lib/help/section-help-id';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import styles from './ExperienceDepartures.module.css';
@@ -15,6 +16,7 @@ type Collection = Extract<
     { ok: true }
 >['data'];
 type Departure = Collection['items'][number];
+type DepartureBody = Parameters<typeof experienceDeparturesApi.create>[0]['body'];
 const states = { SCHEDULED: 'scheduled', FULL: 'full', CANCELLED: 'cancelled' } as const;
 
 /** Owner editor for individually scheduled, informational departures. */
@@ -74,7 +76,7 @@ export function ExperienceDeparturesEditor({
         const capacity = form.get('capacity');
         const status = form.get('status');
         if (status !== 'SCHEDULED' && status !== 'FULL' && status !== 'CANCELLED') return;
-        const body = {
+        const body: DepartureBody = {
             // Phase 1 listings are in Argentina; keep browser/local machine timezone out of the input.
             startsAt: new Date(`${form.get('startsAt')}:00-03:00`).toISOString(),
             capacity: capacity ? Number(capacity) : null,
@@ -91,7 +93,10 @@ export function ExperienceDeparturesEditor({
         ? new Date(Date.parse(row.startsAt) - 3 * 60 * 60 * 1000).toISOString().slice(0, 16)
         : '';
     return (
-        <Section title={title}>
+        <Section
+            title={title}
+            helpId={sectionHelpId({ vertical: 'experience', slug: 'salidas' })}
+        >
             {!result && <p role="status">{t('listing.departures.loading')}</p>}
             {result && !result.ok && (
                 <p role="alert">{translateApiError({ error: result.error, locale })}</p>

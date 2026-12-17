@@ -474,7 +474,6 @@ const headerProps = {
         <!-- Slot 3: description with «Leer más». -->
         {hasDescriptionSection && (
             <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
-                <ExperienceDepartures items={upcomingDepartures} locale={locale} />
                 <ExperienceDescription
                     summary={experience.summary}
                     description={experience.description}
@@ -482,6 +481,7 @@ const headerProps = {
                     locale={locale}
                     blockLang={blockLang}
                 />
+                <ExperienceDepartures items={upcomingDepartures} locale={locale} />
             </ListingDetailSlot>
         )}
 

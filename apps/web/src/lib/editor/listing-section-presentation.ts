@@ -150,7 +150,7 @@ const EXPERIENCE_SECTION_PRESENTATION = {
     departures: {
         slug: 'salidas',
         saveModel: 'auto',
-        labelKey: 'listing.departures.title'
+        labelKey: 'listing.owner.editor.sectionNav.departures'
     },
     basicInfo: {
         slug: 'datos',
