@@ -1,5 +1,5 @@
 {
-    "test/case-sets.test.ts": 86,
-    "test/package-shape.test.ts": 6995,
-    "test/schemas.test.ts": 38
+    "test/case-sets.test.ts": 6010,
+    "test/package-shape.test.ts": 6624,
+    "test/schemas.test.ts": 5792
 }
