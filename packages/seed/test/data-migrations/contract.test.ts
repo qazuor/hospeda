@@ -134,7 +134,8 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0223-hos-2705-promotions-grant',
     '0225-hos-2730-ai-chat-quota-venue-experience',
     '0226-hos-2729-rich-description-venue-experience-grant',
-    '0231-hos-3048-verification-badge-premium-grant'
+    '0231-hos-3048-verification-badge-premium-grant',
+    '0233-hos-1040-experience-departures-grant'
 ];
 
 /**

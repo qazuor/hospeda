@@ -147,6 +147,11 @@ const VENUE_SECTION_PRESENTATION = {
 
 /** Experience section presentation — one entry for every experience catalog section. */
 const EXPERIENCE_SECTION_PRESENTATION = {
+    departures: {
+        slug: 'salidas',
+        saveModel: 'auto',
+        labelKey: 'listing.owner.editor.sectionNav.departures'
+    },
     basicInfo: {
         slug: 'datos',
         saveModel: 'bar',

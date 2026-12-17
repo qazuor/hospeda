@@ -136,6 +136,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'experience/protected/addMedia.ts': { operation: 'EDIT' },
     'experience/protected/certificates.ts': { operation: 'EDIT' },
     'experience/protected/create.ts': { operation: 'CREATE' },
+    'experience/protected/departures.ts': {
+        exempt: 'HOS-1040: separate owner-scoped records, with an effective-set entitlement and quota for create/reactivation; cancel and delete remain available.'
+    },
     'experience/protected/createPromotion.ts': { operation: 'EDIT' },
     'experience/protected/deletePromotion.ts': { operation: 'EDIT' },
     'experience/protected/patchPromotion.ts': { operation: 'EDIT' },

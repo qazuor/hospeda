@@ -400,6 +400,12 @@
                 "secondaryCta": "Ver mis fichas"
             }
         },
+        "max_experience_departures": {
+            "title": "Llegaste al límite de salidas programadas",
+            "message_one": "Ya tenés {{currentCount}} de {{maxAllowed}} salida futura entre tus experiencias. Para agregar otra, liberá un lugar o cambiá de plan.",
+            "message_other": "Ya tenés {{currentCount}} de {{maxAllowed}} salidas futuras entre tus experiencias. Para agregar otra, liberá un lugar o cambiá de plan.",
+            "cta": "Ver mi suscripción"
+        },
         "max_experiences": {
             "title": "Llegaste al límite de experiencias",
             "message_one": "Ya tenés {{currentCount}} de {{maxAllowed}} experiencia en tu plan. Actualizalo para publicar más.",
@@ -686,6 +692,7 @@
         "multilingual_venue_menu": "Carta en varios idiomas",
         "menu_qr_scan_metrics": "QR de la carta con panel de escaneos",
         "manage_experience_private_galleries": "Galerías privadas para tus clientes",
+        "manage_experience_departures": "Programar salidas de experiencias",
         "partner_public_page": "Página propia dentro de Hospeda",
         "partner_carousel_presence": "Logo en el carrusel de aliados",
         "recover_own_listing": "Ver, exportar, reactivar o borrar tus fichas",
@@ -777,6 +784,8 @@
             "experienceDirections": "Cómo llegar al punto de encuentro",
             "experienceVideos": "Videos en la ficha",
             "experienceCertificate": "Certificado para quien la hizo",
+            "experienceDepartures": "Salidas programadas",
+            "experienceDepartureLimit": "Salidas futuras en total",
             "listingPdf": "Ficha descargable en PDF",
             "aiChatListing": "Consultas por chat con IA al mes"
         },
@@ -827,6 +836,8 @@
             "experienceDirections": "Indicá cómo llegar al punto de encuentro, para que nadie se pierda.",
             "experienceVideos": "Sumá videos de YouTube, Vimeo o Dailymotion a la página de tu experiencia.",
             "experienceCertificate": "Emití un certificado para quienes participaron de tu experiencia.",
+            "experienceDepartures": "Anunciá en tu ficha las próximas fechas en que sale tu experiencia.",
+            "experienceDepartureLimit": "Cuántas salidas futuras podés tener cargadas entre todas tus experiencias.",
             "listingPdf": "Descargá la ficha de tu publicación en PDF para compartirla o imprimirla.",
             "aiChatListing": "Cantidad de consultas a la IA disponibles para tu publicación por mes calendario."
         },
@@ -841,6 +852,7 @@
             "max_accommodations": "Alojamientos publicados",
             "max_venues": "Fichas de Comer y salir publicadas",
             "max_experiences": "Experiencias publicadas",
+            "max_experience_departures": "Salidas futuras de experiencias",
             "max_photos_per_accommodation": "Fotos por alojamiento",
             "max_photos_per_venue": "Fotos por ficha de Comer y salir",
             "max_photos_per_experience": "Fotos por experiencia",
@@ -893,6 +905,7 @@
         "max_collections": "Cuántas listas de favoritos podés tener creadas. Al llegar al tope tenés que borrar una para crear otra.",
         "max_venues": "Cuántos locales podés tener publicados al mismo tiempo. Al llegar al tope necesitás un plan mayor para sumar otro.",
         "max_experiences": "Cuántas experiencias podés tener publicadas al mismo tiempo. Al llegar al tope necesitás un plan mayor para sumar otra.",
+        "max_experience_departures": "Cuántas salidas futuras podés tener en total entre todas tus experiencias. Las salidas completas cuentan; las canceladas y las pasadas no.",
         "max_active_private_galleries": "Cuántas galerías privadas podés tener vivas al mismo tiempo. Cada galería caduca sola al cumplirse su plazo y se borra, así que los lugares se liberan a medida que vencen.",
         "max_ai_faq_draft_per_month": "Cuántos borradores de respuesta podés generar con IA por mes para las preguntas de tus fichas. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
         "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP.",

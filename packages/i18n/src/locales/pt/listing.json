@@ -13,6 +13,30 @@
         "locked": "A ficha em PDF está disponível no plano Premium do seu ramo.",
         "premiumBadge": "Premium"
     },
+    "departures": {
+        "title": "Saídas programadas",
+        "upcoming": "Próximas saídas",
+        "presentation": "Divulgue as datas e os horários das suas próximas saídas com um plano que inclua esse recurso. A agenda é informativa e não aceita reservas.",
+        "locked": "Divulgue suas próximas saídas com um plano que inclua esse recurso.",
+        "count": "{{count}} de {{limit}} em uso",
+        "unlimited": "{{count}} sem limite",
+        "dateTime": "Data e horário (Argentina)",
+        "capacity": "Capacidade estimada",
+        "notes": "Anotações privadas",
+        "status": "Situação",
+        "scheduled": "Agendada",
+        "full": "Lotada",
+        "cancelled": "Cancelada",
+        "add": "Adicionar saída",
+        "edit": "Editar saída",
+        "cancel": "Cancelar saída",
+        "delete": "Excluir saída",
+        "confirmDelete": "Excluir esta saída?",
+        "close": "Fechar formulário",
+        "save": "Salvar saída",
+        "loading": "Carregando saídas…",
+        "empty": "Ainda não há saídas cadastradas."
+    },
     "owner": {
         "downloads": {
             "label": "Baixar",
@@ -178,6 +202,7 @@
                 "nightInfo": "Info para sair",
                 "aiQuestions": "Perguntas à IA",
                 "externalReputation": "Reputação externa",
+                "departures": "Saídas programadas",
                 "seo": "Mecanismos de busca (Google)"
             },
             "groups": {

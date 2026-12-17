@@ -30,6 +30,8 @@ import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
 import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
+import ExperienceDepartures from '@/components/experience/ExperienceDepartures.astro';
+import { experienceDeparturesApi, transformExperienceDepartures } from '@/lib/api/experience-departures';
 import OpeningHoursSection from '@/components/venue/OpeningHoursSection.astro';
 // Reused, not duplicated (HOS-1072): experiences read the SAME `amenities` /
 // `features` catalog as accommodations, so they share the i18n namespace
@@ -165,15 +167,18 @@ applyCacheHeaders({
 markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 
 // --- Parallel secondary fetches (reviews + FAQs, inline FAQs first) ---
-const [secondary, similarSettled, nearbySettled] = await Promise.all([
+const [secondary, similarSettled, nearbySettled, departures] = await Promise.all([
     fetchExperienceSecondaryData({
         experienceId: experience.id,
         inlineFaqs: experience.faqs,
         fallbackTotalReviews: experience.reviewsCount
     }),
     Promise.allSettled([experiencesApi.getSimilar({ id: experience.id })]).then(([result]) => result),
-    Promise.allSettled([experiencesApi.getNearbyPois({ slug: experience.slug })]).then(([result]) => result)
+    Promise.allSettled([experiencesApi.getNearbyPois({ slug: experience.slug })]).then(([result]) => result),
+    experienceDeparturesApi.upcoming({ id: experience.id })
 ]);
+if (!departures.ok) markResponseDegraded({ locals: Astro.locals });
+const upcomingDepartures = departures.ok ? transformExperienceDepartures(departures.data) : [];
 const { reviews, totalReviews } = secondary;
 const reputation = await reputationPromise;
 // HOS-3081: only the FAQs translated into the page language are shown or marked up.
@@ -476,6 +481,7 @@ const headerProps = {
                     locale={locale}
                     blockLang={blockLang}
                 />
+                <ExperienceDepartures items={upcomingDepartures} locale={locale} />
             </ListingDetailSlot>
         )}
 

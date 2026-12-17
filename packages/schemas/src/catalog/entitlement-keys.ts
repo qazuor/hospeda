@@ -23,6 +23,7 @@ const ROWS: readonly KeyRow[] = [
     ['featured_listing', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['custom_branding', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['create_promotions', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
+    ['manage_experience_departures', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_use_rich_description', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_embed_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     // HOS-2033: may the owner upload an own MP4 to an accommodation. A separate right from

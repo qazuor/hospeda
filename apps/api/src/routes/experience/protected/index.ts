@@ -34,6 +34,12 @@ import { protectedCreateExperienceListingRoute } from './create';
 import { protectedCreateExperiencePromotionRoute } from './createPromotion';
 import { protectedCreateExperienceReviewRoute } from './createReview';
 import { protectedDeleteExperiencePromotionRoute } from './deletePromotion';
+import {
+    protectedCreateDepartureRoute,
+    protectedDeleteDepartureRoute,
+    protectedListDeparturesRoute,
+    protectedPatchDepartureRoute
+} from './departures';
 import { protectedExperienceEngagementStatsRoute } from './engagementStats';
 import { protectedGetExperienceByIdRoute } from './getById';
 import { protectedGetExperienceMediaRoute } from './getMedia';
@@ -77,6 +83,10 @@ import { protectedExperienceViewStatsRoute } from './viewStats';
 import { protectedExperienceViewStatsDailySeriesRoute } from './viewStatsDailySeries';
 
 const app = createRouter();
+app.route('/', protectedListDeparturesRoute);
+app.route('/', protectedCreateDepartureRoute);
+app.route('/', protectedPatchDepartureRoute);
+app.route('/', protectedDeleteDepartureRoute);
 
 // POST / — Owner self-service create (HOS-166 §7.2). Root path, so it cannot
 // collide with any /{id}/... route.

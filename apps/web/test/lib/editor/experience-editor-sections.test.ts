@@ -26,12 +26,13 @@ describe('buildExperienceEditorSections: the vertical split', () => {
         expect(experience.map((section) => section.id)).toContain('practicalInfo');
     });
 
-    it('should differ from the venue list by exactly those two sections', () => {
+    it('should differ from the venue list by exactly those three sections', () => {
         const extra = experience
             .map((section) => section.id)
             .filter((id) => !venue.some((section) => section.id === id));
 
-        expect(extra).toEqual(['meetingPoint', 'practicalInfo']);
+        // `departures` (HOS-1040) is the experience-only scheduled departures section.
+        expect(extra).toEqual(['meetingPoint', 'practicalInfo', 'departures']);
     });
 
     it('should give an experience the shared promotions section (HOS-2705)', () => {

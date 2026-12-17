@@ -1,0 +1,48 @@
+import type { AdminInfoType } from '@repo/schemas';
+import { EXPERIENCE_DEPARTURE_STATUSES } from '@repo/schemas';
+import {
+    index,
+    integer,
+    jsonb,
+    pgEnum,
+    pgTable,
+    timestamp,
+    uuid,
+    varchar
+} from 'drizzle-orm/pg-core';
+import { users } from '../user/user.dbschema.ts';
+import { experiences } from './experiences.dbschema.ts';
+
+/** Display state of an outing, independent of its informative capacity. */
+export const experienceDepartureStatus = pgEnum(
+    'experience_departure_status',
+    EXPERIENCE_DEPARTURE_STATUSES
+);
+
+/** Scheduled outings owned through their parent experience. */
+export const experienceDepartures = pgTable(
+    'experience_departures',
+    {
+        id: uuid('id').defaultRandom().primaryKey(),
+        experienceId: uuid('experience_id')
+            .notNull()
+            .references(() => experiences.id, { onDelete: 'cascade' }),
+        startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+        capacity: integer('capacity'),
+        status: experienceDepartureStatus('status').default('SCHEDULED').notNull(),
+        notes: varchar('notes', { length: 300 }),
+        adminInfo: jsonb('admin_info').$type<AdminInfoType>(),
+        createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+        deletedAt: timestamp('deleted_at', { withTimezone: true }),
+        createdById: uuid('created_by_id').references(() => users.id, { onDelete: 'set null' }),
+        updatedById: uuid('updated_by_id').references(() => users.id, { onDelete: 'set null' }),
+        deletedById: uuid('deleted_by_id').references(() => users.id, { onDelete: 'set null' })
+    },
+    (table) => [
+        index('experience_departures_experience_starts_idx').on(table.experienceId, table.startsAt)
+    ]
+);
+
+/** Persisted departure row. */
+export type ExperienceDepartureRow = typeof experienceDepartures.$inferSelect;

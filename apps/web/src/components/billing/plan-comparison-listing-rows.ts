@@ -84,6 +84,12 @@ export const EXPERIENCE_LISTING_ROWS: readonly RowConfig[] = [
 /** What the dearer experience tiers add for the visitor who books the outing. */
 export const EXPERIENCE_SERVICE_ROWS: readonly RowConfig[] = [
     {
+        id: 'experienceDepartureLimit',
+        labelKey: 'billing.comparison.row.experienceDepartureLimit',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES },
+        status: 'available'
+    },
+    {
         id: 'experienceCertificate',
         labelKey: 'billing.comparison.row.experienceCertificate',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.ISSUE_EXPERIENCE_CERTIFICATE },

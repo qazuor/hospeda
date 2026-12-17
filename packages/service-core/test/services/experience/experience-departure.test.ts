@@ -1,0 +1,127 @@
+import { ExperienceDepartureModel, experienceModel } from '@repo/db';
+import { ServiceErrorCode, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ExperienceDepartureService } from '../../../src/services/experience/experience-departure.service';
+import { type Actor, ServiceError } from '../../../src/types';
+import { serviceLogger } from '../../../src/utils/service-logger';
+
+vi.mock('@repo/db', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/db')>()),
+    withTransaction: vi.fn(async (operation) => operation({}))
+}));
+
+const actor: Actor = { id: '11000000-0000-4000-8000-000000000001', roles: [], permissions: [] };
+const experienceId = '12000000-0000-4000-8000-000000000001';
+const departureId = '13000000-0000-4000-8000-000000000001';
+const future = '2099-10-01T18:00:00.000Z';
+const past = '2000-10-01T18:00:00.000Z';
+const model = new ExperienceDepartureModel();
+const gate = { enforce: vi.fn(), allowance: vi.fn() };
+const service = new ExperienceDepartureService({ logger: serviceLogger }, gate, model);
+
+function row(startsAt: string, status: 'SCHEDULED' | 'FULL' | 'CANCELLED') {
+    return {
+        id: departureId,
+        experienceId,
+        startsAt: new Date(startsAt),
+        status,
+        capacity: null,
+        notes: 'Private',
+        adminInfo: null,
+        createdAt: new Date(past),
+        updatedAt: new Date(past),
+        createdById: actor.id,
+        updatedById: actor.id,
+        deletedAt: null,
+        deletedById: null
+    };
+}
+
+describe('Experience departure service', () => {
+    const listing = vi.spyOn(experienceModel, 'findOne');
+    const count = vi.spyOn(model, 'countForOwner');
+    const create = vi.spyOn(model, 'create');
+    const find = vi.spyOn(model, 'findOne');
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        // Ownership query only uses presence of the matching listing.
+        listing.mockResolvedValue({ id: experienceId, ownerId: actor.id } as NonNullable<
+            Awaited<ReturnType<typeof listing>>
+        >);
+        vi.spyOn(model, 'lockOwner').mockResolvedValue(undefined);
+        create.mockResolvedValue(row(future, 'SCHEDULED'));
+    });
+
+    it('answers the same 404 for missing and foreign listings before checking the plan', async () => {
+        listing.mockResolvedValue(null);
+        const input = { actor, experienceId, data: { startsAt: future } };
+        const result = await service.createOwn(input);
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(listing).toHaveBeenCalledWith(
+            { id: experienceId, ownerId: actor.id, deletedAt: null },
+            expect.anything()
+        );
+        expect(gate.enforce).not.toHaveBeenCalled();
+    });
+
+    it('propagates the entitlement refusal and does not write', async () => {
+        gate.enforce.mockRejectedValue(
+            new ServiceError(ServiceErrorCode.ENTITLEMENT_REQUIRED, 'Entitlement required')
+        );
+        const result = await service.createOwn({ actor, experienceId, data: { startsAt: future } });
+        expect(result.error?.code).toBe(ServiceErrorCode.ENTITLEMENT_REQUIRED);
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [4, 5, undefined],
+        [5, 5, ServiceErrorCode.LIMIT_REACHED],
+        [5, UNLIMITED_LIMIT_VALUE, undefined]
+    ])('requests one additional slot with %i held and allowance %i', async (held, cap, expected) => {
+        count.mockResolvedValue(held);
+        gate.enforce.mockImplementation(async ({ count: requested }) => {
+            if ((await requested()) > cap)
+                throw new ServiceError(ServiceErrorCode.LIMIT_REACHED, 'Limit reached');
+        });
+        const result = await service.createOwn({ actor, experienceId, data: { startsAt: future } });
+        expect(result.error?.code).toBe(expected);
+        expect(create).toHaveBeenCalledTimes(expected ? 0 : 1);
+    });
+
+    it.each([
+        row(past, 'SCHEDULED'),
+        row(future, 'CANCELLED')
+    ])('rechecks the limit if an update adds a slot', async (old) => {
+        find.mockResolvedValue(old);
+        gate.enforce.mockRejectedValue(
+            new ServiceError(ServiceErrorCode.LIMIT_REACHED, 'Limit reached')
+        );
+        const result = await service.patchOwn({
+            actor,
+            experienceId,
+            departureId,
+            data: { startsAt: future, status: 'FULL' }
+        });
+        expect(result.error?.code).toBe(ServiceErrorCode.LIMIT_REACHED);
+    });
+
+    it('publishes full departures without private notes and uses the listing owner’s allowance', async () => {
+        gate.allowance.mockResolvedValue({ enabled: true, limit: 5 });
+        const read = vi.spyOn(model, 'listUpcoming').mockResolvedValue([row(future, 'FULL')]);
+        const result = await service.listUpcoming({
+            actor: { ...actor, id: departureId },
+            experienceId
+        });
+        expect(gate.allowance).toHaveBeenCalledWith({ userId: actor.id });
+        expect(read).toHaveBeenCalledWith({
+            experienceId,
+            ownerId: actor.id,
+            limit: 5,
+            now: expect.any(Date)
+        });
+        expect(result.data?.items).toEqual([
+            { id: departureId, startsAt: future, capacity: null, status: 'FULL' }
+        ]);
+    });
+});

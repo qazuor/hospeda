@@ -3670,6 +3670,22 @@
             "path": "/api/v1/protected/experiences"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:experienceId/departures"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/departures"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:experienceId/departures/:departureId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experiences/:experienceId/departures/:departureId"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:experienceId/reviews"
         },
@@ -5004,6 +5020,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/experiences"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/experiences/:experienceId/departures"
         },
         {
             "method": "GET",

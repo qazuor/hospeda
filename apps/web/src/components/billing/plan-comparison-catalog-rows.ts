@@ -224,6 +224,16 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
     faqs: {},
     // HOS-3048: common section with no entitlement, so no plan-table row.
     externalReputation: {},
+    // HOS-1040: the scheduled-departures capability (manage_experience_departures). The upcoming
+    // departures cap is a limit, so it stays a static row in `plan-comparison-listing-rows.ts`.
+    departures: {
+        section: {
+            rowId: 'experienceDepartures',
+            labelKey: 'billing.comparison.row.experienceDepartures',
+            descKey: 'billing.comparison.rowDesc.experienceDepartures',
+            icon: COMPARISON_ROW_ICONS.experienceDepartures
+        }
+    },
     translations: {},
     seo: {}
 } satisfies Record<ListingSectionId<'experience'>, SectionCatalogPresentation>;

@@ -1,0 +1,299 @@
+import {
+    type DrizzleClient,
+    ExperienceDepartureModel,
+    type ExperienceDepartureRow,
+    experienceModel,
+    withTransaction
+} from '@repo/db';
+import {
+    type ExperienceDepartureCreate,
+    ExperienceDepartureCreateSchema,
+    ExperienceDepartureParamsSchema,
+    ExperienceDepartureParentSchema,
+    type ExperienceDeparturePatch,
+    ExperienceDeparturePatchSchema,
+    type OwnerExperienceDepartures,
+    PermissionEnum,
+    PublicationStatusEnum,
+    type PublicExperienceDepartures,
+    ServiceErrorCode
+} from '@repo/schemas';
+import { BaseCrudService } from '../../base/base.crud.service';
+import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
+import { ServiceError } from '../../types';
+import { entityNotFoundError } from '../../utils/not-found';
+import { hasPermission } from '../../utils/permission';
+
+/** Commercial authorization adapter, composed at the API boundary. */
+export interface ExperienceDepartureGate {
+    enforce(input: { userId: string; count?: () => Promise<number> }): Promise<void>;
+    allowance(input: { userId: string }): Promise<{ enabled: boolean; limit: number | null }>;
+}
+
+type ListingInput = { actor: Actor; experienceId: string };
+type DepartureInput = ListingInput & { departureId: string };
+type OwnerDeparture = OwnerExperienceDepartures['items'][number];
+
+const ownerProjection = ({
+    id,
+    startsAt,
+    status,
+    capacity,
+    notes
+}: ExperienceDepartureRow): OwnerDeparture => ({
+    id,
+    startsAt: startsAt.toISOString(),
+    status,
+    capacity,
+    notes
+});
+
+const counts = (row: { startsAt: Date; status: OwnerDeparture['status'] }, now: Date) =>
+    row.startsAt > now && row.status !== 'CANCELLED';
+
+function notFound(entityName: string): never {
+    throw new ServiceError(ServiceErrorCode.NOT_FOUND, entityNotFoundError({ entityName }).message);
+}
+
+/** Parent-scoped owner CRUD and public reads for informative departures. */
+export class ExperienceDepartureService extends BaseCrudService<
+    ExperienceDepartureRow,
+    ExperienceDepartureModel,
+    typeof ExperienceDepartureCreateSchema,
+    typeof ExperienceDeparturePatchSchema,
+    typeof ExperienceDepartureParentSchema
+> {
+    protected readonly createSchema = ExperienceDepartureCreateSchema;
+    protected readonly updateSchema = ExperienceDeparturePatchSchema;
+    protected readonly searchSchema = ExperienceDepartureParentSchema;
+
+    constructor(
+        config: ServiceConfig,
+        private readonly gate: ExperienceDepartureGate,
+        protected readonly model = new ExperienceDepartureModel()
+    ) {
+        super(config, 'experienceDeparture');
+    }
+
+    // Generic CRUD is not an entry point: all operations must carry the parent scope.
+    protected getDefaultListRelations() {
+        return {};
+    }
+    protected _canCreate(): never {
+        return this.deny();
+    }
+    protected _canUpdate(): never {
+        return this.deny();
+    }
+    protected _canSoftDelete(): never {
+        return this.deny();
+    }
+    protected _canHardDelete(): never {
+        return this.deny();
+    }
+    protected _canRestore(): never {
+        return this.deny();
+    }
+    protected _canView(actor: Actor): void {
+        // Unscoped reads by id are staff-only; owners read through the parent-scoped listOwn.
+        if (!hasPermission(actor, PermissionEnum.EXPERIENCE_VIEW_ALL)) this.deny();
+    }
+    protected _canList(): never {
+        return this.deny();
+    }
+    protected _canSearch(): never {
+        return this.deny();
+    }
+    protected _canCount(): never {
+        return this.deny();
+    }
+    protected _canUpdateVisibility(): never {
+        return this.deny();
+    }
+    protected async _executeSearch(): Promise<never> {
+        return this.deny();
+    }
+    protected async _executeCount(): Promise<never> {
+        return this.deny();
+    }
+
+    /**
+     * Departures have no free-text surface: every generic list or search entry
+     * point is denied and reads are scoped to a parent experience. Declaring no
+     * columns is an explicit decision (see `DECLARED_EXCEPTIONS` in the
+     * searchable-columns guard), not an inherited `['name']` the table lacks.
+     */
+    protected override getSearchableColumns(): string[] {
+        return [];
+    }
+
+    private deny(): never {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'Departure operations require an experience scope'
+        );
+    }
+
+    private async assertOwner({ actor, experienceId, tx }: ListingInput & { tx?: DrizzleClient }) {
+        if (!actor.id || actor.id === '00000000-0000-4000-8000-000000000000') {
+            throw new ServiceError(ServiceErrorCode.UNAUTHORIZED, 'Authentication required');
+        }
+        const listing = await experienceModel.findOne(
+            { id: experienceId, ownerId: actor.id, deletedAt: null },
+            tx
+        );
+        if (!listing) notFound('experience');
+    }
+
+    /** Lists non-deleted owner records and the live owner-wide quota. */
+    listOwn(input: ListingInput): Promise<ServiceOutput<OwnerExperienceDepartures>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'listOwn',
+            input,
+            schema: ExperienceDepartureParentSchema,
+            execute: async ({ experienceId }, actor) => {
+                await this.assertOwner({ actor, experienceId });
+                const [items, count, allowance] = await Promise.all([
+                    this.model.listForExperience({ experienceId }),
+                    this.model.countForOwner({ ownerId: actor.id, now: new Date() }),
+                    this.gate.allowance({ userId: actor.id })
+                ]);
+                return { ...allowance, count, items: items.map(ownerProjection) };
+            }
+        });
+    }
+
+    /** Creates one outing, reserving a quota slot only if it will count. */
+    createOwn(
+        input: ListingInput & { data: ExperienceDepartureCreate }
+    ): Promise<ServiceOutput<OwnerDeparture>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'createOwn',
+            input,
+            privateLogInput: { experienceId: input.experienceId },
+            schema: ExperienceDepartureParentSchema.extend({ data: this.createSchema }),
+            execute: async ({ experienceId, data }, actor) =>
+                withTransaction(async (tx) => {
+                    await this.assertOwner({ actor, experienceId, tx });
+                    await this.model.lockOwner({ ownerId: actor.id, tx });
+                    const row = {
+                        ...data,
+                        startsAt: new Date(data.startsAt),
+                        status: data.status ?? 'SCHEDULED'
+                    } as const;
+                    const now = new Date();
+                    await this.gate.enforce({
+                        userId: actor.id,
+                        count: counts(row, now)
+                            ? async () =>
+                                  1 +
+                                  (await this.model.countForOwner({ ownerId: actor.id, now, tx }))
+                            : undefined
+                    });
+                    return ownerProjection(
+                        await this.model.create(
+                            { ...row, experienceId, createdById: actor.id, updatedById: actor.id },
+                            tx
+                        )
+                    );
+                })
+        });
+    }
+
+    /** Updates one outing; only a transition into a counted state spends a slot. */
+    patchOwn(
+        input: DepartureInput & { data: ExperienceDeparturePatch }
+    ): Promise<ServiceOutput<OwnerDeparture>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'patchOwn',
+            input,
+            privateLogInput: { experienceId: input.experienceId, departureId: input.departureId },
+            schema: ExperienceDepartureParamsSchema.extend({ data: this.updateSchema }),
+            execute: async ({ experienceId, departureId, data }, actor) =>
+                withTransaction(async (tx) => {
+                    await this.assertOwner({ actor, experienceId, tx });
+                    await this.model.lockOwner({ ownerId: actor.id, tx });
+                    const where = { id: departureId, experienceId, deletedAt: null };
+                    const existing = await this.model.findOne(where, tx);
+                    if (!existing) notFound('experienceDeparture');
+                    const { startsAt, ...rest } = data;
+                    const patch = {
+                        ...rest,
+                        ...(startsAt ? { startsAt: new Date(startsAt) } : {})
+                    };
+                    const next = {
+                        startsAt: patch.startsAt ?? existing.startsAt,
+                        status: patch.status ?? existing.status
+                    };
+                    const now = new Date();
+                    if (!counts(existing, now) && counts(next, now)) {
+                        await this.gate.enforce({
+                            userId: actor.id,
+                            count: async () =>
+                                1 + (await this.model.countForOwner({ ownerId: actor.id, now, tx }))
+                        });
+                    }
+                    const updated = await this.model.update(
+                        where,
+                        { ...patch, updatedById: actor.id, updatedAt: now },
+                        tx
+                    );
+                    if (!updated) notFound('experienceDeparture');
+                    return ownerProjection(updated);
+                })
+        });
+    }
+
+    /** Soft deletes an outing, regardless of remaining allowance. */
+    deleteOwn(input: DepartureInput): Promise<ServiceOutput<{ deleted: true }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'deleteOwn',
+            input,
+            schema: ExperienceDepartureParamsSchema,
+            execute: async ({ experienceId, departureId }, actor) =>
+                withTransaction(async (tx) => {
+                    await this.assertOwner({ actor, experienceId, tx });
+                    await this.model.lockOwner({ ownerId: actor.id, tx });
+                    const deleted = await this.model.softDelete(
+                        { id: departureId, experienceId, deletedAt: null },
+                        actor.id,
+                        tx
+                    );
+                    if (!deleted) notFound('experienceDeparture');
+                    return { deleted: true } as const;
+                })
+        });
+    }
+
+    /** Public, session-independent read. Cancelled rows and private notes are omitted. */
+    listUpcoming(input: ListingInput): Promise<ServiceOutput<PublicExperienceDepartures>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'listUpcoming',
+            input,
+            schema: ExperienceDepartureParentSchema,
+            execute: async ({ experienceId }) => {
+                const listing = await experienceModel.findOne({
+                    id: experienceId,
+                    publicationStatus: PublicationStatusEnum.PUBLISHED,
+                    deletedAt: null
+                });
+                if (!listing) notFound('experience');
+                const { enabled, limit } = await this.gate.allowance({ userId: listing.ownerId });
+                if (!enabled || limit === 0) return { items: [] };
+                const rows = await this.model.listUpcoming({
+                    experienceId,
+                    ownerId: listing.ownerId,
+                    now: new Date(),
+                    limit
+                });
+                return {
+                    items: rows.flatMap(({ id, startsAt, capacity, status }) =>
+                        status === 'CANCELLED'
+                            ? []
+                            : [{ id, startsAt: startsAt.toISOString(), capacity, status }]
+                    )
+                };
+            }
+        });
+    }
+}

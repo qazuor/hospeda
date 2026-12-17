@@ -43,6 +43,7 @@ const ISLANDS: Readonly<Record<string, string>> = {
     ExternalReputationSection: 'src/components/host/ExternalReputationSection.client.tsx',
     ListingTranslationsSection:
         'src/components/account/editor/ListingTranslationsSection.client.tsx',
+    ExperienceDeparturesEditor: 'src/components/experience/ExperienceDeparturesEditor.client.tsx',
     VenuePromotionsManager: 'src/components/venue/VenuePromotionsManager.client.tsx',
     VenueMenuManager: 'src/components/venue/VenueMenuManager.client.tsx',
     VenueDailySpecialsManager: 'src/components/venue/VenueDailySpecialsManager.client.tsx',
@@ -91,9 +92,10 @@ const PAGES = EDITORS.flatMap(({ dir, registries }) =>
 );
 
 describe('editor save signal per page (HOS-2487, AC-3)', () => {
-    it('covers all 32 section pages', () => {
+    it('covers all 33 section pages', () => {
         // 31 + `reputacion` (HOS-3048: venue/experience external reputation).
-        expect(PAGES).toHaveLength(32);
+        // 32 + `salidas` (HOS-1040: experience scheduled departures).
+        expect(PAGES).toHaveLength(33);
     });
 
     it('the shell mounts the shared chip for auto and bar sections, preserving SSR', () => {
