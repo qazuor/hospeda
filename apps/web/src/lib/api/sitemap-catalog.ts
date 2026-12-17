@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+/**
+ * `type` is a plain enum string for accommodations, venues and experiences, but
+ * an object `{ slug, name, nameI18n }` for partners. Both normalise to a string
+ * (the object's slug), so grouping consumers never see an object.
+ */
+const itemTypeSchema = z
+    .union([z.string(), z.looseObject({ slug: z.string().nullish() })])
+    .nullish()
+    .transform((value) => (typeof value === 'object' && value !== null ? value.slug : value));
+
 const itemSchema = z.looseObject({
     slug: z.string().nullish(),
     id: z.string().nullish(),
@@ -7,7 +17,7 @@ const itemSchema = z.looseObject({
     updated_at: z.string().nullish(),
     accommodationsCount: z.number().nullish(),
     eventsCount: z.number().nullish(),
-    type: z.string().nullish(),
+    type: itemTypeSchema,
     destinationId: z.string().nullish(),
     location: z.object({ destinationId: z.string().nullish() }).nullish(),
     attractions: z.array(z.object({ id: z.string().nullish() })).nullish(),
