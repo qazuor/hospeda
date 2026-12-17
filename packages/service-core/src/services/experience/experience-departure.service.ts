@@ -117,6 +117,16 @@ export class ExperienceDepartureService extends BaseCrudService<
         return this.deny();
     }
 
+    /**
+     * Departures have no free-text surface: every generic list or search entry
+     * point is denied and reads are scoped to a parent experience. Declaring no
+     * columns is an explicit decision (see `DECLARED_EXCEPTIONS` in the
+     * searchable-columns guard), not an inherited `['name']` the table lacks.
+     */
+    protected override getSearchableColumns(): string[] {
+        return [];
+    }
+
     private deny(): never {
         throw new ServiceError(
             ServiceErrorCode.FORBIDDEN,

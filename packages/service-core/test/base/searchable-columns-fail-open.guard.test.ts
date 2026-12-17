@@ -132,6 +132,10 @@ const DECLARED_EXCEPTIONS: ReadonlyArray<{ readonly service: string; readonly re
         reason: 'exchange_rates has no text column at all: a uuid, four Postgres enums (fromCurrency, toCurrency, rateType, source), two numerics, a boolean and four timestamps. Free-text search has no surface here.'
     },
     {
+        service: 'ExperienceDepartureService',
+        reason: 'HOS-1040: departures are parent-scoped (owner CRUD and public reads by experience). Every generic list/search/count entry point is denied, and the table has no text identifier for a term to match (startsAt, status, capacity, notes). There is no search surface.'
+    },
+    {
         service: 'HostTradeCategoryService',
         reason: "HOS-919: the term must match slug OR a per-locale name OR a per-locale keyword (JSONB), which no column list can express — returning ['slug'] would AND a slug filter onto that OR and break name search. adminList() carries the term to _executeAdminSearch, which builds the condition with buildCatalogSearchCondition (unit + real-DB tests). adminList() is the only caller (apps/api admin list route); list() is not exposed with a search param and would fail open if it ever were."
     },
