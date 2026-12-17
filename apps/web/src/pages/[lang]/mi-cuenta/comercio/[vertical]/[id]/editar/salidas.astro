@@ -1,0 +1,27 @@
+---
+import { EntitlementKeyEnum } from '@repo/schemas';
+import { ExperienceDeparturesEditor } from '@/components/experience/ExperienceDeparturesEditor.client';
+import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
+import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
+import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
+import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
+import { createTranslations } from '@/lib/i18n';
+
+export const prerender = false;
+const denied = guardVenueOrExperienceArea({ astro: Astro });
+if (denied) return denied;
+const resolution = await resolveListingEditorPage({ astro: Astro, sectionSlug: 'salidas' });
+if (resolution.redirect) return resolution.redirect;
+if (resolution.error) return resolution.error;
+const { detail, locale, listingId, sectionId, registry } = resolution;
+const { t } = createTranslations(locale);
+const plans = (await fetchAudiencePlans({ audience: 'experience' }))
+    .filter((plan) => plan.entitlements.includes(EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES))
+    .map(({ name }) => ({ name }));
+---
+
+<ListingEditorSectionLayout locale={locale} registry={registry} listingId={listingId}
+    listingName={detail.name} currentSectionId={sectionId} currentSectionSlug="salidas"
+    title={t('listing.departures.title')}>
+    <ExperienceDeparturesEditor client:load id={listingId} locale={locale} plans={plans} />
+</ListingEditorSectionLayout>

@@ -13,6 +13,30 @@
         "locked": "The PDF sheet is available on the Premium plan of your category.",
         "premiumBadge": "Premium"
     },
+    "departures": {
+        "title": "Scheduled departures",
+        "upcoming": "Upcoming departures",
+        "presentation": "List the dates and times of your upcoming departures with an eligible plan. The schedule is for information only and does not accept bookings.",
+        "locked": "List your upcoming departures with a plan that includes this feature.",
+        "count": "{{count}} of {{limit}}",
+        "unlimited": "{{count}} with no limit",
+        "dateTime": "Date and time (Argentina)",
+        "capacity": "Estimated capacity",
+        "notes": "Private notes",
+        "status": "Status",
+        "scheduled": "Scheduled",
+        "full": "Full",
+        "cancelled": "Cancelled",
+        "add": "Add departure",
+        "edit": "Edit departure",
+        "cancel": "Cancel departure",
+        "delete": "Delete departure",
+        "confirmDelete": "Delete this departure?",
+        "close": "Close form",
+        "save": "Save departure",
+        "loading": "Loading departures…",
+        "empty": "No departures have been added yet."
+    },
     "owner": {
         "downloads": {
             "label": "Download",
@@ -177,6 +201,8 @@
                 "experiencePromotions": "Promotions",
                 "nightInfo": "Night out info",
                 "aiQuestions": "AI questions",
+                "externalReputation": "External reputation",
+                "departures": "Scheduled departures",
                 "seo": "Search engines (Google)"
             },
             "groups": {

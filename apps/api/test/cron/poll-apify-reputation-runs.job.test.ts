@@ -31,6 +31,7 @@
 
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pollApifyReputationRunsJob } from '../../src/cron/jobs/poll-apify-reputation-runs.job.js';
 import type { CronJobContext } from '../../src/cron/types.js';
 
 // ---------------------------------------------------------------------------
@@ -42,6 +43,8 @@ const {
     mockUpsertReputation,
     mockUpdateRunStatus,
     mockAutoEnableExternalReputation,
+    mockParentModelCtor,
+    mockParentAutoEnable,
     mockGetApifyRunStatus,
     mockGetApifyDatasetItems,
     mockGetReputationAdapter,
@@ -62,6 +65,8 @@ const {
         mockUpsertReputation: vi.fn().mockResolvedValue({}),
         mockUpdateRunStatus: vi.fn().mockResolvedValue(undefined),
         mockAutoEnableExternalReputation: vi.fn().mockResolvedValue({ enabled: false }),
+        mockParentModelCtor: vi.fn(),
+        mockParentAutoEnable: vi.fn().mockResolvedValue({ enabled: true }),
         mockGetApifyRunStatus: vi.fn().mockResolvedValue(null),
         mockGetApifyDatasetItems: vi.fn().mockResolvedValue([]),
         mockGetReputationAdapter: vi.fn().mockReturnValue({ mapDatasetItems }),
@@ -97,6 +102,10 @@ vi.mock('@repo/db', async (importOriginal) => {
                 updateRunStatus: mockUpdateRunStatus
             };
         }),
+        ExternalReputationParentModel: vi.fn().mockImplementation(function (vertical: string) {
+            mockParentModelCtor(vertical);
+            return { autoEnableExternalReputationIfUndecided: mockParentAutoEnable };
+        }),
         AccommodationModel: vi.fn().mockImplementation(function () {
             return {
                 autoEnableExternalReputationIfUndecided: mockAutoEnableExternalReputation
@@ -125,12 +134,6 @@ vi.mock('../../src/utils/logger.js', () => ({
 }));
 
 // ---------------------------------------------------------------------------
-// Import under test — AFTER mocks are declared
-// ---------------------------------------------------------------------------
-
-import { pollApifyReputationRunsJob } from '../../src/cron/jobs/poll-apify-reputation-runs.job.js';
-
-// ---------------------------------------------------------------------------
 // Test constants
 // ---------------------------------------------------------------------------
 
@@ -147,7 +150,8 @@ const LISTING_URL = 'https://booking.com/hotel/test-hotel';
 function makePendingRow(
     overrides: Partial<{
         id: string;
-        accommodationId: string;
+        accommodationId: string | null;
+        venueId: string | null;
         platform: string;
         listingId: string;
         apifyRunId: string | null;
@@ -163,6 +167,7 @@ function makePendingRow(
     return {
         id: ROW_ID,
         accommodationId: ACC_ID,
+        venueId: null,
         platform: 'BOOKING',
         listingId: LISTING_ID,
         apifyRunId: RUN_ID,
@@ -347,6 +352,30 @@ describe('Poll Apify Reputation Runs Cron Job', () => {
 
             expect(mockAutoEnableExternalReputation).toHaveBeenCalledTimes(1);
             expect(mockAutoEnableExternalReputation).toHaveBeenCalledWith({ id: ACC_ID });
+        });
+
+        it('writes a venue row through its own FK and auto-enables the venue, never an accommodation', async () => {
+            const VENUE_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+            mockFindPendingRuns.mockResolvedValue([
+                makePendingRow({
+                    accommodationId: null,
+                    venueId: VENUE_ID,
+                    platform: 'GOOGLE'
+                })
+            ]);
+            mockGetApifyRunStatus.mockResolvedValue({
+                status: 'SUCCEEDED',
+                defaultDatasetId: DATASET_ID
+            });
+
+            await pollApifyReputationRunsJob.handler(makeCtx());
+
+            expect(mockUpsertReputation).toHaveBeenCalledWith(
+                expect.objectContaining({ target: { vertical: 'venue', listingId: VENUE_ID } })
+            );
+            expect(mockParentModelCtor).toHaveBeenCalledWith('venue');
+            expect(mockParentAutoEnable).toHaveBeenCalledWith({ id: VENUE_ID });
+            expect(mockAutoEnableExternalReputation).not.toHaveBeenCalled();
         });
 
         it('does NOT auto-enable when the resolved data has no rating or snippets', async () => {

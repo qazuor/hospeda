@@ -48,7 +48,10 @@ export const VenueFaqPublicSchema = BaseFaqPublicSchema.extend({
     id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
 
     /** The venue listing this FAQ belongs to. */
-    venueId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
+    venueId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
+
+    /** HOS-962: whether agent channels may use this FAQ (absent reads as `true`). */
+    isUsableByAi: z.boolean().optional()
 });
 
 /** TypeScript type for {@link VenueFaqPublicSchema}. */

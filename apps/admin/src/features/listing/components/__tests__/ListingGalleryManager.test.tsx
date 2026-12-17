@@ -99,7 +99,10 @@ vi.mock('@/hooks/use-auth-context', () => ({
 }));
 
 // @repo/schemas mock — provide ModerationStatusEnum (HOS-2495: no listing cap)
-vi.mock('@repo/schemas', () => ({
+// Spread the real module so exports reached through shared code (e.g. the
+// error parsers in `@/lib/errors`) stay defined; only the values below are pinned.
+vi.mock('@repo/schemas', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/schemas')>()),
     ModerationStatusEnum: { APPROVED: 'APPROVED', PENDING: 'PENDING', REJECTED: 'REJECTED' }
 }));
 

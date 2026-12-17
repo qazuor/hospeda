@@ -407,7 +407,10 @@ export const AccommodationPublicSchema = AccommodationSchema.pick({
                 answer: z.string(),
                 category: z.string().nullable(),
                 questionI18n: I18nTextSchema.nullish(),
-                answerI18n: I18nTextSchema.nullish()
+                answerI18n: I18nTextSchema.nullish(),
+                // HOS-962: whether agent channels (AI chat, the Markdown twin) may
+                // use this FAQ. Absent on rows that predate the flag (reads as `true`).
+                isUsableByAi: z.boolean().optional()
             })
         )
         .optional(),

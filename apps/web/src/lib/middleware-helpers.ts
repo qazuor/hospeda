@@ -356,6 +356,10 @@ export function isStaticAssetRoute({ path }: { path: string }): boolean {
      * endpoints (e.g. `*.json.ts`). These must skip middleware so the
      * trailing-slash enforcement below does not 301-redirect them to a
      * `/path/` form that Astro never resolves for file-extension routes.
+     * `md` is deliberately NOT here (HOS-962): a bypass skips every guard
+     * this middleware applies, for ANY path with the extension. The Markdown
+     * twins run the full pipeline and are exempted from the trailing-slash
+     * redirect alone, by an exact matcher (`isMarkdownTwinPath`).
      */
     const staticExtensions =
         /\.(ico|png|jpg|jpeg|webp|svg|gif|css|js|woff2?|ttf|eot|xml|txt|pdf|json)$/i;

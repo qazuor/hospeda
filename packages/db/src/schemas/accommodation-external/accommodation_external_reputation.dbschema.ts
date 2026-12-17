@@ -1,6 +1,7 @@
 import type { AccommodationExternalReputation, ExternalReviewSnippet } from '@repo/schemas';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
+    check,
     index,
     integer,
     jsonb,
@@ -17,6 +18,8 @@ import {
     ExternalReputationFetchStatusPgEnum,
     ExternalReputationRunStatusPgEnum
 } from '../enums.dbschema.ts';
+import { experiences } from '../experience/experiences.dbschema.ts';
+import { venues } from '../venue/venue.dbschema.ts';
 import { accommodationExternalListings } from './accommodation_external_listings.dbschema.ts';
 
 /**
@@ -33,9 +36,13 @@ export const accommodationExternalReputation = pgTable(
     {
         id: uuid('id').primaryKey().defaultRandom(),
         /** FK to the accommodation whose reputation this row caches. */
-        accommodationId: uuid('accommodation_id')
-            .notNull()
-            .references(() => accommodations.id, { onDelete: 'cascade' }),
+        accommodationId: uuid('accommodation_id').references(() => accommodations.id, {
+            onDelete: 'cascade'
+        }),
+        venueId: uuid('venue_id').references(() => venues.id, { onDelete: 'cascade' }),
+        experienceId: uuid('experience_id').references(() => experiences.id, {
+            onDelete: 'cascade'
+        }),
         /** Platform from which this reputation data was fetched. */
         platform: ExternalPlatformPgEnum('platform').notNull(),
         /**
@@ -107,6 +114,21 @@ export const accommodationExternalReputation = pgTable(
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
     },
     (table) => ({
+        exactlyOneListing: check(
+            'accommodation_external_reputation_exactly_one_listing',
+            sql`num_nonnulls(${table.accommodationId}, ${table.venueId}, ${table.experienceId}) = 1`
+        ),
+        venueIndex: index('accommodation_external_reputation_venue_id_idx').on(table.venueId),
+        experienceIndex: index('accommodation_external_reputation_experience_id_idx').on(
+            table.experienceId
+        ),
+        venuePlatform: uniqueIndex('accommodation_external_reputation_venue_platform_uniq').on(
+            table.venueId,
+            table.platform
+        ),
+        experiencePlatform: uniqueIndex(
+            'accommodation_external_reputation_experience_platform_uniq'
+        ).on(table.experienceId, table.platform),
         /** Index for FK lookup — all cached reputations for a given accommodation. */
         accommodation_external_reputation_accommodationId_idx: index(
             'accommodation_external_reputation_accommodationId_idx'

@@ -86,6 +86,7 @@ export const KNOWN_LIMIT_KEYS = new Set([
     // `billing.limit.generic.*`, which never names the vertical just hit.
     'max_venues',
     'max_experiences',
+    'max_experience_departures',
     // HOS-690 AC-23 — closing the gap the exhaustiveness guard found: these 11
     // keys had NO `billing.limit.<key>.*` entry at all in any locale and were
     // silently absent from this Set. None currently reaches this helper (no

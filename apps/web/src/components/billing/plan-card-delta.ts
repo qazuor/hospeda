@@ -61,6 +61,7 @@ export const LIMIT_DISPLAY_ORDER: readonly string[] = [
     LimitKeyEnum.MAX_STAFF_ACCOUNTS,
     LimitKeyEnum.MAX_VENUES,
     LimitKeyEnum.MAX_EXPERIENCES,
+    LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES,
     LimitKeyEnum.MAX_FAVORITES,
     LimitKeyEnum.MAX_COLLECTIONS,
     LimitKeyEnum.MAX_SEARCH_HISTORY_ENTRIES,

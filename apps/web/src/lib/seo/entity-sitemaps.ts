@@ -2,6 +2,7 @@ import { CACHE_TAG_COLLECTIONS, CACHE_TAG_HOME } from '@repo/cache-tags';
 import { fetchSitemapCatalog, type SitemapCatalogItem } from '../api/sitemap-catalog';
 import { getApiUrl, getSiteUrl } from '../env';
 import { annualAgendaPath, discoverAgendaYears } from '../events/annual-agenda';
+import { isSupersededEvent } from '../events/event-succession';
 import { ACCOMMODATION_TYPE_SLUG_BY_ENUM, EVENT_CATEGORY_SLUG_BY_ENUM } from '../facet-slugs';
 import { webLogger } from '../logger';
 import { groupSitemapCollection } from './collection-sitemap';
@@ -162,6 +163,8 @@ function buildGroupEntries({
             if (!item.slug) continue;
             if (entityKind === 'destination' && isThinDestination(destinationListItemCounts(item)))
                 continue;
+            // HOS-3086: a superseded edition answers 301 to its successor, so it is not canonical.
+            if (entityKind === 'event' && isSupersededEvent({ event: item })) continue;
             entries.push(
                 ...buildLocalizedUrlEntries({
                     path: ENTITY_PUBLIC_PATHS[entityKind](item.slug),
@@ -225,10 +228,12 @@ function buildGroupEntries({
                 keyOf: (item) => (typeof item.category === 'string' ? item.category : undefined)
             });
             for (const [category, slug] of Object.entries(EVENT_CATEGORY_SLUG_BY_ENUM)) {
+                // The category page is noindex when it has no events, so an empty
+                // category is left out (same population as the destination listings).
                 entries.push(
-                    ...listing(
+                    ...nonemptyListing(
                         `/eventos/categoria/${slug}/`,
-                        byCategory.get(category) ?? [],
+                        byCategory.get(category),
                         'monthly'
                     )
                 );

@@ -198,6 +198,14 @@ export const LISTING_SECTIONS = {
             fields: ['seo'],
             order: 15,
             group: 'management'
+        },
+        {
+            id: 'externalReputation',
+            vertical: 'venue',
+            common: true,
+            fields: [],
+            order: 16,
+            group: 'management'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
     experience: [
@@ -335,6 +343,15 @@ export const LISTING_SECTIONS = {
             group: 'content'
         },
         {
+            id: 'departures',
+            vertical: 'experience',
+            common: true,
+            entitlementKey: K.MANAGE_EXPERIENCE_DEPARTURES,
+            fields: [],
+            order: 10,
+            group: 'content'
+        },
+        {
             id: 'translations',
             vertical: 'experience',
             common: true,
@@ -347,6 +364,14 @@ export const LISTING_SECTIONS = {
             vertical: 'experience',
             common: true,
             fields: ['seo'],
+            order: 12,
+            group: 'management'
+        },
+        {
+            id: 'externalReputation',
+            vertical: 'experience',
+            common: true,
+            fields: [],
             order: 12,
             group: 'management'
         }

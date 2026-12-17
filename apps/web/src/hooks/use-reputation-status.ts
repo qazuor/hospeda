@@ -13,6 +13,7 @@
  * SPEC-250 Phase 7 — Owner UI polling hook.
  */
 
+import type { ReputationVertical } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApiUrl } from '@/lib/env';
 
@@ -80,7 +81,7 @@ interface StatusApiResponse {
 const POLL_INTERVAL_MS = 10_000;
 // HOS-290: absolute base — a relative path here 404s against the Astro server
 // (the API lives on a different host and the web serves no `/api/v1/*` route).
-const STATUS_BASE = `${getApiUrl()}/api/v1/protected/accommodations`;
+const STATUS_BASE = `${getApiUrl()}/api/v1/protected`;
 
 // ---------------------------------------------------------------------------
 // Hook
@@ -98,7 +99,8 @@ const STATUS_BASE = `${getApiUrl()}/api/v1/protected/accommodations`;
  */
 export function useReputationStatus(
     accommodationId: string,
-    enabled: boolean
+    enabled: boolean,
+    vertical: ReputationVertical = 'accommodation'
 ): UseReputationStatusResult {
     const [platforms, setPlatforms] = useState<
         Readonly<Partial<Record<string, ReputationPlatformStatus>>>
@@ -130,7 +132,7 @@ export function useReputationStatus(
     const fetchStatus = useCallback(async (): Promise<{ ok: boolean; settled?: boolean }> => {
         try {
             const res = await fetch(
-                `${STATUS_BASE}/${accommodationId}/external-reputation/status`,
+                `${STATUS_BASE}/${vertical}s/${accommodationId}/external-reputation/status`,
                 { credentials: 'include' }
             );
 
@@ -154,7 +156,7 @@ export function useReputationStatus(
             // Transient network error — stay silent, retry on next tick.
             return { ok: true };
         }
-    }, [accommodationId]);
+    }, [accommodationId, vertical]);
 
     useEffect(() => {
         if (!enabled) {

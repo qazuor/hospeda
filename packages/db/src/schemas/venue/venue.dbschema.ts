@@ -241,6 +241,13 @@ export const venues = pgTable(
          * knows the alternative was considered and why it lost.
          */
         featuredByEntitlement: boolean('featured_by_entitlement').notNull().default(false),
+        showExternalReputation: boolean('show_external_reputation').notNull().default(false),
+        externalReputationToggleDecidedAt: timestamp('external_reputation_toggle_decided_at', {
+            withTimezone: true
+        }),
+        externalReputationAutoEnabledAt: timestamp('external_reputation_auto_enabled_at', {
+            withTimezone: true
+        }),
         // HOS-3048: admin-set verification badge, mirroring `accommodations` (SPEC-291).
         // NO KYC: a manual admin action only. `verifiedAt` and `verifiedById` audit who
         // last verified or unverified. Public exposure is gated by the owner's

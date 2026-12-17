@@ -1,0 +1,21 @@
+.stack {
+    display: grid;
+    gap: var(--space-3);
+}
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+.badge {
+    color: var(--core-muted-foreground);
+}
+
+.stack[hidden],
+.row[hidden] {
+    display: none;
+}

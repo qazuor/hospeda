@@ -11,6 +11,7 @@
  * The refresh is a persisting action, reported through `runEditorAutoSave`.
  */
 
+import type { ReputationVertical } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { runEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
 import { type ReputationPlatformStatus, useReputationStatus } from '@/hooks/use-reputation-status';
@@ -42,10 +43,12 @@ export interface UseReputationRefreshResult {
  */
 export function useReputationRefresh({
     accommodationId,
+    vertical = 'accommodation',
     reload,
     t
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
     readonly reload: () => Promise<void>;
     readonly t: TranslationFn;
 }): UseReputationRefreshResult {
@@ -60,7 +63,7 @@ export function useReputationRefresh({
         platforms: statusPlatforms,
         allSettled,
         error
-    } = useReputationStatus(accommodationId, asyncPending);
+    } = useReputationStatus(accommodationId, asyncPending, vertical);
 
     // Stop polling once every platform has settled.
     useEffect(() => {
@@ -77,7 +80,7 @@ export function useReputationRefresh({
         const holder: { outcome: RefreshResult } = { outcome: { kind: 'failed' } };
         const ok = await runEditorAutoSave({
             save: async () => {
-                holder.outcome = await requestRefresh({ accommodationId });
+                holder.outcome = await requestRefresh({ accommodationId, vertical });
                 return holder.outcome.kind === 'enqueued' || holder.outcome.kind === 'inline';
             },
             retry: () => void refreshRef.current()
@@ -100,7 +103,7 @@ export function useReputationRefresh({
             setFeedback(outcome.nothingToRefresh ? 'noPlatforms' : 'inlineSuccess');
         }
         await reload();
-    }, [accommodationId, reload, t]);
+    }, [accommodationId, vertical, reload, t]);
     refreshRef.current = refresh;
 
     return {

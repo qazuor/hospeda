@@ -1,0 +1,45 @@
+---
+import { DEPARTURE_TIME_ZONE, type transformExperienceDepartures } from '@/lib/api/experience-departures';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import styles from './ExperienceDepartures.module.css';
+
+interface Props {
+    readonly items: ReturnType<typeof transformExperienceDepartures>;
+    readonly locale: SupportedLocale;
+}
+
+const { items, locale } = Astro.props;
+const { t } = createTranslations(locale);
+const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: DEPARTURE_TIME_ZONE });
+---
+
+{items.length > 0 && <section class={styles.stack} data-experience-departures aria-labelledby="experience-departures-heading">
+    <h2 id="experience-departures-heading">{t('listing.departures.upcoming')}</h2>
+    <ul class={styles.stack}>
+        {items.map(({ id, startsAt, full }) => <li class={styles.row} data-departure={id} data-starts-at={startsAt}>
+            <time datetime={startsAt}>{dateTime.format(new Date(startsAt))}</time>
+            {full && <span class={styles.badge}>{t('listing.departures.full')}</span>}
+        </li>)}
+    </ul>
+</section>}
+
+<script>
+    import { getDepartureVisibility } from './departure-visibility';
+
+    function hidePastDepartures() {
+        const section = document.querySelector<HTMLElement>('[data-experience-departures]');
+        if (!section) return;
+
+        const rows = Array.from(section.querySelectorAll<HTMLElement>('[data-starts-at]'));
+        const { visibleRows, showSection } = getDepartureVisibility({
+            startsAt: rows.map((row) => row.dataset.startsAt ?? ''),
+            now: Date.now()
+        });
+        rows.forEach((row, index) => { row.hidden = !visibleRows[index]; });
+        section.hidden = !showSection;
+    }
+
+    hidePastDepartures();
+    document.addEventListener('astro:page-load', hidePastDepartures);
+    window.addEventListener('pageshow', hidePastDepartures);
+</script>

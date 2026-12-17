@@ -52,6 +52,8 @@ import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import VenueEventsCta from '@/components/venue/VenueEventsCta.astro';
 import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
+import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
+import { getListingExternalReputation } from '@/lib/api/endpoints';
 import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
 import FaqAccordion from '@/components/accommodation/FaqAccordion.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
@@ -60,6 +62,7 @@ import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracke
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { faqsInPageLanguage, toVenueDetailPageProps } from '@/lib/api/transforms';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
@@ -145,6 +148,7 @@ const blockLang = resolveBlockLangs({ entity: raw, locale });
 // public payload carries no publication field to re-check.
 
 const venue = toVenueDetailPageProps({ item: raw, locale });
+const reputationPromise = getListingExternalReputation({ vertical: 'venue', listingId: venue.id });
 const dimensionRatings = resolveDimensionAverages({ vertical: 'venue', rating: venue.rating });
 
 // --- Edge cacheability (HOS-369 W2-4) ---
@@ -204,6 +208,7 @@ const reviewsResult =
 const faqsResult =
     faqsSettled.status === 'fulfilled' ? faqsSettled.value : null;
 
+const reputation = await reputationPromise;
 const reviews: readonly VenueReviewPublicItem[] =
     reviewsResult?.ok ? reviewsResult.data.items : [];
 const totalReviews: number =
@@ -554,6 +559,7 @@ const headerProps = {
     ogRating={venue.averageRating > 0 ? venue.averageRating.toFixed(1) : undefined}
     analyticsTag={venue.id}
     translation={translation}
+    markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'venue', locale, slug })}
 >
     <VenueJsonLd
         slot="head-extra"
@@ -721,6 +727,7 @@ const headerProps = {
                 locale={locale}
                 dimensionRatings={dimensionRatings}
             />
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
 
             <!-- Leave a review (authenticated visitors submit; anonymous see a sign-in CTA) -->
             <section class="venue-detail__review-form">

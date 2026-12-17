@@ -29,11 +29,14 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
 // has_verification_badge: HOS-3048 grants it to venue and experience Premium through the seed
 // data-migration 0228 (`PRODUCTION_PLAN_VERIFICATION_BADGE_GRANTS`), not through the frozen
 // baseline in `catalog.ts`, so no catalog plan carries it.
+// manage_experience_departures: HOS-1040 grants it to the experience plans through the seed
+// data-migration 0233, not through the frozen baseline in `catalog.ts`, so no catalog plan carries it.
 const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
     'can_embed_video',
     'create_promotions',
     'can_use_rich_description',
-    'has_verification_badge'
+    'has_verification_badge',
+    'manage_experience_departures'
 ];
 type Catalog = typeof LISTING_SECTIONS;
 type Section = {

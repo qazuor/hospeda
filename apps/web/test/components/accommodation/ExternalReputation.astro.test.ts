@@ -125,3 +125,49 @@ describe('ExternalReputation.astro', () => {
         });
     });
 });
+
+const readPage = (page: string): string =>
+    readFileSync(
+        new URL(`../../../src/pages/[lang]/${page}/[slug].astro`, import.meta.url),
+        'utf8'
+    );
+
+it.each([
+    ['comer-y-salir', 'venue'],
+    ['experiencias', 'experience']
+])('renders the shared reputation block on %s using its own public endpoint', (page, vertical) => {
+    const source = readPage(page);
+    expect(source).toContain(
+        `getListingExternalReputation({ vertical: '${vertical}', listingId: ${vertical}.id })`
+    );
+    expect(source).toMatch(
+        /<ExternalReputation\s+reputationData=\{reputation.ok \? reputation.data :/
+    );
+});
+
+it.each([
+    ['comer-y-salir', '<VenueReviewsPreview'],
+    ['experiencias', '<ExperienceReviews']
+])('places the reputation block inside the reviews slot, after the reviews preview, on %s', (page, previewTag) => {
+    // Strip HTML, JSX-expression and line comments so a commented-out invocation never counts as markup.
+    const source = readPage(page)
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const slotStart = source.indexOf('<ListingDetailSlot name="reviews"');
+    expect(slotStart, 'the page declares a reviews slot').toBeGreaterThanOrEqual(0);
+    const slotEnd = source.indexOf('</ListingDetailSlot>', slotStart);
+    expect(slotEnd, 'the reviews slot is closed').toBeGreaterThan(slotStart);
+    const slot = source.slice(slotStart, slotEnd);
+
+    const previewIndex = slot.indexOf(previewTag);
+    const reputationIndex = slot.indexOf('<ExternalReputation');
+
+    expect(previewIndex, 'the reviews preview sits inside the reviews slot').toBeGreaterThan(-1);
+    expect(reputationIndex, 'ExternalReputation sits inside the reviews slot').toBeGreaterThan(-1);
+    expect(previewIndex).toBeLessThan(reputationIndex);
+    expect(reputationIndex).toBeLessThan(slot.length);
+    // One block per page: a second copy outside the slot would still pass the checks above.
+    expect(source.match(/<ExternalReputation\b/g)).toHaveLength(1);
+});

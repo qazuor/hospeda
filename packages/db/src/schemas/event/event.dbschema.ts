@@ -9,7 +9,16 @@ import type {
     TranslationMeta
 } from '@repo/schemas';
 import { relations } from 'drizzle-orm';
-import { boolean, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+    type AnyPgColumn,
+    boolean,
+    index,
+    jsonb,
+    pgTable,
+    text,
+    timestamp,
+    uuid
+} from 'drizzle-orm/pg-core';
 import { destinations } from '../destination/destination.dbschema.ts';
 import {
     EventCategoryPgEnum,
@@ -54,6 +63,14 @@ export const events = pgTable(
         destinationId: uuid('destination_id').references(() => destinations.id, {
             onDelete: 'set null'
         }),
+        // HOS-3086: the next edition of a recurring event. When the chain that
+        // starts here reaches a PUBLISHED edition, this edition's public page
+        // answers 301 to it. Set by hand in the admin, never inferred.
+        // ON DELETE SET NULL: hard-deleting the successor unlinks it, and the
+        // predecessor goes back to answering 200.
+        succeededByEventId: uuid('succeeded_by_event_id').references((): AnyPgColumn => events.id, {
+            onDelete: 'set null'
+        }),
         pricing: jsonb('pricing').$type<EventPrice>(),
         contact: jsonb('contact').$type<ContactInfo>(),
         visibility: VisibilityPgEnum('visibility').notNull().default('PUBLIC'),
@@ -87,7 +104,12 @@ export const events = pgTable(
         events_moderationState_idx: index('events_moderationState_idx').on(table.moderationState),
         events_authorId_idx: index('events_authorId_idx').on(table.authorId),
         // Index for filtering events by destination (REQ-096-02)
-        events_destinationId_idx: index('events_destination_id_idx').on(table.destinationId)
+        events_destinationId_idx: index('events_destination_id_idx').on(table.destinationId),
+        // HOS-3086: predecessor lookup (who points at this edition) on every
+        // state change of an edition, to purge their cached 301/200.
+        events_succeededByEventId_idx: index('events_succeeded_by_event_id_idx').on(
+            table.succeededByEventId
+        )
     })
 );
 

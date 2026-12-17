@@ -2168,8 +2168,22 @@
     {
       "idx": 310,
       "version": "7",
-      "when": 1797462113094,
-      "tag": "0310_eager_war_machine",
+      "when": 1797463078703,
+      "tag": "0310_hos3086_event_succession",
+      "breakpoints": true
+    },
+    {
+      "idx": 311,
+      "version": "7",
+      "when": 1797463078704,
+      "tag": "0311_lonely_earthquake",
+      "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1797470000000,
+      "tag": "0312_melodic_wonder_man",
       "breakpoints": true
     }
   ]

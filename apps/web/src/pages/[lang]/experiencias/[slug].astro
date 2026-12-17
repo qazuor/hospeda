@@ -30,6 +30,8 @@ import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
 import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
+import ExperienceDepartures from '@/components/experience/ExperienceDepartures.astro';
+import { experienceDeparturesApi, transformExperienceDepartures } from '@/lib/api/experience-departures';
 import OpeningHoursSection from '@/components/venue/OpeningHoursSection.astro';
 // Reused, not duplicated (HOS-1072): experiences read the SAME `amenities` /
 // `features` catalog as accommodations, so they share the i18n namespace
@@ -58,6 +60,8 @@ import ExperienceContactSection from '@/components/experience/ExperienceContactS
 import ExperienceFaqs from '@/components/experience/ExperienceFaqs.astro';
 import ExperiencePromotions from '@/components/experience/ExperiencePromotions.astro';
 import { ExperienceReviews } from '@/components/experience/ExperienceReviews.client';
+import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
+import { getListingExternalReputation } from '@/lib/api/endpoints';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
@@ -70,6 +74,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import { ListingContactBar } from '@/components/listing/contact/ListingContactBar.client';
@@ -124,6 +129,7 @@ const blockLang = resolveBlockLangs({ entity: raw, locale });
 // public payload carries no publication field to re-check.
 
 const experience = toExperienceDetailPageProps({ item: raw, locale });
+const reputationPromise = getListingExternalReputation({ vertical: 'experience', listingId: experience.id });
 
 // --- Edge cacheability (HOS-369 W2-4) ---
 // After the guard above — the 404/410 for missing, soft-deleted or
@@ -161,16 +167,20 @@ applyCacheHeaders({
 markResponseDegradedFromApi({ locals: Astro.locals, results: [result] });
 
 // --- Parallel secondary fetches (reviews + FAQs, inline FAQs first) ---
-const [secondary, similarSettled, nearbySettled] = await Promise.all([
+const [secondary, similarSettled, nearbySettled, departures] = await Promise.all([
     fetchExperienceSecondaryData({
         experienceId: experience.id,
         inlineFaqs: experience.faqs,
         fallbackTotalReviews: experience.reviewsCount
     }),
     Promise.allSettled([experiencesApi.getSimilar({ id: experience.id })]).then(([result]) => result),
-    Promise.allSettled([experiencesApi.getNearbyPois({ slug: experience.slug })]).then(([result]) => result)
+    Promise.allSettled([experiencesApi.getNearbyPois({ slug: experience.slug })]).then(([result]) => result),
+    experienceDeparturesApi.upcoming({ id: experience.id })
 ]);
+if (!departures.ok) markResponseDegraded({ locals: Astro.locals });
+const upcomingDepartures = departures.ok ? transformExperienceDepartures(departures.data) : [];
 const { reviews, totalReviews } = secondary;
+const reputation = await reputationPromise;
 // HOS-3081: only the FAQs translated into the page language are shown or marked up.
 const faqs = faqsInPageLanguage(secondary.faqs, locale);
 const similar = similarSettled.status === 'fulfilled' ? similarSettled.value : null;
@@ -355,6 +365,7 @@ const headerProps = {
     ogRating={experience.averageRating > 0 ? experience.averageRating.toFixed(1) : undefined}
     analyticsTag={experience.id}
     translation={translation}
+    markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'experience', locale, slug })}
 >
     <TouristAttractionJsonLd
         slot="head-extra"
@@ -470,6 +481,7 @@ const headerProps = {
                     locale={locale}
                     blockLang={blockLang}
                 />
+                <ExperienceDepartures items={upcomingDepartures} locale={locale} />
             </ListingDetailSlot>
         )}
 
@@ -521,6 +533,7 @@ const headerProps = {
                 locale={locale}
                 signInHref={buildLoginRedirect({ locale, currentUrl: `${canonicalPath}#${LISTING_SECTION_IDS.reviews}` })}
             />
+            <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
         </ListingDetailSlot>
 
         <!-- Slot 10: phone / email / website / socials the provider filled in

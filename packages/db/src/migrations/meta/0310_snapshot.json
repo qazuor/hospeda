@@ -1,5 +1,5 @@
 {
-  "id": "ee044fd5-ce49-4524-b67a-c93908cf84d4",
+  "id": "ab6c0199-912d-4020-b8ca-73195ad8d9d1",
   "prevId": "472aa9b6-c09a-4a0b-a101-c03bdd33e1e8",
   "version": "7",
   "dialect": "postgresql",
@@ -10856,6 +10856,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "succeeded_by_event_id": {
+          "name": "succeeded_by_event_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "pricing": {
           "name": "pricing",
           "type": "jsonb",
@@ -11112,6 +11118,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "events_succeeded_by_event_id_idx": {
+          "name": "events_succeeded_by_event_id_idx",
+          "columns": [
+            {
+              "expression": "succeeded_by_event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -11160,6 +11181,19 @@
           "tableTo": "destinations",
           "columnsFrom": [
             "destination_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "events_succeeded_by_event_id_events_id_fk": {
+          "name": "events_succeeded_by_event_id_events_id_fk",
+          "tableFrom": "events",
+          "tableTo": "events",
+          "columnsFrom": [
+            "succeeded_by_event_id"
           ],
           "columnsTo": [
             "id"
@@ -43838,7 +43872,6 @@
         "venue.editAll",
         "venue.delete",
         "venue.moderateReview",
-        "venue.createReview",
         "venue.moderationChange",
         "venue.verify",
         "experience.editOwn",
@@ -43847,7 +43880,6 @@
         "experience.editAll",
         "experience.delete",
         "experience.moderateReview",
-        "experience.createReview",
         "experience.moderationChange",
         "experience.verify",
         "partner.create",

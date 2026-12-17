@@ -18,18 +18,18 @@ import type {
     AccommodationExternalReputationModel,
     AccommodationModel
 } from '@repo/db';
-import { withTransaction } from '@repo/db';
+import { ExternalReputationParentModel, withTransaction } from '@repo/db';
 import type {
     AccommodationExternalListing,
     AccommodationExternalReputation,
-    ExternalReputationBlock
+    ExternalReputationBlock,
+    ReputationTarget
 } from '@repo/schemas';
 import {
     buildExternalReputationBlock,
     type ExternalFetchStatus,
     type ExternalPlatformEnum,
     type ExternalReputationRunStatus,
-    PermissionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
@@ -41,6 +41,12 @@ import type { ReputationFailureCode } from './adapters/adapter.types.js';
 import type { ReputationAdapterCredentials } from './adapters/index.js';
 import { getReputationAdapter } from './adapters/index.js';
 import { isWorkingReputationResult } from './is-working-reputation-result.js';
+import {
+    assertReputationEdit,
+    REPUTATION_PERMISSIONS,
+    reputationParentNotFound,
+    reputationScope
+} from './reputation-scope.js';
 
 /**
  * Maps an adapter's {@link ReputationFailureCode} onto the persisted
@@ -206,28 +212,16 @@ function isRateLimited(lastFetchedAt: Date | null | undefined, windowSeconds: nu
  */
 async function assertCanUpdateAccommodation(
     actor: Actor,
-    accommodationId: string,
-    accommodationModel: AccommodationModel,
-    tx?: Parameters<AccommodationModel['findById']>[1]
+    target: ReturnType<typeof reputationScope>,
+    accommodationModel: AccommodationModel | ExternalReputationParentModel,
+    tx?: Parameters<AccommodationModel['findById']>[1],
+    checkPermission = true
 ): Promise<void> {
-    const accommodation = await accommodationModel.findById(accommodationId, tx);
+    const accommodation = await accommodationModel.findById(target.listingId, tx);
     if (!accommodation || accommodation.deletedAt !== null) {
-        throw new ServiceError(
-            ServiceErrorCode.NOT_FOUND,
-            `Accommodation not found: ${accommodationId}`
-        );
+        throw reputationParentNotFound(target);
     }
-
-    const hasAny = hasPermission(actor, PermissionEnum.ACCOMMODATION_UPDATE_ANY);
-    const hasOwn = hasPermission(actor, PermissionEnum.ACCOMMODATION_UPDATE_OWN);
-
-    if (hasAny) return;
-    if (hasOwn && actor.id === accommodation.ownerId) return;
-
-    throw new ServiceError(
-        ServiceErrorCode.FORBIDDEN,
-        'Permission denied: ACCOMMODATION_UPDATE_OWN or ACCOMMODATION_UPDATE_ANY required, and actor must own the accommodation'
-    );
+    if (checkPermission) assertReputationEdit(actor, target, accommodation.ownerId);
 }
 
 // ---------------------------------------------------------------------------
@@ -336,27 +330,47 @@ export class AccommodationExternalReputationService {
      * @returns A discriminated ServiceOutput with {@link RefreshResult} on success.
      */
     async refresh(
-        accommodationId: string,
+        target: string | ReputationTarget,
         actor: Actor,
         ctx?: ServiceContext,
         options?: { bypassRateLimit?: boolean }
     ): Promise<ServiceOutput<RefreshResult>> {
+        return this.executeRefresh(target, actor, ctx, options?.bypassRateLimit ?? false, false);
+    }
+
+    /** Refresh a configured parent selected by the background job. */
+    async refreshScheduled(
+        target: ReputationTarget,
+        actor: Actor
+    ): Promise<ServiceOutput<RefreshResult>> {
+        return this.executeRefresh(target, actor, undefined, true, true);
+    }
+
+    private async executeRefresh(
+        target: string | ReputationTarget,
+        actor: Actor,
+        ctx: ServiceContext | undefined,
+        bypassRateLimit: boolean,
+        scheduled: boolean
+    ): Promise<ServiceOutput<RefreshResult>> {
+        const scope = reputationScope(target);
+        const accommodationId = scope.listingId;
+        const parentModel =
+            typeof target === 'string'
+                ? this.accommodationModel
+                : new ExternalReputationParentModel(scope.vertical);
+        const writeScope = typeof target === 'string' ? { accommodationId } : { target };
         try {
-            await assertCanUpdateAccommodation(
-                actor,
-                accommodationId,
-                this.accommodationModel,
-                ctx?.tx
-            );
+            await assertCanUpdateAccommodation(actor, scope, parentModel, ctx?.tx, !scheduled);
 
             // --- Rate limit check ---
             const rateLimitRaw = process.env.HOSPEDA_EXTREP_REFRESH_RATE_LIMIT ?? '1/600';
             const rateLimit = parseRateLimit(rateLimitRaw);
 
-            if (rateLimit && !options?.bypassRateLimit) {
+            if (rateLimit && !bypassRateLimit) {
                 // Find the most recent aggregateFetchedAt across all reputation rows for this accommodation.
                 const { items: existingReps } = await this.reputationModel.findAll(
-                    { accommodationId },
+                    scope.filter,
                     undefined,
                     undefined,
                     ctx?.tx
@@ -385,10 +399,7 @@ export class AccommodationExternalReputationService {
             }
 
             // --- Fetch enabled listings ---
-            const allListings = await this.listingModel.findByAccommodation(
-                accommodationId,
-                ctx?.tx
-            );
+            const allListings = await this.listingModel.findByAccommodation(target, ctx?.tx);
             const enabledListings = allListings.filter((l) => l.showReviews && l.deletedAt == null);
 
             const inlineSucceeded: ExternalPlatformEnum[] = [];
@@ -427,7 +438,7 @@ export class AccommodationExternalReputationService {
                         const now = new Date();
                         await this.reputationModel.upsertReputation(
                             {
-                                accommodationId,
+                                ...writeScope,
                                 platform: listing.platform,
                                 listingId: listing.id,
                                 rating: inlineResult.rating,
@@ -463,7 +474,7 @@ export class AccommodationExternalReputationService {
                             autoEnableAttempted = true;
                             try {
                                 const { enabled } =
-                                    await this.accommodationModel.autoEnableExternalReputationIfUndecided(
+                                    await parentModel.autoEnableExternalReputationIfUndecided(
                                         { id: accommodationId },
                                         ctx?.tx
                                     );
@@ -501,7 +512,7 @@ export class AccommodationExternalReputationService {
                             // Single atomic write: no partial-state window (OQ-1 resolution).
                             await this.reputationModel.upsertReputation(
                                 {
-                                    accommodationId,
+                                    ...writeScope,
                                     platform: listing.platform,
                                     listingId: listing.id,
                                     // Preserve any existing data quality fields unchanged.
@@ -527,7 +538,7 @@ export class AccommodationExternalReputationService {
                             // startRun returned null — adapter degraded gracefully.
                             await this.reputationModel.upsertReputation(
                                 {
-                                    accommodationId,
+                                    ...writeScope,
                                     platform: listing.platform,
                                     listingId: listing.id,
                                     rating: null,
@@ -556,7 +567,7 @@ export class AccommodationExternalReputationService {
                     try {
                         await this.reputationModel.upsertReputation(
                             {
-                                accommodationId,
+                                ...writeScope,
                                 platform: listing.platform,
                                 listingId: listing.id,
                                 rating: null,
@@ -633,11 +644,24 @@ export class AccommodationExternalReputationService {
      *   failure the empty block is returned so the detail page never breaks.
      */
     async listForDisplay(
-        accommodationId: string,
+        target: string | ReputationTarget,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ExternalReputationBlock>> {
         try {
-            const accommodation = await this.accommodationModel.findById(accommodationId, ctx?.tx);
+            const scope = reputationScope(target);
+            const parentModel =
+                typeof target === 'string'
+                    ? this.accommodationModel
+                    : new ExternalReputationParentModel(scope.vertical);
+            const accommodation = await parentModel.findById(scope.listingId, ctx?.tx);
+            if (
+                typeof target !== 'string' &&
+                (!accommodation ||
+                    accommodation.deletedAt ||
+                    accommodation.publicationStatus !== 'PUBLISHED')
+            ) {
+                throw reputationParentNotFound(scope);
+            }
 
             // Master toggle: if off, return empty block immediately.
             if (!accommodation?.showExternalReputation) {
@@ -647,10 +671,7 @@ export class AccommodationExternalReputationService {
             // Load the non-deleted listings first: they are the source of the
             // block. A listing with no reputation row yet must still be shown if
             // the owner enabled its link or its reviews.
-            const allListings = await this.listingModel.findByAccommodation(
-                accommodationId,
-                ctx?.tx
-            );
+            const allListings = await this.listingModel.findByAccommodation(target, ctx?.tx);
             const visibleListings = allListings.filter((l) => l.showLink || l.showReviews);
             if (visibleListings.length === 0) {
                 return { data: { items: [] } };
@@ -666,7 +687,7 @@ export class AccommodationExternalReputationService {
             // rewrites the row. Unjoined, the new listing shows as link-only.
             // Bounded: at most one row per platform (4 enum members).
             const { items: reputationRows } = await this.reputationModel.findAll(
-                { accommodationId },
+                scope.filter,
                 { pageSize: 200 },
                 undefined,
                 ctx?.tx
@@ -706,6 +727,8 @@ export class AccommodationExternalReputationService {
             const block = buildExternalReputationBlock(sources, ttlMs);
             return { data: block };
         } catch (_err) {
+            if (_err instanceof ServiceError)
+                return { error: { code: _err.code, message: _err.message } };
             // Public read: degrade gracefully — never surface 500 errors to the detail page.
             return { data: { items: [] } };
         }
@@ -731,12 +754,18 @@ export class AccommodationExternalReputationService {
      * @returns `{ data: { disabled: number } }` with the count of rows silenced.
      */
     async disableReputation(
-        accommodationId: string,
+        target: string | ReputationTarget,
         actor: Actor,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<{ disabled: number }>> {
+        const scope = reputationScope(target);
+        const accommodationId = scope.listingId;
+        const parentModel =
+            typeof target === 'string'
+                ? this.accommodationModel
+                : new ExternalReputationParentModel(scope.vertical);
         try {
-            if (!hasPermission(actor, PermissionEnum.ACCOMMODATION_UPDATE_ANY)) {
+            if (!hasPermission(actor, REPUTATION_PERMISSIONS[scope.vertical].any)) {
                 return {
                     error: {
                         code: ServiceErrorCode.FORBIDDEN,
@@ -745,12 +774,12 @@ export class AccommodationExternalReputationService {
                 };
             }
 
-            const accommodation = await this.accommodationModel.findById(accommodationId, ctx?.tx);
+            const accommodation = await parentModel.findById(accommodationId, ctx?.tx);
             if (!accommodation || accommodation.deletedAt !== null) {
                 return {
                     error: {
                         code: ServiceErrorCode.NOT_FOUND,
-                        message: `Accommodation not found: ${accommodationId}`
+                        message: reputationParentNotFound(scope).message
                     }
                 };
             }
@@ -759,7 +788,7 @@ export class AccommodationExternalReputationService {
             // all-or-nothing. A mid-loop failure rolls back all partial updates.
             const listingModelRef = this.listingModel;
             const disabled = await withTransaction(async (tx) => {
-                const listings = await listingModelRef.findByAccommodation(accommodationId, tx);
+                const listings = await listingModelRef.findByAccommodation(target, tx);
 
                 let count = 0;
                 for (const listing of listings) {
@@ -831,23 +860,24 @@ export class AccommodationExternalReputationService {
      * @returns `{ data: RefreshStatusResult }` on success; error otherwise.
      */
     async getRefreshStatus(
-        accommodationId: string,
+        target: string | ReputationTarget,
         actor: Actor,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<RefreshStatusResult>> {
+        const scope = reputationScope(target);
+        const accommodationId = scope.listingId;
+        const parentModel =
+            typeof target === 'string'
+                ? this.accommodationModel
+                : new ExternalReputationParentModel(scope.vertical);
         try {
-            await assertCanUpdateAccommodation(
-                actor,
-                accommodationId,
-                this.accommodationModel,
-                ctx?.tx
-            );
+            await assertCanUpdateAccommodation(actor, scope, parentModel, ctx?.tx);
 
             // Read all reputation rows for this accommodation — no display-toggle
             // filtering applied here, because the owner sees raw run state.
             // pageSize=200 safely covers all platforms (an accommodation has ≤5).
             const { items: reputationRows } = await this.reputationModel.findAll(
-                { accommodationId },
+                scope.filter,
                 { pageSize: 200 },
                 undefined,
                 ctx?.tx

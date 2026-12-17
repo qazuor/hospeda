@@ -43,7 +43,14 @@ export const adminPatchEventRoute = createAdminRoute({
         const result = await eventService.update(actor, id, domainInput as never);
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            // HOS-3086: `reason` is forwarded so a refused succession link reaches
+            // the panel typed (EVENT_SUCCESSION_SELF_LINK / _CYCLE / _TARGET_NOT_FOUND).
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                undefined,
+                result.error.reason
+            );
         }
 
         return result.data;

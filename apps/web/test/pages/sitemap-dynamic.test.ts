@@ -55,7 +55,8 @@ describe('Dynamic sitemaps', () => {
         const xml = await response.text();
 
         expect(response.status).toBe(200);
-        expect(source).toContain('noindex={!isListingIndexable({ fetchOk, total })}');
+        expect(source).toContain('const noindex = !isListingIndexable({ fetchOk, total });');
+        expect(source).toMatch(/<ListingLayout[^>]*noindex=\{noindex\}/);
         for (const [type, slug] of types) {
             const pageIndexable = items.some((item) => item.type === type);
             for (const locale of ['es', 'en', 'pt']) {
@@ -287,8 +288,91 @@ describe('Dynamic sitemaps', () => {
         expect(xml).toContain(url('/eventos/past/'));
         expect(xml).not.toContain(url('/destinos/past-town/eventos/'));
         expect(xml).not.toContain(url('/eventos/en/past-hall/'));
-        const category = entryFor(xml, '/eventos/categoria/musica/');
-        expect(category).toContain(url('/eventos/categoria/musica/'));
-        expect(category).not.toContain('<lastmod>');
+        // The category page counts only what the default events read returns; a
+        // past-only category is noindex there, so it must not be listed.
+        expect(xml).not.toContain(url('/eventos/categoria/musica/'));
+    });
+
+    it('leaves out a superseded edition and keeps a past event without a successor', async () => {
+        mockCatalog((resource, params) => {
+            if (resource !== 'events' || !params.has('startDateAfter')) return undefined;
+            return list([
+                {
+                    id: '00000000-0000-4000-8000-000000002025',
+                    slug: 'fiesta-2025',
+                    date: { start: '2025-02-01T00:00:00Z' },
+                    successor: {
+                        id: '00000000-0000-4000-8000-000000002026',
+                        slug: 'fiesta-2026'
+                    }
+                },
+                {
+                    id: '00000000-0000-4000-8000-000000002020',
+                    slug: 'fiesta-2020',
+                    date: { start: '2020-02-01T00:00:00Z' }
+                },
+                {
+                    id: '00000000-0000-4000-8000-000000002026',
+                    slug: 'fiesta-2026',
+                    date: { start: '2026-02-01T00:00:00Z' }
+                }
+            ]);
+        });
+
+        const response = await child(context('events'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
+        for (const locale of ['es', 'en', 'pt']) {
+            expect(xml).not.toContain(url('/eventos/fiesta-2025/', locale));
+        }
+        expect(xml).toContain(url('/eventos/fiesta-2020/'));
+        expect(xml).toContain(url('/eventos/fiesta-2026/'));
+    });
+
+    it('lists an event category only when it has events, matching its noindex page', async () => {
+        mockCatalog((resource, params) => {
+            if (resource !== 'events' || params.has('startDateAfter')) return undefined;
+            return list([{ slug: 'recital', category: 'MUSIC' }]);
+        });
+        const source = readFileSync(
+            new URL(
+                '../../src/pages/[lang]/eventos/categoria/[category]/index.astro',
+                import.meta.url
+            ),
+            'utf8'
+        );
+
+        const response = await child(context('events'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
+        expect(source).toContain('const noindex = result.ok && total === 0;');
+        for (const locale of ['es', 'en', 'pt']) {
+            expect(xml).toContain(url('/eventos/categoria/musica/', locale));
+            expect(xml).not.toContain(url('/eventos/categoria/teatro/', locale));
+        }
+    });
+
+    it('serves the partners sitemap when the list returns object types', async () => {
+        mockCatalog((resource) =>
+            resource === 'partners'
+                ? list([
+                      {
+                          id: '6d70477d-618f-4b6e-a04c-8cabc0543f72',
+                          slug: 'smoke-1115-b-gold',
+                          description: 'Gold partner',
+                          hasPublicPage: true,
+                          type: { slug: 'business', name: 'Comercio', nameI18n: { es: 'Comercio' } }
+                      }
+                  ])
+                : undefined
+        );
+
+        const response = await child(context('partners'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
+        expect(xml).toContain(url('/partners/smoke-1115-b-gold/'));
     });
 });

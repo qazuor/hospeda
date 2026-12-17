@@ -1,11 +1,16 @@
+import type { useTranslations } from '@repo/i18n';
 import { PermissionEnum } from '@repo/schemas';
 import { FieldTypeEnum, LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
 
 /**
- * Consolidated configuration for the Relations section of event
+ * Consolidated configuration for the Relations section of event.
+ *
+ * @param t - Translation function from `useTranslations()`.
  */
-export const createRelationsConsolidatedSection = (): ConsolidatedSectionConfig => ({
+export const createRelationsConsolidatedSection = (
+    t: ReturnType<typeof useTranslations>['t']
+): ConsolidatedSectionConfig => ({
     id: 'relations',
     title: 'Ubicación y Organizador',
     description: 'Relaciones con ubicación y organizador del evento',
@@ -70,6 +75,30 @@ export const createRelationsConsolidatedSection = (): ConsolidatedSectionConfig 
                 searchMode: 'client',
                 minCharToSearch: 1,
                 showAvatar: false,
+                clearable: true
+            }
+        },
+        {
+            // HOS-3086: explicit edition succession. Once the linked edition
+            // (or the last published one of its chain) is published, this
+            // event's public page answers 301 to it. Clearing it undoes the
+            // 301, so a cleared value must travel as `null`.
+            id: 'succeededByEventId',
+            type: FieldTypeEnum.EVENT_SELECT,
+            required: false,
+            modes: ['view', 'edit'],
+            label: t('admin-entities.eventSuccession.label'),
+            description: t('admin-entities.eventSuccession.description'),
+            placeholder: t('admin-entities.eventSuccession.placeholder'),
+            sendNullWhenCleared: true,
+            permissions: {
+                view: [PermissionEnum.EVENT_VIEW_ALL],
+                edit: [PermissionEnum.EVENT_UPDATE]
+            },
+            typeConfig: {
+                searchMode: 'server',
+                minCharToSearch: 2,
+                searchDebounce: 300,
                 clearable: true
             }
         }

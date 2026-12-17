@@ -9,6 +9,7 @@
  * open when an action throws, so the handlers throw on failure after reporting.
  */
 
+import type { ReputationVertical } from '@repo/schemas';
 import { useCallback, useEffect, useState } from 'react';
 import { runEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
 import type { TranslationFn } from '@/lib/i18n';
@@ -58,9 +59,11 @@ export interface UseExternalListingsResult {
  */
 export function useExternalListings({
     accommodationId,
+    vertical = 'accommodation',
     t
 }: {
     readonly accommodationId: string;
+    readonly vertical?: ReputationVertical;
     readonly t: TranslationFn;
 }): UseExternalListingsResult {
     const [listings, setListings] = useState<readonly ExternalListingRow[]>([]);
@@ -79,7 +82,7 @@ export function useExternalListings({
     const reload = useCallback(async () => {
         setIsLoading(true);
         setLoadError(null);
-        const result = await loadExternalListings({ accommodationId });
+        const result = await loadExternalListings({ accommodationId, vertical });
         if (result.ok) {
             const { listings: rows, reputation } = result.data;
             setListings(rows);
@@ -91,7 +94,7 @@ export function useExternalListings({
             setLoadError(t('external-reputation.errors.fetchFailed'));
         }
         setIsLoading(false);
-    }, [accommodationId, t]);
+    }, [accommodationId, vertical, t]);
 
     useEffect(() => {
         void reload();
@@ -100,7 +103,7 @@ export function useExternalListings({
     const changeMasterToggle = useCallback(
         async (next: boolean) => {
             const ok = await runEditorAutoSave({
-                save: () => saveMasterToggle({ accommodationId, value: next }),
+                save: () => saveMasterToggle({ accommodationId, vertical, value: next }),
                 retry: () => void changeMasterToggle(next).catch(() => undefined)
             });
             if (!ok) {
@@ -113,7 +116,7 @@ export function useExternalListings({
             setMasterToggleError(null);
             setHasManuallyToggled(true);
         },
-        [accommodationId, t]
+        [accommodationId, vertical, t]
     );
 
     const changeListingFlag = useCallback(
@@ -127,7 +130,8 @@ export function useExternalListings({
             readonly next: boolean;
         }) => {
             const ok = await runEditorAutoSave({
-                save: () => saveListingToggle({ accommodationId, listingId, field, value: next }),
+                save: () =>
+                    saveListingToggle({ accommodationId, vertical, listingId, field, value: next }),
                 retry: () =>
                     void changeListingFlag({ listingId, field, next }).catch(() => undefined)
             });
@@ -136,7 +140,7 @@ export function useExternalListings({
                 prev.map((row) => (row.id === listingId ? { ...row, [field]: next } : row))
             );
         },
-        [accommodationId]
+        [accommodationId, vertical]
     );
 
     const removeListing = useCallback(
@@ -145,7 +149,8 @@ export function useExternalListings({
             const ok = await runEditorAutoSave({
                 // No chip retry: the confirm dialog stays open on a failure and
                 // its own button retries, so a retry here would skip the confirmation.
-                save: () => deleteExternalListing({ accommodationId, listingId: listing.id })
+                save: () =>
+                    deleteExternalListing({ accommodationId, vertical, listingId: listing.id })
             });
             if (!ok) {
                 setRemoveError(t('external-reputation.ownerConfig.removeError'));
@@ -153,7 +158,7 @@ export function useExternalListings({
             }
             setListings((prev) => prev.filter((row) => row.id !== listing.id));
         },
-        [accommodationId, t]
+        [accommodationId, vertical, t]
     );
 
     const showAutoEnabledNotice =

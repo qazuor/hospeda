@@ -173,7 +173,7 @@ const { protectedListExternalListingsRoute } = await import(
     '../../../src/routes/accommodation-external-reputation/protected/listListings.js'
 );
 
-const { protectedAddExternalListingRoute } = await import(
+const { protectedAddExternalListingRoute, createAddExternalListingRoute } = await import(
     '../../../src/routes/accommodation-external-reputation/protected/addListing.js'
 );
 
@@ -442,6 +442,33 @@ describe('POST /:id/external-listings', () => {
         showLink: true,
         showReviews: false
     };
+
+    it.each([
+        ['venue', PermissionEnum.VENUE_EDIT_OWN],
+        ['experience', PermissionEnum.EXPERIENCE_EDIT_OWN]
+    ] as const)('validates and scopes a Google link for %s', async (vertical, permission) => {
+        const { googleReputationRoutes } = await import(
+            '../../../src/routes/accommodation-external-reputation/vertical.js'
+        );
+        const app = buildApp(
+            { ...ownerActor, permissions: [permission] },
+            createAddExternalListingRoute(googleReputationRoutes[vertical])
+        );
+        const post = (platform: string) =>
+            app.request(`/${ACCOMMODATION_ID}/external-listings`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ ...validBody, platform })
+            });
+
+        expect((await post('BOOKING')).status).toBe(400);
+        expect(mockAdd).not.toHaveBeenCalled();
+        expect((await post('GOOGLE')).status).toBe(201);
+        expect(mockAdd).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ vertical, listingId: ACCOMMODATION_ID, platform: 'GOOGLE' })
+        );
+    });
 
     it('returns 201 on happy path (owner creates listing)', async () => {
         const app = buildApp(ownerActor, protectedAddExternalListingRoute);

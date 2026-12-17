@@ -106,6 +106,8 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     experienceDirections: CompassIcon,
     experienceVideos: VideoIcon,
     experienceCertificate: CheckCircleIcon,
+    experienceDepartures: CalendarIcon,
+    experienceDepartureLimit: CalendarIcon,
     // Shared by both venue and experience verticals
     listingPdf: FileTextIcon,
     // Same icon as `aiChat` / `aiChatOwner`, same reason: distinct audiences.

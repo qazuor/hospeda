@@ -33,7 +33,9 @@ const SPEC_SAVE_MODEL_BY_SLUG: Readonly<Record<string, EditorSaveModel>> = {
     reputacion: 'auto',
     traducciones: 'auto',
     'preguntas-ia': 'auto',
-    promociones: 'auto'
+    promociones: 'auto',
+    // HOS-1040: experience scheduled departures persist through their own endpoints.
+    salidas: 'auto'
 };
 
 /** Recorded deviations from the spec table, per vertical. */

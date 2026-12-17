@@ -28,6 +28,7 @@ import { ReadingProgressBar } from '@/components/post/ReadingProgressBar.client'
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { buildUrl } from '@/lib/urls';
 import { getSiteUrl } from '@/lib/env';
+import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { postsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
@@ -398,6 +399,7 @@ const speakableSelectors: ReadonlyArray<string> = [
 	showBreadcrumbs={true}
 	showSidebar={true}
 	translation={translation}
+	markdownAlternateHref={buildMarkdownUrl({ siteUrl: getSiteUrl(), entityType: 'post', locale, slug })}
 >
 	<ArticleJsonLd
 		slot="head-extra"

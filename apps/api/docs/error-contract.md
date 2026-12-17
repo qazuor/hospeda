@@ -109,6 +109,8 @@ It is a business rule, so it sits at step 6 of the order: a malformed id is 400 
 
 ### The coverage step (V5.3, HOS-1457)
 
+**Experience departures (HOS-1040).** `GET/POST /protected/experiences/{experienceId}/departures` and `PATCH/DELETE /protected/experiences/{experienceId}/departures/{departureId}` check input shape before ownership. A missing, deleted or foreign parent or departure returns 404. Creation requires the departure entitlement; an edit that adds a slot also checks the entitlement and limit. Cancelling and deleting remain available if the allowance is lost. The public `GET /public/experiences/{experienceId}/departures` only serves published, non-deleted experiences. It returns future `SCHEDULED` and `FULL` departures in chronological order, limited by the owner's effective allowance. It omits `CANCELLED` and deleted departures and does not expose owner notes or audit fields.
+
 Listing access runs inside business rules (step 6 of the HTTP order), after
 request shape and resource existence or ownership. The route factory wraps the
 validated handler, so an invalid body receives 400 before listing access runs.

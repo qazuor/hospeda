@@ -1,5 +1,6 @@
 import {
     buildSearchCondition,
+    type DrizzleClient,
     EventMediaModel,
     EventModel,
     eventLocations as eventLocationsTable,
@@ -21,7 +22,6 @@ import type {
     EventByOrganizerInput,
     EventCreateInput,
     EventFreeInput,
-    EventLocation,
     EventSearchInput,
     EventSummaryInput,
     EventSummaryOutput,
@@ -49,7 +49,6 @@ import type { SQL } from 'drizzle-orm';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
-import { getRevalidationService } from '../../revalidation/revalidation-init.js';
 import { diffTranslatableFields } from '../../translation/diff-translatable-fields';
 import { getTranslationService } from '../../translation/translation-init';
 import type {
@@ -61,7 +60,6 @@ import type {
 } from '../../types';
 import { type Actor, ServiceError } from '../../types';
 import { checkCanFindOptions, entityNotFoundError } from '../../utils';
-import { projectEventLocationCityDestination } from '../eventLocation/eventLocation.projections';
 import { applyPublicReadFloor } from '../moderation/public-read-floor';
 import {
     buildEventDateConditions,
@@ -83,6 +81,15 @@ import {
     checkCanUpdateEvent,
     checkCanViewEvent
 } from './event.permissions';
+import { eventCardListRelations, projectEventLocationCity } from './event.projections';
+import { scheduleEventRevalidation, schedulePredecessorRevalidation } from './event.revalidation';
+import { attachPublishedSuccessors, type EventSuccessionReader } from './event.succession';
+import {
+    checkCreateSuccession,
+    createEventSuccessionReader,
+    withPublishedSuccessor,
+    writeWithSuccessionCheck
+} from './event.succession-write';
 import type { EventHookState } from './event.types';
 
 /** Entity-specific filter fields for event admin search. */
@@ -120,38 +127,6 @@ export class EventService extends BaseCrudService<
     }
 
     /**
-     * Relations for public card surfaces (listing + home). Like the default
-     * list relations but `location` is loaded with its nested `destination` so
-     * cards can show the originating city (SPEC-095). The raw nested
-     * `destination` is projected into `location.cityDestination` via
-     * {@link projectEventLocationCity} before the response schema keeps
-     * `cityDestination` and strips the raw `destination`.
-     *
-     * Kept separate from `getDefaultListRelations` so detail (`getById`) and
-     * admin surfaces — which never surface the city — don't pay for an unused
-     * destinations JOIN.
-     */
-    private getCardListRelations() {
-        return { author: true, organizer: true, location: { destination: true } };
-    }
-
-    /**
-     * Projects an event's eager-loaded `location.destination` relation into the
-     * public `location.cityDestination` shape (SPEC-095) so event cards can
-     * render the originating city/destination. Mirrors EventLocationService's
-     * projection, reached one level down through the event's `location`
-     * relation. Events without a loaded location are returned unchanged.
-     */
-    private projectEventLocationCity(event: Event): Event {
-        const location = (event as { location?: EventLocation | null }).location;
-        if (!location) return event;
-        return {
-            ...event,
-            location: projectEventLocationCityDestination(location)
-        } as Event;
-    }
-
-    /**
      * Returns the columns to search against when the `search` query param is provided.
      * Events are searched by name and description.
      */
@@ -173,6 +148,7 @@ export class EventService extends BaseCrudService<
      * media-composition hooks below.
      */
     private readonly eventMediaModel: EventMediaModel;
+    private readonly successionReader: EventSuccessionReader;
 
     /**
      * Initializes a new instance of the EventService.
@@ -184,7 +160,12 @@ export class EventService extends BaseCrudService<
      * @param mediaProvider - Optional ImageProvider for Cloudinary cleanup on hard delete.
      */
     constructor(
-        ctx: ServiceConfig & { model?: EventModel; eventMediaModel?: EventMediaModel },
+        ctx: ServiceConfig & {
+            model?: EventModel;
+            eventMediaModel?: EventMediaModel;
+            /** HOS-3086: edition-succession port; injectable for unit tests. */
+            successionReader?: EventSuccessionReader;
+        },
         mediaProvider?: ImageProvider | null
     ) {
         super(ctx, EventService.ENTITY_NAME);
@@ -192,6 +173,7 @@ export class EventService extends BaseCrudService<
         this.adminSearchSchema = EventAdminSearchSchema;
         this.mediaProvider = mediaProvider ?? null;
         this.eventMediaModel = ctx.eventMediaModel ?? new EventMediaModel();
+        this.successionReader = ctx.successionReader ?? createEventSuccessionReader();
     }
 
     /**
@@ -375,9 +357,17 @@ export class EventService extends BaseCrudService<
     protected async _beforeCreate(
         input: EventCreateInput,
         _actor: Actor,
-        _ctx: ServiceContext
+        ctx: ServiceContext
     ): Promise<Partial<Event>> {
         const normalized = await normalizeCreateInput(input);
+        // HOS-3086: locked + validated in the create's transaction (see _createWithSchema).
+        const successorId = input.succeededByEventId;
+        if (successorId)
+            await checkCreateSuccession({
+                successorId,
+                reader: this.successionReader,
+                tx: ctx?.tx
+            });
 
         // Only generate a slug if one is not already provided
         if (!normalized.slug) {
@@ -452,18 +442,7 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         _ctx: ServiceContext
     ): Promise<Event> {
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: entity.slug,
-                id: entity.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({ slug: entity.slug, id: entity.id });
 
         // SPEC-212: fire-and-forget auto-translation
         const translationService = getTranslationService();
@@ -491,18 +470,11 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         ctx: ServiceContext<EventHookState>
     ): Promise<Event> {
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: entity.slug,
-                id: entity.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({
+            slug: entity.slug,
+            id: entity.id,
+            reader: this.successionReader
+        });
 
         // SPEC-212 AC-5: fire-and-forget auto-translation for changed fields only.
         // previousTranslatableFields was captured by _beforeUpdate; diff to skip
@@ -535,18 +507,11 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         _ctx: ServiceContext
     ): Promise<Event> {
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: entity.slug,
-                id: entity.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({
+            slug: entity.slug,
+            id: entity.id,
+            reader: this.successionReader
+        });
         return entity;
     }
 
@@ -571,18 +536,11 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const restored = ctx.hookState?.restoredEvent;
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: restored?.slug,
-                id: restored?.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({
+            slug: restored?.slug,
+            id: restored?.id,
+            reader: this.successionReader
+        });
         return result;
     }
 
@@ -604,18 +562,11 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const deleted = ctx.hookState?.deletedEvent;
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: deleted?.slug,
-                id: deleted?.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({
+            slug: deleted?.slug,
+            id: deleted?.id,
+            reader: this.successionReader
+        });
         return result;
     }
 
@@ -629,6 +580,8 @@ export class EventService extends BaseCrudService<
             ctx.hookState.deletedEvent = { slug: entity.slug, id: entity.id };
             ctx.hookState.deletedEntityId = id;
         }
+        // HOS-3086: before the delete, whose ON DELETE SET NULL unlinks the predecessors.
+        await schedulePredecessorRevalidation({ eventId: id, reader: this.successionReader });
         return id;
     }
 
@@ -638,18 +591,7 @@ export class EventService extends BaseCrudService<
         ctx: ServiceContext<EventHookState>
     ): Promise<{ count: number }> {
         const deleted = ctx.hookState?.deletedEvent;
-        try {
-            getRevalidationService()?.scheduleRevalidation({
-                entityType: 'event',
-                slug: deleted?.slug,
-                id: deleted?.id
-            });
-        } catch (error) {
-            EventService.revalidationLogger.warn(
-                { error, entityType: 'event' },
-                'Revalidation scheduling failed (non-blocking)'
-            );
-        }
+        scheduleEventRevalidation({ slug: deleted?.slug, id: deleted?.id });
         // Best-effort Cloudinary cleanup after confirmed hard delete
         if (result.count > 0 && ctx.hookState?.deletedEntityId && this.mediaProvider) {
             const env = resolveEnvironment();
@@ -664,6 +606,48 @@ export class EventService extends BaseCrudService<
             }
         }
         return result;
+    }
+
+    /** HOS-3086: lets a superseded edition 301 and the sitemap skip it; no query without links. */
+    private withSuccessors(items: Event[]): Promise<Event[]> {
+        return attachPublishedSuccessors({ items, reader: this.successionReader });
+    }
+
+    /** HOS-3086: a create naming a successor runs in one transaction, so its chain lock lasts to the insert. */
+    protected override async _createWithSchema(
+        actor: Actor,
+        data: EventCreateInput,
+        schema: z.ZodType<EventCreateInput>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<Event>> {
+        if (!data.succeededByEventId || ctx?.tx)
+            return super._createWithSchema(actor, data, schema, ctx);
+        // Inside a transaction the base THROWS a refusal so the tx rolls back; the
+        // caller passed none, so it gets the usual `{ error }` result back.
+        try {
+            return await this._runSlugChangeInTransaction((tx) =>
+                super._createWithSchema(actor, data, schema, { ...ctx, tx })
+            );
+        } catch (error) {
+            if (error instanceof ServiceError) return { error };
+            throw error;
+        }
+    }
+
+    /** HOS-3086: setting a successor is validated and written under row locks, atomically. */
+    protected override _updateRecordingRetiredSlug(params: {
+        readonly where: { readonly id: string };
+        readonly payload: Partial<Event>;
+        readonly tx: DrizzleClient | undefined;
+    }): Promise<Event | null> {
+        return writeWithSuccessionCheck({
+            eventId: params.where.id,
+            payload: params.payload,
+            tx: params.tx,
+            reader: this.successionReader,
+            runInTransaction: (run) => this._runSlugChangeInTransaction(run),
+            write: (tx) => super._updateRecordingRetiredSlug({ ...params, tx })
+        });
     }
 
     /**
@@ -715,11 +699,13 @@ export class EventService extends BaseCrudService<
         _actor: Actor,
         ctx: ServiceContext
     ): Promise<Event | null> {
-        return attachComposedEventMedia({
+        const composed = await attachComposedEventMedia({
             entity,
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
+        // HOS-3086: the published successor the public page answers 301 to.
+        return withPublishedSuccessor({ entity: composed, reader: this.successionReader });
     }
 
     /**
@@ -737,7 +723,7 @@ export class EventService extends BaseCrudService<
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
-        return { ...result, items };
+        return { ...result, items: await this.withSuccessors(items) };
     }
 
     /**
@@ -755,7 +741,7 @@ export class EventService extends BaseCrudService<
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });
-        return { ...result, items };
+        return { ...result, items: await this.withSuccessors(items) };
     }
 
     /**
@@ -931,7 +917,7 @@ export class EventService extends BaseCrudService<
         // pending, private or archived events. `adminList` is a separate code
         // path (`_executeAdminSearch`) and deliberately does not get it.
         const searchResult = await this.model.findAllWithRelations(
-            this.getCardListRelations(),
+            eventCardListRelations(),
             applyPublicReadFloor(filterParams),
             {
                 page: ctx.pagination?.page ?? 1,
@@ -943,7 +929,7 @@ export class EventService extends BaseCrudService<
         );
         return {
             ...searchResult,
-            items: searchResult.items.map((event) => this.projectEventLocationCity(event))
+            items: searchResult.items.map((event) => projectEventLocationCity(event))
         };
     }
 
@@ -1292,7 +1278,7 @@ export class EventService extends BaseCrudService<
                     // event cards can show the originating city (SPEC-095), then
                     // project location.destination → location.cityDestination.
                     const upcomingResult = await this.model.findAllWithRelations(
-                        this.getCardListRelations(),
+                        eventCardListRelations(),
                         // Public read floor (HOS-374 §7.6.5), applied last.
                         applyPublicReadFloor(filters),
                         { page, pageSize },
@@ -1302,9 +1288,7 @@ export class EventService extends BaseCrudService<
                     return {
                         ...upcomingResult,
                         items: await this.composeMediaForItems(
-                            upcomingResult.items.map((event) =>
-                                this.projectEventLocationCity(event)
-                            ),
+                            upcomingResult.items.map((event) => projectEventLocationCity(event)),
                             resolvedCtx
                         )
                     };
@@ -1545,18 +1529,11 @@ export class EventService extends BaseCrudService<
                 // the public predicate (APPROVED + PUBLIC + ACTIVE), so the
                 // cached page is stale either way. Best-effort: a revalidation
                 // failure must not undo a committed state change.
-                try {
-                    getRevalidationService()?.scheduleRevalidation({
-                        entityType: 'event',
-                        slug: updated.slug,
-                        id: updated.id
-                    });
-                } catch (error) {
-                    EventService.revalidationLogger.warn(
-                        { error, entityType: 'event' },
-                        'Revalidation scheduling failed (non-blocking)'
-                    );
-                }
+                scheduleEventRevalidation({
+                    slug: updated.slug,
+                    id: updated.id,
+                    reader: this.successionReader
+                });
 
                 return updated as Event;
             }

@@ -88,6 +88,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'accommodation_ia_data', fk: 'accommodation_id' }
     ],
     venue: [
+        { table: 'accommodation_external_listings', fk: 'venue_id' },
+        { table: 'accommodation_external_reputation', fk: 'venue_id' },
         { table: 'venue_faqs', fk: 'venue_id' },
         { table: 'r_venue_amenity', fk: 'venue_id' },
         { table: 'r_venue_feature', fk: 'venue_id' },
@@ -107,6 +109,9 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'owner_promotions', fk: 'entity_id', entityType: 'venue' }
     ],
     experience: [
+        { table: 'experience_departures', fk: 'experience_id' },
+        { table: 'accommodation_external_listings', fk: 'experience_id' },
+        { table: 'accommodation_external_reputation', fk: 'experience_id' },
         { table: 'experience_faqs', fk: 'experience_id' },
         { table: 'r_experience_amenity', fk: 'experience_id' },
         { table: 'r_experience_feature', fk: 'experience_id' },

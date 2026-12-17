@@ -88,16 +88,18 @@ describe('publisher directory direct guards', () => {
             })
         ).toThrow();
     });
-    it('covers exactly 61 real publisher pages', () => {
+    it('covers exactly 63 real publisher pages, including the departures editor', () => {
         // 56 = 54 + the two per-listing QR pages (HOS-2688):
         // propiedades/[id]/codigo-qr and comercio/[vertical]/[id]/codigo-qr.
         // 57 = 56 + the venue promotions entry, comercio/promociones (HOS-2770).
         // 58 = 57 + the per-listing reviews page, comercio/[vertical]/[id]/resenas (HOS-2707).
         // 60 = 58 + the owner SEO editor page, comercio/[vertical]/[id]/editar/seo (HOS-3047)
         // + the account-wide reviews page, comercio/[vertical]/resenas (HOS-3050).
+        // 63 = 60 + the owner reputation editor page (HOS-3048) + the experience promotions
+        // entry (HOS-2705) + the experience departures editor, editar/salidas (HOS-1040).
         expect(inventory.length).toBeGreaterThan(0);
-        // 61 = 60 + the experience promotions entry, comercio/promociones-experiencias (HOS-2705).
-        expect(inventory).toHaveLength(61);
+        expect(inventory).toHaveLength(63);
+        expect(inventory).toContain(resolve(root, 'comercio/[vertical]/[id]/editar/salidas.astro'));
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {
         const source = readFileSync(resolve(root, relative), 'utf8');

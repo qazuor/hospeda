@@ -98,6 +98,7 @@ import PresentationFooter from '@/components/presentacion/PresentationFooter.ast
 import PlanTabs from '@/components/presentacion/PlanTabs.astro';
 import InheritedTravelerOffer from '@/components/presentacion/InheritedTravelerOffer.astro';
 import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
 import { buildUrl } from '@/lib/urls';
@@ -106,6 +107,7 @@ import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
 const locale = Astro.locals.locale as SupportedLocale;
+const { t } = createTranslations(locale);
 // Closing button: the label is authored in Spanish like the rest of this page (it is not
 // translated, see "WHY IT IS NOT TRANSLATED" above). The destination is shown as visible text
 // under the button, derived from the same href, so a PDF export still says where it leads.
@@ -327,6 +329,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
     </div>
     <ul class="plain">
       <li><span class="tick">&check;</span><span>Fotos y video, con una foto principal destacada, y la descripción con formato para contar la salida con tus palabras.</span></li>
+      <li><span class="tick">&check;</span><span>{t('listing.departures.presentation')}</span></li>
       <li><span class="tick">&check;</span><span><strong>Precio de referencia</strong> &mdash; "desde tanto", por persona, por hora, por día o por grupo &mdash; o directamente <strong>"a consultar"</strong> si preferís no publicarlo.</span></li>
       <li><span class="tick">&check;</span><span><strong>Grupos privados</strong>: si hacés precio especial para una familia grande o una empresa, la ficha lo dice e invita a escribirte. Sin tarifario ni cotizador: la conversación cierra el trato.</span></li>
       <li><span class="tick">&check;</span><span><strong>Qué incluye</strong>, tildado de una lista: transporte, guía, comida, equipo, seguro, fotos, retiro por el hotel o guardado de cosas. Sale en la ficha con su ícono, sin que lo tengas que escribir en la descripción.</span></li>

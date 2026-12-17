@@ -85,7 +85,9 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION,
             EntitlementKeyEnum.HAS_VERIFICATION_BADGE,
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS,
-            EntitlementKeyEnum.CAN_EMBED_VIDEO
+            EntitlementKeyEnum.CAN_EMBED_VIDEO,
+            // HOS-1040: the `departures` section carries manage_experience_departures.
+            EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES
         ]);
     });
 
