@@ -149,7 +149,12 @@ it.each([
     ['comer-y-salir', '<VenueReviewsPreview'],
     ['experiencias', '<ExperienceReviews']
 ])('places the reputation block inside the reviews slot, after the reviews preview, on %s', (page, previewTag) => {
-    const source = readPage(page);
+    // Strip HTML, JSX-expression and line comments so a commented-out invocation never counts as markup.
+    const source = readPage(page)
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
     const slotStart = source.indexOf('<ListingDetailSlot name="reviews"');
     expect(slotStart, 'the page declares a reviews slot').toBeGreaterThanOrEqual(0);
     const slotEnd = source.indexOf('</ListingDetailSlot>', slotStart);
