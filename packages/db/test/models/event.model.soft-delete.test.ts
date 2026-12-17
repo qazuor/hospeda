@@ -398,6 +398,32 @@ describe('EventModel — default soft-delete exclusion (HOS-274)', () => {
             expect(hasSoftDeleteCondition(callArgs?.where)).toBe(true);
         });
 
+        it('keeps nested relations (location.destination) instead of flattening them (HOS-3140)', async () => {
+            // Arrange: the public card relations the web annual agenda reads with sortBy=startDate.
+            const findManyFn = vi.fn().mockResolvedValue([]);
+            const countWhereFn = vi.fn().mockResolvedValue([{ count: 0 }]);
+            const countFromFn = vi.fn().mockReturnValue({ where: countWhereFn });
+            getDb.mockReturnValue({
+                query: { events: { findMany: findManyFn } },
+                select: vi.fn().mockReturnValue({ from: countFromFn })
+            } as never);
+
+            // Act
+            await model.findAllWithRelations(
+                { author: true, organizer: true, location: { destination: true } },
+                {},
+                { sortBy: 'startDate' }
+            );
+
+            // Assert: Drizzle must receive `{ with: { destination: true } }`, not `true`.
+            const callArgs = findManyFn.mock.calls[0]?.[0] as { with?: unknown } | undefined;
+            expect(callArgs?.with).toEqual({
+                author: true,
+                organizer: true,
+                location: { with: { destination: true } }
+            });
+        });
+
         it('items/total consistency: forwards includeDeleted to the manual this.count() call', async () => {
             const countSpy = vi.spyOn(model, 'count');
             const findManyFn = vi.fn().mockResolvedValue([]);
