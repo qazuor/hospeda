@@ -9,7 +9,7 @@
  * - getPendingCount: permission gate, count delegation.
  * - listByExperience: returns APPROVED+ACTIVE reviews only.
  * - _beforeCreate: duplicate review prevention (ALREADY_EXISTS), moderationState forced PENDING.
- * - _canCreate: requires authentication.
+ * - _canCreate: requires review-create permission.
  * - _canUpdate / _canHardDelete / _canRestore: staff-only gates.
  * - _canSoftDelete: author OR staff may delete.
  *
@@ -74,7 +74,7 @@ const staffActor: Actor = {
 const reviewerActor: Actor = {
     id: REVIEWER_ID,
     roles: [RoleEnum.USER],
-    permissions: []
+    permissions: [PermissionEnum.EXPERIENCE_REVIEW_CREATE]
 };
 
 const unauthActor: Actor = {
@@ -423,7 +423,16 @@ describe('ExperienceReviewService._canCreate', () => {
         ).toThrow();
     });
 
-    it('should not throw for an authenticated actor', () => {
+    it('create returns FORBIDDEN without experience review-create permission', async () => {
+        const service = makeService();
+        const result = await service.create(
+            { ...reviewerActor, permissions: [PermissionEnum.VENUE_REVIEW_CREATE] },
+            { experienceId: EXPERIENCE_ID, overallRating: 4 }
+        );
+        expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+    });
+
+    it('should not throw for an actor with experience review-create permission', () => {
         const service = makeService();
         expect(() =>
             (service as AnyService)._canCreate(reviewerActor, {

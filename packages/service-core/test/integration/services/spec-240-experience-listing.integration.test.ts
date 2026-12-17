@@ -98,7 +98,7 @@ function createTouristActor(userId: string): Actor {
     return {
         id: userId,
         roles: [RoleEnum.USER],
-        permissions: []
+        permissions: [PermissionEnum.EXPERIENCE_REVIEW_CREATE]
     };
 }
 

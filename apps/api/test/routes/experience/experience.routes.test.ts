@@ -115,7 +115,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     };
 });
 
-import { ServiceErrorCode } from '@repo/schemas';
+import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { initApp } from '../../../src/app';
 import type { AppOpenAPI } from '../../../src/types';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -447,14 +447,19 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
         });
 
         describe('POST /api/v1/protected/experiences/:experienceId/reviews', () => {
-            it('answers 201 to an authenticated actor', async () => {
+            it('answers 201 to an actor with review-create permission', async () => {
                 reviewSvc.create.mockResolvedValue({ data: minimalReview });
 
                 const res = await app.request(
                     `/api/v1/protected/experiences/${EXPERIENCE_ID}/reviews`,
                     {
                         method: 'POST',
-                        headers: touristHeaders,
+                        headers: {
+                            ...touristHeaders,
+                            'x-mock-actor-permissions': JSON.stringify([
+                                PermissionEnum.EXPERIENCE_REVIEW_CREATE
+                            ])
+                        },
                         body: JSON.stringify({ overallRating: 4 })
                     }
                 );

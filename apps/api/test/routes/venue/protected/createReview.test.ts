@@ -7,6 +7,7 @@
  * - Review defaults to PENDING moderation state
  * - Body validation (overallRating required)
  */
+import { PermissionEnum } from '@repo/schemas';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
@@ -94,7 +95,7 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
                     'user-agent': 'vitest',
                     'x-mock-actor-role': 'USER',
                     'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
-                    'x-mock-actor-permissions': '[]'
+                    'x-mock-actor-permissions': JSON.stringify([PermissionEnum.VENUE_REVIEW_CREATE])
                 },
                 body: JSON.stringify({ content: 'Great place' })
             });
@@ -109,7 +110,7 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
                     'user-agent': 'vitest',
                     'x-mock-actor-role': 'USER',
                     'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
-                    'x-mock-actor-permissions': '[]'
+                    'x-mock-actor-permissions': JSON.stringify([PermissionEnum.VENUE_REVIEW_CREATE])
                 },
                 body: JSON.stringify({ overallRating: 10 })
             });
@@ -131,7 +132,8 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
                     'content-type': 'application/json',
                     'user-agent': 'vitest',
                     'x-mock-actor-role': 'USER',
-                    'x-mock-actor-id': '11111111-1111-4111-8111-111111111111'
+                    'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
+                    'x-mock-actor-permissions': JSON.stringify([PermissionEnum.VENUE_REVIEW_CREATE])
                 },
                 body: JSON.stringify({ overallRating: 4, content: 'Excellent food!' })
             });

@@ -991,6 +991,7 @@ export enum PermissionEnum {
     VENUE_EDIT_ALL = 'venue.editAll', // Allows editing any venue listing regardless of ownership.
     VENUE_DELETE = 'venue.delete', // Allows soft-deleting any venue listing.
     VENUE_MODERATE_REVIEW = 'venue.moderateReview', // Allows moderating reviews written ABOUT a venue listing.
+    VENUE_REVIEW_CREATE = 'venue.createReview', // Allows creating a review for a venue listing.
     VENUE_MODERATION_CHANGE = 'venue.moderationChange', // Allows changing the moderation state of a venue listing.
     VENUE_VERIFY = 'venue.verify', // Verify/unverify venues (admin-only, HOS-3048).
 
@@ -1000,6 +1001,7 @@ export enum PermissionEnum {
     EXPERIENCE_EDIT_ALL = 'experience.editAll', // Allows editing any experience listing regardless of ownership.
     EXPERIENCE_DELETE = 'experience.delete', // Allows soft-deleting any experience listing.
     EXPERIENCE_MODERATE_REVIEW = 'experience.moderateReview', // Allows moderating reviews written ABOUT an experience listing.
+    EXPERIENCE_REVIEW_CREATE = 'experience.createReview', // Allows creating a review for an experience listing.
     EXPERIENCE_MODERATION_CHANGE = 'experience.moderationChange', // Allows changing the moderation state of an experience LISTING.
     EXPERIENCE_VERIFY = 'experience.verify', // Verify/unverify experiences (admin-only, HOS-3048).
 

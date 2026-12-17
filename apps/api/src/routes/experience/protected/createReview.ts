@@ -1,6 +1,7 @@
 /**
  * Protected create experience review endpoint (T-020)
- * A logged-in tourist (or any authenticated user) submits a review for an experience listing.
+ * An authenticated user with review-create permission (EXPERIENCE_REVIEW_CREATE, HOS-3133)
+ * submits a review for an experience listing.
  *
  * Behavior:
  * - moderationState is resolved by ExperienceReviewService._beforeCreate() (HOS-3116): APPROVED
@@ -12,6 +13,7 @@
 import {
     ExperienceReviewCreateInputSchema,
     ExperienceReviewSchema,
+    PermissionEnum,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
@@ -69,6 +71,7 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
     description:
         'Submits a new review for an experience listing. The review is published at once unless the content filter holds it for moderation.',
     tags: ['Experience', 'Experience Reviews'],
+    requiredPermissions: [PermissionEnum.EXPERIENCE_REVIEW_CREATE],
     requestParams: {
         experienceId: ExperienceReviewCreateInputSchema.shape.experienceId
     },
@@ -86,7 +89,7 @@ export const protectedCreateExperienceReviewRoute = createProtectedRoute({
         };
 
         const service = new ExperienceReviewService({ logger: apiLogger });
-        // Error-contract order: existence/visibility (404) first, then the entitlement gate.
+        // After auth, permission and input validation: listing visibility, then entitlement.
         await assertListingWritable({
             vertical: 'experience',
             actor,

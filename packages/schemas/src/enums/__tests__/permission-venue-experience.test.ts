@@ -46,6 +46,7 @@ describe('HOS-1077 per-vertical permissions', () => {
                 editAll: PermissionEnum.VENUE_EDIT_ALL,
                 delete: PermissionEnum.VENUE_DELETE,
                 moderateReview: PermissionEnum.VENUE_MODERATE_REVIEW,
+                createReview: PermissionEnum.VENUE_REVIEW_CREATE,
                 moderationChange: PermissionEnum.VENUE_MODERATION_CHANGE,
                 verify: PermissionEnum.VENUE_VERIFY
             }
@@ -60,6 +61,7 @@ describe('HOS-1077 per-vertical permissions', () => {
                 editAll: PermissionEnum.EXPERIENCE_EDIT_ALL,
                 delete: PermissionEnum.EXPERIENCE_DELETE,
                 moderateReview: PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
+                createReview: PermissionEnum.EXPERIENCE_REVIEW_CREATE,
                 moderationChange: PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
                 verify: PermissionEnum.EXPERIENCE_VERIFY
             }
@@ -72,11 +74,11 @@ describe('HOS-1077 per-vertical permissions', () => {
                 expect(vertical.category).toBe(vertical.name.toUpperCase());
             });
 
-            it('has exactly 8 members: the retired shared family plus verify (HOS-3048)', () => {
+            it('has exactly 9 members: the retired shared family plus verify and review creation', () => {
                 const values = Object.values(PermissionEnum).filter((v) =>
                     v.startsWith(`${vertical.name}.`)
                 );
-                expect(values).toHaveLength(8);
+                expect(values).toHaveLength(9);
             });
 
             it('spells every value as two camelCase segments, not a dotted third', () => {

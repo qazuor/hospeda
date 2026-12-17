@@ -187,17 +187,17 @@ export class VenueReviewService extends BaseCrudService<
     // -----------------------------------------------------------------------
 
     /**
-     * Any authenticated user may submit a review (tourist path).
+     * Requires venue review-create permission.
      *
      * @param actor - The actor performing the action.
      * @param _data - The create payload (unused).
-     * @throws {ServiceError} FORBIDDEN when actor is not authenticated.
+     * @throws {ServiceError} FORBIDDEN when the actor is missing or lacks permission.
      */
     protected _canCreate(actor: Actor, _data: VenueReviewCreateInput): void {
-        if (!actor?.id) {
+        if (!actor?.id || !hasPermission(actor, PermissionEnum.VENUE_REVIEW_CREATE)) {
             throw new ServiceError(
                 ServiceErrorCode.FORBIDDEN,
-                'Permission denied: authentication required to submit a venue review'
+                'Permission denied to create venue review'
             );
         }
     }

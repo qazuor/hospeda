@@ -200,6 +200,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // PUBLIC USER ACTIONS: All permissions
         PermissionEnum.ACCOMMODATION_REVIEW_CREATE,
+        PermissionEnum.VENUE_REVIEW_CREATE,
+        PermissionEnum.EXPERIENCE_REVIEW_CREATE,
         PermissionEnum.ACCOMMODATION_REVIEW_UPDATE,
         PermissionEnum.DESTINATION_REVIEW_CREATE,
         PermissionEnum.DESTINATION_REVIEW_UPDATE,
@@ -692,6 +694,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // PUBLIC USER ACTIONS: All permissions
         PermissionEnum.ACCOMMODATION_REVIEW_CREATE,
+        PermissionEnum.VENUE_REVIEW_CREATE,
+        PermissionEnum.EXPERIENCE_REVIEW_CREATE,
         PermissionEnum.ACCOMMODATION_REVIEW_UPDATE,
         PermissionEnum.DESTINATION_REVIEW_CREATE,
         PermissionEnum.DESTINATION_REVIEW_UPDATE,
@@ -1059,6 +1063,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // PUBLIC USER ACTIONS: All permissions
         PermissionEnum.ACCOMMODATION_REVIEW_CREATE,
+        PermissionEnum.VENUE_REVIEW_CREATE,
+        PermissionEnum.EXPERIENCE_REVIEW_CREATE,
         PermissionEnum.ACCOMMODATION_REVIEW_UPDATE,
         PermissionEnum.DESTINATION_REVIEW_CREATE,
         PermissionEnum.DESTINATION_REVIEW_UPDATE,
@@ -1168,6 +1174,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // PUBLIC USER ACTIONS: All permissions
         PermissionEnum.ACCOMMODATION_REVIEW_CREATE,
+        PermissionEnum.VENUE_REVIEW_CREATE,
+        PermissionEnum.EXPERIENCE_REVIEW_CREATE,
         PermissionEnum.ACCOMMODATION_REVIEW_UPDATE,
         PermissionEnum.DESTINATION_REVIEW_CREATE,
         PermissionEnum.DESTINATION_REVIEW_UPDATE,
@@ -1437,6 +1445,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // PUBLIC USER ACTIONS: All permissions
         PermissionEnum.ACCOMMODATION_REVIEW_CREATE,
+        PermissionEnum.VENUE_REVIEW_CREATE,
+        PermissionEnum.EXPERIENCE_REVIEW_CREATE,
         PermissionEnum.ACCOMMODATION_REVIEW_UPDATE,
         PermissionEnum.DESTINATION_REVIEW_CREATE,
         PermissionEnum.DESTINATION_REVIEW_UPDATE,
