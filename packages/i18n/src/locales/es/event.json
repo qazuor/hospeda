@@ -1,4 +1,21 @@
 {
+    "serp": {
+        "estimated": "El evento {{name}} está previsto para {{date}}.",
+        "estimatedAt": "El evento {{name}} está previsto para {{date}}. La sede es {{place}}.",
+        "confirmed": "Agendá {{name}}: {{date}}.",
+        "confirmedAt": "Agendá {{name}} en {{place}}: {{date}}.",
+        "pastEstimated": "La edición de {{name}} estaba prevista para {{date}}.",
+        "pastEstimatedAt": "La edición de {{name}} estaba prevista para {{date}} en {{place}}.",
+        "pastConfirmed": "La edición de {{name}} se realizó en estas fechas: {{date}}.",
+        "pastConfirmedAt": "La edición de {{name}} se realizó en {{place}}: {{date}}.",
+        "at": "Descubrí {{name}} en {{place}}.",
+        "pastAt": "Recordá la edición de {{name}} en {{place}}.",
+        "details": "Consultá la información de {{name}}.",
+        "eventGuide": "Consultá la información de este evento.",
+        "editionDetails": "Conocé los detalles de esta edición.",
+        "whereToStay": "dónde dormir",
+        "nearbyStays": "Encontrá dónde alojarte cerca."
+    },
     "annualAgenda": {
         "title": "Fiestas y eventos de Entre Ríos {{year}}",
         "nav": "Agendas anuales de eventos",

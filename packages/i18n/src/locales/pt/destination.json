@@ -1,4 +1,11 @@
 {
+    "serp": {
+        "visitAndStay": "o que fazer e onde ficar",
+        "visit": "o que fazer",
+        "explore": "Conheça {{place}}.",
+        "stays_one": "Encontre {{displayCount}} hospedagem no Hospeda.",
+        "stays_other": "Encontre {{displayCount}} hospedagens no Hospeda."
+    },
     "poiTypeLabels": {
         "BEACH": "Praia",
         "STADIUM": "Estádio/Autódromo",

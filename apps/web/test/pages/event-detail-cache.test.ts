@@ -47,7 +47,7 @@ describe('event detail cache wiring', () => {
         'utf8'
     );
 
-    it('passes the displayed cards to the policy and forwards its tags unchanged', () => {
+    it('includes tags for displayed cards and the entities used by the snippet', () => {
         expect(source).toMatch(/<EventNearbyStays\b[^>]*\bcards=\{nearbyStays\.cards\}/);
         expect(source).toMatch(
             /const\s+cachePolicy\s*=\s*buildEventDetailCachePolicy\(\{\s*slug,\s*eventId,\s*cards:\s*nearbyStays\.cards\s*,?\s*\}\)/
@@ -55,7 +55,10 @@ describe('event detail cache wiring', () => {
         expect(source).toMatch(
             /applyCacheHeaders\(\{[^}]*\bcacheable:\s*cachePolicy\.cacheable\s*,/
         );
-        expect(source).toMatch(/applyCacheHeaders\(\{[^}]*\btags:\s*cachePolicy\.tags\s*,?\s*\}\)/);
+        expect(source).toMatch(/applyCacheHeaders\(\{[^}]*\btags:\s*\[\s*\.\.\.cachePolicy\.tags,/);
+        expect(source).toContain(
+            "buildEntityCacheTags({ entity: 'destination', id: destinationId })"
+        );
     });
 
     it('vetoes caching when the nearby stays read is degraded', () => {

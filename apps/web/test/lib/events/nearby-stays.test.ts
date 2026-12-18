@@ -76,4 +76,22 @@ describe('nearby event stays', () => {
         expect(list).toHaveBeenCalledTimes(1);
         expect(getById).not.toHaveBeenCalled();
     });
+
+    it('reads the linked name for SEO even when the host destination fills the block', async () => {
+        // Arrange
+        list.mockResolvedValueOnce(resultWith('a', 'b', 'c', 'd'));
+        getById.mockResolvedValueOnce({ ok: true, data: { name: 'Federación' } });
+
+        // Act
+        const result = await readNearbyStays({
+            location: { destinationId },
+            locale: 'es',
+            includeDestinationName: true
+        });
+
+        // Assert
+        expect(result.destinationName).toBe('Federación');
+        expect(getById).toHaveBeenCalledExactlyOnceWith({ id: destinationId });
+        expect(list).toHaveBeenCalledTimes(1);
+    });
 });

@@ -15,6 +15,27 @@ import { describe, expect, it } from 'vitest';
 
 const src = readFileSync(resolve(__dirname, '../../src/components/seo/SEOHead.astro'), 'utf8');
 
+describe('SEOHead.astro — title branding', () => {
+    it('defaults to appending the brand when appendBrandToTitle is omitted', () => {
+        expect(src).toMatch(
+            /const\s*\{[^{}]*\bappendBrandToTitle\s*=\s*true\s*,[^{}]*\}\s*=\s*Astro\.props\b/
+        );
+    });
+
+    it('preserves the supplied title on opt-out and otherwise appends the brand', () => {
+        // Pin both branches, including the existing exception for a brand-only title.
+        expect(src).toMatch(
+            /const\s+fullTitle\s*=\s*!appendBrandToTitle\s*\|\|\s*title\s*===\s*BRAND_NAME\s*\?\s*title\s*:\s*`\$\{title\}\$\{TITLE_SEPARATOR\}\$\{BRAND_NAME\}`\s*;/
+        );
+    });
+
+    it('uses the same resolved title for HTML, Open Graph and Twitter', () => {
+        expect(src).toContain('<title>{fullTitle}</title>');
+        expect(src).toContain('<meta property="og:title" content={fullTitle}');
+        expect(src).toContain('<meta name="twitter:title" content={fullTitle}');
+    });
+});
+
 describe('SEOHead.astro (SPEC-157 REQ-8)', () => {
     it('coerces the image prop to an absolute URL with new URL(image, base)', () => {
         // The og:image value must be absolute even when a page passes a relative
