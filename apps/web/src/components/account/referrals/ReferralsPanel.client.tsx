@@ -78,6 +78,15 @@ export function describeReward({
     return `${t(`account.referrals.rewardKind.${referral.rewardKind}`)} · ${status}`;
 }
 
+/** Moves the «referrals last seen» marker (HOS-3144); never throws. */
+async function markReferralsSeen(): Promise<void> {
+    try {
+        await referralsApi.markSeen();
+    } catch {
+        // Best effort: the pending item simply stays until the next visit.
+    }
+}
+
 /** Props of {@link ReferralsPanel}. */
 export interface ReferralsPanelProps {
     /** Active locale. */
@@ -115,6 +124,10 @@ export function ReferralsPanel({ locale }: ReferralsPanelProps) {
                 return;
             }
             setState({ status: 'ready', data: result.data });
+            // HOS-3144: the rows above keep the «nuevo» flags of THIS read; the
+            // marker moves only now. Best effort: a failed write just leaves the
+            // pending item until the next visit.
+            void markReferralsSeen();
         } catch {
             setState({ status: 'error', retry });
         }
@@ -277,7 +290,18 @@ function ReferralsReady({
                                 key={referral.id}
                                 rowId={referral.id}
                                 title={
-                                    referral.refereeDisplayName ?? t('account.referrals.anonymous')
+                                    <>
+                                        {referral.refereeDisplayName ??
+                                            t('account.referrals.anonymous')}
+                                        {referral.isNew ? (
+                                            <>
+                                                {' '}
+                                                <StatusPill tone="info">
+                                                    {t('account.referrals.newBadge')}
+                                                </StatusPill>
+                                            </>
+                                        ) : null}
+                                    </>
                                 }
                                 meta={t('account.referrals.signedUpOn', undefined, {
                                     date: formatDate({ date: referral.createdAt, locale })

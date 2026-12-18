@@ -7,7 +7,9 @@ import {
     type MyRefereeDiscountResponse,
     MyRefereeDiscountResponseSchema,
     type MyReferralsResponse,
-    MyReferralsResponseSchema
+    MyReferralsResponseSchema,
+    type MyReferralsSeenResponse,
+    MyReferralsSeenResponseSchema
 } from '@repo/schemas';
 import { apiClient } from './client';
 import type { ApiResult } from './types';
@@ -41,6 +43,32 @@ export const referralsApi = {
                 error: {
                     status: 502,
                     message: 'Invalid referrals response',
+                    code: 'INVALID_RESPONSE'
+                }
+            };
+        }
+        return { ok: true, data: parsed.data };
+    },
+
+    /**
+     * `POST /api/v1/protected/referrals/me/seen` (HOS-3144).
+     *
+     * Records that the referrer viewed their referrals now. Being a successful
+     * protected mutation, the API client also drops the pending-items snapshot
+     * and fires the stale event, so the `referral_updates` badge clears.
+     */
+    async markSeen(): Promise<ApiResult<MyReferralsSeenResponse>> {
+        const result = await apiClient.postProtected<unknown>({
+            path: `${PROTECTED}/referrals/me/seen`
+        });
+        if (!result.ok) return result;
+        const parsed = MyReferralsSeenResponseSchema.safeParse(result.data);
+        if (!parsed.success) {
+            return {
+                ok: false,
+                error: {
+                    status: 502,
+                    message: 'Invalid referrals seen response',
                     code: 'INVALID_RESPONSE'
                 }
             };
