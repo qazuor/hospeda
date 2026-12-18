@@ -89,6 +89,7 @@ export const ADDON_CATEGORY_BY_KEY: Readonly<Record<string, AddonCategory>> = {
     max_active_private_galleries: 'other',
     max_experience_departures: 'other',
     max_venue_active_events: 'other',
+    max_venue_event_notifications_per_month: 'other',
     max_venue_guest_list_size: 'other',
     max_favorites: 'other',
     max_collections: 'other',

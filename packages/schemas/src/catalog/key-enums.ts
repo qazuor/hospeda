@@ -86,6 +86,7 @@ export enum LimitKeyEnum {
     MAX_ACTIVE_PROMOTIONS = 'max_active_promotions',
     MAX_EXPERIENCE_DEPARTURES = 'max_experience_departures',
     MAX_VENUE_ACTIVE_EVENTS = 'max_venue_active_events',
+    MAX_VENUE_EVENT_NOTIFICATIONS_PER_MONTH = 'max_venue_event_notifications_per_month',
     MAX_VENUE_GUEST_LIST_SIZE = 'max_venue_guest_list_size',
     MAX_ACTIVE_PRIVATE_GALLERIES = 'max_active_private_galleries',
     MAX_FAVORITES = 'max_favorites',

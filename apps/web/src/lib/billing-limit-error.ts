@@ -88,6 +88,7 @@ export const KNOWN_LIMIT_KEYS = new Set([
     'max_experiences',
     'max_experience_departures',
     'max_venue_active_events',
+    'max_venue_event_notifications_per_month',
     'max_venue_guest_list_size',
     // HOS-690 AC-23 — closing the gap the exhaustiveness guard found: these 11
     // keys had NO `billing.limit.<key>.*` entry at all in any locale and were

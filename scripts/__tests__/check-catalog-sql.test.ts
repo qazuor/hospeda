@@ -155,6 +155,7 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'venue_reservations',
                         'venue_group_reservations',
                         'max_venue_active_events',
+                        'max_venue_event_notifications_per_month',
                         'max_venue_guest_list_size'
                     ].includes(d.key)
             )
