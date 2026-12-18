@@ -102,6 +102,20 @@ describe('ReferralsPanel (HOS-3058)', () => {
         expect(container.textContent).not.toContain('/r/');
     });
 
+    it('shows a highlighted hero with the referral code prominently', async () => {
+        mockGetMine.mockResolvedValue(eligible());
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+        const hero = screen.getByTestId('referrals-hero');
+        expect(hero).toHaveTextContent('Programa de referidos');
+        expect(hero).toHaveTextContent('Tu código');
+        expect(screen.getByTestId('referrals-code')).toHaveTextContent('AB3K9X2Q');
+        expect(screen.getByTestId('referrals-whatsapp-share')).toHaveTextContent(
+            'Compartir por WhatsApp'
+        );
+    });
+
     it('shows the link, the program values from the API, the summary and the empty list', async () => {
         mockGetMine.mockResolvedValue(eligible());
         const { container } = render(<ReferralsPanel locale="es" />);

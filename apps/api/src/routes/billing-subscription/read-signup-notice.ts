@@ -22,7 +22,7 @@ import {
 } from '@repo/service-core';
 import { isTrialRunning } from '../../services/listing-notices/listing-notices.builder';
 import { getClock } from '../../utils/clock';
-import { readPendingPromo } from './read-pending-promo';
+import { readPendingPromo, readPreviewPromo } from './read-pending-promo';
 import {
     touristVipCancelledOnActivation,
     touristVipCancelledOnReturn
@@ -41,6 +41,8 @@ const DAY_MS = 86_400_000;
 export async function readSignupNotice(input: {
     readonly userId: string;
     readonly billingOptionId: string;
+    /** HOS-3143: a code typed at checkout, previewed like the checkout would attach it. */
+    readonly promoCode?: string;
 }): Promise<SignupNoticeResponse> {
     const choice = await readBillingChoice({ billingOptionId: input.billingOptionId });
     const vertical = VerticalEnumSchema.safeParse(choice.vertical);
@@ -53,15 +55,32 @@ export async function readSignupNotice(input: {
         userId: input.userId,
         vertical: vertical.data
     });
-    // HOS-2382: a pending subscription on this very option already carries its
-    // promo, so the confirmation shows what the provider will charge.
-    const samePendingPromo =
+    const samePending =
         commitment &&
         commitment.subscription.status === 'PENDING_AUTHORIZATION' &&
         commitment.subscription.billingOptionId === input.billingOptionId
-            ? await readPendingPromo({ subscription: commitment.subscription })
+            ? commitment.subscription
             : null;
-    const plan = samePendingPromo ? { ...listPlan, promo: samePendingPromo } : listPlan;
+    // HOS-2382: a pending subscription on this very option already carries its
+    // promo, so the confirmation shows what the provider will charge. HOS-3143:
+    // otherwise (or when a code is typed) the promos the checkout WILL attach are
+    // previewed with the checkout's own rules, so the summary shows the first
+    // charge Mercado Pago makes instead of the list price.
+    const promo =
+        samePending && !input.promoCode
+            ? await readPendingPromo({
+                  subscription: samePending,
+                  listAmountMinor: listPlan.amount
+              })
+            : await readPreviewPromo({
+                  userId: input.userId,
+                  vertical: vertical.data,
+                  plan: listPlan,
+                  pendingSubscriptionId: samePending?.id ?? null,
+                  promoCode: input.promoCode,
+                  now
+              });
+    const plan = promo ? { ...listPlan, promo } : listPlan;
     // Reuse the own-subscriptions read, which verifies successor.succeedsId and
     // exposes the same deadline already shown in My Subscriptions.
     const ownSubscriptions = await readOwnSubscriptions({ userId: input.userId, now });
@@ -82,7 +101,10 @@ export async function readSignupNotice(input: {
         const attemptPlan = await readPlan({
             billingOptionId: commitment.subscription.billingOptionId
         });
-        const attemptPromo = await readPendingPromo({ subscription: commitment.subscription });
+        const attemptPromo = await readPendingPromo({
+            subscription: commitment.subscription,
+            listAmountMinor: attemptPlan.amount
+        });
         pendingAttempt = {
             subscriptionId: commitment.subscription.id,
             plan: attemptPromo ? { ...attemptPlan, promo: attemptPromo } : attemptPlan,

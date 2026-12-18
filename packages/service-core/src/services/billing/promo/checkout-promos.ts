@@ -29,6 +29,9 @@ import { PROVIDER_AMOUNT_FLOOR_MINOR } from './provider-amount-floor.js';
 
 const logger = createLogger('checkout-promos');
 
+/** Stands in for a redemption id in `PREVIEW`, where no redemption is written. */
+const PREVIEW_REDEMPTION_ID = 'preview';
+
 /** Where a promo attached at checkout came from. */
 export type CheckoutPromoSource = 'CARRIED' | 'REFERRAL' | 'TYPED';
 
@@ -136,7 +139,48 @@ export async function attachCheckoutPromos(input: {
     readonly typedCode?: string;
     readonly now: Date;
 }): Promise<{ readonly attached: readonly AttachedCheckoutPromo[] }> {
+    const { attached } = await runCheckoutPromos({ ...input, mode: 'ATTACH' });
+    return { attached };
+}
+
+/** A promo the attempt holds once the checkout rules ran, with the charges it covers. */
+export interface ComposedCheckoutPromo extends PromoDiscount {
+    readonly code: string;
+    /** Charges it still covers on the attempt; `null` when it lasts forever. */
+    readonly charges: number | null;
+    /** True for the referral program's referee discount. */
+    readonly referral: boolean;
+}
+
+/**
+ * The ONE implementation of the checkout promo rules, shared by
+ * {@link attachCheckoutPromos} (`ATTACH`: writes the redemptions) and the
+ * checkout preview (`PREVIEW`: judges exactly the same way and writes nothing).
+ * In `PREVIEW` nothing is written: `subscriptionId` is only read for the promos
+ * the row already holds (`null` when there is no row yet), and the referee
+ * discount is assumed to win its once-per-user insert.
+ *
+ * @internal Exported for `checkout-promos-preview.ts`; call the public wrappers.
+ */
+export async function runCheckoutPromos(input: {
+    readonly tx: DrizzleClient;
+    readonly userId: string;
+    readonly subscriptionId: string | null;
+    readonly vertical: string;
+    readonly option: CheckoutOption;
+    readonly typedCode?: string;
+    readonly now: Date;
+    readonly mode: 'ATTACH' | 'PREVIEW';
+}): Promise<{
+    readonly attached: readonly AttachedCheckoutPromo[];
+    readonly composed: readonly ComposedCheckoutPromo[];
+}> {
     const { tx, option, now } = input;
+    // The row the redemptions are written on; `null` in PREVIEW, where nothing is written.
+    const target = input.mode === 'ATTACH' ? input.subscriptionId : null;
+    if (input.mode === 'ATTACH' && target === null)
+        throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Attach needs a subscription');
+    const composed: ComposedCheckoutPromo[] = [];
     const typedCode = input.typedCode?.trim() || undefined;
     const typed = typedCode
         ? await readCheckoutPromoCode({ tx, code: typedCode, vertical: input.vertical })
@@ -144,25 +188,51 @@ export async function attachCheckoutPromos(input: {
     const isArs = option.currency === 'ARS';
     if (typed && !isArs)
         fail(PromoRedemptionReason.PROMO_UNSUPPORTED_CURRENCY, ServiceErrorCode.VALIDATION_ERROR);
-    if (!isArs) return { attached: [] };
+    if (!isArs) return { attached: [], composed: [] };
 
     const isMonthly = option.cycle === REFEREE_DISCOUNT_CYCLE;
     // H1: the row's own live promos are part of what every newcomer must fit with.
-    const held = await readLivePromos({ subscriptionId: input.subscriptionId, executor: tx });
+    const held =
+        input.subscriptionId === null
+            ? []
+            : await readLivePromos({ subscriptionId: input.subscriptionId, executor: tx });
     const accepted: Candidate[] = [...held];
+    for (const promo of held)
+        composed.push({
+            code: promo.code,
+            discountKind: promo.discountKind,
+            value: promo.value,
+            charges: promo.remainingCharges,
+            referral: false
+        });
     const heldCodeIds = new Set(held.map((promo) => promo.promoCodeId));
     const attached: AttachedCheckoutPromo[] = [];
+    const accept = (
+        candidate: Candidate & { readonly code: string; readonly charges: number | null },
+        entry: AttachedCheckoutPromo,
+        referral: boolean
+    ): void => {
+        accepted.push(candidate);
+        composed.push({
+            code: candidate.code,
+            discountKind: candidate.discountKind,
+            value: candidate.value,
+            charges: candidate.charges,
+            referral
+        });
+        attached.push(entry);
+    };
     const fits = (candidate: Candidate): boolean =>
         isCombinable({ live: accepted, newcomer: candidate }) &&
         meetsFloor({ listAmountMinor: option.amount, promos: [...accepted, candidate] });
     const carry = async (redemption: CarriableRedemption): Promise<void> => {
-        await moveOrThrow({ tx, redemption, toSubscriptionId: input.subscriptionId, now });
-        accepted.push(redemption);
-        attached.push({
-            redemptionId: redemption.redemptionId,
-            code: redemption.code,
-            source: 'CARRIED'
-        });
+        // A carried redemption restarts at the charges it started with (`carryRedemption`).
+        if (target !== null) await moveOrThrow({ tx, redemption, toSubscriptionId: target, now });
+        accept(
+            { ...redemption, charges: redemption.initialCharges },
+            { redemptionId: redemption.redemptionId, code: redemption.code, source: 'CARRIED' },
+            redemption.isRefereeDiscount
+        );
     };
 
     // 1. Carried: the user's codes from dead attempts of this vertical. The
@@ -189,19 +259,24 @@ export async function attachCheckoutPromos(input: {
         });
         if (referee.kind === 'CARRY' && fits(referee.redemption)) await carry(referee.redemption);
         if (referee.kind === 'NEW' && fits(referee.candidate)) {
-            const redemptionId = await insertRefereeRedemption({
-                tx,
-                userId: input.userId,
-                subscriptionId: input.subscriptionId,
-                referralId: referee.referralId,
-                promoCodeId: referee.candidate.promoCodeId,
-                charges: referee.candidate.charges,
-                now
-            });
-            if (redemptionId) {
-                accepted.push(referee.candidate);
-                attached.push({ redemptionId, code: referee.candidate.code, source: 'REFERRAL' });
-            }
+            const redemptionId =
+                target === null
+                    ? PREVIEW_REDEMPTION_ID
+                    : await insertRefereeRedemption({
+                          tx,
+                          userId: input.userId,
+                          subscriptionId: target,
+                          referralId: referee.referralId,
+                          promoCodeId: referee.candidate.promoCodeId,
+                          charges: referee.candidate.charges,
+                          now
+                      });
+            if (redemptionId)
+                accept(
+                    referee.candidate,
+                    { redemptionId, code: referee.candidate.code, source: 'REFERRAL' },
+                    true
+                );
         }
     }
 
@@ -223,7 +298,10 @@ export async function attachCheckoutPromos(input: {
                 ServiceErrorCode.ALREADY_EXISTS
             );
         await assertPromoCodeAvailable({ tx, promo: typed, now });
+        const { charges } = redemptionCharges(typed);
         const candidate = {
+            code: typed.code,
+            charges,
             discountKind: typed.discountKind,
             value: typed.value,
             stackable: typed.stackable,
@@ -236,25 +314,26 @@ export async function attachCheckoutPromos(input: {
                 PromoRedemptionReason.PROMO_BELOW_PROVIDER_MINIMUM,
                 ServiceErrorCode.VALIDATION_ERROR
             );
-        accepted.push(candidate);
-        const { charges } = redemptionCharges(typed);
-        const redemptionId = await insertRedemption({
-            tx,
-            promoCodeId: typed.id,
-            userId: input.userId,
-            subscriptionId: input.subscriptionId,
-            charges,
-            now
-        });
-        attached.push({ redemptionId, code: typed.code, source: 'TYPED' });
+        const redemptionId =
+            target === null
+                ? PREVIEW_REDEMPTION_ID
+                : await insertRedemption({
+                      tx,
+                      promoCodeId: typed.id,
+                      userId: input.userId,
+                      subscriptionId: target,
+                      charges,
+                      now
+                  });
+        accept(candidate, { redemptionId, code: typed.code, source: 'TYPED' }, false);
     }
 
-    if (attached.length > 0)
+    if (target !== null && attached.length > 0)
         logger.info(
-            { userId: input.userId, subscriptionId: input.subscriptionId, attached },
+            { userId: input.userId, subscriptionId: target, attached },
             'Checkout promos attached to the pending attempt'
         );
-    return { attached };
+    return { attached, composed };
 }
 
 async function moveOrThrow(input: {

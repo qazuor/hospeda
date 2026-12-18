@@ -1,3 +1,4 @@
+import { SparkleIcon } from '@repo/icons';
 import type { RefereeDiscountOffer } from '@repo/schemas';
 import { useEffect, useMemo, useState } from 'react';
 import { publicReferralApi } from '@/lib/api/endpoints-public-referral';
@@ -42,12 +43,32 @@ export function RefereeInvitedBanner({ locale }: RefereeInvitedBannerProps) {
             data-testid="referee-invited-banner"
             aria-live="polite"
         >
-            <p>
-                {line.count === null
-                    ? t(line.key, undefined, line.params)
-                    : tPlural(line.key, line.count, line.params)}
-            </p>
-            <p className={styles.note}>{t('billing.referee.monthlyOnly')}</p>
+            <span
+                className={styles.icon}
+                aria-hidden="true"
+            >
+                <SparkleIcon
+                    size="md"
+                    weight="fill"
+                />
+            </span>
+            <div className={styles.body}>
+                <p
+                    className={styles.eyebrow}
+                    data-testid="referee-invited-title"
+                >
+                    {t('billing.referee.invitedTitle')}
+                </p>
+                <p
+                    className={styles.headline}
+                    data-testid="referee-invited-line"
+                >
+                    {line.count === null
+                        ? t(line.key, undefined, line.params)
+                        : tPlural(line.key, line.count, line.params)}
+                </p>
+                <p className={styles.note}>{t('billing.referee.monthlyOnly')}</p>
+            </div>
         </aside>
     );
 }

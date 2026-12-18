@@ -64,6 +64,15 @@ describe('alojamientos/[slug].astro — typed JSON-LD (SPEC-157 REQ-7)', () => {
         expect(alojamientoSrc).toMatch(/<LodgingBusinessJsonLd\b/);
     });
 
+    it('passes the address derived from the public city path to LodgingBusinessJsonLd', () => {
+        const lodgingProps = alojamientoSrc.match(/<LodgingBusinessJsonLd\b([\s\S]*?)\/>/)?.[1];
+
+        expect(lodgingProps).toMatch(/\baddress\s*=\s*\{lodgingAddress\}/);
+        expect(alojamientoSrc).toMatch(
+            /const lodgingAddress = parseCityPathToAddress\(\{\s*cityName:\s*accommodation\.destination\.name,\s*cityPath:\s*result\.data\.cityDestination\?\.path\s*\?\?\s*''\s*\}\)/
+        );
+    });
+
     it('does NOT build an inline LodgingBusiness JSON-LD object', () => {
         // The inline pattern built the schema with a raw '@type': 'LodgingBusiness' (or
         // Hotel/Hostel/etc.) literal inside a jsonLd object. After migration the typed
@@ -163,6 +172,16 @@ describe('eventos/[slug].astro — typed JSON-LD (SPEC-157 REQ-7)', () => {
         expect(eventosSrc).toMatch(/<EventJsonLd\b/);
     });
 
+    it('passes the public location destination, cover and gallery to EventJsonLd', () => {
+        const eventProps = eventosSrc.match(/<EventJsonLd\b([\s\S]*?)\/>/)?.[1];
+
+        expect(eventProps).toMatch(
+            /\bcityDestination:\s*result\.data\.location\?\.cityDestination\b/
+        );
+        expect(eventProps).toMatch(/\bcoverImage\s*=\s*\{coverImage\}/);
+        expect(eventProps).toMatch(/\bgallery\s*=\s*\{gallery\}/);
+    });
+
     it('does NOT build an inline Event JSON-LD object', () => {
         // The inline pattern used `'@type': 'Event'` inside a jsonLd const.
         // After migration, the typed component owns that, so the literal must be gone.
@@ -259,6 +278,16 @@ describe('ArticleJsonLd.astro — TLD fix (SPEC-157 REQ-7)', () => {
 // EventJsonLd.astro — schema parity: eventStatus + offers
 // ---------------------------------------------------------------------------
 describe('EventJsonLd.astro — schema parity fields (SPEC-157 REQ-7)', () => {
+    it('delegates location and image to the builder without an inline PostalAddress', () => {
+        expect(eventComponentSrc).not.toMatch(/['"`]PostalAddress['"`]/);
+        expect(eventComponentSrc).toMatch(
+            /\.\.\.buildEventJsonLdDetails\(\{\s*siteUrl:\s*getSiteUrl\(\),\s*location,\s*coverImage,\s*gallery\s*,?\s*\}\)/
+        );
+        expect(eventComponentSrc).not.toMatch(
+            /(?:^\s+(?:location|image)\s*:|structuredData\.(?:location|image)\s*=)/m
+        );
+    });
+
     it('accepts and emits eventStatus when provided', () => {
         expect(eventComponentSrc).toContain('eventStatus');
     });

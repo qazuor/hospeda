@@ -1,5 +1,6 @@
-/* ReferralsPanel (HOS-3058): the referrals section of Mi Cuenta. Layout only,
-   tokens only; every surface comes from the account kit. */
+/* ReferralsPanel (HOS-3058): the referrals section of Mi Cuenta. Tokens only; the
+   surfaces come from the account kit, the hero and the invite card (HOS-3143) are the
+   highlighted accent blocks, tinted from the brand tokens so dark mode follows. */
 
 .panel {
     container-type: inline-size;
@@ -42,5 +43,141 @@
 @container (width < 30rem) {
     .summary {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Highlighted accent surface shared by the hero and the invite card (HOS-3143). */
+.hero,
+.inviteCard {
+    position: relative;
+    overflow: hidden;
+    --subcard-border: var(--brand-accent-a30);
+    border-color: var(--brand-accent-a30);
+    background-image: linear-gradient(
+        135deg,
+        var(--brand-accent-a15) 0%,
+        var(--brand-accent-a05) 60%
+    );
+    box-shadow: var(--shadow-card);
+}
+
+.hero::before,
+.inviteCard::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--space-1);
+    background: var(--brand-accent);
+}
+
+.hero {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--brand-accent-a30);
+    border-radius: var(--radius-surface);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+}
+
+.heroIcon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-12);
+    height: var(--space-12);
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent);
+    color: var(--accent-foreground);
+}
+
+.heroBody {
+    display: grid;
+    flex: 1 1 auto;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.eyebrow {
+    margin: 0;
+    color: var(--brand-accent-text);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.heroTitle {
+    margin: 0;
+    font: var(--app-card-title);
+    font-size: var(--text-lg);
+    color: var(--core-foreground);
+}
+
+.heroNote {
+    margin: 0;
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body-sm);
+}
+
+.codeBox {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-5);
+    border: 2px dashed var(--brand-accent);
+    border-radius: var(--radius-surface);
+    background: var(--core-card);
+}
+
+.codeLabel {
+    color: var(--brand-accent-text);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.code {
+    color: var(--core-foreground);
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    user-select: all;
+}
+
+.inviteTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.inviteIcon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-9);
+    height: var(--space-9);
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent);
+    color: var(--accent-foreground);
+}
+
+@container (width < 40rem) {
+    .hero {
+        flex-wrap: wrap;
+        padding: var(--space-4);
+    }
+
+    .codeBox {
+        width: 100%;
+        box-sizing: border-box;
     }
 }

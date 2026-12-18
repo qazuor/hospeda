@@ -31,6 +31,10 @@ type TargetLocale = (typeof TARGET_LOCALES)[number];
  * Brand names and words that are spelled the same in English / Brazilian Portuguese.
  */
 const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = {
+    // HOS-3143 checkout promo field: identical spelling in Brazilian Portuguese.
+    Aplicar: ['pt'],
+    'Aplicando…': ['pt'],
+    'Código {{code}}': ['pt'],
     // HOS-2756 menu labels: identical spelling in Brazilian Portuguese.
     Idioma: ['pt'],
     Tema: ['pt'],

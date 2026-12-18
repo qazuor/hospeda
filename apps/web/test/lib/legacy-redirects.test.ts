@@ -211,3 +211,34 @@ describe('retired venue URLs (HOS-1821)', () => {
         });
     });
 });
+
+describe('resolveLegacyRedirectTarget — English page aliases (HOS-3146)', () => {
+    it.each([
+        ['/about/', '/es/nosotros/'],
+        ['/contact/', '/es/contacto/'],
+        ['/privacy/', '/es/legal/privacidad/'],
+        ['/es/about/', '/es/nosotros/'],
+        ['/en/about/', '/en/nosotros/'],
+        ['/pt/about/', '/pt/nosotros/'],
+        ['/en/contact/', '/en/contacto/'],
+        ['/pt/contact/', '/pt/contacto/'],
+        ['/en/privacy/', '/en/legal/privacidad/'],
+        ['/pt/privacy/', '/pt/legal/privacidad/']
+    ])('resolves %s to %s with a 301', (path, target) => {
+        expect(resolveLegacyRedirectTarget({ path })).toEqual({
+            target,
+            status: RETIRED_ROUTE_REDIRECT_STATUS
+        });
+    });
+
+    it.each([
+        '/about/team/',
+        '/fr/about/',
+        '/es/nosotros/',
+        '/constructor/',
+        '/es/toString/',
+        '/es/alojamientos/about/'
+    ])('leaves %s alone', (path) => {
+        expect(resolveLegacyRedirectTarget({ path })).toBeUndefined();
+    });
+});

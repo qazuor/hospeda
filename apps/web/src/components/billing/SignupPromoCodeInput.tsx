@@ -14,7 +14,13 @@ export interface SignupPromoCodeInputProps {
     /** Message key of the refusal of the typed code, or null when there is none. */
     readonly errorKey: string | null;
     readonly disabled?: boolean;
+    /** True while the summary shows the preview of the typed code (HOS-3143). */
+    readonly applied?: boolean;
+    /** True while the preview of the typed code is being read. */
+    readonly applying?: boolean;
     readonly onChange: (value: string) => void;
+    /** Preview the typed code on the summary; the button is shown only with this handler. */
+    readonly onApply?: () => void;
 }
 
 /**
@@ -27,7 +33,10 @@ export function SignupPromoCodeInput({
     value,
     errorKey,
     disabled = false,
-    onChange
+    applied = false,
+    applying = false,
+    onChange,
+    onApply
 }: SignupPromoCodeInputProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const inputId = useId();
@@ -47,22 +56,52 @@ export function SignupPromoCodeInput({
             >
                 {t('billing.checkout.signup.promoCode.hint')}
             </p>
-            <input
-                id={inputId}
-                className={styles.payerEmailInput}
-                type="text"
-                name="promoCode"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                maxLength={64}
-                data-testid="signup-checkout-promo-code"
-                value={value}
-                disabled={disabled}
-                aria-invalid={errorKey !== null}
-                aria-describedby={errorKey === null ? hintId : `${hintId} ${errorId}`}
-                onChange={(event) => onChange(event.currentTarget.value)}
-            />
+            <div className={styles.promoCodeRow}>
+                <input
+                    id={inputId}
+                    className={styles.payerEmailInput}
+                    type="text"
+                    name="promoCode"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={64}
+                    data-testid="signup-checkout-promo-code"
+                    value={value}
+                    disabled={disabled}
+                    aria-invalid={errorKey !== null}
+                    aria-describedby={errorKey === null ? hintId : `${hintId} ${errorId}`}
+                    onChange={(event) => onChange(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' && onApply) {
+                            event.preventDefault();
+                            onApply();
+                        }
+                    }}
+                />
+                {onApply && (
+                    <button
+                        type="button"
+                        className={styles.promoApply}
+                        data-testid="signup-checkout-promo-apply"
+                        disabled={disabled || applying || value.trim() === ''}
+                        onClick={onApply}
+                    >
+                        {applying
+                            ? t('billing.checkout.signup.promoCode.applying')
+                            : t('billing.checkout.signup.promoCode.apply')}
+                    </button>
+                )}
+            </div>
+            {applied && errorKey === null && (
+                <p
+                    className={styles.promoApplied}
+                    role="status"
+                    data-testid="signup-checkout-promo-code-applied"
+                >
+                    {t('billing.checkout.signup.promoCode.applied')}
+                </p>
+            )}
             {errorKey !== null && (
                 <p
                     className={styles.payerEmailError}

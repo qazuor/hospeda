@@ -40,6 +40,19 @@ describe('HOS-3104 referee discount notice', () => {
         expect(screen.queryByTestId('referee-discount-monthly-only')).not.toBeInTheDocument();
     });
 
+    it('shows the referral title and a decorative icon above the discount line', async () => {
+        getRefereeDiscount.mockResolvedValue(eligible());
+        render(
+            <RefereeDiscountNotice
+                locale="es"
+                cycle="monthly"
+            />
+        );
+        const notice = await screen.findByTestId('referee-discount-notice');
+        expect(notice).toHaveTextContent('Descuento por referido');
+        expect(notice.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    });
+
     it('shows a fixed discount as a formatted amount', async () => {
         getRefereeDiscount.mockResolvedValue(
             eligible({ ...percentOffer, discountKind: 'FIXED', value: 500000 })
