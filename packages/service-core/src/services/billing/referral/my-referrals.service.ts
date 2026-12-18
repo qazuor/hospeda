@@ -23,9 +23,11 @@ import {
     type ReferralEligibilityReader,
     type ReferralModel,
     type ReferralProgramModel,
+    type ReferralSeenStore,
     referralEligibilityReader,
     referralModel,
-    referralProgramModel
+    referralProgramModel,
+    referralSeenStore
 } from '@repo/db';
 import {
     type MyReferralItem,
@@ -40,6 +42,7 @@ import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import { maskFirstName } from './mask-first-name';
 import { getOrCreateReferralCode } from './referral-attribution.service';
+import { isReferralUpdatedSince } from './referral-updates';
 
 /** Length of the rolling cap window, in days (spec §7.4: "the last 365 days"). */
 export const REFERRAL_CAP_WINDOW_DAYS = 365 as const;
@@ -67,6 +70,8 @@ export interface MyReferralsDeps {
     readonly getOrCreateCode: (input: { readonly userId: string }) => Promise<{
         readonly code: string;
     }>;
+    /** The «referrals last seen» marker, read (never written) to flag new rows (HOS-3144). */
+    readonly seenStore: Pick<ReferralSeenStore, 'readSeenAt'>;
 }
 
 /** Built per call so importing service-core never touches the `@repo/db` instances. */
@@ -75,7 +80,8 @@ function defaultDeps(): MyReferralsDeps {
         referralProgramModel,
         referralModel,
         eligibilityReader: referralEligibilityReader,
-        getOrCreateCode: getOrCreateReferralCode
+        getOrCreateCode: getOrCreateReferralCode,
+        seenStore: referralSeenStore
     };
 }
 
@@ -187,6 +193,9 @@ export async function getMyReferrals(input: {
 
     const { code } = await deps.getOrCreateCode({ userId });
     const { rows } = await deps.referralModel.listForReferrer({ referrerUserId: userId });
+    // Read only: the page island moves the marker afterwards (POST .../me/seen),
+    // so this answer still flags what changed since the PREVIOUS visit.
+    const { seenAt } = await deps.seenStore.readSeenAt({ userId });
 
     const referrals: MyReferralItem[] = rows.map((row) => ({
         id: row.id,
@@ -195,7 +204,8 @@ export async function getMyReferrals(input: {
         qualifiedAt: row.qualifiedAt?.toISOString() ?? null,
         rewardKind: row.rewardKind ? ReferralRewardKindSchema.parse(row.rewardKind) : null,
         rewardStatus: row.rewardStatus ? ReferralRewardStatusSchema.parse(row.rewardStatus) : null,
-        refereeDisplayName: maskFirstName({ firstName: row.refereeFirstName }).displayName
+        refereeDisplayName: maskFirstName({ firstName: row.refereeFirstName }).displayName,
+        isNew: isReferralUpdatedSince({ referral: row, seenAt }).isNew
     }));
     const rewards: MyReferralRewardFacts[] = rows.flatMap((row) =>
         row.rewardStatus !== null && row.rewardMonths !== null && row.rewardCreatedAt !== null

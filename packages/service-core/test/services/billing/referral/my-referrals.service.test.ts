@@ -27,11 +27,14 @@ interface Row {
     status: string;
     createdAt: Date;
     qualifiedAt: Date | null;
+    firstChargeAt: Date | null;
+    rewardedAt: Date | null;
     refereeFirstName: string | null;
     rewardKind: string | null;
     rewardStatus: string | null;
     rewardMonths: number | null;
     rewardCreatedAt: Date | null;
+    rewardAppliedAt: Date | null;
 }
 
 function makeDeps(
@@ -41,6 +44,7 @@ function makeDeps(
         trial?: boolean;
         courtesyPaused?: boolean;
         rows?: Row[];
+        seenAt?: Date | null;
     } = {}
 ) {
     const program: Program =
@@ -56,13 +60,24 @@ function makeDeps(
     const readCourtesyPauseFact = vi.fn(async () => ({
         hasCourtesyPausedSubscription: overrides.courtesyPaused ?? false
     }));
+    const readSeenAt = vi.fn(async () => ({ seenAt: overrides.seenAt ?? null }));
+    const writeSeenAt = vi.fn();
     const deps = {
         referralProgramModel: { getProgram: vi.fn(async () => ({ program })) },
         referralModel: { listForReferrer },
         eligibilityReader: { readFacts, readCourtesyPauseFact },
-        getOrCreateCode
+        getOrCreateCode,
+        seenStore: { readSeenAt, writeSeenAt }
     } as unknown as MyReferralsDeps;
-    return { deps, getOrCreateCode, listForReferrer, readFacts, readCourtesyPauseFact };
+    return {
+        deps,
+        getOrCreateCode,
+        listForReferrer,
+        readFacts,
+        readCourtesyPauseFact,
+        readSeenAt,
+        writeSeenAt
+    };
 }
 
 function row(overrides: Partial<Row> = {}): Row {
@@ -71,11 +86,14 @@ function row(overrides: Partial<Row> = {}): Row {
         status: 'SIGNED_UP',
         createdAt: new Date('2026-12-01T10:00:00.000Z'),
         qualifiedAt: null,
+        firstChargeAt: null,
+        rewardedAt: null,
         refereeFirstName: 'Lucía',
         rewardKind: null,
         rewardStatus: null,
         rewardMonths: null,
         rewardCreatedAt: null,
+        rewardAppliedAt: null,
         ...overrides
     };
 }
@@ -179,6 +197,8 @@ describe('getMyReferrals — payload (AC-18)', () => {
         const { deps } = makeDeps({
             paying: true,
             program: { enabled: true, rewardMonths: 2, annualCapMonths: 8 },
+            // Between the second referral's signup (12-01) and the first one's qualification (12-10).
+            seenAt: new Date('2026-12-05T00:00:00.000Z'),
             rows: [
                 row({
                     status: 'REWARDED',
@@ -209,7 +229,8 @@ describe('getMyReferrals — payload (AC-18)', () => {
                     qualifiedAt: '2026-12-10T00:00:00.000Z',
                     rewardKind: 'COURTESY_MONTH',
                     rewardStatus: 'APPLIED',
-                    refereeDisplayName: 'María'
+                    refereeDisplayName: 'María',
+                    isNew: true
                 },
                 {
                     id: '44444444-4444-4444-8444-444444444444',
@@ -218,11 +239,32 @@ describe('getMyReferrals — payload (AC-18)', () => {
                     qualifiedAt: null,
                     rewardKind: null,
                     rewardStatus: null,
-                    refereeDisplayName: null
+                    refereeDisplayName: null,
+                    isNew: false
                 }
             ],
             summary: { monthsApplied: 2, monthsBanked: 0, capRemainingMonths: 6 }
         });
+    });
+
+    it('flags every referral as new before the first visit, and only reads the marker (HOS-3144)', async () => {
+        // Arrange
+        const { deps, readSeenAt, writeSeenAt } = makeDeps({
+            paying: true,
+            seenAt: null,
+            rows: [row(), row({ id: '44444444-4444-4444-8444-444444444444', status: 'VOIDED' })]
+        });
+
+        // Act
+        const result = await getMyReferrals({ userId: USER, siteUrl: SITE, now: NOW, deps });
+
+        // Assert
+        expect(result.eligible && result.referrals.map((item) => item.isNew)).toEqual([
+            true,
+            false
+        ]);
+        expect(readSeenAt).toHaveBeenCalledWith({ userId: USER });
+        expect(writeSeenAt).not.toHaveBeenCalled();
     });
 
     it('never puts an email-looking first name in the payload', async () => {
