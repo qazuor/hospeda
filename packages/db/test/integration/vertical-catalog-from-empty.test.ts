@@ -355,7 +355,8 @@ describe('reference rows survive the integration clean slate', () => {
             // + max_whatsapp_interactions_per_trial (HOS-2783).
             // + can_upload_accommodation_video (HOS-2033).
             // + can_upload_venue_video + can_upload_experience_video (HOS-3066).
-            expect(keys.rowCount).toBe(95);
+            // + 6 venue nightlife entitlements and 3 venue limits (HOS-2259).
+            expect(keys.rowCount).toBe(104);
         });
     });
 });
