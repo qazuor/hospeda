@@ -3,6 +3,7 @@ import {
     AccommodationReviewReplyService,
     ConversationService,
     countOverdueForUser,
+    countReferralUpdates,
     createPendingSources,
     ExperienceReviewReplyService,
     HostTradeUsageService,
@@ -45,6 +46,7 @@ function getPendingItemsService(): PendingItemsService {
         sources: createPendingSources({
             countOverduePlans: (input) => countOverdueForUser({ ...input, now: new Date() }),
             findIncompleteDrafts,
+            countReferralUpdates: (input) => countReferralUpdates(input),
             conversations: {
                 getUnreadCount: (input) =>
                     conversations.getUnreadCount(PENDING_ITEMS_CONVERSATION_ACTOR, input)
@@ -82,8 +84,9 @@ function getPendingItemsService(): PendingItemsService {
  * GET /api/v1/protected/users/me/pending
  *
  * Everything waiting on the signed-in user (unread messages, benefit usages to
- * confirm, reviews to answer), in one call (HOS-2756). It feeds the mobile
- * Menú counter and the Inicio "Para atender" block.
+ * confirm, reviews to answer, referral updates since the last visit, HOS-3144),
+ * in one call (HOS-2756). It feeds the mobile Menú counter and the Inicio
+ * "Para atender" block.
  *
  * Declares no `PermissionEnum`: it reads only the caller's own data and each
  * source decides by itself whether it applies. A source that fails or times out
