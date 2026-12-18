@@ -9,6 +9,7 @@ const DESCRIPTION_MIN = 120;
 const DESCRIPTION_LIMIT = 155;
 const CURATED_DESCRIPTION_LIMIT = 160;
 const BRAND_SUFFIX = `${TITLE_SEPARATOR}${BRAND_NAME}`;
+const CURATED_BRAND_SUFFIX = new RegExp(`[|–—·:-]\\s*${BRAND_NAME}$`, 'iu');
 
 interface DetailMetadataInput {
     readonly locale: SupportedLocale;
@@ -47,11 +48,11 @@ function fitsTitle(value: string) {
 }
 
 function fitCuratedTitle({ title }: { readonly title: string }) {
-    const branded =
-        title === BRAND_NAME || title.endsWith(BRAND_SUFFIX) ? title : `${title}${BRAND_SUFFIX}`;
+    const existingSuffix = title.match(CURATED_BRAND_SUFFIX)?.[0];
+    const branded = title === BRAND_NAME || existingSuffix ? title : `${title}${BRAND_SUFFIX}`;
     if (fitsTitle(branded)) return branded;
 
-    return title.endsWith(BRAND_SUFFIX) ? title.slice(0, -BRAND_SUFFIX.length) : title;
+    return existingSuffix ? title.slice(0, -existingSuffix.length).trimEnd() : title;
 }
 
 function readCurated({ locale, seo }: DetailMetadataInput) {
@@ -80,31 +81,82 @@ function joinLocation({ name, locality }: { readonly name: string; readonly loca
     return `${name}, ${locality}`;
 }
 
+function summaryFragments({ summary, locale }: Pick<DetailMetadataInput, 'summary' | 'locale'>) {
+    const sentences = new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(
+        clean({ value: summary })
+    );
+    const fragments: { text: string; size: number }[] = [];
+    const prefix: string[] = [];
+    let prefixSize = 0;
+    for (const { segment } of sentences) {
+        const text = segment.trim();
+        const size = length({ value: text });
+        if (!/[.!?][”"’']?$/u.test(text) || /…|\.{3}/u.test(text) || size > DESCRIPTION_LIMIT) {
+            // Prefixes may not skip a sentence, but later single sentences are still eligible.
+            prefixSize = DESCRIPTION_LIMIT + 1;
+            continue;
+        }
+        prefixSize += (prefix.length ? 1 : 0) + size;
+        if (prefixSize <= DESCRIPTION_LIMIT) {
+            prefix.push(text);
+            if (prefix.length > 1) fragments.push({ text: prefix.join(' '), size: prefixSize });
+        }
+        fragments.push({ text, size });
+    }
+    return fragments.sort((a, b) => b.size - a.size);
+}
+
 function buildDescription({
-    leads,
+    identityLeads,
+    genericLeads = [],
     summary,
     tail,
     locale
 }: {
-    readonly leads: readonly string[];
+    readonly identityLeads: readonly string[];
+    readonly genericLeads?: readonly string[];
     readonly summary?: string | null;
     readonly tail?: string;
     readonly locale: SupportedLocale;
 }) {
     const fits = (value: string) => length({ value }) <= DESCRIPTION_LIMIT;
     const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
-    const lead = leads.find((value) => fits(join(value, tail))) ?? leads.find(fits) ?? '';
-    const ending = fits(join(lead, tail)) ? tail : undefined;
-    const sentences = new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(
-        clean({ value: summary })
-    );
-    const fact = Array.from(sentences, ({ segment }) => segment.trim()).find(
-        (value) =>
-            /[.!?][”"’']?$/u.test(value) &&
-            !/…|\.{3}/u.test(value) &&
-            fits(join(lead, value, ending))
-    );
-    return join(lead, fact, ending);
+    const fragments = summaryFragments({ summary, locale });
+    const longest = fragments[0];
+    const withFragment = (lead: string, ending?: string) => {
+        const overhead = length({ value: lead }) + 1 + (ending ? length({ value: ending }) + 1 : 0);
+        const fragment = fragments.find(({ size }) => {
+            const total = overhead + size;
+            return (
+                total <= DESCRIPTION_LIMIT && (size === longest?.size || total >= DESCRIPTION_MIN)
+            );
+        });
+        return fragment ? join(lead, fragment.text, ending) : undefined;
+    };
+
+    // Exhaust dated or localized leads before generic ones, even if it costs the tail.
+    for (const leads of [identityLeads, genericLeads]) {
+        if (tail) {
+            for (const lead of leads) {
+                const description = withFragment(lead, tail);
+                if (description) return description;
+            }
+        }
+        for (const lead of leads) {
+            const description = withFragment(lead);
+            if (description) return description;
+        }
+    }
+
+    // Without an identifying lead, keep the longest fragment and add the tail only if it fits.
+    if (longest) {
+        const withTail = join(longest.text, tail);
+        return fits(withTail) ? withTail : longest.text;
+    }
+
+    const leads = [...identityLeads, ...genericLeads];
+    const withTail = tail && leads.find((lead) => fits(join(lead, tail)));
+    return withTail ? join(withTail, tail) : (leads.find(fits) ?? '');
 }
 
 function eventDates({ locale, startDate, endDate, precision, isAllDay }: EventMetadataInput) {
@@ -180,7 +232,7 @@ export function buildEventDetailMetadata(input: EventMetadataInput) {
         place
     };
     const details = t('events.serp.details', undefined, args);
-    const leads: string[] = [];
+    const identityLeads: string[] = [];
     if (!input.isCancelled && dates.readable) {
         const dateKey = input.isPast
             ? input.precision === 'MONTH'
@@ -190,18 +242,27 @@ export function buildEventDetailMetadata(input: EventMetadataInput) {
               ? 'estimated'
               : 'confirmed';
         if (place) {
-            leads.push(t(`events.serp.${dateKey}At`, undefined, args));
+            identityLeads.push(t(`events.serp.${dateKey}At`, undefined, args));
             if (city && place !== city)
-                leads.push(t(`events.serp.${dateKey}At`, undefined, { ...args, place: city }));
+                identityLeads.push(
+                    t(`events.serp.${dateKey}At`, undefined, { ...args, place: city })
+                );
         }
-        leads.push(t(`events.serp.${dateKey}`, undefined, args));
+        identityLeads.push(t(`events.serp.${dateKey}`, undefined, args));
     } else if (!input.isCancelled && place) {
-        leads.push(t(input.isPast ? 'events.serp.pastAt' : 'events.serp.at', undefined, args));
+        identityLeads.push(
+            t(input.isPast ? 'events.serp.pastAt' : 'events.serp.at', undefined, args)
+        );
     }
     const eventGuide = t('events.serp.eventGuide');
-    leads.push(details, eventGuide);
     const tail = hook ? t('events.serp.nearbyStays') : undefined;
-    const description = buildDescription({ leads, summary: input.summary, tail, locale });
+    const description = buildDescription({
+        identityLeads,
+        genericLeads: [details, eventGuide],
+        summary: input.summary,
+        tail,
+        locale
+    });
     const editionDetails = t('events.serp.editionDetails');
     return {
         title,
@@ -243,7 +304,7 @@ export function buildDestinationDetailMetadata(input: DestinationMetadataInput) 
         description:
             curated.description ??
             buildDescription({
-                leads: [t('destinations.serp.explore', undefined, { place: identity })],
+                identityLeads: [t('destinations.serp.explore', undefined, { place: identity })],
                 summary: input.summary,
                 tail,
                 locale
