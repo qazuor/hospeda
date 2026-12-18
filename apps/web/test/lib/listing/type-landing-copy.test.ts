@@ -93,6 +93,27 @@ describe('type landing copy', () => {
         expect(copy?.intro[2]).toBe(expected);
     });
 
+    it.each([
+        [
+            'es',
+            'Puede ser interno, externo de uso exclusivo o compartido. Preguntalo al anfitrión antes de reservar.'
+        ],
+        [
+            'en',
+            'It could be en suite, private but down the hall, or shared. Ask your host before booking.'
+        ],
+        [
+            'pt',
+            'Pode ser uma suíte, um banheiro externo exclusivo ou um banheiro compartilhado. Pergunte ao anfitrião antes de reservar.'
+        ]
+    ] as const)('sends room guests to the host about the bathroom, not to a listing field, in %s (HOS-3150)', (locale, expected) => {
+        // Act
+        const copy = resolveTypeLandingCopy({ vertical: 'accommodation', type: 'ROOM', locale });
+
+        // Assert
+        expect(copy?.faqs[0]?.answer).toBe(expected);
+    });
+
     it('keeps the editorial intro without adding a fictitious inventory paragraph', () => {
         const copy = resolveTypeLandingCopy({
             vertical: 'event',
