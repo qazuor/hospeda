@@ -2955,7 +2955,6 @@
         "capNote_one": "Podés ganar hasta {{count}} mes por año.",
         "capNote_other": "Podés ganar hasta {{count}} meses por año.",
         "linkLabel": "Tu enlace de referido",
-        "linkHint": "Tu código es {{code}}.",
         "heroEyebrow": "Programa de referidos",
         "codeLabel": "Tu código",
         "share": "Compartir",

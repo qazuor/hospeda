@@ -2955,7 +2955,6 @@
         "capNote_one": "Você pode ganhar até {{count}} mês por ano.",
         "capNote_other": "Você pode ganhar até {{count}} meses por ano.",
         "linkLabel": "Seu link de indicação",
-        "linkHint": "Seu código é {{code}}.",
         "heroEyebrow": "Programa de indicações",
         "codeLabel": "Seu código",
         "share": "Compartilhar",

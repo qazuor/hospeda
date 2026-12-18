@@ -2955,7 +2955,6 @@
         "capNote_one": "You can earn up to {{count}} month per year.",
         "capNote_other": "You can earn up to {{count}} months per year.",
         "linkLabel": "Your referral link",
-        "linkHint": "Your code is {{code}}.",
         "heroEyebrow": "Referral program",
         "codeLabel": "Your code",
         "share": "Share",
