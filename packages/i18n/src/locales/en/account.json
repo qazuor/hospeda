@@ -2956,6 +2956,8 @@
         "capNote_other": "You can earn up to {{count}} months per year.",
         "linkLabel": "Your referral link",
         "linkHint": "Your code is {{code}}.",
+        "heroEyebrow": "Referral program",
+        "codeLabel": "Your code",
         "share": "Share",
         "shareTitle": "Join Hospeda",
         "shareText": "I invite you to Hospeda with my link.",

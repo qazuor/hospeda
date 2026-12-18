@@ -12,7 +12,7 @@
  * @module components/account/referrals/ReferralsPanel
  */
 
-import { WhatsappIcon } from '@repo/icons';
+import { SparkleIcon, WhatsappIcon } from '@repo/icons';
 import type { MyReferralItem, MyReferralsResponse } from '@repo/schemas';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -190,25 +190,51 @@ function ReferralsReady({
 
     return (
         <>
-            <Section
-                title={t('account.referrals.linkLabel')}
-                description={
-                    <>
+            <section
+                className={styles.hero}
+                data-testid="referrals-hero"
+            >
+                <span
+                    className={styles.heroIcon}
+                    aria-hidden="true"
+                >
+                    <SparkleIcon
+                        size="lg"
+                        weight="fill"
+                    />
+                </span>
+                <div className={styles.heroBody}>
+                    <p className={styles.eyebrow}>{t('account.referrals.heroEyebrow')}</p>
+                    <h2 className={styles.heroTitle}>
                         {tPlural('account.referrals.intro', data.program.rewardMonths, {
                             count: data.program.rewardMonths
-                        })}{' '}
+                        })}
+                    </h2>
+                    <p className={styles.heroNote}>
                         {tPlural('account.referrals.capNote', data.program.annualCapMonths, {
                             count: data.program.annualCapMonths
                         })}
-                    </>
-                }
+                    </p>
+                </div>
+                <div className={styles.codeBox}>
+                    <span className={styles.codeLabel}>{t('account.referrals.codeLabel')}</span>
+                    <span
+                        className={styles.code}
+                        data-testid="referrals-code"
+                    >
+                        {data.code}
+                    </span>
+                </div>
+            </section>
+
+            <Section
+                title={t('account.referrals.linkLabel')}
                 helpId="section:account.referrals-link"
             >
                 <CopyField
                     label={t('account.referrals.linkLabel')}
                     value={data.link}
                     locale={locale}
-                    hint={t('account.referrals.linkHint', undefined, { code: data.code })}
                 />
                 <div className={styles.shareRow}>
                     {canShare ? (
@@ -220,7 +246,7 @@ function ReferralsReady({
                         </Button>
                     ) : null}
                     <LinkButton
-                        variant="secondary"
+                        variant="primary"
                         external
                         locale={locale}
                         href={buildWhatsAppShareUrl({

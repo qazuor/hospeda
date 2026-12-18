@@ -14,12 +14,14 @@
  * @module components/account/referrals/ReferralInviteCard
  */
 
+import { SparkleIcon } from '@repo/icons';
 import type { MyReferralsResponse } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import { ContentCard, LinkButton } from '@/components/account/ui';
 import { referralsApi } from '@/lib/api/endpoints-protected-referrals';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import styles from './ReferralsPanel.module.css';
 
 /** Where the card is mounted; only the supporting sentence differs. */
 export type ReferralInviteVariant = 'home' | 'afterPayment';
@@ -71,12 +73,28 @@ export function ReferralInviteCard({ locale, variant = 'home' }: ReferralInviteC
         <ContentCard
             as="div"
             locale={locale}
-            title={tPlural('account.referrals.invite.title', program.rewardMonths, {
-                count: program.rewardMonths
-            })}
+            className={styles.inviteCard}
+            title={
+                <span className={styles.inviteTitle}>
+                    <span
+                        className={styles.inviteIcon}
+                        aria-hidden="true"
+                    >
+                        <SparkleIcon
+                            size="md"
+                            weight="fill"
+                        />
+                    </span>
+                    <span>
+                        {tPlural('account.referrals.invite.title', program.rewardMonths, {
+                            count: program.rewardMonths
+                        })}
+                    </span>
+                </span>
+            }
             actions={
                 <LinkButton
-                    variant="secondary"
+                    variant="primary"
                     href={buildUrl({ locale, path: 'mi-cuenta/referidos' })}
                     data-testid="referral-invite-cta"
                 >
