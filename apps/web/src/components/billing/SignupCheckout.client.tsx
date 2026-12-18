@@ -123,8 +123,8 @@ export function SignupCheckout({
     // HOS-3143: "Apply" previews the typed code, so the summary shows the first charge with it.
     const promoPreview = useSignupPromoPreview({ billingOptionId, planSummary });
     const applyPromo = async () => {
-        const { errorKey } = await promoPreview.apply({ code: promoCode });
-        setPromoErrorKey(errorKey);
+        const { errorKey, stale } = await promoPreview.apply({ code: promoCode });
+        if (!stale) setPromoErrorKey(errorKey);
     };
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
 

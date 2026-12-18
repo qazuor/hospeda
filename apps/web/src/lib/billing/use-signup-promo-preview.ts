@@ -5,7 +5,7 @@
  * amounts come from the signup notice (`?promoCode=`), which runs the checkout's own promo rules;
  * nothing is priced here.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { resolveSignupPlanSummary, type SignupPlanSummary } from '@/lib/billing/signup-checkout';
 import { normalizeSignupPromoCode, readSignupPromoRejection } from '@/lib/billing/signup-promo';
@@ -23,10 +23,13 @@ export interface SignupPromoPreview {
     readonly applying: boolean;
     /**
      * Preview `code`. Resolves the message key of its refusal, or null when it was applied (or
-     * the field is empty, which clears the preview).
+     * the field is empty, which clears the preview). `stale` is true when the code was edited,
+     * or applied again, while this request was in flight: its answer was dropped, and the
+     * caller must not show its outcome either.
      */
     readonly apply: (input: { readonly code: string }) => Promise<{
         readonly errorKey: string | null;
+        readonly stale?: true;
     }>;
     /** Drop the preview, back to the page's summary (the typed code changed). */
     readonly clear: () => void;
@@ -50,11 +53,21 @@ export function useSignupPromoPreview({
         readonly plan: SignupPlanSummary;
     } | null>(null);
     const [applying, setApplying] = useState(false);
-    const clear = useCallback(() => setPreview(null), []);
+    // Each apply and each clear takes a new ticket; an answer whose ticket is no longer the
+    // latest belongs to a code the person already changed, so it never lands.
+    const latest = useRef(0);
+    const clear = useCallback(() => {
+        latest.current += 1;
+        setApplying(false);
+        setPreview(null);
+    }, []);
     const apply = useCallback(
         async ({ code }: { readonly code: string }) => {
+            latest.current += 1;
+            const ticket = latest.current;
             const promoCode = normalizeSignupPromoCode({ value: code });
             if (!promoCode) {
+                setApplying(false);
                 setPreview(null);
                 return { errorKey: null };
             }
@@ -64,6 +77,7 @@ export function useSignupPromoPreview({
                     billingOptionId,
                     promoCode
                 });
+                if (ticket !== latest.current) return { errorKey: null, stale: true as const };
                 if (!result.ok) {
                     setPreview(null);
                     const rejection = readSignupPromoRejection({ error: result.error });
@@ -77,10 +91,11 @@ export function useSignupPromoPreview({
                 setPreview({ code: promoCode, plan });
                 return { errorKey: null };
             } catch {
+                if (ticket !== latest.current) return { errorKey: null, stale: true as const };
                 setPreview(null);
                 return { errorKey: SIGNUP_PROMO_PREVIEW_FAILED_KEY };
             } finally {
-                setApplying(false);
+                if (ticket === latest.current) setApplying(false);
             }
         },
         [billingOptionId]

@@ -64,6 +64,7 @@ describe('HOS-3143 the summary states the first charge and the regular charge', 
                         codes: ['REFERIDO-50'],
                         amount: 900000,
                         chargesLeft: 1,
+                        later: [{ fromCharge: 2, amount: 1800000 }],
                         referral: true
                     }
                 }}
@@ -92,7 +93,12 @@ describe('HOS-3143 the summary states the first charge and the regular charge', 
                 {...props}
                 planSummary={{
                     ...basePlan,
-                    promo: { codes: ['VERANO20'], amount: 1440000, chargesLeft: 3 }
+                    promo: {
+                        codes: ['VERANO20'],
+                        amount: 1440000,
+                        chargesLeft: 3,
+                        later: [{ fromCharge: 4, amount: 1800000 }]
+                    }
                 }}
             />
         );
@@ -103,6 +109,96 @@ describe('HOS-3143 the summary states the first charge and the regular charge', 
             'Código VERANO20'
         );
         expect(within(summary).getByText('Desde el 4.º pago')).toBeInTheDocument();
+    });
+
+    it('steps down as stackable promos of different lengths end, with the amounts the API sent', () => {
+        // Arrange: 50% for 1 charge and 10% for 3 charges, composed by the API.
+        render(
+            <SignupCheckout
+                {...props}
+                planSummary={{
+                    ...basePlan,
+                    promo: {
+                        codes: ['REFERIDO-50', 'OTONO10'],
+                        amount: 810000,
+                        chargesLeft: 1,
+                        later: [
+                            { fromCharge: 2, amount: 1620000 },
+                            { fromCharge: 4, amount: 1800000 }
+                        ]
+                    }
+                }}
+            />
+        );
+
+        // Assert: never "list price from the 2nd payment" while the 10% still runs.
+        const summary = screen.getByTestId('signup-checkout-plan-summary');
+        expect(within(summary).getByText('Pagos 2 a 3')).toBeInTheDocument();
+        expect(text(within(summary).getByTestId('signup-checkout-later-charge-2'))).toBe(
+            '$ 16.200 por mes'
+        );
+        expect(within(summary).getByText('Desde el 4.º pago')).toBeInTheDocument();
+        expect(text(within(summary).getByTestId('signup-checkout-regular-charge'))).toBe(
+            '$ 18.000 por mes'
+        );
+    });
+
+    it('keeps a FOREVER promo after the first charge instead of the list price', () => {
+        render(
+            <SignupCheckout
+                {...props}
+                planSummary={{
+                    ...basePlan,
+                    promo: {
+                        codes: ['REFERIDO-50', 'SIEMPRE10'],
+                        amount: 810000,
+                        chargesLeft: 1,
+                        later: [{ fromCharge: 2, amount: 1620000 }]
+                    }
+                }}
+            />
+        );
+
+        expect(screen.getByText('Desde el 2.º pago')).toBeInTheDocument();
+        expect(text(screen.getByTestId('signup-checkout-regular-charge'))).toBe('$ 16.200 por mes');
+    });
+
+    it('names a single later charge on its own', () => {
+        render(
+            <SignupCheckout
+                {...props}
+                planSummary={{
+                    ...basePlan,
+                    promo: {
+                        codes: ['A', 'B'],
+                        amount: 810000,
+                        chargesLeft: 1,
+                        later: [
+                            { fromCharge: 2, amount: 1620000 },
+                            { fromCharge: 3, amount: 1800000 }
+                        ]
+                    }
+                }}
+            />
+        );
+
+        expect(screen.getByText('2.º pago')).toBeInTheDocument();
+        expect(screen.getByText('Desde el 3.º pago')).toBeInTheDocument();
+    });
+
+    it('claims no regular amount when the API sent no schedule', () => {
+        render(
+            <SignupCheckout
+                {...props}
+                planSummary={{
+                    ...basePlan,
+                    promo: { codes: ['VERANO20'], amount: 1440000, chargesLeft: 1 }
+                }}
+            />
+        );
+
+        expect(screen.getByTestId('signup-checkout-first-charge')).toBeInTheDocument();
+        expect(screen.queryByTestId('signup-checkout-regular-charge')).toBeNull();
     });
 
     it('keeps one total row with the regular amount when there is no promo', () => {
@@ -201,5 +297,83 @@ describe('HOS-3143 previewing a typed code', () => {
 
         expect(screen.queryByTestId('signup-checkout-first-charge')).toBeNull();
         expect(screen.queryByTestId('signup-checkout-promo-code-applied')).toBeNull();
+    });
+
+    it('drops an answer that lands after the code was edited (stale response)', async () => {
+        // Arrange: the preview of VERANO20 is still in flight.
+        let answer: (value: unknown) => void = () => {};
+        api.signupNotice.mockReturnValue(
+            new Promise((resolve) => {
+                answer = resolve;
+            })
+        );
+        render(
+            <SignupCheckout
+                {...props}
+                planSummary={basePlan}
+            />
+        );
+        const input = screen.getByTestId('signup-checkout-promo-code');
+        fireEvent.change(input, { target: { value: 'VERANO20' } });
+        fireEvent.click(screen.getByTestId('signup-checkout-promo-apply'));
+
+        // Act: the person edits the code, then the old answer arrives.
+        fireEvent.change(input, { target: { value: 'VERANO2' } });
+        answer(
+            notice({
+                ...basePlan,
+                promo: { codes: ['VERANO20'], amount: 1440000, chargesLeft: 1 }
+            })
+        );
+
+        // Assert: the summary keeps the list price for the code now in the field.
+        await waitFor(() => expect(screen.getByText('Total por período')).toBeInTheDocument());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(screen.queryByTestId('signup-checkout-first-charge')).toBeNull();
+        expect(screen.queryByTestId('signup-checkout-promo-code-applied')).toBeNull();
+    });
+
+    it('shows the latest applied code when an older answer arrives after it', async () => {
+        // Arrange: the first apply is slow, the second one answers at once.
+        let slow: (value: unknown) => void = () => {};
+        api.signupNotice
+            .mockReturnValueOnce(
+                new Promise((resolve) => {
+                    slow = resolve;
+                })
+            )
+            .mockResolvedValueOnce(
+                notice({
+                    ...basePlan,
+                    promo: { codes: ['OTONO10'], amount: 1620000, chargesLeft: 1 }
+                })
+            );
+        render(
+            <SignupCheckout
+                {...props}
+                planSummary={basePlan}
+            />
+        );
+        const input = screen.getByTestId('signup-checkout-promo-code');
+        fireEvent.change(input, { target: { value: 'VERANO20' } });
+        fireEvent.click(screen.getByTestId('signup-checkout-promo-apply'));
+        fireEvent.change(input, { target: { value: 'OTONO10' } });
+        fireEvent.click(screen.getByTestId('signup-checkout-promo-apply'));
+        await waitFor(() =>
+            expect(text(screen.getByTestId('signup-checkout-first-charge'))).toContain('$ 16.200')
+        );
+
+        // Act: the VERANO20 answer lands late.
+        slow(
+            notice({
+                ...basePlan,
+                promo: { codes: ['VERANO20'], amount: 1440000, chargesLeft: 1 }
+            })
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        // Assert
+        expect(text(screen.getByTestId('signup-checkout-first-charge'))).toContain('$ 16.200');
+        expect(text(screen.getByTestId('signup-checkout-first-charge'))).not.toContain('$ 14.400');
     });
 });

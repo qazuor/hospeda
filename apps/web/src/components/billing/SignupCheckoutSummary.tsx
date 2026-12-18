@@ -41,6 +41,65 @@ function PromoBadge({
  * Pago charges first and what it charges after. Otherwise one "total per period" row. Every amount
  * comes from the API (`plan.amount`, `plan.promo.amount`); nothing is computed here.
  */
+/**
+ * One row per later step of the promo schedule (HOS-3143). Every amount comes from the
+ * API, which composes the promos still live at that charge: a stackable promo that lasts
+ * longer, or a FOREVER one, keeps its discount after the first charges end.
+ */
+function laterRows({
+    later,
+    plan,
+    locale,
+    cycle,
+    t
+}: {
+    readonly later: NonNullable<NonNullable<SignupPlanSummary['promo']>['later']>;
+    readonly plan: SignupPlanSummary;
+    readonly locale: SupportedLocale;
+    readonly cycle: string;
+    readonly t: Translate['t'];
+}): Parameters<typeof KeyValueList>[0]['items'] {
+    return later.map((step, index) => {
+        const next = later[index + 1];
+        const to = next ? next.fromCharge - 1 : null;
+        const label =
+            to === null
+                ? t('billing.checkout.signup.summary.regularFrom', undefined, {
+                      next: step.fromCharge
+                  })
+                : to === step.fromCharge
+                  ? t('billing.checkout.signup.summary.laterOne', undefined, {
+                        charge: step.fromCharge
+                    })
+                  : t('billing.checkout.signup.summary.laterRange', undefined, {
+                        from: step.fromCharge,
+                        to
+                    });
+        return {
+            key: `later-${step.fromCharge}`,
+            label,
+            value: (
+                <span
+                    data-testid={
+                        to === null
+                            ? 'signup-checkout-regular-charge'
+                            : `signup-checkout-later-charge-${step.fromCharge}`
+                    }
+                >
+                    {t('billing.checkout.signup.summary.amountPerCycle', undefined, {
+                        amount: formatSignupAmount({
+                            amount: step.amount,
+                            currency: plan.currency,
+                            locale
+                        }),
+                        cycle
+                    })}
+                </span>
+            )
+        };
+    });
+}
+
 function chargeRows({
     plan,
     locale,
@@ -87,20 +146,7 @@ function chargeRows({
                     </span>
                 )
             },
-            {
-                key: 'regularCharge',
-                label: t('billing.checkout.signup.summary.regularFrom', undefined, {
-                    next: promo.chargesLeft + 1
-                }),
-                value: (
-                    <span data-testid="signup-checkout-regular-charge">
-                        {t('billing.checkout.signup.summary.amountPerCycle', undefined, {
-                            amount: listAmount,
-                            cycle
-                        })}
-                    </span>
-                )
-            }
+            ...laterRows({ later: promo.later ?? [], plan, locale, cycle, t })
         ];
     }
     return [
