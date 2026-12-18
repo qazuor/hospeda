@@ -158,15 +158,86 @@ function seedRows() {
     return { faqRows, destinationRows };
 }
 
-/** In-memory stand-in for the drizzle calls 0235 makes, applying the WHERE guards it sends. */
-function buildCtx(rows: ReturnType<typeof seedRows>) {
+const COLUMN_TO_KEY: Readonly<Record<string, keyof DestinationRow | 'id'>> = {
+    id: 'id',
+    summary: 'summary',
+    description: 'description',
+    summary_i18n: 'summaryI18n',
+    description_i18n: 'descriptionI18n'
+};
+
+/**
+ * Evaluates the compiled WHERE of a destination UPDATE against a row. It understands only
+ * the clause shapes listed here and throws on anything else, so the test checks the
+ * condition the migration really sends instead of re-implementing it.
+ */
+function evaluateDestinationWhere({
+    text,
+    params,
+    id,
+    row
+}: {
+    readonly text: string;
+    readonly params: readonly unknown[];
+    readonly id: string;
+    readonly row: DestinationRow;
+}): boolean {
+    const inner = text.replace(/^\((.*)\)$/s, '$1');
+    return inner.split(' and ').every((raw) => {
+        const clause = raw.trim().replace(/^\((.*)\)$/s, '$1');
+        const param = (n: string) => params[Number(n) - 1];
+        const value = (column: string) => {
+            const key = COLUMN_TO_KEY[column];
+            if (!key) throw new Error(`Unknown column in WHERE: ${column}`);
+            return key === 'id' ? id : row[key];
+        };
+        let m = clause.match(/^"destinations"\."(\w+)" = \$(\d+)$/);
+        if (m?.[1] && m[2]) return value(m[1]) === param(m[2]);
+        m = clause.match(/^"destinations"\."(\w+)" is null$/);
+        if (m?.[1]) return value(m[1]) === null || value(m[1]) === undefined;
+        m = clause.match(/^"destinations"\."seo" ->> \$(\d+) (=|<>) \$(\d+)$/);
+        if (m?.[1] && m[2] && m[3]) {
+            const current = row.seo?.[String(param(m[1]))];
+            return m[2] === '=' ? current === param(m[3]) : current !== param(m[3]);
+        }
+        throw new Error(`Unsupported WHERE clause: ${clause}`);
+    });
+}
+
+/** Applies a compiled `seo` SET: a jsonb_set over the row's CURRENT seo, or a literal object. */
+function applySeoSet(row: DestinationRow, seo: unknown): void {
+    if (seo && typeof seo === 'object' && 'getSQL' in seo) {
+        const { sql: text, params } = dialect.sqlToQuery(seo as SQL);
+        expect(text).toBe('jsonb_set("destinations"."seo", $1::text[], to_jsonb($2::text))');
+        const key = String(params[0]).replace(/^\{(.*)\}$/, '$1');
+        row.seo = { ...(row.seo ?? {}), [key]: params[1] };
+        return;
+    }
+    row.seo = seo as Record<string, unknown> | null;
+}
+
+/** A destination write as seen by the mock: which row and which field it changed. */
+interface DestinationWrite {
+    readonly id: string;
+    readonly field: string;
+}
+
+/** In-memory stand-in for the drizzle calls 0235 makes, evaluating the SQL it sends. */
+function buildCtx(
+    rows: ReturnType<typeof seedRows>,
+    { onSelect }: { readonly onSelect?: (id: string) => void } = {}
+) {
+    const writes: DestinationWrite[] = [];
     const select = () => ({
         from: () => ({
             where: (condition: SQL) => ({
                 limit: async () => {
                     const [id] = dialect.sqlToQuery(condition).params as string[];
                     const row = rows.destinationRows.get(id ?? '');
-                    return row ? [{ ...row }] : [];
+                    const snapshot = row ? [{ ...row, seo: row.seo ? { ...row.seo } : null }] : [];
+                    // A concurrent edit landing between this read and the write.
+                    onSelect?.(id ?? '');
+                    return snapshot;
                 }
             })
         })
@@ -196,16 +267,13 @@ function buildCtx(rows: ReturnType<typeof seedRows>) {
                     expect(table).toBe(destinations);
                     const row = rows.destinationRows.get(String(id));
                     if (!row) return [];
-                    // Optimistic guard: the field must still hold the value that was read.
+                    if (!evaluateDestinationWhere({ text, params, id: String(id), row })) return [];
+                    const { seo, ...rest } = values;
                     const field =
                         'seo' in values ? 'seo' : 'summary' in values ? 'summary' : 'description';
-                    const current =
-                        field === 'seo'
-                            ? row.seo?.[String(guards[0])]
-                            : row[field as 'summary' | 'description'];
-                    if (!guards.includes(current)) return [];
-                    if (field !== 'seo') expect(text).toContain(`"${field}_i18n" is null`);
-                    Object.assign(row, values);
+                    writes.push({ id: String(id), field });
+                    Object.assign(row, rest);
+                    if ('seo' in values) applySeoSet(row, seo);
                     return [{ id }];
                 }
             })
@@ -218,7 +286,7 @@ function buildCtx(rows: ReturnType<typeof seedRows>) {
         services: {},
         helpers: {}
     } as unknown as SeedMigrationCtx;
-    return { ctx, update };
+    return { ctx, update, writes };
 }
 
 describe('HOS-3150 destination fact fixes: up()', () => {
@@ -336,5 +404,68 @@ describe('HOS-3150 destination fact fixes: up()', () => {
             updatedAt: UNTOUCHED,
             updatedById: 'seed'
         });
+    });
+    it('writes each field exactly once, even with several fragments in it', async () => {
+        // Arrange
+        const rows = seedRows();
+        const { ctx, writes } = buildCtx(rows);
+        const groups = new Map<string, number>();
+        for (const fix of destinationFieldFixes) {
+            const field = fix.field.startsWith('seo.') ? 'seo' : fix.field;
+            const key = `${deterministicFixtureId({ seedKey: `destination:${fix.seedKey}` })}|${field}|${fix.field}`;
+            groups.set(key, (groups.get(key) ?? 0) + 1);
+        }
+        const sanSalvadorDescription = destinationFieldFixes.filter(
+            (fix) => fix.seedKey === '013-destination-san-salvador' && fix.field === 'description'
+        );
+
+        // Act
+        await up(ctx);
+
+        // Assert
+        expect(sanSalvadorDescription.length).toBeGreaterThan(1);
+        expect(writes).toHaveLength(groups.size);
+        const perField = new Map<string, number>();
+        for (const { id, field } of writes) {
+            perField.set(`${id}|${field}`, (perField.get(`${id}|${field}`) ?? 0) + 1);
+        }
+        const sanSalvadorId = deterministicFixtureId({
+            seedKey: 'destination:013-destination-san-salvador'
+        });
+        expect(perField.get(`${sanSalvadorId}|description`)).toBe(1);
+    });
+
+    it('patches only seo.description and keeps a concurrent edit to another SEO key', async () => {
+        // Arrange
+        const rows = seedRows();
+        const sanJoseId = deterministicFixtureId({
+            seedKey: 'destination:009-destination-san-jose'
+        });
+        const row = rows.destinationRows.get(sanJoseId);
+        if (!row) throw new Error('Missing San José row');
+        // Every read of this row is followed by a fresh operator edit to seo.title, so any
+        // write built from the value read would put back an older title.
+        let edits = 0;
+        const { ctx, update } = buildCtx(rows, {
+            onSelect: (id) => {
+                if (id !== sanJoseId || !row.seo) return;
+                edits += 1;
+                row.seo.title = `Título editado por un operador #${edits}`;
+            }
+        });
+        const fixture = fixtures.get('009-destination-san-jose');
+        const seededDescription = row.seo?.description;
+
+        // Act
+        await up(ctx);
+
+        // Assert
+        expect(seededDescription).not.toBe(fixture?.seo?.description);
+        expect(edits).toBeGreaterThan(0);
+        expect(row.seo?.title).toBe(`Título editado por un operador #${edits}`);
+        expect(row.seo?.description).toBe(fixture?.seo?.description);
+        expect(row.updatedById).toBe('migration-actor');
+        const seoUpdates = update.mock.calls.filter(([table]) => table === destinations);
+        expect(seoUpdates.length).toBeGreaterThan(0);
     });
 });

@@ -171,12 +171,12 @@ async function patchField({
     const { value, applied } = applyFragmentFixes({ value: current, fixes });
     if (applied === 0) return 0;
     const guard: SQL = sql`${destinations.seo} ->> ${key} = ${current}`;
+    // Patch only this key on the jsonb the row holds at write time, so a concurrent
+    // edit to another SEO key (title, keywords) is never reverted.
+    const patched: SQL = sql`jsonb_set(${destinations.seo}, ${`{${key}}`}::text[], to_jsonb(${value}::text))`;
     const written = await ctx.db
         .update(destinations)
-        .set({
-            seo: { ...row.seo, [key]: value } as (typeof destinations.$inferInsert)['seo'],
-            ...audit
-        })
+        .set({ seo: patched, ...audit })
         .where(and(eq(destinations.id, id), guard))
         .returning({ id: destinations.id });
     return written.length > 0 ? applied : 0;
