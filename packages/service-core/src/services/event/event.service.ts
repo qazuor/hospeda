@@ -126,6 +126,11 @@ export class EventService extends BaseCrudService<
         return { author: true, organizer: true, location: true };
     }
 
+    /** Load the location's destination on single-event reads for the city projection. */
+    protected override getDefaultGetByIdRelations() {
+        return eventCardListRelations();
+    }
+
     /**
      * Returns the columns to search against when the `search` query param is provided.
      * Events are searched by name and description.
@@ -705,7 +710,10 @@ export class EventService extends BaseCrudService<
             tx: ctx?.tx
         });
         // HOS-3086: the published successor the public page answers 301 to.
-        return withPublishedSuccessor({ entity: composed, reader: this.successionReader });
+        return withPublishedSuccessor({
+            entity: composed ? projectEventLocationCity(composed) : null,
+            reader: this.successionReader
+        });
     }
 
     /**
