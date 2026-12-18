@@ -6,6 +6,7 @@ import {
     getDb,
     plans,
     planVersions,
+    promoCodes,
     subscriptions,
     trials,
     users
@@ -98,8 +99,9 @@ function headers(userId: string) {
     };
 }
 
-async function readNotice(userId: string, billingOptionId: string) {
-    const response = await app.request(`${path}/${billingOptionId}`, {
+async function readNotice(userId: string, billingOptionId: string, promoCode?: string) {
+    const query = promoCode ? `?promoCode=${encodeURIComponent(promoCode)}` : '';
+    const response = await app.request(`${path}/${billingOptionId}${query}`, {
         headers: headers(userId)
     });
     return { response, body: await response.json() };
@@ -297,5 +299,68 @@ describe('TEST:B13a:21a AC:B13a:5 and AC:1735:8 the checkout reads the trial of 
         expect(missing.body.error.code).toBe('NOT_FOUND');
         expect(invalid.status).toBe(400);
         expect(anonymous.status).toBe(401);
+    });
+});
+
+describe('HOS-3143 the notice previews the first charge of a typed code', () => {
+    async function createTypedCode() {
+        const [promo] = await getDb()
+            .insert(promoCodes)
+            .values({
+                code: `PREVIEW-${randomUUID()}`.toUpperCase(),
+                discountKind: 'PERCENTAGE',
+                value: 20,
+                allVerticals: true,
+                verticals: null,
+                totalQuota: null,
+                validFrom: new Date('2026-01-01T00:00:00Z'),
+                validUntil: new Date('2027-01-01T00:00:00Z'),
+                stackable: false,
+                usableWithAnotherActive: false,
+                durationKind: 'FIRST_CHARGE',
+                durationCharges: null
+            })
+            .returning();
+        if (!promo) throw new Error('No preview promo');
+        return promo;
+    }
+
+    it('returns the first charge with the code composed in, and redeems nothing', async () => {
+        // Arrange
+        const user = await createUser();
+        const option = await createOption(VerticalEnum.ACCOMMODATION, { amount: 1800000 });
+        const promo = await createTypedCode();
+
+        // Act
+        const { response, body } = await readNotice(user.id, option.id, promo.code);
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(body.data.plan).toMatchObject({
+            amount: 1800000,
+            promo: { codes: [promo.code], amount: 1440000, chargesLeft: 1 }
+        });
+        expect(body.data.plan.promo).not.toHaveProperty('referral');
+    });
+
+    it('keeps the list price without a code or a referral', async () => {
+        const user = await createUser();
+        const option = await createOption(VerticalEnum.ACCOMMODATION, { amount: 1800000 });
+
+        const { response, body } = await readNotice(user.id, option.id);
+
+        expect(response.status).toBe(200);
+        expect(body.data.plan.amount).toBe(1800000);
+        expect(body.data.plan).not.toHaveProperty('promo');
+    });
+
+    it('answers a refused code with the reason the checkout start gives', async () => {
+        const user = await createUser();
+        const option = await createOption(VerticalEnum.ACCOMMODATION);
+
+        const { response, body } = await readNotice(user.id, option.id, 'NO-SUCH-CODE');
+
+        expect(response.status).toBe(404);
+        expect(body.error.reason).toBe('PROMO_CODE_NOT_FOUND');
     });
 });

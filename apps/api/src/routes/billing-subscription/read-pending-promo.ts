@@ -1,6 +1,11 @@
-import type { SelectSubscription } from '@repo/db';
+import { getDb, type SelectSubscription } from '@repo/db';
 import type { SignupNoticeResponse } from '@repo/schemas';
-import { createCutExpectedAmountPolicy, readLivePromos } from '@repo/service-core';
+import {
+    createCutExpectedAmountPolicy,
+    previewCheckoutPromos,
+    readLivePromos,
+    readRefereeRedemption
+} from '@repo/service-core';
 
 /** The promo block of a signup-notice plan (HOS-2382). */
 export type SignupNoticePromo = NonNullable<SignupNoticeResponse['plan']['promo']>;
@@ -27,9 +32,52 @@ export async function readPendingPromo(input: {
     const finite = live.flatMap((promo) =>
         promo.remainingCharges === null ? [] : [promo.remainingCharges]
     );
+    // HOS-3143: whether one of them is the referee discount, so the checkout can say so.
+    const userId = input.subscription.userId;
+    const referee = userId ? await readRefereeRedemption({ tx: getDb(), userId }) : null;
+    const referral =
+        referee !== null && live.some((promo) => promo.redemptionId === referee.promoRedemptionId);
     return {
         codes: live.map((promo) => promo.code),
         amount: expected.amountMinor,
-        chargesLeft: finite.length > 0 ? Math.min(...finite) : null
+        chargesLeft: finite.length > 0 ? Math.min(...finite) : null,
+        ...(referral ? { referral: true } : {})
+    };
+}
+
+/**
+ * HOS-3143: the promo a NEW checkout of this option would carry, previewed with
+ * the checkout's own rules (`previewCheckoutPromos`: carried codes, the referee
+ * discount on a monthly plan, the typed code) and priced with the same
+ * composition the authorization uses. Nothing is written.
+ *
+ * @throws ServiceError for a typed code the checkout would refuse (its reason)
+ */
+export async function readPreviewPromo(input: {
+    readonly userId: string;
+    readonly vertical: string;
+    readonly plan: Pick<SignupNoticeResponse['plan'], 'amount' | 'currency' | 'cycle'>;
+    readonly pendingSubscriptionId: string | null;
+    readonly promoCode?: string;
+    readonly now: Date;
+}): Promise<SignupNoticePromo | null> {
+    const preview = await previewCheckoutPromos({
+        userId: input.userId,
+        vertical: input.vertical,
+        option: {
+            amount: input.plan.amount,
+            currency: input.plan.currency,
+            cycle: input.plan.cycle
+        },
+        typedCode: input.promoCode,
+        pendingSubscriptionId: input.pendingSubscriptionId,
+        now: input.now
+    });
+    if (!preview) return null;
+    return {
+        codes: [...preview.codes],
+        amount: preview.amountMinor,
+        chargesLeft: preview.chargesLeft,
+        ...(preview.referral ? { referral: true } : {})
     };
 }
