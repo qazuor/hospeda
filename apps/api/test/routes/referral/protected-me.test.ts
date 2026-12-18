@@ -53,6 +53,7 @@ const eligiblePayload = {
     code: 'AB3K9X2Q',
     link: 'http://localhost:4321/r/AB3K9X2Q/',
     program: { rewardMonths: 1, annualCapMonths: 6 },
+    readAt: '2026-12-15T12:00:00.000Z',
     referrals: [
         {
             id: '33333333-3333-4333-8333-333333333333',
@@ -168,6 +169,7 @@ describe('GET /api/v1/protected/referrals/me', () => {
         expect(parsed.data).toMatchObject({
             eligible: true,
             link: expect.stringMatching(/\/r\/AB3K9X2Q\/$/),
+            readAt: NOW.toISOString(),
             referrals: [{ refereeDisplayName: 'Lucía', rewardStatus: 'APPLIED', isNew: true }],
             summary: { monthsApplied: 1, monthsBanked: 0, capRemainingMonths: 5 }
         });

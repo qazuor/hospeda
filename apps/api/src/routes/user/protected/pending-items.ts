@@ -13,6 +13,7 @@ import {
 } from '@repo/service-core';
 import { findIncompleteDrafts } from '../../../services/listing-publication/incomplete-draft-links';
 import { getActorFromContext, isGuestActor } from '../../../utils/actor';
+import { getClock } from '../../../utils/clock';
 import { env } from '../../../utils/env';
 import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
@@ -46,7 +47,8 @@ function getPendingItemsService(): PendingItemsService {
         sources: createPendingSources({
             countOverduePlans: (input) => countOverdueForUser({ ...input, now: new Date() }),
             findIncompleteDrafts,
-            countReferralUpdates: (input) => countReferralUpdates(input),
+            countReferralUpdates: (input) =>
+                countReferralUpdates({ ...input, now: getClock().clock.now() }),
             conversations: {
                 getUnreadCount: (input) =>
                     conversations.getUnreadCount(PENDING_ITEMS_CONVERSATION_ACTOR, input)
