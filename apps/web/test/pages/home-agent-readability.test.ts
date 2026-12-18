@@ -19,8 +19,10 @@
  *    depth 0 of the page template (HTML comments removed). `{cond && <X />}` or
  *    `{false && <X />}` is depth 1 and does not count — so disabling the hero
  *    mount drops the only `<h1>` from the outline and these tests fail.
- * 2. Headings are read from each mounted component's template, in order:
- *    `<hN>` tags plus `<SectionHeader>` (which renders an `<h2>`).
+ * 2. Headings are read in document order: those written directly in the page
+ *    template (at any depth), and at each mounted component's tag, that
+ *    component's `<hN>` tags plus `<SectionHeader>` (which renders an `<h2>`).
+ *    So a second `<h1>` written in the page also fails.
  * 3. Text is the i18n copy each mounted component prints as an element CHILD
  *    (`>{t('key')}`), never an attribute such as `alt`, plus the category tile
  *    copy the page hands to `CategoryTiles`, which prints `{title}` and
@@ -78,6 +80,33 @@ function unconditionalMounts(): readonly string[] {
     return mounts;
 }
 
+/**
+ * The page's heading outline, in document order: a heading written directly in
+ * the page template counts wherever it sits (a conditional one may render), and
+ * an unconditionally mounted component contributes its own headings at its tag.
+ */
+function pageOutline(): number[] {
+    const html = template(read(HOME));
+    const imports = homeImports();
+    const levels: number[] = [];
+    let depth = 0;
+    for (let i = 0; i < html.length; i++) {
+        const char = html[i];
+        if (char === '{') depth++;
+        else if (char === '}') depth--;
+        else if (char === '<') {
+            const rest = html.slice(i);
+            const literal = /^<h([1-6])[\s>]/.exec(rest)?.[1];
+            if (literal !== undefined) levels.push(Number(literal));
+            const name = /^<([A-Z]\w*)/.exec(rest)?.[1];
+            if (depth === 0 && name !== undefined && imports.has(name)) {
+                levels.push(...headingLevels(imports.get(name) ?? ''));
+            }
+        }
+    }
+    return levels;
+}
+
 /** Heading levels a component template renders, in order. */
 function headingLevels(path: string): number[] {
     const html = template(read(path));
@@ -117,11 +146,8 @@ describe('home: readable without JavaScript (HOS-3146 AC-3)', () => {
     });
 
     it('renders exactly one <h1>, first, and never skips a heading level', () => {
-        // Arrange
-        const mounts = unconditionalMounts();
-
-        // Act
-        const levels = mounts.flatMap((path) => headingLevels(path));
+        // Act: page-level headings and mounted components, in document order.
+        const levels = pageOutline();
 
         // Assert
         expect(levels.length).toBeGreaterThan(5);
