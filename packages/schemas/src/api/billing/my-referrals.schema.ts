@@ -26,7 +26,13 @@ export const MyReferralItemSchema = z.strictObject({
     /** `null` while no reward exists for the referral. */
     rewardStatus: ReferralRewardStatusSchema.nullable(),
     /** The referee's first name only, or `null` when the account has none. */
-    refereeDisplayName: z.string().min(1).nullable()
+    refereeDisplayName: z.string().min(1).nullable(),
+    /**
+     * True when the referral changed (signup, first charge, reward applied or
+     * banked) after the referrer last opened Mi cuenta > Referidos, measured
+     * against the marker as it stood BEFORE this read (HOS-3144).
+     */
+    isNew: z.boolean()
 });
 export type MyReferralItem = z.infer<typeof MyReferralItemSchema>;
 
@@ -71,3 +77,12 @@ export const MyReferralsResponseSchema = z.discriminatedUnion('eligible', [
     })
 ]);
 export type MyReferralsResponse = z.infer<typeof MyReferralsResponseSchema>;
+
+/**
+ * Response of `POST /api/v1/protected/referrals/me/seen` (HOS-3144): the instant
+ * the referrer's «referrals last seen» marker now holds.
+ */
+export const MyReferralsSeenResponseSchema = z.strictObject({
+    seenAt: z.iso.datetime()
+});
+export type MyReferralsSeenResponse = z.infer<typeof MyReferralsSeenResponseSchema>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MyReferralsResponseSchema } from './my-referrals.schema.js';
+import { MyReferralsResponseSchema, MyReferralsSeenResponseSchema } from './my-referrals.schema.js';
 
 /** HOS-3058: the response of `GET /api/v1/protected/referrals/me`. */
 describe('MyReferralsResponseSchema', () => {
@@ -17,7 +17,8 @@ describe('MyReferralsResponseSchema', () => {
                 qualifiedAt: null,
                 rewardKind: null,
                 rewardStatus: null,
-                refereeDisplayName: 'Lucía'
+                refereeDisplayName: 'Lucía',
+                isNew: true
             }
         ],
         summary: { monthsApplied: 0, monthsBanked: 0, capRemainingMonths: 6 }
@@ -59,5 +60,28 @@ describe('MyReferralsResponseSchema', () => {
             referrals: [{ ...eligible.referrals[0], refereeEmail: 'ana@example.com' }]
         };
         expect(MyReferralsResponseSchema.safeParse(withEmail).success).toBe(false);
+    });
+
+    it('requires isNew on every referral (HOS-3144)', () => {
+        const { isNew: _isNew, ...withoutIsNew } = eligible.referrals[0] ?? {};
+        expect(
+            MyReferralsResponseSchema.safeParse({ ...eligible, referrals: [withoutIsNew] }).success
+        ).toBe(false);
+    });
+});
+
+/** HOS-3144: the response of `POST /api/v1/protected/referrals/me/seen`. */
+describe('MyReferralsSeenResponseSchema', () => {
+    it('accepts an ISO instant', () => {
+        expect(
+            MyReferralsSeenResponseSchema.safeParse({ seenAt: '2026-12-18T10:00:00.000Z' }).success
+        ).toBe(true);
+    });
+
+    it('rejects a missing or non-ISO seenAt', () => {
+        expect(MyReferralsSeenResponseSchema.safeParse({}).success).toBe(false);
+        expect(MyReferralsSeenResponseSchema.safeParse({ seenAt: 'yesterday' }).success).toBe(
+            false
+        );
     });
 });
