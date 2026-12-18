@@ -24,7 +24,8 @@
  * 5. Set validated locale in context.locals
  * 6. Parse session only for routes that need it (protected + auth)
  * 7. Protect /mi-cuenta/* routes (redirect to login if unauthenticated)
- * 8. Rewrite 404 responses to the custom 404 page
+ * 8. Rewrite 404 responses to the custom 404 page (or, for a request that
+ *    prefers `text/markdown`, answer the Markdown 404 — HOS-3146)
  * 8b. Rewrite 410 (Gone) responses to the same styled page, forcing the 410 status
  * 9. Set Content-Security-Policy header (enforce mode, HOS-30 Phase 2) on HTML responses
  * 10. Set X-Robots-Tag noindex on hosts in HOSPEDA_NOINDEX_HOSTS (e.g. staging)
@@ -54,6 +55,7 @@ import {
     getInternalApiUrl,
     getInternalRequestSecret,
     getNoindexHosts,
+    getSiteUrl,
     isDevelopment,
     isProduction
 } from './lib/env';
@@ -65,9 +67,12 @@ import {
     isMarkdownTwinPath,
     matchDestinationHierarchyPath,
     matchMarkdownDetailPath,
+    matchMarkdownHomePath,
     negotiateDestinationHierarchyRedirect,
-    negotiateMarkdownRedirect
+    negotiateMarkdownRedirect,
+    prefersMarkdown
 } from './lib/markdown-export/markdown-routes';
+import { buildNotFoundMarkdownResponse } from './lib/markdown-export/site-markdown';
 import {
     buildChangePasswordRedirect,
     buildCspHeader,
@@ -447,7 +452,8 @@ async function runMiddlewarePipeline(
 
     // Step 5b (HOS-962): an agent that asks a public detail URL for Markdown
     // (`Accept: text/markdown` preferred over `text/html`) is sent to the
-    // `.md` twin with a non-storable 303. The body is never served on the HTML
+    // `.md` twin with a non-storable 303. HOS-3146 adds the locale homes
+    // (`/es/` -> `/es/index.md`) to the same negotiation. The body is never served on the HTML
     // URL itself: the edge does not vary its cache by `Accept`, so a Markdown
     // body there could be replayed to a browser. See
     // `lib/markdown-export/markdown-routes.ts` for the whole decision.
@@ -638,7 +644,17 @@ async function runMiddlewarePipeline(
     // Steps 9-11 instead of returning (HOS-263): an early `return` here skipped
     // the CSP header, the noindex `X-Robots-Tag` and the cache-tag handling, so
     // every error page shipped without a policy.
-    if (response.status === 404 && response.body === null && !isNestedPass) {
+    //
+    // HOS-3146: an agent that prefers Markdown gets the Markdown 404 instead
+    // (a short document pointing to `/llms.txt` and the sitemap). Unlike the
+    // HTML rewrite it does not need a body-less 404: a path that matches no
+    // route reaches this middleware through Astro's error render, whose `next()`
+    // already returns the rendered HTML `/404`. That body is discarded. A
+    // browser `Accept` never selects Markdown, so its 404 is untouched.
+    if (response.status === 404 && !isNestedPass && prefersMarkdown({ accept: acceptHeader })) {
+        await response.body?.cancel();
+        response = buildNotFoundMarkdownResponse({ locale, siteUrl: getSiteUrl() });
+    } else if (response.status === 404 && response.body === null && !isNestedPass) {
         response = await context.rewrite('/404');
     }
 
@@ -776,12 +792,13 @@ async function runMiddlewarePipeline(
         }
     }
 
-    // Step 10b (HOS-962): a public detail URL negotiates on `Accept` (Step 5b),
-    // so its HTML says so. Inert at the edge today (Cloudflare ignores `Vary`
+    // Step 10b (HOS-962, home: HOS-3146): a public detail URL or a locale home
+    // negotiates on `Accept` (Step 5b), so its HTML says so. Inert at the edge today (Cloudflare ignores `Vary`
     // outside a Cache Rule's Vary setting) but correct for every other cache.
     if (
         matchMarkdownDetailPath({ path }) !== null ||
-        matchDestinationHierarchyPath({ path }) !== null
+        matchDestinationHierarchyPath({ path }) !== null ||
+        matchMarkdownHomePath({ path }) !== null
     ) {
         response.headers.append('Vary', 'Accept');
     }

@@ -24,6 +24,12 @@
  * HIT on the HTML URL receives the cached HTML (never the wrong format for a
  * browser, at worst the less convenient one for an agent). The HTML page also
  * advertises the `.md` with `<link rel="alternate" type="text/markdown">`.
+ *
+ * ## The home (HOS-3146)
+ *
+ * The locale homes (`/es/`, `/en/`, `/pt/`) negotiate the same way, to
+ * `/{lang}/index.md`, for the same reason: the home is the most edge-cached
+ * URL of the site (`home` class). Its twin is served by `[lang]/index.md.ts`.
  */
 
 import type { SupportedLocale } from '@/lib/i18n';
@@ -62,7 +68,14 @@ const MARKDOWN_TWIN_PATH = new RegExp(
 );
 
 /**
- * Whether a path is a Markdown twin URL (`/es/alojamientos/casa.md`).
+ * Exactly the URLs `[lang]/index.md.ts` serves: the Markdown twin of a locale
+ * home (HOS-3146).
+ */
+const HOME_MARKDOWN_TWIN_PATH = new RegExp(`^/(?:${SUPPORTED_LOCALES.join('|')})/index\\.md$`);
+
+/**
+ * Whether a path is a Markdown twin URL (`/es/alojamientos/casa.md`, or a
+ * home's `/es/index.md`).
  *
  * The middleware exempts exactly these from its trailing-slash redirect (an
  * extension route never resolves with a slash) and runs every other step on
@@ -73,7 +86,29 @@ const MARKDOWN_TWIN_PATH = new RegExp(
  * @returns `true` only for a twin URL.
  */
 export function isMarkdownTwinPath({ path }: { readonly path: string }): boolean {
-    return MARKDOWN_TWIN_PATH.test(path);
+    return MARKDOWN_TWIN_PATH.test(path) || HOME_MARKDOWN_TWIN_PATH.test(path);
+}
+
+/**
+ * Path of a locale home's Markdown twin (HOS-3146).
+ *
+ * @param params.locale - Locale of the home.
+ * @returns `/{locale}/index.md`.
+ */
+export function buildHomeMarkdownPath({ locale }: { readonly locale: SupportedLocale }): string {
+    return `/${locale}/index.md`;
+}
+
+/**
+ * Recognizes the HTML URL of a locale home (`/es/`, `/en/`, `/pt/`).
+ *
+ * @param params.path - URL pathname.
+ * @returns The home's locale, or `null`.
+ */
+export function matchMarkdownHomePath({ path }: { readonly path: string }): SupportedLocale | null {
+    const match = /^\/([^/]+)\/$/.exec(path);
+    const lang = match?.[1] ?? '';
+    return isValidLocale(lang) ? lang : null;
 }
 
 /** The Markdown media type and the `Content-Type` the twins are served with. */
@@ -200,9 +235,9 @@ export function prefersMarkdown({ accept }: { readonly accept: string | null }):
 }
 
 /**
- * The `303` an HTML detail URL answers to a request that prefers Markdown, or
- * `null` when the request does not (see the file header for why it is a
- * redirect).
+ * The `303` an HTML detail URL or a locale home answers to a request that
+ * prefers Markdown, or `null` when the request does not (see the file header
+ * for why it is a redirect).
  *
  * @param params.method - Request method; only `GET`/`HEAD` negotiate.
  * @param params.path - URL pathname.
@@ -221,8 +256,10 @@ export function negotiateMarkdownRedirect({
     if (method !== 'GET' && method !== 'HEAD') return null;
     if (!prefersMarkdown({ accept })) return null;
     const match = matchMarkdownDetailPath({ path });
-    if (match === null) return null;
-    return seeOtherMarkdown({ location: buildMarkdownPath(match) });
+    if (match !== null) return seeOtherMarkdown({ location: buildMarkdownPath(match) });
+    const homeLocale = matchMarkdownHomePath({ path });
+    if (homeLocale === null) return null;
+    return seeOtherMarkdown({ location: buildHomeMarkdownPath({ locale: homeLocale }) });
 }
 
 /** The non-storable 303 to a twin, varied on `Accept`. */

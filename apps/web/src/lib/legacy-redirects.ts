@@ -54,6 +54,33 @@ export const RETIRED_VENUE_URL_PREFIXES = [
     `/mi-cuenta/comercio/nuevo/${LEGACY_VENUE_SEGMENT}`
 ] as const;
 
+/**
+ * English page names that crawlers and agents guess (`/about`, `/contact`,
+ * `/privacy`) -> the real Spanish route (HOS-3146). Exact matches only, with or
+ * without a locale; a bare one goes to the default locale. Without these,
+ * `/about` took the locale redirect to `/es/about/`, a 404.
+ */
+export const ENGLISH_PAGE_ALIASES: Readonly<Record<string, string>> = {
+    about: '/nosotros/',
+    contact: '/contacto/',
+    privacy: '/legal/privacidad/'
+};
+
+/**
+ * Resolves an {@link ENGLISH_PAGE_ALIASES} path (`/about/`, `/en/contact/`).
+ *
+ * @param params.path - Request path, trailing slash included.
+ * @returns The target path, or `undefined`.
+ */
+function resolveEnglishPageAlias({ path }: { readonly path: string }): string | undefined {
+    const match = path.match(/^(?:\/(es|en|pt))?\/([a-z]+)\/$/);
+    if (!match) return undefined;
+    const name = match[2] ?? '';
+    // `hasOwn`, not a bare lookup: `/constructor/` must not resolve to a prototype member.
+    if (!Object.hasOwn(ENGLISH_PAGE_ALIASES, name)) return undefined;
+    return `/${match[1] ?? 'es'}${ENGLISH_PAGE_ALIASES[name]}`;
+}
+
 /** One facet-landing family's legacy-English-slug redirect config. */
 interface LegacyFacetSlugRoute {
     /** The path segment between the locale and the slug, e.g. `/alojamientos/tipo/`. */
@@ -167,6 +194,11 @@ export function resolveLegacyRedirectTarget({
                 target: `/${locale}${destination(match[1] ?? '')}`,
                 status: RETIRED_ROUTE_REDIRECT_STATUS
             };
+    }
+
+    const englishPageTarget = resolveEnglishPageAlias({ path });
+    if (englishPageTarget) {
+        return { target: englishPageTarget, status: RETIRED_ROUTE_REDIRECT_STATUS };
     }
 
     const legacyMessagesMatch = path.match(/^\/(es|en|pt)\/mi-cuenta\/messages(\/.*)?$/);
