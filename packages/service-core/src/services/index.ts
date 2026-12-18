@@ -162,6 +162,7 @@ export * from './billing/pricing/cycle-price.service.js';
 export * from './billing/pricing/cycle-price-authorization.js';
 export * from './billing/pricing/cycle-price-customers.js';
 export * from './billing/promo/checkout-promos.js';
+export * from './billing/promo/checkout-promos-preview.js';
 export * from './billing/promo/live-promos.js';
 export * from './billing/promo/promo-availability.js';
 export * from './billing/promo/promo-charge-policy.js';

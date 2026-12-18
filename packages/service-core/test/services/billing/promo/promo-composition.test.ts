@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     composePromoAmount,
+    composePromoSchedule,
     type PromoDiscount
 } from '../../../../src/services/billing/promo/promo-composition.js';
 import { ServiceError } from '../../../../src/types/index.js';
@@ -121,5 +122,65 @@ describe('TEST:B9b:1 AC:B9b:1 the promo composition', () => {
         const original = structuredClone(promos);
         composePromoAmount({ listAmountMinor: 10_000, promos });
         expect(promos).toEqual(original);
+    });
+});
+
+describe('HOS-3143 the promo schedule', () => {
+    it('steps down promo by promo when stackable promos of different lengths end', () => {
+        // Arrange: 20% for 1 charge and 10% for 3 charges on ARS 1,000.
+        const promos = [
+            { discountKind: 'PERCENTAGE', value: 20, charges: 1 },
+            { discountKind: 'PERCENTAGE', value: 10, charges: 3 }
+        ] as const;
+
+        // Act
+        const schedule = composePromoSchedule({ listAmountMinor: 100_000, promos });
+
+        // Assert: 720 once, 900 for charges 2-3, the list price from the 4th on.
+        expect(schedule).toEqual({
+            amountMinor: 72_000,
+            chargesLeft: 1,
+            later: [
+                { fromCharge: 2, amountMinor: 90_000 },
+                { fromCharge: 4, amountMinor: 100_000 }
+            ]
+        });
+    });
+
+    it('keeps a FOREVER promo after the finite ones end, never the list price', () => {
+        const schedule = composePromoSchedule({
+            listAmountMinor: 100_000,
+            promos: [
+                { discountKind: 'PERCENTAGE', value: 50, charges: 1 },
+                { discountKind: 'PERCENTAGE', value: 10, charges: null }
+            ]
+        });
+
+        expect(schedule).toEqual({
+            amountMinor: 45_000,
+            chargesLeft: 1,
+            later: [{ fromCharge: 2, amountMinor: 90_000 }]
+        });
+    });
+
+    it('has no later step when every promo lasts forever', () => {
+        const schedule = composePromoSchedule({
+            listAmountMinor: 100_000,
+            promos: [{ discountKind: 'FIXED', value: 10_000, charges: null }]
+        });
+
+        expect(schedule).toEqual({ amountMinor: 90_000, chargesLeft: null, later: [] });
+    });
+
+    it('merges promos that end on the same charge into one step', () => {
+        const schedule = composePromoSchedule({
+            listAmountMinor: 100_000,
+            promos: [
+                { discountKind: 'PERCENTAGE', value: 20, charges: 2 },
+                { discountKind: 'FIXED', value: 5_000, charges: 2 }
+            ]
+        });
+
+        expect(schedule.later).toEqual([{ fromCharge: 3, amountMinor: 100_000 }]);
     });
 });

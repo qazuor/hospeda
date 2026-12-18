@@ -251,7 +251,15 @@
                 "plan": "Plan",
                 "vertical": "Category",
                 "period": "Billing period",
-                "total": "Total per period"
+                "total": "Total per period",
+                "firstCharge_one": "First payment",
+                "firstCharge_other": "First {{count}} payments",
+                "regularFrom": "From payment {{next}} on",
+                "laterOne": "Payment {{charge}}",
+                "laterRange": "From payment {{from}} to {{to}}",
+                "amountPerCycle": "{{amount}} {{cycle}}",
+                "referralBadge": "Referral discount",
+                "codeBadge": "Code {{code}}"
             },
             "promo": {
                 "limited_one": "With code {{code}}: {{amount}} {{cycle}} for {{count}} charge (then {{listAmount}}).",
@@ -327,8 +335,12 @@
                     "unsupportedCurrency": "This code is not available for the currency of this plan.",
                     "belowProviderMinimum": "With this code, the amount would fall below the minimum Mercado Pago allows to charge.",
                     "alreadyRedeemed": "You have already used this code.",
-                    "notCombinable": "This code cannot be combined with your referral discount."
-                }
+                    "notCombinable": "This code cannot be combined with your referral discount.",
+                    "previewFailed": "We could not check the code right now. You can still confirm: we validate it when you continue."
+                },
+                "apply": "Apply",
+                "applying": "Applying…",
+                "applied": "Code applied: the summary shows what you will pay."
             }
         },
         "return": {
@@ -1139,6 +1151,8 @@
             "nCharges_other": "You were invited: {{discount}} off your first {{count}} monthly payments.",
             "forever": "You were invited: {{discount}} off all your monthly payments."
         },
-        "monthlyOnly": "The referral discount applies only to monthly plans."
+        "monthlyOnly": "The referral discount applies only to monthly plans.",
+        "invitedTitle": "You've been invited to Hospeda!",
+        "noticeTitle": "Referral discount"
     }
 }

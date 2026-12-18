@@ -183,8 +183,92 @@
     text-decoration: line-through;
 }
 
+/* HOS-3143: the discounted first charge reads first and loud, the list price struck through
+   beside it, and a badge that names the discount (referral or code). */
+.firstCharge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+}
+
+.firstCharge .listPrice {
+    margin-inline-start: 0;
+}
+
+.chargedAmount {
+    color: var(--brand-accent-text);
+    font-size: var(--text-h3);
+    font-weight: 700;
+}
+
+.promoBadge {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--brand-accent-a30);
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent-a15);
+    color: var(--brand-accent-text);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.firstCharge .promoBadge {
+    margin-inline-start: 0;
+}
+
 .promoLine {
     margin: var(--space-2) 0 0;
     color: var(--core-foreground);
+    font-weight: 600;
+}
+
+/* HOS-3143: the promo field and its "Apply" button on one line; they stack when narrow. */
+.promoCodeRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: stretch;
+}
+
+.promoCodeRow > input {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+}
+
+.promoApply {
+    flex: none;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--brand-accent-a30);
+    border-radius: var(--radius-button);
+    background: var(--brand-accent-a15);
+    color: var(--brand-accent-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.promoApply:hover:not(:disabled) {
+    background: var(--brand-accent-a30);
+}
+
+.promoApply:focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
+}
+
+.promoApply:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.promoApplied {
+    margin: var(--space-1) 0 0;
+    color: var(--brand-accent-text);
+    font-size: var(--text-body-sm);
     font-weight: 600;
 }

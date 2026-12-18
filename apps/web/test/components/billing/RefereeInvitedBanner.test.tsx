@@ -34,6 +34,21 @@ describe('HOS-3104 signup invited banner', () => {
         );
     });
 
+    it('renders a visual headline, the discount line and a decorative icon', async () => {
+        visit('?referral=1');
+        getRefereeOffer.mockResolvedValue({ ok: true, data: { offer } });
+        render(<RefereeInvitedBanner locale="es" />);
+        const banner = await screen.findByTestId('referee-invited-banner');
+        expect(screen.getByTestId('referee-invited-title')).toHaveTextContent(
+            '¡Te invitaron a Hospeda!'
+        );
+        expect(screen.getByTestId('referee-invited-line')).toHaveTextContent(
+            'Te invitaron: 15% de descuento en tu primer pago mensual.'
+        );
+        expect(banner.querySelector('svg')).not.toBeNull();
+        expect(banner.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    });
+
     it.each([
         ['no query', ''],
         ['another value', '?referral=0'],
