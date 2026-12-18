@@ -256,7 +256,7 @@
                 "firstCharge_other": "Primeiros {{count}} pagamentos",
                 "regularFrom": "A partir do {{next}}º pagamento",
                 "laterOne": "{{charge}}º pagamento",
-                "laterRange": "Pagamentos {{from}} a {{to}}",
+                "laterRange": "Do {{from}}º ao {{to}}º pagamento",
                 "amountPerCycle": "{{amount}} {{cycle}}",
                 "referralBadge": "Desconto por indicação",
                 "codeBadge": "Código {{code}}"

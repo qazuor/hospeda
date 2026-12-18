@@ -133,7 +133,7 @@ describe('HOS-3143 the summary states the first charge and the regular charge', 
 
         // Assert: never "list price from the 2nd payment" while the 10% still runs.
         const summary = screen.getByTestId('signup-checkout-plan-summary');
-        expect(within(summary).getByText('Pagos 2 a 3')).toBeInTheDocument();
+        expect(within(summary).getByText('Del 2.º al 3.º pago')).toBeInTheDocument();
         expect(text(within(summary).getByTestId('signup-checkout-later-charge-2'))).toBe(
             '$ 16.200 por mes'
         );
