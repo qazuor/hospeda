@@ -2945,6 +2945,10 @@
         "draft_missing_publish_data": {
             "label": "Ficha inacabada",
             "description": "Complete os dados que faltam para publicá-la"
+        },
+        "referral_updates": {
+            "label": "Novidades dos seus indicados",
+            "description": "Veja como estão as pessoas que você convidou"
         }
     },
     "referrals": {
@@ -2971,6 +2975,7 @@
         "months_other": "{{count}} meses",
         "listTitle": "Seus indicados",
         "anonymous": "Pessoa sem nome",
+        "newBadge": "Novo",
         "signedUpOn": "Cadastrou-se em {{date}}",
         "status": {
             "SIGNED_UP": "Cadastrado",
