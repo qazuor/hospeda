@@ -166,6 +166,7 @@ const EXPECTED_METERED_KEYS = [
     'max_ai_support_per_month',
     'max_ai_text_improve_per_month',
     'max_ai_translate_per_month',
+    'max_venue_event_notifications_per_month',
     'max_whatsapp_interactions_per_month'
 ];
 

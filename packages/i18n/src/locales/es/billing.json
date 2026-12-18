@@ -412,6 +412,24 @@
                 "secondaryCta": "Ver mis fichas"
             }
         },
+        "max_venue_active_events": {
+            "title": "Llegaste al límite de eventos activos",
+            "message_one": "Ya tenés {{currentCount}} de {{maxAllowed}} evento activo en tu local. Para agregar otro, terminá uno o cambiá de plan.",
+            "message_other": "Ya tenés {{currentCount}} de {{maxAllowed}} eventos activos en tu local. Para agregar otro, terminá uno o cambiá de plan.",
+            "cta": "Ver mi suscripción"
+        },
+        "max_venue_event_notifications_per_month": {
+            "title": "Llegaste al límite de avisos a seguidores del mes",
+            "message_one": "Ya enviaste {{currentCount}} de {{maxAllowed}} aviso a seguidores este mes. Se renueva el mes que viene, o cambiá de plan para enviar más.",
+            "message_other": "Ya enviaste {{currentCount}} de {{maxAllowed}} avisos a seguidores este mes. Se renueva el mes que viene, o cambiá de plan para enviar más.",
+            "cta": "Ver mi suscripción"
+        },
+        "max_venue_guest_list_size": {
+            "title": "Llegaste al límite de la lista de invitados",
+            "message_one": "Ya tenés {{currentCount}} de {{maxAllowed}} invitado en la lista. Para sumar otro, liberá un lugar o cambiá de plan.",
+            "message_other": "Ya tenés {{currentCount}} de {{maxAllowed}} invitados en la lista. Para sumar otro, liberá un lugar o cambiá de plan.",
+            "cta": "Ver mi suscripción"
+        },
         "max_experience_departures": {
             "title": "Llegaste al límite de salidas programadas",
             "message_one": "Ya tenés {{currentCount}} de {{maxAllowed}} salida futura entre tus experiencias. Para agregar otra, liberá un lugar o cambiá de plan.",
@@ -702,6 +720,12 @@
         "ai_accommodation_import": "Importación de alojamientos con IA",
         "manage_venue_events": "Eventos del local, con fecha o semanales",
         "multilingual_venue_menu": "Carta en varios idiomas",
+        "venue_event_recurrence": "Eventos semanales recurrentes",
+        "venue_event_notifications": "Avisos de eventos a tus seguidores",
+        "venue_event_stats": "Estadísticas de cada evento",
+        "venue_guest_list": "Lista de invitados por evento",
+        "venue_reservations": "Reservas de mesa o VIP",
+        "venue_group_reservations": "Reservas de grupo con nombre",
         "menu_qr_scan_metrics": "QR de la carta con panel de escaneos",
         "manage_experience_private_galleries": "Galerías privadas para tus clientes",
         "manage_experience_departures": "Programar salidas de experiencias",
@@ -865,6 +889,9 @@
             "max_venues": "Fichas de Comer y salir publicadas",
             "max_experiences": "Experiencias publicadas",
             "max_experience_departures": "Salidas futuras de experiencias",
+            "max_venue_active_events": "Eventos activos por local",
+            "max_venue_event_notifications_per_month": "Avisos a seguidores por mes",
+            "max_venue_guest_list_size": "Invitados por lista",
             "max_photos_per_accommodation": "Fotos por alojamiento",
             "max_photos_per_venue": "Fotos por ficha de Comer y salir",
             "max_photos_per_experience": "Fotos por experiencia",
@@ -918,6 +945,9 @@
         "max_venues": "Cuántos locales podés tener publicados al mismo tiempo. Al llegar al tope necesitás un plan mayor para sumar otro.",
         "max_experiences": "Cuántas experiencias podés tener publicadas al mismo tiempo. Al llegar al tope necesitás un plan mayor para sumar otra.",
         "max_experience_departures": "Cuántas salidas futuras podés tener en total entre todas tus experiencias. Las salidas completas cuentan; las canceladas y las pasadas no.",
+        "max_venue_active_events": "Cuántos eventos podés tener activos al mismo tiempo en cada local. Los eventos que ya pasaron no cuentan.",
+        "max_venue_event_notifications_per_month": "Cuántos avisos de eventos podés enviar a los seguidores de tu local en el mes. El contador vuelve a cero cada mes.",
+        "max_venue_guest_list_size": "Cuántos invitados podés anotar en una misma lista de invitados.",
         "max_active_private_galleries": "Cuántas galerías privadas podés tener vivas al mismo tiempo. Cada galería caduca sola al cumplirse su plazo y se borra, así que los lugares se liberan a medida que vencen.",
         "max_ai_faq_draft_per_month": "Cuántos borradores de respuesta podés generar con IA por mes para las preguntas de tus fichas. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
         "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP.",

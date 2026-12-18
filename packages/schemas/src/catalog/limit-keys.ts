@@ -20,6 +20,20 @@ const ROWS: readonly LimitKeyRow[] = [
     ['max_photos_per_experience', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_active_promotions', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_experience_departures', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
+    // HOS-2259: current-state caps (MAX, never consumed), like max_experience_departures. The
+    // closed window list has only calendar_month and trial_period (trial-plan only).
+    ['max_venue_active_events', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
+    // HOS-2259: monthly CONSUMPTION cap of follower notices a venue sends (SUM over the calendar month,
+    // DISABLE when spent), like the monthly AI quotas.
+    [
+        'max_venue_event_notifications_per_month',
+        'vertical',
+        'SUM',
+        'DISABLE',
+        'COMMERCIAL',
+        'calendar_month'
+    ],
+    ['max_venue_guest_list_size', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
     ['max_active_private_galleries', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_favorites', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_collections', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],

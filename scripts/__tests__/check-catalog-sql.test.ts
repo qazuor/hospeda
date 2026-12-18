@@ -100,6 +100,13 @@ const GREEN = {
         path.join(REPO_ROOT, 'packages/db/src/migrations/0312_melodic_wonder_man.sql'),
         'utf8'
     ),
+    '0314_hos_2259_venue_nightlife_catalog_keys.sql': readFileSync(
+        path.join(
+            REPO_ROOT,
+            'packages/db/src/migrations/0314_hos_2259_venue_nightlife_catalog_keys.sql'
+        ),
+        'utf8'
+    ),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,
@@ -139,7 +146,17 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'can_upload_venue_video',
                         'can_upload_experience_video',
                         'manage_experience_departures',
-                        'max_experience_departures'
+                        'max_experience_departures',
+                        // HOS-2259 (0314).
+                        'venue_event_recurrence',
+                        'venue_event_notifications',
+                        'venue_event_stats',
+                        'venue_guest_list',
+                        'venue_reservations',
+                        'venue_group_reservations',
+                        'max_venue_active_events',
+                        'max_venue_event_notifications_per_month',
+                        'max_venue_guest_list_size'
                     ].includes(d.key)
             )
         });

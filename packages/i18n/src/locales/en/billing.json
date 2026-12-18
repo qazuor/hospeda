@@ -412,6 +412,24 @@
                 "secondaryCta": "View my listings"
             }
         },
+        "max_venue_active_events": {
+            "title": "You've reached the active events limit",
+            "message_one": "You already have {{currentCount}} of {{maxAllowed}} active event at your venue. To add another, end one or change plan.",
+            "message_other": "You already have {{currentCount}} of {{maxAllowed}} active events at your venue. To add another, end one or change plan.",
+            "cta": "View my subscription"
+        },
+        "max_venue_event_notifications_per_month": {
+            "title": "You've reached this month's follower notice limit",
+            "message_one": "You've sent {{currentCount}} of {{maxAllowed}} follower notice this month. It resets next month, or change plan to send more.",
+            "message_other": "You've sent {{currentCount}} of {{maxAllowed}} follower notices this month. It resets next month, or change plan to send more.",
+            "cta": "View my subscription"
+        },
+        "max_venue_guest_list_size": {
+            "title": "You've reached the guest list limit",
+            "message_one": "You already have {{currentCount}} of {{maxAllowed}} guest on the list. To add another, free a spot or change plan.",
+            "message_other": "You already have {{currentCount}} of {{maxAllowed}} guests on the list. To add another, free a spot or change plan.",
+            "cta": "View my subscription"
+        },
         "max_experience_departures": {
             "title": "You've reached your scheduled departure limit",
             "message_one": "You have {{currentCount}} of {{maxAllowed}} allowed upcoming departure across your experiences. To add another, free up a slot or change plans.",
@@ -702,6 +720,12 @@
         "ai_accommodation_import": "AI accommodation import",
         "manage_venue_events": "Venue events, dated or weekly",
         "multilingual_venue_menu": "Menu in multiple languages",
+        "venue_event_recurrence": "Recurring weekly events",
+        "venue_event_notifications": "Event notices to your followers",
+        "venue_event_stats": "Per-event statistics",
+        "venue_guest_list": "Guest list per event",
+        "venue_reservations": "Table or VIP reservations",
+        "venue_group_reservations": "Named group reservations",
         "menu_qr_scan_metrics": "Menu QR with scan analytics panel",
         "manage_experience_private_galleries": "Private galleries for your customers",
         "manage_experience_departures": "Schedule experience departures",
@@ -865,6 +889,9 @@
             "max_venues": "Published Food & nightlife listings",
             "max_experiences": "Published experiences",
             "max_experience_departures": "Upcoming experience departures",
+            "max_venue_active_events": "Active events per venue",
+            "max_venue_event_notifications_per_month": "Follower notices per month",
+            "max_venue_guest_list_size": "Guests per list",
             "max_photos_per_accommodation": "Photos per accommodation",
             "max_photos_per_venue": "Photos per venue",
             "max_photos_per_experience": "Photos per experience",
@@ -918,6 +945,9 @@
         "max_venues": "How many food and drink venues you can have published at once. At the cap you need a higher plan to add another.",
         "max_experiences": "How many experiences you can have published at once. At the cap you need a higher plan to add another.",
         "max_experience_departures": "How many upcoming departures you can have across all your experiences. Full departures count; cancelled and past departures don't.",
+        "max_venue_active_events": "How many events you can have active at the same time at each venue. Events that already took place don't count.",
+        "max_venue_event_notifications_per_month": "How many event notices you can send to your venue's followers each month. The counter resets every month.",
+        "max_venue_guest_list_size": "How many guests you can add to a single guest list.",
         "max_active_private_galleries": "How many private galleries you can keep alive at the same time. Each gallery expires on its own once its term is up and is deleted, so slots free up as they lapse.",
         "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
         "max_free_visible_promotions": "How many \"for everyone\" promotions a tourist on the free plan sees in full per page. The rest appear blurred, with an invitation to become VIP.",
