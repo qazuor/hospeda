@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { destinationFaqs, destinations } from '@repo/db/schemas';
+import { DestinationFaqSchema, DestinationSchema } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi } from 'vitest';
@@ -323,6 +324,28 @@ describe('HOS-3150 destination fact fixes: up()', () => {
                       : String(row.seo?.[fix.field === 'seo.title' ? 'title' : 'description']);
             expect(written).toBe(readField(fixture, fix.field));
             expect(row.updatedById).toBe('migration-actor');
+        }
+        // Everything the migration writes must still parse with the schemas the API uses,
+        // or the public list drops the destination.
+        const textSchema = DestinationSchema.pick({ summary: true, description: true, seo: true });
+        const faqSchema = DestinationFaqSchema.pick({ question: true, answer: true });
+        for (const fix of faqFixes) {
+            const parsed = faqSchema.safeParse({
+                question: fix.question.to,
+                answer: fix.answer.to
+            });
+            expect(parsed.error?.issues ?? [], `${fix.seedKey}#${fix.index}`).toEqual([]);
+        }
+        for (const fix of destinationFieldFixes) {
+            const row = rows.destinationRows.get(
+                deterministicFixtureId({ seedKey: `destination:${fix.seedKey}` })
+            );
+            const parsed = textSchema.safeParse({
+                summary: row?.summary,
+                description: row?.description,
+                seo: row?.seo
+            });
+            expect(parsed.error?.issues ?? [], `${fix.slug} ${fix.field}`).toEqual([]);
         }
         expect(result.counts).toMatchObject({
             faqsUpdated: faqFixes.length,

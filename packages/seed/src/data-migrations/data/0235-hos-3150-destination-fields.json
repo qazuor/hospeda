@@ -39,7 +39,7 @@
         "slug": "san-jose",
         "field": "seo.description",
         "from": "San José, primera colonia agrícola organizada del país (1857)",
-        "to": "San José, una de las primeras colonias agrícolas organizadas del país (1857)"
+        "to": "San José, una de las primeras colonias agrícolas del país (1857)"
     },
     {
         "seedKey": "018-destination-caseros",
@@ -193,7 +193,7 @@
         "slug": "urdinarrain",
         "field": "seo.description",
         "from": "Descubre Urdinarrain en el sur de Gualeguaychu,",
-        "to": "Descubre Urdinarrain en el departamento Gualeguaychu,"
+        "to": "Descubre Urdinarrain en Gualeguaychu,"
     },
     {
         "seedKey": "008-destination-paranacito",
