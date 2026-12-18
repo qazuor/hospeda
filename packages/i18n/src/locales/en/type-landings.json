@@ -2,9 +2,9 @@
     "choosingTitle": "How to choose",
     "faqTitle": "Frequently asked questions",
     "inventory": {
-        "complete": "We have {{count}} options on Hospeda right now. You'll find options in places like {{places}}.",
-        "single": "We have {{count}} option on Hospeda right now. Take a look and see if it fits your plans.",
-        "countOnly": "We have {{count}} options on Hospeda right now. See what fits your plans."
+        "complete": "There are {{count}} options listed on Hospeda. You'll find options in places like {{places}}.",
+        "single": "There is {{count}} option listed on Hospeda. Take a look and see if it fits your plans.",
+        "countOnly": "There are {{count}} options listed on Hospeda. See what fits your plans."
     },
     "accommodation": {
         "APARTMENT": {
@@ -105,7 +105,7 @@
             "tip2": "Find out whether the room has a separate entrance.",
             "tip3": "Look for a desk or space to open your suitcase.",
             "question1": "Is the bathroom inside the room?",
-            "answer1": "It could be en suite, private but down the hall, or shared. Check the listing or ask your host.",
+            "answer1": "It could be en suite, private but down the hall, or shared. Ask your host before booking.",
             "question2": "Can I use the property's kitchen?",
             "answer2": "Kitchen access is not automatic when you rent a room. Ask what you can use and when.",
             "question3": "Can I come back late at night?",

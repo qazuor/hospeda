@@ -48,7 +48,7 @@ describe('type landing copy', () => {
         });
 
         expect(copy?.intro[2]).toBe(
-            'Hoy tenemos 5 opciones en Hospeda. Podés explorar, por ejemplo, las de estos destinos: Paraná, Colón y Concordia.'
+            'Hay 5 opciones publicadas en Hospeda. Podés explorar, por ejemplo, las de estos destinos: Paraná, Colón y Concordia.'
         );
     });
 
@@ -62,7 +62,7 @@ describe('type landing copy', () => {
         });
 
         expect(copy?.intro[2]).toBe(
-            'We have 1,234 options on Hospeda right now. See what fits your plans.'
+            'There are 1,234 options listed on Hospeda. See what fits your plans.'
         );
     });
 
@@ -76,16 +76,16 @@ describe('type landing copy', () => {
         });
 
         expect(copy?.intro[2]).toBe(
-            'Hoje temos 2 opções no Hospeda. Veja qual combina mais com seus planos.'
+            'Há 2 opções publicadas no Hospeda. Veja qual combina mais com seus planos.'
         );
     });
 
     it.each([
-        ['es', 'Hoy tenemos 1 opción en Hospeda. Mirá los detalles para ver si va con tu plan.'],
-        ['en', 'We have 1 option on Hospeda right now. Take a look and see if it fits your plans.'],
+        ['es', 'Hay 1 opción publicada en Hospeda. Mirá los detalles para ver si va con tu plan.'],
+        ['en', 'There is 1 option listed on Hospeda. Take a look and see if it fits your plans.'],
         [
             'pt',
-            'Hoje temos 1 opção no Hospeda. Confira os detalhes e veja se combina com seus planos.'
+            'Há 1 opção publicada no Hospeda. Confira os detalhes e veja se combina com seus planos.'
         ]
     ] as const)('uses singular copy in %s', (locale, expected) => {
         const copy = resolveTypeLandingCopy({ vertical: 'venue', type: 'food', locale, total: 1 });

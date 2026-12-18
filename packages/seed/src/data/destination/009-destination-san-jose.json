@@ -4,7 +4,7 @@
     "slug": "san-jose",
     "name": "San José",
     "summary": "Primera colonia agrícola organizada de Argentina (1857), fundada por inmigrantes suizos, saboyanos y piamonteses, con rico patrimonio inmigrante en el departamento Colón.",
-    "description": "## San José, cuna de la colonización agrícola argentina\n\nSan José, en el departamento Colón de Entre Ríos, fue la **primera colonia agrícola organizada de la República Argentina**, establecida el 2 de julio de 1857 bajo el impulso del general Justo José de Urquiza. La poblaron familias inmigrantes llegadas desde Suiza, Saboya, Piamonte y Valais, que dieron origen a una comunidad de fuerte impronta europea cuyas huellas se conservan hasta hoy en la arquitectura, la gastronomía y las tradiciones del pueblo.\n\n## Patrimonio inmigrante\n\nEl corazón de la propuesta cultural es el **Museo Histórico Regional de la Colonia San José**, alojado en un edificio de fines del siglo XIX. Mantiene viva la memoria de los colonos suizos, franceses e italianos a través de recreaciones de espacios y momentos de época, cientos de piezas exhibidas y un acervo de miles de objetos en conservación. Incorpora además recursos interactivos que permiten consultar datos de las familias fundadoras. A esto se suman casas históricas, iglesias y la trama colonial original del pueblo.\n\n## Naturaleza y río\n\nSan José cuenta con balnearios y campings sobre playas de arena fina a orillas del **río Uruguay**, consideradas entre las más lindas de la provincia. El entorno natural y la tranquilidad la convierten en una alternativa serena al bullicio de los grandes centros turísticos, sin renunciar a la cercanía del río.\n\n## Fiestas y cercanías\n\nEn julio, la **Fiesta de la Colonización** rinde homenaje a los inmigrantes fundadores con vecinos vestidos a la usanza de la época, gastronomía típica y actividades culturales. San José es vecina del **Palacio San José** —residencia de Urquiza— y está a pocos kilómetros de **Colón** y del **Parque Nacional El Palmar**, lo que permite combinar historia inmigrante con playas, termas y naturaleza en un mismo viaje.",
+    "description": "## San José, cuna de la colonización agrícola argentina\n\nSan José, en el departamento Colón de Entre Ríos, fue una de las **primeras colonias agrícolas organizadas de la República Argentina**, establecida el 2 de julio de 1857 bajo el impulso del general Justo José de Urquiza. La poblaron familias inmigrantes llegadas desde Suiza, Saboya, Piamonte y Valais, que dieron origen a una comunidad de fuerte impronta europea cuyas huellas se conservan hasta hoy en la arquitectura, la gastronomía y las tradiciones del pueblo.\n\n## Patrimonio inmigrante\n\nEl corazón de la propuesta cultural es el **Museo Histórico Regional de la Colonia San José**, alojado en un edificio de fines del siglo XIX. Mantiene viva la memoria de los colonos suizos, franceses e italianos a través de recreaciones de espacios y momentos de época, cientos de piezas exhibidas y un acervo de miles de objetos en conservación. Incorpora además recursos interactivos que permiten consultar datos de las familias fundadoras. A esto se suman casas históricas, iglesias y la trama colonial original del pueblo.\n\n## Naturaleza y río\n\nSan José cuenta con balnearios y campings sobre playas de arena fina a orillas del **río Uruguay**, consideradas entre las más lindas de la provincia. El entorno natural y la tranquilidad la convierten en una alternativa serena al bullicio de los grandes centros turísticos, sin renunciar a la cercanía del río.\n\n## Fiestas y cercanías\n\nEn julio, la **Fiesta de la Colonización** rinde homenaje a los inmigrantes fundadores con vecinos vestidos a la usanza de la época, gastronomía típica y actividades culturales. San José está a pocos kilómetros de **Colón** y del **Parque Nacional El Palmar**, lo que permite combinar historia inmigrante con playas, termas y naturaleza en un mismo viaje.",
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -182,8 +182,8 @@
         ]
     },
     "seo": {
-        "title": "San José Entre Ríos - Primera colonia agrícola suiza",
-        "description": "San José, primera colonia agrícola organizada del país (1857): patrimonio inmigrante suizo, Museo Histórico Regional y cercanía al Molino Forclaz.",
+        "title": "San José Entre Ríos - Histórica colonia agrícola suiza",
+        "description": "San José, una de las primeras colonias agrícolas organizadas del país (1857): patrimonio inmigrante suizo, Museo Histórico Regional y cercanía al Molino Forclaz.",
         "keywords": [
             "San José Entre Ríos",
             "Colonia San José",
@@ -212,7 +212,7 @@
         },
         {
             "question": "¿Qué se puede visitar en San José?",
-            "answer": "El principal atractivo es el Museo Histórico Regional de la Colonia San José, dedicado a los inmigrantes que fundaron la primera colonia agrícola del país en 1857. También se pueden recorrer casas históricas, iglesias y la traza colonial del pueblo, disfrutar de los balnearios sobre el río Uruguay y visitar el cercano Palacio San José y el Molino Forclaz.",
+            "answer": "El principal atractivo es el Museo Histórico Regional de la Colonia San José, dedicado a los inmigrantes que fundaron en 1857 una de las primeras colonias agrícolas del país. También se pueden recorrer casas históricas, iglesias y la traza colonial del pueblo, disfrutar de los balnearios sobre el río Uruguay y visitar el Molino Forclaz, a pocos kilómetros, o el Palacio San José, en el departamento Uruguay.",
             "category": "Qué hacer"
         },
         {
@@ -232,7 +232,7 @@
         },
         {
             "question": "¿Qué relación tiene San José con el Palacio San José?",
-            "answer": "El Palacio San José fue la residencia del general Justo José de Urquiza, impulsor de la colonización agrícola de la zona. Se encuentra en las cercanías de la localidad de San José, en el departamento Uruguay, y es hoy un Museo y Monumento Histórico Nacional que se puede visitar con entrada libre y visitas guiadas.",
+            "answer": "El Palacio San José fue la residencia del general Justo José de Urquiza, impulsor de la colonización agrícola de la zona. No está en la localidad de San José: se encuentra cerca de Caseros, en el departamento Uruguay, a varias decenas de kilómetros. Hoy es un Museo y Monumento Histórico Nacional con visitas guiadas; conviene consultar los horarios y el valor de la entrada antes de ir.",
             "category": "Historia"
         }
     ],
