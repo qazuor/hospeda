@@ -113,6 +113,16 @@ export type SignupPlanSummary = {
         readonly amount: number;
         /** Charges the discount still covers; `null` when it lasts forever. */
         readonly chargesLeft: number | null;
+        /** True when the referee discount of the referral program is one of the promos (HOS-3143). */
+        readonly referral?: boolean;
+        /**
+         * What later charges cost, one step per point where a promo ends, computed by the
+         * API (HOS-3143). The last step holds from then on. Absent from an older API.
+         */
+        readonly later?: readonly {
+            readonly fromCharge: number;
+            readonly amount: number;
+        }[];
     };
 };
 

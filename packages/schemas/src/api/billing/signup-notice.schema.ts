@@ -6,7 +6,7 @@ import { CommitmentTakenBySchema } from './subscription-start.schema.js';
 
 /**
  * The promo already applied to the pending subscription this plan belongs to
- * (HOS-2382). `amount` is what the provider will charge next, composed by the
+ * (HOS-2382), or the one a new checkout of this plan would attach (HOS-3143). `amount` is what the provider will charge next, composed by the
  * same expected-amount policy the sweep compares against, so clients never
  * recompute it. `chargesLeft` is the number of charges the discount still
  * covers (the shortest of the live promos), `null` when it lasts forever.
@@ -14,7 +14,28 @@ import { CommitmentTakenBySchema } from './subscription-start.schema.js';
 export const SignupNoticePromoSchema = z.object({
     codes: z.array(z.string().min(1)).min(1),
     amount: z.number().int().nonnegative(),
-    chargesLeft: z.number().int().positive().nullable()
+    chargesLeft: z.number().int().positive().nullable(),
+    /**
+     * HOS-3143: true when the referral program's referee discount is one of the
+     * promos, so the checkout can say the first payment is discounted "for being
+     * referred". Absent on notices from an API that predates it.
+     */
+    referral: z.boolean().optional(),
+    /**
+     * HOS-3143: what later charges cost, one step per point where a promo ends, in
+     * charge order. `amount` holds from `fromCharge` until the next step; the last step
+     * holds from then on (the list amount when every promo is finite, the discounted one
+     * while a FOREVER promo lives). Computed by the API with the promo arithmetic, never
+     * by the client. Absent on notices from an API that predates it.
+     */
+    later: z
+        .array(
+            z.object({
+                fromCharge: z.number().int().min(2),
+                amount: z.number().int().nonnegative()
+            })
+        )
+        .optional()
 });
 
 /** Plan, list amount in minor units and cycle of a billing option, plus its applied promo when one exists. */

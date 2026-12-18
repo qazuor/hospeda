@@ -12,7 +12,7 @@
  * @module components/account/referrals/ReferralsPanel
  */
 
-import { WhatsappIcon } from '@repo/icons';
+import { SparkleIcon, WhatsappIcon } from '@repo/icons';
 import type { MyReferralItem, MyReferralsResponse } from '@repo/schemas';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -78,6 +78,15 @@ export function describeReward({
     return `${t(`account.referrals.rewardKind.${referral.rewardKind}`)} · ${status}`;
 }
 
+/** Moves the «referrals last seen» marker up to `readAt` (HOS-3144); never throws. */
+async function markReferralsSeen({ readAt }: { readonly readAt: string }): Promise<void> {
+    try {
+        await referralsApi.markSeen({ readAt });
+    } catch {
+        // Best effort: the pending item simply stays until the next visit.
+    }
+}
+
 /** Props of {@link ReferralsPanel}. */
 export interface ReferralsPanelProps {
     /** Active locale. */
@@ -115,6 +124,10 @@ export function ReferralsPanel({ locale }: ReferralsPanelProps) {
                 return;
             }
             setState({ status: 'ready', data: result.data });
+            // HOS-3144: the rows above keep the «nuevo» flags of THIS read; the
+            // marker moves only now, and only up to this read's `readAt`. Best
+            // effort: a failed write just leaves the pending item until the next visit.
+            void markReferralsSeen({ readAt: result.data.readAt });
         } catch {
             setState({ status: 'error', retry });
         }
@@ -190,25 +203,51 @@ function ReferralsReady({
 
     return (
         <>
-            <Section
-                title={t('account.referrals.linkLabel')}
-                description={
-                    <>
+            <section
+                className={styles.hero}
+                data-testid="referrals-hero"
+            >
+                <span
+                    className={styles.heroIcon}
+                    aria-hidden="true"
+                >
+                    <SparkleIcon
+                        size="lg"
+                        weight="fill"
+                    />
+                </span>
+                <div className={styles.heroBody}>
+                    <p className={styles.eyebrow}>{t('account.referrals.heroEyebrow')}</p>
+                    <h2 className={styles.heroTitle}>
                         {tPlural('account.referrals.intro', data.program.rewardMonths, {
                             count: data.program.rewardMonths
-                        })}{' '}
+                        })}
+                    </h2>
+                    <p className={styles.heroNote}>
                         {tPlural('account.referrals.capNote', data.program.annualCapMonths, {
                             count: data.program.annualCapMonths
                         })}
-                    </>
-                }
+                    </p>
+                </div>
+                <div className={styles.codeBox}>
+                    <span className={styles.codeLabel}>{t('account.referrals.codeLabel')}</span>
+                    <span
+                        className={styles.code}
+                        data-testid="referrals-code"
+                    >
+                        {data.code}
+                    </span>
+                </div>
+            </section>
+
+            <Section
+                title={t('account.referrals.linkLabel')}
                 helpId="section:account.referrals-link"
             >
                 <CopyField
                     label={t('account.referrals.linkLabel')}
                     value={data.link}
                     locale={locale}
-                    hint={t('account.referrals.linkHint', undefined, { code: data.code })}
                 />
                 <div className={styles.shareRow}>
                     {canShare ? (
@@ -220,7 +259,7 @@ function ReferralsReady({
                         </Button>
                     ) : null}
                     <LinkButton
-                        variant="secondary"
+                        variant="primary"
                         external
                         locale={locale}
                         href={buildWhatsAppShareUrl({
@@ -277,7 +316,18 @@ function ReferralsReady({
                                 key={referral.id}
                                 rowId={referral.id}
                                 title={
-                                    referral.refereeDisplayName ?? t('account.referrals.anonymous')
+                                    <>
+                                        {referral.refereeDisplayName ??
+                                            t('account.referrals.anonymous')}
+                                        {referral.isNew ? (
+                                            <>
+                                                {' '}
+                                                <StatusPill tone="info">
+                                                    {t('account.referrals.newBadge')}
+                                                </StatusPill>
+                                            </>
+                                        ) : null}
+                                    </>
                                 }
                                 meta={t('account.referrals.signedUpOn', undefined, {
                                     date: formatDate({ date: referral.createdAt, locale })

@@ -53,3 +53,51 @@ export function composePromoAmount(input: {
     if (amountMinor > BigInt(Number.MAX_SAFE_INTEGER)) throw invalidInput();
     return { amountMinor: Number(amountMinor) };
 }
+
+/** A promo with the charges it still covers; `charges: null` lasts forever. */
+export interface ScheduledPromoDiscount extends PromoDiscount {
+    readonly charges: number | null;
+}
+
+/** One step of a promo schedule after the first charges: from which charge, and how much. */
+export interface PromoScheduleStep {
+    /** The 1-based charge from which this amount applies. */
+    readonly fromCharge: number;
+    readonly amountMinor: number;
+}
+
+/**
+ * HOS-3143: what each charge costs while a set of promos runs out, so a checkout never
+ * says "list price" while the provider still charges a discount. Promos of different
+ * lengths stack (20% for 1 charge plus 10% for 3), and a FOREVER promo never ends.
+ *
+ * Every amount comes from `composePromoAmount` over the promos still live at that
+ * charge, so the schedule cannot disagree with the authorization amount.
+ *
+ * @returns `amountMinor` for the first charges, `chargesLeft` (how many charges that
+ *   amount covers, `null` when no promo ends) and `later`: one step per point where a
+ *   promo ends, in charge order. The last step holds from then on: the list amount when
+ *   every promo is finite, the FOREVER promos' amount otherwise.
+ * @throws {ServiceError} When the list amount or a discount is invalid.
+ */
+export function composePromoSchedule(input: {
+    readonly listAmountMinor: number;
+    readonly promos: readonly ScheduledPromoDiscount[];
+}): {
+    readonly amountMinor: number;
+    readonly chargesLeft: number | null;
+    readonly later: readonly PromoScheduleStep[];
+} {
+    const { listAmountMinor, promos } = input;
+    const liveAfter = (charges: number) =>
+        promos.filter((promo) => promo.charges === null || promo.charges > charges);
+    const ends = [
+        ...new Set(promos.flatMap((promo) => (promo.charges === null ? [] : [promo.charges])))
+    ].sort((a, b) => a - b);
+    const { amountMinor } = composePromoAmount({ listAmountMinor, promos });
+    const later = ends.map((end) => ({
+        fromCharge: end + 1,
+        amountMinor: composePromoAmount({ listAmountMinor, promos: liveAfter(end) }).amountMinor
+    }));
+    return { amountMinor, chargesLeft: ends[0] ?? null, later };
+}

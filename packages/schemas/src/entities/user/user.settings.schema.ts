@@ -165,6 +165,16 @@ export const UserSettingsSchema = z.object({
     vipPromotionsDigest: z.boolean().optional(),
 
     /**
+     * When the user last opened Mi cuenta > Referidos (HOS-3144), as an ISO
+     * instant. A referral that changed after it counts as a `referral_updates`
+     * pending item and shows a «nuevo» badge. Absent = never opened, so every
+     * referral counts. Written ONLY by `POST /api/v1/protected/referrals/me/seen`
+     * through an atomic JSONB merge (`ReferralSeenStore`); not in the web PATCH
+     * subset. JSONB, no migration.
+     */
+    referralsSeenAt: z.iso.datetime().optional(),
+
+    /**
      * Onboarding progress namespace. Shared by SPEC-174 (welcome tour) and
      * SPEC-175 (What's New). Added additively — no DB migration required.
      *

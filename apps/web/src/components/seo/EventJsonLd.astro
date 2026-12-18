@@ -4,31 +4,17 @@
  * @description Event JSON-LD component for events.
  * Generates schema.org Event structured data.
  *
- * SPEC-095: callers building the venue address MUST derive locality/region/
- * country from the event's `eventLocation.cityDestination` projection — this
- * component does not read the legacy `location.city`. Use
- * `parseCityPathToAddress({ cityName, cityPath })` from
- * `@/lib/seo/address-from-city` and pass the `formatted` address string to
- * the `location.address` prop.
- *
  * SPEC-157 REQ-7: extended to accept eventStatus and offers so detail pages
  * no longer need inline JSON-LD blocks.
  */
 
 import JsonLd from './JsonLd.astro';
+import { getSiteUrl } from '@/lib/env';
 import { toJsonLdEventDate } from '@/lib/seo/event-json-ld-date';
+import { buildEventJsonLdDetails } from '@/lib/seo/event-jsonld';
+import type { EventJsonLdLocation } from '@/lib/seo/event-jsonld';
 import { buildEventOfferJsonLd } from '@/lib/seo/event-offer-jsonld';
 import type { EventOffer } from '@/lib/seo/event-offer-jsonld';
-
-/** Event location interface */
-export interface EventLocation {
-	/** Name of the location/venue */
-	readonly name: string;
-	/** Street address of the location */
-	readonly address: string;
-	/** City or locality (used for addressLocality in PostalAddress) */
-	readonly addressLocality?: string;
-}
 
 /** Props interface for EventJsonLd component. */
 interface Props {
@@ -51,10 +37,11 @@ interface Props {
 	readonly precision?: 'EXACT' | 'MONTH';
 	/** URL of the event page */
 	readonly url: string;
-	/** Image URL for the event */
-	readonly image?: string;
+	/** The event's real cover and gallery, using the same cover as Open Graph. */
+	readonly coverImage?: string;
+	readonly gallery?: ReadonlyArray<{ readonly url: string }>;
 	/** Event location information */
-	readonly location: EventLocation;
+	readonly location: EventJsonLdLocation;
 	/** Event organizer name */
 	readonly organizer?: string;
 	/**
@@ -75,7 +62,8 @@ const {
 	endDate,
 	precision = 'EXACT',
 	url,
-	image,
+	coverImage,
+	gallery,
 	location,
 	organizer,
 	eventStatus,
@@ -95,23 +83,11 @@ const structuredData: Record<string, unknown> = {
 	description,
 	startDate: jsonLdStartDate,
 	url,
-	location: {
-		'@type': 'Place',
-		name: location.name,
-		address: {
-			'@type': 'PostalAddress',
-			streetAddress: location.address,
-			...(location.addressLocality && { addressLocality: location.addressLocality }),
-		},
-	},
+	...buildEventJsonLdDetails({ siteUrl: getSiteUrl(), location, coverImage, gallery }),
 };
 
 if (jsonLdEndDate) {
 	structuredData.endDate = jsonLdEndDate;
-}
-
-if (image) {
-	structuredData.image = image;
 }
 
 if (organizer) {

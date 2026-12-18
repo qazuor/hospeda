@@ -1,13 +1,61 @@
+/* Referral highlight (HOS-3143): the signup banner and the plans/checkout notice share it.
+   Accent tint over the card surface, built only from the brand tokens, so dark mode follows
+   the token variants. Text stays on --core-foreground / --brand-accent-text for AA contrast. */
+
 .notice {
-    display: grid;
-    gap: var(--space-2);
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    box-sizing: border-box;
     width: 100%;
     max-width: 42rem;
     margin-inline: auto;
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--border);
+    padding: var(--space-4) var(--space-5);
+    overflow: hidden;
+    border: 1px solid var(--brand-accent-a30);
     border-radius: var(--radius-card);
-    background: var(--core-card);
+    background:
+        linear-gradient(135deg, var(--brand-accent-a15) 0%, var(--brand-accent-a05) 60%),
+        var(--core-card);
+    box-shadow: var(--shadow-card);
+}
+
+.notice::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--space-1);
+    background: var(--brand-accent);
+}
+
+.icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent);
+    color: var(--accent-foreground);
+}
+
+.body {
+    display: grid;
+    flex: 1 1 auto;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.eyebrow {
+    margin: 0;
+    color: var(--brand-accent-text);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .notice p {
@@ -16,7 +64,26 @@
     line-height: 1.5;
 }
 
-.note {
+.notice .headline {
+    font-family: var(--font-heading);
+    font-size: var(--text-body-lg);
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.notice .note {
     color: var(--core-muted-foreground);
     font-size: var(--text-body-sm);
+}
+
+@media (max-width: 30rem) {
+    .notice {
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .icon {
+        width: var(--space-8);
+        height: var(--space-8);
+    }
 }

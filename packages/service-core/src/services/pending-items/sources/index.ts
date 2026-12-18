@@ -13,6 +13,7 @@ import {
     type OwnerUnreadPort
 } from './owner-unread-messages.source';
 import { createPlanPaymentOverdueSource } from './plan-payment-overdue.source';
+import { createReferralUpdatesSource } from './referral-updates.source';
 import {
     type CanRespondToReviews,
     createReviewsToAnswerSource,
@@ -32,6 +33,9 @@ export interface PendingSourceDeps {
     readonly findIncompleteDrafts: Parameters<
         typeof createDraftMissingPublishDataSource
     >[0]['findIncompleteDrafts'];
+    readonly countReferralUpdates: Parameters<
+        typeof createReferralUpdatesSource
+    >[0]['countReferralUpdates'];
 }
 
 /**
@@ -50,6 +54,7 @@ export function createPendingSources(deps: PendingSourceDeps): readonly PendingS
             canRespondToReviews: deps.canRespondToReviews
         }),
         createPlanPaymentOverdueSource(deps),
-        createDraftMissingPublishDataSource(deps)
+        createDraftMissingPublishDataSource(deps),
+        createReferralUpdatesSource(deps)
     ] as const;
 }

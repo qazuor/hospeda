@@ -23,9 +23,11 @@ import {
     type ReferralEligibilityReader,
     type ReferralModel,
     type ReferralProgramModel,
+    type ReferralSeenStore,
     referralEligibilityReader,
     referralModel,
-    referralProgramModel
+    referralProgramModel,
+    referralSeenStore
 } from '@repo/db';
 import {
     type MyReferralItem,
@@ -40,6 +42,8 @@ import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import { maskFirstName } from './mask-first-name';
 import { getOrCreateReferralCode } from './referral-attribution.service';
+import { isReferralUpdatedSince } from './referral-updates';
+import { resolveReferrerViewAccess } from './referrer-view-access';
 
 /** Length of the rolling cap window, in days (spec §7.4: "the last 365 days"). */
 export const REFERRAL_CAP_WINDOW_DAYS = 365 as const;
@@ -67,6 +71,8 @@ export interface MyReferralsDeps {
     readonly getOrCreateCode: (input: { readonly userId: string }) => Promise<{
         readonly code: string;
     }>;
+    /** The «referrals last seen» marker, read (never written) to flag new rows (HOS-3144). */
+    readonly seenStore: Pick<ReferralSeenStore, 'readSeenAt'>;
 }
 
 /** Built per call so importing service-core never touches the `@repo/db` instances. */
@@ -75,7 +81,8 @@ function defaultDeps(): MyReferralsDeps {
         referralProgramModel,
         referralModel,
         eligibilityReader: referralEligibilityReader,
-        getOrCreateCode: getOrCreateReferralCode
+        getOrCreateCode: getOrCreateReferralCode,
+        seenStore: referralSeenStore
     };
 }
 
@@ -172,21 +179,17 @@ export async function getMyReferrals(input: {
     }
     const { userId, siteUrl, now } = parsed.data;
 
-    const { program } = await deps.referralProgramModel.getProgram();
-    if (!program?.enabled) {
-        return { eligible: false, enabled: false };
-    }
-    const facts = await deps.eligibilityReader.readFacts({ userId, now });
-    if (!facts.hasPayingSubscription && !facts.hasRunningTrial) {
-        const { hasCourtesyPausedSubscription } =
-            await deps.eligibilityReader.readCourtesyPauseFact({ userId });
-        if (!hasCourtesyPausedSubscription) {
-            return { eligible: false, enabled: true };
-        }
-    }
+    const access = await resolveReferrerViewAccess({ userId, now, deps });
+    if (access.status === 'DISABLED') return { eligible: false, enabled: false };
+    if (access.status === 'INELIGIBLE') return { eligible: false, enabled: true };
+    const { program } = access;
 
     const { code } = await deps.getOrCreateCode({ userId });
     const { rows } = await deps.referralModel.listForReferrer({ referrerUserId: userId });
+    // Read only: the page island moves the marker afterwards (POST .../me/seen
+    // with this answer's `readAt`), so this answer still flags what changed
+    // since the PREVIOUS visit, and nothing after `now` is ever marked seen.
+    const { seenAt } = await deps.seenStore.readSeenAt({ userId });
 
     const referrals: MyReferralItem[] = rows.map((row) => ({
         id: row.id,
@@ -195,7 +198,8 @@ export async function getMyReferrals(input: {
         qualifiedAt: row.qualifiedAt?.toISOString() ?? null,
         rewardKind: row.rewardKind ? ReferralRewardKindSchema.parse(row.rewardKind) : null,
         rewardStatus: row.rewardStatus ? ReferralRewardStatusSchema.parse(row.rewardStatus) : null,
-        refereeDisplayName: maskFirstName({ firstName: row.refereeFirstName }).displayName
+        refereeDisplayName: maskFirstName({ firstName: row.refereeFirstName }).displayName,
+        isNew: isReferralUpdatedSince({ referral: row, seenAt }).isNew
     }));
     const rewards: MyReferralRewardFacts[] = rows.flatMap((row) =>
         row.rewardStatus !== null && row.rewardMonths !== null && row.rewardCreatedAt !== null
@@ -218,6 +222,7 @@ export async function getMyReferrals(input: {
             rewardMonths: program.rewardMonths,
             annualCapMonths: program.annualCapMonths
         },
+        readAt: now.toISOString(),
         referrals,
         summary: summarizeReferralRewards({
             rewards,

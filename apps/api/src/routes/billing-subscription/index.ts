@@ -215,6 +215,8 @@ export const protectedSignupNoticeRoute = createProtectedRoute({
     description: 'Returns the selected vertical and the actor trial before confirming signup.',
     tags: ['Billing subscriptions'],
     requestParams: { billingOptionId: z.string().uuid() },
+    // HOS-3143: a code typed at checkout, previewed (never redeemed) on the plan summary.
+    requestQuery: { promoCode: StartSubscriptionRequestSchema.shape.promoCode },
     responseSchema: SignupNoticeResponseSchema,
     options: {
         middlewares: [
@@ -229,11 +231,29 @@ export const protectedSignupNoticeRoute = createProtectedRoute({
             }
         ]
     },
-    handler: async (ctx: Context, params: Record<string, unknown>) =>
-        readSignupNotice({
-            userId: getActorFromContext(ctx).id,
-            billingOptionId: params.billingOptionId as string
-        })
+    handler: async (ctx: Context, params: Record<string, unknown>, _body, query) => {
+        const promoCode = (query as { readonly promoCode?: string } | undefined)?.promoCode;
+        try {
+            return await readSignupNotice({
+                userId: getActorFromContext(ctx).id,
+                billingOptionId: params.billingOptionId as string,
+                promoCode
+            });
+        } catch (error) {
+            // HOS-3143: a refused typed code answers exactly like the start does.
+            const promoRefusal = promoCode ? promoRefusalResponse({ error }) : null;
+            if (!promoRefusal) throw error;
+            return createErrorResponse(
+                {
+                    code: promoRefusal.code,
+                    message: promoRefusal.message,
+                    reason: promoRefusal.reason
+                },
+                ctx,
+                promoRefusal.status
+            );
+        }
+    }
 });
 
 const router = createRouter();

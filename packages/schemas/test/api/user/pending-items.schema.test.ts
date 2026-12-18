@@ -6,7 +6,7 @@ import {
 } from '../../../src/api/user/pending-items.schema';
 
 describe('pending-items schema', () => {
-    it('declares the four MVP kinds and the two planned ones', () => {
+    it('declares every kind, append-only (HOS-3144 added referral_updates)', () => {
         // Arrange / Act
         const kinds = PendingItemKindSchema.options;
 
@@ -17,7 +17,8 @@ describe('pending-items schema', () => {
             'benefit_usages_to_confirm',
             'reviews_to_answer',
             'plan_payment_overdue',
-            'draft_missing_publish_data'
+            'draft_missing_publish_data',
+            'referral_updates'
         ]);
     });
 

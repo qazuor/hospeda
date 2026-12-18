@@ -6,13 +6,21 @@ import {
     addonVersionLimits,
     addonVersions,
     billingOptions,
+    coveredPeriods,
     eq,
     getDb,
     inArray,
+    or,
     payments,
     plans,
     planVersions,
+    promoRedemptionCharges,
+    receipts,
+    reconciliationMarkPayments,
+    referrals,
+    refunds,
     subscriptions,
+    successionRetainedPayments,
     users
 } from '@repo/db';
 import { encodeFakeNotice, FakePaymentProvider } from '@repo/payments/fake';
@@ -232,11 +240,60 @@ export async function makePayingPrincipal(input: {
     );
 }
 
+/**
+ * Deletes every payment the given owners hold, children first.
+ *
+ * Retiring the instances and subscriptions is not enough: the reconciliation sweep reads
+ * credited payments by date, not by status, so a later file in the same worker database
+ * would walk these rows against a provider that never heard of them (HOS-3143).
+ */
+async function deleteOwnerPayments(ownerIds: readonly string[]): Promise<void> {
+    const db = getDb();
+    const ownerSubscriptions = db
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(inArray(subscriptions.userId, [...ownerIds]));
+    const ownerInstanceIds = db
+        .select({ id: addonInstances.id })
+        .from(addonInstances)
+        .where(inArray(addonInstances.ownerId, [...ownerIds]));
+    const paymentIds = (
+        await db
+            .select({ id: payments.id })
+            .from(payments)
+            .where(
+                or(
+                    inArray(payments.subscriptionId, ownerSubscriptions),
+                    inArray(payments.addonInstanceId, ownerInstanceIds)
+                )
+            )
+    ).map((row) => row.id);
+    if (paymentIds.length === 0) return;
+    await db
+        .delete(reconciliationMarkPayments)
+        .where(inArray(reconciliationMarkPayments.paymentId, paymentIds));
+    await db
+        .delete(successionRetainedPayments)
+        .where(inArray(successionRetainedPayments.paymentId, paymentIds));
+    await db
+        .delete(promoRedemptionCharges)
+        .where(inArray(promoRedemptionCharges.paymentId, paymentIds));
+    await db.delete(refunds).where(inArray(refunds.paymentId, paymentIds));
+    await db.delete(receipts).where(inArray(receipts.paymentId, paymentIds));
+    await db.delete(coveredPeriods).where(inArray(coveredPeriods.paymentId, paymentIds));
+    await db
+        .update(referrals)
+        .set({ firstChargePaymentId: null })
+        .where(inArray(referrals.firstChargePaymentId, paymentIds));
+    await db.delete(payments).where(inArray(payments.id, paymentIds));
+}
+
 /** Retires this file's live fixture rows after every test. */
 export async function retirePurchaseRoutes(): Promise<void> {
     injectAddonPurchaseListingForTests({});
     const ids = owners.splice(0);
     if (ids.length === 0) return;
+    await deleteOwnerPayments(ids);
     await getDb()
         .update(addonInstances)
         .set({ status: 'ABANDONED' })

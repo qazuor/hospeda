@@ -57,6 +57,13 @@ describe('ReferralInviteCard (HOS-3101)', () => {
         );
     });
 
+    it('renders a decorative icon next to the headline', async () => {
+        mockGetMine.mockResolvedValue(eligible());
+        const { container } = render(<ReferralInviteCard locale="es" />);
+        await screen.findByText('Invitá a un colega y ganá un mes gratis');
+        expect(container.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    });
+
     it('takes the month count from the API, never from code', async () => {
         mockGetMine.mockResolvedValue(eligible(3));
 

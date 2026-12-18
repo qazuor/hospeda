@@ -194,6 +194,7 @@ const eventOffersBlock: EventOffer | undefined =
 // When only featuredImage exists, show it as the hero image.
 const hasGallery = gallery.length > 0;
 const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
+const coverImage = featuredIsPlaceholder ? undefined : featuredImage.url;
 ---
 
 <DetailLayout
@@ -201,7 +202,7 @@ const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
 	title={seoTitle}
 	appendBrandToTitle={false}
 	description={seoDescription}
-	ogImage={featuredIsPlaceholder ? undefined : featuredImage.url}
+	ogImage={coverImage}
 	ogType="Evento"
 	ogSubtitle={location.city || location.name || undefined}
 	showBreadcrumbs={true}
@@ -217,11 +218,12 @@ const featuredIsPlaceholder = featuredImage.url.includes('placeholder');
 		endDate={endDate}
 		precision={precision}
 		url={canonical}
-		image={!featuredIsPlaceholder ? featuredImage.url : undefined}
+		coverImage={coverImage}
+		gallery={gallery}
 		location={{
-			name: location.name || location.city || '',
-			address: location.fullAddress || '',
-			addressLocality: location.city || undefined,
+			name: location.name || location.city,
+			address: { streetAddress: location.fullAddress, addressLocality: location.city },
+			cityDestination: result.data.location?.cityDestination,
 		}}
 		organizer={organizer?.name}
 		eventStatus={`https://schema.org/${eventStatus}`}

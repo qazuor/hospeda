@@ -2945,6 +2945,10 @@
         "draft_missing_publish_data": {
             "label": "Unfinished listing",
             "description": "Fill in the missing details to publish it"
+        },
+        "referral_updates": {
+            "label": "Referral updates",
+            "description": "See how the people you invited are doing"
         }
     },
     "referrals": {
@@ -2955,7 +2959,8 @@
         "capNote_one": "You can earn up to {{count}} month per year.",
         "capNote_other": "You can earn up to {{count}} months per year.",
         "linkLabel": "Your referral link",
-        "linkHint": "Your code is {{code}}.",
+        "heroEyebrow": "Referral program",
+        "codeLabel": "Your code",
         "share": "Share",
         "shareTitle": "Join Hospeda",
         "shareText": "I invite you to Hospeda with my link.",
@@ -2971,6 +2976,7 @@
         "months_other": "{{count}} months",
         "listTitle": "Your referrals",
         "anonymous": "Unnamed person",
+        "newBadge": "New",
         "signedUpOn": "Signed up on {{date}}",
         "status": {
             "SIGNED_UP": "Signed up",

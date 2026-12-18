@@ -2945,6 +2945,10 @@
         "draft_missing_publish_data": {
             "label": "Ficha inacabada",
             "description": "Complete os dados que faltam para publicá-la"
+        },
+        "referral_updates": {
+            "label": "Novidades dos seus indicados",
+            "description": "Veja como estão as pessoas que você convidou"
         }
     },
     "referrals": {
@@ -2955,7 +2959,8 @@
         "capNote_one": "Você pode ganhar até {{count}} mês por ano.",
         "capNote_other": "Você pode ganhar até {{count}} meses por ano.",
         "linkLabel": "Seu link de indicação",
-        "linkHint": "Seu código é {{code}}.",
+        "heroEyebrow": "Programa de indicações",
+        "codeLabel": "Seu código",
         "share": "Compartilhar",
         "shareTitle": "Venha para o Hospeda",
         "shareText": "Convido você para o Hospeda com o meu link.",
@@ -2971,6 +2976,7 @@
         "months_other": "{{count}} meses",
         "listTitle": "Seus indicados",
         "anonymous": "Pessoa sem nome",
+        "newBadge": "Novo",
         "signedUpOn": "Cadastrou-se em {{date}}",
         "status": {
             "SIGNED_UP": "Cadastrado",

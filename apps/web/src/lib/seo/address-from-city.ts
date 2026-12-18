@@ -8,6 +8,8 @@
  * by parsing the destination's materialized `path`.
  */
 
+import { ARGENTINE_JURISDICTION_NAMES } from '../argentine-jurisdictions';
+
 /**
  * Pure helper: derive structured address parts from a `cityDestination` path.
  *
@@ -23,9 +25,8 @@
  *   Used as the `addressLocality` value.
  * @param cityPath - Materialized destination path
  *   (e.g. `/argentina/litoral/entre-rios/concepcion-del-uruguay`). Used to
- *   parse the province slug for `addressRegion`.
- * @returns `{ addressLocality, addressRegion, addressCountry }` — all strings,
- *   empty when the source data is missing.
+ *   resolve the province's official name.
+ * @returns City and country, plus `addressRegion` only for a recognized province slug.
  */
 export function parseCityPathToAddress({
     cityName,
@@ -35,15 +36,22 @@ export function parseCityPathToAddress({
     readonly cityPath: string;
 }): {
     readonly addressLocality: string;
-    readonly addressRegion: string;
+    readonly addressRegion?: string;
     readonly addressCountry: string;
 } {
     const segments = cityPath.split('/').filter((s) => s.length > 0);
-    // Argentine paths: [country, region, province, city] → province at index 2.
-    const provinceSlug = segments.length >= 3 ? (segments[2] ?? '') : '';
+    const [country, , provinceSlug] = segments;
+    const addressRegion =
+        country === 'argentina' &&
+        provinceSlug &&
+        Object.hasOwn(ARGENTINE_JURISDICTION_NAMES, provinceSlug)
+            ? ARGENTINE_JURISDICTION_NAMES[
+                  provinceSlug as keyof typeof ARGENTINE_JURISDICTION_NAMES
+              ]
+            : undefined;
     return {
         addressLocality: cityName,
-        addressRegion: provinceSlug,
+        ...(addressRegion && { addressRegion }),
         addressCountry: 'AR'
     };
 }

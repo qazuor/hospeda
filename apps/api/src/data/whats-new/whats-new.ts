@@ -164,6 +164,42 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5285
+    {
+        id: '2026-12-16-referral-program-free-month',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Invitá a un colega y ganá un mes gratis',
+            en: 'Invite a colleague and earn a free month',
+            pt: 'Convide um colega e ganhe um mês grátis'
+        },
+        body: {
+            es: 'Si tenés una suscripción paga activa o estás en tu prueba gratis, ahora tenés una sección «Referidos» en Mi cuenta (`/mi-cuenta/referidos/`). Ahí encontrás tu enlace personal con un botón para copiarlo, un botón «Compartir por WhatsApp» y un contador con tus meses aplicados, pendientes y los que todavía te quedan este año (hasta 6 por año).\n\nCuando alguien se registra con tu enlace y paga, ganás 1 mes gratis: tu suscripción se pausa ese mes y seguís con el servicio. Si todavía estás en prueba gratis, en lugar del mes recibís 30 días más de prueba.',
+            en: 'If you have an active paid subscription or are in your free trial, you now have a «Referrals» section in My account (`/mi-cuenta/referidos/`). There you find your personal link with a Copy button, a «Share on WhatsApp» button, and a counter of your applied months, pending months and the months you still have available this year (up to 6 per year).\n\nWhen someone signs up with your link and pays, you earn 1 free month: your subscription is paused for that month and you keep the service. If you are still in your free trial, you get 30 more trial days instead of the month.',
+            pt: 'Se você tem uma assinatura paga ativa ou está no período de teste grátis, agora tem uma seção «Indicações» em Minha conta (`/mi-cuenta/referidos/`). Lá você encontra seu link pessoal com um botão para copiá-lo, um botão «Compartilhar pelo WhatsApp» e um contador com seus meses aplicados, pendentes e os que ainda restam neste ano (até 6 por ano).\n\nQuando alguém se cadastra pelo seu link e paga, você ganha 1 mês grátis: sua assinatura fica pausada nesse mês e você continua com o serviço. Se você ainda está no teste grátis, em vez do mês recebe mais 30 dias de teste.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5301, #5320
+    {
+        id: '2026-12-16-referral-discount-and-first-payment-promo-codes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: '50% de descuento en tu primer pago si te registrás con un enlace de referido',
+            en: '50% off your first payment when you sign up with a referral link',
+            pt: '50% de desconto no seu primeiro pagamento se você se cadastrar com um link de indicação'
+        },
+        body: {
+            es: 'Si te registrás desde el enlace de un cliente, ves «50% de descuento en tu primer pago mensual» en el registro y en la página de planes, y pagás la mitad en ese primer pago mensual. Desde el segundo mes pagás el precio normal. Los planes anuales no tienen descuento por referido, y la pantalla te lo aclara.\n\nAdemás, cualquier código promocional que escribas al pagar ahora se aplica desde el primer cobro. Por ejemplo, un código del 20% convirtió un plan mensual de $18.000 en $14.400 en el primer pago.',
+            en: "If you sign up from a customer's link, you see «50% off your first monthly payment» on the signup and plans pages, and you pay half on that first monthly payment. From the second month on you pay the normal price. Annual plans have no referral discount, and the screen says so.\n\nAlso, any promo code you type at checkout now applies from the very first charge. For example, a 20% code turned an $18,000 monthly plan into $14,400 on the first payment.",
+            pt: 'Se você se cadastrar pelo link de um cliente, vê «50% de desconto no seu primeiro pagamento mensal» no cadastro e na página de planos, e paga metade nesse primeiro pagamento mensal. A partir do segundo mês você paga o preço normal. Os planos anuais não têm desconto por indicação, e a tela deixa isso claro.\n\nAlém disso, qualquer código promocional digitado no pagamento agora vale desde a primeira cobrança. Por exemplo, um código de 20% transformou um plano mensal de $18.000 em $14.400 no primeiro pagamento.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5294
     {
         id: '2026-12-16-google-calendar-pick-and-instant-sync',

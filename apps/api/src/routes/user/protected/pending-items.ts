@@ -3,6 +3,7 @@ import {
     AccommodationReviewReplyService,
     ConversationService,
     countOverdueForUser,
+    countReferralUpdates,
     createPendingSources,
     ExperienceReviewReplyService,
     HostTradeUsageService,
@@ -12,6 +13,7 @@ import {
 } from '@repo/service-core';
 import { findIncompleteDrafts } from '../../../services/listing-publication/incomplete-draft-links';
 import { getActorFromContext, isGuestActor } from '../../../utils/actor';
+import { getClock } from '../../../utils/clock';
 import { env } from '../../../utils/env';
 import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
@@ -45,6 +47,8 @@ function getPendingItemsService(): PendingItemsService {
         sources: createPendingSources({
             countOverduePlans: (input) => countOverdueForUser({ ...input, now: new Date() }),
             findIncompleteDrafts,
+            countReferralUpdates: (input) =>
+                countReferralUpdates({ ...input, now: getClock().clock.now() }),
             conversations: {
                 getUnreadCount: (input) =>
                     conversations.getUnreadCount(PENDING_ITEMS_CONVERSATION_ACTOR, input)
@@ -82,8 +86,9 @@ function getPendingItemsService(): PendingItemsService {
  * GET /api/v1/protected/users/me/pending
  *
  * Everything waiting on the signed-in user (unread messages, benefit usages to
- * confirm, reviews to answer), in one call (HOS-2756). It feeds the mobile
- * Menú counter and the Inicio "Para atender" block.
+ * confirm, reviews to answer, referral updates since the last visit, HOS-3144),
+ * in one call (HOS-2756). It feeds the mobile Menú counter and the Inicio
+ * "Para atender" block.
  *
  * Declares no `PermissionEnum`: it reads only the caller's own data and each
  * source decides by itself whether it applies. A source that fails or times out

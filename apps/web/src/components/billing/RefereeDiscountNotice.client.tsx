@@ -1,3 +1,4 @@
+import { SparkleIcon } from '@repo/icons';
 import type { RefereeDiscountOffer } from '@repo/schemas';
 import { useEffect, useMemo, useState } from 'react';
 import { referralsApi } from '@/lib/api/endpoints-protected-referrals';
@@ -76,20 +77,35 @@ export function RefereeDiscountNotice({ locale, cycle }: RefereeDiscountNoticePr
             data-cycle={effectiveCycle}
             aria-live="polite"
         >
-            {monthly ? (
-                <p data-testid="referee-discount-line">
-                    {line.count === null
-                        ? t(line.key, undefined, line.params)
-                        : tPlural(line.key, line.count, line.params)}
-                </p>
-            ) : (
-                <p
-                    className={styles.note}
-                    data-testid="referee-discount-monthly-only"
-                >
-                    {t('billing.referee.monthlyOnly')}
-                </p>
-            )}
+            <span
+                className={styles.icon}
+                aria-hidden="true"
+            >
+                <SparkleIcon
+                    size="md"
+                    weight="fill"
+                />
+            </span>
+            <div className={styles.body}>
+                <p className={styles.eyebrow}>{t('billing.referee.noticeTitle')}</p>
+                {monthly ? (
+                    <p
+                        className={styles.headline}
+                        data-testid="referee-discount-line"
+                    >
+                        {line.count === null
+                            ? t(line.key, undefined, line.params)
+                            : tPlural(line.key, line.count, line.params)}
+                    </p>
+                ) : (
+                    <p
+                        className={styles.note}
+                        data-testid="referee-discount-monthly-only"
+                    >
+                        {t('billing.referee.monthlyOnly')}
+                    </p>
+                )}
+            </div>
         </aside>
     );
 }

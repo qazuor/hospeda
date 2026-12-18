@@ -102,7 +102,40 @@ describe('Markdown twin wiring (HOS-962)', () => {
         expect(source).toContain('if (markdownRedirect) return markdownRedirect;');
         expect(source).toContain('(await negotiateDestinationHierarchyRedirect({');
         expect(source).toContain('destinationsApi.getByPath({ path: destinationPath })');
-        expect(source).toContain('matchDestinationHierarchyPath({ path }) !== null');
-        expect(source).toContain("response.headers.append('Vary', 'Accept');");
+        // HOS-3146: the URL test lives in `negotiatesOnAccept` (markdown-routes.ts).
+        expect(source).toContain(
+            "if (negotiatesOnAccept({ path })) {\n        response.headers.append('Vary', 'Accept');"
+        );
+        expect(read('lib/markdown-export/markdown-routes.ts')).toContain(
+            'matchDestinationHierarchyPath({ path }) !== null'
+        );
+    });
+
+    it('[lang]/index.md.ts serves the home twin, session-blind (HOS-3146)', () => {
+        const source = read('pages/[lang]/index.md.ts');
+        expect(source).toContain('serveHomeMarkdown({ lang: params.lang, siteUrl: getSiteUrl() })');
+        const code = source.replace(/\/\*\*[\s\S]*?\*\//g, '');
+        expect(code).not.toMatch(/cookie|locals|session|headers\.get/i);
+    });
+
+    it('the home advertises its twin and the middleware varies it (HOS-3146)', () => {
+        const home = read('pages/[lang]/index.astro').replace(/\s+/g, ' ');
+        expect(home).toContain(
+            'rel="alternate" type="text/markdown" href={buildCanonicalUrl({ path: buildHomeMarkdownPath({ locale }), siteUrl })}'
+        );
+        expect(read('lib/markdown-export/markdown-routes.ts')).toContain(
+            'matchMarkdownHomePath({ path }) !== null'
+        );
+    });
+
+    it('the middleware answers the Markdown 404 before the HTML rewrite (HOS-3146)', () => {
+        const source = read('middleware.ts');
+        const markdown = source.indexOf(
+            'await answerMarkdownNotFound({ response, isNestedPass, acceptHeader, locale })'
+        );
+        const rewrite = source.indexOf("response = await context.rewrite('/404');");
+        expect(markdown).toBeGreaterThan(-1);
+        expect(markdown).toBeLessThan(rewrite);
+        expect(source).toContain('response = md404;');
     });
 });

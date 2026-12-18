@@ -1,0 +1,219 @@
+[
+    {
+        "seedKey": "011-destination-concepcion-del-uruguay",
+        "slug": "concepcion-del-uruguay",
+        "field": "description",
+        "from": "para ver el paso de comparsas como Aimara, Urugua I y Unidos do Bahía, con",
+        "to": "para ver el paso de sus comparsas, con"
+    },
+    {
+        "seedKey": "001-destination-chajari",
+        "slug": "chajari",
+        "field": "description",
+        "from": "**Fiesta Nacional de la Citricultura**",
+        "to": "**Fiesta Provincial de la Citricultura**"
+    },
+    {
+        "seedKey": "001-destination-chajari",
+        "slug": "chajari",
+        "field": "description",
+        "from": "e incluye alrededor de doce piscinas de distintas temperaturas",
+        "to": "e incluye varias piscinas de distintas temperaturas"
+    },
+    {
+        "seedKey": "009-destination-san-jose",
+        "slug": "san-jose",
+        "field": "description",
+        "from": "fue la **primera colonia agrícola organizada de la República Argentina**",
+        "to": "fue una de las **primeras colonias agrícolas organizadas de la República Argentina**"
+    },
+    {
+        "seedKey": "009-destination-san-jose",
+        "slug": "san-jose",
+        "field": "description",
+        "from": "San José es vecina del **Palacio San José** —residencia de Urquiza— y está a pocos kilómetros",
+        "to": "San José está a pocos kilómetros"
+    },
+    {
+        "seedKey": "009-destination-san-jose",
+        "slug": "san-jose",
+        "field": "seo.description",
+        "from": "San José, primera colonia agrícola organizada del país (1857)",
+        "to": "San José, una de las primeras colonias agrícolas del país (1857)"
+    },
+    {
+        "seedKey": "018-destination-caseros",
+        "slug": "caseros",
+        "field": "description",
+        "from": "Hoy es un museo de entrada libre que ofrece visitas guiadas",
+        "to": "Hoy es un museo que ofrece visitas guiadas"
+    },
+    {
+        "seedKey": "007-destination-liebig",
+        "slug": "liebig",
+        "field": "description",
+        "from": "Fue declarado **Bien de Interés Histórico Nacional**",
+        "to": "Fue declarado **Bien de Interés Industrial Nacional**"
+    },
+    {
+        "seedKey": "007-destination-liebig",
+        "slug": "liebig",
+        "field": "description",
+        "from": "cuya fábrica fue inaugurada en 1904 sobre un antiguo saladero",
+        "to": "cuya fábrica se levantó sobre un antiguo saladero"
+    },
+    {
+        "seedKey": "007-destination-liebig",
+        "slug": "liebig",
+        "field": "description",
+        "from": "Llegó a emplear a miles de trabajadores y fue conocida como \"la cocina más grande del mundo\": su extracto",
+        "to": "Llegó a emplear a miles de trabajadores, y su extracto"
+    },
+    {
+        "seedKey": "015-destination-villa-elisa",
+        "slug": "villa-elisa",
+        "field": "description",
+        "from": "A pocos kilómetros se encuentra el **Molino Forclaz**",
+        "to": "A unos 30 km, cerca de San José, se encuentra el **Molino Forclaz**"
+    },
+    {
+        "seedKey": "015-destination-villa-elisa",
+        "slug": "villa-elisa",
+        "field": "description",
+        "from": "Colón y a corta distancia del **río Uruguay** y del **Parque Nacional El Palmar**",
+        "to": "Colón, a corta distancia del **río Uruguay** y a menos de una hora en auto del **Parque Nacional El Palmar**"
+    },
+    {
+        "seedKey": "015-destination-villa-elisa",
+        "slug": "villa-elisa",
+        "field": "description",
+        "from": "con aguas mineromedicinales templadas.",
+        "to": "con aguas mineromedicinales que brotan calientes."
+    },
+    {
+        "seedKey": "005-destination-gualeguaychu",
+        "slug": "gualeguaychu",
+        "field": "description",
+        "from": "inaugurado el 18 de enero de 1997 sobre el antiguo Parque de la Estación, ocupa unas 7,5 hectáreas y tiene capacidad",
+        "to": "inaugurado el 18 de enero de 1997 en el terreno de la antigua estación de ferrocarril, tiene capacidad"
+    },
+    {
+        "seedKey": "021-destination-gualeguay",
+        "slug": "gualeguay",
+        "field": "description",
+        "from": "Ubicada a poco más de 200 km de Buenos Aires",
+        "to": "Ubicada a unos 230 km de Buenos Aires"
+    },
+    {
+        "seedKey": "004-destination-federacion",
+        "slug": "federacion",
+        "field": "description",
+        "from": "cerca del 82% de su población",
+        "to": "entre el 80% y el 85% de su población"
+    },
+    {
+        "seedKey": "004-destination-federacion",
+        "slug": "federacion",
+        "field": "description",
+        "from": "de unos 1.700 m²",
+        "to": "de más de 1.000 m²"
+    },
+    {
+        "seedKey": "017-destination-san-justo",
+        "slug": "san-justo",
+        "field": "summary",
+        "from": "fundada en 1874 por Dolores Costa de Urquiza",
+        "to": "fundada por impulso de Dolores Costa de Urquiza"
+    },
+    {
+        "seedKey": "017-destination-san-justo",
+        "slug": "san-justo",
+        "field": "description",
+        "from": "La villa nació en **1874** como colonia agrícola fundada por **Dolores Costa de Urquiza**",
+        "to": "La villa nació como colonia agrícola impulsada por **Dolores Costa de Urquiza**"
+    },
+    {
+        "seedKey": "017-destination-san-justo",
+        "slug": "san-justo",
+        "field": "description",
+        "from": "mandada a construir en 1887 por",
+        "to": "mandada a construir alrededor de 1887 por"
+    },
+    {
+        "seedKey": "013-destination-san-salvador",
+        "slug": "san-salvador",
+        "field": "description",
+        "from": "que tradicionalmente se celebra durante un fin de semana largo de noviembre en el reacondicionado **predio del ferrocarril**.",
+        "to": "que se celebra en noviembre en el **Predio Ferial Municipal**."
+    },
+    {
+        "seedKey": "013-destination-san-salvador",
+        "slug": "san-salvador",
+        "field": "description",
+        "from": "**Museo del Arroz**, único en su tipo en Argentina, que repasa",
+        "to": "**Museo del Arroz**, que repasa"
+    },
+    {
+        "seedKey": "013-destination-san-salvador",
+        "slug": "san-salvador",
+        "field": "description",
+        "from": "visitar la primera cooperativa arrocera de América Latina",
+        "to": "visitar una de las primeras cooperativas arroceras de América Latina"
+    },
+    {
+        "seedKey": "010-destination-ubajay",
+        "slug": "ubajay",
+        "field": "description",
+        "from": "está a apenas unos 5 km del acceso",
+        "to": "está a apenas unos 6 km del acceso"
+    },
+    {
+        "seedKey": "010-destination-ubajay",
+        "slug": "ubajay",
+        "field": "seo.description",
+        "from": "a 5 km del Parque Nacional El Palmar",
+        "to": "a 6 km del Parque Nacional El Palmar"
+    },
+    {
+        "seedKey": "020-destination-larroque",
+        "slug": "larroque",
+        "field": "description",
+        "from": "Allí se exhiben más de 200 piezas (",
+        "to": "Allí se exhiben piezas ("
+    },
+    {
+        "seedKey": "020-destination-larroque",
+        "slug": "larroque",
+        "field": "description",
+        "from": "**50 km de Gualeguaychú**, 30 km de Gualeguay",
+        "to": "**50 km de Gualeguaychú**, unos 40 km de Gualeguay"
+    },
+    {
+        "seedKey": "019-destination-urdinarrain",
+        "slug": "urdinarrain",
+        "field": "seo.description",
+        "from": "Descubre Urdinarrain en el sur de Gualeguaychu,",
+        "to": "Descubre Urdinarrain en Gualeguaychu,"
+    },
+    {
+        "seedKey": "008-destination-paranacito",
+        "slug": "paranacito",
+        "field": "description",
+        "from": "Cada año, en junio, se celebra",
+        "to": "Cada año, entre junio y julio, se celebra"
+    },
+    {
+        "seedKey": "022-destination-ceibas",
+        "slug": "ceibas",
+        "field": "description",
+        "from": "con cerca de **300 especies** registradas",
+        "to": "con una gran variedad de especies registradas"
+    },
+    {
+        "seedKey": "011-destination-concepcion-del-uruguay",
+        "slug": "concepcion-del-uruguay",
+        "field": "description",
+        "from": "descanso a poco más de 230 km de Buenos Aires.",
+        "to": "descanso a unos 300 km de Buenos Aires."
+    }
+]

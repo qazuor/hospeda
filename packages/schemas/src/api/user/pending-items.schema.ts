@@ -12,7 +12,9 @@ export const PendingItemKindSchema = z.enum([
     'benefit_usages_to_confirm',
     'reviews_to_answer',
     'plan_payment_overdue',
-    'draft_missing_publish_data'
+    'draft_missing_publish_data',
+    /** Referrals (as referrer) that changed since Mi cuenta > Referidos was last viewed (HOS-3144). */
+    'referral_updates'
 ]);
 
 /** A kind of pending item. See {@link PendingItemKindSchema}. */

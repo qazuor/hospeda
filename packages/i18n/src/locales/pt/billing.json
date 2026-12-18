@@ -251,7 +251,15 @@
                 "plan": "Plano",
                 "vertical": "Categoria",
                 "period": "Período de cobrança",
-                "total": "Total por período"
+                "total": "Total por período",
+                "firstCharge_one": "Primeiro pagamento",
+                "firstCharge_other": "Primeiros {{count}} pagamentos",
+                "regularFrom": "A partir do {{next}}º pagamento",
+                "laterOne": "{{charge}}º pagamento",
+                "laterRange": "Do {{from}}º ao {{to}}º pagamento",
+                "amountPerCycle": "{{amount}} {{cycle}}",
+                "referralBadge": "Desconto por indicação",
+                "codeBadge": "Código {{code}}"
             },
             "promo": {
                 "limited_one": "Com o código {{code}}: {{amount}} {{cycle}} por {{count}} cobrança (depois {{listAmount}}).",
@@ -327,8 +335,12 @@
                     "unsupportedCurrency": "Este código não está disponível para a moeda deste plano.",
                     "belowProviderMinimum": "Com este código, o valor ficaria abaixo do mínimo que o Mercado Pago permite cobrar.",
                     "alreadyRedeemed": "Você já usou este código.",
-                    "notCombinable": "Este código não pode ser combinado com o seu desconto por indicação."
-                }
+                    "notCombinable": "Este código não pode ser combinado com o seu desconto por indicação.",
+                    "previewFailed": "Não conseguimos verificar o código agora. Você pode confirmar mesmo assim: ele é validado ao continuar."
+                },
+                "apply": "Aplicar",
+                "applying": "Aplicando…",
+                "applied": "Código aplicado: o resumo mostra o que você vai pagar."
             }
         },
         "return": {
@@ -1139,6 +1151,8 @@
             "nCharges_other": "Você foi convidado: {{discount}} de desconto nos seus primeiros {{count}} pagamentos mensais.",
             "forever": "Você foi convidado: {{discount}} de desconto em todos os seus pagamentos mensais."
         },
-        "monthlyOnly": "O desconto por indicação vale apenas para planos mensais."
+        "monthlyOnly": "O desconto por indicação vale apenas para planos mensais.",
+        "invitedTitle": "Você foi convidado para a Hospeda!",
+        "noticeTitle": "Desconto por indicação"
     }
 }

@@ -6335,16 +6335,23 @@ export const billingSubscriptionApi = {
             ? apiClient.postProtected({ path, body: { reason } })
             : apiClient.postProtected({ path });
     },
-    /** Read the selected option's vertical and the current user's trial notice. */
+    /**
+     * Read the selected option's vertical and the current user's trial notice. With `promoCode`
+     * (HOS-3143) the plan's `promo` previews that typed code too; a refused code answers with the
+     * same reasons the start gives.
+     */
     signupNotice({
         billingOptionId,
+        promoCode,
         cookieHeader
     }: {
         readonly billingOptionId: string;
+        readonly promoCode?: string;
         readonly cookieHeader?: string;
     }): Promise<ApiResult<SignupNoticeResponse>> {
         return apiClient.getProtected<SignupNoticeResponse>({
             path: `${PROTECTED}/billing/subscriptions/signup-notice/${billingOptionId}`,
+            ...(promoCode ? { params: { promoCode } } : {}),
             cookieHeader
         });
     },
