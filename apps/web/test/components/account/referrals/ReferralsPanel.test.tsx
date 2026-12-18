@@ -23,6 +23,7 @@ vi.mock('@/lib/api/endpoints-protected-referrals', () => ({
 import { ReferralsPanel } from '../../../../src/components/account/referrals/ReferralsPanel.client';
 
 const LINK = 'https://hospeda.com.ar/r/AB3K9X2Q/';
+const READ_AT = '2026-12-18T09:59:00.000Z';
 
 const eligible = (referrals: readonly Record<string, unknown>[] = []) => ({
     ok: true,
@@ -32,6 +33,7 @@ const eligible = (referrals: readonly Record<string, unknown>[] = []) => ({
         code: 'AB3K9X2Q',
         link: LINK,
         program: { rewardMonths: 1, annualCapMonths: 6 },
+        readAt: READ_AT,
         referrals,
         summary: { monthsApplied: 2, monthsBanked: 1, capRemainingMonths: 3 }
     }
@@ -287,13 +289,15 @@ describe('ReferralsPanel — referral updates (HOS-3144)', () => {
         expect(oldRow?.textContent).not.toContain('Nuevo');
     });
 
-    it('marks the referrals seen once, after the read that drew the badges', async () => {
+    it('marks the referrals seen once, after the read that drew the badges, up to its readAt', async () => {
         mockMarkSeen.mockResolvedValue({ ok: true, data: { seenAt: '2026-12-18T10:00:00.000Z' } });
         mockGetMine.mockResolvedValue(eligible([referral({ isNew: true })]));
 
         const { container } = render(<ReferralsPanel locale="es" />);
 
         await waitFor(() => expect(mockMarkSeen).toHaveBeenCalledTimes(1));
+        // The marker moves only up to the instant the rendered list was read.
+        expect(mockMarkSeen).toHaveBeenCalledWith({ readAt: READ_AT });
         expect(mockGetMine.mock.invocationCallOrder[0]).toBeLessThan(
             mockMarkSeen.mock.invocationCallOrder[0] ?? 0
         );

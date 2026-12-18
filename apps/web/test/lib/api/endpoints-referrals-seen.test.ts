@@ -22,6 +22,8 @@ vi.mock('@/lib/pending-items-cache', async (importActual) => ({
 
 import { referralsApi } from '../../../src/lib/api/endpoints-protected-referrals';
 
+const READ_AT = '2026-12-18T09:59:00.000Z';
+
 describe('referralsApi.markSeen (HOS-3144)', () => {
     const fetchMock = vi.fn();
     const answer = (data: unknown) =>
@@ -40,23 +42,24 @@ describe('referralsApi.markSeen (HOS-3144)', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    it('POSTs to /referrals/me/seen and returns the marker', async () => {
+    it('POSTs the rendered readAt to /referrals/me/seen and returns the marker', async () => {
         // Arrange
         answer({ seenAt: '2026-12-18T10:00:00.000Z' });
 
         // Act
-        const result = await referralsApi.markSeen();
+        const result = await referralsApi.markSeen({ readAt: READ_AT });
 
         // Assert
         expect(lastCall()[0]).toContain('/api/v1/protected/referrals/me/seen');
         expect(lastCall()[1].method).toBe('POST');
+        expect(JSON.parse(String(lastCall()[1].body))).toEqual({ readAt: READ_AT });
         expect(result).toEqual({ ok: true, data: { seenAt: '2026-12-18T10:00:00.000Z' } });
     });
 
     it('fails closed on a malformed payload', async () => {
         answer({ seenAt: 'yesterday' });
 
-        const result = await referralsApi.markSeen();
+        const result = await referralsApi.markSeen({ readAt: READ_AT });
 
         expect(result.ok).toBe(false);
     });
@@ -64,7 +67,7 @@ describe('referralsApi.markSeen (HOS-3144)', () => {
     it('invalidates the pending-items snapshot on success', async () => {
         answer({ seenAt: '2026-12-18T10:00:00.000Z' });
 
-        await referralsApi.markSeen();
+        await referralsApi.markSeen({ readAt: READ_AT });
 
         expect(mockNotifyStale).toHaveBeenCalledTimes(1);
     });

@@ -78,10 +78,10 @@ export function describeReward({
     return `${t(`account.referrals.rewardKind.${referral.rewardKind}`)} · ${status}`;
 }
 
-/** Moves the «referrals last seen» marker (HOS-3144); never throws. */
-async function markReferralsSeen(): Promise<void> {
+/** Moves the «referrals last seen» marker up to `readAt` (HOS-3144); never throws. */
+async function markReferralsSeen({ readAt }: { readonly readAt: string }): Promise<void> {
     try {
-        await referralsApi.markSeen();
+        await referralsApi.markSeen({ readAt });
     } catch {
         // Best effort: the pending item simply stays until the next visit.
     }
@@ -125,9 +125,9 @@ export function ReferralsPanel({ locale }: ReferralsPanelProps) {
             }
             setState({ status: 'ready', data: result.data });
             // HOS-3144: the rows above keep the «nuevo» flags of THIS read; the
-            // marker moves only now. Best effort: a failed write just leaves the
-            // pending item until the next visit.
-            void markReferralsSeen();
+            // marker moves only now, and only up to this read's `readAt`. Best
+            // effort: a failed write just leaves the pending item until the next visit.
+            void markReferralsSeen({ readAt: result.data.readAt });
         } catch {
             setState({ status: 'error', retry });
         }
