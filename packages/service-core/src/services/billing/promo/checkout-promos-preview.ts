@@ -1,6 +1,6 @@
 import { type DrizzleClient, getDb } from '@repo/db';
 import { type CheckoutOption, runCheckoutPromos } from './checkout-promos.js';
-import { composePromoAmount } from './promo-composition.js';
+import { composePromoSchedule, type PromoScheduleStep } from './promo-composition.js';
 
 /** What the checkout will charge first once its promos are attached (HOS-3143). */
 export interface CheckoutPromoPreview {
@@ -10,6 +10,11 @@ export interface CheckoutPromoPreview {
     readonly amountMinor: number;
     /** Charges the discount covers (the shortest of the promos); `null` when it lasts forever. */
     readonly chargesLeft: number | null;
+    /**
+     * What later charges cost, one step per point where a promo ends (`composePromoSchedule`).
+     * The last step holds from then on. Empty when no promo ends.
+     */
+    readonly later: readonly PromoScheduleStep[];
     /** True when the referral program's referee discount is one of the promos. */
     readonly referral: boolean;
 }
@@ -20,7 +25,8 @@ export interface CheckoutPromoPreview {
  * (carried codes, the referee discount on a monthly plan, the typed code, the
  * combination rule and the provider floor) in `PREVIEW` mode, so nothing is
  * written, and composes the amount with `composePromoAmount`, the same
- * arithmetic the authorization amount uses. The checkout summary shows this
+ * arithmetic the authorization amount uses, and what every later charge costs
+ * while the promos run out (`composePromoSchedule`). The checkout summary shows this
  * instead of the list price, so it never disagrees with Mercado Pago.
  *
  * Runs in its own transaction (the carry read locks the user's redemption rows
@@ -59,15 +65,19 @@ export async function previewCheckoutPromos(input: {
             mode: 'PREVIEW'
         });
         if (composed.length === 0) return null;
-        const { amountMinor } = composePromoAmount({
+        const { amountMinor, chargesLeft, later } = composePromoSchedule({
             listAmountMinor: input.option.amount,
-            promos: composed.map(({ discountKind, value }) => ({ discountKind, value }))
+            promos: composed.map(({ discountKind, value, charges }) => ({
+                discountKind,
+                value,
+                charges
+            }))
         });
-        const finite = composed.flatMap((promo) => (promo.charges === null ? [] : [promo.charges]));
         return {
             codes: composed.map((promo) => promo.code),
             amountMinor,
-            chargesLeft: finite.length > 0 ? Math.min(...finite) : null,
+            chargesLeft,
+            later,
             referral: composed.some((promo) => promo.referral)
         };
     };
