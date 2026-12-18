@@ -30,6 +30,7 @@ import { eventsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
+import { buildEventDetailMetadata } from '@/lib/seo/detail-metadata';
 import { pickLocalizedSeo } from '@/lib/seo';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { decideEventDetailResponse, redirectToEventSuccessor } from '@/lib/events/event-succession';
@@ -38,6 +39,7 @@ import { renderContent } from '@/lib/render-content';
 import { getSiteUrl } from '@/lib/env';
 import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
+import { buildEntityCacheTags } from '@repo/cache-tags';
 
 import { applyCacheHeaders, markResponseDegraded } from '@/lib/cache/response-cache';
 import { buildEventDetailCachePolicy } from '@/lib/events/event-detail-cache';
@@ -106,16 +108,15 @@ const {
 	eventStatus,
 } = event;
 
-// Stored seo.* overrides are authored in the source locale (es); on en/pt
-// prefer the localized name/summary so the <title> isn't Spanish (SPEC-212).
-const seoTitle = pickLocalizedSeo({ stored: seo.title, fallback: name, locale });
-const seoDescription = pickLocalizedSeo({ stored: seo.description, fallback: summary, locale });
-
 // --- Auth ---
 
 // --- Bookmark count + favorite status (graceful degradation) ---
 let bookmarkCount: number | undefined;
-const nearbyStaysPromise = readNearbyStays({ location: result.data.location, locale });
+const nearbyStaysPromise = readNearbyStays({
+	location: result.data.location,
+	locale,
+	includeDestinationName: !location.city
+});
 
 if (eventId) {
 	try {
@@ -134,6 +135,15 @@ if (eventId) {
 
 const nearbyStays = await nearbyStaysPromise;
 if (nearbyStays.degraded) markResponseDegraded({ locals: Astro.locals });
+const destinationId = result.data.location?.destinationId;
+const { title: seoTitle, description: seoDescription } = buildEventDetailMetadata({
+	...event,
+	locale,
+	city: location.city || nearbyStays.destinationName,
+	venue: location.name,
+	isAllDay: result.data.date?.isAllDay,
+	hasNearbyStays: nearbyStays.cards.length > 0 || Boolean(destinationId)
+});
 
 const cachePolicy = buildEventDetailCachePolicy({ slug, eventId, cards: nearbyStays.cards });
 
@@ -142,7 +152,10 @@ applyCacheHeaders({
 	headers: Astro.response.headers,
 	cacheable: cachePolicy.cacheable,
 	cacheClass: 'detail',
-	tags: cachePolicy.tags
+	tags: [
+		...cachePolicy.tags,
+		...(destinationId && !location.city ? buildEntityCacheTags({ entity: 'destination', id: destinationId }) : [])
+	]
 });
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
@@ -187,6 +200,7 @@ const coverImage = featuredIsPlaceholder ? undefined : featuredImage.url;
 <DetailLayout
 	locale={locale}
 	title={seoTitle}
+	appendBrandToTitle={false}
 	description={seoDescription}
 	ogImage={coverImage}
 	ogType="Evento"
@@ -199,7 +213,7 @@ const coverImage = featuredIsPlaceholder ? undefined : featuredImage.url;
 	<EventJsonLd
 		slot="head-extra"
 		name={name}
-		description={seoDescription}
+		description={pickLocalizedSeo({ stored: seo.description, fallback: summary, locale })}
 		startDate={startDate}
 		endDate={endDate}
 		precision={precision}

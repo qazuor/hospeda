@@ -14,6 +14,8 @@ import { buildOgImagePath } from '@/lib/og-template';
 export interface Props {
     /** Page title (will be suffixed with " | Hospeda" unless it already IS the brand name) */
     title: string;
+    /** Set false when a detail template owns the complete title budget. */
+    appendBrandToTitle?: boolean;
     /** Meta description for the page */
     description: string;
     /** Canonical URL of the page */
@@ -81,6 +83,7 @@ export interface Props {
 
 const {
     title,
+    appendBrandToTitle = true,
     description,
     canonical,
     image,
@@ -98,7 +101,7 @@ const {
     translatedLocales = SUPPORTED_LOCALES,
 } = Astro.props;
 
-const fullTitle = title === BRAND_NAME ? BRAND_NAME : `${title}${TITLE_SEPARATOR}${BRAND_NAME}`;
+const fullTitle = !appendBrandToTitle || title === BRAND_NAME ? title : `${title}${TITLE_SEPARATOR}${BRAND_NAME}`;
 
 // HOS-3081: canonical, robots and hreflang come from the translated locales.
 // An untranslated variant (an /en/ or /pt/ URL serving Spanish content) is

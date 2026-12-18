@@ -18,6 +18,8 @@ import WaveHeader from '@/components/shared/ui/WaveHeader.astro';
 interface Props {
 	readonly locale: SupportedLocale;
 	readonly title?: string;
+	/** Whether SEOHead should append the default brand suffix. */
+	readonly appendBrandToTitle?: boolean;
 	readonly description?: string;
 	readonly canonicalPath?: string;
 	readonly showBreadcrumbs?: boolean;
@@ -77,6 +79,7 @@ interface Props {
 const {
 	locale,
 	title,
+	appendBrandToTitle,
 	description,
 	canonicalPath = Astro.url.pathname,
 	showBreadcrumbs = true,
@@ -111,6 +114,7 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 	<SEOHead
 		slot="head"
 		title={resolvedTitle}
+		appendBrandToTitle={appendBrandToTitle}
 		description={resolvedDescription}
 		locale={locale}
 		canonical={canonicalUrl}

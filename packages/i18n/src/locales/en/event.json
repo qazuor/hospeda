@@ -1,4 +1,21 @@
 {
+    "serp": {
+        "estimated": "{{name}} is planned for {{date}}.",
+        "estimatedAt": "{{name}} is planned for {{date}} at {{place}}.",
+        "confirmed": "Save the date for {{name}}: {{date}}.",
+        "confirmedAt": "Save the date for {{name}} at {{place}}: {{date}}.",
+        "pastEstimated": "This edition of {{name}} was planned for {{date}}.",
+        "pastEstimatedAt": "This edition of {{name}} was planned for {{date}} at {{place}}.",
+        "pastConfirmed": "This edition of {{name}} took place on {{date}}.",
+        "pastConfirmedAt": "This edition of {{name}} took place at {{place}} on {{date}}.",
+        "at": "Discover {{name}} at {{place}}.",
+        "pastAt": "Look back at {{name}} at {{place}}.",
+        "details": "Find out more about {{name}}.",
+        "eventGuide": "Find out more about this event.",
+        "editionDetails": "Explore the details of this edition.",
+        "whereToStay": "where to stay",
+        "nearbyStays": "Find somewhere to stay nearby."
+    },
     "annualAgenda": {
         "title": "Festivals and events in Entre Ríos {{year}}",
         "nav": "Annual event calendars",

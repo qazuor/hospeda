@@ -41,10 +41,12 @@ function readCoordinates({
 /** Read public stays for the event, with a destination-filtered listing as fallback. */
 export async function readNearbyStays({
     location,
-    locale
+    locale,
+    includeDestinationName = false
 }: {
     readonly location: EventPublic['location'];
     readonly locale: SupportedLocale;
+    readonly includeDestinationName?: boolean;
 }) {
     const destinationId = location?.destinationId;
     const fallbackHref = buildUrlWithParams({
@@ -52,20 +54,29 @@ export async function readNearbyStays({
         path: 'alojamientos',
         params: destinationId ? { destinationIds: destinationId } : {}
     });
-    const local = destinationId
-        ? await accommodationsApi.list({ destinationId, pageSize: CARD_LIMIT })
-        : undefined;
+    const [local, linkedDestination] = await Promise.all([
+        destinationId ? accommodationsApi.list({ destinationId, pageSize: CARD_LIMIT }) : undefined,
+        destinationId && includeDestinationName
+            ? destinationsApi.getById({ id: destinationId })
+            : undefined
+    ]);
     const localStays = selectNearbyStays({
         local: local?.ok ? local.data.items : [],
         nearby: []
     }).stays;
     let degraded = local !== undefined && (!local.ok || Boolean(local.degraded));
+    if (linkedDestination) {
+        degraded ||= linkedDestination.ok
+            ? Boolean(linkedDestination.degraded)
+            : linkedDestination.error.status !== 404;
+    }
     let stays = localStays;
 
     if (localStays.length < CARD_LIMIT) {
         let center = readCoordinates({ coordinates: location?.coordinates });
         if (!center && destinationId) {
-            const destination = await destinationsApi.getById({ id: destinationId });
+            const destination =
+                linkedDestination ?? (await destinationsApi.getById({ id: destinationId }));
             if (destination.ok)
                 center = readCoordinates({ coordinates: destination.data.location?.coordinates });
             degraded ||= destination.ok
@@ -92,6 +103,7 @@ export async function readNearbyStays({
     return {
         cards: stays.map((item) => toAccommodationCardProps({ item, locale })),
         fallbackHref,
+        ...(linkedDestination?.ok ? { destinationName: linkedDestination.data.name } : {}),
         degraded
     };
 }

@@ -63,6 +63,7 @@ async function loadThenDecide({
         locale: 'es',
         attractions: [],
         dest: {},
+        result: { data: {} },
         isProvince: true,
         destId: 'destination-id',
         destinationsApi: { getStats: mock(stats), getDescendants: mock(cities) },

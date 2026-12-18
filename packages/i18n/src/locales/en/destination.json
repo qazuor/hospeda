@@ -1,4 +1,11 @@
 {
+    "serp": {
+        "visitAndStay": "things to do and where to stay",
+        "visit": "things to do",
+        "explore": "Explore {{place}}.",
+        "stays_one": "Find {{displayCount}} place to stay on Hospeda.",
+        "stays_other": "Find {{displayCount}} places to stay on Hospeda."
+    },
     "poiTypeLabels": {
         "BEACH": "Beach",
         "STADIUM": "Stadium/Racetrack",

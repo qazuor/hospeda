@@ -72,7 +72,7 @@ import ContributionBanner from '@/components/contributions/ContributionBanner.as
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { type I18nTextLike, resolveI18nTextWithLegacyFallback } from '@/lib/resolve-i18n-text';
-import { pickLocalizedSeo } from '@/lib/seo';
+import { buildDestinationDetailMetadata } from '@/lib/seo/detail-metadata';
 import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { buildUrl } from '@/lib/urls';
 import { AlertTriangleIcon } from '@repo/icons';
@@ -131,19 +131,6 @@ const ownDescription = resolveI18nTextWithLegacyFallback({
 });
 const description = ownDescription || summary;
 const descriptionLang = ownDescription ? blockLang.body : blockLang.summary;
-// HOS-117: route the page title/meta through pickLocalizedSeo like the other
-// detail pages, so the es-authored stored SEO override does not leak on en/pt.
-const seo = dest.seo as Record<string, unknown> | null | undefined;
-const seoTitle = pickLocalizedSeo({
-	stored: seo?.title as string | null | undefined,
-	fallback: name,
-	locale
-});
-const seoDescription = pickLocalizedSeo({
-	stored: seo?.description as string | null | undefined,
-	fallback: summary || description,
-	locale
-});
 const slug = String(dest.slug || '');
 const destId = String(dest.id || '');
 const isProvince = dest.destinationType === 'PROVINCE';
@@ -313,6 +300,7 @@ let relatedPosts: ReadonlyArray<unknown> = [];
 let nearbyDestinations: ReadonlyArray<unknown> = [];
 let provinceCities: ReadonlyArray<unknown> = [];
 let accCount = 0;
+let seoAccommodationsCount = result.data.accommodationsCount;
 let eventsCount = 0;
 let stats: {
 	accommodationsCount: number;
@@ -420,6 +408,9 @@ try {
 		.slice(0, 3)
 		.map((item) => toAccommodationCardProps({ item, locale }));
 	accCount = extractTotal(accResult);
+	if (accResult.status === 'fulfilled' && accResult.value.ok && Array.isArray(accResult.value.data.accommodations)) {
+		seoAccommodationsCount = Math.max(seoAccommodationsCount ?? 0, accResult.value.data.accommodations.length);
+	}
 
 	eventCards = extractItems(eventsResult)
 		.slice(0, 3)
@@ -457,6 +448,7 @@ try {
 	}
 
 	if (statsResult.status === 'fulfilled' && statsResult.value.ok) {
+		seoAccommodationsCount = Math.max(seoAccommodationsCount ?? 0, statsResult.value.data.accommodationsCount);
 		stats = {
 			accommodationsCount: statsResult.value.data.accommodationsCount,
 			reviewsCount: statsResult.value.data.reviewsCount,
@@ -606,6 +598,14 @@ const safeDescriptionHtml = renderContent({
 // Thin-content guard (HOS-117 T-006 / US-3): a destination with no accommodations,
 // events, or attractions is noindex'ed (and excluded from the sitemap) via the
 // shared isThinDestination predicate — single source of the rule, no divergence.
+const { title: seoTitle, description: seoDescription } = buildDestinationDetailMetadata({
+	locale,
+	name,
+	seo: result.data.seo,
+	province: result.data.location?.state,
+	summary,
+	accommodationsCount: seoAccommodationsCount
+});
 // HOS-1386: when a read feeding the counts failed (or the fetch block threw), the
 // zeros are fallbacks, not measurements, so the page stays indexable (same rule as
 // `autores/[slug]`'s `contentCountsUnavailable`). The cities fetch is not a count read.
@@ -622,6 +622,7 @@ const isThinContent = resolveDestinationNoindex({
 <DetailLayout
 	locale={locale}
 	title={seoTitle}
+	appendBrandToTitle={false}
 	description={seoDescription}
 	ogImage={placeImage}
 	ogType="Destino"
