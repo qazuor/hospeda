@@ -16,3 +16,4 @@ export {
     referralProgramModel
 } from './referral-program.model.ts';
 export { ReferralRewardModel, referralRewardModel } from './referral-reward.model.ts';
+export { ReferralSeenStore, referralSeenStore } from './referral-seen.store.ts';
