@@ -42,7 +42,8 @@ describe('HOS-3144 ReferralSeenStore', () => {
             const store = new ReferralSeenStore();
 
             // Act
-            const { updated } = await store.writeSeenAt({ userId: row.id, seenAt: SEEN_AT, tx });
+            const written = await store.writeSeenAt({ userId: row.id, seenAt: SEEN_AT, tx });
+            const { updated } = written;
             const { seenAt } = await store.readSeenAt({ userId: row.id, tx });
             const after = (
                 await tx
@@ -54,6 +55,7 @@ describe('HOS-3144 ReferralSeenStore', () => {
             // Assert
             expect(updated).toBe(true);
             expect(seenAt?.toISOString()).toBe(SEEN_AT.toISOString());
+            expect(written.seenAt?.toISOString()).toBe(SEEN_AT.toISOString());
             expect(after).toEqual({ ...before, referralsSeenAt: SEEN_AT.toISOString() });
         });
     });
@@ -70,6 +72,28 @@ describe('HOS-3144 ReferralSeenStore', () => {
             });
 
             expect(updated).toBe(false);
+        });
+    });
+
+    it('never moves the marker backwards (a stale tab posting an older readAt)', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange
+            const row = testData.user({});
+            await tx.insert(users).values(row);
+            const store = new ReferralSeenStore();
+            const earlier = new Date(SEEN_AT.getTime() - 60_000);
+            const later = new Date(SEEN_AT.getTime() + 60_000);
+            await store.writeSeenAt({ userId: row.id, seenAt: SEEN_AT, tx });
+
+            // Act
+            const stale = await store.writeSeenAt({ userId: row.id, seenAt: earlier, tx });
+            const afterStale = await store.readSeenAt({ userId: row.id, tx });
+            const fresh = await store.writeSeenAt({ userId: row.id, seenAt: later, tx });
+
+            // Assert
+            expect(stale.seenAt?.toISOString()).toBe(SEEN_AT.toISOString());
+            expect(afterStale.seenAt?.toISOString()).toBe(SEEN_AT.toISOString());
+            expect(fresh.seenAt?.toISOString()).toBe(later.toISOString());
         });
     });
 });
