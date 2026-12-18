@@ -352,3 +352,20 @@ export async function negotiateDestinationHierarchyRedirect({
         location: buildMarkdownPath({ entityType: 'destination', locale: match.locale, slug })
     });
 }
+
+/**
+ * Whether a URL negotiates its format on `Accept`, so its HTML must say so with
+ * `Vary: Accept`: a public detail page, a hierarchical destination or a locale
+ * home (HOS-3146). Inert at the edge today (Cloudflare ignores `Vary` outside a Cache
+ * Rule's Vary setting) but correct for every other cache.
+ *
+ * @param params.path - URL pathname.
+ * @returns `true` when the URL negotiates.
+ */
+export function negotiatesOnAccept({ path }: { readonly path: string }): boolean {
+    return (
+        matchMarkdownDetailPath({ path }) !== null ||
+        matchDestinationHierarchyPath({ path }) !== null ||
+        matchMarkdownHomePath({ path }) !== null
+    );
+}

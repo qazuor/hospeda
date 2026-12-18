@@ -1,14 +1,35 @@
 /**
  * @file home-agent-readability.test.ts
  * @description HOS-3146 AC-3 — the home's raw server HTML is readable by an
- * agent that does not run JavaScript: exactly one `<h1>`, no heading level
- * skipped by the home's own sections, and at least 500 characters of text that
- * does not depend on the API (so a degraded render still carries it).
+ * agent that does not run JavaScript: exactly one `<h1>`, headings that never
+ * skip a level, and at least 500 characters of text that does not depend on
+ * the API (so a degraded render still carries it).
  *
  * Measured on 2026-12-18 from the raw HTML (no hydration): production `/es/`
  * 15,358 text characters, staging `/es/` 19,654, one `<h1>` and no level jump
- * in either. This test keeps the structural reasons for those numbers from
- * regressing; it reads the sources because the page cannot render here.
+ * in either.
+ *
+ * ## How this is anchored, and what it cannot see
+ *
+ * `.astro` cannot be rendered under Vitest in this repo (`experimental_AstroContainer`
+ * fails to transform it; see `PartnerMentionsSection.test.ts`), so this builds
+ * the SSR outline from the sources, in the order the page MOUNTS them:
+ *
+ * 1. Only components mounted UNCONDITIONALLY count: their tag sits at brace
+ *    depth 0 of the page template (HTML comments removed). `{cond && <X />}` or
+ *    `{false && <X />}` is depth 1 and does not count — so disabling the hero
+ *    mount drops the only `<h1>` from the outline and these tests fail.
+ * 2. Headings are read from each mounted component's template, in order:
+ *    `<hN>` tags plus `<SectionHeader>` (which renders an `<h2>`).
+ * 3. Text is the i18n copy each mounted component prints as an element CHILD
+ *    (`>{t('key')}`), never an attribute such as `alt`, plus the category tile
+ *    copy the page hands to `CategoryTiles`, which prints `{title}` and
+ *    `{description}` as children.
+ *
+ * Blind spots, by construction: a condition INSIDE a component, and headings of
+ * components nested inside a section (cards render `<h3>` under their section's
+ * `<h2>`, which can only keep the order valid). The live numbers above are the
+ * measurement; this is the regression guard.
  */
 
 import { readFileSync } from 'node:fs';
@@ -23,69 +44,118 @@ function read(path: string): string {
     return readFileSync(resolve(SRC, path), 'utf8');
 }
 
-/** The `.astro` components the home imports directly, as `src`-relative paths. */
-function homeComponents(): readonly string[] {
-    const source = read(HOME);
-    const imports = [...source.matchAll(/from\s+["']@\/(components\/[^"']+\.astro)["']/g)];
-    return [...new Set(imports.map((match) => match[1] ?? ''))];
+/** The template of an `.astro` file: everything after the frontmatter, comments removed. */
+function template(source: string): string {
+    const parts = source.split(/^---\s*$/m);
+    return (parts.length >= 3 ? parts.slice(2).join('---') : source)
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '');
 }
 
-/**
- * Copy the always-rendered sections print server-side from i18n alone: the
- * hero, the "about us" block, the category tiles and the owners' features.
- */
-const SSR_COPY_KEYS = [
-    ['components/sections/HeroSection.astro', 'home.hero.title'],
-    ['components/sections/HeroSection.astro', 'home.hero.subtitle'],
-    ['components/sections/AboutUsSection.astro', 'home.about.title'],
-    ['components/sections/AboutUsSection.astro', 'home.about.description'],
-    [HOME, 'home.categoryTiles.tiles.countryHouses.description'],
-    [HOME, 'home.categoryTiles.tiles.hotels.description'],
-    [HOME, 'home.categoryTiles.tiles.apartments.description'],
-    [HOME, 'home.categoryTiles.tiles.music.description'],
-    [HOME, 'home.categoryTiles.tiles.culture.description'],
-    [HOME, 'home.categoryTiles.tiles.foodEvents.description']
-] as const;
+/** Component name -> `src`-relative path, for the `.astro` components the home imports. */
+function homeImports(): ReadonlyMap<string, string> {
+    const imports = read(HOME).matchAll(
+        /import\s+(\w+)\s+from\s+["']@\/(components\/[^"']+\.astro)["']/g
+    );
+    return new Map([...imports].map((match) => [match[1] ?? '', match[2] ?? '']));
+}
+
+/** Imported components whose tag sits at brace depth 0 of the page template, in order. */
+function unconditionalMounts(): readonly string[] {
+    const html = template(read(HOME));
+    const imports = homeImports();
+    const mounts: string[] = [];
+    let depth = 0;
+    for (let i = 0; i < html.length; i++) {
+        const char = html[i];
+        if (char === '{') depth++;
+        else if (char === '}') depth--;
+        else if (char === '<' && depth === 0) {
+            const name = /^<([A-Z]\w*)/.exec(html.slice(i))?.[1];
+            if (name !== undefined && imports.has(name)) mounts.push(imports.get(name) ?? '');
+        }
+    }
+    return mounts;
+}
+
+/** Heading levels a component template renders, in order. */
+function headingLevels(path: string): number[] {
+    const html = template(read(path));
+    return [...html.matchAll(/<h([1-6])[\s>]|<SectionHeader[\s/>]/g)].map((match) =>
+        match[1] === undefined ? 2 : Number(match[1])
+    );
+}
+
+/** i18n keys a component prints as an element child (`>{t('key'…)}`). */
+function childCopyKeys(path: string): string[] {
+    const html = template(read(path));
+    return [...html.matchAll(/>\s*\{\s*t\(\s*["']([\w.]+)["']/g)].map((match) => match[1] ?? '');
+}
+
+/** The tile copy the page hands to `CategoryTiles`, when it prints it as children. */
+function categoryTileKeys(mounts: readonly string[]): string[] {
+    const tiles = 'components/CategoryTiles.astro';
+    if (!mounts.includes(tiles)) return [];
+    const html = template(read(tiles));
+    if (!/>\s*\{title\}\s*</.test(html) || !/>\s*\{description\}\s*</.test(html)) return [];
+    const page = read(HOME);
+    return [
+        ...page.matchAll(/t\(\s*"(home\.categoryTiles\.tiles\.\w+\.(?:title|description))"/g)
+    ].map((match) => match[1] ?? '');
+}
 
 describe('home: readable without JavaScript (HOS-3146 AC-3)', () => {
-    it('renders exactly one <h1>, in the hero, and no <h1> in the page itself', () => {
-        // Arrange
-        const components = homeComponents();
-
+    it('mounts the hero and the always-present sections unconditionally', () => {
         // Act
-        const withH1 = components.filter((path) => /<h1[\s>]/.test(read(path)));
+        const mounts = unconditionalMounts();
 
         // Assert
-        expect(components.length).toBeGreaterThan(10);
-        expect(withH1).toEqual(['components/sections/HeroSection.astro']);
-        expect(read(HOME)).not.toMatch(/<h1[\s>]/);
-        expect(read('components/sections/HeroSection.astro').match(/<h1[\s>]/g)).toHaveLength(1);
+        const bodySections = mounts.filter((path) => !path.startsWith('components/seo/'));
+        expect(bodySections[0]).toBe('components/sections/HeroSection.astro');
+        expect(mounts).toContain('components/CategoryTiles.astro');
+        expect(mounts).toContain('components/sections/AboutUsSection.astro');
     });
 
-    it('never jumps past <h3> in its own sections (h1 -> h2 sections -> h3 cards)', () => {
-        for (const path of homeComponents()) {
-            expect(read(path), path).not.toMatch(/<h[4-6][\s>]/);
+    it('renders exactly one <h1>, first, and never skips a heading level', () => {
+        // Arrange
+        const mounts = unconditionalMounts();
+
+        // Act
+        const levels = mounts.flatMap((path) => headingLevels(path));
+
+        // Assert
+        expect(levels.length).toBeGreaterThan(5);
+        expect(levels[0]).toBe(1);
+        expect(levels.filter((level) => level === 1)).toHaveLength(1);
+        for (let i = 1; i < levels.length; i++) {
+            expect((levels[i] ?? 0) - (levels[i - 1] ?? 0), `heading #${i}`).toBeLessThanOrEqual(1);
         }
-        expect(read('components/shared/layout/SectionHeader.astro')).toContain(
-            '<h2 class="section-header__title">'
-        );
     });
 
-    it('prints the always-present copy server-side, not inside a client-only island', () => {
-        for (const [path, key] of SSR_COPY_KEYS) {
-            expect(read(path), `${path} renders ${key}`).toContain(key);
-        }
-        for (const path of [HOME, ...homeComponents()]) {
+    it('never moves that copy into a client-only island', () => {
+        for (const path of [HOME, ...unconditionalMounts()]) {
             expect(read(path), path).not.toContain('client:only');
         }
     });
 
-    it.each(SUPPORTED_LOCALES)('%s: that copy alone is at least 500 characters', (locale) => {
+    it.each(
+        SUPPORTED_LOCALES
+    )('%s: the hero copy and at least 500 characters of text reach the server HTML', (locale) => {
+        // Arrange
         const { t } = createTranslations(locale);
+        const mounts = unconditionalMounts();
+        const keys = [
+            ...mounts.flatMap((path) => childCopyKeys(path)),
+            ...categoryTileKeys(mounts)
+        ];
 
-        const text = SSR_COPY_KEYS.map(([, key]) => t(key)).join(' ');
+        // Act
+        const text = keys.map((key) => t(key)).join(' ');
 
-        expect(text).not.toMatch(/home\.[a-zA-Z]+\./);
+        // Assert
+        expect(keys).toContain('home.hero.title');
+        expect(keys).toContain('home.hero.subtitle');
+        expect(text).not.toMatch(/\bhome\.[a-zA-Z]+\.[a-zA-Z]/);
         expect(text.length).toBeGreaterThanOrEqual(500);
     });
 });

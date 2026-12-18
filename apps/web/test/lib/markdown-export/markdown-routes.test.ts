@@ -14,6 +14,7 @@ import {
     matchMarkdownHomePath,
     negotiateDestinationHierarchyRedirect,
     negotiateMarkdownRedirect,
+    negotiatesOnAccept,
     prefersMarkdown
 } from '@/lib/markdown-export/markdown-routes';
 import { isStaticAssetRoute } from '@/lib/middleware-helpers';
@@ -221,6 +222,28 @@ describe('the locale home (HOS-3146)', () => {
                 accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
             })
         ).toBeNull();
+    });
+});
+
+describe('negotiatesOnAccept (Vary: Accept on the HTML)', () => {
+    it.each([
+        '/es/alojamientos/casa-del-rio/',
+        '/es/destinos/entre-rios/colon/',
+        '/es/',
+        '/en/',
+        '/pt/'
+    ])('is true for %s', (path) => {
+        expect(negotiatesOnAccept({ path })).toBe(true);
+    });
+
+    it.each([
+        '/',
+        '/fr/',
+        '/es/alojamientos/',
+        '/es/mi-cuenta/',
+        '/es/index.md'
+    ])('is false for %s', (path) => {
+        expect(negotiatesOnAccept({ path })).toBe(false);
     });
 });
 
