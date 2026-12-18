@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MyReferralsResponseSchema, MyReferralsSeenResponseSchema } from './my-referrals.schema.js';
+import {
+    MyReferralsResponseSchema,
+    MyReferralsSeenBodySchema,
+    MyReferralsSeenResponseSchema
+} from './my-referrals.schema.js';
 
 /** HOS-3058: the response of `GET /api/v1/protected/referrals/me`. */
 describe('MyReferralsResponseSchema', () => {
@@ -9,6 +13,7 @@ describe('MyReferralsResponseSchema', () => {
         code: 'AB3K9X2Q',
         link: 'https://hospeda.com.ar/r/AB3K9X2Q/',
         program: { rewardMonths: 1, annualCapMonths: 6 },
+        readAt: '2026-12-15T12:00:00.000Z',
         referrals: [
             {
                 id: '33333333-3333-4333-8333-333333333333',
@@ -62,6 +67,11 @@ describe('MyReferralsResponseSchema', () => {
         expect(MyReferralsResponseSchema.safeParse(withEmail).success).toBe(false);
     });
 
+    it('requires readAt on an eligible answer (HOS-3144)', () => {
+        const { readAt: _readAt, ...withoutReadAt } = eligible;
+        expect(MyReferralsResponseSchema.safeParse(withoutReadAt).success).toBe(false);
+    });
+
     it('requires isNew on every referral (HOS-3144)', () => {
         const { isNew: _isNew, ...withoutIsNew } = eligible.referrals[0] ?? {};
         expect(
@@ -83,5 +93,22 @@ describe('MyReferralsSeenResponseSchema', () => {
         expect(MyReferralsSeenResponseSchema.safeParse({ seenAt: 'yesterday' }).success).toBe(
             false
         );
+    });
+});
+
+/** HOS-3144: the body of `POST /api/v1/protected/referrals/me/seen`. */
+describe('MyReferralsSeenBodySchema', () => {
+    it('accepts the readAt of a GET answer', () => {
+        expect(
+            MyReferralsSeenBodySchema.safeParse({ readAt: '2026-12-18T10:00:00.000Z' }).success
+        ).toBe(true);
+    });
+
+    it.each([
+        {},
+        { readAt: 'now' },
+        { readAt: '2026-12-18T10:00:00.000Z', extra: 1 }
+    ])('rejects %j', (body) => {
+        expect(MyReferralsSeenBodySchema.safeParse(body).success).toBe(false);
     });
 });

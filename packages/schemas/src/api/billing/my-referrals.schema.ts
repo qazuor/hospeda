@@ -72,6 +72,12 @@ export const MyReferralsResponseSchema = z.discriminatedUnion('eligible', [
         code: ReferralCodeValueSchema,
         link: z.url(),
         program: MyReferralsProgramSchema,
+        /**
+         * The server instant this answer was read at (HOS-3144). The referrals
+         * island sends it back to `POST /me/seen`, so a change committed after
+         * this read is never marked seen without having been shown.
+         */
+        readAt: z.iso.datetime(),
         referrals: z.array(MyReferralItemSchema),
         summary: MyReferralsSummarySchema
     })
@@ -79,8 +85,18 @@ export const MyReferralsResponseSchema = z.discriminatedUnion('eligible', [
 export type MyReferralsResponse = z.infer<typeof MyReferralsResponseSchema>;
 
 /**
+ * Body of `POST /api/v1/protected/referrals/me/seen` (HOS-3144): the `readAt`
+ * of the `GET /me` answer the page rendered. The server stores the later of
+ * the current marker and this value, never past its own clock.
+ */
+export const MyReferralsSeenBodySchema = z.strictObject({
+    readAt: z.iso.datetime()
+});
+export type MyReferralsSeenBody = z.infer<typeof MyReferralsSeenBodySchema>;
+
+/**
  * Response of `POST /api/v1/protected/referrals/me/seen` (HOS-3144): the instant
- * the referrer's «referrals last seen» marker now holds.
+ * the referrer's «referrals last seen» marker holds after the call.
  */
 export const MyReferralsSeenResponseSchema = z.strictObject({
     seenAt: z.iso.datetime()
