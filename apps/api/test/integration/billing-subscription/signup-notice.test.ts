@@ -338,7 +338,12 @@ describe('HOS-3143 the notice previews the first charge of a typed code', () => 
         expect(response.status).toBe(200);
         expect(body.data.plan).toMatchObject({
             amount: 1800000,
-            promo: { codes: [promo.code], amount: 1440000, chargesLeft: 1 }
+            promo: {
+                codes: [promo.code],
+                amount: 1440000,
+                chargesLeft: 1,
+                later: [{ fromCharge: 2, amount: 1800000 }]
+            }
         });
         expect(body.data.plan.promo).not.toHaveProperty('referral');
     });

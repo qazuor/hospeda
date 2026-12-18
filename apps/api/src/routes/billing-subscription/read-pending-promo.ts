@@ -1,6 +1,7 @@
 import { getDb, type SelectSubscription } from '@repo/db';
 import type { SignupNoticeResponse } from '@repo/schemas';
 import {
+    composePromoSchedule,
     createCutExpectedAmountPolicy,
     previewCheckoutPromos,
     readLivePromos,
@@ -9,6 +10,13 @@ import {
 
 /** The promo block of a signup-notice plan (HOS-2382). */
 export type SignupNoticePromo = NonNullable<SignupNoticeResponse['plan']['promo']>;
+
+/** Maps the schedule's steps to the notice's wire shape (amounts in minor units). */
+function toLaterSteps(
+    steps: readonly { readonly fromCharge: number; readonly amountMinor: number }[]
+): NonNullable<SignupNoticePromo['later']> {
+    return steps.map(({ fromCharge, amountMinor }) => ({ fromCharge, amount: amountMinor }));
+}
 
 /**
  * Resolves the promo applied to a pending subscription, so the checkout can
@@ -21,6 +29,8 @@ export type SignupNoticePromo = NonNullable<SignupNoticeResponse['plan']['promo'
  */
 export async function readPendingPromo(input: {
     readonly subscription: SelectSubscription;
+    /** The list amount of the subscription's billing option, the base of the later steps. */
+    readonly listAmountMinor: number;
 }): Promise<SignupNoticePromo | null> {
     const live = await readLivePromos({ subscriptionId: input.subscription.id });
     if (live.length === 0) return null;
@@ -29,9 +39,15 @@ export async function readPendingPromo(input: {
         purpose: { kind: 'AUTHORIZATION' }
     });
     if (expected.kind !== 'COMPARABLE') return null;
-    const finite = live.flatMap((promo) =>
-        promo.remainingCharges === null ? [] : [promo.remainingCharges]
-    );
+    // HOS-3143: later charges as each promo runs out, from the same promo arithmetic.
+    const { chargesLeft, later } = composePromoSchedule({
+        listAmountMinor: input.listAmountMinor,
+        promos: live.map(({ discountKind, value, remainingCharges }) => ({
+            discountKind,
+            value,
+            charges: remainingCharges
+        }))
+    });
     // HOS-3143: whether one of them is the referee discount, so the checkout can say so.
     const userId = input.subscription.userId;
     const referee = userId ? await readRefereeRedemption({ tx: getDb(), userId }) : null;
@@ -40,7 +56,8 @@ export async function readPendingPromo(input: {
     return {
         codes: live.map((promo) => promo.code),
         amount: expected.amountMinor,
-        chargesLeft: finite.length > 0 ? Math.min(...finite) : null,
+        chargesLeft,
+        later: toLaterSteps(later),
         ...(referral ? { referral: true } : {})
     };
 }
@@ -78,6 +95,7 @@ export async function readPreviewPromo(input: {
         codes: [...preview.codes],
         amount: preview.amountMinor,
         chargesLeft: preview.chargesLeft,
+        later: toLaterSteps(preview.later),
         ...(preview.referral ? { referral: true } : {})
     };
 }

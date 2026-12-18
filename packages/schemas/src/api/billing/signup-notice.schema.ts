@@ -20,7 +20,22 @@ export const SignupNoticePromoSchema = z.object({
      * promos, so the checkout can say the first payment is discounted "for being
      * referred". Absent on notices from an API that predates it.
      */
-    referral: z.boolean().optional()
+    referral: z.boolean().optional(),
+    /**
+     * HOS-3143: what later charges cost, one step per point where a promo ends, in
+     * charge order. `amount` holds from `fromCharge` until the next step; the last step
+     * holds from then on (the list amount when every promo is finite, the discounted one
+     * while a FOREVER promo lives). Computed by the API with the promo arithmetic, never
+     * by the client. Absent on notices from an API that predates it.
+     */
+    later: z
+        .array(
+            z.object({
+                fromCharge: z.number().int().min(2),
+                amount: z.number().int().nonnegative()
+            })
+        )
+        .optional()
 });
 
 /** Plan, list amount in minor units and cycle of a billing option, plus its applied promo when one exists. */

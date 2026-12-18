@@ -68,7 +68,10 @@ export async function readSignupNotice(input: {
     // charge Mercado Pago makes instead of the list price.
     const promo =
         samePending && !input.promoCode
-            ? await readPendingPromo({ subscription: samePending })
+            ? await readPendingPromo({
+                  subscription: samePending,
+                  listAmountMinor: listPlan.amount
+              })
             : await readPreviewPromo({
                   userId: input.userId,
                   vertical: vertical.data,
@@ -98,7 +101,10 @@ export async function readSignupNotice(input: {
         const attemptPlan = await readPlan({
             billingOptionId: commitment.subscription.billingOptionId
         });
-        const attemptPromo = await readPendingPromo({ subscription: commitment.subscription });
+        const attemptPromo = await readPendingPromo({
+            subscription: commitment.subscription,
+            listAmountMinor: attemptPlan.amount
+        });
         pendingAttempt = {
             subscriptionId: commitment.subscription.id,
             plan: attemptPromo ? { ...attemptPlan, promo: attemptPromo } : attemptPlan,

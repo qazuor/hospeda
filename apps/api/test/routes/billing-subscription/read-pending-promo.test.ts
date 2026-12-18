@@ -12,7 +12,13 @@ const { readLivePromos, expectedAmount, previewCheckoutPromos, readRefereeRedemp
 
 vi.mock('@repo/db', () => ({ getDb: () => ({}) }));
 
-vi.mock('@repo/service-core', () => ({
+vi.mock('@repo/service-core', async () => ({
+    // The real promo arithmetic: the later steps must be what the checkout composes.
+    composePromoSchedule: (
+        await import(
+            '../../../../../packages/service-core/src/services/billing/promo/promo-composition'
+        )
+    ).composePromoSchedule,
     readLivePromos,
     previewCheckoutPromos,
     readRefereeRedemption,
@@ -28,12 +34,13 @@ const subscription = {
     id: '73eb41e6-0000-4000-8000-000000000000',
     userId: '5d1c0a2e-0000-4000-8000-000000000000'
 } as SelectSubscription;
-const promo = (code: string, remainingCharges: number | null) => ({
+const listAmountMinor = 1800000;
+const promo = (code: string, remainingCharges: number | null, value = 20) => ({
     redemptionId: crypto.randomUUID(),
     promoCodeId: crypto.randomUUID(),
     code,
     discountKind: 'PERCENTAGE' as const,
-    value: 20,
+    value,
     remainingCharges,
     redeemedAt: new Date(),
     stackable: false,
@@ -54,16 +61,17 @@ describe('HOS-2382 readPendingPromo', () => {
 
     it('returns null without asking for an amount when no promo is live', async () => {
         readLivePromos.mockResolvedValue([]);
-        expect(await readPendingPromo({ subscription })).toBeNull();
+        expect(await readPendingPromo({ subscription, listAmountMinor })).toBeNull();
         expect(expectedAmount).not.toHaveBeenCalled();
     });
 
     it('returns the amount the provider will charge, the codes and the charges left', async () => {
         readLivePromos.mockResolvedValue([promo('SMOKES23', 3)]);
-        expect(await readPendingPromo({ subscription })).toEqual({
+        expect(await readPendingPromo({ subscription, listAmountMinor })).toEqual({
             codes: ['SMOKES23'],
             amount: 1440000,
-            chargesLeft: 3
+            chargesLeft: 3,
+            later: [{ fromCharge: 4, amount: 1800000 }]
         });
         expect(expectedAmount).toHaveBeenCalledWith({
             subscription,
@@ -73,14 +81,46 @@ describe('HOS-2382 readPendingPromo', () => {
 
     it('reports an unlimited promo as null charges left', async () => {
         readLivePromos.mockResolvedValue([promo('FOREVER', null)]);
-        expect((await readPendingPromo({ subscription }))?.chargesLeft).toBeNull();
+        expect((await readPendingPromo({ subscription, listAmountMinor }))?.chargesLeft).toBeNull();
     });
 
     it('uses the shortest finite duration when promos stack', async () => {
         readLivePromos.mockResolvedValue([promo('A', null), promo('B', 5), promo('C', 2)]);
-        const result = await readPendingPromo({ subscription });
+        const result = await readPendingPromo({ subscription, listAmountMinor });
         expect(result?.chargesLeft).toBe(2);
         expect(result?.codes).toEqual(['A', 'B', 'C']);
+    });
+
+    it('steps the later charges down as stackable promos of different lengths end (HOS-3143)', async () => {
+        // Arrange: 50% for 1 charge and 10% for 3 charges on ARS 18,000.
+        readLivePromos.mockResolvedValue([promo('REFERIDO-50', 1, 50), promo('OTONO10', 3, 10)]);
+        expectedAmount.mockResolvedValue({
+            kind: 'COMPARABLE',
+            amountMinor: 810000,
+            currency: 'ARS',
+            source: 'ANCHORED'
+        });
+
+        // Act
+        const result = await readPendingPromo({ subscription, listAmountMinor });
+
+        // Assert: ARS 8,100 once, ARS 16,200 for charges 2-3, the list price from the 4th.
+        expect(result).toMatchObject({ amount: 810000, chargesLeft: 1 });
+        expect(result?.later).toEqual([
+            { fromCharge: 2, amount: 1620000 },
+            { fromCharge: 4, amount: 1800000 }
+        ]);
+    });
+
+    it('keeps a FOREVER promo in the later charges instead of the list price (HOS-3143)', async () => {
+        readLivePromos.mockResolvedValue([
+            promo('REFERIDO-50', 1, 50),
+            promo('SIEMPRE10', null, 10)
+        ]);
+
+        expect((await readPendingPromo({ subscription, listAmountMinor }))?.later).toEqual([
+            { fromCharge: 2, amount: 1620000 }
+        ]);
     });
 
     it('flags the referee discount when it is one of the live promos (HOS-3143)', async () => {
@@ -88,20 +128,22 @@ describe('HOS-2382 readPendingPromo', () => {
         readLivePromos.mockResolvedValue([referee]);
         readRefereeRedemption.mockResolvedValue({ promoRedemptionId: referee.redemptionId });
 
-        expect((await readPendingPromo({ subscription }))?.referral).toBe(true);
+        expect((await readPendingPromo({ subscription, listAmountMinor }))?.referral).toBe(true);
     });
 
     it('does not flag a referee discount that sits on another attempt', async () => {
         readLivePromos.mockResolvedValue([promo('VERANO20', 1)]);
         readRefereeRedemption.mockResolvedValue({ promoRedemptionId: crypto.randomUUID() });
 
-        expect(await readPendingPromo({ subscription })).not.toHaveProperty('referral');
+        expect(await readPendingPromo({ subscription, listAmountMinor })).not.toHaveProperty(
+            'referral'
+        );
     });
 
     it('returns null when the amount is not comparable', async () => {
         readLivePromos.mockResolvedValue([promo('X', 1)]);
         expectedAmount.mockResolvedValue({ kind: 'NOT_COMPARABLE', reason: 'NO_ANCHOR' });
-        expect(await readPendingPromo({ subscription })).toBeNull();
+        expect(await readPendingPromo({ subscription, listAmountMinor })).toBeNull();
     });
 });
 
@@ -119,6 +161,7 @@ describe('HOS-3143 readPreviewPromo', () => {
             codes: ['REFERIDO-50'],
             amountMinor: 900000,
             chargesLeft: 1,
+            later: [{ fromCharge: 2, amountMinor: 1800000 }],
             referral: true
         });
 
@@ -136,6 +179,7 @@ describe('HOS-3143 readPreviewPromo', () => {
             codes: ['REFERIDO-50'],
             amount: 900000,
             chargesLeft: 1,
+            later: [{ fromCharge: 2, amount: 1800000 }],
             referral: true
         });
         expect(previewCheckoutPromos).toHaveBeenCalledWith({
@@ -153,6 +197,7 @@ describe('HOS-3143 readPreviewPromo', () => {
             codes: ['VERANO20'],
             amountMinor: 1440000,
             chargesLeft: 1,
+            later: [{ fromCharge: 2, amountMinor: 1800000 }],
             referral: false
         });
 
