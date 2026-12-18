@@ -251,7 +251,13 @@
                 "plan": "Plan",
                 "vertical": "Categoría",
                 "period": "Período de facturación",
-                "total": "Total por período"
+                "total": "Total por período",
+                "firstCharge_one": "Primer pago",
+                "firstCharge_other": "Primeros {{count}} pagos",
+                "regularFrom": "Desde el {{next}}.º pago",
+                "amountPerCycle": "{{amount}} {{cycle}}",
+                "referralBadge": "Descuento por referido",
+                "codeBadge": "Código {{code}}"
             },
             "promo": {
                 "limited_one": "Con el código {{code}}: {{amount}} {{cycle}} durante {{count}} cobro (después {{listAmount}}).",
@@ -327,8 +333,12 @@
                     "unsupportedCurrency": "Este código no está disponible para la moneda de este plan.",
                     "belowProviderMinimum": "Con este código, el importe quedaría por debajo del mínimo que Mercado Pago permite cobrar.",
                     "alreadyRedeemed": "Ya usaste este código.",
-                    "notCombinable": "Este código no se puede combinar con tu descuento por referido."
-                }
+                    "notCombinable": "Este código no se puede combinar con tu descuento por referido.",
+                    "previewFailed": "No pudimos verificar el código ahora. Podés confirmar igual: lo validamos al continuar."
+                },
+                "apply": "Aplicar",
+                "applying": "Aplicando…",
+                "applied": "Código aplicado: el resumen muestra lo que vas a pagar."
             }
         },
         "return": {
@@ -1139,6 +1149,8 @@
             "nCharges_other": "Te invitaron: {{discount}} de descuento en tus primeros {{count}} pagos mensuales.",
             "forever": "Te invitaron: {{discount}} de descuento en todos tus pagos mensuales."
         },
-        "monthlyOnly": "El descuento por referido aplica solo a planes mensuales."
+        "monthlyOnly": "El descuento por referido aplica solo a planes mensuales.",
+        "invitedTitle": "¡Te invitaron a Hospeda!",
+        "noticeTitle": "Descuento por referido"
     }
 }

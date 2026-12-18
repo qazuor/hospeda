@@ -18,6 +18,7 @@ import {
 } from '@/lib/billing/signup-checkout';
 import { normalizeSignupPromoCode, readSignupPromoRejection } from '@/lib/billing/signup-promo';
 import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-email';
+import { useSignupPromoPreview } from '@/lib/billing/use-signup-promo-preview';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import { PaidSignupsPausedNotice } from './PaidSignupsPausedNotice';
@@ -119,6 +120,12 @@ export function SignupCheckout({
     // HOS-3104: the optional code typed at checkout, and why the API refused it.
     const [promoCode, setPromoCode] = useState('');
     const [promoErrorKey, setPromoErrorKey] = useState<string | null>(null);
+    // HOS-3143: "Apply" previews the typed code, so the summary shows the first charge with it.
+    const promoPreview = useSignupPromoPreview({ billingOptionId, planSummary });
+    const applyPromo = async () => {
+        const { errorKey } = await promoPreview.apply({ code: promoCode });
+        setPromoErrorKey(errorKey);
+    };
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
 
     const start = async () => {
@@ -274,9 +281,9 @@ export function SignupCheckout({
             )}
             {(view.state === 'idle' || view.state === 'submitting') && !activePendingAttempt ? (
                 <>
-                    {planSummary && (
+                    {promoPreview.summary && (
                         <SignupCheckoutSummary
-                            plan={planSummary}
+                            plan={promoPreview.summary}
                             locale={locale}
                             vertical={vertical}
                         />
@@ -320,9 +327,13 @@ export function SignupCheckout({
                         value={promoCode}
                         errorKey={promoErrorKey}
                         disabled={busy}
+                        applied={promoPreview.appliedCode !== null}
+                        applying={promoPreview.applying}
+                        onApply={() => void applyPromo()}
                         onChange={(value) => {
                             setPromoCode(value);
                             setPromoErrorKey(null);
+                            promoPreview.clear();
                         }}
                     />
                     {trialNotice && (

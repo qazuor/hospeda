@@ -113,6 +113,8 @@ export type SignupPlanSummary = {
         readonly amount: number;
         /** Charges the discount still covers; `null` when it lasts forever. */
         readonly chargesLeft: number | null;
+        /** True when the referee discount of the referral program is one of the promos (HOS-3143). */
+        readonly referral?: boolean;
     };
 };
 
