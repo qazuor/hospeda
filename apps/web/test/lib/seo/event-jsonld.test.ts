@@ -33,7 +33,7 @@ describe('buildEventJsonLdDetails', () => {
         expect(result.location.address).toStrictEqual({
             '@type': 'PostalAddress',
             addressLocality: 'Concepción del Uruguay',
-            addressRegion: 'entre-rios',
+            addressRegion: 'Entre Ríos',
             addressCountry: 'AR'
         });
     });

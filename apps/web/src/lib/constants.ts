@@ -4,6 +4,7 @@
  */
 
 import { BRAND_CONTACT_EMAIL, BRAND_SOCIAL_PROFILES } from '@repo/config';
+import { ARGENTINE_JURISDICTION_NAMES } from './argentine-jurisdictions';
 import { getBrandPhoneE164, getBrandPhoneWhatsAppUrl } from './brand-phone';
 
 /** Brand name used in titles, meta tags, and UI */
@@ -127,13 +128,13 @@ export const ORGANIZATION_INFO = {
     address: {
         streetAddress: 'Ruta Provincial 39, km 142, lote 19',
         addressLocality: 'Concepción del Uruguay',
-        addressRegion: 'Entre Ríos',
+        addressRegion: ARGENTINE_JURISDICTION_NAMES['entre-rios'],
         postalCode: '3260',
         addressCountry: 'AR'
     },
     /** Geographic area the platform serves (schema.org State → Country). */
     areaServed: {
-        name: 'Entre Ríos',
+        name: ARGENTINE_JURISDICTION_NAMES['entre-rios'],
         containedInPlace: { name: 'Argentina' }
     },
     /** Year the organization was founded (ISO 8601 year). */
