@@ -40,7 +40,7 @@ describe('EventService.getById', () => {
         expect(result.data).toMatchObject(publicEvent);
         expect(modelMock.findOneWithRelations).toHaveBeenCalledWith(
             { id: eventId },
-            { author: true, organizer: true, location: true },
+            { author: true, organizer: true, location: { destination: true } },
             undefined
         );
         expect(modelMock.findOne).not.toHaveBeenCalled();

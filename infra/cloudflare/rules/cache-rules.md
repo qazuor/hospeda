@@ -130,6 +130,12 @@ edge caching **on staging only**, honoring the origin's own `Cache-Control`.
    or starts_with(http.request.uri.path, "/pt/autores")))
 ```
 
+**Markdown for agents (HOS-962, HOS-3146, pending owner decision).** These
+rules do not vary on `Accept`, so an `Accept: text/markdown` request for a
+cached home or detail URL gets the cached HTML (`HIT`) and never reaches the
+origin's 303 to its `.md` twin; closing that gap (e.g. bypassing the cache when
+`Accept` contains `text/markdown`) is not applied.
+
 **Campaign UTMs (HOS-2359, drafted 2026-11-23, not yet applied).** Once the
 `HOS-2359 - <env> strip utm before cache` URL Rewrite Rules are live
 ([`transform-rules.md`](transform-rules.md)), a request whose only params are

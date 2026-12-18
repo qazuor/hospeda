@@ -98,6 +98,16 @@ describe('selectRecentPosts', () => {
 });
 
 describe('renderLlmsIndex', () => {
+    it('publishes the official province name in the organization address', () => {
+        const body = renderLlmsIndex({
+            catalog: EMPTY_CATALOG,
+            siteUrl: 'https://hospeda.com.ar',
+            now: new Date('2026-07-01T00:00:00Z')
+        });
+
+        expect(body).toContain('Sede en Concepción del Uruguay, Entre Ríos.');
+    });
+
     it('escapes brackets in names so the link stays well-formed', () => {
         const body = renderLlmsIndex({
             catalog: {

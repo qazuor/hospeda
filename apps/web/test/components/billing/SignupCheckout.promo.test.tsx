@@ -48,9 +48,10 @@ describe('HOS-2382 checkout confirmation with a promo', () => {
         );
         const summary = screen.getByTestId('signup-checkout-plan-summary');
         expect(within(summary).getByText('Básico')).toBeInTheDocument();
-        expect(
-            within(summary).getByText('$ 14.400', { exact: false, selector: 'dd' })
-        ).toBeInTheDocument();
+        // HOS-3143: a limited promo shows the first charges and the regular charge as two rows.
+        expect(text(within(summary).getByTestId('signup-checkout-first-charge'))).toContain(
+            '$ 14.400'
+        );
         expect(within(summary).getByText('por mes', { exact: true })).toBeInTheDocument();
         expect(text(within(summary).getByTestId('signup-checkout-list-price'))).toBe('$ 18.000');
         expect(text(screen.getByTestId('signup-checkout-promo'))).toBe(

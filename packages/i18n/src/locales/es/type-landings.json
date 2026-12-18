@@ -2,9 +2,9 @@
     "choosingTitle": "Cómo elegir",
     "faqTitle": "Preguntas frecuentes",
     "inventory": {
-        "complete": "Hoy tenemos {{count}} opciones en Hospeda. Podés explorar, por ejemplo, las de estos destinos: {{places}}.",
-        "single": "Hoy tenemos {{count}} opción en Hospeda. Mirá los detalles para ver si va con tu plan.",
-        "countOnly": "Hoy tenemos {{count}} opciones en Hospeda. Mirá cuál va mejor con tu plan."
+        "complete": "Hay {{count}} opciones publicadas en Hospeda. Podés explorar, por ejemplo, las de estos destinos: {{places}}.",
+        "single": "Hay {{count}} opción publicada en Hospeda. Mirá los detalles para ver si va con tu plan.",
+        "countOnly": "Hay {{count}} opciones publicadas en Hospeda. Mirá cuál va mejor con tu plan."
     },
     "accommodation": {
         "APARTMENT": {
@@ -105,7 +105,7 @@
             "tip2": "Confirmá si la habitación tiene entrada independiente.",
             "tip3": "Mirá si hay escritorio o lugar para abrir la valija.",
             "question1": "¿El baño queda dentro del cuarto?",
-            "answer1": "Puede ser interno, externo de uso exclusivo o compartido. Buscá ese dato en la ficha o preguntalo.",
+            "answer1": "Puede ser interno, externo de uso exclusivo o compartido. Preguntalo al anfitrión antes de reservar.",
             "question2": "¿Puedo usar la cocina de la propiedad?",
             "answer2": "El acceso a la cocina no está implícito en el alquiler de un cuarto. Acordá qué podés usar y cuándo.",
             "question3": "¿Hay límites para volver de noche?",

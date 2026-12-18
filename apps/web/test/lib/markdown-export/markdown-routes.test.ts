@@ -5,13 +5,16 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
+    buildHomeMarkdownPath,
     buildMarkdownPath,
     isMarkdownTwinPath,
     MARKDOWN_ENTITY_ROUTES,
     matchDestinationHierarchyPath,
     matchMarkdownDetailPath,
+    matchMarkdownHomePath,
     negotiateDestinationHierarchyRedirect,
     negotiateMarkdownRedirect,
+    negotiatesOnAccept,
     prefersMarkdown
 } from '@/lib/markdown-export/markdown-routes';
 import { isStaticAssetRoute } from '@/lib/middleware-helpers';
@@ -157,6 +160,90 @@ describe('isMarkdownTwinPath', () => {
         '/x/es/alojamientos/casa.md'
     ])('does not match %s', (path) => {
         expect(isMarkdownTwinPath({ path })).toBe(false);
+    });
+});
+
+describe('the locale home (HOS-3146)', () => {
+    it.each([
+        ['/es/', 'es'],
+        ['/en/', 'en'],
+        ['/pt/', 'pt']
+    ])('matches the home %s', (path, locale) => {
+        expect(matchMarkdownHomePath({ path })).toBe(locale);
+    });
+
+    it.each([
+        '/',
+        '/fr/',
+        '/es',
+        '/es/alojamientos/',
+        '/es/index.md'
+    ])('does not match %s', (path) => {
+        expect(matchMarkdownHomePath({ path })).toBeNull();
+    });
+
+    it('builds the home twin path', () => {
+        expect(buildHomeMarkdownPath({ locale: 'pt' })).toBe('/pt/index.md');
+    });
+
+    it.each(['/es/index.md', '/en/index.md', '/pt/index.md'])('treats %s as a twin', (path) => {
+        expect(isMarkdownTwinPath({ path })).toBe(true);
+    });
+
+    it.each([
+        '/fr/index.md',
+        '/index.md',
+        '/es/index.md/',
+        '/es/mi-cuenta/index.md'
+    ])('does not treat %s as a twin', (path) => {
+        expect(isMarkdownTwinPath({ path })).toBe(false);
+    });
+
+    it('answers an agent on the home a non-storable 303 to its twin, with Vary: Accept', () => {
+        // Act
+        const response = negotiateMarkdownRedirect({
+            method: 'GET',
+            path: '/en/',
+            accept: 'text/markdown'
+        });
+
+        // Assert
+        expect(response?.status).toBe(303);
+        expect(response?.headers.get('Location')).toBe('/en/index.md');
+        expect(response?.headers.get('Vary')).toBe('Accept');
+        expect(response?.headers.get('Cache-Control')).toBe('private, no-store');
+    });
+
+    it('leaves the home to a browser', () => {
+        expect(
+            negotiateMarkdownRedirect({
+                method: 'GET',
+                path: '/es/',
+                accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+            })
+        ).toBeNull();
+    });
+});
+
+describe('negotiatesOnAccept (Vary: Accept on the HTML)', () => {
+    it.each([
+        '/es/alojamientos/casa-del-rio/',
+        '/es/destinos/entre-rios/colon/',
+        '/es/',
+        '/en/',
+        '/pt/'
+    ])('is true for %s', (path) => {
+        expect(negotiatesOnAccept({ path })).toBe(true);
+    });
+
+    it.each([
+        '/',
+        '/fr/',
+        '/es/alojamientos/',
+        '/es/mi-cuenta/',
+        '/es/index.md'
+    ])('is false for %s', (path) => {
+        expect(negotiatesOnAccept({ path })).toBe(false);
     });
 });
 

@@ -243,6 +243,8 @@ export async function typedCode(input: {
     readonly usableWithAnotherActive?: boolean;
     readonly systemPurpose?: 'REFERRAL_REFEREE';
     readonly totalQuota?: number | null;
+    /** Charges the discount lasts (`N_CHARGES`); the first charge only when absent. */
+    readonly durationCharges?: number;
 }) {
     const [code] = await getServiceTestDb()
         .insert(promoCodes)
@@ -251,8 +253,8 @@ export async function typedCode(input: {
             effectKind: 'DISCOUNT',
             discountKind: input.discountKind,
             value: input.value,
-            durationKind: 'FIRST_CHARGE',
-            durationCharges: null,
+            durationKind: input.durationCharges === undefined ? 'FIRST_CHARGE' : 'N_CHARGES',
+            durationCharges: input.durationCharges ?? null,
             allVerticals: true,
             verticals: null,
             totalQuota: input.totalQuota ?? null,

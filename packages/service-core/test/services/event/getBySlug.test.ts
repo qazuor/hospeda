@@ -1,5 +1,10 @@
 import { EventModel } from '@repo/db';
-import { PermissionEnum, VisibilityEnum } from '@repo/schemas';
+import {
+    DestinationTypeEnum,
+    EventPublicSchema,
+    PermissionEnum,
+    VisibilityEnum
+} from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { EventService } from '../../../src/services/event/event.service';
 import { createActor } from '../../factories/actorFactory';
@@ -44,6 +49,42 @@ describe('EventService.getBySlug', () => {
         const result = await service.getBySlug(actor, slug);
         expectSuccess(result);
         expect(result.data).toMatchObject(publicEvent);
+    });
+
+    it('exposes the joined city through the public detail response schema', async () => {
+        const destination = {
+            id: '26e92382-d8ae-5c91-9e5c-210ff0d3f3e3',
+            name: 'Concepción del Uruguay',
+            slug: 'concepcion-del-uruguay',
+            summary: 'Ciudad de Entre Ríos',
+            destinationType: DestinationTypeEnum.CITY,
+            level: 4,
+            pathIds: '/26e92382-d8ae-5c91-9e5c-210ff0d3f3e3',
+            path: '/argentina/litoral/entre-rios/uruguay/concepcion-del-uruguay'
+        };
+        const location = {
+            id: '85a8b382-36a4-4c8e-b2a7-32caee61d0af',
+            slug: 'predio-multieventos-cdu',
+            destinationId: destination.id,
+            placeName: 'Predio Multieventos'
+        };
+        const event = createMockEvent({ slug, visibility: VisibilityEnum.PUBLIC });
+        const findWithRelations = vi.mocked(modelMock.findOneWithRelations);
+        findWithRelations.mockImplementation(async (_where, relations) => ({
+            ...event,
+            location: {
+                ...location,
+                ...(typeof relations.location === 'object' &&
+                    relations.location.destination === true && { destination })
+            }
+        }));
+
+        const result = await service.getBySlug(actor, slug);
+        expectSuccess(result);
+        const payload = EventPublicSchema.parse(result.data);
+
+        expect(payload.location?.cityDestination).toStrictEqual(destination);
+        expect(payload.location).not.toHaveProperty('destination');
     });
 
     it('should return a private event if actor has EVENT_VIEW_PRIVATE', async () => {

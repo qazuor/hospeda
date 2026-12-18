@@ -26,7 +26,13 @@ export const MyReferralItemSchema = z.strictObject({
     /** `null` while no reward exists for the referral. */
     rewardStatus: ReferralRewardStatusSchema.nullable(),
     /** The referee's first name only, or `null` when the account has none. */
-    refereeDisplayName: z.string().min(1).nullable()
+    refereeDisplayName: z.string().min(1).nullable(),
+    /**
+     * True when the referral changed (signup, first charge, reward applied or
+     * banked) after the referrer last opened Mi cuenta > Referidos, measured
+     * against the marker as it stood BEFORE this read (HOS-3144).
+     */
+    isNew: z.boolean()
 });
 export type MyReferralItem = z.infer<typeof MyReferralItemSchema>;
 
@@ -66,8 +72,33 @@ export const MyReferralsResponseSchema = z.discriminatedUnion('eligible', [
         code: ReferralCodeValueSchema,
         link: z.url(),
         program: MyReferralsProgramSchema,
+        /**
+         * The server instant this answer was read at (HOS-3144). The referrals
+         * island sends it back to `POST /me/seen`, so a change committed after
+         * this read is never marked seen without having been shown.
+         */
+        readAt: z.iso.datetime(),
         referrals: z.array(MyReferralItemSchema),
         summary: MyReferralsSummarySchema
     })
 ]);
 export type MyReferralsResponse = z.infer<typeof MyReferralsResponseSchema>;
+
+/**
+ * Body of `POST /api/v1/protected/referrals/me/seen` (HOS-3144): the `readAt`
+ * of the `GET /me` answer the page rendered. The server stores the later of
+ * the current marker and this value, never past its own clock.
+ */
+export const MyReferralsSeenBodySchema = z.strictObject({
+    readAt: z.iso.datetime()
+});
+export type MyReferralsSeenBody = z.infer<typeof MyReferralsSeenBodySchema>;
+
+/**
+ * Response of `POST /api/v1/protected/referrals/me/seen` (HOS-3144): the instant
+ * the referrer's «referrals last seen» marker holds after the call.
+ */
+export const MyReferralsSeenResponseSchema = z.strictObject({
+    seenAt: z.iso.datetime()
+});
+export type MyReferralsSeenResponse = z.infer<typeof MyReferralsSeenResponseSchema>;

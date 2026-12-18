@@ -24,7 +24,8 @@ import {
     CreditCardIcon,
     type IconProps,
     ReceiptIcon,
-    StarIcon
+    StarIcon,
+    UsersIcon
 } from '@repo/icons';
 import type { PendingItemKind } from '@repo/schemas';
 import type { ComponentType } from 'react';
@@ -40,7 +41,8 @@ const KIND_ICONS: Readonly<Partial<Record<PendingItemKind, ComponentType<IconPro
     benefit_usages_to_confirm: ReceiptIcon,
     reviews_to_answer: StarIcon,
     plan_payment_overdue: CreditCardIcon,
-    draft_missing_publish_data: AlertTriangleIcon
+    draft_missing_publish_data: AlertTriangleIcon,
+    referral_updates: UsersIcon
 };
 
 /** Props of {@link PendingItemsBlock}. */

@@ -40,6 +40,8 @@ import { destinationsApi, partnerApi, SSR_PUBLIC_CACHE_TTL_MS, statsApi } from "
 import { toPartnerData } from "@/lib/api/transforms";
 import { BRAND_NAME, ORGANIZATION_INFO, SOCIAL_PROFILE_URLS } from "@/lib/constants";
 import { getSiteUrl } from "@/lib/env";
+import { buildHomeMarkdownPath } from "@/lib/markdown-export/markdown-routes";
+import { buildCanonicalUrl } from "@/lib/seo/canonical-url";
 import { shouldShowSocialProof } from "@/lib/home-guards";
 import { createTranslations, SUPPORTED_LOCALES } from "@/lib/i18n";
 import type { SupportedLocale } from "@/lib/i18n";
@@ -253,6 +255,14 @@ const categoryTiles = [
         imagesrcset={heroFirstSlide.avifSrcset}
         imagesizes={HERO_IMAGE_SIZES}
         fetchpriority="high"
+    />
+
+    <!-- The Markdown twin for AI agents (HOS-3146), like DetailLayout's (HOS-962). -->
+    <link
+        slot="head-extra"
+        rel="alternate"
+        type="text/markdown"
+        href={buildCanonicalUrl({ path: buildHomeMarkdownPath({ locale }), siteUrl })}
     />
 
     <!-- Site-level structured data (SPEC-157 REQ-5) -->

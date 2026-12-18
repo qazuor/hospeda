@@ -7,7 +7,9 @@ import {
     type MyRefereeDiscountResponse,
     MyRefereeDiscountResponseSchema,
     type MyReferralsResponse,
-    MyReferralsResponseSchema
+    MyReferralsResponseSchema,
+    type MyReferralsSeenResponse,
+    MyReferralsSeenResponseSchema
 } from '@repo/schemas';
 import { apiClient } from './client';
 import type { ApiResult } from './types';
@@ -41,6 +43,41 @@ export const referralsApi = {
                 error: {
                     status: 502,
                     message: 'Invalid referrals response',
+                    code: 'INVALID_RESPONSE'
+                }
+            };
+        }
+        return { ok: true, data: parsed.data };
+    },
+
+    /**
+     * `POST /api/v1/protected/referrals/me/seen` (HOS-3144).
+     *
+     * Records that the referrer saw their referrals as read at `readAt` (the
+     * `readAt` of the `getMine` answer the page rendered), so a change that
+     * landed after that read stays unseen. Being a successful protected
+     * mutation, the API client also drops the pending-items snapshot and fires
+     * the stale event, so the `referral_updates` badge clears.
+     *
+     * @param input.readAt - `readAt` of the rendered `getMine` answer
+     */
+    async markSeen({
+        readAt
+    }: {
+        readonly readAt: string;
+    }): Promise<ApiResult<MyReferralsSeenResponse>> {
+        const result = await apiClient.postProtected<unknown>({
+            path: `${PROTECTED}/referrals/me/seen`,
+            body: { readAt }
+        });
+        if (!result.ok) return result;
+        const parsed = MyReferralsSeenResponseSchema.safeParse(result.data);
+        if (!parsed.success) {
+            return {
+                ok: false,
+                error: {
+                    status: 502,
+                    message: 'Invalid referrals seen response',
                     code: 'INVALID_RESPONSE'
                 }
             };
