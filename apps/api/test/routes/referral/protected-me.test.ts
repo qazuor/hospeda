@@ -53,6 +53,7 @@ const eligiblePayload = {
     code: 'AB3K9X2Q',
     link: 'http://localhost:4321/r/AB3K9X2Q/',
     program: { rewardMonths: 1, annualCapMonths: 6 },
+    readAt: '2026-12-15T12:00:00.000Z',
     referrals: [
         {
             id: '33333333-3333-4333-8333-333333333333',
@@ -61,7 +62,8 @@ const eligiblePayload = {
             qualifiedAt: null,
             rewardKind: null,
             rewardStatus: null,
-            refereeDisplayName: 'Lucía'
+            refereeDisplayName: 'Lucía',
+            isNew: true
         }
     ],
     summary: { monthsApplied: 0, monthsBanked: 0, capRemainingMonths: 6 }
@@ -126,6 +128,9 @@ describe('GET /api/v1/protected/referrals/me', () => {
                 readCourtesyPauseFact: async () => ({ hasCourtesyPausedSubscription: false })
             },
             getOrCreateCode: async () => ({ code: 'AB3K9X2Q' }),
+            seenStore: {
+                readSeenAt: async () => ({ seenAt: new Date('2026-12-05T00:00:00.000Z') })
+            },
             referralModel: {
                 listForReferrer: async () => ({
                     rows: [
@@ -134,11 +139,14 @@ describe('GET /api/v1/protected/referrals/me', () => {
                             status: 'REWARDED',
                             createdAt: new Date('2026-12-01T10:00:00.000Z'),
                             qualifiedAt: new Date('2026-12-10T10:00:00.000Z'),
+                            firstChargeAt: new Date('2026-12-03T10:00:00.000Z'),
+                            rewardedAt: new Date('2026-12-11T10:00:00.000Z'),
                             refereeFirstName: 'Lucía Gómez',
                             rewardKind: 'COURTESY_MONTH',
                             rewardStatus: 'APPLIED',
                             rewardMonths: 1,
-                            rewardCreatedAt: new Date('2026-12-11T10:00:00.000Z')
+                            rewardCreatedAt: new Date('2026-12-11T10:00:00.000Z'),
+                            rewardAppliedAt: new Date('2026-12-11T10:00:00.000Z')
                         }
                     ]
                 })
@@ -161,7 +169,8 @@ describe('GET /api/v1/protected/referrals/me', () => {
         expect(parsed.data).toMatchObject({
             eligible: true,
             link: expect.stringMatching(/\/r\/AB3K9X2Q\/$/),
-            referrals: [{ refereeDisplayName: 'Lucía', rewardStatus: 'APPLIED' }],
+            readAt: NOW.toISOString(),
+            referrals: [{ refereeDisplayName: 'Lucía', rewardStatus: 'APPLIED', isNew: true }],
             summary: { monthsApplied: 1, monthsBanked: 0, capRemainingMonths: 5 }
         });
     });

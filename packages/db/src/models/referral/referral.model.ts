@@ -20,12 +20,18 @@ export interface ReferrerReferralRow {
     readonly status: string;
     readonly createdAt: Date;
     readonly qualifiedAt: Date | null;
+    /** The referee's first credited charge (the move to `QUALIFYING`). */
+    readonly firstChargeAt: Date | null;
+    /** When the referral became `REWARDED`. */
+    readonly rewardedAt: Date | null;
     /** `users.first_name` of the referee; the caller masks it before showing it. */
     readonly refereeFirstName: string | null;
     readonly rewardKind: string | null;
     readonly rewardStatus: string | null;
     readonly rewardMonths: number | null;
     readonly rewardCreatedAt: Date | null;
+    /** When the reward was applied (`APPLIED`). */
+    readonly rewardAppliedAt: Date | null;
 }
 
 /** Model for referrals. */
@@ -102,11 +108,14 @@ export class ReferralModel extends BaseModelImpl<SelectReferral> {
                 status: referrals.status,
                 createdAt: referrals.createdAt,
                 qualifiedAt: referrals.qualifiedAt,
+                firstChargeAt: referrals.firstChargeAt,
+                rewardedAt: referrals.rewardedAt,
                 refereeFirstName: users.firstName,
                 rewardKind: referralRewards.kind,
                 rewardStatus: referralRewards.status,
                 rewardMonths: referralRewards.months,
-                rewardCreatedAt: referralRewards.createdAt
+                rewardCreatedAt: referralRewards.createdAt,
+                rewardAppliedAt: referralRewards.appliedAt
             })
             .from(referrals)
             .leftJoin(users, and(eq(users.id, referrals.refereeUserId), isNull(users.deletedAt)))

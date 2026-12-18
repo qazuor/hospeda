@@ -11,14 +11,19 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mockGetMine = vi.fn();
+const mockMarkSeen = vi.fn();
 
 vi.mock('@/lib/api/endpoints-protected-referrals', () => ({
-    referralsApi: { getMine: (...args: unknown[]) => mockGetMine(...args) }
+    referralsApi: {
+        getMine: (...args: unknown[]) => mockGetMine(...args),
+        markSeen: (...args: unknown[]) => mockMarkSeen(...args)
+    }
 }));
 
 import { ReferralsPanel } from '../../../../src/components/account/referrals/ReferralsPanel.client';
 
 const LINK = 'https://hospeda.com.ar/r/AB3K9X2Q/';
+const READ_AT = '2026-12-18T09:59:00.000Z';
 
 const eligible = (referrals: readonly Record<string, unknown>[] = []) => ({
     ok: true,
@@ -28,6 +33,7 @@ const eligible = (referrals: readonly Record<string, unknown>[] = []) => ({
         code: 'AB3K9X2Q',
         link: LINK,
         program: { rewardMonths: 1, annualCapMonths: 6 },
+        readAt: READ_AT,
         referrals,
         summary: { monthsApplied: 2, monthsBanked: 1, capRemainingMonths: 3 }
     }
@@ -266,5 +272,73 @@ describe('ReferralsPanel (HOS-3058)', () => {
                 `${message} ${LINK}`
             );
         });
+    });
+});
+
+describe('ReferralsPanel — referral updates (HOS-3144)', () => {
+    it('badges only the rows the API flags as new', async () => {
+        // Arrange
+        mockMarkSeen.mockResolvedValue({ ok: true, data: { seenAt: '2026-12-18T10:00:00.000Z' } });
+        mockGetMine.mockResolvedValue(
+            eligible([
+                referral({ id: '33333333-3333-4333-8333-333333333333', isNew: true }),
+                referral({
+                    id: '44444444-4444-4444-8444-444444444444',
+                    refereeDisplayName: 'Mateo',
+                    isNew: false
+                })
+            ])
+        );
+
+        // Act
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        // Assert
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', 'ready'));
+        const badges = screen.getAllByText('Nuevo');
+        expect(badges).toHaveLength(1);
+        const newRow = container.querySelector('[data-row="33333333-3333-4333-8333-333333333333"]');
+        const oldRow = container.querySelector('[data-row="44444444-4444-4444-8444-444444444444"]');
+        expect(newRow?.textContent).toContain('Nuevo');
+        expect(oldRow?.textContent).not.toContain('Nuevo');
+    });
+
+    it('marks the referrals seen once, after the read that drew the badges, up to its readAt', async () => {
+        mockMarkSeen.mockResolvedValue({ ok: true, data: { seenAt: '2026-12-18T10:00:00.000Z' } });
+        mockGetMine.mockResolvedValue(eligible([referral({ isNew: true })]));
+
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(mockMarkSeen).toHaveBeenCalledTimes(1));
+        // The marker moves only up to the instant the rendered list was read.
+        expect(mockMarkSeen).toHaveBeenCalledWith({ readAt: READ_AT });
+        expect(mockGetMine.mock.invocationCallOrder[0]).toBeLessThan(
+            mockMarkSeen.mock.invocationCallOrder[0] ?? 0
+        );
+        // The badges of this read stay on screen after the marker moved.
+        expect(panel(container)).toHaveAttribute('data-state', 'ready');
+        expect(screen.getByText('Nuevo')).toBeInTheDocument();
+    });
+
+    it('keeps the page usable when marking seen fails', async () => {
+        mockMarkSeen.mockRejectedValue(new Error('network'));
+        mockGetMine.mockResolvedValue(eligible([referral({ isNew: true })]));
+
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(mockMarkSeen).toHaveBeenCalledTimes(1));
+        expect(panel(container)).toHaveAttribute('data-state', 'ready');
+    });
+
+    it.each([
+        ['locked', { ok: true, data: { eligible: false, enabled: true } }],
+        ['error', { ok: false, error: { status: 500, message: 'boom' } }]
+    ])('does not mark anything seen in the %s state', async (state, answer) => {
+        mockGetMine.mockResolvedValue(answer);
+
+        const { container } = render(<ReferralsPanel locale="es" />);
+
+        await waitFor(() => expect(panel(container)).toHaveAttribute('data-state', state));
+        expect(mockMarkSeen).not.toHaveBeenCalled();
     });
 });

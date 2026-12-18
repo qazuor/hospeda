@@ -202,7 +202,8 @@ describe('pending source registry', () => {
         'benefit_usages_to_confirm',
         'reviews_to_answer',
         'plan_payment_overdue',
-        'draft_missing_publish_data'
+        'draft_missing_publish_data',
+        'referral_updates'
     ];
     let sources: readonly PendingSource[];
 
@@ -218,8 +219,13 @@ describe('pending source registry', () => {
             },
             canRespondToReviews: unused,
             countOverduePlans: async () => 2,
-            findIncompleteDrafts: async () => ['/mi-cuenta/propiedades/draft-id/editar']
+            findIncompleteDrafts: async () => ['/mi-cuenta/propiedades/draft-id/editar'],
+            countReferralUpdates: async () => ({ count: 1 })
         });
+    });
+
+    it('registers one source per declared kind, and nothing else', () => {
+        expect(sources.map((s) => s.kind).sort()).toEqual([...ALL].sort());
     });
 
     it('has exactly one source for every kind', () => {

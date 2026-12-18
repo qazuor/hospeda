@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createBenefitUsagesToConfirmSource } from '../../../src/services/pending-items/sources/benefit-usages-to-confirm.source';
 import { createGuestUnreadMessagesSource } from '../../../src/services/pending-items/sources/guest-unread-messages.source';
 import { createOwnerUnreadMessagesSource } from '../../../src/services/pending-items/sources/owner-unread-messages.source';
+import { createReferralUpdatesSource } from '../../../src/services/pending-items/sources/referral-updates.source';
 import { createReviewsToAnswerSource } from '../../../src/services/pending-items/sources/reviews-to-answer.source';
 import type { ServiceOutput } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
@@ -200,6 +201,43 @@ describe('reviews_to_answer source (three verticals, HOS-3117)', () => {
         ports.venue.countUnansweredReceived = vi.fn(
             fail
         ) as unknown as typeof ports.venue.countUnansweredReceived;
+
+        await expect(source.count({ actor: createActor() })).rejects.toThrow('boom');
+    });
+});
+
+describe('referral_updates source (HOS-3144)', () => {
+    it('is an informational item linking to the referrals page, for every signed-in actor', () => {
+        // Arrange
+        const source = createReferralUpdatesSource({ countReferralUpdates: vi.fn() });
+
+        // Act / Assert
+        expect(source.kind).toBe('referral_updates');
+        expect(source.severity).toBe('info');
+        expect(source.href).toBe('/mi-cuenta/referidos');
+        expect(source.appliesTo({ actor: createActor() })).toBe(true);
+    });
+
+    it('counts the actor own referral updates', async () => {
+        // Arrange
+        const countReferralUpdates = vi.fn(async () => ({ count: 2 }));
+        const source = createReferralUpdatesSource({ countReferralUpdates });
+        const actor = createActor();
+
+        // Act
+        const result = await source.count({ actor });
+
+        // Assert
+        expect(result).toEqual({ count: 2 });
+        expect(countReferralUpdates).toHaveBeenCalledWith({ userId: actor.id });
+    });
+
+    it('throws when the count fails, so the response turns partial', async () => {
+        const source = createReferralUpdatesSource({
+            countReferralUpdates: vi.fn(async () => {
+                throw new Error('boom');
+            })
+        });
 
         await expect(source.count({ actor: createActor() })).rejects.toThrow('boom');
     });

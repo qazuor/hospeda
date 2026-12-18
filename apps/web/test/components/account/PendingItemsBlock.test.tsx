@@ -5,6 +5,7 @@
  * partial retry message, a 401, and the badge reading the same snapshot.
  */
 
+import { PendingItemKindSchema } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountTabBarBadge } from '../../../src/components/account/AccountTabBarBadge.client';
@@ -99,6 +100,64 @@ describe('PendingItemsBlock', () => {
                 ?.getAttribute('href')
         ).toContain('/pt/mi-cuenta/resenas-recibidas/');
         expect(screen.getByRole('heading', { name: 'Para resolver' })).toBeTruthy();
+    });
+
+    it('HOS-3144: renders the referral updates item, linked to Mi cuenta > Referidos', async () => {
+        // Arrange
+        mocks.getPending.mockResolvedValue(
+            ok({
+                total: 2,
+                partial: false,
+                items: [
+                    {
+                        kind: 'referral_updates',
+                        count: 2,
+                        href: '/mi-cuenta/referidos',
+                        severity: 'info'
+                    }
+                ]
+            })
+        );
+
+        // Act
+        const { container } = render(<PendingItemsBlock locale="es" />);
+
+        // Assert
+        await waitFor(() =>
+            expect(
+                container.querySelector('a[data-pending-kind="referral_updates"]')
+            ).not.toBeNull()
+        );
+        const row = container.querySelector('a[data-pending-kind="referral_updates"]');
+        expect(row?.getAttribute('href')).toBe('/es/mi-cuenta/referidos/');
+        expect(row?.textContent).toContain('Novedades de tus referidos');
+        expect(row?.textContent).toContain('2');
+    });
+
+    it('knows every declared pending kind: none is skipped for a missing icon', async () => {
+        // Arrange: one item per kind the schema declares (append-only).
+        const kinds = PendingItemKindSchema.options;
+        mocks.getPending.mockResolvedValue(
+            ok({
+                total: kinds.length,
+                partial: false,
+                items: kinds.map((kind) => ({
+                    kind,
+                    count: 1,
+                    href: '/mi-cuenta',
+                    severity: 'info'
+                }))
+            })
+        );
+
+        // Act
+        const { container } = render(<PendingItemsBlock locale="es" />);
+
+        // Assert
+        await waitFor(() =>
+            expect(container.querySelectorAll('a[data-pending-kind]')).toHaveLength(kinds.length)
+        );
+        expect(container.textContent).not.toContain('account.pending.');
     });
 
     it('shows «Todo al día» with nothing pending and partial false', async () => {
