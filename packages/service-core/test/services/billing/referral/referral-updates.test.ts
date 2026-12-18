@@ -34,19 +34,41 @@ function facts(overrides: Partial<ReferralChangeFacts> = {}): ReferralChangeFact
     };
 }
 
+const NOW = new Date('2026-12-18T12:00:00.000Z');
+
+type Access = 'ELIGIBLE' | 'DISABLED' | 'INELIGIBLE' | 'COURTESY_PAUSED';
+
 function makeDeps(input: {
     rows?: ReferralChangeFacts[];
     seenAt?: Date | null;
     updated?: boolean;
+    storedAfterWrite?: Date | null;
+    access?: Access;
 }) {
+    const access = input.access ?? 'ELIGIBLE';
     const listForReferrer = vi.fn(async () => ({ rows: input.rows ?? [] }));
     const readSeenAt = vi.fn(async () => ({ seenAt: input.seenAt ?? null }));
-    const writeSeenAt = vi.fn(async () => ({ updated: input.updated ?? true }));
+    const writeSeenAt = vi.fn(async ({ seenAt }: { seenAt: Date }) => ({
+        updated: input.updated ?? true,
+        seenAt: input.updated === false ? null : (input.storedAfterWrite ?? seenAt)
+    }));
+    const getProgram = vi.fn(async () => ({
+        program: { enabled: access !== 'DISABLED', rewardMonths: 1, annualCapMonths: 6 }
+    }));
+    const readFacts = vi.fn(async () => ({
+        hasPayingSubscription: access === 'ELIGIBLE',
+        hasRunningTrial: false
+    }));
+    const readCourtesyPauseFact = vi.fn(async () => ({
+        hasCourtesyPausedSubscription: access === 'COURTESY_PAUSED'
+    }));
     const deps = {
         referralModel: { listForReferrer },
-        seenStore: { readSeenAt, writeSeenAt }
+        seenStore: { readSeenAt, writeSeenAt },
+        referralProgramModel: { getProgram },
+        eligibilityReader: { readFacts, readCourtesyPauseFact }
     } as unknown as ReferralUpdatesDeps;
-    return { deps, listForReferrer, readSeenAt, writeSeenAt };
+    return { deps, listForReferrer, readSeenAt, writeSeenAt, readFacts };
 }
 
 describe('referralLastChangeAt', () => {
@@ -135,12 +157,44 @@ describe('isReferralUpdatedSince', () => {
 });
 
 describe('countReferralUpdates', () => {
+    it.each([
+        ['the program is disabled', 'DISABLED'],
+        ['the user may not refer (e.g. cancelled their plan)', 'INELIGIBLE']
+    ] as const)('answers 0 when %s, so an item the page cannot clear never appears', async (_label, access) => {
+        // Arrange: referrals that changed after the marker exist.
+        const { deps, listForReferrer } = makeDeps({
+            access,
+            rows: [facts({ createdAt: AFTER })],
+            seenAt: SEEN
+        });
+
+        // Act
+        const result = await countReferralUpdates({ userId: USER, now: NOW, deps });
+
+        // Assert
+        expect(result).toEqual({ count: 0 });
+        expect(listForReferrer).not.toHaveBeenCalled();
+    });
+
+    it('counts for a referrer paused by the reward courtesy, like the page shows them', async () => {
+        const { deps, readFacts } = makeDeps({
+            access: 'COURTESY_PAUSED',
+            rows: [facts({ createdAt: AFTER })],
+            seenAt: SEEN
+        });
+
+        const result = await countReferralUpdates({ userId: USER, now: NOW, deps });
+
+        expect(result).toEqual({ count: 1 });
+        expect(readFacts).toHaveBeenCalledWith({ userId: USER, now: NOW });
+    });
+
     it('answers 0 for a user who referred nobody, without reading the marker', async () => {
         // Arrange
         const { deps, listForReferrer, readSeenAt } = makeDeps({});
 
         // Act
-        const result = await countReferralUpdates({ userId: USER, deps });
+        const result = await countReferralUpdates({ userId: USER, now: NOW, deps });
 
         // Assert
         expect(result).toEqual({ count: 0 });
@@ -158,7 +212,7 @@ describe('countReferralUpdates', () => {
             seenAt: null
         });
 
-        const result = await countReferralUpdates({ userId: USER, deps });
+        const result = await countReferralUpdates({ userId: USER, now: NOW, deps });
 
         expect(result).toEqual({ count: 2 });
         expect(readSeenAt).toHaveBeenCalledWith({ userId: USER });
@@ -181,7 +235,7 @@ describe('countReferralUpdates', () => {
             seenAt: SEEN
         });
 
-        const result = await countReferralUpdates({ userId: USER, deps });
+        const result = await countReferralUpdates({ userId: USER, now: NOW, deps });
 
         expect(result).toEqual({ count: 2 });
     });
@@ -192,13 +246,15 @@ describe('countReferralUpdates', () => {
             seenAt: SEEN
         });
 
-        expect(await countReferralUpdates({ userId: USER, deps })).toEqual({ count: 0 });
+        expect(await countReferralUpdates({ userId: USER, now: NOW, deps })).toEqual({ count: 0 });
     });
 
     it('rejects a malformed user id without reading anything', async () => {
         const { deps, listForReferrer } = makeDeps({});
 
-        await expect(countReferralUpdates({ userId: 'nope', deps })).rejects.toMatchObject({
+        await expect(
+            countReferralUpdates({ userId: 'nope', now: NOW, deps })
+        ).rejects.toMatchObject({
             code: ServiceErrorCode.VALIDATION_ERROR
         });
         expect(listForReferrer).not.toHaveBeenCalled();
@@ -206,31 +262,56 @@ describe('countReferralUpdates', () => {
 });
 
 describe('markReferralsSeen', () => {
-    it('writes the marker at now and returns it', async () => {
-        // Arrange
+    it('stores the readAt of the rendered read, not the POST instant', async () => {
+        // Arrange: the GET read at AFTER, the POST arrives at LATER.
         const { deps, writeSeenAt } = makeDeps({});
 
         // Act
-        const result = await markReferralsSeen({ userId: USER, now: LATER, deps });
+        const result = await markReferralsSeen({ userId: USER, readAt: AFTER, now: LATER, deps });
 
-        // Assert
+        // Assert: a change between AFTER and LATER stays unseen.
+        expect(writeSeenAt).toHaveBeenCalledWith({ userId: USER, seenAt: AFTER });
+        expect(result).toEqual({ seenAt: AFTER });
+    });
+
+    it('clamps a readAt in the future to the server clock', async () => {
+        const future = new Date(NOW.getTime() + 86_400_000);
+        const { deps, writeSeenAt } = makeDeps({});
+
+        await markReferralsSeen({ userId: USER, readAt: future, now: NOW, deps });
+
+        expect(writeSeenAt).toHaveBeenCalledWith({ userId: USER, seenAt: NOW });
+    });
+
+    it('returns the marker the store kept when it was already later', async () => {
+        const { deps } = makeDeps({ storedAfterWrite: LATER });
+
+        const result = await markReferralsSeen({ userId: USER, readAt: AFTER, now: NOW, deps });
+
         expect(result).toEqual({ seenAt: LATER });
-        expect(writeSeenAt).toHaveBeenCalledWith({ userId: USER, seenAt: LATER });
     });
 
     it('answers NOT_FOUND when no live user row was written', async () => {
         const { deps } = makeDeps({ updated: false });
 
-        const error = await markReferralsSeen({ userId: USER, now: LATER, deps }).catch((e) => e);
+        const error = await markReferralsSeen({
+            userId: USER,
+            readAt: AFTER,
+            now: NOW,
+            deps
+        }).catch((e) => e);
 
         expect(error).toBeInstanceOf(ServiceError);
         expect(error.code).toBe(ServiceErrorCode.NOT_FOUND);
     });
 
-    it('rejects a malformed user id without writing', async () => {
+    it.each([
+        ['a malformed user id', '', AFTER],
+        ['an invalid readAt', USER, new Date('nope')]
+    ])('rejects %s without writing', async (_label, userId, readAt) => {
         const { deps, writeSeenAt } = makeDeps({});
 
-        await expect(markReferralsSeen({ userId: '', now: LATER, deps })).rejects.toMatchObject({
+        await expect(markReferralsSeen({ userId, readAt, now: NOW, deps })).rejects.toMatchObject({
             code: ServiceErrorCode.VALIDATION_ERROR
         });
         expect(writeSeenAt).not.toHaveBeenCalled();

@@ -36,12 +36,15 @@
 import {
     type ReferralModel,
     type ReferralSeenStore,
+    referralEligibilityReader,
     referralModel,
+    referralProgramModel,
     referralSeenStore
 } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { type ReferrerViewAccessDeps, resolveReferrerViewAccess } from './referrer-view-access';
 
 /** Reward statuses whose creation is news: banked now, or banked and later applied. */
 const NEWSWORTHY_REWARD_STATUSES: ReadonlySet<string> = new Set(['PENDING_APPLICATION', 'APPLIED']);
@@ -104,29 +107,42 @@ export function isReferralUpdatedSince(input: {
 }
 
 /** Persistence the functions below use; injectable for tests. */
-export interface ReferralUpdatesDeps {
+export interface ReferralUpdatesDeps extends ReferrerViewAccessDeps {
     readonly referralModel: Pick<ReferralModel, 'listForReferrer'>;
     readonly seenStore: Pick<ReferralSeenStore, 'readSeenAt' | 'writeSeenAt'>;
 }
 
 /** Built per call so importing service-core never touches the `@repo/db` instances. */
 function defaultDeps(): ReferralUpdatesDeps {
-    return { referralModel, seenStore: referralSeenStore };
+    return {
+        referralModel,
+        seenStore: referralSeenStore,
+        referralProgramModel,
+        eligibilityReader: referralEligibilityReader
+    };
 }
 
 const UserIdSchema = z.uuid();
 
 /**
  * Counts the referrer's referrals that changed since they last opened the
- * referrals page. A user who referred nobody answers 0.
+ * referrals page.
+ *
+ * Answers 0 whenever the page would not show the list (program disabled, or
+ * the user may not refer): the same gate as `getMyReferrals`
+ * ({@link resolveReferrerViewAccess}), because only the ready page moves the
+ * marker, so an item counted there could never clear. A user who referred
+ * nobody also answers 0.
  *
  * @param input.userId - The authenticated user
+ * @param input.now - The instant eligibility is measured at
  * @param input.deps - Optional injected dependencies (tests)
  * @returns `count`
  * @throws {ServiceError} `VALIDATION_ERROR` for a malformed user id
  */
 export async function countReferralUpdates(input: {
     readonly userId: string;
+    readonly now: Date;
     readonly deps?: ReferralUpdatesDeps;
 }): Promise<{ readonly count: number }> {
     const deps = input.deps ?? defaultDeps();
@@ -134,9 +150,12 @@ export async function countReferralUpdates(input: {
     if (!parsed.success) {
         throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Invalid user id');
     }
-    const { rows } = await deps.referralModel.listForReferrer({ referrerUserId: parsed.data });
+    const userId = parsed.data;
+    const access = await resolveReferrerViewAccess({ userId, now: input.now, deps });
+    if (access.status !== 'ELIGIBLE') return { count: 0 };
+    const { rows } = await deps.referralModel.listForReferrer({ referrerUserId: userId });
     if (rows.length === 0) return { count: 0 };
-    const { seenAt } = await deps.seenStore.readSeenAt({ userId: parsed.data });
+    const { seenAt } = await deps.seenStore.readSeenAt({ userId });
     const count = rows.filter(
         (row) => isReferralUpdatedSince({ referral: row, seenAt }).isNew
     ).length;
@@ -144,31 +163,44 @@ export async function countReferralUpdates(input: {
 }
 
 /**
- * Moves the referrer's marker to `now`: everything up to this instant is seen.
+ * Moves the referrer's marker up to the instant their page read the list.
+ *
+ * `readAt` is the `readAt` of the `GET /me` answer the page rendered, so a
+ * change committed after that read stays unseen. It is clamped to `now` (a
+ * client never sets a marker past the server clock), and the store keeps the
+ * later of this and the current marker (a stale tab never moves it back).
+ *
+ * Clock note: `readAt` and `now` come from the API clock (`getClock`), the same
+ * clock the referral engine stamps `first_charge_at`, `qualified_at`,
+ * `rewarded_at` and the reward timestamps with. Only `referral.created_at` is
+ * a database `now()` default; on one host the two agree within milliseconds.
  *
  * @param input.userId - The authenticated user
- * @param input.now - The new marker value
+ * @param input.readAt - When the rendered list was read
+ * @param input.now - The server instant (upper bound)
  * @param input.deps - Optional injected dependencies (tests)
- * @returns `seenAt`
+ * @returns `seenAt`: the marker the user holds afterwards
  * @throws {ServiceError} `VALIDATION_ERROR` for a malformed user id;
  *   `NOT_FOUND` when no live user row was written
  */
 export async function markReferralsSeen(input: {
     readonly userId: string;
+    readonly readAt: Date;
     readonly now: Date;
     readonly deps?: ReferralUpdatesDeps;
 }): Promise<{ readonly seenAt: Date }> {
     const deps = input.deps ?? defaultDeps();
     const parsed = UserIdSchema.safeParse(input.userId);
-    if (!parsed.success) {
-        throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Invalid user id');
+    if (!parsed.success || Number.isNaN(input.readAt.getTime())) {
+        throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Invalid referrals seen input');
     }
-    const { updated } = await deps.seenStore.writeSeenAt({
+    const candidate = input.readAt.getTime() > input.now.getTime() ? input.now : input.readAt;
+    const { updated, seenAt } = await deps.seenStore.writeSeenAt({
         userId: parsed.data,
-        seenAt: input.now
+        seenAt: candidate
     });
     if (!updated) {
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'User not found');
     }
-    return { seenAt: input.now };
+    return { seenAt: seenAt ?? candidate };
 }

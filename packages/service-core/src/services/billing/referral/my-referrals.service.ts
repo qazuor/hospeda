@@ -43,6 +43,7 @@ import { ServiceError } from '../../../types';
 import { maskFirstName } from './mask-first-name';
 import { getOrCreateReferralCode } from './referral-attribution.service';
 import { isReferralUpdatedSince } from './referral-updates';
+import { resolveReferrerViewAccess } from './referrer-view-access';
 
 /** Length of the rolling cap window, in days (spec §7.4: "the last 365 days"). */
 export const REFERRAL_CAP_WINDOW_DAYS = 365 as const;
@@ -178,23 +179,16 @@ export async function getMyReferrals(input: {
     }
     const { userId, siteUrl, now } = parsed.data;
 
-    const { program } = await deps.referralProgramModel.getProgram();
-    if (!program?.enabled) {
-        return { eligible: false, enabled: false };
-    }
-    const facts = await deps.eligibilityReader.readFacts({ userId, now });
-    if (!facts.hasPayingSubscription && !facts.hasRunningTrial) {
-        const { hasCourtesyPausedSubscription } =
-            await deps.eligibilityReader.readCourtesyPauseFact({ userId });
-        if (!hasCourtesyPausedSubscription) {
-            return { eligible: false, enabled: true };
-        }
-    }
+    const access = await resolveReferrerViewAccess({ userId, now, deps });
+    if (access.status === 'DISABLED') return { eligible: false, enabled: false };
+    if (access.status === 'INELIGIBLE') return { eligible: false, enabled: true };
+    const { program } = access;
 
     const { code } = await deps.getOrCreateCode({ userId });
     const { rows } = await deps.referralModel.listForReferrer({ referrerUserId: userId });
-    // Read only: the page island moves the marker afterwards (POST .../me/seen),
-    // so this answer still flags what changed since the PREVIOUS visit.
+    // Read only: the page island moves the marker afterwards (POST .../me/seen
+    // with this answer's `readAt`), so this answer still flags what changed
+    // since the PREVIOUS visit, and nothing after `now` is ever marked seen.
     const { seenAt } = await deps.seenStore.readSeenAt({ userId });
 
     const referrals: MyReferralItem[] = rows.map((row) => ({
@@ -228,6 +222,7 @@ export async function getMyReferrals(input: {
             rewardMonths: program.rewardMonths,
             annualCapMonths: program.annualCapMonths
         },
+        readAt: now.toISOString(),
         referrals,
         summary: summarizeReferralRewards({
             rewards,

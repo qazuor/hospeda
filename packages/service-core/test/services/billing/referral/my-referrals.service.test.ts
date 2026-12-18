@@ -221,6 +221,7 @@ describe('getMyReferrals — payload (AC-18)', () => {
             code: 'AB3K9X2Q',
             link: 'https://hospeda.com.ar/r/AB3K9X2Q/',
             program: { rewardMonths: 2, annualCapMonths: 8 },
+            readAt: NOW.toISOString(),
             referrals: [
                 {
                     id: '33333333-3333-4333-8333-333333333333',

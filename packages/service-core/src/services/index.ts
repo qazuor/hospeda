@@ -267,6 +267,7 @@ export * from './billing/referral/referral-stuck-resolution.service.js';
 export * from './billing/referral/referral-sweep-work.js';
 export * from './billing/referral/referral-updates.js';
 export * from './billing/referral/referral-void.service.js';
+export * from './billing/referral/referrer-view-access.js';
 export * from './billing/refund/confirm-refund.service.js';
 export * from './billing/refund/decline-refund.service.js';
 export * from './billing/refund/execute-refund.service.js';

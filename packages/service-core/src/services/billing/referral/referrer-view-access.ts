@@ -1,0 +1,64 @@
+/**
+ * @file referrer-view-access.ts
+ *
+ * Who sees the referrer's own view of the program (HOS-3058, HOS-3054 spec
+ * §7.5, owner decision D2). The ONE place this rule lives: `getMyReferrals`
+ * returns its ready list only for `ELIGIBLE`, and `countReferralUpdates`
+ * (HOS-3144) counts only for `ELIGIBLE`, so a pending item can never point at
+ * a page that cannot show it (and so cannot clear it).
+ *
+ * - `DISABLED`: `referral_program.enabled` is false (or the row is missing).
+ * - `INELIGIBLE`: no paying title, no running trial, and no `PRINCIPAL`
+ *   paused by an open courtesy (the reward month itself, view-only addition).
+ * - `ELIGIBLE`: everything else; carries the program row.
+ */
+import type { ReferralEligibilityReader, ReferralProgramModel } from '@repo/db';
+
+/** Persistence the gate reads. */
+export interface ReferrerViewAccessDeps {
+    readonly referralProgramModel: Pick<ReferralProgramModel, 'getProgram'>;
+    readonly eligibilityReader: Pick<
+        ReferralEligibilityReader,
+        'readFacts' | 'readCourtesyPauseFact'
+    >;
+}
+
+/** The program values the ready view needs. */
+export interface ReferrerViewProgram {
+    readonly rewardMonths: number;
+    readonly annualCapMonths: number;
+}
+
+/** The gate's answer. */
+export type ReferrerViewAccess =
+    | { readonly status: 'DISABLED' }
+    | { readonly status: 'INELIGIBLE' }
+    | { readonly status: 'ELIGIBLE'; readonly program: ReferrerViewProgram };
+
+/**
+ * Decides whether the user sees the ready referrer view.
+ *
+ * @param input.userId - The authenticated user (already validated)
+ * @param input.now - The instant a trial must still be running at
+ * @param input.deps - The program and eligibility readers
+ * @returns The {@link ReferrerViewAccess}
+ */
+export async function resolveReferrerViewAccess(input: {
+    readonly userId: string;
+    readonly now: Date;
+    readonly deps: ReferrerViewAccessDeps;
+}): Promise<ReferrerViewAccess> {
+    const { userId, now, deps } = input;
+    const { program } = await deps.referralProgramModel.getProgram();
+    if (!program?.enabled) return { status: 'DISABLED' };
+    const facts = await deps.eligibilityReader.readFacts({ userId, now });
+    if (!facts.hasPayingSubscription && !facts.hasRunningTrial) {
+        const { hasCourtesyPausedSubscription } =
+            await deps.eligibilityReader.readCourtesyPauseFact({ userId });
+        if (!hasCourtesyPausedSubscription) return { status: 'INELIGIBLE' };
+    }
+    return {
+        status: 'ELIGIBLE',
+        program: { rewardMonths: program.rewardMonths, annualCapMonths: program.annualCapMonths }
+    };
+}
