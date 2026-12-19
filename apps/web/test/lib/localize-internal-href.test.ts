@@ -6,7 +6,7 @@
  * is on; the language changes only through the selector and the hreflang tags.
  */
 
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -179,17 +179,30 @@ describe('localizeInternalHref', () => {
         });
     });
 
-    it('LOCALIZED_ROUTE_SEGMENTS equals the route families under src/pages/[lang]/', () => {
+    it('LOCALIZED_ROUTE_SEGMENTS covers every route family under src/pages/[lang]/', () => {
         // Arrange
         const langDir = join(__dirname, '../../src/pages/[lang]');
+        const onDisk = readdirSync(langDir).filter((entry) =>
+            statSync(join(langDir, entry)).isDirectory()
+        );
+        const listed: readonly string[] = LOCALIZED_ROUTE_SEGMENTS;
 
         // Act
-        const onDisk = readdirSync(langDir)
-            .filter((entry) => statSync(join(langDir, entry)).isDirectory())
-            .sort();
+        const unknown = listed.filter((segment) => !onDisk.includes(segment));
+        // A family may be left out only when it is redirect-only: one index page
+        // that does nothing but `Astro.redirect(...)`.
+        const missingNotRedirectOnly = onDisk
+            .filter((segment) => !listed.includes(segment))
+            .filter((segment) => {
+                const files = readdirSync(join(langDir, segment));
+                if (files.length !== 1 || files[0] !== 'index.astro') return true;
+                const source = readFileSync(join(langDir, segment, 'index.astro'), 'utf8');
+                return !/^return Astro\.redirect\(/m.test(source);
+            });
 
         // Assert
-        expect([...LOCALIZED_ROUTE_SEGMENTS].sort()).toEqual(onDisk);
+        expect(unknown).toEqual([]);
+        expect(missingNotRedirectOnly).toEqual([]);
     });
 });
 

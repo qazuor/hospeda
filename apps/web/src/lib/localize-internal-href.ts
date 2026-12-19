@@ -29,6 +29,8 @@ import { SUPPORTED_LOCALES, type SupportedLocale } from './i18n';
  * (`/api/...`, `/_astro/...`, `/go/...`, `/favicon.ico`) is not a localized
  * route and is left alone. `test/lib/localize-internal-href.test.ts` keeps this
  * list equal to the directories on disk, so a new route family cannot be missed.
+ * Redirect-only families (a retired URL whose page is a single 301) are left
+ * out: a prefix-less link to one still reaches its target through the redirect.
  */
 export const LOCALIZED_ROUTE_SEGMENTS = [
     'acceso-denegado',
@@ -59,7 +61,6 @@ export const LOCALIZED_ROUTE_SEGMENTS = [
     'publicaciones',
     'publicar',
     'publicar-experiencia',
-    'publicar-restaurante',
     'sumate',
     'suscriptores'
 ] as const;
