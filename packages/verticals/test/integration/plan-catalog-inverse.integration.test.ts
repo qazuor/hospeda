@@ -299,8 +299,8 @@ describe('TEST:V2:14 (DB half) — addonPolicy over the real catalog model', () 
             validity: 'FIXED_DAYS',
             validityDays: 30,
             scopeType: 'LISTING',
-            entitlementKeys: [],
-            limitKeys: []
+            entitlementKeys: ['respond_reviews'],
+            limitKeys: ['max_photos_per_accommodation']
         });
     });
 
@@ -318,8 +318,8 @@ describe('TEST:V2:14 (DB half) — addonPolicy over the real catalog model', () 
             validity: 'WHILE_SUBSCRIPTION_ALIVE',
             validityDays: null,
             scopeType: 'VERTICAL_SUBSCRIPTION',
-            entitlementKeys: [],
-            limitKeys: []
+            entitlementKeys: ['respond_reviews'],
+            limitKeys: ['max_photos_per_accommodation']
         });
     });
 
