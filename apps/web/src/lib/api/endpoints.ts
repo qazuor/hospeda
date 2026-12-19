@@ -1970,14 +1970,14 @@ export interface OwnerPromotionPublicItem {
  * Public owner-promotions API endpoints (SPEC-285).
  *
  * The API resolves owner-wide promotions (no target) server-side when an
- * accommodationId is provided — the client only passes one param.
+ * target `entityId` is provided — the client only passes the target pair.
  */
 export const ownerPromotionsApi = {
     /**
      * List active promotions for an accommodation, including owner-wide
      * promotions resolved via the accommodation's owner.
      *
-     * Maps to: GET /api/v1/public/owner-promotions?accommodationId=:id
+     * Maps to: GET /api/v1/public/owner-promotions?entityType=accommodation&entityId=:id
      *
      * Graceful degradation: returns an empty list on any fetch / HTTP error.
      *
@@ -1999,7 +1999,7 @@ export const ownerPromotionsApi = {
     }): Promise<ApiResult<PaginatedResponse<OwnerPromotionPublicItem>>> {
         return apiClient.getList({
             path: `${BASE}/owner-promotions`,
-            params: { accommodationId }
+            params: { entityType: 'accommodation', entityId: accommodationId }
         });
     }
 };

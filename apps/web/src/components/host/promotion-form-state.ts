@@ -22,7 +22,8 @@ export interface PromotionFieldValues {
     readonly validUntil: string;
     readonly minNights: string;
     readonly maxRedemptions: string;
-    readonly accommodationId: string;
+    /** The accommodation the promotion targets (`entityId`); empty means all of the owner's. */
+    readonly entityId: string;
     readonly vipOnly: boolean;
 }
 
@@ -69,7 +70,7 @@ export function buildInitialPromotionFields({
         validUntil: toDateInputValue(data?.validUntil),
         minNights: data?.minNights == null ? '' : String(data.minNights),
         maxRedemptions: data?.maxRedemptions == null ? '' : String(data.maxRedemptions),
-        accommodationId: data?.entityType === 'accommodation' && data.entityId ? data.entityId : '',
+        entityId: data?.entityType === 'accommodation' && data.entityId ? data.entityId : '',
         vipOnly: data?.touristAudience === 'vip'
     };
 }
@@ -124,7 +125,7 @@ export function buildPromotionPayload({
         validUntil: fields.validUntil === '' ? undefined : fields.validUntil,
         minNights: numberOrUndefined(fields.minNights),
         maxRedemptions: numberOrUndefined(fields.maxRedemptions),
-        accommodationId: fields.accommodationId === '' ? undefined : fields.accommodationId,
+        entityId: fields.entityId === '' ? undefined : fields.entityId,
         touristAudience: keepsVip ? undefined : fields.vipOnly ? 'vip' : 'plus'
     };
 }

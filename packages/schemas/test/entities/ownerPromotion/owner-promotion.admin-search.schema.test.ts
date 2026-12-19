@@ -112,9 +112,9 @@ describe('OwnerPromotionAdminSearchSchema', () => {
             expect(result.success).toBe(false);
         });
 
-        it('should validate filter by accommodationId (UUID)', () => {
+        it('should validate filter by entityId (UUID)', () => {
             // Arrange
-            const input = { accommodationId: 'e47ac10b-58cc-4372-a567-0e02b2c3d479' };
+            const input = { entityId: 'e47ac10b-58cc-4372-a567-0e02b2c3d479' };
 
             // Act
             const result = OwnerPromotionAdminSearchSchema.safeParse(input);
@@ -122,13 +122,13 @@ describe('OwnerPromotionAdminSearchSchema', () => {
             // Assert
             expect(result.success).toBe(true);
             if (result.success) {
-                expect(result.data.accommodationId).toBe(input.accommodationId);
+                expect(result.data.entityId).toBe(input.entityId);
             }
         });
 
-        it('should reject non-UUID accommodationId', () => {
+        it('should reject non-UUID entityId', () => {
             // Arrange
-            const input = { accommodationId: 'invalid-id' };
+            const input = { entityId: 'invalid-id' };
 
             // Act
             const result = OwnerPromotionAdminSearchSchema.safeParse(input);
@@ -292,7 +292,7 @@ describe('OwnerPromotionAdminSearchSchema', () => {
                 status: 'ACTIVE',
                 includeDeleted: false,
                 ownerId: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
-                accommodationId: 'e47ac10b-58cc-4372-a567-0e02b2c3d479',
+                entityId: 'e47ac10b-58cc-4372-a567-0e02b2c3d479',
                 discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE
             };
 
