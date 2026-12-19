@@ -42,7 +42,6 @@ function makePromotion(overrides: Partial<OwnerPromotion>): OwnerPromotion {
         id: PLUS_PROMOTION_ID,
         slug: 'promo',
         ownerId: OWNER_ID,
-        accommodationId: ACCOMMODATION_ID,
         entityId: ACCOMMODATION_ID,
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
         touristAudience: TouristAudienceEnum.PLUS,

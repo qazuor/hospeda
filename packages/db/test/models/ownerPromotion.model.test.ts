@@ -1,7 +1,12 @@
 import { LifecycleStatusEnum } from '@repo/schemas';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dbUtils from '../../src/client';
-import { OwnerPromotionModel } from '../../src/models/owner-promotion/ownerPromotion.model';
+import {
+    accommodationTargetCondition,
+    OwnerPromotionModel,
+    ownerWideAccommodationCondition
+} from '../../src/models/owner-promotion/ownerPromotion.model';
 import { DbError } from '../../src/utils/error';
 import * as logger from '../../src/utils/logger';
 
@@ -297,7 +302,8 @@ describe('OwnerPromotionModel', () => {
             const mockResult = [
                 {
                     id: '1',
-                    accommodationId: 'a1',
+                    entityType: 'accommodation',
+                    entityId: 'a1',
                     lifecycleState: LifecycleStatusEnum.ACTIVE
                 }
             ];
@@ -408,6 +414,32 @@ describe('OwnerPromotionModel', () => {
             vi.spyOn(model, 'findAll').mockRejectedValue(new Error('db fail'));
 
             await expect(model.findByOwnerId('o1')).rejects.toThrow(DbError);
+        });
+    });
+
+    describe('target SQL conditions (HOS-2361 contract)', () => {
+        const dialect = new PgDialect();
+        const render = (condition: ReturnType<typeof accommodationTargetCondition>) =>
+            dialect.sqlToQuery(condition).sql;
+
+        it('accommodationTargetCondition filters entity_type and compares entity_id only', () => {
+            const rendered = render(accommodationTargetCondition('acc-1'));
+            expect(rendered).toMatch(/"owner_promotions"\."entity_type" = 'accommodation'/i);
+            expect(rendered).toMatch(/"owner_promotions"\."entity_id" = \$\d+/i);
+            expect(rendered).not.toMatch(/accommodation_id/i);
+        });
+
+        it('ownerWideAccommodationCondition requires entity_type accommodation and entity_id null', () => {
+            const rendered = render(ownerWideAccommodationCondition('owner-1'));
+            expect(rendered).toMatch(/"owner_promotions"\."entity_type" = 'accommodation'/i);
+            expect(rendered).toMatch(/"owner_promotions"\."entity_id" is null/i);
+            expect(rendered).toMatch(/"owner_promotions"\."owner_id" = \$\d+/i);
+            expect(rendered).not.toMatch(/accommodation_id/i);
+        });
+
+        it('a venue promotion with a null entity can never satisfy the owner-wide condition', () => {
+            const rendered = render(ownerWideAccommodationCondition('owner-1'));
+            expect(rendered).toContain('"owner_promotions"."entity_type" = \'accommodation\'');
         });
     });
 });

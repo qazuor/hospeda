@@ -46,12 +46,10 @@ export function readPromotionScopes(): Readonly<Record<string, OwnerPromotionSco
 }
 
 /**
- * Resolves the target of a row.
+ * Resolves the target of a row from its polymorphic `entityId`.
  *
- * `row.entityId ?? row.accommodationId` is the ONLY place the legacy
- * `accommodation_id` column is named (HOS-2270 dual read); dropping it in release
- * N+1 is a one-line change here. A null target is "all listings" only when the
- * scope allows it; otherwise the row is invalid.
+ * A null target is "all listings" only when the scope allows it; otherwise the
+ * row is invalid.
  *
  * @param args - The row and its scope
  * @returns The target, or `undefined` for an invalid row
@@ -61,7 +59,7 @@ export function resolvePromotionTarget(args: {
     readonly scope: OwnerPromotionScope;
 }): PromotionTarget | undefined {
     const { row, scope } = args;
-    const id = row.entityId ?? row.accommodationId;
+    const id = row.entityId;
     if (id) {
         return { kind: 'listing', id };
     }

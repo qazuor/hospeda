@@ -44,8 +44,7 @@ export interface AttachAccommodationSlugsInput {
 }
 
 /**
- * The accommodation a promotion targets. Dual read (HOS-2270, release N): the
- * target is `entityId`, falling back to the legacy `accommodationId`.
+ * The accommodation a promotion targets: its polymorphic `entityId`.
  *
  * @param params - The `promotion`.
  * @returns The accommodation id, or `null` for an owner-wide promotion.
@@ -55,7 +54,7 @@ function targetAccommodationId({
 }: {
     readonly promotion: OwnerPromotion;
 }): string | null {
-    return promotion.entityId ?? promotion.accommodationId ?? null;
+    return promotion.entityId ?? null;
 }
 
 /**

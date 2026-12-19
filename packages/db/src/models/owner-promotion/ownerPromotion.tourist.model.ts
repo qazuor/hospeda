@@ -57,7 +57,7 @@ function onePublicPlace(): SQL {
     return sql`(
         (${ownerPromotions.entityType} = 'accommodation' AND EXISTS (
             SELECT 1 FROM ${accommodations}
-            WHERE ${accommodations.id} = COALESCE(${ownerPromotions.entityId}, ${ownerPromotions.accommodationId})
+            WHERE ${accommodations.id} = ${ownerPromotions.entityId}
               AND ${accommodations.publicationStatus} = 'PUBLISHED'
               AND ${accommodations.deletedAt} IS NULL
         ))
@@ -317,9 +317,7 @@ export class OwnerPromotionTouristModel extends BaseModelImpl<OwnerPromotion> {
                 const ownerIds = [...new Set(listings.map((listing) => listing.ownerId))];
                 const rows = await this.getClient()
                     .select({
-                        targetId: sql<
-                            string | null
-                        >`COALESCE(${ownerPromotions.entityId}, ${ownerPromotions.accommodationId})`,
+                        targetId: ownerPromotions.entityId,
                         ownerId: ownerPromotions.ownerId,
                         hasPlus: sql<boolean>`bool_or(${ownerPromotions.touristAudience} = 'plus')`,
                         hasVip: sql<boolean>`bool_or(${ownerPromotions.touristAudience} = 'vip')`
@@ -331,19 +329,14 @@ export class OwnerPromotionTouristModel extends BaseModelImpl<OwnerPromotion> {
                             activeNow(now),
                             or(
                                 inArray(ownerPromotions.entityId, ids),
-                                inArray(ownerPromotions.accommodationId, ids),
                                 and(
                                     isNull(ownerPromotions.entityId),
-                                    isNull(ownerPromotions.accommodationId),
                                     inArray(ownerPromotions.ownerId, ownerIds)
                                 )
                             )
                         )
                     )
-                    .groupBy(
-                        sql`COALESCE(${ownerPromotions.entityId}, ${ownerPromotions.accommodationId})`,
-                        ownerPromotions.ownerId
-                    );
+                    .groupBy(ownerPromotions.entityId, ownerPromotions.ownerId);
                 const targeted = new Map<string, PromotionPresence>();
                 const ownerWide = new Map<string, PromotionPresence>();
                 for (const row of rows) {

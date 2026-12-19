@@ -7,13 +7,13 @@
  *
  * (b) D-4 owner-wide promos: when `accommodationId` is supplied, the service resolves the
  *     accommodation's ownerId and delegates to `findActiveForAccommodation`, which returns
- *     both targeted (accommodationId == X) and owner-wide (accommodationId IS NULL) promos
- *     for that owner — while excluding other owners' null promos.
+ *     both targeted (`entityId == X`) and owner-wide (`entityId IS NULL`) promos for that
+ *     owner — while excluding other owners' null promos.
  */
 
 import type { AccommodationModel, OwnerPromotionModel } from '@repo/db';
 import type { OwnerPromotionSearchInput } from '@repo/schemas';
-import { PermissionEnum, TouristAudienceEnum } from '@repo/schemas';
+import { OwnerPromotionEntityTypeEnum, PermissionEnum, TouristAudienceEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OwnerPromotionService } from '../../../src/services/owner-promotion/ownerPromotion.service';
 import { createActor } from '../../factories/actorFactory';
@@ -47,24 +47,25 @@ const foreignOwnerId = getMockId('user', 'owner-2');
 /** Mock accommodation row with a resolved ownerId. */
 const mockAccommodation = { id: accommodationId, ownerId };
 
-/** A targeted promo — explicitly linked to accommodationId. */
+/** A targeted promo — explicitly linked to the accommodation entity. */
 const targetedPromo = createMockOwnerPromotion({
     id: getMockOwnerPromotionId('targeted'),
-    accommodationId,
+    entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+    entityId: accommodationId,
     ownerId
 });
 
-/** An owner-wide promo — accommodationId IS NULL, same owner. */
+/** An owner-wide promo — entityId IS NULL, same owner. */
 const ownerWidePromo = createMockOwnerPromotion({
     id: getMockOwnerPromotionId('owner-wide'),
-    accommodationId: undefined,
+    entityId: null,
     ownerId
 });
 
 /** Foreign owner's null promo — should NOT appear for our accommodation. */
 const foreignOwnerPromo = createMockOwnerPromotion({
     id: getMockOwnerPromotionId('foreign'),
-    accommodationId: undefined,
+    entityId: null,
     ownerId: foreignOwnerId
 });
 

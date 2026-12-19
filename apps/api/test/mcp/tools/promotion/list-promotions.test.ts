@@ -108,7 +108,6 @@ interface Row {
     ownerId: string;
     entityType: string;
     entityId: string | null;
-    accommodationId: string | null;
     title: string;
     description: string | null;
     discountType: OwnerPromotionDiscountTypeEnum;
@@ -135,7 +134,6 @@ const promo = (overrides: Partial<Row> = {}): Row => {
         ownerId: OWNER_ID,
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
         entityId: ACC_ID,
-        accommodationId: ACC_ID,
         title: 'Promo',
         description: 'Descripción',
         discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE,
@@ -160,7 +158,6 @@ const venuePromo = (overrides: Partial<Row> = {}): Row =>
     promo({
         entityType: OwnerPromotionEntityTypeEnum.VENUE,
         entityId: VEN_ID,
-        accommodationId: null,
         discountType: OwnerPromotionDiscountTypeEnum.SPECIAL_OFFER,
         discountValue: 0,
         description: '2x1 en tragos',
@@ -171,13 +168,12 @@ const experiencePromo = (overrides: Partial<Row> = {}): Row =>
     promo({
         entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
         entityId: EXP_ID,
-        accommodationId: null,
         title: 'Kayak 2x1',
         ...overrides
     });
 
 const ownerWidePromo = (overrides: Partial<Row> = {}): Row =>
-    promo({ entityId: null, accommodationId: null, title: 'Todas', ...overrides });
+    promo({ entityId: null, title: 'Todas', ...overrides });
 
 /** Makes the promotion service answer `rows`, honoring the owner scope like the real one. */
 function arrangePromotions(rows: readonly Row[]) {
@@ -294,7 +290,7 @@ describe('list_promotions', () => {
         it('reports an owner-wide promotion as all_listings of its vertical and includes it for a listing of that vertical (AC-2)', async () => {
             arrangePromotions([
                 ownerWidePromo(),
-                promo({ entityId: ACC2_ID, accommodationId: ACC2_ID, title: 'Otra ficha' })
+                promo({ entityId: ACC2_ID, title: 'Otra ficha' })
             ]);
 
             const all = await data({});
@@ -325,19 +321,22 @@ describe('list_promotions', () => {
         });
 
         it('drops a venue-like row with no target as invalid', async () => {
-            arrangePromotions([venuePromo({ entityId: null, accommodationId: null })]);
+            arrangePromotions([venuePromo({ entityId: null })]);
 
             const result = await data({ status: 'all' });
 
             expect(result.items).toEqual([]);
         });
 
-        it('reads the target from the legacy column only when entityId is null', async () => {
-            arrangePromotions([promo({ entityId: null, accommodationId: ACC2_ID })]);
+        it('reads an accommodation row with entityId null as owner-wide (no legacy column any more)', async () => {
+            arrangePromotions([promo({ entityId: null })]);
 
             const result = await data({});
 
-            expect(result.items[0]?.appliesTo).toMatchObject({ kind: 'listing', id: ACC2_ID });
+            expect(result.items[0]?.appliesTo).toEqual({
+                kind: 'all_listings',
+                vertical: VerticalEnum.ACCOMMODATION
+            });
         });
 
         it('returns the weekly window of a venue promotion (AC-4)', async () => {
@@ -627,7 +626,6 @@ describe('list_promotions', () => {
                 promo({
                     entityType: FICTITIOUS,
                     entityId: EXP_ID,
-                    accommodationId: null,
                     title: 'Kayak 2x1'
                 })
             ]);

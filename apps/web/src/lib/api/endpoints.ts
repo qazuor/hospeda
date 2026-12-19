@@ -1943,8 +1943,10 @@ export const partnerClaimsPublicApi = {
 export interface OwnerPromotionPublicItem {
     readonly id: string;
     readonly slug: string;
-    /** Null when the promotion applies to all of the owner's accommodations. */
-    readonly accommodationId: string | null | undefined;
+    /** Target kind (HOS-2270). */
+    readonly entityType: 'accommodation' | 'venue' | 'experience';
+    /** Null for an owner-wide accommodation promotion (all of the owner's accommodations). */
+    readonly entityId: string | null;
     readonly title: string;
     readonly description?: string | null;
     readonly discountType: 'percentage' | 'fixed' | 'free_night';
@@ -1957,13 +1959,13 @@ export interface OwnerPromotionPublicItem {
 /**
  * Public owner-promotions API endpoints (SPEC-285).
  *
- * The API resolves owner-wide promotions (accommodationId=null) server-side
- * when an accommodationId is provided — the client only passes one param.
+ * The API resolves owner-wide promotions (no target) server-side when an
+ * accommodationId is provided — the client only passes one param.
  */
 export const ownerPromotionsApi = {
     /**
      * List active promotions for an accommodation, including owner-wide
-     * (accommodationId=null) promotions resolved via the accommodation's owner.
+     * promotions resolved via the accommodation's owner.
      *
      * Maps to: GET /api/v1/public/owner-promotions?accommodationId=:id
      *

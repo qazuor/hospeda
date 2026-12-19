@@ -171,10 +171,9 @@ export const httpToDomainOwnerPromotionCreate = (
     return {
         ownerId: httpData.ownerId,
         accommodationId: httpData.accommodationId ?? null,
-        // HOS-2270: this HTTP contract only knows accommodations; the dual write keeps
-        // the target pair equal to `accommodationId`.
+        // HOS-2270/HOS-2361: this HTTP contract only knows accommodations; the service
+        // maps the input `accommodationId` to `entityId`.
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
-        entityId: httpData.accommodationId ?? null,
         title: httpData.title,
         description: httpData.description ?? null,
         discountType: httpData.discountType,
