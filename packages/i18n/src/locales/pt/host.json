@@ -1045,8 +1045,9 @@
             "vipLabel": "Só VIP",
             "vipDescription": "Só os turistas VIP a veem, e avisamos por e-mail. Os turistas grátis a veem desfocada, com um convite para se tornarem VIP.",
             "vipDescriptionPlan": "Só os turistas com o plano {{plan}} a veem, e avisamos por e-mail. Os turistas grátis a veem desfocada, com um convite para se tornarem VIP.",
-            "vipLocked": "Disponível em planos superiores",
-            "vipLockedLink": "Ver planos"
+            "vipLocked": "Disponível no Premium ou com o complemento «Só VIP»",
+            "vipLockedLink": "Ver planos",
+            "vipLockedAddonLink": "Conhecer o complemento"
         },
         "vipPaused": {
             "title": "Pausamos suas promoções «Só VIP»",

@@ -589,6 +589,7 @@ export function VenuePromotionsManager({
                                     locale,
                                     path: PRICING_PAGE_PATH_BY_AUDIENCE[vertical]
                                 })}
+                                vertical={vertical}
                             />
                         }
                     />

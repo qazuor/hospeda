@@ -1045,8 +1045,9 @@
             "vipLabel": "VIP only",
             "vipDescription": "Only VIP tourists see it, and we email them about it. Free tourists see it blurred, with an invitation to go VIP.",
             "vipDescriptionPlan": "Only tourists on the {{plan}} plan see it, and we email them about it. Free tourists see it blurred, with an invitation to go VIP.",
-            "vipLocked": "Available on higher plans",
-            "vipLockedLink": "See plans"
+            "vipLocked": "Available on Premium or with the «VIP only» add-on",
+            "vipLockedLink": "See plans",
+            "vipLockedAddonLink": "See add-on"
         },
         "vipPaused": {
             "title": "We paused your «VIP only» promotions",

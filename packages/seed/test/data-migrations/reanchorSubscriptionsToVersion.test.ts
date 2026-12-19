@@ -328,3 +328,62 @@ describe('HOS-2943 D8: the three Pro plans may drop only featured_listing', () =
         ).toThrow('removes or reduces an entitlement');
     });
 });
+
+describe('HOS-2706: the six Basico and Pro plans may drop only vip_only_promotions', () => {
+    const planFrom = (overrides: Partial<ReanchorVersionSnapshot> = {}) =>
+        version({
+            planId: 'plan',
+            planSlug: 'owner-basico',
+            entitlements: [
+                { key: 'listing', planQuota: 1, trialQuota: 1 },
+                { key: 'vip_only_promotions', planQuota: null, trialQuota: null }
+            ],
+            ...overrides
+        });
+    const planTo = (overrides: Partial<ReanchorVersionSnapshot> = {}) =>
+        version({ planId: 'plan', planSlug: 'owner-basico', ...overrides });
+
+    it.each([
+        { vertical: 'accommodation', planSlug: 'owner-basico' },
+        { vertical: 'accommodation', planSlug: 'owner-pro' },
+        { vertical: 'venue', planSlug: 'venue-basico' },
+        { vertical: 'venue', planSlug: 'venue-pro' },
+        { vertical: 'experience', planSlug: 'experience-basico' },
+        { vertical: 'experience', planSlug: 'experience-pro' }
+    ])('allows $vertical/$planSlug to drop vip_only_promotions', ({ vertical, planSlug }) => {
+        expect(() =>
+            assertReanchorCompatible({
+                from: planFrom({ vertical, planSlug }),
+                to: planTo({ vertical, planSlug })
+            })
+        ).not.toThrow();
+    });
+
+    it.each([
+        'owner-premium',
+        'venue-premium',
+        'experience-premium'
+    ])('refuses %s dropping vip_only_promotions', (planSlug) => {
+        expect(() =>
+            assertReanchorCompatible({
+                from: planFrom({ planSlug }),
+                to: planTo({ planSlug })
+            })
+        ).toThrow('removes or reduces an entitlement');
+    });
+
+    it('refuses a removal-list slug under the wrong vertical', () => {
+        expect(() =>
+            assertReanchorCompatible({
+                from: planFrom({ vertical: 'venue', planSlug: 'owner-pro' }),
+                to: planTo({ vertical: 'venue', planSlug: 'owner-pro' })
+            })
+        ).toThrow('removes or reduces an entitlement');
+    });
+
+    it('refuses dropping another entitlement alongside vip_only_promotions', () => {
+        expect(() =>
+            assertReanchorCompatible({ from: planFrom(), to: planTo({ entitlements: [] }) })
+        ).toThrow('removes or reduces an entitlement');
+    });
+});
