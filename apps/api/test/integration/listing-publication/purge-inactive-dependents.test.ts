@@ -131,7 +131,7 @@ afterEach(async () => {
         await getDb().execute(sql`DELETE FROM fix_request
             WHERE entity_type = 'accommodation' AND entity_id = ANY(${ids}::uuid[])`);
         await getDb().execute(sql`DELETE FROM owner_promotions
-            WHERE accommodation_id = ANY(${ids}::uuid[])`);
+            WHERE entity_type = 'accommodation' AND entity_id = ANY(${ids}::uuid[])`);
         await getDb().execute(sql`DELETE FROM accommodation_external_listings
             WHERE accommodation_id = ANY(${ids}::uuid[])`);
         await getDb().execute(sql`DELETE FROM accommodation_occupancy
@@ -234,11 +234,11 @@ describe('HOS-1503 PB9 dependents', () => {
 
         const entityType = 'ACCOMMODATION';
         await getDb().execute(sql`INSERT INTO owner_promotions
-            (slug, owner_id, accommodation_id, title, discount_type, discount_value, valid_from)
-            VALUES (${`v9b4-${listingId}`}, ${ownerId}, ${listingId}, 'fixture', 'percentage', 10, now())`);
+            (slug, owner_id, entity_type, entity_id, title, discount_type, discount_value, valid_from)
+            VALUES (${`v9b4-${listingId}`}, ${ownerId}, 'accommodation', ${listingId}, 'fixture', 'percentage', 10, now())`);
         await getDb().execute(sql`INSERT INTO owner_promotions
-            (slug, owner_id, accommodation_id, title, discount_type, discount_value, valid_from)
-            VALUES (${`v9b4-${otherListingId}`}, ${ownerId}, ${otherListingId}, 'witness', 'percentage', 10, now())`);
+            (slug, owner_id, entity_type, entity_id, title, discount_type, discount_value, valid_from)
+            VALUES (${`v9b4-${otherListingId}`}, ${ownerId}, 'accommodation', ${otherListingId}, 'witness', 'percentage', 10, now())`);
         await getDb().execute(sql`INSERT INTO accommodation_external_listings
             (accommodation_id, platform, url) VALUES (${listingId}, 'GOOGLE', 'https://example.test')`);
         await getDb().execute(sql`INSERT INTO accommodation_occupancy
@@ -263,7 +263,7 @@ describe('HOS-1503 PB9 dependents', () => {
             sql`SELECT * FROM fix_request WHERE id = ${fixRequest.id}::uuid`
         );
         const otherPromotionBefore = await getDb().execute(
-            sql`SELECT * FROM owner_promotions WHERE accommodation_id = ${otherListingId}::uuid`
+            sql`SELECT * FROM owner_promotions WHERE entity_type = 'accommodation' AND entity_id = ${otherListingId}::uuid`
         );
         const revalidationBefore = await getDb().execute(
             sql`SELECT * FROM revalidation_config ORDER BY entity_type`
@@ -358,7 +358,11 @@ describe('HOS-1503 PB9 dependents', () => {
         expect(await messageCount(conversation.id)).toBe(2);
 
         for (const [table, column, predicate] of [
-            ['owner_promotions', 'accommodation_id', sql`accommodation_id = ${listingId}::uuid`],
+            [
+                'owner_promotions',
+                'entity_id',
+                sql`entity_type = 'accommodation' AND entity_id = ${listingId}::uuid`
+            ],
             [
                 'accommodation_external_listings',
                 'accommodation_id',
@@ -392,7 +396,7 @@ describe('HOS-1503 PB9 dependents', () => {
             expect(Number(count.rows[0]?.n), `${table} rows for purged listing`).toBe(0);
         }
         const otherPromotionAfter = await getDb().execute(
-            sql`SELECT * FROM owner_promotions WHERE accommodation_id = ${otherListingId}::uuid`
+            sql`SELECT * FROM owner_promotions WHERE entity_type = 'accommodation' AND entity_id = ${otherListingId}::uuid`
         );
         expect(otherPromotionAfter.rows).toEqual(otherPromotionBefore.rows);
 

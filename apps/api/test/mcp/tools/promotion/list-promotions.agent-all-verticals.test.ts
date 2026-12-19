@@ -97,7 +97,6 @@ interface Row {
     ownerId: string;
     entityType: string;
     entityId: string | null;
-    accommodationId: string | null;
     title: string;
     description: string | null;
     discountType: OwnerPromotionDiscountTypeEnum;
@@ -124,7 +123,6 @@ const promo = (overrides: Partial<Row> = {}): Row => {
         ownerId: OWNER_ID,
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
         entityId: ACC_ID,
-        accommodationId: ACC_ID,
         title: 'Promo',
         description: 'Descripción',
         discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE,
@@ -149,7 +147,6 @@ const venuePromo = (overrides: Partial<Row> = {}): Row =>
     promo({
         entityType: OwnerPromotionEntityTypeEnum.VENUE,
         entityId: VEN_ID,
-        accommodationId: null,
         discountType: OwnerPromotionDiscountTypeEnum.SPECIAL_OFFER,
         discountValue: 0,
         description: '2x1 en tragos',
@@ -157,7 +154,7 @@ const venuePromo = (overrides: Partial<Row> = {}): Row =>
     });
 
 const ownerWidePromo = (overrides: Partial<Row> = {}): Row =>
-    promo({ entityId: null, accommodationId: null, title: 'Todas', ...overrides });
+    promo({ entityId: null, title: 'Todas', ...overrides });
 
 /** Makes the promotion service answer `rows`, honoring the owner scope like the real one. */
 function arrangePromotions(rows: readonly Row[]) {
@@ -342,7 +339,7 @@ describe('list_promotions through the WhatsApp agent schema', () => {
         arrangePromotions([
             venuePromo({ title: 'V1' }),
             promo({ title: 'A1' }),
-            promo({ title: 'A2', entityId: ACC2_ID, accommodationId: ACC2_ID })
+            promo({ title: 'A2', entityId: ACC2_ID })
         ]);
         const actor = actorFor(OWNER_ID);
 

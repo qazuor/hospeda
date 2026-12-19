@@ -106,8 +106,25 @@ async function fixtures(tx: DrizzleClient) {
     return { ownerId, first: await make(), second: await make() };
 }
 
+/**
+ * Ensures the legacy column exists inside the transaction: after HOS-2361 the
+ * contract migration has dropped it from the current schema, while this test
+ * still exercises the release-N copier against the pre-contract shape.
+ */
+async function ensureLegacyColumn(tx: DrizzleClient): Promise<void> {
+    const exists = await tx.execute(
+        sql`SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'owner_promotions'
+              AND column_name = 'accommodation_id'`
+    );
+    if (exists.rows.length === 0) {
+        await tx.execute(sql`ALTER TABLE owner_promotions ADD COLUMN accommodation_id uuid`);
+    }
+}
+
 /** Inserts a promotion as the code of the PREVIOUS release wrote it: legacy column only. */
 async function insertLegacy(tx: DrizzleClient, ownerId: string, accommodationId: string | null) {
+    await ensureLegacyColumn(tx);
     const result = await tx.execute(
         sql`INSERT INTO owner_promotions (slug, owner_id, accommodation_id, title, discount_type, discount_value, valid_from)
             VALUES (${`zzqa-${crypto.randomUUID()}`}, ${ownerId}, ${accommodationId}, 'fixture', 'percentage', 10, now())
