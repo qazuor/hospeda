@@ -13,7 +13,7 @@ export const PLAN_PUBLICATION_REJECTIONS = {
     trialStoresEffects: 'los limits y entitlements del plan de trial no se guardan: se derivan',
     // Trial accepts limits only from the closed override list (Coord-22, HOS-2783, HOS-2280).
     trialLimitOutsideOverrides:
-        'el plan de trial sólo guarda como override la cantidad de fichas, el límite de WhatsApp de la prueba y, en venue, los eventos activos',
+        'el plan de trial sólo guarda como override la cantidad de fichas y el límite de WhatsApp de la prueba de su vertical',
     // HOS-2783: a key counted over the trial window only makes sense on the trial plan.
     trialWindowOutsideTrialPlan: 'una clave con ventana de prueba sólo va en el plan de prueba',
     extraKey: 'clave de más',
