@@ -253,7 +253,8 @@ export const EDITOR_SECTION_TEMPLATE_BY_VERTICAL = {
  */
 export const UNRELEASED_EDITOR_SECTIONS = {
     accommodation: [],
-    venue: [],
+    // HOS-2274: `guestList` has no editor page; its panel lives inside the events page.
+    venue: ['guestList'],
     experience: []
 } as const satisfies { readonly [V in ListingVertical]: readonly ListingSectionId<V>[] };
 

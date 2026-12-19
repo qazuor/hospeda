@@ -3525,6 +3525,33 @@
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
+        },
+        "guestList": {
+            "status": {
+                "invalid": "O estado da inscrição não é válido"
+            },
+            "errorReason": {
+                "invalid": "O motivo não é válido"
+            },
+            "action": {
+                "invalid": "A ação não é válida (check_in, no_show ou cancel)"
+            },
+            "capacity": {
+                "int": "A capacidade deve ser um número inteiro",
+                "range": "A capacidade deve estar entre 1 e 2147483647 pessoas"
+            },
+            "closesBefore": {
+                "int": "O encerramento deve ser um número inteiro de minutos",
+                "range": "O encerramento deve estar entre 0 e 1440 minutos antes do início"
+            },
+            "maxCompanions": {
+                "int": "Os acompanhantes devem ser um número inteiro",
+                "range": "Os acompanhantes por inscrito devem estar entre 0 e 10"
+            },
+            "companions": {
+                "int": "Os acompanhantes devem ser um número inteiro",
+                "range": "Os acompanhantes devem estar entre 0 e 10"
+            }
         }
     },
     "venueFeature": {

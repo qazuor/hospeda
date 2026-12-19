@@ -3525,6 +3525,33 @@
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
+        },
+        "guestList": {
+            "status": {
+                "invalid": "El estado de la anotación no es válido"
+            },
+            "errorReason": {
+                "invalid": "El motivo no es válido"
+            },
+            "action": {
+                "invalid": "La acción no es válida (check_in, no_show o cancel)"
+            },
+            "capacity": {
+                "int": "El cupo debe ser un número entero",
+                "range": "El cupo debe estar entre 1 y 2147483647 personas"
+            },
+            "closesBefore": {
+                "int": "El cierre debe ser un número entero de minutos",
+                "range": "El cierre debe estar entre 0 y 1440 minutos antes del inicio"
+            },
+            "maxCompanions": {
+                "int": "Los acompañantes deben ser un número entero",
+                "range": "Los acompañantes por anotado deben estar entre 0 y 10"
+            },
+            "companions": {
+                "int": "Los acompañantes deben ser un número entero",
+                "range": "Los acompañantes deben estar entre 0 y 10"
+            }
         }
     },
     "venueFeature": {
