@@ -416,13 +416,23 @@ export type VenueEventsOutput = z.infer<typeof VenueEventsOutputSchema>;
  * server so the editor does not depend on the browser's clock.
  */
 export const VenueEventOwnerSchema = VenueEventPublicSchema.extend({
-    isPast: z.boolean()
+    isPast: z.boolean(),
+    /** A stored weekly hidden publicly because the owner's plan lacks recurrence. */
+    isDraftByPlan: z.boolean().optional()
 });
 export type VenueEventOwner = z.infer<typeof VenueEventOwnerSchema>;
 
 /** What the owner's agenda read and write answer with. */
 export const VenueEventsOwnerOutputSchema = z.object({
     /** The agenda, ordered by `displayOrder`, past entries included. */
-    events: z.array(VenueEventOwnerSchema)
+    events: z.array(VenueEventOwnerSchema),
+    /** Effective plan values used by the editor; absent on older write responses. */
+    limits: z
+        .object({
+            maxActiveEvents: z.number().int().nonnegative(),
+            activeCount: z.number().int().nonnegative(),
+            recurrenceAllowed: z.boolean()
+        })
+        .optional()
 });
 export type VenueEventsOwnerOutput = z.infer<typeof VenueEventsOwnerOutputSchema>;

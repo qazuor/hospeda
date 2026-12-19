@@ -107,7 +107,12 @@ describe('VenueEventsManager — the upsell names the catalog plan (AC:G:10, AC:
         mockGet.mockResolvedValue(EMPTY_EVENTS);
         mockPut.mockResolvedValue({
             ok: false as const,
-            error: { status: 403, message: 'forbidden' }
+            error: {
+                status: 403,
+                code: 'ENTITLEMENT_REQUIRED',
+                message: 'Entitlement required',
+                details: { entitlementKey: 'manage_venue_events' }
+            }
         });
         render(
             <VenueEventsManager

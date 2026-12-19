@@ -160,6 +160,16 @@ const VENUE_CATALOG_PRESENTATION = {
             labelKey: 'billing.comparison.row.venueEvents',
             descKey: 'billing.comparison.rowDesc.venueEvents',
             icon: COMPARISON_ROW_ICONS.venueEvents
+        },
+        traits: {
+            // HOS-2264: weekly events; shown once the loaded catalog grants the key.
+            recurrence: {
+                rowId: 'venueEventRecurrence',
+                labelKey: 'billing.comparison.row.venueEventRecurrence',
+                descKey: 'billing.comparison.rowDesc.venueEventRecurrence',
+                icon: COMPARISON_ROW_ICONS.venueEventRecurrence,
+                hideUntilGranted: true
+            }
         }
     },
     // HOS-2262 owns the plan-table row. Keep it out until that issue designs it.

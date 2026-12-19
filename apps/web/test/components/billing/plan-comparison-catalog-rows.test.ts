@@ -68,7 +68,9 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.MULTILINGUAL_VENUE_MENU,
             EntitlementKeyEnum.MENU_QR_SCAN_METRICS,
             EntitlementKeyEnum.MANAGE_VENUE_DAILY_SPECIAL,
-            EntitlementKeyEnum.MANAGE_VENUE_EVENTS
+            EntitlementKeyEnum.MANAGE_VENUE_EVENTS,
+            // HOS-2264: the `recurrence` trait of the events section.
+            EntitlementKeyEnum.VENUE_EVENT_RECURRENCE
         ]);
         // `qr` and `qrMetrics` share one entitlement: it must appear once.
         expect(

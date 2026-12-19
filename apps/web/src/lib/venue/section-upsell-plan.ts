@@ -40,12 +40,47 @@ export function resolveVenuePromotionLimitPlanName(input: {
 type Translator = (key: string, fallback?: string) => string;
 
 /** Plan names resolved for the venue editor's section and menu traits. */
+export interface VenueEventLimitPlanOption {
+    readonly name: string;
+    readonly maxActive: number;
+}
+
+/** Map the ordered venue catalog to the active-event limits needed by the editor. */
+export function getVenueEventLimitPlanOptions({
+    plans,
+    t
+}: {
+    readonly plans: readonly PublicPlanData[];
+    readonly t: Translator;
+}): readonly VenueEventLimitPlanOption[] {
+    return plans.map((plan) => ({
+        name: getPlanName({ plan, t }),
+        maxActive: plan.limits.max_venue_active_events ?? 0
+    }));
+}
+
+/** Return the cheapest catalog plan that strictly raises the active-event cap. */
+export function resolveVenueEventLimitPlanName(input: {
+    readonly options: readonly VenueEventLimitPlanOption[];
+    readonly maxActive: number;
+}): string | null {
+    if (isUnlimitedLimit({ value: input.maxActive })) return null;
+    return (
+        input.options.find(
+            (plan) =>
+                isUnlimitedLimit({ value: plan.maxActive }) || plan.maxActive > input.maxActive
+        )?.name ?? null
+    );
+}
+
 export interface VenueUpsellPlans {
     readonly menu: string | null;
     readonly itemPhotos: string | null;
     readonly translations: string | null;
     readonly dailySpecials: string | null;
     readonly venueEvents: string | null;
+    /** HOS-2264: the `venueEvents.recurrence` trait. */
+    readonly venueEventRecurrence: string | null;
     /** HOS-2271: `create_promotions`; null while the key is ungranted by the catalog. */
     readonly promotions: string | null;
     /** HOS-2258: the `media.videos` trait. `null` while no plan grants it. */
@@ -121,6 +156,7 @@ export function resolveVenueUpsellPlans(input: {
         translations: resolve(menuTraitEntitlement('translations')),
         dailySpecials: resolve(sectionEntitlement('dailySpecials')),
         venueEvents: resolve(sectionEntitlement('venueEvents')),
+        venueEventRecurrence: resolve(traitEntitlement('venueEvents', 'recurrence')),
         promotions: resolve(sectionEntitlement('promotions')),
         videos: resolve(traitEntitlement('media', 'videos'))
     };

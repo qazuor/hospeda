@@ -1,11 +1,21 @@
-import { LISTING_SECTIONS } from '@repo/schemas';
+import { LISTING_SECTIONS, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
-import { resolveUnlockingPlanName, resolveVenueUpsellPlans } from '@/lib/venue/section-upsell-plan';
+import {
+    getVenueEventLimitPlanOptions,
+    resolveUnlockingPlanName,
+    resolveVenueEventLimitPlanName,
+    resolveVenueUpsellPlans
+} from '@/lib/venue/section-upsell-plan';
 
 const menuEntitlement = LISTING_SECTIONS.venue.find((section) => section.id === 'menu')!
     .entitlementKey!;
-const plan = (slug: string, name: string, entitlements: readonly string[]) =>
+const plan = (
+    slug: string,
+    name: string,
+    entitlements: readonly string[],
+    limits: PublicPlanData['limits'] = {}
+) =>
     ({
         id: slug,
         vertical: 'venue',
@@ -21,7 +31,7 @@ const plan = (slug: string, name: string, entitlements: readonly string[]) =>
         isActive: true,
         inheritsTouristVip: false,
         entitlements,
-        limits: {}
+        limits
     }) satisfies PublicPlanData;
 
 describe('venue section upsell plan resolution', () => {
@@ -88,9 +98,33 @@ describe('venue section upsell plan resolution', () => {
             translations: 'Plan completo',
             dailySpecials: 'Plan completo',
             venueEvents: 'Plan completo',
+            venueEventRecurrence: 'Plan completo',
             promotions: 'Plan completo',
             videos: 'Plan completo'
         });
+    });
+
+    it('resolves the active-event upsell from ordered catalog limits', () => {
+        // Arrange
+        const t = (key: string, fallback?: string) => fallback ?? key;
+        const plans = [
+            plan('basic', 'Básico', [], { max_venue_active_events: 1 }),
+            plan('pro', 'Pro', [], { max_venue_active_events: 10 }),
+            plan('premium', 'Premium', [], { max_venue_active_events: UNLIMITED_LIMIT_VALUE })
+        ];
+        const options = getVenueEventLimitPlanOptions({ plans, t });
+
+        // Act / Assert
+        expect(options.map(({ name, maxActive }) => [name, maxActive])).toEqual([
+            ['Básico', 1],
+            ['Pro', 10],
+            ['Premium', UNLIMITED_LIMIT_VALUE]
+        ]);
+        expect(resolveVenueEventLimitPlanName({ options, maxActive: 1 })).toBe('Pro');
+        expect(resolveVenueEventLimitPlanName({ options, maxActive: 10 })).toBe('Premium');
+        expect(
+            resolveVenueEventLimitPlanName({ options, maxActive: UNLIMITED_LIMIT_VALUE })
+        ).toBeNull();
     });
 
     it('resolves the videos trait to null while no plan grants it, and to its plan once one does (HOS-2258)', () => {

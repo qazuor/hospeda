@@ -37,7 +37,10 @@ type ListingAccessWithSections = ListingAccessConfig & {
           }) => readonly SectionDeclaration[]);
     readonly sectionTraits?:
         | readonly string[]
-        | ((args: { readonly body: Record<string, unknown> | undefined }) => readonly string[]);
+        | ((args: {
+              readonly body: Record<string, unknown> | undefined;
+              readonly listingId: string;
+          }) => readonly string[] | Promise<readonly string[]>);
     readonly businessLinesFromBody?: (args: {
         readonly body: Record<string, unknown> | undefined;
     }) => readonly BusinessLine[];
@@ -79,7 +82,15 @@ function assertListingSectionDeclarations(args: {
         typeof config.sectionTraits === 'function' ? [] : (config.sectionTraits ?? []);
     if (typeof config.sectionTraits === 'function') {
         try {
-            declaredTraits = [...config.sectionTraits({ body: undefined })];
+            const resolved = config.sectionTraits({ body: undefined, listingId: '' });
+            if ('then' in resolved) {
+                // Request-time async/listing-aware traits cannot be validated synchronously.
+                // Their resolver must keep the existing body===undefined path side-effect free.
+                void resolved.catch(() => undefined);
+                declaredTraits = [];
+            } else {
+                declaredTraits = [...resolved];
+            }
         } catch (error) {
             throw new Error(
                 `Cannot validate dynamic sectionTraits for ${config.vertical} at route construction`,

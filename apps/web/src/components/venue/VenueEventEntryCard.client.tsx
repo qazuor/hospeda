@@ -51,6 +51,16 @@ export interface VenueEventEntryCardProps {
     readonly weekdayLabels: readonly string[];
     readonly onPatch: (index: number, patch: Partial<EventDraft>) => void;
     readonly onSetRecurrence: (index: number, recurrence: 'once' | 'weekly') => void;
+    /** Whether the effective plan grants weekly recurrence. Defaults for older callers. */
+    readonly recurrenceAllowed?: boolean;
+    /** Localized catalog plan that unlocks recurrence, when one exists. */
+    readonly recurrencePlanName?: string | null;
+    /** Catalog pricing URL used by the recurrence and draft upsells. */
+    readonly plansHref?: string;
+    /** Whether this row may not be switched on under the current plan. */
+    readonly activationDisabled?: boolean;
+    /** Short explanation rendered beside the disabled activation control. */
+    readonly activationHint?: string | null;
 }
 
 /**
@@ -66,11 +76,52 @@ export function VenueEventEntryCard({
     t,
     weekdayLabels,
     onPatch,
-    onSetRecurrence
+    onSetRecurrence,
+    recurrenceAllowed = true,
+    recurrencePlanName,
+    plansHref,
+    activationDisabled = false,
+    activationHint
 }: VenueEventEntryCardProps): JSX.Element {
     const ticketUrlInvalid = !isTicketUrlValid(entry.ticketUrl);
+    const recurrenceUpsell = recurrencePlanName
+        ? t(
+              'venue.owner.editor.venueEventsManager.recurrenceLocked',
+              'Los eventos semanales están disponibles desde el plan {{plan}}.',
+              { plan: recurrencePlanName }
+          )
+        : t(
+              'venue.owner.editor.venueEventsManager.recurrenceLockedNoPlan',
+              'Los eventos semanales están disponibles en un plan superior.'
+          );
+    const draftHelp = recurrencePlanName
+        ? t(
+              'venue.owner.editor.venueEventsManager.draftByPlanHelp',
+              'Podés editarlo o quitarlo. Para publicarlo o reactivarlo necesitás el plan {{plan}}.',
+              { plan: recurrencePlanName }
+          )
+        : t(
+              'venue.owner.editor.venueEventsManager.draftByPlanHelpNoPlan',
+              'Podés editarlo o quitarlo, pero no publicarlo ni reactivarlo con este plan.'
+          );
+    const upsellLink = plansHref ? (
+        <a href={plansHref}>{t('venue.owner.editor.venueEventsManager.upsellCta', 'Ver planes')}</a>
+    ) : null;
     return (
         <div className={styles.fields}>
+            {entry.isDraftByPlan ? (
+                <div className={styles.readOnlyNote}>
+                    <strong>
+                        {t(
+                            'venue.owner.editor.venueEventsManager.draftByPlan',
+                            'Borrador: tu plan no incluye eventos recurrentes'
+                        )}
+                    </strong>
+                    <p>
+                        {draftHelp} {upsellLink}
+                    </p>
+                </div>
+            ) : null}
             <Field
                 locale={locale}
                 label={t('venue.owner.editor.venueEventsManager.entryTitle', 'Título')}
@@ -140,18 +191,26 @@ export function VenueEventEntryCard({
                     onSetRecurrence(index, value === 'once' ? 'once' : 'weekly')
                 }
             >
-                <Radio
-                    value="weekly"
-                    label={t(
-                        'venue.owner.editor.venueEventsManager.recurrenceWeekly',
-                        'Todas las semanas'
-                    )}
-                />
+                {recurrenceAllowed || entry.recurrence === 'weekly' ? (
+                    <Radio
+                        value="weekly"
+                        label={t(
+                            'venue.owner.editor.venueEventsManager.recurrenceWeekly',
+                            'Todas las semanas'
+                        )}
+                    />
+                ) : null}
                 <Radio
                     value="once"
                     label={t('venue.owner.editor.venueEventsManager.recurrenceOnce', 'Un solo día')}
                 />
             </RadioGroup>
+
+            {!recurrenceAllowed && entry.recurrence !== 'weekly' ? (
+                <p className={styles.intro}>
+                    {recurrenceUpsell} {upsellLink}
+                </p>
+            ) : null}
 
             <div className={styles.row}>
                 {entry.recurrence === 'weekly' ? (
@@ -224,6 +283,8 @@ export function VenueEventEntryCard({
             <Checkbox
                 label={t('venue.owner.editor.venueEventsManager.active', 'Activo')}
                 checked={entry.isActive}
+                disabled={activationDisabled}
+                description={activationHint}
                 onChange={(event) => onPatch(index, { isActive: event.target.checked })}
             />
         </div>

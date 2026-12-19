@@ -38,8 +38,13 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { getActorFromContext } from '../../../utils/actor';
+import {
+    readStoredVenueEvents,
+    venueActiveEventsLimit
+} from '../../../utils/listing-access/venue-events-limit';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { venueEventsPayloadCarriesNewWeekly } from './putEvents.helpers';
 
 const venueService = new VenueService({ logger: apiLogger });
 
@@ -88,7 +93,20 @@ export const protectedPutVenueEventsRoute = createProtectedRoute({
                 id: 'venueEvents',
                 intent: Array.isArray(body?.events) && body.events.length === 0 ? 'delete' : 'write'
             }
-        ]
+        ],
+        sectionTraits: ({ body, listingId }) => {
+            if (body === undefined) return [];
+            return (async () => {
+                const storedEvents = await readStoredVenueEvents({ listingId });
+                return venueEventsPayloadCarriesNewWeekly({
+                    body: body as VenueEventsReplacePayload,
+                    storedEvents
+                })
+                    ? ['recurrence']
+                    : [];
+            })();
+        },
+        limit: venueActiveEventsLimit
     },
     tags: ['Venue', 'Venue Events'],
     protectedTag: false,

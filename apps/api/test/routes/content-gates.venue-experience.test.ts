@@ -52,7 +52,8 @@ const mocks = vi.hoisted(() => ({
     loadFacts: vi.fn(),
     coverage: vi.fn(),
     effectiveSet: vi.fn(),
-    service: vi.fn()
+    service: vi.fn(),
+    getEvents: vi.fn()
 }));
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
@@ -83,6 +84,7 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
         data: { sections: [], file: null, externalUrl: null }
     }),
     replaceVenueDailySpecials: mocks.service,
+    getVenueEvents: mocks.getEvents,
     replaceVenueEvents: mocks.service,
     issueExperienceCertificate: mocks.service,
     listExperienceCertificates: mocks.service,
@@ -510,6 +512,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.coverage.mockResolvedValue({ covered: false, sources: [baseSource] });
     mocks.service.mockResolvedValue({ data: {} });
+    mocks.getEvents.mockResolvedValue({ data: { events: [] } });
 });
 
 describe('TEST:V5:31 venue and experience content gates', () => {
