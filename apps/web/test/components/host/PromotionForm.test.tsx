@@ -653,7 +653,7 @@ describe('PromotionForm — create mode', () => {
         expect(screen.getByRole('option', { name: 'Cabaña del bosque' })).toBeInTheDocument();
     });
 
-    it('sends selected accommodationId in create payload when one is chosen', async () => {
+    it('sends selected entityId in create payload when one is chosen', async () => {
         // Arrange — use a real UUID so Zod validation passes
         const ACC_UUID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
         mockListOwn.mockResolvedValueOnce({
@@ -694,10 +694,10 @@ describe('PromotionForm — create mode', () => {
         });
 
         const callArg = mockCreate.mock.calls[0][0] as { body: Record<string, unknown> };
-        expect(callArg.body.accommodationId).toBe(ACC_UUID);
+        expect(callArg.body.entityId).toBe(ACC_UUID);
     });
 
-    it('omits accommodationId from payload when "all properties" is selected', async () => {
+    it('omits entityId from payload when "all properties" is selected', async () => {
         // Arrange — default mock returns empty list (all properties selected = empty value)
         mockCreate.mockResolvedValueOnce({ ok: true, data: { id: 'new-promo-id' } });
 
@@ -725,7 +725,7 @@ describe('PromotionForm — create mode', () => {
 
         const callArg = mockCreate.mock.calls[0][0] as { body: Record<string, unknown> };
         // Empty string maps to undefined — should not be in the payload
-        expect(callArg.body.accommodationId).toBeUndefined();
+        expect(callArg.body.entityId).toBeUndefined();
     });
 
     it('falls back gracefully to "all properties" only when listOwn fails', async () => {

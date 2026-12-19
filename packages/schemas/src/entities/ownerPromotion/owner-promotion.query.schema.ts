@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { BaseSearchSchema, PaginationResultSchema } from '../../common/pagination.schema.js';
 import { LifecycleStatusEnumSchema } from '../../enums/lifecycle-state.schema.js';
 import { OwnerPromotionDiscountTypeEnumSchema } from '../../enums/owner-promotion-discount-type.schema.js';
+import { OwnerPromotionEntityTypeEnumSchema } from '../../enums/owner-promotion-entity-type.schema.js';
 import { OwnerPromotionObjectSchema } from './owner-promotion.schema.js';
 
 /**
@@ -23,7 +24,9 @@ import { OwnerPromotionObjectSchema } from './owner-promotion.schema.js';
 export const OwnerPromotionFiltersSchema = z.object({
     // Relationship filters
     ownerId: z.string().uuid().optional(),
-    accommodationId: z.string().uuid().optional(),
+    // HOS-2361: the target travels as `entityType` + `entityId` only.
+    entityType: OwnerPromotionEntityTypeEnumSchema.optional(),
+    entityId: z.string().uuid().optional(),
 
     // Type filters
     discountType: OwnerPromotionDiscountTypeEnumSchema.optional(),
@@ -77,7 +80,9 @@ export const OwnerPromotionFiltersSchema = z.object({
 export const OwnerPromotionQuerySchema = BaseSearchSchema.extend({
     // Relationship filters
     ownerId: z.string().uuid().optional(),
-    accommodationId: z.string().uuid().optional(),
+    // HOS-2361: the target travels as `entityType` + `entityId` only.
+    entityType: OwnerPromotionEntityTypeEnumSchema.optional(),
+    entityId: z.string().uuid().optional(),
 
     // Type filters
     discountType: OwnerPromotionDiscountTypeEnumSchema.optional(),

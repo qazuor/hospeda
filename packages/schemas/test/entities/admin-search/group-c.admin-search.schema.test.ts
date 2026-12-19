@@ -94,16 +94,19 @@ describe('Group C Admin Search Schemas', () => {
         it('should parse with only base defaults', () => {
             const result = OwnerPromotionAdminSearchSchema.parse({});
             expect(result.page).toBe(1);
-            expect(result.accommodationId).toBeUndefined();
+            expect(result.entityId).toBeUndefined();
+            expect(result.entityType).toBeUndefined();
             expect(result.discountType).toBeUndefined();
         });
 
         it('should accept promotion-specific filters', () => {
             const result = OwnerPromotionAdminSearchSchema.parse({
-                accommodationId: '550e8400-e29b-41d4-a716-446655440000',
+                entityType: 'accommodation',
+                entityId: '550e8400-e29b-41d4-a716-446655440000',
                 ownerId: '550e8400-e29b-41d4-a716-446655440001'
             });
-            expect(result.accommodationId).toBe('550e8400-e29b-41d4-a716-446655440000');
+            expect(result.entityType).toBe('accommodation');
+            expect(result.entityId).toBe('550e8400-e29b-41d4-a716-446655440000');
             expect(result.ownerId).toBe('550e8400-e29b-41d4-a716-446655440001');
         });
 
@@ -128,10 +131,10 @@ describe('Group C Admin Search Schemas', () => {
             ).toThrow(ZodError);
         });
 
-        it('should reject invalid UUID for accommodationId', () => {
-            expect(() =>
-                OwnerPromotionAdminSearchSchema.parse({ accommodationId: 'invalid' })
-            ).toThrow(ZodError);
+        it('should reject invalid UUID for entityId', () => {
+            expect(() => OwnerPromotionAdminSearchSchema.parse({ entityId: 'invalid' })).toThrow(
+                ZodError
+            );
         });
 
         it('should reject invalid UUID for ownerId', () => {

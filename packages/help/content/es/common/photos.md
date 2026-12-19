@@ -49,7 +49,7 @@ covers:
   - "limit:max_photos_per_experience"
 entryFor:
   - "section:accommodation.fotos"
-reviewedAt: "2026-12-15"
+reviewedAt: "2026-12-19"
 ---
 
 ## Qué podés hacer
@@ -77,7 +77,7 @@ En los tres tipos de publicación podés reordenar la galería, elegir la portad
 - Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.
 - Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.
 - Video propio de un alojamiento, un comercio o una experiencia: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}), debajo de las fotos aparece el bloque «Video propio (MP4)». El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada publicación admite un solo video y podés eliminarlo cuando quieras.
-- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos» aparece el bloque para sumar el enlace de un video. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.
+- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos» aparece el bloque para sumar el enlace de un video. Solo se aceptan enlaces de YouTube, Vimeo o Dailymotion; cualquier otro enlace se rechaza. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.
 - Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.
 
 ## Qué NO esperar

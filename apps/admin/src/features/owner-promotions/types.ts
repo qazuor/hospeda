@@ -33,7 +33,8 @@ export interface OwnerPromotionFilters {
 
 export interface CreateOwnerPromotionInput {
     ownerId: string;
-    accommodationId: string;
+    /** The accommodation the promotion targets; absent means all of the owner's accommodations. */
+    entityId?: string;
     title: string;
     description?: string;
     discountType: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_NIGHT' | 'SPECIAL_PRICE';

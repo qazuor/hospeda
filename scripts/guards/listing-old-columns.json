@@ -346,7 +346,7 @@
         {
             "file": "packages/schemas/src/entities/accommodation/accommodation.http.schema.ts",
             "name": "moderationState",
-            "count": 8,
+            "count": 7,
             "table": "accommodation_media",
             "reason": "HTTP image/video shapes carry each media item moderationState."
         },
@@ -374,7 +374,7 @@
         {
             "file": "packages/schemas/test/entities/accommodation/accommodation.http.schema.test.ts",
             "name": "moderationState",
-            "count": 10,
+            "count": 14,
             "table": "accommodation_media",
             "reason": "Image/video fixtures keep their own moderationState; the HOS-3160 create-rejection tests carry it in their request fixtures."
         },

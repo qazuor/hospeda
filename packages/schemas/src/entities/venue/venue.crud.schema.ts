@@ -129,7 +129,12 @@ export const VenueAdminCreateInputSchema = VenueSchema.omit({
 export type VenueAdminCreateInput = z.infer<typeof VenueAdminCreateInputSchema>;
 
 /** Owner draft persistence allows an empty description; admin create stays strict. */
-export const VenueDraftCreateInputSchema = VenueAdminCreateInputSchema.extend({
+export const VenueDraftCreateInputSchema = VenueAdminCreateInputSchema.omit({
+    // HOS-3168: `media` is not part of an owner draft. The owner-create body
+    // already omits it; omitting it here too keeps the re-parse from carrying
+    // a `media` key (and its caller-chosen `moderationState`) into the insert.
+    media: true
+}).extend({
     description: z.string().max(2000, { message: 'zodError.listing.description.max' })
 });
 
