@@ -18,6 +18,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { withBuildHeap } from './build-heap.ts';
 import { findContainer } from './container-lookup.ts';
 import { runInContainer } from './docker.ts';
 import { die, log } from './log.ts';
@@ -37,7 +38,8 @@ export async function buildDbDependencies(repoRoot: string): Promise<void> {
     log.info('Building @repo/db dependencies (turbo, cached)...');
     const result = await runner.run(['pnpm', 'turbo', 'run', 'build', '--filter=@repo/db'], {
         cwd: repoRoot,
-        inherit: true
+        inherit: true,
+        env: withBuildHeap()
     });
     if (result.exitCode !== 0) {
         die(

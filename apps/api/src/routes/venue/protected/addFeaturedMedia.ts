@@ -50,6 +50,7 @@ import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
 import { listingCoverPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
+import { resolveOwnedUploadMedia } from '../../../utils/media/owned-upload-media';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const venueService = new VenueService({ logger: apiLogger });
@@ -95,9 +96,20 @@ export const protectedAddVenueFeaturedMediaRoute = createProtectedRoute({
     ) => {
         const actor = getActorFromContext(ctx);
 
+        // ── Owner media guard (HOS-2597) ─────────────────────────────────────
+        // Same contract as POST /:id/media: only a URL our own upload endpoint
+        // produced is accepted, the caller's `moderationState` is stripped and
+        // `publicId` is filled from the URL. A foreign URL is a 400 thrown
+        // here, after listing access — a non-owner still gets 404/403 first.
+        const media = resolveOwnedUploadMedia({
+            entityType: 'venue',
+            entityId: params.id as string,
+            media: body as VenueMediaAddPayload
+        });
+
         const input: VenueFeaturedMediaAddInput = {
             venueId: params.id as string,
-            media: body as VenueMediaAddPayload
+            media
         };
 
         // TYPE-WORKAROUND: access protected `model` via cast to avoid `any`

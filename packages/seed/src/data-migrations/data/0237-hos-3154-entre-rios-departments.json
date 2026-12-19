@@ -1,0 +1,721 @@
+{
+    "departments": [
+        {
+            "seedKey": "104-destination-departamento-colon",
+            "slug": "departamento-colon",
+            "name": "Departamento Colón",
+            "summary": "El departamento Colón tiene su cabecera en la ciudad de Colón y reúne el Parque Nacional El Palmar, el Complejo Termal Villa Elisa y los municipios de San José, Ubajay y Pueblo Liebig.",
+            "description": "## El departamento Colón\n\nEl departamento Colón está en la provincia de Entre Ríos y su cabecera es la ciudad de Colón. Tiene una superficie de 2.890 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 75.305 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Colón, San José, Villa Elisa, Ubajay y Pueblo Liebig. En Hospeda podés buscar alojamiento en las cinco localidades.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Colón, San José y Villa Elisa. La Ruta Nacional 135 sale de la RN 14 cerca de Colón y llega al puente General Artigas, que cruza a Paysandú. La Ruta Nacional 130 pasa por Villa Elisa, y la Ruta Provincial 23 une Villa Elisa con Pronunciamiento y 1º de Mayo.\n\nDesde Colón, la cabecera, hay unos 40 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 270 km hasta Paraná por las rutas nacionales 130 y 18, y unos 330 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEn el departamento está el Parque Nacional El Palmar, de 8.500 hectáreas. También podés visitar el Molino Forclaz, Monumento Histórico Nacional, y el Complejo Termal Villa Elisa, un predio de más de 40 hectáreas. Pueblo Liebig, declarado Patrimonio Histórico Nacional, conserva la huella de su gran fábrica de extracto de carne.\n\n## Fiestas\n\nSan José celebra la Fiesta Nacional de la Colonización, y Ubajay, la Fiesta Provincial del Yatay.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-32.2170",
+                    "long": "-58.1330"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001393/hospeda/seed/required/destinations/002-destination-colon/featured.webp",
+                    "caption": "Vista del centro histórico de Colón",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Colón, Entre Ríos: El Palmar y termas | Hospeda",
+                "description": "Conocé el departamento Colón, en Entre Ríos: el Parque Nacional El Palmar, las termas de Villa Elisa y la ciudad de San José. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Colón",
+                    "Entre Ríos",
+                    "Colón",
+                    "El Palmar",
+                    "Villa Elisa",
+                    "San José"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Qué ciudades turísticas tiene el departamento Colón?",
+                    "answer": "Colón (la cabecera), San José, Villa Elisa, Ubajay y Pueblo Liebig, todos municipios del departamento según la Dirección de Estadística de Entre Ríos.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿En qué departamento está el Parque Nacional El Palmar?",
+                    "answer": "En el departamento Colón. Tiene 8.500 hectáreas, según el Anuario Estadístico de Entre Ríos.",
+                    "category": "Qué hacer"
+                },
+                {
+                    "question": "¿Cuántos habitantes tiene el departamento Colón?",
+                    "answer": "75.305 según los resultados definitivos del Censo 2022 del INDEC. En 2010 tenía 62.160.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué rutas conectan las ciudades del departamento Colón?",
+                    "answer": "La Ruta Nacional 14 pasa por Colón, San José y Villa Elisa, y la Ruta Nacional 135 une Colón con el puente General Artigas hacia Paysandú.",
+                    "category": "Cómo llegar"
+                },
+                {
+                    "question": "¿Dónde hay termas en el departamento Colón?",
+                    "answer": "Colón tiene su Complejo Termal al norte de la ciudad, y Villa Elisa un complejo termal de más de 40 hectáreas. Consultá la oferta de alojamiento cerca de cada uno.",
+                    "category": "Qué hacer"
+                }
+            ]
+        },
+        {
+            "seedKey": "105-destination-departamento-concordia",
+            "slug": "departamento-concordia",
+            "name": "Departamento Concordia",
+            "summary": "El departamento Concordia es el segundo más poblado de Entre Ríos, tiene su cabecera en la ciudad de Concordia y ofrece el lago de Salto Grande, el Parque y Castillo San Carlos y varios complejos termales.",
+            "description": "## El departamento Concordia\n\nEl departamento Concordia está en la provincia de Entre Ríos y su cabecera es la ciudad de Concordia. Tiene una superficie de 3.259 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 198.802 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nAdemás de Concordia, son municipios del departamento Colonia Ayuí, Estancia Grande, La Criolla, Los Charrúas y Puerto Yeruá. En Hospeda podés buscar alojamiento en Concordia.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Concordia, y la Ruta Nacional 18 tiene su tramo final en el departamento.\n\nDesde Concordia, la cabecera, hay unos 150 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 270 km hasta Paraná por la Ruta Nacional 18 y unos 430 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEl lago de Salto Grande suma playas, pesca y actividades náuticas, y el Parque y Castillo San Carlos combina entorno natural y valor histórico. Para descansar están los complejos termales Ayuí, Punta Viracho y Vertiente de la Concordia.\n\n## Fiestas\n\nConcordia se presenta como Capital Nacional del Citrus y celebra la Fiesta Nacional de la Citricultura. Su agenda suma la Maratón de Reyes, el Seven del Lago y un carnaval que llena de color y música el corsódromo.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-31.3929",
+                    "long": "-58.0209"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001451/hospeda/seed/required/destinations/003-destination-concordia/featured.webp",
+                    "caption": "Termas de Concordia",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Concordia, Entre Ríos: termas y lago | Hospeda",
+                "description": "Conocé el departamento Concordia, en Entre Ríos: el lago de Salto Grande, el Castillo San Carlos y sus termas. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Concordia",
+                    "Entre Ríos",
+                    "Concordia",
+                    "Salto Grande",
+                    "termas"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Cuántos habitantes tiene el departamento Concordia?",
+                    "answer": "198.802 según los resultados definitivos del Censo 2022 del INDEC. Es el segundo más poblado de la provincia después de Paraná.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué fiesta nacional se hace en Concordia?",
+                    "answer": "La Fiesta Nacional de la Citricultura. Concordia se presenta como Capital Nacional del Citrus.",
+                    "category": "Eventos"
+                },
+                {
+                    "question": "¿Hay termas en el departamento Concordia?",
+                    "answer": "Sí. El sitio oficial de turismo de Entre Ríos menciona los complejos Ayuí, Punta Viracho y Vertiente de la Concordia.",
+                    "category": "Qué hacer"
+                },
+                {
+                    "question": "¿Qué otras localidades tiene el departamento Concordia?",
+                    "answer": "Además de Concordia, son municipios Colonia Ayuí, Estancia Grande, La Criolla, Los Charrúas y Puerto Yeruá.",
+                    "category": "Ubicación"
+                }
+            ]
+        },
+        {
+            "seedKey": "106-destination-departamento-federacion",
+            "slug": "departamento-federacion",
+            "name": "Departamento Federación",
+            "summary": "El departamento Federación tiene su cabecera en la ciudad de Federación y reúne el Parque Termal, el Complejo Termal Daniel Tisocco de Chajarí y las playas de Santa Ana sobre el lago de Salto Grande.",
+            "description": "## El departamento Federación\n\nEl departamento Federación está en la provincia de Entre Ríos y su cabecera es la ciudad de Federación. Tiene una superficie de 3.760 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 78.691 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nEntre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores. Chajarí es más poblada, pero la cabecera es Federación. En Hospeda podés buscar alojamiento en Chajarí, Federación y Santa Ana.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Federación y Chajarí, y la Ruta Nacional 127 pasa por Los Conquistadores y San Jaime de la Frontera.\n\nDesde Federación, la cabecera, hay unos 190 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 320 km hasta Paraná por la Ruta Nacional 18 y unos 480 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEl corazón de Federación es su Parque Termal, pionero en la región, y el Museo de los Asentamientos recorre el pasado de la ciudad. En Chajarí está el Complejo Termal Daniel Tisocco, un predio parquizado de 42 hectáreas. Las playas de Santa Ana, sobre el lago de Salto Grande, están entre las más destacadas del perilago.\n\n## Fiestas\n\nFederación celebra la Fiesta Nacional del Lago, y Santa Ana, la Fiesta Nacional de la Sandía.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-30.9833",
+                    "long": "-57.9167"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001470/hospeda/seed/required/destinations/004-destination-federacion/featured.webp",
+                    "caption": "Complejo termal de Federación",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Federación, Entre Ríos: termas | Hospeda",
+                "description": "Conocé el departamento Federación, en Entre Ríos: el Parque Termal, las termas de Chajarí y las playas de Santa Ana. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Federación",
+                    "Entre Ríos",
+                    "Federación",
+                    "Chajarí",
+                    "Santa Ana",
+                    "termas"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Cuál es la cabecera del departamento Federación?",
+                    "answer": "La ciudad de Federación. Chajarí es más poblada, pero no es la cabecera.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué ciudades tiene el departamento Federación?",
+                    "answer": "Entre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Dónde hay termas en el departamento Federación?",
+                    "answer": "En Federación, con su Parque Termal, y en Chajarí, con el Complejo Termal Daniel Tisocco, de 42 hectáreas.",
+                    "category": "Qué hacer"
+                },
+                {
+                    "question": "¿Qué fiestas nacionales hay en el departamento Federación?",
+                    "answer": "La Fiesta Nacional del Lago en Federación y la Fiesta Nacional de la Sandía en Santa Ana.",
+                    "category": "Eventos"
+                },
+                {
+                    "question": "¿A qué distancia está Federación de Paraná?",
+                    "answer": "317 km por la Ruta Nacional 18, según el portal de turismo de la Nación.",
+                    "category": "Cómo llegar"
+                }
+            ]
+        },
+        {
+            "seedKey": "107-destination-departamento-gualeguay",
+            "slug": "departamento-gualeguay",
+            "name": "Departamento Gualeguay",
+            "summary": "El departamento Gualeguay tiene su cabecera en Gualeguay, la Capital Provincial de la Cultura, y ofrece el Teatro Italia, pesca y avistaje de aves en el río Gualeguay y un carnaval propio.",
+            "description": "## El departamento Gualeguay\n\nEl departamento Gualeguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Gualeguay. Tiene una superficie de 7.178 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 57.303 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Gualeguay y General Galarza. En Hospeda podés buscar alojamiento en Gualeguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 pasa por Gualeguay y General Galarza, y la Ruta Provincial 11 llega a Gualeguay.\n\nDesde Gualeguay, la cabecera, hay unos 150 km hasta Concepción del Uruguay por la Ruta Provincial 16 y la Ruta Nacional 14, unos 220 km hasta Paraná por la Ruta Provincial 11 y unos 230 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nGualeguay es la Capital Provincial de la Cultura: el sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina. En la ciudad podés conocer la Iglesia San Antonio con sus frescos históricos, el tradicional Club Social, la casa de las rejas y el emblemático Teatro Italia. El río Gualeguay ofrece pesca, avistaje de aves con guías especializados y turismo rural en estancias.\n\n## Fiestas\n\nEl carnaval es uno de los grandes orgullos de Gualeguay: cada verano, cientos de integrantes desfilan en el corsódromo.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-33.1467",
+                    "long": "-59.3107"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779177990/hospeda/seed/required/destinations/021-destination-gualeguay/featured.webp",
+                    "caption": "Centro histórico de Gualeguay",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Gualeguay, Entre Ríos: cultura y río | Hospeda",
+                "description": "Conocé el departamento Gualeguay, en Entre Ríos: el Teatro Italia, el río Gualeguay y su carnaval en el corsódromo. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Gualeguay",
+                    "Entre Ríos",
+                    "Gualeguay",
+                    "General Galarza",
+                    "carnaval"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Cuántos habitantes tiene el departamento Gualeguay?",
+                    "answer": "57.303 según los resultados definitivos del Censo 2022 del INDEC.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué ruta nacional atraviesa el departamento Gualeguay?",
+                    "answer": "La Ruta Nacional 12, que pasa por Gualeguay y General Galarza.",
+                    "category": "Cómo llegar"
+                },
+                {
+                    "question": "¿Por qué Gualeguay es la Capital Provincial de la Cultura?",
+                    "answer": "El sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina.",
+                    "category": "Cultura"
+                }
+            ]
+        },
+        {
+            "seedKey": "108-destination-departamento-gualeguaychu",
+            "slug": "departamento-gualeguaychu",
+            "name": "Departamento Gualeguaychú",
+            "summary": "El departamento Gualeguaychú tiene su cabecera en Gualeguaychú, la Capital del Carnaval del País, y suma las Termas del Guaychú y los municipios de Urdinarrain y Larroque.",
+            "description": "## El departamento Gualeguaychú\n\nEl departamento Gualeguaychú está en la provincia de Entre Ríos y su cabecera es la ciudad de Gualeguaychú. Tiene una superficie de 7.086 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 126.147 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Gualeguaychú, Urdinarrain, Larroque, Pueblo General Belgrano, Aldea San Antonio, Enrique Carbó y Gilbert. En Hospeda podés buscar alojamiento en Gualeguaychú, Urdinarrain y Larroque.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 tiene varios accesos a Gualeguaychú. La Ruta Nacional 136 está dentro del departamento y llega al puente Libertador General San Martín, que cruza a Fray Bentos.\n\nDesde Gualeguaychú, la cabecera, hay unos 70 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 290 km hasta Paraná por la Ruta Provincial 20 y la Ruta Nacional 12, y unos 230 km hasta Buenos Aires por las rutas nacionales 14, 12 y 9.\n\n## Qué conocer\n\nGualeguaychú es conocida como la Capital del Carnaval del País, y su corsódromo fue el primero de la Argentina. Las Termas del Guaychú tienen piscinas al aire libre y cubiertas. En el casco histórico están el Museo Azotea Lapalma, la Casa de Haedo, Monumento Histórico Nacional, y la Catedral San José.\n\nEn 2024, Urdinarrain fue uno de los 8 pueblos argentinos seleccionados para Best Tourism Villages de ONU Turismo. En Larroque están el Museo La Tera, casa de la escritora María Esther de Miguel, y Paso Corralito.\n\n## Fiestas\n\nAdemás del carnaval de Gualeguaychú, Urdinarrain celebra la Fiesta Provincial del Caballo, el Encuentro del Acordeón y la Fiesta Regional de la Cerveza.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-33.0095",
+                    "long": "-58.5123"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001489/hospeda/seed/required/destinations/005-destination-gualeguaychu/featured.webp",
+                    "caption": "Vista panorámica de Gualeguaychú y su carnaval",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Gualeguaychú, Entre Ríos: carnaval | Hospeda",
+                "description": "Conocé el departamento Gualeguaychú, en Entre Ríos: el Carnaval del País, las Termas del Guaychú, Urdinarrain y Larroque. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Gualeguaychú",
+                    "Entre Ríos",
+                    "Gualeguaychú",
+                    "Urdinarrain",
+                    "Larroque",
+                    "carnaval"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Qué ciudades tiene el departamento Gualeguaychú?",
+                    "answer": "Gualeguaychú (la cabecera), Urdinarrain, Larroque, Pueblo General Belgrano, Aldea San Antonio, Enrique Carbó y Gilbert son sus municipios.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿A cuántos kilómetros de Buenos Aires está Gualeguaychú?",
+                    "answer": "230 km por las rutas nacionales 14, 12 y 9, según el portal de turismo de la Nación.",
+                    "category": "Cómo llegar"
+                },
+                {
+                    "question": "¿Cuántos habitantes tiene el departamento Gualeguaychú?",
+                    "answer": "126.147 según los resultados definitivos del Censo 2022 del INDEC.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué reconocimiento tiene Urdinarrain?",
+                    "answer": "En 2024 fue uno de los 8 pueblos argentinos seleccionados para Best Tourism Villages de ONU Turismo.",
+                    "category": "Cultura"
+                }
+            ]
+        },
+        {
+            "seedKey": "109-destination-departamento-islas-del-ibicuy",
+            "slug": "departamento-islas-del-ibicuy",
+            "name": "Departamento Islas del Ibicuy",
+            "summary": "El departamento Islas del Ibicuy tiene su cabecera en Villa Paranacito, donde el delta se recorre en lancha, canoa o kayak, y lo completan los municipios de Ibicuy y Ceibas.",
+            "description": "## El departamento Islas del Ibicuy\n\nEl departamento Islas del Ibicuy está en la provincia de Entre Ríos y su cabecera es Villa Paranacito. Tiene una superficie de 4.500 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 14.000 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.\n\n## Localidades\n\nVilla Paranacito, Ibicuy y Ceibas son los tres municipios del departamento, y en Hospeda podés buscar alojamiento en los tres.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. Ceibas está en un nodo vial clave del sur entrerriano, donde se separan las rutas nacionales 12 y 14, y a Villa Paranacito se llega por la Ruta Nacional 12, que luego se conecta con la Ruta Provincial 46.\n\nDesde Villa Paranacito, la cabecera, hay unos 160 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 350 km hasta Paraná por la Ruta Nacional 12 y unos 175 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nEl delta se recorre en lancha, canoa o kayak. En Ibicuy podés conocer el puerto y la histórica estación de trasbordo del ferrobarco, que funcionó durante más de 70 años. En Ceibas se pueden registrar más de 250 especies de fauna, especialmente en su Reserva Natural.\n\n## Fiestas\n\nVilla Paranacito celebra la tradicional Fiesta de las Carrozas Náuticas, un evento lleno de color.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-33.7164",
+                    "long": "-58.6620"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178087/hospeda/seed/required/destinations/008-destination-paranacito/featured.webp",
+                    "caption": "Vista panorámica de Villa Paranacito",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Islas del Ibicuy, Entre Ríos | Hospeda",
+                "description": "Conocé el departamento Islas del Ibicuy, en Entre Ríos: el delta de Villa Paranacito, el puerto de Ibicuy y la reserva de Ceibas. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Islas del Ibicuy",
+                    "Entre Ríos",
+                    "Villa Paranacito",
+                    "Ibicuy",
+                    "Ceibas",
+                    "delta"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Cuál es la cabecera del departamento Islas del Ibicuy?",
+                    "answer": "Villa Paranacito, según el sitio oficial de turismo de Entre Ríos.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Ceibas e Ibicuy pertenecen al departamento Islas del Ibicuy?",
+                    "answer": "Sí. Ceibas, Ibicuy y Villa Paranacito son los tres municipios del departamento.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Cuántos habitantes tiene el departamento Islas del Ibicuy?",
+                    "answer": "14.000 según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Cómo llego a Villa Paranacito desde Buenos Aires?",
+                    "answer": "Por las rutas nacionales 9 y 12: son 175 km según el portal de turismo de la Nación.",
+                    "category": "Cómo llegar"
+                }
+            ]
+        },
+        {
+            "seedKey": "110-destination-departamento-san-salvador",
+            "slug": "departamento-san-salvador",
+            "name": "Departamento San Salvador",
+            "summary": "El departamento San Salvador es el más chico de Entre Ríos y tiene su cabecera en San Salvador, la Capital Nacional del Arroz, con su Museo del Arroz y la reserva de Arroyo Grande.",
+            "description": "## El departamento San Salvador\n\nEl departamento San Salvador está en la provincia de Entre Ríos y su cabecera es la ciudad de San Salvador. Tiene una superficie de 1.282 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 20.854 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento más chico de la provincia.\n\n## Localidades\n\nSus municipios son San Salvador y General Campos. En Hospeda podés buscar alojamiento en San Salvador.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por San Salvador y General Campos.\n\nDesde San Salvador, la cabecera, hay unos 110 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 210 km hasta Paraná por la Ruta Nacional 18 y unos 400 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nSan Salvador es la Capital Nacional del Arroz: su perfil productivo se puede conocer de cerca en el Museo del Arroz y en la Cooperativa Arrocera. En el Barrio Ferrocarril están Villa Aurora, residencia de la familia fundadora, la Capilla El Salvador y la estación de tren con su museo. También podés visitar el monumento a la Batalla de Arroyo Grande, la estancia y la reserva natural del mismo nombre.\n\n## Fiestas\n\nSan Salvador celebra la Fiesta Nacional del Arroz.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-31.6250",
+                    "long": "-58.5083"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178170/hospeda/seed/required/destinations/013-destination-san-salvador/featured.webp",
+                    "caption": "Paisajes agrícolas de San Salvador",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento San Salvador, Entre Ríos: arroz | Hospeda",
+                "description": "Conocé el departamento San Salvador, en Entre Ríos: la Capital Nacional del Arroz, su museo y la reserva de Arroyo Grande. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento San Salvador",
+                    "Entre Ríos",
+                    "San Salvador",
+                    "General Campos",
+                    "arroz"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Por qué San Salvador es la Capital Nacional del Arroz?",
+                    "answer": "Porque el arroz forma parte de su historia y su producción. Allí se hace la Fiesta Nacional del Arroz y funciona el Museo del Arroz.",
+                    "category": "Cultura"
+                },
+                {
+                    "question": "¿Cuál es el departamento más chico de Entre Ríos?",
+                    "answer": "San Salvador, con 1.282 km² según los datos de superficie del IGN que publica la Dirección de Estadística de Entre Ríos.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué ruta pasa por San Salvador?",
+                    "answer": "La Ruta Nacional 18, que también pasa por General Campos.",
+                    "category": "Cómo llegar"
+                }
+            ]
+        },
+        {
+            "seedKey": "111-destination-departamento-tala",
+            "slug": "departamento-tala",
+            "name": "Departamento Tala",
+            "summary": "El departamento Tala tiene su cabecera en Rosario del Tala, donde hay un parque balneario sobre el río Gualeguay, la Casa de Martiniano Leguizamón y un carnaval con más de un siglo de historia.",
+            "description": "## El departamento Tala\n\nEl departamento Tala está en la provincia de Entre Ríos y su cabecera es Rosario del Tala. Tiene una superficie de 2.663 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 31.309 habitantes según los resultados definitivos del Censo 2022 del INDEC. El departamento se llama Tala, no «Rosario del Tala».\n\n## Localidades\n\nAdemás de Rosario del Tala, son municipios del departamento Maciá y Gobernador Mansilla. En Hospeda podés buscar alojamiento en Rosario del Tala.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14.\n\nDesde Rosario del Tala, la cabecera, hay unos 90 km hasta Concepción del Uruguay por la Ruta Provincial 39, unos 170 km hasta Paraná por la Ruta Nacional 12 y unos 340 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nSobre el río Gualeguay está el parque balneario municipal, con camping, proveeduría, cantina y espacios para practicar deportes náuticos. En Rosario del Tala también podés recorrer el Museo Municipal, la histórica Casa de Martiniano Leguizamón y la Vieja Calera.\n\n## Fiestas\n\nEl tradicional Carnaval de Rosario del Tala tiene más de un siglo de historia.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-32.3167",
+                    "long": "-59.1500"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178111/hospeda/seed/required/destinations/016-destination-rosario-del-tala/featured.webp",
+                    "caption": "Paisajes rurales de Rosario del Tala",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Tala, Entre Ríos: Rosario del Tala | Hospeda",
+                "description": "Conocé el departamento Tala, en Entre Ríos: el balneario sobre el río Gualeguay, su museo y el carnaval de Rosario del Tala. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Tala",
+                    "Entre Ríos",
+                    "Rosario del Tala",
+                    "Maciá",
+                    "Gobernador Mansilla"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Cuál es la cabecera del departamento Tala?",
+                    "answer": "Rosario del Tala. El departamento se llama Tala, no «Rosario del Tala».",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué otras localidades tiene el departamento Tala?",
+                    "answer": "Además de Rosario del Tala, son municipios Maciá y Gobernador Mansilla.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué se puede hacer en Rosario del Tala?",
+                    "answer": "Ir al parque balneario municipal sobre el río Gualeguay, con camping y deportes náuticos, y recorrer el Museo Municipal y la Casa de Martiniano Leguizamón.",
+                    "category": "Qué hacer"
+                }
+            ]
+        },
+        {
+            "seedKey": "112-destination-departamento-villaguay",
+            "slug": "departamento-villaguay",
+            "name": "Departamento Villaguay",
+            "summary": "El departamento Villaguay tiene su cabecera en la ciudad de Villaguay y ofrece la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y la Fiesta del Pastel Artesanal.",
+            "description": "## El departamento Villaguay\n\nEl departamento Villaguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Villaguay. Tiene una superficie de 6.753 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 55.796 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Villaguay, Villa Clara y Villa Domínguez. En Hospeda podés buscar alojamiento en Villaguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por Villaguay y Villa Clara, y la Ruta Nacional 130 pasa por Villaguay.\n\nDesde Villaguay, la cabecera, hay unos 130 km hasta Concepción del Uruguay por la Ruta Nacional 130 y la Ruta Nacional 14, unos 160 km hasta Paraná por la Ruta Nacional 18 y unos 380 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nLa naturaleza se disfruta en la Reserva Natural La Chinita, con senderos y lagunas, y en el balneario municipal sobre el arroyo Villaguay, con camping y espacios recreativos. La ciudad también tiene el Centro de Convenciones Papa Francisco y un centro cívico alrededor de la Plaza 25 de Mayo.\n\n## Fiestas\n\nVillaguay celebra el carnaval y la Fiesta del Pastel Artesanal.",
+            "location": {
+                "state": "Entre Ríos",
+                "zipCode": null,
+                "country": "Argentina",
+                "city": null,
+                "coordinates": {
+                    "lat": "-31.8667",
+                    "long": "-59.0167"
+                }
+            },
+            "media": {
+                "featuredImage": {
+                    "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178321/hospeda/seed/required/destinations/014-destination-villaguay/featured.webp",
+                    "caption": "Centro de Villaguay",
+                    "attribution": {
+                        "photographer": "qazuor",
+                        "license": "Owned"
+                    },
+                    "moderationState": "APPROVED"
+                },
+                "gallery": []
+            },
+            "seo": {
+                "title": "Departamento Villaguay, Entre Ríos: naturaleza | Hospeda",
+                "description": "Conocé el departamento Villaguay, en Entre Ríos: la Reserva Natural La Chinita, el balneario sobre el arroyo y su carnaval. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Villaguay",
+                    "Entre Ríos",
+                    "Villaguay",
+                    "Villa Clara",
+                    "Villa Domínguez"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Qué rutas pasan por Villaguay?",
+                    "answer": "La Ruta Nacional 18 y la Ruta Nacional 130.",
+                    "category": "Cómo llegar"
+                },
+                {
+                    "question": "¿Cuántos habitantes tiene el departamento Villaguay?",
+                    "answer": "55.796 según los resultados definitivos del Censo 2022 del INDEC.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué hacer en Villaguay?",
+                    "answer": "Recorrer la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y el centro cívico alrededor de la Plaza 25 de Mayo.",
+                    "category": "Qué hacer"
+                }
+            ]
+        }
+    ],
+    "uruguay": {
+        "seedKey": "103-destination-departamento-uruguay",
+        "previousSummaries": [
+            "Departamento entrerriano sobre el rio Uruguay con rica historia y turismo consolidado",
+            "Departamento entrerriano sobre el río Uruguay con rica historia y turismo consolidado."
+        ],
+        "previousFaqs": [
+            {
+                "question": "¿Dónde queda el Departamento Uruguay?",
+                "answer": "Está en Entre Ríos, Argentina, sobre la margen occidental del río Uruguay. Su cabecera es Concepción del Uruguay."
+            },
+            {
+                "question": "¿Qué hacer en el Departamento Uruguay?",
+                "answer": "En Concepción del Uruguay podés recorrer la Plaza Ramírez y la Basílica de la Inmaculada Concepción, o visitar la Isla del Puerto y el balneario Banco Pelay."
+            },
+            {
+                "question": "¿Qué es el Palacio San José y cerca de qué localidad está?",
+                "answer": "Es la antigua residencia de Justo José de Urquiza y hoy funciona como museo. Está cerca de Caseros, localidad ubicada sobre la Ruta Provincial 39."
+            },
+            {
+                "question": "¿Dónde alojarse en el Departamento Uruguay?",
+                "answer": "Concepción del Uruguay cuenta con alojamientos turísticos. Una opción con piscinas termales en la misma ciudad es el complejo Termas Concepción."
+            }
+        ],
+        "content": {
+            "summary": "El departamento Uruguay tiene su cabecera en Concepción del Uruguay, conocida como «La Histórica», y suma las playas de Banco Pelay, Paso Vera e Isla del Puerto sobre el río Uruguay.",
+            "description": "## El departamento Uruguay\n\nEl departamento Uruguay está en la provincia de Entre Ríos y su cabecera es Concepción del Uruguay, conocida como «La Histórica». Tiene una superficie de 5.855 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 116.356 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Concepción del Uruguay, Basavilbaso, Caseros, San Justo, Herrera, Villa Mantero, Pronunciamiento, Santa Anita, Colonia Elía y 1º de Mayo. En Hospeda podés buscar alojamiento en Concepción del Uruguay, Caseros y San Justo.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Concepción del Uruguay, y la Ruta Nacional 130 también cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14. La Ruta Provincial 23 une Pronunciamiento y 1º de Mayo con Villa Elisa.\n\nDesde Concepción del Uruguay, la cabecera, hay unos 265 km hasta Paraná por la Ruta Provincial 39 y la Ruta Nacional 12, y unos 300 km hasta Buenos Aires por las rutas nacionales 14 y 12.\n\n## Qué conocer\n\nEn Concepción del Uruguay están la Basílica Inmaculada Concepción y el histórico Colegio del Uruguay J. J. de Urquiza, las playas del río Uruguay, como Banco Pelay, Paso Vera e Isla del Puerto, y el Parque Termas Concepción, con parque acuático, parque aéreo y opciones de alojamiento.\n\nMuy cerca de Caseros y San Justo se encuentra el Palacio San José, antigua residencia de Urquiza y actual Museo y Monumento Histórico Nacional. En Caseros, el Parque y Museo del Ferrocarril recuerdan la importancia que tuvo el tren.\n\n## Fiestas\n\nConcepción del Uruguay celebra la Fiesta Nacional de la Playa de Río y el Carnaval Más Histórico.",
+            "seo": {
+                "title": "Departamento Uruguay, Entre Ríos: historia y río | Hospeda",
+                "description": "Conocé el departamento Uruguay, en Entre Ríos: Concepción del Uruguay, el cercano Palacio San José y las playas de Banco Pelay. Encontrá dónde alojarte.",
+                "keywords": [
+                    "Departamento Uruguay",
+                    "Entre Ríos",
+                    "Concepción del Uruguay",
+                    "Caseros",
+                    "San Justo",
+                    "Palacio San José"
+                ]
+            },
+            "faqs": [
+                {
+                    "question": "¿Cuál es la cabecera del departamento Uruguay?",
+                    "answer": "Concepción del Uruguay, conocida como «La Histórica».",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Caseros y San Justo son del departamento Uruguay?",
+                    "answer": "Sí. Los dos son municipios del departamento Uruguay, igual que Concepción del Uruguay y Basavilbaso.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Cuántos habitantes tiene el departamento Uruguay?",
+                    "answer": "116.356 según los resultados definitivos del Censo 2022 del INDEC.",
+                    "category": "Ubicación"
+                },
+                {
+                    "question": "¿Qué playas tiene Concepción del Uruguay?",
+                    "answer": "Banco Pelay, Paso Vera e Isla del Puerto, sobre el río Uruguay.",
+                    "category": "Qué hacer"
+                },
+                {
+                    "question": "¿Qué localidades quedan cerca del Palacio San José?",
+                    "answer": "Caseros y San Justo. Las dos se presentan, en el sitio oficial de turismo de Entre Ríos, como cercanas al Palacio.",
+                    "category": "Cultura"
+                }
+            ]
+        }
+    },
+    "reassignments": [
+        {
+            "citySeedKey": "001-destination-chajari",
+            "citySlug": "chajari",
+            "departmentSeedKey": "106-destination-departamento-federacion"
+        },
+        {
+            "citySeedKey": "002-destination-colon",
+            "citySlug": "colon",
+            "departmentSeedKey": "104-destination-departamento-colon"
+        },
+        {
+            "citySeedKey": "003-destination-concordia",
+            "citySlug": "concordia",
+            "departmentSeedKey": "105-destination-departamento-concordia"
+        },
+        {
+            "citySeedKey": "004-destination-federacion",
+            "citySlug": "federacion",
+            "departmentSeedKey": "106-destination-departamento-federacion"
+        },
+        {
+            "citySeedKey": "005-destination-gualeguaychu",
+            "citySlug": "gualeguaychu",
+            "departmentSeedKey": "108-destination-departamento-gualeguaychu"
+        },
+        {
+            "citySeedKey": "006-destination-ibicuy",
+            "citySlug": "ibicuy",
+            "departmentSeedKey": "109-destination-departamento-islas-del-ibicuy"
+        },
+        {
+            "citySeedKey": "007-destination-liebig",
+            "citySlug": "liebig",
+            "departmentSeedKey": "104-destination-departamento-colon"
+        },
+        {
+            "citySeedKey": "008-destination-paranacito",
+            "citySlug": "paranacito",
+            "departmentSeedKey": "109-destination-departamento-islas-del-ibicuy"
+        },
+        {
+            "citySeedKey": "009-destination-san-jose",
+            "citySlug": "san-jose",
+            "departmentSeedKey": "104-destination-departamento-colon"
+        },
+        {
+            "citySeedKey": "010-destination-ubajay",
+            "citySlug": "ubajay",
+            "departmentSeedKey": "104-destination-departamento-colon"
+        },
+        {
+            "citySeedKey": "012-destination-santa-ana",
+            "citySlug": "santa-ana",
+            "departmentSeedKey": "106-destination-departamento-federacion"
+        },
+        {
+            "citySeedKey": "013-destination-san-salvador",
+            "citySlug": "san-salvador",
+            "departmentSeedKey": "110-destination-departamento-san-salvador"
+        },
+        {
+            "citySeedKey": "014-destination-villaguay",
+            "citySlug": "villaguay",
+            "departmentSeedKey": "112-destination-departamento-villaguay"
+        },
+        {
+            "citySeedKey": "015-destination-villa-elisa",
+            "citySlug": "villa-elisa",
+            "departmentSeedKey": "104-destination-departamento-colon"
+        },
+        {
+            "citySeedKey": "016-destination-rosario-del-tala",
+            "citySlug": "rosario-del-tala",
+            "departmentSeedKey": "111-destination-departamento-tala"
+        },
+        {
+            "citySeedKey": "019-destination-urdinarrain",
+            "citySlug": "urdinarrain",
+            "departmentSeedKey": "108-destination-departamento-gualeguaychu"
+        },
+        {
+            "citySeedKey": "020-destination-larroque",
+            "citySlug": "larroque",
+            "departmentSeedKey": "108-destination-departamento-gualeguaychu"
+        },
+        {
+            "citySeedKey": "021-destination-gualeguay",
+            "citySlug": "gualeguay",
+            "departmentSeedKey": "107-destination-departamento-gualeguay"
+        },
+        {
+            "citySeedKey": "022-destination-ceibas",
+            "citySlug": "ceibas",
+            "departmentSeedKey": "109-destination-departamento-islas-del-ibicuy"
+        }
+    ]
+}

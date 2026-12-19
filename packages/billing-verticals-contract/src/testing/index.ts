@@ -23,7 +23,9 @@ export type {
 } from './case-set.types';
 export { type CoverageCaseHarness, coverageCaseSet } from './coverage.case-set';
 export {
+    type AddonEligibilityCaseHarness,
     type AddonPolicyCaseHarness,
+    addonEligibilityCaseSet,
     addonPolicyCaseSet,
     type ChangeDirectionCaseHarness,
     changeDirectionCaseSet,

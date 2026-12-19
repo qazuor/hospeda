@@ -22,6 +22,13 @@ import { rehydrateEffectiveSet } from '@repo/verticals';
 import { Hono } from 'hono';
 import type { AppBindings } from '../../src/types';
 
+// The owner-media guard (HOS-2597) compares the URL's cloud segment against the
+// validated env value, which the shared test setup leaves unset. Pin it before
+// imports load so `validateApiEnv()` (setup beforeAll) validates it into `env`.
+vi.hoisted(() => {
+    process.env.HOSPEDA_CLOUDINARY_CLOUD_NAME = 'hospeda';
+});
+
 vi.mock('../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
         loadFacts: async () => ({
@@ -108,15 +115,24 @@ describe('TEST:V5:6 published foreign venue writes', () => {
                 'x-mock-actor-role': 'USER',
                 'x-mock-actor-permissions': JSON.stringify(['venue.editOwn'])
             };
-            for (const [method, suffix, body] of [
-                ['PATCH', '', { name: 'Changed' }],
-                ['POST', '/media', { url: 'https://example.com/photo.jpg' }]
+            /**
+             * Own-upload media URL for the id being probed (HOS-2597): the
+             * owner media guard accepts only a URL inside that listing's
+             * Cloudinary folder, so the probe body must name the PROBED id's
+             * folder — the 404 pairing under test happens at the service
+             * layer, past the guard.
+             */
+            const ownUploadUrlFor = (id: string) =>
+                `https://res.cloudinary.com/hospeda/image/upload/v1712345678/hospeda/test/venues/${id}/gallery/photo.jpg`;
+            for (const [method, suffix, bodyFor] of [
+                ['PATCH', '', () => ({ name: 'Changed' })],
+                ['POST', '/media', (id: string) => ({ url: ownUploadUrlFor(id) })]
             ] as const) {
                 const send = async (id: string) => {
                     const response = await app.request(`/api/v1/protected/venues/${id}${suffix}`, {
                         method,
                         headers,
-                        body: JSON.stringify(body)
+                        body: JSON.stringify(bodyFor(id))
                     });
                     const result: unknown = await response.json();
                     if (result && typeof result === 'object' && 'metadata' in result) {

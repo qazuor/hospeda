@@ -64,6 +64,7 @@ export async function freeChoiceFixture(
         freePorts: {
             clock: f.ports.clock,
             addonPolicy: f.ports.addonPolicy,
+            addonEligibility: f.ports.addonEligibility,
             listing: f.ports.listing,
             coverageNotices: grantPorts.coverageNotices,
             billingFacts: { emit: () => undefined }

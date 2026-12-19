@@ -13,6 +13,7 @@ import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { accommodationGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
+import { resolveOwnedUploadMedia } from '../../../utils/media/owned-upload-media';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -62,10 +63,22 @@ export const protectedAddMediaRoute = createProtectedRoute({
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
         }
 
+        // ── Owner media guard (HOS-2597) ─────────────────────────────────────
+        // The server decides the moderation state, never the caller: only a
+        // URL our own upload endpoint produced (this entity's Cloudinary
+        // folder) is accepted, the caller's `moderationState` is stripped, and
+        // `publicId` is filled from the URL. A foreign URL is a 400 thrown
+        // here, after listing access — a non-owner still gets 404/403 first.
+        const media = resolveOwnedUploadMedia({
+            entityType: 'accommodation',
+            entityId: accommodationId,
+            media: body as AccommodationMediaAddPayload
+        });
+
         // ── Delegate to service ───────────────────────────────────────────────
         const input: AccommodationMediaAddInput = {
             accommodationId,
-            media: body as AccommodationMediaAddPayload
+            media
         };
 
         const result = await accommodationService.addMedia(actor, input);

@@ -12,7 +12,11 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { isResponseDegraded, markResponseDegraded } from '@/lib/cache/response-cache';
-import { resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
+import {
+    readDepartmentCityCounts,
+    resolveDestinationNoindex,
+    settledLoadFailed
+} from '@/lib/seo/destination-noindex';
 
 const source = readFileSync(
     resolve(__dirname, '../../src/pages/[lang]/destinos/[...path].astro'),
@@ -46,11 +50,18 @@ const mock = (result: Read) =>
 
 async function loadThenDecide({
     stats,
-    cities = okEmpty
+    cities = okEmpty,
+    department,
+    destinationType
 }: {
     readonly stats: Read;
     readonly cities?: Read;
+    /** The department child-city list read (HOS-3154); set only for a department. */
+    readonly department?: Read;
+    readonly destinationType?: string;
 }) {
+    const isDepartment = destinationType === 'DEPARTMENT';
+    const list = mock(department ?? okEmpty);
     const locals = {} as App.Locals;
     let noindex: boolean | undefined;
     await runInNewContext(block, {
@@ -58,15 +69,17 @@ async function loadThenDecide({
         markResponseDegraded,
         settledLoadFailed,
         resolveDestinationNoindex,
+        readDepartmentCityCounts,
         toAccommodationCardProps: ({ item }: { item: unknown }) => item,
         toEventCardProps: ({ item }: { item: unknown }) => item,
         locale: 'es',
         attractions: [],
-        dest: {},
+        dest: { destinationType },
         result: { data: {} },
-        isProvince: true,
+        isProvince: !isDepartment,
+        isDepartment,
         destId: 'destination-id',
-        destinationsApi: { getStats: mock(stats), getDescendants: mock(cities) },
+        destinationsApi: { getStats: mock(stats), getDescendants: mock(cities), list },
         accommodationsApi: { getByDestination: mock(okEmpty) },
         eventsApi: { list: mock(okEmpty) },
         postsApi: { getByRelatedDestination: mock(okEmpty) },
@@ -75,7 +88,7 @@ async function loadThenDecide({
             noindex = value;
         }
     });
-    return { noindex, degraded: isResponseDegraded({ locals }) };
+    return { noindex, degraded: isResponseDegraded({ locals }), list };
 }
 
 describe('destination page load -> robots decision (HOS-1386)', () => {
@@ -99,5 +112,52 @@ describe('destination page load -> robots decision (HOS-1386)', () => {
         const result = await loadThenDecide({ stats: zeroStats, cities: { ok: false } });
         expect(result.degraded).toBe(true);
         expect(result.noindex).toBe(true);
+    });
+});
+
+describe('department page load -> robots decision (HOS-3154)', () => {
+    const cityList = (items: readonly unknown[]): Read => ({
+        ok: true,
+        data: { items, pagination: { page: 1, pageSize: 100, total: items.length, totalPages: 1 } }
+    });
+
+    it('a department with zero own counts is indexable through a city with content', async () => {
+        const result = await loadThenDecide({
+            stats: zeroStats,
+            destinationType: 'DEPARTMENT',
+            department: cityList([{ accommodationsCount: 0, attractions: [{ id: 'a' }] }])
+        });
+        expect(result.noindex).toBe(false);
+        expect(result.degraded).toBe(false);
+        expect(result.list).toHaveBeenCalledWith({
+            ancestorId: 'destination-id',
+            destinationType: 'CITY',
+            includeEventCount: true,
+            pageSize: 100
+        });
+    });
+
+    it('a department whose cities are all thin stays noindex', async () => {
+        const result = await loadThenDecide({
+            stats: zeroStats,
+            destinationType: 'DEPARTMENT',
+            department: cityList([{ accommodationsCount: 0, attractions: [], eventsCount: 0 }])
+        });
+        expect(result.noindex).toBe(true);
+    });
+
+    it('a failed child-city read fails open and degrades the cache', async () => {
+        const result = await loadThenDecide({
+            stats: zeroStats,
+            destinationType: 'DEPARTMENT',
+            department: { ok: false }
+        });
+        expect(result.noindex).toBe(false);
+        expect(result.degraded).toBe(true);
+    });
+
+    it('a non-department never makes the child-city read', async () => {
+        const result = await loadThenDecide({ stats: zeroStats });
+        expect(result.list).not.toHaveBeenCalled();
     });
 });

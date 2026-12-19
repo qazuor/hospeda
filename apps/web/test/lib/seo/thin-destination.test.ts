@@ -9,7 +9,9 @@
 import { describe, expect, it } from 'vitest';
 import {
     destinationListItemCounts,
+    groupDepartmentChildCities,
     isThinDestination,
+    isThinDestinationWithChildren,
     shouldNoindexThinDestination
 } from '../../../src/lib/seo/thin-destination';
 
@@ -103,6 +105,60 @@ describe('destinationListItemCounts (sitemap list-item bridge)', () => {
     });
 });
 
+describe('isThinDestinationWithChildren (HOS-3154 department rule)', () => {
+    const empty = { accommodationsCount: 0, attractionsCount: 0, eventsCount: 0 };
+    const indexableCity = { accommodationsCount: 3, attractionsCount: 0, eventsCount: 0 };
+
+    it('is NOT thin when a department has at least one indexable child city', () => {
+        expect(
+            isThinDestinationWithChildren({
+                counts: empty,
+                destinationType: 'DEPARTMENT',
+                childCityCounts: [empty, indexableCity]
+            })
+        ).toBe(false);
+    });
+
+    it('is thin when every child city is thin', () => {
+        expect(
+            isThinDestinationWithChildren({
+                counts: empty,
+                destinationType: 'DEPARTMENT',
+                childCityCounts: [empty, empty]
+            })
+        ).toBe(true);
+    });
+
+    it('is thin when a department has no child cities', () => {
+        expect(
+            isThinDestinationWithChildren({
+                counts: empty,
+                destinationType: 'DEPARTMENT',
+                childCityCounts: []
+            })
+        ).toBe(true);
+    });
+
+    it('keeps the own-counts rule for non-department types (never widened)', () => {
+        for (const destinationType of ['COUNTRY', 'REGION', 'PROVINCE', 'CITY', undefined]) {
+            expect(
+                isThinDestinationWithChildren({
+                    counts: empty,
+                    destinationType,
+                    childCityCounts: [indexableCity]
+                })
+            ).toBe(true);
+            expect(
+                isThinDestinationWithChildren({
+                    counts: { ...empty, accommodationsCount: 5 },
+                    destinationType,
+                    childCityCounts: []
+                })
+            ).toBe(false);
+        }
+    });
+});
+
 describe('shouldNoindexThinDestination (HOS-1386)', () => {
     const zeros = { accommodationsCount: 0, attractionsCount: 0, eventsCount: 0 };
 
@@ -125,5 +181,68 @@ describe('shouldNoindexThinDestination (HOS-1386)', () => {
                 countsUnavailable: false
             })
         ).toBe(false);
+    });
+});
+
+describe('groupDepartmentChildCities (HOS-3154)', () => {
+    const dept = (slug: string, path: string) => ({
+        id: slug,
+        destinationType: 'DEPARTMENT',
+        path
+    });
+    const city = (slug: string, path: string) => ({ id: slug, destinationType: 'CITY', path });
+    const ER = '/argentina/litoral/entre-rios';
+
+    it('groups the CITY rows under the department path', () => {
+        const groups = groupDepartmentChildCities({
+            rows: [
+                dept('departamento-colon', `${ER}/departamento-colon`),
+                city('colon', `${ER}/departamento-colon/colon`),
+                city('san-jose', `${ER}/departamento-colon/san-jose`)
+            ]
+        });
+        expect(groups.get('departamento-colon')?.map((row) => row.id)).toEqual([
+            'colon',
+            'san-jose'
+        ]);
+    });
+
+    it('never matches a sibling department whose path only shares a prefix', () => {
+        const groups = groupDepartmentChildCities({
+            rows: [
+                dept('departamento-colon', `${ER}/departamento-colon`),
+                dept('departamento-colonia', `${ER}/departamento-colonia`),
+                city('colonia-city', `${ER}/departamento-colonia/colonia-city`)
+            ]
+        });
+        expect(groups.get('departamento-colon')).toEqual([]);
+        expect(groups.get('departamento-colonia')?.map((row) => row.id)).toEqual(['colonia-city']);
+    });
+
+    it('tolerates a trailing slash on the department path', () => {
+        const groups = groupDepartmentChildCities({
+            rows: [
+                dept('departamento-tala', `${ER}/departamento-tala/`),
+                city('rosario-del-tala', `${ER}/departamento-tala/rosario-del-tala`)
+            ]
+        });
+        expect(groups.get('departamento-tala')).toHaveLength(1);
+    });
+
+    it('ignores non-CITY descendants and non-department ancestors', () => {
+        const groups = groupDepartmentChildCities({
+            rows: [
+                { id: 'entre-rios', destinationType: 'PROVINCE', path: ER },
+                dept('departamento-uruguay', `${ER}/departamento-uruguay`),
+                {
+                    id: 'barrio',
+                    destinationType: 'NEIGHBORHOOD',
+                    path: `${ER}/departamento-uruguay/cdu/barrio`
+                },
+                city('cdu', `${ER}/departamento-uruguay/cdu`)
+            ]
+        });
+        expect([...groups.keys()]).toEqual(['departamento-uruguay']);
+        expect(groups.get('departamento-uruguay')?.map((row) => row.id)).toEqual(['cdu']);
     });
 });

@@ -123,4 +123,20 @@ describe('destinos/[...path].astro — real counts (T-045)', () => {
             expect(src).not.toMatch(/countReads\s*=\s*\{[^}]*citiesResult/);
         });
     });
+
+    describe('HOS-3154: a department is indexable via its child cities', () => {
+        it('identifies the department level from the destination type', () => {
+            expect(src).toContain("dest.destinationType === 'DEPARTMENT'");
+        });
+
+        it('fetches the department child cities gated on isDepartment', () => {
+            expect(src).toMatch(/isDepartment\s*\?/);
+            expect(src).toContain('departmentCitiesResult');
+        });
+
+        it('passes the hierarchy to the shared noindex predicate', () => {
+            expect(src).toContain('destinationType: dest.destinationType');
+            expect(src).toContain('childCityCounts: departmentCityCounts');
+        });
+    });
 });

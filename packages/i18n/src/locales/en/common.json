@@ -164,6 +164,7 @@
         "ADDON_PRODUCT_NOT_FOUND": "This add-on is no longer available. Reload the page to see the ones on offer.",
         "ADDON_TARGET_NOT_FOUND": "We could not find the subscription or listing you picked. Reload the page and choose it again.",
         "ADDON_NO_VALID_TITLE": "To buy this add-on you need an active plan that allows it.",
+        "ADDON_NOT_ELIGIBLE": "Your current plan does not include what this add-on needs.",
         "ADDON_VERSION_NOT_CURRENT": "The price or terms of this add-on have changed. Reload the page to see the current version.",
         "ADDON_ORDER_REQUEST_REUSED": "This purchase was already submitted. Reload the page to check its status before trying again.",
         "FIRST_PUBLISH_PAUSED": "We've temporarily paused publishing new listings. Your listing is saved as a draft and you'll be able to publish it once we resume.",
