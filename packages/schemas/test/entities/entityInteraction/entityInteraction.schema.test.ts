@@ -100,17 +100,91 @@ describe('EntityInteractionCaptureBodySchema', () => {
     });
 });
 
-describe('EVENT_IMPRESSION (reserved for HOS-2265)', () => {
-    it('is not accepted by the public capture body until something emits it', () => {
+describe('EVENT_IMPRESSION (HOS-2265)', () => {
+    it('accepts a single eventId for one event', () => {
         const r = EntityInteractionCaptureBodySchema.safeParse({
             ...base,
             kind: 'EVENT_IMPRESSION',
             eventId: EVENT
         });
+        expect(r.success).toBe(true);
+    });
+
+    it('accepts a batch of eventIds and deduplicates them', () => {
+        const r = EntityInteractionCaptureBodySchema.safeParse({
+            ...base,
+            kind: 'EVENT_IMPRESSION',
+            eventIds: [EVENT, '770e8400-e29b-41d4-a716-446655440000', EVENT]
+        });
+        expect(r.success).toBe(true);
+        if (r.success) {
+            expect(r.data.eventIds).toEqual([EVENT, '770e8400-e29b-41d4-a716-446655440000']);
+        }
+    });
+
+    it('requires an event reference (eventId or eventIds)', () => {
+        const r = EntityInteractionCaptureBodySchema.safeParse({
+            ...base,
+            kind: 'EVENT_IMPRESSION'
+        });
+        expect(r.success).toBe(false);
+        expect(r.error?.issues[0]?.message).toBe('zodError.entityInteraction.eventId.required');
+    });
+
+    it('rejects eventId and eventIds together', () => {
+        const r = EntityInteractionCaptureBodySchema.safeParse({
+            ...base,
+            kind: 'EVENT_IMPRESSION',
+            eventId: EVENT,
+            eventIds: [EVENT]
+        });
         expect(r.success).toBe(false);
         expect(r.error?.issues[0]?.message).toBe(
-            'zodError.entityInteraction.kind.notForEntityType'
+            'zodError.entityInteraction.eventIds.exclusiveWithEventId'
         );
+    });
+
+    it('rejects eventIds for a kind other than EVENT_IMPRESSION', () => {
+        const r = EntityInteractionCaptureBodySchema.safeParse({
+            ...base,
+            kind: 'TICKET_CLICK',
+            eventIds: [EVENT]
+        });
+        expect(r.success).toBe(false);
+        expect(r.error?.issues[0]?.message).toBe('zodError.entityInteraction.eventIds.notForKind');
+    });
+
+    it('rejects an empty eventIds batch and one over 30 ids', () => {
+        expect(
+            EntityInteractionCaptureBodySchema.safeParse({
+                ...base,
+                kind: 'EVENT_IMPRESSION',
+                eventIds: []
+            }).success
+        ).toBe(false);
+        const tooMany = Array.from(
+            { length: 31 },
+            (_, i) => `660e8400-e29b-41d4-a716-44665544${String(i).padStart(4, '0')}`
+        );
+        expect(
+            EntityInteractionCaptureBodySchema.safeParse({
+                ...base,
+                kind: 'EVENT_IMPRESSION',
+                eventIds: tooMany
+            }).success
+        ).toBe(false);
+    });
+
+    it('rejects EVENT_IMPRESSION for accommodation and experience', () => {
+        for (const entityType of ['ACCOMMODATION', 'EXPERIENCE']) {
+            const r = EntityInteractionCaptureBodySchema.safeParse({
+                entityType,
+                entityId: ID,
+                kind: 'EVENT_IMPRESSION',
+                eventId: EVENT
+            });
+            expect(r.success).toBe(false);
+        }
     });
 });
 
