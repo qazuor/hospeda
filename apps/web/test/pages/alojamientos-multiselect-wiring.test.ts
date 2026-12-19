@@ -26,6 +26,12 @@ const src = readFileSync(
     'utf8'
 );
 
+/** The shared query helper (HOS-3158) the page builds its list request through. */
+const sharedQueryHelper = readFileSync(
+    resolve(__dirname, '../../src/lib/listing/accommodation-listing-query.ts'),
+    'utf8'
+);
+
 /** Scope assertions to the typeChips-building block only, avoiding the
  * unrelated `/tipo/` references used elsewhere (SEO single-value canonical
  * via `resolvePromotedFacetCanonical`). */
@@ -118,11 +124,11 @@ describe('alojamientos/index.astro — type chips wired to real multi-select (HO
             // `const result = await accommodationsApi.list({` anchor stopped
             // matching and sliced an empty string — which reads as "types is not
             // forwarded" when the only thing that changed was the assignment.
-            const callIndex = src.indexOf('accommodationsApi.list({');
-            expect(callIndex, 'accommodationsApi.list call not found').toBeGreaterThan(-1);
-
-            const fetchBlock = src.slice(callIndex, callIndex + 400);
-            expect(fetchBlock).toMatch(/\.\.\.parsedFilters\.apiQuery\b/);
+            // HOS-3158: the page now sends the request built by the shared helper,
+            // which spreads the parser's apiQuery.
+            expect(src).toContain('accommodationsApi.list(listingQuery.query)');
+            expect(src).toContain('readAccommodationListingQuery({ url })');
+            expect(sharedQueryHelper).toMatch(/\.\.\.parsed\.apiQuery\b/);
             // ...and the parser's apiQuery literal itself carries `types`.
             expect(parserApiQuery()).toMatch(/^\s*types,\s*$/m);
         });
@@ -146,11 +152,8 @@ describe('alojamientos/index.astro — type chips wired to real multi-select (HO
             // on one syntactic shape of it. The read may be inline or hoisted to
             // a const so the empty-state detection can reuse it (BETA-208); both
             // forward the param, and a rewrite that stops forwarding it fails.
-            const callIndex = src.indexOf('accommodationsApi.list({');
-            expect(callIndex, 'accommodationsApi.list call not found').toBeGreaterThan(-1);
-
-            const fetchBlock = src.slice(callIndex, callIndex + 700);
-            expect(fetchBlock).toMatch(/\.\.\.parsedFilters\.apiQuery\b/);
+            expect(src).toContain('accommodationsApi.list(listingQuery.query)');
+            expect(sharedQueryHelper).toMatch(/\.\.\.parsed\.apiQuery\b/);
             // The singular `type` comes from the ?type= param and is sent as `type`.
             expect(parserSource()).toContain("const legacyType = text('type');");
             expect(parserApiQuery()).toMatch(/^\s*type:\s*legacyType,\s*$/m);
