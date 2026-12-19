@@ -2370,7 +2370,10 @@ export function transformOwnerPromotion({
         id: String(item.id ?? ''),
         slug: String(item.slug ?? ''),
         ownerId: String(item.ownerId ?? ''),
-        accommodationId: item.accommodationId == null ? null : String(item.accommodationId),
+        entityType: String(
+            item.entityType ?? 'accommodation'
+        ) as import('./types').OwnerPromotionData['entityType'],
+        entityId: item.entityId == null ? null : String(item.entityId),
         title: String(item.title ?? ''),
         description: item.description == null ? null : String(item.description),
         discountType: String(

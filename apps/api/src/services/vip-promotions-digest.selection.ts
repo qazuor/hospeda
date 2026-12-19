@@ -39,7 +39,6 @@ function placeOf(input: {
     readonly promotion: {
         readonly entityType: string;
         readonly entityId?: string | null;
-        readonly accommodationId?: string | null;
     };
     readonly places: PromotionPlaces;
 }): { readonly slug: string; readonly name: string } | undefined {
@@ -49,10 +48,8 @@ function placeOf(input: {
             return promotion.entityId ? places.venues.get(promotion.entityId) : undefined;
         case 'experience':
             return promotion.entityId ? places.experiences.get(promotion.entityId) : undefined;
-        case 'accommodation': {
-            const id = promotion.entityId ?? promotion.accommodationId;
-            return id ? places.accommodations.get(id) : undefined;
-        }
+        case 'accommodation':
+            return promotion.entityId ? places.accommodations.get(promotion.entityId) : undefined;
         default:
             // Only accommodation, venue and experience promotions exist; anything else has no place.
             return undefined;
@@ -78,9 +75,8 @@ export async function readWeekPromotions(input: {
             if (promotion.entityId) venueIds.add(promotion.entityId);
         } else if (promotion.entityType === 'experience') {
             if (promotion.entityId) experienceIds.add(promotion.entityId);
-        } else {
-            const id = promotion.entityId ?? promotion.accommodationId;
-            if (id) accommodationIds.add(id);
+        } else if (promotion.entityId) {
+            accommodationIds.add(promotion.entityId);
         }
     }
     const places: PromotionPlaces = await ownerPromotionTouristModel.findPublicPlaces({

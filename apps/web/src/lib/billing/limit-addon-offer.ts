@@ -12,9 +12,10 @@
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import {
     type CapAddonCatalogOffer,
+    type CapVertical,
     capAddonHref,
     findLimitAddonOffer,
-    LIMIT_KEY_VERTICAL
+    resolveLimitAddonVertical
 } from '@/lib/billing/addon-cap-offer';
 import { getAddonName } from '@/lib/billing/addon-purchase';
 import type { LimitReachedDetails, LimitReachedToastPayload } from '@/lib/billing-limit-error';
@@ -42,9 +43,10 @@ export function applyLimitAddonOffer(input: {
     readonly limitKey: string;
     readonly offers: readonly CapAddonCatalogOffer[];
     readonly locale: SupportedLocale;
+    readonly vertical?: CapVertical;
 }): LimitReachedToastPayload {
-    const { payload, limitKey, offers, locale } = input;
-    const found = findLimitAddonOffer({ offers, limitKey });
+    const { payload, limitKey, offers, locale, vertical } = input;
+    const found = findLimitAddonOffer({ offers, limitKey, vertical });
     if (!found) return payload;
     const t = createT(locale);
     const label = t(LIMIT_ADDON_CTA_KEY, undefined, {
@@ -55,7 +57,7 @@ export function applyLimitAddonOffer(input: {
         ...payload,
         action: {
             label,
-            href: capAddonHref({ locale, vertical: found.vertical })
+            href: capAddonHref({ locale, vertical: found.vertical, slug: found.slug })
         },
         secondaryAction: payload.action
     };
@@ -76,11 +78,19 @@ export async function withLimitAddonOffer(input: {
     readonly payload: LimitReachedToastPayload;
     readonly details: unknown;
     readonly locale: SupportedLocale;
+    readonly vertical?: CapVertical;
     readonly fetchOffers?: () => ReturnType<typeof billingAddonApi.offers>;
 }): Promise<LimitReachedToastPayload> {
-    const { payload, details, locale, fetchOffers = () => billingAddonApi.offers() } = input;
+    const {
+        payload,
+        details,
+        locale,
+        vertical,
+        fetchOffers = () => billingAddonApi.offers()
+    } = input;
     const limitKey = (details as Partial<LimitReachedDetails> | null | undefined)?.limitKey;
-    if (typeof limitKey !== 'string' || !LIMIT_KEY_VERTICAL[limitKey]) return payload;
+    if (typeof limitKey !== 'string') return payload;
+    if (!resolveLimitAddonVertical({ limitKey, vertical })) return payload;
     try {
         // The notice must not wait on a slow catalog read: past the budget it goes out plan-only.
         const result = await Promise.race([
@@ -89,7 +99,13 @@ export async function withLimitAddonOffer(input: {
         ]);
         if (result === null) return payload;
         if (!result.ok) return payload;
-        return applyLimitAddonOffer({ payload, limitKey, offers: result.data.items, locale });
+        return applyLimitAddonOffer({
+            payload,
+            limitKey,
+            offers: result.data.items,
+            locale,
+            vertical
+        });
     } catch {
         // The plan change stays as the only way out.
         return payload;

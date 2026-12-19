@@ -77,9 +77,13 @@ describe('OwnerPromotionSchema', () => {
             }
         });
 
-        it('should accept null accommodationId (promotion applies to all accommodations)', () => {
+        it('should accept null entityId (promotion applies to all accommodations)', () => {
             // Arrange
-            const data = { ...createMinimalOwnerPromotion(), accommodationId: null };
+            const data = {
+                ...createMinimalOwnerPromotion(),
+                entityType: 'accommodation' as const,
+                entityId: null
+            };
 
             // Act
             const result = OwnerPromotionSchema.safeParse(data);
@@ -439,9 +443,9 @@ describe('OwnerPromotionSchema', () => {
             expect(result.success).toBe(false);
         });
 
-        it('should reject invalid accommodationId (not a UUID)', () => {
+        it('should reject invalid entityId (not a UUID)', () => {
             // Arrange
-            const data = { ...createMinimalOwnerPromotion(), accommodationId: 'invalid' };
+            const data = { ...createMinimalOwnerPromotion(), entityId: 'invalid' };
 
             // Act
             const result = OwnerPromotionSchema.safeParse(data);

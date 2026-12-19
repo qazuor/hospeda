@@ -1,0 +1,86 @@
+[
+    {
+        "table": "posts",
+        "key": "vacaciones-invierno-costa-del-uruguay",
+        "field": "content",
+        "from": "**Chajarí**, capital de la citricultura, tiene termas",
+        "to": "**Chajarí**, ciudad citrícola, tiene termas"
+    },
+    {
+        "table": "posts",
+        "key": "ruta-termal-entre-rios-siete-destinos",
+        "field": "content",
+        "from": "y la Fiesta Nacional de la Citricultura completan la propuesta",
+        "to": "y la Fiesta Provincial de la Citricultura completan la propuesta"
+    },
+    {
+        "table": "posts",
+        "key": "sabores-de-la-costa-del-uruguay",
+        "field": "content",
+        "from": "La *Fiesta Nacional de la Citricultura* en Chajarí celebra cada año esta tradición.",
+        "to": "La *Fiesta Provincial de la Citricultura* en Chajarí y la *Fiesta Nacional de la Citricultura* en Concordia celebran cada año esta tradición."
+    },
+    {
+        "table": "posts",
+        "key": "como-llegar-costa-del-uruguay",
+        "field": "content",
+        "from": "pero **Concordia** y **Paraná** cuentan con aeropuertos con vuelos de cabotaje, útiles si venís de lejos y querés ahorrar horas de ruta.",
+        "to": "pero **Paraná** cuenta con un aeropuerto con vuelos de cabotaje, útil si venís de lejos y querés ahorrar horas de ruta."
+    },
+    {
+        "table": "pointsOfInterest",
+        "key": "cooperativa_arrocera",
+        "field": "description",
+        "from": "reconocida como la primera cooperativa arrocera de América Latina",
+        "to": "reconocida como una de las primeras cooperativas arroceras de América Latina"
+    },
+    {
+        "table": "pointsOfInterest",
+        "key": "museo_del_arroz",
+        "field": "description",
+        "from": "Museo único en su tipo en la Argentina, instalado en la antigua comisaría",
+        "to": "Museo instalado en la antigua comisaría"
+    },
+    {
+        "table": "pointsOfInterest",
+        "key": "primera_administracion_colonia",
+        "field": "description",
+        "from": "de la primera colonia agrícola y con el circuito",
+        "to": "de la colonia agrícola de San José y con el circuito"
+    },
+    {
+        "table": "pointsOfInterest",
+        "key": "parroquia_nuestra_senora_dolores",
+        "field": "description",
+        "from": "Templo mandado construir en 1887 por",
+        "to": "Templo mandado construir alrededor de 1887 por"
+    },
+    {
+        "table": "destinations",
+        "key": "009-destination-san-jose",
+        "field": "summary",
+        "from": "Primera colonia agrícola organizada de Argentina (1857), fundada",
+        "to": "Una de las primeras colonias agrícolas organizadas de Argentina (1857), fundada"
+    },
+    {
+        "table": "destinations",
+        "key": "009-destination-san-jose",
+        "field": "seo.title",
+        "from": "San José Entre Ríos - Primera colonia agrícola suiza",
+        "to": "San José Entre Ríos - Colonia agrícola suiza de 1857"
+    },
+    {
+        "table": "events",
+        "key": "liebig-rural-tour-2026",
+        "field": "description",
+        "from": "construida en torno a la fábrica de extracto de carne más grande del mundo en su momento",
+        "to": "construida en torno a una histórica fábrica de extracto de carne"
+    },
+    {
+        "table": "events",
+        "key": "liebig-rural-tour-2026",
+        "field": "description",
+        "from": "en el predio conocido históricamente como \"la cocina más grande del mundo\".",
+        "to": "en el predio del antiguo frigorífico."
+    }
+]

@@ -1,5 +1,5 @@
 import type { AddonOffersResponse } from '@repo/schemas';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
@@ -61,6 +61,7 @@ export function AddonPurchase(input: {
 }) {
     const accountVerticals = input.accountVerticals ?? null;
     const { t } = useMemo(() => createTranslations(input.locale), [input.locale]);
+    const productPreselectionAttempted = useRef(false);
     const [offer, setOffer] = useState<Offer | null>(null);
     const [targets, setTargets] = useState<readonly AddonTarget[]>([]);
     const [target, setTarget] = useState<AddonTarget | null>(null);
@@ -167,65 +168,86 @@ export function AddonPurchase(input: {
     }, [input.returnOrderRequestId, returnWaitEnded, view, poll.read?.instanceId]);
 
     /** Enter the summary with a destination the owner did not have to choose (D-2, D-4). */
-    const enterSummaryAutomatically = (resolved: ResolvedAutoTarget<AddonTarget>) => {
+    const enterSummaryAutomatically = useCallback((resolved: ResolvedAutoTarget<AddonTarget>) => {
         if (resolved.kind === 'subscription') setSubscriptionTarget(resolved.target);
         if (resolved.kind === 'listing') setTarget(resolved.target);
         setAutoTarget(describeAutoTarget({ selected: resolved }));
         setOrderRequestId(mintOrderRequestId());
         setView('SUMMARY');
-    };
+    }, []);
 
-    const selectOffer = async (selected: Offer) => {
-        setOffer(selected);
-        setTarget(null);
-        setSubscriptionTarget(null);
-        setAutoTarget(null);
-        setOrderRequestId(null);
-        setError(null);
-        setPurchasesPaused(false);
-        const base = { scopeType: selected.scopeType, slug: selected.slug, activeInstances };
-        if (selected.scopeType === 'USER' || selected.scopeType === 'GLOBAL') {
-            const resolved = resolveAutoSelectedTarget<AddonTarget>({
-                ...base,
-                subscriptionTargets: [],
-                listingTargets: []
-            });
-            if (resolved.auto) enterSummaryAutomatically(resolved);
-            return;
-        }
-        setView('LOADING');
-        try {
-            const fallbackMessage = t('billing.addonPurchase.loadError');
-            if (selected.scopeType === 'VERTICAL_SUBSCRIPTION') {
-                const { items, emptyReason: reason } = await loadSubscriptionTargets({
-                    offer: selected,
-                    fallbackMessage
-                });
-                setSubscriptionTargets(items);
-                setEmptyReason(reason);
+    const selectOffer = useCallback(
+        async (selected: Offer) => {
+            setOffer(selected);
+            setTarget(null);
+            setSubscriptionTarget(null);
+            setAutoTarget(null);
+            setOrderRequestId(null);
+            setError(null);
+            setPurchasesPaused(false);
+            const base = { scopeType: selected.scopeType, slug: selected.slug, activeInstances };
+            if (selected.scopeType === 'USER' || selected.scopeType === 'GLOBAL') {
                 const resolved = resolveAutoSelectedTarget<AddonTarget>({
                     ...base,
-                    subscriptionTargets: items,
+                    subscriptionTargets: [],
                     listingTargets: []
                 });
                 if (resolved.auto) enterSummaryAutomatically(resolved);
-                else setView('SUBSCRIPTIONS');
                 return;
             }
-            const items = await loadListingTargets({ offer: selected, fallbackMessage });
-            setTargets(items);
-            const resolved = resolveAutoSelectedTarget<AddonTarget>({
-                ...base,
-                subscriptionTargets: [],
-                listingTargets: items
-            });
-            if (resolved.auto) enterSummaryAutomatically(resolved);
-            else setView('TARGETS');
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : t('billing.addonPurchase.loadError'));
-            setView('OFFERS');
+            setView('LOADING');
+            try {
+                const fallbackMessage = t('billing.addonPurchase.loadError');
+                if (selected.scopeType === 'VERTICAL_SUBSCRIPTION') {
+                    const { items, emptyReason: reason } = await loadSubscriptionTargets({
+                        offer: selected,
+                        fallbackMessage
+                    });
+                    setSubscriptionTargets(items);
+                    setEmptyReason(reason);
+                    const resolved = resolveAutoSelectedTarget<AddonTarget>({
+                        ...base,
+                        subscriptionTargets: items,
+                        listingTargets: []
+                    });
+                    if (resolved.auto) enterSummaryAutomatically(resolved);
+                    else setView('SUBSCRIPTIONS');
+                    return;
+                }
+                const items = await loadListingTargets({ offer: selected, fallbackMessage });
+                setTargets(items);
+                const resolved = resolveAutoSelectedTarget<AddonTarget>({
+                    ...base,
+                    subscriptionTargets: [],
+                    listingTargets: items
+                });
+                if (resolved.auto) enterSummaryAutomatically(resolved);
+                else setView('TARGETS');
+            } catch (cause) {
+                setError(
+                    cause instanceof Error ? cause.message : t('billing.addonPurchase.loadError')
+                );
+                setView('OFFERS');
+            }
+        },
+        [activeInstances, enterSummaryAutomatically, t]
+    );
+
+    useEffect(() => {
+        if (
+            productPreselectionAttempted.current ||
+            input.returnOrderRequestId ||
+            view !== 'OFFERS' ||
+            offers.length === 0
+        ) {
+            return;
         }
-    };
+        productPreselectionAttempted.current = true;
+        const slug = new URLSearchParams(window.location.search).get('product');
+        if (!slug) return;
+        const selected = offers.find((candidate) => candidate.slug === slug);
+        if (selected) void selectOffer(selected);
+    }, [input.returnOrderRequestId, offers, selectOffer, view]);
 
     const selectSubscription = (selected: AddonSubscriptionTarget) => {
         setSubscriptionTarget(selected);

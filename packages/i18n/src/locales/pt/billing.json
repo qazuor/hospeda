@@ -810,6 +810,7 @@
             "venueMenu": "Cardápio carregado na Hospeda e link para o seu cardápio",
             "venueDailySpecial": "Prato do dia",
             "venueEvents": "Eventos do estabelecimento",
+            "venueEventRecurrence": "Eventos semanais recorrentes",
             "ownVideo": "Vídeo próprio (MP4)",
             "venueVideos": "Vídeos na ficha",
             "menuItemPhotos": "Fotos por prato",
@@ -863,6 +864,7 @@
             "venueMenu": "Carregue seu cardápio na Hospeda e adicione o link para o seu cardápio para que apareça na página do seu estabelecimento.",
             "venueDailySpecial": "Mostre o prato do dia na sua publicação e troque quando quiser.",
             "venueEvents": "Divulgue na página do seu estabelecimento os eventos que você organiza.",
+            "venueEventRecurrence": "Cadastre eventos que se repetem toda semana, como «Toda quinta».",
             "ownVideo": "Envie um vídeo MP4 próprio para o seu anúncio, além dos links de vídeo.",
             "venueVideos": "Adicione vídeos do YouTube, Vimeo ou Dailymotion à página do seu local.",
             "menuItemPhotos": "Adicione uma foto a cada prato do seu cardápio.",
@@ -1031,6 +1033,54 @@
         "advanced-stats-experience": {
             "name": "Estatísticas avançadas para experiências",
             "description": "Veja quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram cada uma das suas experiências. Renovação mensal."
+        },
+        "extra-accommodations-1": {
+            "name": "Hospedagem extra (+1)",
+            "description": "Adiciona mais 1 hospedagem ao seu plano. Renovação mensal."
+        },
+        "extra-experiences-2": {
+            "name": "Fichas extras de experiência (+2)",
+            "description": "Adiciona mais 2 fichas de experiência ao seu plano. Renovação mensal."
+        },
+        "extra-experiences-10": {
+            "name": "Fichas extras de experiência (+10)",
+            "description": "Adiciona mais 10 fichas de experiência ao seu plano. Renovação mensal."
+        },
+        "extra-photos-50": {
+            "name": "Pacote de fotos extra (+50 fotos)",
+            "description": "Adiciona mais 50 fotos a cada hospedagem. Renovação mensal."
+        },
+        "extra-photos-venue-50": {
+            "name": "Pacote de fotos para estabelecimentos (+50)",
+            "description": "Adiciona 50 fotos à galeria de cada estabelecimento. Renovação mensal."
+        },
+        "extra-photos-experience-50": {
+            "name": "Pacote de fotos para experiências (+50)",
+            "description": "Adiciona 50 fotos à galeria de cada experiência. Renovação mensal."
+        },
+        "extra-venue-events-5": {
+            "name": "Pacote de eventos extra (+5)",
+            "description": "Adiciona 5 eventos ativos ao limite do seu plano em cada estabelecimento. Se você não renovar, o limite volta ao do plano e nenhum evento é apagado. Renovação mensal."
+        },
+        "extra-venue-promotions-3": {
+            "name": "Pacote de promoções extra (+3)",
+            "description": "Adiciona 3 promoções ativas ao limite do seu plano. Se você não renovar, o limite volta ao do plano e nenhuma promoção é apagada. Renovação mensal."
+        },
+        "venue-menu-translations": {
+            "name": "Cardápio em vários idiomas",
+            "description": "Mostre seu cardápio em inglês e português. Disponível para estabelecimentos com cardápio. Renovação mensal."
+        },
+        "experience-certificates": {
+            "name": "Certificados de experiência",
+            "description": "Emita certificados nominais, em PDF com código QR, para quem fez a sua experiência. Renovação mensal."
+        },
+        "experience-departures": {
+            "name": "Saídas com vagas",
+            "description": "Publique saídas com data, horário e vagas nas suas experiências. Renovação mensal."
+        },
+        "extra-experience-departures-5": {
+            "name": "Saídas extras (+5)",
+            "description": "Adiciona 5 saídas futuras visíveis ao limite do seu plano. Renovação mensal."
         }
     },
     "addonPurchase": {

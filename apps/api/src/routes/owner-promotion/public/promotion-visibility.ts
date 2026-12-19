@@ -118,9 +118,7 @@ export async function loadPlacePromotions({
     // An owner-wide promotion is shown on each of the owner's accommodation pages, so
     // on this page it hangs on THIS accommodation.
     const placed = items.map((promotion) =>
-        promotion.entityId || promotion.accommodationId
-            ? promotion
-            : ({ ...promotion, entityId } as OwnerPromotion)
+        promotion.entityId ? promotion : ({ ...promotion, entityId } as OwnerPromotion)
     );
     return { promotions: placed, places };
 }

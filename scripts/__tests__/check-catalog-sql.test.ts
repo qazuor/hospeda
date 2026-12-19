@@ -107,6 +107,11 @@ const GREEN = {
         ),
         'utf8'
     ),
+    // HOS-2738: the quota keys max_venue_active_events and max_experience_departures became SUM.
+    '0315_hos2738_addon_catalog_batch.sql': readFileSync(
+        path.join(REPO_ROOT, 'packages/db/src/migrations/0315_hos2738_addon_catalog_batch.sql'),
+        'utf8'
+    ),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,

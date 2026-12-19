@@ -81,6 +81,45 @@ function projectVenueMenuTraits(
 }
 
 /**
+ * Filters weekly agenda entries while the recurrence trait is unavailable.
+ * The section id and response field are read from the catalog so this projector
+ * keeps no response-field inventory of its own. Stored rows are never changed.
+ */
+export function projectVenueEventTraits(
+    listing: Record<string, unknown>,
+    states: ReadonlyMap<
+        string,
+        { readonly state: string; readonly traits: ReadonlyMap<string, string> }
+    >
+): Record<string, unknown> {
+    const section = (
+        LISTING_SECTIONS.venue as readonly {
+            readonly id: string;
+            readonly readOnlyFields?: readonly string[];
+            readonly traits?: readonly { readonly id: string }[];
+        }[]
+    ).find((candidate) => candidate.traits?.some(({ id }) => id === 'recurrence'));
+    const eventsField = section?.readOnlyFields?.[0];
+    if (!section || !eventsField) return listing;
+    const state = states.get(section.id);
+    const events = listing[eventsField];
+    if (
+        state?.state !== 'available' ||
+        state.traits.get('recurrence') === 'available' ||
+        !Array.isArray(events)
+    ) {
+        return listing;
+    }
+    const visible = events.filter(
+        (event) => (event as Record<string, unknown>).recurrence !== 'weekly'
+    );
+    if (visible.length > 0) return { ...listing, [eventsField]: visible };
+    const projected = { ...listing };
+    delete projected[eventsField];
+    return projected;
+}
+
+/**
  * Removes from a `policies` object the keys owned by an unavailable section
  * (HOS-2060, `policyKeys`). Anything that is not a plain object passes through.
  */
@@ -162,7 +201,10 @@ export function projectPublicListing<T extends Record<string, unknown>>(args: {
                 );
             })
     );
-    if (args.vertical === 'venue') return projectVenueMenuTraits(projected, args.states) as T;
+    if (args.vertical === 'venue') {
+        const withMenuTraits = projectVenueMenuTraits(projected, args.states);
+        return projectVenueEventTraits(withMenuTraits, args.states) as T;
+    }
     return projected as T;
 }
 

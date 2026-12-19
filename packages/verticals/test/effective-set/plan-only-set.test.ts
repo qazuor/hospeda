@@ -47,7 +47,7 @@ function fixture() {
                     aggregationStrategy: 'MAX'
                 }
             ],
-            limits: [{ key: 'max_venue_active_events', value: 1, aggregationStrategy: 'MAX' }]
+            limits: [{ key: 'max_venue_active_events', value: 1, aggregationStrategy: 'SUM' }]
         })
     );
     const addonId = catalog.addAddonVersion({

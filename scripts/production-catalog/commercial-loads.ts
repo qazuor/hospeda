@@ -12,7 +12,8 @@
  * - `billing_option`: `plan:<vertical>:<slug>:version:1:billing_option:<cycle>`
  * - `addon`: `addon:<slug>`; its version: `addon:<slug>:version:1`
  * - what the version grants: `addon:<slug>:version:1:entitlement|limit:<key>`
- * - `addon_product`: `addon:<slug>:product:1`
+ * - `addon_product`: `addon:<slug>:product:<n>` (n defaults to 1; a re-price publishes the next
+ *   number on the same version and retires the earlier ones, HOS-2742)
  *
  * Row order is the insert order the database needs: every add-on version is
  * inserted by an EARLIER statement than its entitlements and limits (extras 041
@@ -177,23 +178,28 @@ export function buildAddonLoads({
                 'cycle',
                 'compatible_verticals'
             ],
-            // An add-on without a product is shipped but not sellable (HOS-2185 T-042).
-            rows: addons.flatMap((addon) =>
-                addon.product === null
-                    ? []
-                    : [
-                          [
-                              catalogId(`addon:${addon.slug}:product:1`),
-                              catalogId(`addon:${addon.slug}`),
-                              catalogId(`addon:${addon.slug}:version:1`),
-                              addon.product.price,
-                              'ARS',
-                              addon.product.chargeKind,
-                              addon.product.cycle,
-                              arrayLiteral({ values: addon.product.compatibleVerticals })
-                          ]
-                      ]
-            )
+            // An add-on without a product is shipped but not sellable (HOS-2185 T-042). A
+            // re-priced add-on lists its retired products first (HOS-2742), then the current one.
+            rows: addons.flatMap((addon) => {
+                const { product } = addon;
+                if (product === null) return [];
+                const versionId = catalogId(`addon:${addon.slug}:version:1`);
+                const addonId = catalogId(`addon:${addon.slug}`);
+                const row = (input: { readonly number: number; readonly price: number }) => [
+                    catalogId(`addon:${addon.slug}:product:${input.number}`),
+                    addonId,
+                    versionId,
+                    input.price,
+                    'ARS',
+                    product.chargeKind,
+                    product.cycle,
+                    arrayLiteral({ values: product.compatibleVerticals })
+                ];
+                return [
+                    ...(product.retiredProducts ?? []).map(row),
+                    row({ number: product.number ?? 1, price: product.price })
+                ];
+            })
         }
     ];
 }

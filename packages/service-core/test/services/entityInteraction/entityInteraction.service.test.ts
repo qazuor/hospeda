@@ -30,10 +30,12 @@ const publishedVenue = {
 
 describe('EntityInteractionService.capture', () => {
     const insertInteraction = vi.fn();
+    const insertEventImpressions = vi.fn();
     const findVenue = vi.fn();
     const findAccommodation = vi.fn();
     const findExperience = vi.fn();
     const findEvent = vi.fn();
+    const findAllEvent = vi.fn();
     const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() };
     let service: EntityInteractionService;
 
@@ -48,6 +50,7 @@ describe('EntityInteractionService.capture', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         insertInteraction.mockResolvedValue({ id: 'row' });
+        insertEventImpressions.mockResolvedValue(2);
         findVenue.mockResolvedValue(publishedVenue);
         findEvent.mockResolvedValue({
             id: EVENT_ID,
@@ -56,13 +59,17 @@ describe('EntityInteractionService.capture', () => {
             recurrence: 'weekly',
             startTime: '20:00'
         });
+        findAllEvent.mockResolvedValue({ items: [] });
         service = new EntityInteractionService({
             logger: logger as never,
-            model: { insertInteraction } as unknown as EntityInteractionModel,
+            model: {
+                insertInteraction,
+                insertEventImpressions
+            } as unknown as EntityInteractionModel,
             venueModel: { findOne: findVenue } as unknown as VenueModel,
             accommodationModel: { findOne: findAccommodation } as unknown as AccommodationModel,
             experienceModel: { findOne: findExperience } as unknown as ExperienceModel,
-            eventModel: { findOne: findEvent } as unknown as VenueEventModel
+            eventModel: { findOne: findEvent, findAll: findAllEvent } as unknown as VenueEventModel
         });
     });
 
@@ -178,6 +185,127 @@ describe('EntityInteractionService.capture', () => {
         expect(result).toEqual({ recorded: false, reason: 'DB_ERROR' });
         expect(logger.error).toHaveBeenCalledOnce();
         expect(JSON.stringify(logger.error.mock.calls)).not.toContain('hash"');
+    });
+
+    describe('EVENT_IMPRESSION batch (HOS-2265)', () => {
+        const EVENT_2 = '770e8400-e29b-41d4-a716-446655440000';
+        const EVENT_3 = '880e8400-e29b-41d4-a716-446655440000';
+
+        it('records a batch of live events in one call', async () => {
+            findAllEvent.mockResolvedValue({
+                items: [
+                    { id: EVENT_ID, isActive: true, recurrence: 'weekly', startTime: '20:00' },
+                    { id: EVENT_2, isActive: true, recurrence: 'weekly', startTime: '21:00' }
+                ]
+            });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                eventIds: [EVENT_ID, EVENT_2]
+            });
+
+            expect(result).toEqual({ recorded: true });
+            expect(insertEventImpressions).toHaveBeenCalledWith({
+                entityType: 'VENUE',
+                entityId: VENUE_ID,
+                eventIds: [EVENT_ID, EVENT_2],
+                visitorHash: 'hash'
+            });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it('keeps only the live events of the venue and drops foreign/non-live ids (partial batch)', async () => {
+            findAllEvent.mockResolvedValue({
+                items: [
+                    { id: EVENT_ID, isActive: true, recurrence: 'weekly', startTime: '20:00' },
+                    { id: EVENT_2, isActive: false, recurrence: 'weekly', startTime: '20:00' }
+                ]
+            });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                eventIds: [EVENT_ID, EVENT_2, EVENT_3]
+            });
+
+            expect(result).toEqual({ recorded: true });
+            expect(insertEventImpressions).toHaveBeenCalledWith(
+                expect.objectContaining({ eventIds: [EVENT_ID] })
+            );
+        });
+
+        it('drops the whole batch when no id is a live event of the venue', async () => {
+            findAllEvent.mockResolvedValue({ items: [] });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                eventIds: [EVENT_ID]
+            });
+
+            expect(result).toEqual({ recorded: false, reason: 'EVENT_NOT_OF_LISTING' });
+            expect(insertEventImpressions).not.toHaveBeenCalled();
+        });
+
+        it("drops the owner's own batch impression", async () => {
+            findAllEvent.mockResolvedValue({
+                items: [{ id: EVENT_ID, isActive: true, recurrence: 'weekly', startTime: '20:00' }]
+            });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                eventIds: [EVENT_ID],
+                actorUserId: OWNER_ID
+            });
+
+            expect(result).toEqual({ recorded: false, reason: 'OWNER_INTERACTION' });
+            expect(insertEventImpressions).not.toHaveBeenCalled();
+        });
+
+        it('records a single EVENT_IMPRESSION via eventId only when the event is live', async () => {
+            findEvent.mockResolvedValue({
+                id: EVENT_ID,
+                isActive: false,
+                recurrence: 'weekly',
+                startTime: '20:00'
+            });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                eventId: EVENT_ID
+            });
+
+            expect(result).toEqual({ recorded: false, reason: 'EVENT_NOT_OF_LISTING' });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it('sends a single-eventId impression through the deduplicating path', async () => {
+            findAllEvent.mockResolvedValue({
+                items: [{ id: EVENT_ID, isActive: true, recurrence: 'weekly', startTime: '20:00' }]
+            });
+            const single = {
+                ...input,
+                kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                eventId: EVENT_ID
+            } as const;
+
+            const first = await service.capture(single);
+            const second = await service.capture(single);
+
+            expect(first).toEqual({ recorded: true });
+            expect(second).toEqual({ recorded: true });
+            expect(insertEventImpressions).toHaveBeenCalledTimes(2);
+            expect(insertEventImpressions).toHaveBeenCalledWith({
+                entityType: 'VENUE',
+                entityId: VENUE_ID,
+                eventIds: [EVENT_ID],
+                visitorHash: 'hash'
+            });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
     });
 
     describe('accommodations and experiences (HOS-2187)', () => {

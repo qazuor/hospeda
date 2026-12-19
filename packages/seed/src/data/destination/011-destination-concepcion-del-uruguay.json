@@ -4,7 +4,51 @@
     "slug": "concepcion-del-uruguay",
     "name": "Concepción del Uruguay",
     "summary": "Primera capital histórica de Entre Ríos, ciudad universitaria a orillas del río Uruguay con patrimonio jesuítico, playas en Banco Pelay e Isla del Puerto y cercanía al Palacio San José.",
+    "summaryI18n": {
+        "es": "Primera capital histórica de Entre Ríos, ciudad universitaria a orillas del río Uruguay con patrimonio jesuítico, playas en Banco Pelay e Isla del Puerto y cercanía al Palacio San José.",
+        "pt": "Foi a primeira capital histórica de Entre Ríos, cidade universitária às margens do rio Uruguai com patrimônio jesuítico, praias em Banco Pelay e Isla del Puerto e proximidade do Palacio San José.",
+        "en": "It was the first historical capital of Entre Ríos, a university city on the banks of the Uruguay River with Jesuit heritage, beaches at Banco Pelay and Isla del Puerto and proximity to Palacio San José."
+    },
     "description": "## Concepción del Uruguay, \"La Histórica\"\n\nFundada en 1783 a orillas del río Uruguay, **Concepción del Uruguay** es una de las ciudades más antiguas del Litoral argentino y fue la primera capital histórica de Entre Ríos. Cabecera del Departamento Uruguay, conserva un valioso patrimonio ligado a la figura del general **Justo José de Urquiza**, primer presidente constitucional del país. En 2014 fue declarada Capital Histórica de la provincia, un reconocimiento que sintetiza su rol central en la formación institucional argentina.\n\n## Patrimonio histórico\n\nEl corazón cívico de la ciudad late en torno a la **Plaza Ramírez** y a la **Basílica de la Inmaculada Concepción**, templo de estilo neorrenacentista con planta en cruz latina, tres naves y cúpula sobre el crucero. Desde 1871 alberga, en un mausoleo, los restos de Urquiza junto a los de su esposa Dolores Costa. A pocos kilómetros se alza el **Palacio San José**, residencia de Urquiza edificada entre 1848 y 1857, hoy Monumento Histórico Nacional y museo con mobiliario original. El **Colegio del Uruguay**, fundado por Urquiza en 1849, fue el primer colegio laico y gratuito del país y formó a buena parte de la dirigencia nacional.\n\n## Río, playas y naturaleza\n\nLa identidad fluvial es inseparable de la ciudad. La **costanera**, la **Isla del Puerto** y balnearios como **Banco Pelay**, **Paseo Vera** e **Isla Cambacuá** ofrecen arena, sombra y deportes náuticos durante la temporada estival. El complejo **Termas Concepción** suma piscinas de aguas termales de entre 37° y 41°C, rodeadas de naturaleza, áreas verdes y propuestas gastronómicas para disfrutar durante todo el año.\n\n## Cultura y carnaval\n\nConcepción del Uruguay vibra con uno de los **carnavales más tradicionales del país**: cada verano, decenas de miles de personas se acercan al corsódromo del Predio Multieventos para ver el paso de sus comparsas, con música, danza y plumas. Museos, festivales y una intensa cartelera cultural completan una propuesta que combina historia, río y descanso a unos 300 km de Buenos Aires.",
+    "descriptionI18n": {
+        "es": "## Concepción del Uruguay, \"La Histórica\"\n\nFundada en 1783 a orillas del río Uruguay, **Concepción del Uruguay** es una de las ciudades más antiguas del Litoral argentino y fue la primera capital histórica de Entre Ríos. Cabecera del Departamento Uruguay, conserva un valioso patrimonio ligado a la figura del general **Justo José de Urquiza**, primer presidente constitucional del país. En 2014 fue declarada Capital Histórica de la provincia, un reconocimiento que sintetiza su rol central en la formación institucional argentina.\n\n## Patrimonio histórico\n\nEl corazón cívico de la ciudad late en torno a la **Plaza Ramírez** y a la **Basílica de la Inmaculada Concepción**, templo de estilo neorrenacentista con planta en cruz latina, tres naves y cúpula sobre el crucero. Desde 1871 alberga, en un mausoleo, los restos de Urquiza junto a los de su esposa Dolores Costa. A pocos kilómetros se alza el **Palacio San José**, residencia de Urquiza edificada entre 1848 y 1857, hoy Monumento Histórico Nacional y museo con mobiliario original. El **Colegio del Uruguay**, fundado por Urquiza en 1849, fue el primer colegio laico y gratuito del país y formó a buena parte de la dirigencia nacional.\n\n## Río, playas y naturaleza\n\nLa identidad fluvial es inseparable de la ciudad. La **costanera**, la **Isla del Puerto** y balnearios como **Banco Pelay**, **Paseo Vera** e **Isla Cambacuá** ofrecen arena, sombra y deportes náuticos durante la temporada estival. El complejo **Termas Concepción** suma piscinas de aguas termales de entre 37° y 41°C, rodeadas de naturaleza, áreas verdes y propuestas gastronómicas para disfrutar durante todo el año.\n\n## Cultura y carnaval\n\nConcepción del Uruguay vibra con uno de los **carnavales más tradicionales del país**: cada verano, decenas de miles de personas se acercan al corsódromo del Predio Multieventos para ver el paso de sus comparsas, con música, danza y plumas. Museos, festivales y una intensa cartelera cultural completan una propuesta que combina historia, río y descanso a unos 300 km de Buenos Aires.",
+        "pt": "## Concepción del Uruguay, \"La Histórica\"\n\nFundada em 1783 às margens do rio Uruguai, **Concepción del Uruguay** é uma das cidades mais antigas do Litoral argentino e foi a primeira capital histórica de Entre Ríos. Sede do Departamento Uruguay, conserva um valioso patrimônio ligado à figura do general **Justo José de Urquiza**, primeiro presidente constitucional do país. Em 2014, foi declarada Capital Histórica da província, um reconhecimento que sintetiza seu papel central na formação institucional argentina.\n\n## Patrimônio histórico\n\nO coração cívico da cidade bate em torno da **Plaza Ramírez** e da **Basílica de la Inmaculada Concepción**, templo em estilo neorrenascentista com planta em cruz latina, três naves e cúpula sobre o cruzeiro. Desde 1871, abriga, em um mausoléu, os restos de Urquiza junto aos de sua esposa Dolores Costa. A poucos quilômetros ergue-se o **Palacio San José**, residência de Urquiza construída entre 1848 e 1857, hoje Monumento Histórico Nacional e museu com mobiliário original. O **Colegio del Uruguay**, fundado por Urquiza em 1849, foi o primeiro colégio laico e gratuito do país e formou grande parte da liderança nacional.\n\n## Rio, praias e natureza\n\nA identidade fluvial é inseparável da cidade. A **orla**, a **Isla del Puerto** e balneários como **Banco Pelay**, **Paseo Vera** e **Isla Cambacuá** oferecem areia, sombra e esportes náuticos durante a temporada de verão. O complexo **Termas Concepción** acrescenta piscinas de águas termais entre 37° e 41°C, cercadas por natureza, áreas verdes e propostas gastronômicas para desfrutar durante todo o ano.\n\n## Cultura e carnaval\n\nConcepción del Uruguay vibra com um dos **carnavais mais tradicionais do país**: a cada verão, dezenas de milhares de pessoas vão ao corsódromo do Predio Multieventos para ver o desfile de suas comparsas, com música, dança e penas. Museus, festivais e uma intensa programação cultural completam uma proposta que combina história, rio e descanso a cerca de 300 km de Buenos Aires.",
+        "en": "## Concepción del Uruguay, \"La Histórica\"\n\nFounded in 1783 on the banks of the Uruguay River, **Concepción del Uruguay** is one of the oldest cities in the Argentine Litoral and was the first historical capital of Entre Ríos. The administrative seat of Uruguay Department, it preserves valuable heritage linked to General **Justo José de Urquiza**, the country's first constitutional president. In 2014 it was declared the Historical Capital of the province, a recognition that encapsulates its central role in Argentina's institutional development.\n\n## Historical heritage\n\nThe city's civic heart beats around **Plaza Ramírez** and **Basílica de la Inmaculada Concepción**, a Neo-Renaissance church with a Latin cross plan, three naves and a dome over the crossing. Since 1871, it has housed the remains of Urquiza in a mausoleum, alongside those of his wife Dolores Costa. A few kilometers away stands **Palacio San José**, Urquiza's residence built between 1848 and 1857, now a National Historic Monument and museum with original furniture. **Colegio del Uruguay**, founded by Urquiza in 1849, was the country's first secular, free school and educated much of the national leadership.\n\n## River, beaches and nature\n\nA river identity is inseparable from the city. The **waterfront**, **Isla del Puerto** and bathing areas such as **Banco Pelay**, **Paseo Vera** and **Isla Cambacuá** offer sand, shade and water sports during the summer season. The **Termas Concepción** complex adds thermal water pools between 37° and 41°C, surrounded by nature, green areas and dining options to enjoy throughout the year.\n\n## Culture and carnival\n\nConcepción del Uruguay comes alive with one of the **most traditional carnivals in the country**: every summer, tens of thousands of people come to the carnival parade arena at Predio Multieventos to watch its carnival troupes pass by, with music, dance and feathers. Museums, festivals and a busy cultural calendar complete an offering that combines history, river and relaxation about 300 km from Buenos Aires."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "b5ab6e66aa15666a3152ee30db6a0e823b88ffc1d59124f6572c82e7a39310c8"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "b5ab6e66aa15666a3152ee30db6a0e823b88ffc1d59124f6572c82e7a39310c8"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "de35ce09267e3955c39807ca6efd425445df2e068ab29f3b10eac86be2e03f68"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "de35ce09267e3955c39807ca6efd425445df2e068ab29f3b10eac86be2e03f68"
+            }
+        }
+    },
     "isFeatured": true,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -396,32 +440,92 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Concepción del Uruguay desde Buenos Aires?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Concepción del Uruguay desde Buenos Aires?",
+                "pt": "Como chegar a Concepción del Uruguay desde Buenos Aires?",
+                "en": "How do you get to Concepción del Uruguay from Buenos Aires?"
+            },
             "answer": "Concepción del Uruguay está a unos 300 km de Buenos Aires, un viaje de entre 3:50 y 4:30 horas. Hay numerosos servicios diarios de micro desde las terminales porteñas (Retiro, entre otras), operados por empresas como Flechabus, Vía Bariloche y Nuevo Expreso. En auto se accede principalmente por la Ruta Nacional 14 y sus conexiones provinciales.",
+            "answerI18n": {
+                "es": "Concepción del Uruguay está a unos 300 km de Buenos Aires, un viaje de entre 3:50 y 4:30 horas. Hay numerosos servicios diarios de micro desde las terminales porteñas (Retiro, entre otras), operados por empresas como Flechabus, Vía Bariloche y Nuevo Expreso. En auto se accede principalmente por la Ruta Nacional 14 y sus conexiones provinciales.",
+                "pt": "Concepción del Uruguay fica a cerca de 300 km de Buenos Aires, uma viagem de 3h50 a 4h30. Há numerosos serviços diários de ônibus desde os terminais de Buenos Aires (Retiro, entre outros), operados por empresas como Flechabus, Vía Bariloche e Nuevo Expreso. De carro, o acesso é principalmente pela Ruta Nacional 14 e suas conexões provinciais.",
+                "en": "Concepción del Uruguay is about 300 km from Buenos Aires, a journey lasting between 3 hours 50 minutes and 4 hours 30 minutes. There are numerous daily bus services from Buenos Aires terminals (Retiro, among others), operated by companies such as Flechabus, Vía Bariloche and Nuevo Expreso. By car, access is mainly via Ruta Nacional 14 and its provincial connections."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué lugares históricos hay para visitar en la ciudad?",
+            "questionI18n": {
+                "es": "¿Qué lugares históricos hay para visitar en la ciudad?",
+                "pt": "Quais lugares históricos há para visitar na cidade?",
+                "en": "What historical places are there to visit in the city?"
+            },
             "answer": "Los imperdibles son el Palacio San José (residencia y museo del general Urquiza, Monumento Histórico Nacional, a pocos kilómetros del centro), la Basílica de la Inmaculada Concepción —que alberga el mausoleo de Urquiza—, el histórico Colegio del Uruguay fundado en 1849 y la Plaza Ramírez, núcleo del casco histórico.",
+            "answerI18n": {
+                "es": "Los imperdibles son el Palacio San José (residencia y museo del general Urquiza, Monumento Histórico Nacional, a pocos kilómetros del centro), la Basílica de la Inmaculada Concepción —que alberga el mausoleo de Urquiza—, el histórico Colegio del Uruguay fundado en 1849 y la Plaza Ramírez, núcleo del casco histórico.",
+                "pt": "Os imperdíveis são o Palacio San José (residência e museu do general Urquiza, Monumento Histórico Nacional, a poucos quilômetros do centro), a Basílica de la Inmaculada Concepción —que abriga o mausoléu de Urquiza—, o histórico Colegio del Uruguay, fundado em 1849, e a Plaza Ramírez, núcleo do centro histórico.",
+                "en": "The unmissable sights are Palacio San José (General Urquiza's residence and museum, a National Historic Monument, a few kilometers from the center), Basílica de la Inmaculada Concepción—which houses Urquiza's mausoleum—the historic Colegio del Uruguay founded in 1849, and Plaza Ramírez, the heart of the historic district."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Se puede ir a la playa en Concepción del Uruguay?",
+            "questionI18n": {
+                "es": "¿Se puede ir a la playa en Concepción del Uruguay?",
+                "pt": "É possível ir à praia em Concepción del Uruguay?",
+                "en": "Can you go to the beach in Concepción del Uruguay?"
+            },
             "answer": "Sí. La ciudad tiene varios balnearios sobre el río Uruguay: Banco Pelay, Paseo Vera, la costanera de la Isla del Puerto e Isla Cambacuá, con arena, sombra y posibilidad de deportes náuticos. La temporada de playa se concentra en el verano.",
+            "answerI18n": {
+                "es": "Sí. La ciudad tiene varios balnearios sobre el río Uruguay: Banco Pelay, Paseo Vera, la costanera de la Isla del Puerto e Isla Cambacuá, con arena, sombra y posibilidad de deportes náuticos. La temporada de playa se concentra en el verano.",
+                "pt": "Sim. A cidade tem vários balneários no rio Uruguai: Banco Pelay, Paseo Vera, a orla da Isla del Puerto e Isla Cambacuá, com areia, sombra e possibilidade de esportes náuticos. A temporada de praia se concentra no verão.",
+                "en": "Yes. The city has several bathing areas on the Uruguay River: Banco Pelay, Paseo Vera, the Isla del Puerto waterfront and Isla Cambacuá, with sand, shade and opportunities for water sports. The beach season is concentrated in summer."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar la ciudad?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar la ciudad?",
+                "pt": "Qual é a melhor época para visitar a cidade?",
+                "en": "What is the best time to visit the city?"
+            },
             "answer": "El verano (diciembre a marzo) es ideal para playas y río, y concentra el famoso carnaval, que en su edición se desarrolla en distintas noches de febrero en el corsódromo del Predio Multieventos. La primavera y el otoño ofrecen un clima más templado, perfecto para recorrer el patrimonio histórico y disfrutar de las termas, que funcionan todo el año.",
+            "answerI18n": {
+                "es": "El verano (diciembre a marzo) es ideal para playas y río, y concentra el famoso carnaval, que en su edición se desarrolla en distintas noches de febrero en el corsódromo del Predio Multieventos. La primavera y el otoño ofrecen un clima más templado, perfecto para recorrer el patrimonio histórico y disfrutar de las termas, que funcionan todo el año.",
+                "pt": "O verão (dezembro a março) é ideal para praias e rio e concentra o famoso carnaval, cuja edição acontece em diferentes noites de fevereiro no corsódromo do Predio Multieventos. A primavera e o outono oferecem um clima mais ameno, perfeito para explorar o patrimônio histórico e desfrutar das termas, que funcionam o ano inteiro.",
+                "en": "Summer (December to March) is ideal for beaches and the river, and features the famous carnival, whose edition takes place on different nights in February at the carnival parade arena at Predio Multieventos. Spring and autumn offer milder weather, perfect for exploring the historical heritage and enjoying the hot springs, which are open all year."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios turísticos ofrece Concepción del Uruguay?",
+            "questionI18n": {
+                "es": "¿Qué servicios turísticos ofrece Concepción del Uruguay?",
+                "pt": "Quais serviços turísticos Concepción del Uruguay oferece?",
+                "en": "What tourist services does Concepción del Uruguay offer?"
+            },
             "answer": "Al ser una ciudad de buen tamaño y cabecera departamental, cuenta con amplia oferta de alojamientos, gastronomía, comercios, bancos, estaciones de servicio, transporte y atención médica. Suma además el complejo Termas Concepción con piscinas termales, alojamiento y propuestas gastronómicas.",
+            "answerI18n": {
+                "es": "Al ser una ciudad de buen tamaño y cabecera departamental, cuenta con amplia oferta de alojamientos, gastronomía, comercios, bancos, estaciones de servicio, transporte y atención médica. Suma además el complejo Termas Concepción con piscinas termales, alojamiento y propuestas gastronómicas.",
+                "pt": "Por ser uma cidade de bom porte e sede departamental, conta com ampla oferta de hospedagens, gastronomia, comércios, bancos, postos de combustível, transporte e atendimento médico. Além disso, soma-se o complexo Termas Concepción, com piscinas termais, hospedagem e propostas gastronômicas.",
+                "en": "As a sizeable city and department seat, it has a wide range of accommodation, dining, shops, banks, petrol stations, transport and medical care. It also has the Termas Concepción complex with thermal pools, accommodation and dining options."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Cuándo es el carnaval de Concepción del Uruguay?",
+            "questionI18n": {
+                "es": "¿Cuándo es el carnaval de Concepción del Uruguay?",
+                "pt": "Quando acontece o carnaval de Concepción del Uruguay?",
+                "en": "When is the carnival in Concepción del Uruguay?"
+            },
             "answer": "El carnaval, uno de los más tradicionales del país, se celebra en distintas noches de febrero en el corsódromo del Predio Multieventos. Cada año convoca a decenas de miles de personas para ver el desfile de sus comparsas. Conviene reservar alojamiento con anticipación.",
+            "answerI18n": {
+                "es": "El carnaval, uno de los más tradicionales del país, se celebra en distintas noches de febrero en el corsódromo del Predio Multieventos. Cada año convoca a decenas de miles de personas para ver el desfile de sus comparsas. Conviene reservar alojamiento con anticipación.",
+                "pt": "O carnaval, um dos mais tradicionais do país, é celebrado em diferentes noites de fevereiro no corsódromo do Predio Multieventos. A cada ano, reúne dezenas de milhares de pessoas para ver o desfile de suas comparsas. É conveniente reservar hospedagem com antecedência.",
+                "en": "The carnival, one of the most traditional in the country, is held on different nights in February at the carnival parade arena at Predio Multieventos. Every year it draws tens of thousands of people to watch its carnival troupes parade. It is advisable to book accommodation in advance."
+            },
             "category": "Eventos"
         }
     ],
@@ -430,7 +534,10 @@
     "lifecycleState": "ACTIVE",
     "climate": {
         "bestSeason": "spring",
-        "bestMonths": { "from": "sep", "to": "nov" },
+        "bestMonths": {
+            "from": "sep",
+            "to": "nov"
+        },
         "seasons": {
             "spring": {
                 "avgTempMinC": 13,

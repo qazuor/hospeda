@@ -1,4 +1,4 @@
-import { LISTING_SECTIONS } from '@repo/schemas';
+import { EntitlementKeyEnum, LISTING_SECTIONS } from '@repo/schemas';
 import { isUnlimitedLimit } from '@/components/billing/plan-card-delta';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import { getPlanName } from '@/lib/billing/plan-name';
@@ -40,16 +40,53 @@ export function resolveVenuePromotionLimitPlanName(input: {
 type Translator = (key: string, fallback?: string) => string;
 
 /** Plan names resolved for the venue editor's section and menu traits. */
+export interface VenueEventLimitPlanOption {
+    readonly name: string;
+    readonly maxActive: number;
+}
+
+/** Map the ordered venue catalog to the active-event limits needed by the editor. */
+export function getVenueEventLimitPlanOptions({
+    plans,
+    t
+}: {
+    readonly plans: readonly PublicPlanData[];
+    readonly t: Translator;
+}): readonly VenueEventLimitPlanOption[] {
+    return plans.map((plan) => ({
+        name: getPlanName({ plan, t }),
+        maxActive: plan.limits.max_venue_active_events ?? 0
+    }));
+}
+
+/** Return the cheapest catalog plan that strictly raises the active-event cap. */
+export function resolveVenueEventLimitPlanName(input: {
+    readonly options: readonly VenueEventLimitPlanOption[];
+    readonly maxActive: number;
+}): string | null {
+    if (isUnlimitedLimit({ value: input.maxActive })) return null;
+    return (
+        input.options.find(
+            (plan) =>
+                isUnlimitedLimit({ value: plan.maxActive }) || plan.maxActive > input.maxActive
+        )?.name ?? null
+    );
+}
+
 export interface VenueUpsellPlans {
     readonly menu: string | null;
     readonly itemPhotos: string | null;
     readonly translations: string | null;
     readonly dailySpecials: string | null;
     readonly venueEvents: string | null;
+    /** HOS-2264: the `venueEvents.recurrence` trait. */
+    readonly venueEventRecurrence: string | null;
     /** HOS-2271: `create_promotions`; null while the key is ungranted by the catalog. */
     readonly promotions: string | null;
     /** HOS-2258: the `media.videos` trait. `null` while no plan grants it. */
     readonly videos: string | null;
+    /** HOS-2265: the per-event statistics panel. `null` while no plan grants it. */
+    readonly venueEventStats: string | null;
 }
 
 /**
@@ -121,7 +158,12 @@ export function resolveVenueUpsellPlans(input: {
         translations: resolve(menuTraitEntitlement('translations')),
         dailySpecials: resolve(sectionEntitlement('dailySpecials')),
         venueEvents: resolve(sectionEntitlement('venueEvents')),
+        venueEventRecurrence: resolve(traitEntitlement('venueEvents', 'recurrence')),
         promotions: resolve(sectionEntitlement('promotions')),
-        videos: resolve(traitEntitlement('media', 'videos'))
+        videos: resolve(traitEntitlement('media', 'videos')),
+        // The per-event stats panel is gated by a catalog key of its own, not by a
+        // section or trait: resolve the plan that grants it directly (never a
+        // hardcoded plan name — the venue-editor-upsell guard pins that).
+        venueEventStats: resolve(EntitlementKeyEnum.VENUE_EVENT_STATS)
     };
 }

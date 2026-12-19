@@ -27,7 +27,6 @@ function row(overrides: Partial<OwnerPromotion>): OwnerPromotion {
         id: `aaaaaaaa-aaaa-4aaa-8aaa-${n}`,
         slug: `secret-slug-${counter}`,
         ownerId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-        accommodationId: null,
         entityType: OwnerPromotionEntityTypeEnum.VENUE,
         entityId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
         title: `Secret title ${counter}`,
@@ -86,7 +85,6 @@ describe('buildPromotionVisibilityItems', () => {
         const promotion = row({
             entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
             entityId: EXPERIENCE_ID,
-            accommodationId: null,
             touristAudience: TouristAudienceEnum.PLUS
         });
 

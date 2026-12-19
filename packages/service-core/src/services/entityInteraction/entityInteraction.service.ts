@@ -39,6 +39,9 @@ import type { ServiceConfig } from '../../types';
 import { resolveVenuePublicWhatsapp } from '../venue/venue.whatsapp';
 import { listingOffersChannel } from './entityInteraction.channels';
 
+/** Upper bound on the agenda rows one read pulls back (above `VENUE_EVENTS_MAX_TOTAL_ENTRIES`). */
+const EVENTS_READ_PAGE_SIZE = 500;
+
 /** Why an interaction was not recorded. Never exposed over HTTP. */
 export type InteractionDropReason =
     | 'LISTING_NOT_FOUND'
@@ -67,6 +70,12 @@ export interface CaptureInteractionInput {
     readonly kind: EntityInteractionKind;
     /** Venue event, for event kinds. */
     readonly eventId?: string | undefined;
+    /**
+     * Alternative to `eventId` for an `EVENT_IMPRESSION`: the ids of the events
+     * shown, one beacon per page (HOS-2265). The service keeps only the ids that
+     * belong to the venue and are live, and drops the rest silently.
+     */
+    readonly eventIds?: readonly string[] | undefined;
     /** Server-computed visitor hash. Never accepted from the client. */
     readonly visitorHash: string;
     /**
@@ -165,6 +174,33 @@ export class EntityInteractionService {
     }
 
     /**
+     * Resolves which of the received event ids are live events of THIS venue.
+     *
+     * Reads the venue's whole agenda in one query (bounded by the agenda ceiling)
+     * and keeps only the ids that both exist under that venue and are live
+     * (`isVenueEventLive`, the same predicate the public detail page uses). A
+     * foreign or already-ended id is silently dropped, never an error.
+     *
+     * @param input - `{ venueId, eventIds }`.
+     * @returns The subset of `eventIds` that qualify, in received order.
+     */
+    private async resolveLiveVenueEventIds(input: {
+        readonly venueId: string;
+        readonly eventIds: readonly string[];
+    }): Promise<readonly string[]> {
+        const { items } = await this.eventModel.findAll(
+            { venueId: input.venueId },
+            { pageSize: EVENTS_READ_PAGE_SIZE }
+        );
+        const byId = new Map(items.map((event) => [event.id, event]));
+        const now = new Date();
+        return input.eventIds.filter((id) => {
+            const event = byId.get(id);
+            return event !== undefined && isVenueEventLive({ event, now });
+        });
+    }
+
+    /**
      * Records one interaction, or drops it silently.
      *
      * Steps: (1) the listing must exist, be published and not be deleted;
@@ -180,7 +216,7 @@ export class EntityInteractionService {
      * @returns `{ recorded: true }`, or `{ recorded: false, reason }`. Never throws.
      */
     public async capture(input: CaptureInteractionInput): Promise<CaptureInteractionResult> {
-        const { entityType, entityId, eventId, kind, actorUserId } = input;
+        const { entityType, entityId, kind, actorUserId } = input;
         try {
             const listing = await this.findListing({ entityType, entityId });
             if (!listing || listing.deletedAt) {
@@ -222,30 +258,61 @@ export class EntityInteractionService {
                 }
             }
 
-            if (eventId) {
-                const event = await this.eventModel.findOne({ id: eventId, venueId: entityId });
+            if (actorUserId !== null && listing.ownerId === actorUserId) {
+                return { recorded: false, reason: 'OWNER_INTERACTION' };
+            }
+
+            // Batch impression (HOS-2265): one beacon carries the events shown. Only
+            // this venue's own live events are recorded; the rest are silently dropped
+            // and never fail the batch.
+            // A lone `eventId` is the same thing as a batch of one: every impression
+            // goes through the deduplicating insert (per event, visitor and Argentina
+            // day), so a client cannot inflate counts by re-posting the single form.
+            const impressionEventIds: readonly string[] | undefined =
+                kind === EntityInteractionKindEnum.EVENT_IMPRESSION
+                    ? (input.eventIds ?? (input.eventId ? [input.eventId] : undefined))
+                    : undefined;
+            if (impressionEventIds !== undefined) {
+                const liveIds = await this.resolveLiveVenueEventIds({
+                    venueId: entityId,
+                    eventIds: impressionEventIds
+                });
+                if (liveIds.length === 0) {
+                    return { recorded: false, reason: 'EVENT_NOT_OF_LISTING' };
+                }
+                await this.model.insertEventImpressions({
+                    entityType: input.entityType,
+                    entityId,
+                    eventIds: liveIds,
+                    visitorHash: input.visitorHash
+                });
+                return { recorded: true };
+            }
+
+            if (input.eventId) {
+                const event = await this.eventModel.findOne({
+                    id: input.eventId,
+                    venueId: entityId
+                });
                 if (!event) {
                     return { recorded: false, reason: 'EVENT_NOT_OF_LISTING' };
                 }
                 // Public detail only includes live events; the page also requires a safe URL.
-                if (
-                    kind === EntityInteractionKindEnum.TICKET_CLICK &&
-                    (!isVenueEventLive({ event, now: new Date() }) ||
-                        resolveSafeExternalUrl(event.ticketUrl) === undefined)
-                ) {
-                    return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
+                if (kind === EntityInteractionKindEnum.TICKET_CLICK) {
+                    if (
+                        !isVenueEventLive({ event, now: new Date() }) ||
+                        resolveSafeExternalUrl(event.ticketUrl) === undefined
+                    ) {
+                        return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
+                    }
                 }
-            }
-
-            if (actorUserId !== null && listing.ownerId === actorUserId) {
-                return { recorded: false, reason: 'OWNER_INTERACTION' };
             }
 
             await this.model.insertInteraction({
                 entityType: input.entityType,
                 entityId,
                 kind,
-                eventId,
+                eventId: input.eventId,
                 visitorHash: input.visitorHash
             });
             return { recorded: true };

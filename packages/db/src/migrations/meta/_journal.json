@@ -2199,6 +2199,13 @@
       "when": 1797576578867,
       "tag": "0314_hos_2259_venue_nightlife_catalog_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 315,
+      "version": "7",
+      "when": 1797696085587,
+      "tag": "0315_hos2738_addon_catalog_batch",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 /**
  * The factory of `addonEligibility` (HOS-2292): the inverse-contract entry that
- * reads the addon version's keys and the owner's plan-only effective set, and
- * answers the eligibility verdict through the pure decision of
+ * reads the addon version's keys and the owner's plan-only and full effective
+ * sets, and answers the eligibility verdict through the pure decision of
  * {@link decideAddonEligibility}.
  *
  * `@repo/verticals` never imports `@repo/db`: the catalog row reader and the
@@ -18,6 +18,7 @@ import {
 } from '@repo/billing-verticals-contract';
 import type { BootstrapCoverageReader } from '../coverage/trial-and-base-sources';
 import { resolvePlanOnlySet } from '../effective-set/plan-only-set';
+import { resolveEffectiveSet } from '../effective-set/resolve-effective-set';
 import type { PlanCatalogReader } from '../plan-catalog/catalog-reader';
 import { AddonEffectsUnavailableError, CatalogVersionNotFoundError } from '../plan-catalog/errors';
 import { decideAddonEligibility } from './decide-addon-eligibility';
@@ -68,13 +69,13 @@ export function createAddonEligibility(args: {
             if (entitlementKeys.length === 0 && limitKeys.length === 0) {
                 return AddonEligibilityResponseSchema.parse({ eligible: true });
             }
-            const planOnly = await resolvePlanOnlySet({
-                reader,
-                billing,
-                trials,
-                userId,
-                vertical
-            });
+            const [planOnly, effectiveSet] = await Promise.all([
+                resolvePlanOnlySet({ reader, billing, trials, userId, vertical }),
+                resolveEffectiveSet({ reader, billing, trials, userId, vertical })
+            ]);
+            const effective = new Map(
+                effectiveSet.entries.map(({ key, value }) => [key, value] as const)
+            );
             const ownerBusinessLines = await businessLines.findOwnerBusinessLines({
                 userId,
                 vertical
@@ -85,6 +86,7 @@ export function createAddonEligibility(args: {
                     entitlementKeys,
                     limitKeys,
                     planOnly,
+                    effective,
                     ownerBusinessLines
                 })
             );

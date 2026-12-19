@@ -155,6 +155,7 @@
             }
         },
         "media": {
+            "photosNotCreatable": "As fotos não são carregadas ao criar a acomodação. Adicione-as depois pelo editor de fotos.",
             "photosNotUpdatable": "As fotos não são atualizadas por aqui: use os endpoints de mídia da acomodação",
             "reorder": {
                 "orderedIds": {
@@ -3524,6 +3525,11 @@
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
+        },
+        "eventStats": {
+            "window": {
+                "invalid": "A janela deve ser de 7, 30 ou 90 dias"
+            }
         }
     },
     "venueFeature": {
@@ -5374,6 +5380,12 @@
             "window": {
                 "invalid": "O período deve ser de 7, 30 ou 90 dias"
             }
+        },
+        "eventIds": {
+            "exclusiveWithEventId": "Use eventId ou eventIds, não ambos",
+            "max": "São permitidos no máximo 30 eventos por registro",
+            "min": "Informe pelo menos um evento",
+            "notForKind": "eventIds só se aplica a impressões de eventos"
         }
     },
     "listingEngagement": {

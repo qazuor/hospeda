@@ -47,25 +47,29 @@ describe('DynamicBlockConfigSchema', () => {
         'POST',
         'EVENT',
         'PARTNER'
-    ])('rejects disabled %s and its unsupported source', (entityType) => {
-        const result = DynamicBlockConfigSchema.safeParse({
-            ...validConfig,
-            entityType,
-            source: 'top_rated'
-        });
-        expect(result.success).toBe(false);
-        expect(result.error?.issues).toEqual([
-            expect.objectContaining({
-                code: 'custom',
-                path: ['entityType'],
-                message: 'ENTITY_TYPE_NOT_ENABLED'
-            }),
-            expect.objectContaining({
-                code: 'custom',
-                path: ['source'],
-                message: 'SOURCE_NOT_SUPPORTED_FOR_ENTITY'
-            })
-        ]);
+    ])('supports only newest and most_viewed for %s', (entityType) => {
+        for (const source of ['newest', 'most_viewed']) {
+            expect(DynamicBlockConfigSchema.parse({ ...validConfig, entityType, source })).toEqual({
+                ...validConfig,
+                entityType,
+                source
+            });
+        }
+        for (const source of ['top_rated', 'featured', 'published_since_last_edition']) {
+            const result = DynamicBlockConfigSchema.safeParse({
+                ...validConfig,
+                entityType,
+                source
+            });
+            expect(result.success).toBe(false);
+            expect(result.error?.issues).toEqual([
+                expect.objectContaining({
+                    code: 'custom',
+                    path: ['source'],
+                    message: 'SOURCE_NOT_SUPPORTED_FOR_ENTITY'
+                })
+            ]);
+        }
     });
 
     it.each([
@@ -95,7 +99,10 @@ describe('DynamicBlockConfigSchema', () => {
             NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
         ]);
         for (const entityType of ['POST', 'EVENT', 'PARTNER'] as const) {
-            expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType]).toEqual([]);
+            expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType]).toEqual([
+                NewsletterDynamicSourceEnum.NEWEST,
+                NewsletterDynamicSourceEnum.MOST_VIEWED
+            ]);
         }
     });
 

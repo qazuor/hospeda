@@ -19,10 +19,11 @@ const ROWS: readonly LimitKeyRow[] = [
     ['max_photos_per_venue', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_photos_per_experience', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_active_promotions', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
-    ['max_experience_departures', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
-    // HOS-2259: current-state caps (MAX, never consumed), like max_experience_departures. The
-    // closed window list has only calendar_month and trial_period (trial-plan only).
-    ['max_venue_active_events', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
+    ['max_experience_departures', 'vertical', 'SUM', 'NONE', 'COMMERCIAL', 'calendar_month'],
+    // HOS-2259: current-state cap (NONE enforcement). HOS-2738: addon quotas add
+    // to the plan quota with SUM. The closed window list has only calendar_month
+    // and trial_period (trial-plan only).
+    ['max_venue_active_events', 'vertical', 'SUM', 'NONE', 'COMMERCIAL', 'calendar_month'],
     // HOS-2259: monthly CONSUMPTION cap of follower notices a venue sends (SUM over the calendar month,
     // DISABLE when spent), like the monthly AI quotas.
     [

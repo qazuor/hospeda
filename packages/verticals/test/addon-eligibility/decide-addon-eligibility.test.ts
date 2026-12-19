@@ -5,18 +5,23 @@ import { decideAddonEligibility } from '../../src/addon-eligibility/decide-addon
 const vertical = 'venue';
 
 const decide = (args: {
+    readonly vertical?: string;
     readonly entitlementKeys?: readonly string[];
     readonly limitKeys?: readonly string[];
     readonly planOnly?: ReadonlyMap<string, number>;
+    readonly effective?: ReadonlyMap<string, number>;
     readonly ownerBusinessLines?: readonly string[];
-}) =>
-    decideAddonEligibility({
-        vertical,
+}) => {
+    const planOnly = args.planOnly ?? new Map();
+    return decideAddonEligibility({
+        vertical: args.vertical ?? vertical,
         entitlementKeys: args.entitlementKeys ?? [],
         limitKeys: args.limitKeys ?? [],
-        planOnly: args.planOnly ?? new Map(),
+        planOnly,
+        effective: args.effective ?? planOnly,
         ownerBusinessLines: args.ownerBusinessLines ?? []
     });
+};
 
 describe('decideAddonEligibility (HOS-2292)', () => {
     it('an add-on that grants no keys is eligible (visibility boost)', () => {
@@ -129,5 +134,214 @@ describe('decideAddonEligibility (HOS-2292)', () => {
                 ownerBusinessLines: ['nightlife']
             })
         ).toEqual({ eligible: false, reason: 'RUBRO_MISMATCH' });
+    });
+
+    it('a venue promotion pack with finite base 2 and create_promotions is eligible', () => {
+        // Arrange
+        const planOnly = new Map([
+            ['create_promotions', 1],
+            ['max_active_promotions', 2]
+        ]);
+
+        // Act
+        const result = decide({ limitKeys: ['max_active_promotions'], planOnly });
+
+        // Assert
+        expect(result).toEqual({ eligible: true });
+    });
+
+    it('a venue promotion pack with an unlimited plan is ALREADY_GRANTED', () => {
+        // Arrange
+        const planOnly = new Map([
+            ['create_promotions', 1],
+            ['max_active_promotions', UNLIMITED_LIMIT_VALUE]
+        ]);
+
+        // Act
+        const result = decide({ limitKeys: ['max_active_promotions'], planOnly });
+
+        // Assert
+        expect(result).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+    });
+
+    it('a venue promotion pack without create_promotions has NO_BASE_CAPACITY', () => {
+        // Arrange
+        const planOnly = new Map([['max_active_promotions', 2]]);
+
+        // Act
+        const result = decide({ limitKeys: ['max_active_promotions'], planOnly });
+
+        // Assert
+        expect(result).toEqual({ eligible: false, reason: 'NO_BASE_CAPACITY' });
+    });
+
+    it('an experience certificate is eligible when the plan does not grant it', () => {
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            entitlementKeys: ['issue_experience_certificate']
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: true });
+    });
+
+    it('an experience certificate already granted by the plan is ALREADY_GRANTED', () => {
+        // Arrange
+        const planOnly = new Map([['issue_experience_certificate', 1]]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            entitlementKeys: ['issue_experience_certificate'],
+            planOnly
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+    });
+
+    it('an extra departures pack with a finite base and its capability is eligible', () => {
+        // Arrange
+        const planOnly = new Map([
+            ['manage_experience_departures', 1],
+            ['max_experience_departures', 5]
+        ]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            limitKeys: ['max_experience_departures'],
+            planOnly
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: true });
+    });
+
+    it('an extra departures pack with an unlimited plan is ALREADY_GRANTED', () => {
+        // Arrange
+        const planOnly = new Map([
+            ['manage_experience_departures', 1],
+            ['max_experience_departures', UNLIMITED_LIMIT_VALUE]
+        ]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            limitKeys: ['max_experience_departures'],
+            planOnly
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+    });
+
+    it('an extra departures pack with a positive limit but no capability has NO_BASE_CAPACITY', () => {
+        // Arrange
+        const planOnly = new Map([['max_experience_departures', 5]]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            limitKeys: ['max_experience_departures'],
+            planOnly
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: false, reason: 'NO_BASE_CAPACITY' });
+    });
+
+    it('a base-feature bundle is eligible when the plan grants neither key', () => {
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            entitlementKeys: ['manage_experience_departures'],
+            limitKeys: ['max_experience_departures']
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: true });
+    });
+
+    it('a base-feature bundle is ALREADY_GRANTED when the plan has its capability and finite limit', () => {
+        // Arrange
+        const planOnly = new Map([
+            ['manage_experience_departures', 1],
+            ['max_experience_departures', 5]
+        ]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            entitlementKeys: ['manage_experience_departures'],
+            limitKeys: ['max_experience_departures'],
+            planOnly
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+    });
+
+    it('a base-feature bundle is ALREADY_GRANTED when the plan has its capability and unlimited limit', () => {
+        // Arrange
+        const planOnly = new Map([
+            ['manage_experience_departures', 1],
+            ['max_experience_departures', UNLIMITED_LIMIT_VALUE]
+        ]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            entitlementKeys: ['manage_experience_departures'],
+            limitKeys: ['max_experience_departures'],
+            planOnly
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+    });
+
+    it('an extra departures pack uses addon-only capacity from the full effective set', () => {
+        // Arrange
+        const planOnly = new Map<string, number>();
+        const effective = new Map([
+            ['manage_experience_departures', 1],
+            ['max_experience_departures', 5]
+        ]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            limitKeys: ['max_experience_departures'],
+            planOnly,
+            effective
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: true });
+    });
+
+    it('an extra departures pack keeps its unlimited check on the plan-only set', () => {
+        // Arrange
+        const planOnly = new Map([
+            ['manage_experience_departures', 1],
+            ['max_experience_departures', 5]
+        ]);
+        const effective = new Map([
+            ['manage_experience_departures', 1],
+            ['max_experience_departures', UNLIMITED_LIMIT_VALUE]
+        ]);
+
+        // Act
+        const result = decide({
+            vertical: 'experience',
+            limitKeys: ['max_experience_departures'],
+            planOnly,
+            effective
+        });
+
+        // Assert
+        expect(result).toEqual({ eligible: true });
     });
 });

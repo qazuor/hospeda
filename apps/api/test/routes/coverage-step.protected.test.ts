@@ -77,7 +77,8 @@ const mocks = vi.hoisted(() => ({
     createVenue: vi.fn(),
     deleteVenue: vi.fn(),
     createExperience: vi.fn(),
-    deleteExperience: vi.fn()
+    deleteExperience: vi.fn(),
+    getEvents: vi.fn()
 }));
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
@@ -92,7 +93,8 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
     ExperienceService: class {
         createForOwner = mocks.createExperience;
         softDeleteOwnDraft = mocks.deleteExperience;
-    }
+    },
+    getVenueEvents: mocks.getEvents
 }));
 vi.mock('../../src/middlewares/ownership', () => ({
     ownershipMiddleware: () => async (_ctx: unknown, next: () => Promise<void>) => next()
@@ -687,6 +689,7 @@ beforeEach(() => {
         ownerId: OWNER
     }));
     mocks.coverage.mockResolvedValue({ covered: false, sources: [baseSource] });
+    mocks.getEvents.mockResolvedValue({ data: { events: [] } });
     mocks.subscribeDestination.mockResolvedValue({ destination: 'SUBSCRIBE' });
     mocks.effectiveSet.mockImplementation(
         async ({ userId, vertical }: { userId: string; vertical: VerticalEnum }) =>

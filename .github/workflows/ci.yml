@@ -1396,6 +1396,16 @@ jobs:
   # its own two legs (`vitest --shard`, like the API), which leaves the
   # `packages` leg at about 13 min. Each leg has its own Postgres service and
   # its own ephemeral test databases, so shards never share a DB.
+  #
+  # HOS-2885 (T-9.3, owner decision 2026-12-19): api 4 -> 6 and service-core 2 -> 3.
+  # With the split weighed by measured duration (T-9.2), the legs within each suite
+  # were already even (0-1% apart once runner speed is factored out). The slowest api
+  # leg still took a median of 9.7 min over 4 staging runs with a full integration
+  # miss (49986051956, 50370683372, 50444170498, 50481146383), and the slowest
+  # service-core leg took 9.1 min. Both are above G-5 and the 8 min per leg of OQ-4. The api suite holds
+  # ~31 min of work, normalized for runner speed; service-core holds ~15 min. So 6 and
+  # 3 legs predict ~5 min each, and ~6.7 min on a runner 1.3x slower than average.
+  # Each extra leg costs ~1.7 min of setup.
   test-integration:
     name: Integration Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
@@ -1404,18 +1414,24 @@ jobs:
       matrix:
         include:
           - suite: packages
-          - suite: service-core 1/2
-            shard: 1/2
-          - suite: service-core 2/2
-            shard: 2/2
-          - suite: api 1/4
-            shard: 1/4
-          - suite: api 2/4
-            shard: 2/4
-          - suite: api 3/4
-            shard: 3/4
-          - suite: api 4/4
-            shard: 4/4
+          - suite: service-core 1/3
+            shard: 1/3
+          - suite: service-core 2/3
+            shard: 2/3
+          - suite: service-core 3/3
+            shard: 3/3
+          - suite: api 1/6
+            shard: 1/6
+          - suite: api 2/6
+            shard: 2/6
+          - suite: api 3/6
+            shard: 3/6
+          - suite: api 4/6
+            shard: 4/6
+          - suite: api 5/6
+            shard: 5/6
+          - suite: api 6/6
+            shard: 6/6
     # 20 was the ceiling until the HOS-1352 wave 18: the job ran 14.6-19.6 min
     # and was cut five times in one night with every test already passed.
     # 30 held until wave 23, when green runs took 20-29 min and two runs in a

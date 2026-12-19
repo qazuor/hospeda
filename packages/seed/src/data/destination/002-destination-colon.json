@@ -4,7 +4,51 @@
     "slug": "colon",
     "name": "Colón",
     "summary": "Ciudad ribereña sobre el río Uruguay famosa por sus playas de arena, su complejo termal y el carnaval entrerriano.",
+    "summaryI18n": {
+        "es": "Ciudad ribereña sobre el río Uruguay famosa por sus playas de arena, su complejo termal y el carnaval entrerriano.",
+        "pt": "Cidade ribeirinha às margens do rio Uruguai, famosa por suas praias de areia, seu complexo termal e o carnaval entrerriano.",
+        "en": "Riverside city on the río Uruguay, famous for its sandy beaches, hot springs complex and Entre Ríos carnival."
+    },
     "description": "## Colón, capital turística del río Uruguay\n\nColón es una de las ciudades turísticas más visitadas de Entre Ríos, ubicada sobre la costa del **río Uruguay**, en el centro-este de la provincia. Pionera del turismo entrerriano, combina playas de arena fina, aguas termales y una vida cultural intensa que la convierten en una de las puertas de entrada al Corredor del río Uruguay. Su trazado urbano, agradable para recorrer a pie, invita a conocer la Plaza San Martín, la Catedral, el Parque Quirós y la extensa Avenida Costanera, desde donde se accede a los principales balnearios.\n\n## Playas y río\n\nLas **playas de Colón**, sobre el río Uruguay, son uno de los grandes atractivos del verano: arena fina, aguas tranquilas y balnearios sobre la costanera. En temporada alta es posible sumar excursiones en lancha hasta las playas agrestes de las islas y los bancos de arena del río, así como salidas de pesca deportiva, una de las actividades tradicionales de la zona.\n\n## Termas de Colón\n\nEl **Complejo Termal de Colón**, inaugurado en 1996, se emplaza en un predio de unas 4,5 hectáreas a metros del río. Cuenta con trece piscinas —nueve al aire libre y tres cubiertas, más una piscina octogonal—, con aguas mineromedicinales templadas ideales para el relax familiar durante todo el año. Es una propuesta que combina descanso, naturaleza y vistas al entorno fluvial.\n\n## Cultura y fiestas\n\nColón tiene una agenda cultural activa. En febrero se celebra la **Fiesta Nacional de la Artesanía**, uno de los eventos más importantes del país en su género, que reúne a artesanos de distintas provincias junto a una grilla de espectáculos musicales y propuestas gastronómicas. El carnaval entrerriano y otras celebraciones completan el calendario veraniego.\n\n## Base para explorar el Litoral\n\nA pocos kilómetros se encuentran la **Colonia San José**, fundada por inmigrantes europeos en 1857, el patrimonio industrial de **Pueblo Liebig** y el **Parque Nacional El Palmar**, que protege uno de los palmares de yatay más importantes del país. Esta cercanía hace de Colón una base ideal para descubrir el litoral entrerriano.",
+    "descriptionI18n": {
+        "es": "## Colón, capital turística del río Uruguay\n\nColón es una de las ciudades turísticas más visitadas de Entre Ríos, ubicada sobre la costa del **río Uruguay**, en el centro-este de la provincia. Pionera del turismo entrerriano, combina playas de arena fina, aguas termales y una vida cultural intensa que la convierten en una de las puertas de entrada al Corredor del río Uruguay. Su trazado urbano, agradable para recorrer a pie, invita a conocer la Plaza San Martín, la Catedral, el Parque Quirós y la extensa Avenida Costanera, desde donde se accede a los principales balnearios.\n\n## Playas y río\n\nLas **playas de Colón**, sobre el río Uruguay, son uno de los grandes atractivos del verano: arena fina, aguas tranquilas y balnearios sobre la costanera. En temporada alta es posible sumar excursiones en lancha hasta las playas agrestes de las islas y los bancos de arena del río, así como salidas de pesca deportiva, una de las actividades tradicionales de la zona.\n\n## Termas de Colón\n\nEl **Complejo Termal de Colón**, inaugurado en 1996, se emplaza en un predio de unas 4,5 hectáreas a metros del río. Cuenta con trece piscinas —nueve al aire libre y tres cubiertas, más una piscina octogonal—, con aguas mineromedicinales templadas ideales para el relax familiar durante todo el año. Es una propuesta que combina descanso, naturaleza y vistas al entorno fluvial.\n\n## Cultura y fiestas\n\nColón tiene una agenda cultural activa. En febrero se celebra la **Fiesta Nacional de la Artesanía**, uno de los eventos más importantes del país en su género, que reúne a artesanos de distintas provincias junto a una grilla de espectáculos musicales y propuestas gastronómicas. El carnaval entrerriano y otras celebraciones completan el calendario veraniego.\n\n## Base para explorar el Litoral\n\nA pocos kilómetros se encuentran la **Colonia San José**, fundada por inmigrantes europeos en 1857, el patrimonio industrial de **Pueblo Liebig** y el **Parque Nacional El Palmar**, que protege uno de los palmares de yatay más importantes del país. Esta cercanía hace de Colón una base ideal para descubrir el litoral entrerriano.",
+        "pt": "## Colón, capital turística do rio Uruguai\n\nColón é uma das cidades turísticas mais visitadas de Entre Ríos, situada na costa do **rio Uruguai**, no centro-leste da província. Pioneira do turismo entrerriano, combina praias de areia fina, águas termais e uma vida cultural intensa que a tornam uma das portas de entrada para o Corredor del río Uruguay. Seu traçado urbano, agradável para percorrer a pé, convida a conhecer a Plaza San Martín, a Catedral, o Parque Quirós e a extensa Avenida Costanera, a partir da qual se chega aos principais balneários.\n\n## Praias e rio\n\nAs **praias de Colón**, sobre o rio Uruguai, são uma das grandes atrações do verão: areia fina, águas tranquilas e balneários ao longo da orla. Na alta temporada, é possível acrescentar excursões de lancha até as praias intocadas das ilhas e os bancos de areia do rio, assim como saídas de pesca esportiva, uma das atividades tradicionais da região.\n\n## Águas termais de Colón\n\nO **Complejo Termal de Colón**, inaugurado em 1996, ocupa uma área de cerca de 4,5 hectares a poucos metros do rio. Conta com treze piscinas —nove ao ar livre e três cobertas, além de uma piscina octogonal—, com águas minero-medicinais mornas, ideais para o relaxamento em família durante todo o ano. É uma proposta que combina descanso, natureza e vistas do entorno fluvial.\n\n## Cultura e festas\n\nColón tem uma agenda cultural ativa. Em fevereiro, celebra-se a **Fiesta Nacional de la Artesanía**, um dos eventos mais importantes do país em seu gênero, que reúne artesãos de diferentes províncias, além de uma programação de espetáculos musicais e propostas gastronômicas. O carnaval entrerriano e outras celebrações completam o calendário de verão.\n\n## Base para explorar o Litoral\n\nA poucos quilômetros estão a **Colonia San José**, fundada por imigrantes europeus em 1857, o patrimônio industrial de **Pueblo Liebig** e o **Parque Nacional El Palmar**, que protege um dos palmares de yatay mais importantes do país. Essa proximidade faz de Colón uma base ideal para descobrir o litoral entrerriano.",
+        "en": "## Colón, tourist capital of the río Uruguay\n\nColón is one of the most visited tourist cities in Entre Ríos, located on the banks of the **río Uruguay**, in the center-east of the province. A pioneer of tourism in Entre Ríos, it combines fine-sand beaches, hot springs and a vibrant cultural life that make it one of the gateways to the Corredor del río Uruguay. Its urban layout, pleasant to explore on foot, invites visitors to discover Plaza San Martín, the Cathedral, Parque Quirós and the long Avenida Costanera, which provides access to the main bathing areas.\n\n## Beaches and river\n\nThe **beaches of Colón**, on the río Uruguay, are one of the great attractions of summer: fine sand, calm waters and bathing areas along the waterfront. In high season, you can add boat trips to the unspoiled island beaches and river sandbanks, as well as sport fishing outings, one of the area's traditional activities.\n\n## Colón hot springs\n\nThe **Complejo Termal de Colón**, opened in 1996, stands on a site of about 4.5 hectares just meters from the river. It has thirteen pools —nine outdoors and three covered, plus an octagonal pool— with warm medicinal mineral waters that are ideal for family relaxation throughout the year. It is an offering that combines rest, nature and views of the river surroundings.\n\n## Culture and festivals\n\nColón has an active cultural calendar. The **Fiesta Nacional de la Artesanía** is held in February and is one of the country's most important events of its kind, bringing together artisans from different provinces alongside a program of musical performances and food offerings. The Entre Ríos carnival and other celebrations complete the summer calendar.\n\n## Base for exploring the Litoral\n\nA few kilometers away are **Colonia San José**, founded by European immigrants in 1857, the industrial heritage of **Pueblo Liebig**, and **Parque Nacional El Palmar**, which protects one of the country's most important yatay palm groves. This proximity makes Colón an ideal base for discovering the Entre Ríos Litoral."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9541d36dc890fef37b8ce44aa5d3da5caa026829ce702092f3fb07c36f74d230"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9541d36dc890fef37b8ce44aa5d3da5caa026829ce702092f3fb07c36f74d230"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "7a47ea93850db5b7f98394b6c927d85b755efdb18296140c9c0637fb99a8c07c"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "7a47ea93850db5b7f98394b6c927d85b755efdb18296140c9c0637fb99a8c07c"
+            }
+        }
+    },
     "isFeatured": true,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -176,32 +220,92 @@
     "faqs": [
         {
             "question": "¿Cómo llego a Colón desde Buenos Aires?",
+            "questionI18n": {
+                "es": "¿Cómo llego a Colón desde Buenos Aires?",
+                "pt": "Como chego a Colón desde Buenos Aires?",
+                "en": "How do I get to Colón from Buenos Aires?"
+            },
             "answer": "Desde Buenos Aires se llega por la Ruta Nacional 14, cruzando el complejo ferrovial Zárate–Brazo Largo, en un trayecto de unos 320 a 350 kilómetros (alrededor de 3 horas y media en auto, según el tránsito). También hay servicios de ómnibus de larga distancia que conectan la terminal de Retiro con la terminal de Colón. Quienes vienen desde el norte o desde Concordia también acceden por la Ruta 14.",
+            "answerI18n": {
+                "es": "Desde Buenos Aires se llega por la Ruta Nacional 14, cruzando el complejo ferrovial Zárate–Brazo Largo, en un trayecto de unos 320 a 350 kilómetros (alrededor de 3 horas y media en auto, según el tránsito). También hay servicios de ómnibus de larga distancia que conectan la terminal de Retiro con la terminal de Colón. Quienes vienen desde el norte o desde Concordia también acceden por la Ruta 14.",
+                "pt": "Desde Buenos Aires, chega-se pela Ruta Nacional 14, cruzando o complexo ferroviário Zárate–Brazo Largo, em um trajeto de cerca de 320 a 350 quilômetros (aproximadamente 3 horas e meia de carro, conforme o trânsito). Também há serviços de ônibus de longa distância que conectam o terminal de Retiro ao terminal de Colón. Quem vem do norte ou de Concordia também acessa pela Ruta 14.",
+                "en": "From Buenos Aires, take Ruta Nacional 14 across the Zárate–Brazo Largo railway complex, a journey of about 320 to 350 kilometers (around 3 and a half hours by car, depending on traffic). Long-distance bus services also connect Retiro terminal with Colón terminal. Visitors coming from the north or from Concordia also arrive via Ruta 14."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Colón?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Colón?",
+                "pt": "O que se pode fazer em Colón?",
+                "en": "What can you do in Colón?"
+            },
             "answer": "Colón ofrece playas sobre el río Uruguay, el Complejo Termal con sus piscinas de aguas mineromedicinales, paseos por la costanera y el centro histórico, excursiones en lancha a las islas y bancos de arena, y pesca deportiva. Es además una base para visitar el Parque Nacional El Palmar, la Colonia San José y Pueblo Liebig, todos a pocos kilómetros.",
+            "answerI18n": {
+                "es": "Colón ofrece playas sobre el río Uruguay, el Complejo Termal con sus piscinas de aguas mineromedicinales, paseos por la costanera y el centro histórico, excursiones en lancha a las islas y bancos de arena, y pesca deportiva. Es además una base para visitar el Parque Nacional El Palmar, la Colonia San José y Pueblo Liebig, todos a pocos kilómetros.",
+                "pt": "Colón oferece praias sobre o rio Uruguai, o Complejo Termal com suas piscinas de águas minero-medicinais, passeios pela orla e pelo centro histórico, excursões de lancha às ilhas e aos bancos de areia, e pesca esportiva. Também é uma base para visitar o Parque Nacional El Palmar, a Colonia San José e Pueblo Liebig, todos a poucos quilômetros.",
+                "en": "Colón offers beaches on the río Uruguay, the Complejo Termal with its medicinal mineral water pools, walks along the waterfront and through the historic center, boat trips to the islands and sandbanks, and sport fishing. It is also a base for visiting Parque Nacional El Palmar, Colonia San José and Pueblo Liebig, all just a few kilometers away."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar Colón?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar Colón?",
+                "pt": "Qual é a melhor época para visitar Colón?",
+                "en": "What is the best time to visit Colón?"
+            },
             "answer": "La primavera y el verano son ideales para disfrutar de las playas y las actividades al aire libre, con clima cálido y agradable. Las termas, en cambio, se pueden disfrutar durante todo el año porque sus aguas mantienen una temperatura templada constante. Febrero es un mes especialmente animado por la Fiesta Nacional de la Artesanía.",
+            "answerI18n": {
+                "es": "La primavera y el verano son ideales para disfrutar de las playas y las actividades al aire libre, con clima cálido y agradable. Las termas, en cambio, se pueden disfrutar durante todo el año porque sus aguas mantienen una temperatura templada constante. Febrero es un mes especialmente animado por la Fiesta Nacional de la Artesanía.",
+                "pt": "A primavera e o verão são ideais para desfrutar das praias e das atividades ao ar livre, com clima quente e agradável. As águas termais, por sua vez, podem ser aproveitadas durante todo o ano porque mantêm uma temperatura morna constante. Fevereiro é um mês especialmente animado por causa da Fiesta Nacional de la Artesanía.",
+                "en": "Spring and summer are ideal for enjoying the beaches and outdoor activities, with warm, pleasant weather. The hot springs, meanwhile, can be enjoyed throughout the year because their waters maintain a constant warm temperature. February is especially lively because of the Fiesta Nacional de la Artesanía."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios turísticos ofrece la ciudad?",
+            "questionI18n": {
+                "es": "¿Qué servicios turísticos ofrece la ciudad?",
+                "pt": "Quais serviços turísticos a cidade oferece?",
+                "en": "What tourist services does the city offer?"
+            },
             "answer": "Colón cuenta con una amplia oferta de alojamiento que incluye hoteles, cabañas, hostales y campings, además de restaurantes, cafés y tiendas de artesanías. Tiene oficina de informes turísticos, prestadores de excursiones fluviales y al Parque El Palmar, y comercios sobre la costanera y el centro.",
+            "answerI18n": {
+                "es": "Colón cuenta con una amplia oferta de alojamiento que incluye hoteles, cabañas, hostales y campings, además de restaurantes, cafés y tiendas de artesanías. Tiene oficina de informes turísticos, prestadores de excursiones fluviales y al Parque El Palmar, y comercios sobre la costanera y el centro.",
+                "pt": "Colón conta com uma ampla oferta de hospedagem que inclui hotéis, cabanas, hostels e campings, além de restaurantes, cafés e lojas de artesanato. Tem escritório de informações turísticas, operadores de excursões fluviais e ao Parque El Palmar, e comércios na orla e no centro.",
+                "en": "Colón has a wide range of accommodation, including hotels, cabins, hostels and campsites, as well as restaurants, cafés and craft shops. It has a tourist information office, operators offering river excursions and trips to Parque El Palmar, and shops along the waterfront and in the center."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿A qué distancia está el Parque Nacional El Palmar?",
+            "questionI18n": {
+                "es": "¿A qué distancia está el Parque Nacional El Palmar?",
+                "pt": "A que distância fica o Parque Nacional El Palmar?",
+                "en": "How far away is Parque Nacional El Palmar?"
+            },
             "answer": "El Parque Nacional El Palmar se ubica sobre la Ruta Nacional 14, a la altura de Ubajay, a aproximadamente 50 a 60 kilómetros de Colón. Protege uno de los palmares de yatay más importantes del país y se puede visitar en una excursión de día completo, con senderos, áreas de acampe y actividades guiadas.",
+            "answerI18n": {
+                "es": "El Parque Nacional El Palmar se ubica sobre la Ruta Nacional 14, a la altura de Ubajay, a aproximadamente 50 a 60 kilómetros de Colón. Protege uno de los palmares de yatay más importantes del país y se puede visitar en una excursión de día completo, con senderos, áreas de acampe y actividades guiadas.",
+                "pt": "O Parque Nacional El Palmar fica sobre a Ruta Nacional 14, na altura de Ubajay, a aproximadamente 50 a 60 quilômetros de Colón. Protege um dos palmares de yatay mais importantes do país e pode ser visitado em uma excursão de dia inteiro, com trilhas, áreas de camping e atividades guiadas.",
+                "en": "Parque Nacional El Palmar is on Ruta Nacional 14, near Ubajay, approximately 50 to 60 kilometers from Colón. It protects one of the country's most important yatay palm groves and can be visited on a full-day excursion, with trails, camping areas and guided activities."
+            },
             "category": "Excursiones"
         },
         {
             "question": "¿Cuándo es la Fiesta Nacional de la Artesanía?",
+            "questionI18n": {
+                "es": "¿Cuándo es la Fiesta Nacional de la Artesanía?",
+                "pt": "Quando acontece a Fiesta Nacional de la Artesanía?",
+                "en": "When is the Fiesta Nacional de la Artesanía held?"
+            },
             "answer": "La Fiesta Nacional de la Artesanía se celebra en febrero, generalmente a mediados de mes. Reúne a artesanos de distintas provincias que exhiben y venden piezas en cerámica, cuero, madera, metal, fibras naturales y textiles, acompañados por una grilla de espectáculos musicales y propuestas gastronómicas. Es uno de los eventos artesanales más importantes del país.",
+            "answerI18n": {
+                "es": "La Fiesta Nacional de la Artesanía se celebra en febrero, generalmente a mediados de mes. Reúne a artesanos de distintas provincias que exhiben y venden piezas en cerámica, cuero, madera, metal, fibras naturales y textiles, acompañados por una grilla de espectáculos musicales y propuestas gastronómicas. Es uno de los eventos artesanales más importantes del país.",
+                "pt": "A Fiesta Nacional de la Artesanía é celebrada em fevereiro, geralmente em meados do mês. Reúne artesãos de diferentes províncias que exibem e vendem peças de cerâmica, couro, madeira, metal, fibras naturais e tecidos, acompanhados por uma programação de espetáculos musicais e propostas gastronômicas. É um dos eventos artesanais mais importantes do país.",
+                "en": "The Fiesta Nacional de la Artesanía is held in February, usually around the middle of the month. It brings together artisans from different provinces who exhibit and sell ceramics, leather, wood, metal, natural fibre and textile pieces, alongside a program of musical performances and food offerings. It is one of the country's most important craft events."
+            },
             "category": "Eventos"
         }
     ],
@@ -217,7 +321,10 @@
     "lifecycleState": "ACTIVE",
     "climate": {
         "bestSeason": "spring",
-        "bestMonths": { "from": "sep", "to": "nov" },
+        "bestMonths": {
+            "from": "sep",
+            "to": "nov"
+        },
         "seasons": {
             "spring": {
                 "avgTempMinC": 13,

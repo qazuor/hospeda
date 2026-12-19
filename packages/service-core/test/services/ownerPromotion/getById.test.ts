@@ -38,7 +38,7 @@ describe('OwnerPromotionService.getById', () => {
         expect(result.error).toBeUndefined();
         expect(modelMock.findOneWithRelations).toHaveBeenCalledWith(
             { id },
-            { owner: true, accommodation: true },
+            { owner: true },
             undefined
         );
         expect(modelMock.findOne).not.toHaveBeenCalled();

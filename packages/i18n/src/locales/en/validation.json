@@ -155,6 +155,7 @@
             }
         },
         "media": {
+            "photosNotCreatable": "Photos are not loaded when creating the accommodation. Add them later from the photo editor.",
             "photosNotUpdatable": "Photos cannot be updated here: use the accommodation media endpoints",
             "reorder": {
                 "orderedIds": {
@@ -3524,6 +3525,11 @@
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
+        },
+        "eventStats": {
+            "window": {
+                "invalid": "The window must be 7, 30 or 90 days"
+            }
         }
     },
     "venueFeature": {
@@ -5374,6 +5380,12 @@
             "window": {
                 "invalid": "The window must be 7, 30 or 90 days"
             }
+        },
+        "eventIds": {
+            "exclusiveWithEventId": "Use eventId or eventIds, not both",
+            "max": "At most 30 events per beacon are allowed",
+            "min": "Provide at least one event",
+            "notForKind": "eventIds only applies to event impressions"
         }
     },
     "listingEngagement": {

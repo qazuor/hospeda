@@ -10,31 +10,28 @@ import { OwnerPromotionExperienceModel } from './ownerPromotion.experience.model
 import { OwnerPromotionVenueModel } from './ownerPromotion.venue.model.ts';
 
 /**
- * SQL condition: the promotion targets this accommodation, read DUAL (HOS-2270,
- * release N): the new `entity_id` pair OR the legacy `accommodation_id`.
+ * SQL condition: the promotion targets this accommodation.
  *
- * Reading both makes the result independent of whether the data-migration that
- * copies `accommodation_id` into `entity_id` has run yet. Drops its second branch
- * in the release N+1 (contract).
+ * The target is the polymorphic pair `entity_type = 'accommodation'` +
+ * `entity_id`; `entity_id IS NULL` is the owner-wide case and never matches.
  *
  * @param accommodationId - The accommodation the promotion must target.
  */
 export function accommodationTargetCondition(accommodationId: string): SQL {
-    return sql`(${ownerPromotions.entityType} = 'accommodation' AND (${ownerPromotions.entityId} = ${accommodationId} OR ${ownerPromotions.accommodationId} = ${accommodationId}))`;
+    return sql`(${ownerPromotions.entityType} = 'accommodation' AND ${ownerPromotions.entityId} = ${accommodationId})`;
 }
 
 /**
  * SQL condition: an owner-wide accommodation promotion, i.e. one that targets ALL of
  * the owner's accommodations (D-4 of SPEC-285).
  *
- * It is `entity_type = 'accommodation'` with NO target in either column. Checking the
- * legacy column too keeps a promotion whose `entity_id` has not been copied yet from
- * being read as owner-wide. A venue promotion is never owner-wide.
+ * It is `entity_type = 'accommodation'` with `entity_id IS NULL`. A venue or
+ * experience promotion is never owner-wide even if its `entity_id` were null.
  *
  * @param ownerId - The owner the promotion belongs to.
  */
 export function ownerWideAccommodationCondition(ownerId: string): SQL {
-    return sql`(${ownerPromotions.entityType} = 'accommodation' AND ${ownerPromotions.entityId} IS NULL AND ${ownerPromotions.accommodationId} IS NULL AND ${ownerPromotions.ownerId} = ${ownerId})`;
+    return sql`(${ownerPromotions.entityType} = 'accommodation' AND ${ownerPromotions.entityId} IS NULL AND ${ownerPromotions.ownerId} = ${ownerId})`;
 }
 
 /**
@@ -64,7 +61,6 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
 
     protected override readonly validRelationKeys = [
         'owner',
-        'accommodation',
         'createdBy',
         'updatedBy',
         'deletedBy'
@@ -269,17 +265,17 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
 
     /**
      * Finds active owner promotions for a given accommodation, including owner-wide
-     * (accommodationId IS NULL) promotions from the same owner.
+     * (`entity_id IS NULL`) promotions from the same owner.
      *
      * Implements D-4 from SPEC-285: the public accommodation detail page must show
      * promotions where either:
      *   - the promotion targets this accommodation (`entity_type = 'accommodation'`
-     *     and `entity_id` or, until release N+1, `accommodation_id` equals it), OR
-     *   - it is owner-wide (`entity_type = 'accommodation'` with no target) and
-     *     `ownerId = $ownerId`.
-     * Venue promotions are never returned (HOS-2270).
+     *     and `entity_id` equals it), OR
+     *   - it is owner-wide (`entity_type = 'accommodation'` with `entity_id IS NULL`)
+     *     and `ownerId = $ownerId`.
+     * Venue and experience promotions are never returned (HOS-2270, HOS-2705).
      *
-     * This prevents other owners' null-accommodationId promos from leaking onto
+     * This prevents other owners' owner-wide promos from leaking onto
      * this accommodation (the AND `ownerId = $ownerId` guard isolates the owner).
      *
      * Date window and ACTIVE gates are applied here so the result
@@ -306,11 +302,11 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
                 or(isNull(ownerPromotions.validUntil), gte(ownerPromotions.validUntil, now))
             );
 
-            // Targeted promo: matches this accommodation exactly (dual read, HOS-2270).
+            // Targeted promo: matches this accommodation exactly.
             const targetedCondition = accommodationTargetCondition(accommodationId);
 
             // Owner-wide promo: accommodation type with no target AND belongs to this
-            // owner. A venue promotion is never read as owner-wide (HOS-2270).
+            // owner. A venue or experience promotion is never read as owner-wide.
             const ownerWideCondition = ownerWideAccommodationCondition(ownerId);
 
             const whereClause = and(
@@ -347,7 +343,7 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
 
     /**
      * Counts active owner promotions for a given accommodation, including owner-wide
-     * (accommodationId IS NULL) promotions from the same owner.
+     * (`entity_id IS NULL`) promotions from the same owner.
      *
      * Mirrors the WHERE conditions of `findActiveForAccommodation` exactly so that
      * pagination `total` from `_executeSearch` and the standalone count from
@@ -442,7 +438,7 @@ export class OwnerPromotionModel extends BaseModelImpl<OwnerPromotion> {
         warnUnknownRelationKeys(relations, this.validRelationKeys, this.entityName);
         try {
             const withObj: Record<string, boolean | Record<string, unknown>> = {};
-            for (const key of ['owner', 'accommodation', 'createdBy', 'updatedBy', 'deletedBy']) {
+            for (const key of ['owner', 'createdBy', 'updatedBy', 'deletedBy']) {
                 if (relations[key]) withObj[key] = relations[key];
             }
 

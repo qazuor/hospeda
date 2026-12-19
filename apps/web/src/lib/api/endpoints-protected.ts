@@ -57,6 +57,8 @@ import type {
     UserPublic,
     UserStatsResponse,
     VenueComparisonResponse,
+    VenueEventStatsOutput,
+    VenueEventStatsWindow,
     VenueListingStats,
     VenueStatsWindow,
     VerticalEnum
@@ -2766,10 +2768,14 @@ export const listingAnalyticsApi = {
 
     /**
      * Get the gap-filled daily view-count series for every listing the
-     * caller owns in a venue or experience vertical, over a rolling window. Not
-     * currently rendered by any web UI (the `mi-cuenta/comercio` widget shows
-     * cumulative totals only, HOS-734) — kept here so a future daily chart
-     * does not need a new backend round-trip.
+     * caller owns in a venue or experience vertical, over a rolling window.
+     * Aggregated across all of the owner's listings of that vertical — one
+     * series per vertical, never one per listing.
+     *
+     * Feeds `ListingViewsDailyChart` inside the `mi-cuenta/comercio` views
+     * widget (HOS-1193). Gated by the same `view_basic_stats` entitlement as
+     * {@link getViews}, so a `403 ENTITLEMENT_REQUIRED` here means the
+     * vertical has no tier and the chart renders nothing.
      *
      * @param params - `{ vertical, window }`
      * @returns Daily series `{ window, items: { date, total }[] }`.
@@ -2868,6 +2874,29 @@ export const listingAnalyticsApi = {
     }): Promise<ApiResult<VenueListingStats>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/venues/${id}/stats`,
+            params: { window: windowParam }
+        });
+    },
+
+    /**
+     * Per-event statistics of one venue agenda (HOS-2265): `views` (impressions)
+     * and `ticketClicks` for each event over a rolling window.
+     *
+     * Answers `403 ENTITLEMENT_REQUIRED` (`venue_event_stats`) for a plan without
+     * the key and `404` for a listing the caller does not own.
+     *
+     * @param params - Venue id and the rolling window.
+     * @returns The per-event stats, or the protected route error.
+     */
+    getVenueEventStats({
+        id,
+        window: windowParam
+    }: {
+        readonly id: string;
+        readonly window: VenueEventStatsWindow;
+    }): Promise<ApiResult<VenueEventStatsOutput>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/venues/${id}/events/stats`,
             params: { window: windowParam }
         });
     },

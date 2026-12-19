@@ -44,6 +44,8 @@ export interface EventDraft {
      * on a row added in this session, which counts as live.
      */
     isPast?: boolean;
+    /** Stored weekly hidden publicly because the current plan lacks recurrence. */
+    isDraftByPlan?: boolean;
 }
 
 /**
@@ -67,7 +69,7 @@ export const WEEKDAY_I18N_KEYS = [
 export const EMPTY_DRAFT: EventDraft = {
     title: '',
     description: '',
-    recurrence: 'weekly',
+    recurrence: 'once',
     date: '',
     weekday: 1,
     startTime: '',
@@ -90,6 +92,8 @@ export interface VenueEventRow {
     readonly isActive: boolean;
     /** Calculated by the API in the venue's zone (HOS-2254). */
     readonly isPast?: boolean;
+    /** Calculated from the owner's effective recurrence entitlement (HOS-2264). */
+    readonly isDraftByPlan?: boolean;
 }
 
 /**
@@ -111,7 +115,8 @@ export function draftFromRow(event: VenueEventRow): EventDraft {
         endTime: event.endTime ?? '',
         ticketUrl: event.ticketUrl ?? '',
         isActive: event.isActive,
-        isPast: event.isPast === true
+        isPast: event.isPast === true,
+        isDraftByPlan: event.isDraftByPlan === true
     };
 }
 
@@ -237,32 +242,34 @@ export function describeAgendaSaveError(input: {
  * @param entries - The draft agenda.
  * @returns The request body.
  */
+/** Whether a draft is complete enough to be sent by {@link buildAgendaPayload}. */
+export function isCompleteEventDraft(entry: EventDraft): boolean {
+    return (
+        entry.title.trim().length > 0 &&
+        entry.startTime.length > 0 &&
+        (entry.recurrence !== 'once' || entry.date.length > 0)
+    );
+}
+
 export function buildAgendaPayload(entries: readonly EventDraft[]): {
     readonly events: ReadonlyArray<Record<string, unknown>>;
 } {
     return {
-        events: entries
-            .filter(
-                (entry) =>
-                    entry.title.trim().length > 0 &&
-                    entry.startTime.length > 0 &&
-                    (entry.recurrence !== 'once' || entry.date.length > 0)
-            )
-            .map((entry) => ({
-                // Stored events send their id back so they keep it (HOS-2291).
-                ...(entry.id ? { id: entry.id } : {}),
-                title: entry.title.trim(),
-                description: entry.description.trim() || null,
-                recurrence: entry.recurrence,
-                // Exactly one of date/weekday, matching the recurrence — the
-                // server schema REJECTS a payload carrying both.
-                ...(entry.recurrence === 'once'
-                    ? { date: entry.date || null }
-                    : { weekday: entry.weekday }),
-                startTime: entry.startTime,
-                endTime: entry.endTime || null,
-                ticketUrl: entry.ticketUrl.trim() || null,
-                isActive: entry.isActive
-            }))
+        events: entries.filter(isCompleteEventDraft).map((entry) => ({
+            // Stored events send their id back so they keep it (HOS-2291).
+            ...(entry.id ? { id: entry.id } : {}),
+            title: entry.title.trim(),
+            description: entry.description.trim() || null,
+            recurrence: entry.recurrence,
+            // Exactly one of date/weekday, matching the recurrence — the
+            // server schema REJECTS a payload carrying both.
+            ...(entry.recurrence === 'once'
+                ? { date: entry.date || null }
+                : { weekday: entry.weekday }),
+            startTime: entry.startTime,
+            endTime: entry.endTime || null,
+            ticketUrl: entry.ticketUrl.trim() || null,
+            isActive: entry.isActive
+        }))
     };
 }

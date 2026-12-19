@@ -155,6 +155,7 @@
             }
         },
         "media": {
+            "photosNotCreatable": "Las fotos no se cargan al crear el alojamiento. Agregalas despues desde el editor de fotos.",
             "photosNotUpdatable": "Las fotos no se actualizan por esta vía: usá los endpoints de medios del alojamiento",
             "reorder": {
                 "orderedIds": {
@@ -3524,6 +3525,11 @@
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
+        },
+        "eventStats": {
+            "window": {
+                "invalid": "La ventana debe ser de 7, 30 o 90 días"
+            }
         }
     },
     "venueFeature": {
@@ -5374,6 +5380,12 @@
             "window": {
                 "invalid": "La ventana debe ser de 7, 30 o 90 días"
             }
+        },
+        "eventIds": {
+            "exclusiveWithEventId": "Elegí eventId o eventIds, no ambos",
+            "max": "Se admiten como máximo 30 eventos por registro",
+            "min": "Indicá al menos un evento",
+            "notForKind": "eventIds solo corresponde a impresiones de eventos"
         }
     },
     "listingEngagement": {

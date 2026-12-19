@@ -5,9 +5,8 @@
  * covers what only SQL can prove:
  * - AC-12: the CHECK rejects a venue promotion without an `entity_id`.
  * - AC-11: a venue promotion is never read as an owner-wide accommodation one.
- * - the dual read: a promotion whose `entity_id` has NOT been copied yet (legacy
- *   `accommodation_id` only) is still found by its accommodation and is NOT
- *   mistaken for an owner-wide one.
+ * - an owner-wide accommodation promotion is returned for any accommodation of its owner.
+ * - a venue promotion with a null entity is never read as owner-wide.
  * - the venue quota count ignores accommodation promotions and counts scheduled ones.
  */
 import type { Accommodation, Venue } from '@repo/schemas';
@@ -70,17 +69,16 @@ async function insertPromotion(
         readonly ownerId: string;
         readonly entityType: 'accommodation' | 'venue';
         readonly entityId: string | null;
-        readonly accommodationId?: string | null;
         readonly lifecycleState?: string;
         readonly validFromOffsetDays?: number;
     }
 ): Promise<string> {
     const result = await tx.execute(
         sql`INSERT INTO owner_promotions
-            (slug, owner_id, entity_type, entity_id, accommodation_id, title, discount_type,
+            (slug, owner_id, entity_type, entity_id, title, discount_type,
              discount_value, lifecycle_state, valid_from)
             VALUES (${`h2270-${crypto.randomUUID()}`}, ${args.ownerId}, ${args.entityType},
-                    ${args.entityId}, ${args.accommodationId ?? null}, 'fixture', 'percentage', 10,
+                    ${args.entityId}, 'fixture', 'percentage', 10,
                     ${args.lifecycleState ?? 'ACTIVE'},
                     now() + (${args.validFromOffsetDays ?? -1} || ' days')::interval)
             RETURNING id`
@@ -118,8 +116,7 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
                 insertPromotion(tx, {
                     ownerId: owner.id,
                     entityType: 'accommodation',
-                    entityId: accommodation.id,
-                    accommodationId: accommodation.id
+                    entityId: accommodation.id
                 })
             ).resolves.toBeTypeOf('string');
             // "All of the owner's accommodations": accommodation type, no target.
@@ -166,12 +163,20 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
         });
     });
 
-    it('keeps the owner-wide accommodation promotion working (D-4, unchanged behaviour)', async () => {
+    it('a venue promotion with a null entity is never read as owner-wide', async () => {
         await withTestTransaction(async (tx) => {
             const { owner, accommodation } = await fixtures(tx);
-            const ownerWide = await insertPromotion(tx, {
+            // The CHECKs forbid this shape in production; drop them transactionally
+            // to prove the reader itself filters by entity_type before entity_id.
+            await tx.execute(
+                sql`ALTER TABLE owner_promotions DROP CONSTRAINT owner_promotions_venue_requires_entity_check`
+            );
+            await tx.execute(
+                sql`ALTER TABLE owner_promotions DROP CONSTRAINT owner_promotions_listing_requires_entity_check`
+            );
+            const venueWithNullEntity = await insertPromotion(tx, {
                 ownerId: owner.id,
-                entityType: 'accommodation',
+                entityType: 'venue',
                 entityId: null
             });
 
@@ -184,12 +189,58 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
                 undefined,
                 tx
             );
+            const counted = await model.countActiveForAccommodation(
+                {
+                    accommodationId: accommodation.id,
+                    ownerId: owner.id,
+                    touristAudiences: ALL_AUDIENCES
+                },
+                tx
+            );
 
-            expect(found.items.map((item) => item.id)).toEqual([ownerWide]);
+            expect(found.items.map((item) => item.id)).not.toContain(venueWithNullEntity);
+            expect(found.total).toBe(0);
+            expect(counted).toBe(0);
         });
     });
 
-    it('dual read: a legacy-only row is found by its accommodation and is NOT owner-wide', async () => {
+    it('keeps the owner-wide accommodation promotion working for any accommodation of its owner (D-4)', async () => {
+        await withTestTransaction(async (tx) => {
+            const { owner, accommodation } = await fixtures(tx);
+            const secondAccommodation = await new AccommodationModel().create(
+                {
+                    summary: 'summary',
+                    description: 'description',
+                    ownerId: owner.id,
+                    destinationId: accommodation.destinationId,
+                    name: `H2270 ${crypto.randomUUID()}`,
+                    slug: `h2270-${crypto.randomUUID()}`,
+                    type: 'CABIN'
+                } as Partial<Accommodation>,
+                tx
+            );
+            const ownerWide = await insertPromotion(tx, {
+                ownerId: owner.id,
+                entityType: 'accommodation',
+                entityId: null
+            });
+
+            for (const target of [accommodation, secondAccommodation]) {
+                const found = await model.findActiveForAccommodation(
+                    {
+                        accommodationId: target.id,
+                        ownerId: owner.id,
+                        touristAudiences: ALL_AUDIENCES
+                    },
+                    undefined,
+                    tx
+                );
+                expect(found.items.map((item) => item.id)).toEqual([ownerWide]);
+            }
+        });
+    });
+
+    it('a targeted accommodation promotion is returned for its accommodation and not its sibling', async () => {
         await withTestTransaction(async (tx) => {
             const { owner, accommodation } = await fixtures(tx);
             const other = await new AccommodationModel().create(
@@ -204,12 +255,10 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
                 } as Partial<Accommodation>,
                 tx
             );
-            // entity_id still NULL: the data-migration has not run yet.
-            const legacy = await insertPromotion(tx, {
+            const targeted = await insertPromotion(tx, {
                 ownerId: owner.id,
                 entityType: 'accommodation',
-                entityId: null,
-                accommodationId: accommodation.id
+                entityId: accommodation.id
             });
 
             const own = await model.findActiveForAccommodation(
@@ -227,7 +276,7 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
                 tx
             );
 
-            expect(own.items.map((item) => item.id)).toEqual([legacy]);
+            expect(own.items.map((item) => item.id)).toEqual([targeted]);
             expect(sibling.items).toHaveLength(0);
         });
     });
@@ -238,8 +287,7 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
             await insertPromotion(tx, {
                 ownerId: owner.id,
                 entityType: 'accommodation',
-                entityId: accommodation.id,
-                accommodationId: accommodation.id
+                entityId: accommodation.id
             });
             await insertPromotion(tx, {
                 ownerId: owner.id,
@@ -276,8 +324,7 @@ describe('HOS-2270 owner promotions entity pair (integration)', () => {
             const accommodationPromotion = await insertPromotion(tx, {
                 ownerId: owner.id,
                 entityType: 'accommodation',
-                entityId: accommodation.id,
-                accommodationId: accommodation.id
+                entityId: accommodation.id
             });
 
             const own = await model.findOneOfVenue(

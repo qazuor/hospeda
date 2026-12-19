@@ -80,6 +80,7 @@ const content = resolvePrecheckPanelContent({
     subscriptionUrl,
     capAddon: capAddon
         ? {
+              slug: capAddon.slug,
               name: getAddonName({ offer: { ...capAddon, description: null }, t }),
               priceLabel: formatPrice({
                   amount: capAddon.price / 100,

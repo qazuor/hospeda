@@ -1,47 +1,17 @@
 /**
  * @file VenueEventsManager.client.tsx
- * @description The owner's venue-agenda editor for a venue listing
- * (HOS-1042) — live music night, happy hour, dinner show, the Tuesday deal.
- *
- * Structurally the twin of `VenueMenuManager`, simplified: a FLAT list of
- * entries, not sections-with-items, because an agenda has no course grouping.
- * Same persistence shape too — this panel owns its own endpoints
- * (`GET`/`PUT .../events`) and the editor save bar commits the local draft in
- * ONE `PUT` of the whole document (HOS-2487; reordering three entries while
- * deleting a fourth is one thought, and as one document it is one
- * transaction). Leaving with a dirty draft warns. Nothing here reaches the
- * parent editor's PATCH or its dirty tracking (HOS-811). The live entries are
- * the kit `Repeater` (HOS-2490): removing one asks first.
- *
- * ## The 403 is a real state, not an error
- *
- * Keeping an agenda is a `venue-pro` capability
- * (`MANAGE_VENUE_EVENTS`), and the page this mounts on carries no
- * entitlement information — the same situation `VenueMenuManager` is in
- * for the structured carta. So the form renders for every owner and the API
- * decides; a refusal is shown as the upsell sentence it is, never as
- * "something went wrong". `GET .../events` is NOT gated — an owner whose plan
- * lapsed can still see (and re-enable) what they already typed; only `PUT`
- * can 403.
- *
- * ## Recurrence is two shapes, never both at once
- *
- * Mirrors `VenueEventInputSchema`'s refinement server-side: a `once`
- * entry carries `date` and no `weekday`; a `weekly` entry carries `weekday`
- * and no `date`. The single most likely bug here is submitting both (or
- * neither) after the owner flips the recurrence radio — `setRecurrence`
- * below clears the field the new shape does not use in the SAME state
- * update, and `saveEvents` only ever spreads the field the CURRENT
- * recurrence uses into the payload.
+ * @description Owner agenda editor. One whole-document PUT preserves stable ids.
+ * The technical entry ceiling, the active-event plan cap and weekly recurrence
+ * are separate rules; all three are evaluated against the live local draft.
  */
-
-import { VENUE_EVENTS_MAX_ENTRIES } from '@repo/schemas';
+import { isUnlimitedLimit, UNLIMITED_LIMIT_VALUE, VENUE_EVENTS_MAX_ENTRIES } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import { Repeater } from '@/components/account/ui/Repeater';
 import { Section } from '@/components/account/ui/Section';
 import type { SaveOutcome } from '@/components/account/ui/use-save-bar';
+import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
 import { type ListingPlanGate, useListingPlanGate } from '@/hooks/useListingPlanGate';
 import { useSectionVaciar } from '@/hooks/useSectionVaciar';
 import { apiClient } from '@/lib/api/client';
@@ -49,6 +19,9 @@ import { showConfirmationDialog } from '@/lib/forms/show-confirmation-dialog';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { buildUrl } from '@/lib/urls';
+import type { VenueEventLimitPlanOption } from '@/lib/venue/section-upsell-plan';
 import {
     buildAgendaPayload,
     countCurrent,
@@ -60,6 +33,11 @@ import {
     movedBy,
     type VenueEventRow
 } from '@/lib/venue/venue-event-draft';
+import {
+    countActiveEventDrafts,
+    isActiveEventCapReached,
+    resolveVenueEventActivationBlock
+} from '@/lib/venue/venue-event-plan';
 import { VenueEventEntryCard } from './VenueEventEntryCard.client';
 import styles from './VenueEventsManager.module.css';
 import { VenueEventsPastGroup, VenueEventsReadOnlyList } from './VenueEventsPastGroup.client';
@@ -69,67 +47,75 @@ import {
     type VenueSectionState
 } from './VenueSectionLockedPanel.client';
 
-/** The entitlement the venue agenda write requires. */
 const VENUE_EVENTS_ENTITLEMENT = 'manage_venue_events';
-
-/**
- * Catalog-plan wording for the venue agenda upsell. Shared by the proactive
- * panel and the runtime 403 so the two can never disagree.
- */
 const VENUE_EVENTS_UPSELL_COPY = {
     key: 'venue.owner.editor.venueEventsManager.locked',
     fallback: 'Mantener una agenda de eventos está disponible desde el plan {{plan}}.',
     noPlanKey: 'venue.owner.editor.venueEventsManager.lockedNoPlan',
     noPlanFallback: 'Mantener una agenda de eventos está disponible en un plan pago.'
 } as const;
+const RECURRENCE_UPSELL_COPY = {
+    key: 'venue.owner.editor.venueEventsManager.recurrenceLocked',
+    fallback: 'Los eventos semanales están disponibles desde el plan {{plan}}.',
+    noPlanKey: 'venue.owner.editor.venueEventsManager.recurrenceLockedNoPlan',
+    noPlanFallback: 'Los eventos semanales están disponibles en un plan superior.'
+} as const;
+const RECURRENCE_DRAFT_HELP_COPY = {
+    key: 'venue.owner.editor.venueEventsManager.draftByPlanHelp',
+    fallback:
+        'Podés editarlo o quitarlo. Para publicarlo o reactivarlo necesitás el plan {{plan}}.',
+    noPlanKey: 'venue.owner.editor.venueEventsManager.draftByPlanHelpNoPlan',
+    noPlanFallback: 'Podés editarlo o quitarlo, pero no publicarlo ni reactivarlo con este plan.'
+} as const;
 
-/** Shape of `GET`/`PUT .../events`. */
 interface EventsEnvelope {
     readonly events: readonly VenueEventRow[];
+    readonly limits?: {
+        readonly maxActiveEvents: number;
+        readonly activeCount: number;
+        readonly recurrenceAllowed: boolean;
+    };
 }
 
 export interface VenueEventsManagerProps {
-    /** UUID of the venue listing. */
     readonly listingId: string;
-    /** Active UI locale. */
     readonly locale: SupportedLocale;
-    /**
-     * The seven weekday names, already localised, `0` = Sunday … `6` = Saturday.
-     *
-     * Threaded straight through to `VenueEventEntryCard` — see that
-     * prop's doc for why these are resolved on the Astro page instead of looked
-     * up inside the island.
-     */
     readonly weekdayLabels: readonly string[];
-    /**
-     * The resolved state of this listing's `venueEvents` section (HOS-1854).
-     * A locked section is read-only and shows its upsell on first render.
-     */
     readonly sectionState?: VenueSectionState;
-    /** Localized name of the cheapest catalog plan that unlocks this section. */
     readonly upsellPlanName?: string | null;
+    /** Localized catalog plan that grants weekly recurrence. */
+    readonly recurrenceUpsellPlanName?: string | null;
+    /** Legacy SSR plan options; cap purchase actions now come from the live add-on catalog. */
+    readonly activeLimitOptions?: readonly VenueEventLimitPlanOption[];
 }
 
-/** What the panel is doing right now. */
 type PanelState = 'loading' | 'idle' | 'saving';
+
+/** Read a public entitlement key without trusting an unknown API details value. */
+function entitlementKeyOf(details: unknown): string | null {
+    if (!details || typeof details !== 'object' || !('entitlementKey' in details)) return null;
+    const value = (details as Record<string, unknown>).entitlementKey;
+    return typeof value === 'string' ? value : null;
+}
 
 export function VenueEventsManager({
     listingId,
     locale,
     weekdayLabels,
     sectionState = 'available',
-    upsellPlanName
+    upsellPlanName,
+    recurrenceUpsellPlanName
 }: VenueEventsManagerProps): JSX.Element {
     const { t, tPlural } = createTranslations(locale);
-
     const [entries, setEntries] = useState<EventDraft[]>([]);
     const [savedEntries, setSavedEntries] = useState<readonly EventDraft[]>([]);
     const [state, setState] = useState<PanelState>('loading');
     const [message, setMessage] = useState<string | null>(null);
+    const [saveLimitDetails, setSaveLimitDetails] = useState<unknown>(null);
     const [isLocked, setIsLocked] = useState(false);
-    /** Index of a just-duplicated entry whose date field should take focus. */
     const [focusIndex, setFocusIndex] = useState<number | null>(null);
-    /** HOS-1854. See {@link VenueDailySpecialsManager} for the same wiring. */
+    const [maxActiveEvents, setMaxActiveEvents] = useState<number>(UNLIMITED_LIMIT_VALUE);
+    const [recurrenceAllowed, setRecurrenceAllowed] = useState(true);
     const { gate: readGate } = useListingPlanGate({
         vertical: 'venue',
         entitlementKey: VENUE_EVENTS_ENTITLEMENT
@@ -137,65 +123,75 @@ export function VenueEventsManager({
     const isSectionLocked = sectionState === 'locked';
     const lockedGate: Exclude<ListingPlanGate, 'open'> = readGate === 'open' ? 'plan' : readGate;
     const planNoticeId = useId();
-
     const basePath = `/api/v1/protected/venues/${listingId}/events`;
+    const activeCount = countActiveEventDrafts({
+        entries,
+        now: new Date(),
+        recurrenceAllowed
+    });
+    const unlimited = isUnlimitedLimit({ value: maxActiveEvents });
+    const atPlanCap = isActiveEventCapReached({ activeCount, maxActiveEvents });
+    const atTechnicalMax = countCurrent(entries) >= VENUE_EVENTS_MAX_ENTRIES;
+    const canAddEntry = !atPlanCap && !atTechnicalMax;
+    const remaining = unlimited ? 0 : Math.max(0, maxActiveEvents - activeCount);
+    const recurrenceDraftHelp = translateUpsell({
+        t,
+        planName: recurrenceUpsellPlanName,
+        ...RECURRENCE_DRAFT_HELP_COPY
+    });
+    const recurrenceActivationNotice = recurrenceUpsellPlanName
+        ? t(
+              'venue.owner.editor.venueEventsManager.activationRecurrenceBlocked',
+              'Tu plan no incluye eventos recurrentes. Plan: {{plan}}.',
+              { plan: recurrenceUpsellPlanName }
+          )
+        : t(
+              'venue.owner.editor.venueEventsManager.activationRecurrenceBlockedNoPlan',
+              'Tu plan no incluye eventos recurrentes.'
+          );
+    const plansHref = buildUrl({
+        locale,
+        path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
+    });
 
-    // ── Load ────────────────────────────────────────────────────────────────
-    // The panel reads its own state rather than receiving it from the SSR
-    // page, for the same reason `VenueMenuManager` does: the agenda is not
-    // part of the listing payload the editor is built from.
-    //
-    // Protected read, same reason as `VenueMenuManager` (HOS-1854): without the
-    // session cookie the API answers 401 and a locked section renders empty.
     useEffect(() => {
         let cancelled = false;
-
         void (async () => {
             const result = await apiClient.getProtected<EventsEnvelope>({ path: basePath });
-            if (cancelled) {
-                return;
-            }
+            if (cancelled) return;
             if (result.ok) {
                 const loaded = result.data.events.map(draftFromRow);
                 setEntries(loaded);
                 setSavedEntries(loaded);
+                if (result.data.limits) {
+                    setMaxActiveEvents(result.data.limits.maxActiveEvents);
+                    setRecurrenceAllowed(result.data.limits.recurrenceAllowed);
+                }
             }
             setState('idle');
         })();
-
         return () => {
             cancelled = true;
         };
     }, [basePath]);
 
-    // ── Entries ─────────────────────────────────────────────────────────────
-
     const addEntry = useCallback(() => {
-        setEntries((prev) =>
-            countCurrent(prev) >= VENUE_EVENTS_MAX_ENTRIES ? prev : [...prev, { ...EMPTY_DRAFT }]
-        );
-    }, []);
+        if (!canAddEntry) return;
+        setEntries((prev) => [...prev, { ...EMPTY_DRAFT }]);
+    }, [canAddEntry]);
 
-    /**
-     * HOS-2254. Copies a past event into a new LIVE draft with the date cleared,
-     * so the owner has to pick a new one, and focuses that date field. The past
-     * original stays where it is until the owner removes it.
-     */
     const duplicateEntry = useCallback(
         (index: number) => {
             const source = entries[index];
-            if (!source || countCurrent(entries) >= VENUE_EVENTS_MAX_ENTRIES) {
-                return;
-            }
+            if (!source || !canAddEntry) return;
             const { id: _id, isPast: _isPast, ...rest } = source;
             setEntries([...entries, { ...rest, date: '', isActive: true }]);
             setFocusIndex(entries.length);
         },
-        [entries]
+        [canAddEntry, entries]
     );
 
     const removeAllPast = useCallback(async () => {
-        // HOS-957: the product-styled dialog, never a native browser one.
         const confirmed = await showConfirmationDialog({
             title: t(
                 'venue.owner.editor.venueEventsManager.removeAllPastTitle',
@@ -211,17 +207,11 @@ export function VenueEventsManager({
             ),
             cancelLabel: t('common.cancel', 'Cancelar')
         });
-        if (!confirmed) {
-            return;
-        }
-        setEntries((prev) => prev.filter((entry) => !entry.isPast));
+        if (confirmed) setEntries((prev) => prev.filter((entry) => !entry.isPast));
     }, [t]);
 
-    // Focus the date input of the entry `duplicateEntry` just appended.
     useEffect(() => {
-        if (focusIndex === null) {
-            return;
-        }
+        if (focusIndex === null) return;
         document.getElementById(`venue-event-date-${focusIndex}`)?.focus();
         setFocusIndex(null);
     }, [focusIndex]);
@@ -229,52 +219,84 @@ export function VenueEventsManager({
     const removeEntry = useCallback((index: number) => {
         setEntries((prev) => prev.filter((_, i) => i !== index));
     }, []);
-
     const moveEntry = useCallback((index: number, delta: number) => {
-        // Past entries live in their own group, so a move steps over them: the
-        // target is the neighbouring LIVE entry, not the neighbouring array slot.
         setEntries((prev) => {
             const live = prev.flatMap((entry, i) => (entry.isPast ? [] : [i]));
             const position = live.indexOf(index);
             const target = live[position + delta];
-            if (position < 0 || target === undefined) {
-                return prev;
-            }
-            return movedBy(prev, index, target - index);
+            return position < 0 || target === undefined
+                ? prev
+                : movedBy(prev, index, target - index);
         });
     }, []);
 
-    const patchEntry = useCallback((index: number, patch: Partial<EventDraft>) => {
-        setEntries((prev) =>
-            prev.map((entry, i) => (i === index ? { ...entry, ...patch } : entry))
-        );
-    }, []);
+    const patchEntry = useCallback(
+        (index: number, patch: Partial<EventDraft>) => {
+            setEntries((prev) => {
+                const entry = prev[index];
+                if (entry && patch.isActive === true) {
+                    const block = resolveVenueEventActivationBlock({
+                        entry,
+                        activeCount: countActiveEventDrafts({
+                            entries: prev,
+                            now: new Date(),
+                            recurrenceAllowed
+                        }),
+                        maxActiveEvents,
+                        recurrenceAllowed
+                    });
+                    if (block) {
+                        setMessage(
+                            block === 'recurrence'
+                                ? recurrenceActivationNotice
+                                : t(
+                                      'venue.owner.editor.venueEventsManager.activationLimitBlocked',
+                                      'No podés activar otro evento: quedan 0.'
+                                  )
+                        );
+                        return prev;
+                    }
+                }
+                setMessage(null);
+                return prev.map((current, i) => {
+                    if (i !== index) return current;
+                    const updated = { ...current, ...patch };
+                    return patch.recurrence === 'once'
+                        ? { ...updated, isDraftByPlan: false }
+                        : updated;
+                });
+            });
+        },
+        [maxActiveEvents, recurrenceAllowed, recurrenceActivationNotice, t]
+    );
 
-    /**
-     * Flips `recurrence` AND clears the field the new shape does not use, in
-     * the SAME update — the state transition whose absence is the bug the
-     * server schema's refinement exists to catch (see the file header).
-     */
     const setRecurrence = useCallback(
         (index: number, recurrence: 'once' | 'weekly') => {
+            if (recurrence === 'weekly' && !recurrenceAllowed) {
+                setMessage(
+                    translateUpsell({
+                        t,
+                        planName: recurrenceUpsellPlanName,
+                        ...RECURRENCE_UPSELL_COPY
+                    })
+                );
+                return;
+            }
             patchEntry(
                 index,
                 recurrence === 'once' ? { recurrence, weekday: 1 } : { recurrence, date: '' }
             );
         },
-        [patchEntry]
+        [patchEntry, recurrenceAllowed, recurrenceUpsellPlanName, t]
     );
 
     const isDirty = JSON.stringify(entries) !== JSON.stringify(savedEntries);
-
     const discard = useCallback(() => {
         setEntries([...savedEntries]);
         setMessage(null);
     }, [savedEntries]);
 
     const saveEvents = useCallback(async (): Promise<SaveOutcome> => {
-        // A malformed ticket link blocks the save (HOS-2255); the card shows
-        // the field-level message, this one says why nothing was sent.
         if (entries.some((entry) => !entry.isPast && !isTicketUrlValid(entry.ticketUrl))) {
             setMessage(
                 t(
@@ -286,80 +308,92 @@ export function VenueEventsManager({
         }
         setState('saving');
         setMessage(null);
-
-        const payload = buildAgendaPayload(entries);
-
-        const result = await apiClient.put<EventsEnvelope>({ path: basePath, body: payload });
+        setSaveLimitDetails(null);
+        const result = await apiClient.put<EventsEnvelope>({
+            path: basePath,
+            body: buildAgendaPayload(entries)
+        });
         setState('idle');
-
         if (result.ok) {
             setSavedEntries(entries);
             setMessage(t('venue.owner.editor.venueEventsManager.saved', 'Agenda guardada.'));
             return { ok: true };
         }
-
-        // A refusal here is the plan speaking, not a failure. `status` is the
-        // only thing that separates "your plan does not include this" from a
-        // genuine error — same rule `VenueMenuManager`'s save follows.
-        if (result.error.status === 403) {
+        if (result.error.code === 'LIMIT_REACHED') {
+            setSaveLimitDetails(
+                result.error.details ?? {
+                    limitKey: 'max_venue_active_events',
+                    currentCount: activeCount,
+                    maxAllowed: maxActiveEvents
+                }
+            );
+            return { ok: false };
+        }
+        if (result.error.code === 'ENTITLEMENT_REQUIRED') {
+            const entitlementKey = entitlementKeyOf(result.error.details);
+            if (entitlementKey === 'venue_event_recurrence') {
+                const text = translateUpsell({
+                    t,
+                    planName: recurrenceUpsellPlanName,
+                    ...RECURRENCE_UPSELL_COPY
+                });
+                setMessage(text);
+                return { ok: false, message: text };
+            }
             setIsLocked(true);
             setMessage(
                 translateUpsell({ t, planName: upsellPlanName, ...VENUE_EVENTS_UPSELL_COPY })
             );
             return { ok: false };
         }
-
-        // A 400 carrying one of our stable keys is explained specifically (an
-        // event dated in the past, a ceiling hit). Only the bar says it (decision 7).
         const specific =
             result.error.status === 400
                 ? describeAgendaSaveError({ message: result.error.message, entries, t })
                 : null;
-        const fallback = t(
-            'venue.owner.editor.venueEventsManager.saveError',
-            'No se pudo guardar la agenda.'
-        );
-        return { ok: false, message: specific ?? fallback };
-    }, [basePath, entries, t, upsellPlanName]);
+        return {
+            ok: false,
+            message:
+                specific ??
+                t(
+                    'venue.owner.editor.venueEventsManager.saveError',
+                    'No se pudo guardar la agenda.'
+                )
+        };
+    }, [
+        activeCount,
+        basePath,
+        entries,
+        maxActiveEvents,
+        recurrenceUpsellPlanName,
+        t,
+        upsellPlanName
+    ]);
 
-    /**
-     * HOS-1854. Empties a locked agenda through the API's `delete` intent: an
-     * empty `events` array classifies the write as a deletion (DEC-FAC-041),
-     * authorized even on a locked section.
-     */
     const clearEvents = useCallback(async (): Promise<boolean> => {
         setState('saving');
         setMessage(null);
-
         const result = await apiClient.put<EventsEnvelope>({
             path: basePath,
             body: { events: [] }
         });
         setState('idle');
-
         if (!result.ok) {
             setMessage(
                 t('venue.owner.editor.lockedSection.vaciarError', 'No se pudo vaciar la sección.')
             );
             return false;
         }
-
         setEntries([]);
         setSavedEntries([]);
         setMessage(t('venue.owner.editor.lockedSection.vaciarSuccess', 'Se vació la sección.'));
         return true;
     }, [basePath, t]);
-
     const vaciar = useSectionVaciar({ clear: clearEvents });
 
     const liveIndexes = entries.flatMap((entry, i) => (entry.isPast ? [] : [i]));
-    const newEntry = t('venue.owner.editor.venueEventsManager.newEntry', 'Nuevo evento');
-    // The ceiling counts the entries that are not past (HOS-2254).
-    const atMax = countCurrent(entries) >= VENUE_EVENTS_MAX_ENTRIES;
     const pastIndexes = entries.flatMap((entry, i) => (entry.isPast ? [i] : []));
-
-    // Resolve the optional, pluralized ceiling notice separately from list composition.
-    const limitNotice = atMax
+    const newEntry = t('venue.owner.editor.venueEventsManager.newEntry', 'Nuevo evento');
+    const limitNotice = atTechnicalMax
         ? tPlural('venue.owner.editor.venueEventsManager.maxReached', VENUE_EVENTS_MAX_ENTRIES, {
               max: VENUE_EVENTS_MAX_ENTRIES
           })
@@ -378,7 +412,6 @@ export function VenueEventsManager({
                         'Contale a tus comensales cuándo pasa algo en tu local: música en vivo, happy hour, la promo de los martes.'
                     )}
                 </p>
-
                 {isSectionLocked ? (
                     <VenueSectionLockedPanel
                         id={planNoticeId}
@@ -414,6 +447,47 @@ export function VenueEventsManager({
                     </VenueSectionLockedPanel>
                 ) : (
                     <>
+                        <p className={styles.intro}>
+                            {unlimited
+                                ? t(
+                                      'venue.owner.editor.venueEventsManager.activeUnlimited',
+                                      'Eventos activos: {{count}} (sin tope)',
+                                      { count: activeCount }
+                                  )
+                                : t(
+                                      'venue.owner.editor.venueEventsManager.activeCount',
+                                      'Eventos activos: {{count}} de {{max}}',
+                                      { count: activeCount, max: maxActiveEvents }
+                                  )}
+                        </p>
+                        {unlimited ? null : (
+                            <p className={styles.intro}>
+                                {t(
+                                    'venue.owner.editor.venueEventsManager.remaining',
+                                    'quedan {{count}}',
+                                    { count: remaining }
+                                )}
+                            </p>
+                        )}
+                        {!unlimited && atPlanCap && !saveLimitDetails ? (
+                            <LimitAddonOfferAlert
+                                locale={locale}
+                                vertical="venue"
+                                details={{
+                                    limitKey: 'max_venue_active_events',
+                                    currentCount: activeCount,
+                                    maxAllowed: maxActiveEvents
+                                }}
+                            />
+                        ) : null}
+                        {!unlimited && activeCount > maxActiveEvents ? (
+                            <p className={styles.readOnlyNote}>
+                                {tPlural(
+                                    'venue.owner.editor.venueEventsManager.downgradeNotice',
+                                    maxActiveEvents
+                                )}
+                            </p>
+                        ) : null}
                         <Repeater
                             locale={locale}
                             label={t(
@@ -421,32 +495,33 @@ export function VenueEventsManager({
                                 'Agenda del local'
                             )}
                             items={liveIndexes}
-                            // Index-keyed on purpose: a draft row has no id, and the
-                            // whole list is re-submitted as a document.
                             getKey={(entryIndex) => `event-${entryIndex}`}
                             getItemLabel={(entryIndex) => entries[entryIndex]?.title || newEntry}
                             disabled={isLocked || state === 'loading'}
                             onMove={(position, delta) => {
                                 const entryIndex = liveIndexes[position];
-                                if (entryIndex !== undefined) {
-                                    moveEntry(entryIndex, delta);
-                                }
+                                if (entryIndex !== undefined) moveEntry(entryIndex, delta);
                             }}
                             onRemove={(position) => {
                                 const entryIndex = liveIndexes[position];
-                                if (entryIndex !== undefined) {
-                                    removeEntry(entryIndex);
-                                }
+                                if (entryIndex !== undefined) removeEntry(entryIndex);
                             }}
                             onAdd={addEntry}
-                            canAdd={!atMax}
+                            canAdd={canAddEntry}
                             addLabel={t(
                                 'venue.owner.editor.venueEventsManager.addEntry',
                                 'Agregar evento'
                             )}
                             renderItem={(entryIndex) => {
                                 const entry = entries[entryIndex];
-                                return entry ? (
+                                if (!entry) return null;
+                                const block = resolveVenueEventActivationBlock({
+                                    entry,
+                                    activeCount,
+                                    maxActiveEvents,
+                                    recurrenceAllowed
+                                });
+                                return (
                                     <VenueEventEntryCard
                                         entry={entry}
                                         index={entryIndex}
@@ -455,24 +530,35 @@ export function VenueEventsManager({
                                         weekdayLabels={weekdayLabels}
                                         onPatch={patchEntry}
                                         onSetRecurrence={setRecurrence}
+                                        recurrenceAllowed={recurrenceAllowed}
+                                        recurrencePlanName={recurrenceUpsellPlanName}
+                                        plansHref={plansHref}
+                                        activationDisabled={block !== null}
+                                        activationHint={
+                                            block === 'recurrence'
+                                                ? recurrenceDraftHelp
+                                                : block === 'limit'
+                                                  ? t(
+                                                        'venue.owner.editor.venueEventsManager.activationLimitBlocked',
+                                                        'No podés activar otro evento: quedan 0.'
+                                                    )
+                                                  : null
+                                        }
                                     />
-                                ) : null;
+                                );
                             }}
                         />
-
                         {limitNotice ? <p className={styles.intro}>{limitNotice}</p> : null}
-
                         <VenueEventsPastGroup
                             entries={entries}
                             pastIndexes={pastIndexes}
-                            atMax={atMax}
+                            atMax={!canAddEntry}
                             t={t}
                             tPlural={tPlural}
                             onDuplicate={duplicateEntry}
                             onRemove={removeEntry}
                             onRemoveAll={removeAllPast}
                         />
-
                         <EditorSaveBar
                             locale={locale}
                             isDirty={isDirty}
@@ -481,7 +567,14 @@ export function VenueEventsManager({
                         />
                     </>
                 )}
-
+                {saveLimitDetails ? (
+                    <LimitAddonOfferAlert
+                        locale={locale}
+                        vertical="venue"
+                        tone="danger"
+                        details={saveLimitDetails}
+                    />
+                ) : null}
                 {message ? (
                     <p
                         className={styles.message}

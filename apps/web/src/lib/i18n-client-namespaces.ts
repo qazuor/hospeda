@@ -163,6 +163,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // name and description (`billing.addon.<slug>.name|description`).
     'billing.addon',
     'billing.addonPurchase',
+    'billing.addons',
     'billing.checkout',
     'billing.common',
     // HOS-2713 — the plan-change offer island builds its plan cards with the pricing

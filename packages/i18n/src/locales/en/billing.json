@@ -810,6 +810,7 @@
             "venueMenu": "Menu loaded into Hospeda and link to your menu",
             "venueDailySpecial": "Dish of the day",
             "venueEvents": "Venue events",
+            "venueEventRecurrence": "Weekly recurring events",
             "ownVideo": "Own video (MP4)",
             "venueVideos": "Videos on the listing",
             "menuItemPhotos": "Photos per dish",
@@ -863,6 +864,7 @@
             "venueMenu": "Load your menu into Hospeda and add the link to your menu so it shows on your venue page.",
             "venueDailySpecial": "Show the dish of the day on your listing and change it whenever you like.",
             "venueEvents": "Announce the events you host on your venue's page.",
+            "venueEventRecurrence": "Add events that repeat every week, like «Every Thursday».",
             "ownVideo": "Upload your own MP4 video to your listing, on top of video links.",
             "venueVideos": "Add YouTube, Vimeo or Dailymotion videos to your venue page.",
             "menuItemPhotos": "Add a photo to every dish on your menu.",
@@ -1031,6 +1033,54 @@
         "advanced-stats-experience": {
             "name": "Advanced stats for experiences",
             "description": "See how many times your contact channels were tapped and how many people saved each of your experiences. Renews monthly."
+        },
+        "extra-accommodations-1": {
+            "name": "Extra accommodation (+1)",
+            "description": "Adds 1 more accommodation to your plan. Renews monthly."
+        },
+        "extra-experiences-2": {
+            "name": "Extra experience listings (+2)",
+            "description": "Adds 2 more experience listings to your plan. Renews monthly."
+        },
+        "extra-experiences-10": {
+            "name": "Extra experience listings (+10)",
+            "description": "Adds 10 more experience listings to your plan. Renews monthly."
+        },
+        "extra-photos-50": {
+            "name": "Extra photos pack (+50 photos)",
+            "description": "Adds 50 more photos to each accommodation. Renews monthly."
+        },
+        "extra-photos-venue-50": {
+            "name": "Extra venue photos (+50)",
+            "description": "Adds 50 gallery photos to each venue listing. Renews monthly."
+        },
+        "extra-photos-experience-50": {
+            "name": "Extra experience photos (+50)",
+            "description": "Adds 50 gallery photos to each experience listing. Renews monthly."
+        },
+        "extra-venue-events-5": {
+            "name": "Extra events pack (+5)",
+            "description": "Adds 5 active events to your plan cap for each venue. If you do not renew it, the cap goes back to your plan and no event is deleted. Renews monthly."
+        },
+        "extra-venue-promotions-3": {
+            "name": "Extra promotions pack (+3)",
+            "description": "Adds 3 active promotions to your plan cap. If you do not renew it, the cap goes back to your plan and no promotion is deleted. Renews monthly."
+        },
+        "venue-menu-translations": {
+            "name": "Multilingual menu",
+            "description": "Show your menu in English and Portuguese. Available to venues with a menu. Renews monthly."
+        },
+        "experience-certificates": {
+            "name": "Experience certificates",
+            "description": "Issue named PDF certificates with a QR code to the people who took your experience. Renews monthly."
+        },
+        "experience-departures": {
+            "name": "Departures with capacity",
+            "description": "Publish departures with a date, time and capacity on your experiences. Renews monthly."
+        },
+        "extra-experience-departures-5": {
+            "name": "Extra departures (+5)",
+            "description": "Adds 5 upcoming visible departures to your plan cap. Renews monthly."
         }
     },
     "addonPurchase": {

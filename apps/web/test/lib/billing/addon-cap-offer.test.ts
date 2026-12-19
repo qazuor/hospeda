@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     capAddonHref,
     findCapAddonOffer,
+    findLimitAddonOffer,
+    LIMIT_KEY_VERTICAL,
     PUBLISH_CAP_LIMIT_KEY
 } from '../../../src/lib/billing/addon-cap-offer';
 
@@ -86,9 +88,69 @@ describe('cap constants', () => {
         });
     });
 
-    it('anchors on the vertical add-ons section of the subscription page', () => {
+    it('maps each unambiguous limit key to its vertical', () => {
+        expect(LIMIT_KEY_VERTICAL).toEqual({
+            max_accommodations: 'accommodation',
+            max_venues: 'venue',
+            max_experiences: 'experience',
+            max_photos_per_accommodation: 'accommodation',
+            max_photos_per_venue: 'venue',
+            max_photos_per_experience: 'experience',
+            max_venue_active_events: 'venue',
+            max_experience_departures: 'experience'
+        });
+    });
+
+    it('keeps the section-only href as a fallback', () => {
         expect(capAddonHref({ locale: 'es', vertical: 'venue' })).toBe(
             '/es/mi-cuenta/complementos/#addons-venue'
         );
+    });
+
+    it('adds the catalog slug before the vertical section anchor', () => {
+        expect(capAddonHref({ locale: 'es', vertical: 'venue', slug: 'event-pack' })).toBe(
+            '/es/mi-cuenta/complementos/?product=event-pack#addons-venue'
+        );
+    });
+});
+
+describe('shared promotion limit', () => {
+    const promotionOffer = (vertical: 'venue' | 'experience', price: number) =>
+        offer({
+            slug: `${vertical}-promotions`,
+            compatibleVerticals: [vertical],
+            grantedKeys: ['max_active_promotions'],
+            price
+        });
+
+    it('requires a call-site vertical', () => {
+        expect(
+            findLimitAddonOffer({
+                offers: [promotionOffer('venue', 100)],
+                limitKey: 'max_active_promotions'
+            })
+        ).toBeNull();
+    });
+
+    it('never leaks a venue offer into accommodation or experience', () => {
+        for (const vertical of ['accommodation', 'experience'] as const) {
+            expect(
+                findLimitAddonOffer({
+                    offers: [promotionOffer('venue', 100)],
+                    limitKey: 'max_active_promotions',
+                    vertical
+                })
+            ).toBeNull();
+        }
+    });
+
+    it('selects the offer for the call-site vertical even when another vertical is cheaper', () => {
+        expect(
+            findLimitAddonOffer({
+                offers: [promotionOffer('venue', 100), promotionOffer('experience', 200)],
+                limitKey: 'max_active_promotions',
+                vertical: 'experience'
+            })
+        ).toMatchObject({ slug: 'experience-promotions', vertical: 'experience' });
     });
 });

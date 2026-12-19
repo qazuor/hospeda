@@ -27,13 +27,16 @@
  */
 
 import SectionUnpublishedNotice from '@/components/listing/SectionUnpublishedNotice.astro';
-import { VenueEventsManager } from '@/components/venue/VenueEventsManager.client';
+import { VenueEventsSection } from '@/components/venue/VenueEventsSection.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { WEEKDAY_I18N_KEYS } from '@/lib/venue/venue-event-draft';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
 import { createTranslations } from '@/lib/i18n';
 import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
-import { resolveVenueUpsellPlans } from '@/lib/venue/section-upsell-plan';
+import {
+	getVenueEventLimitPlanOptions,
+	resolveVenueUpsellPlans
+} from '@/lib/venue/section-upsell-plan';
 import { readLockedSectionCounts } from '@/lib/listing/locked-section-counts';
 
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
@@ -51,6 +54,7 @@ const { detail, locale, vertical, listingId, sectionId, registry, sectionStates 
 const { t } = createTranslations(locale);
 const plans = await fetchAudiencePlans({ audience: 'venue' });
 const upsellPlans = resolveVenueUpsellPlans({ plans, t });
+const activeLimitOptions = getVenueEventLimitPlanOptions({ plans, t });
 
 // HOS-1854. See `carta.astro` for the same wiring: the state comes from the
 // resolver's map and only a locked section pays for the count read.
@@ -104,12 +108,15 @@ const weekdayLabels = WEEKDAY_I18N_KEYS.map((dayKey) =>
 		/>
 	)}
 
-	<VenueEventsManager
+	<VenueEventsSection
 		client:load
 		listingId={listingId}
 		locale={locale}
 		weekdayLabels={weekdayLabels}
 		sectionState={sectionState === 'locked' ? 'locked' : 'available'}
 		upsellPlanName={upsellPlans.venueEvents}
+		recurrenceUpsellPlanName={upsellPlans.venueEventRecurrence}
+		activeLimitOptions={activeLimitOptions}
+		eventStatsUpsellPlanName={upsellPlans.venueEventStats}
 	/>
 </ListingEditorSectionLayout>

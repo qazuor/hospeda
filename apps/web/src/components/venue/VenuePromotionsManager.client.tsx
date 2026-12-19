@@ -24,6 +24,7 @@ import { LockedState } from '@/components/account/ui/LockedState';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
 import { useConfirm } from '@/components/account/ui/use-confirm';
+import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
 import { isUnlimitedLimit } from '@/components/billing/plan-card-delta';
 import {
     type PromotionAudience,
@@ -111,6 +112,10 @@ export function VenuePromotionsManager({
     const [windowEnd, setWindowEnd] = useState('');
     const [message, setMessage] = useState('');
     const [messageTone, setMessageTone] = useState<'info' | 'danger'>('info');
+    const [limitError, setLimitError] = useState<{
+        readonly details: unknown;
+        readonly message: string;
+    } | null>(null);
     const [offerError, setOfferError] = useState('');
     const [validUntilError, setValidUntilError] = useState<string>();
     const [now, setNow] = useState<number | null>(null);
@@ -231,8 +236,29 @@ export function VenuePromotionsManager({
         setMessage(text);
     };
 
+    const reportActionError = (apiError: ApiError): string => {
+        const errorText = apiErrorMessage(apiError);
+        if (apiError.status === 403 && apiError.code === 'LIMIT_REACHED') {
+            setLimitError({
+                details: apiError.details ?? {
+                    limitKey: 'max_active_promotions',
+                    currentCount: activeCount,
+                    maxAllowed: maxActive
+                },
+                message: errorText
+            });
+            setMessage('');
+            setOfferError('');
+        } else {
+            setLimitError(null);
+            notify(errorText, 'danger');
+        }
+        return errorText;
+    };
+
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        setLimitError(null);
         const body = {
             title,
             description: discountType === 'special_offer' ? null : description,
@@ -287,9 +313,10 @@ export function VenuePromotionsManager({
                       })
                     : await getApi().create({ id: listingId, body: parsed.data });
                 if (!result.ok) {
-                    const errorText = apiErrorMessage(result.error);
-                    notify(errorText, 'danger');
-                    if (discountType === 'special_offer') setOfferError(errorText);
+                    const errorText = reportActionError(result.error);
+                    if (discountType === 'special_offer' && result.error.code !== 'LIMIT_REACHED') {
+                        setOfferError(errorText);
+                    }
                     return false;
                 }
                 // The retry of a failed save re-runs this too, so the list and
@@ -309,6 +336,7 @@ export function VenuePromotionsManager({
     };
 
     const changeState = async (item: PromotionRow, state: LifecycleStatusEnum) => {
+        setLimitError(null);
         if (state === LifecycleStatusEnum.ACTIVE && sectionState === 'locked') {
             notify(lockedMessage(), 'info');
             return;
@@ -321,7 +349,7 @@ export function VenuePromotionsManager({
                     body: { lifecycleState: state }
                 });
                 if (!result.ok) {
-                    notify(apiErrorMessage(result.error), 'danger');
+                    reportActionError(result.error);
                     return false;
                 }
                 await load();
@@ -331,6 +359,7 @@ export function VenuePromotionsManager({
     };
 
     const remove = async (item: PromotionRow) => {
+        setLimitError(null);
         const confirmed = await askConfirm({
             title: t('venue.owner.editor.promotionsManager.deleteTitle', 'Borrar promoción'),
             description: t('host.promotions.actions.confirmDelete'),
@@ -345,7 +374,7 @@ export function VenuePromotionsManager({
                     promotionId: item.id
                 });
                 if (!result.ok) {
-                    notify(apiErrorMessage(result.error), 'danger');
+                    reportActionError(result.error);
                     return false;
                 }
                 await load();
@@ -423,24 +452,31 @@ export function VenuePromotionsManager({
                     </Alert>
                 ) : null}
                 {!loading &&
+                    !limitError &&
                     sectionState === 'available' &&
                     !isUnlimitedLimit({ value: maxActive }) &&
                     activeCount >= maxActive && (
-                        <Alert
+                        <LimitAddonOfferAlert
                             locale={locale}
-                            tone="warning"
-                        >
-                            {limitUpsellPlanName
-                                ? t(
-                                      'venue.owner.editor.promotionsManager.limitReached',
-                                      'Alcanzaste el tope. El plan {{plan}} permite más promociones.',
-                                      { plan: limitUpsellPlanName }
-                                  )
-                                : t(
-                                      'venue.owner.editor.promotionsManager.limitReachedNoPlan',
-                                      'Alcanzaste el tope de promociones de tu plan.'
-                                  )}
-                        </Alert>
+                            vertical={vertical}
+                            details={{
+                                limitKey: 'max_active_promotions',
+                                currentCount: activeCount,
+                                maxAllowed: maxActive
+                            }}
+                            message={
+                                limitUpsellPlanName
+                                    ? t(
+                                          'venue.owner.editor.promotionsManager.limitReached',
+                                          'Alcanzaste el tope. El plan {{plan}} permite más promociones.',
+                                          { plan: limitUpsellPlanName }
+                                      )
+                                    : t(
+                                          'venue.owner.editor.promotionsManager.limitReachedNoPlan',
+                                          'Alcanzaste el tope de promociones de tu plan.'
+                                      )
+                            }
+                        />
                     )}
                 {loading ? (
                     <Skeleton
@@ -487,14 +523,22 @@ export function VenuePromotionsManager({
                         </Button>
                     </div>
                 )}
-                {message && (
+                {limitError ? (
+                    <LimitAddonOfferAlert
+                        locale={locale}
+                        vertical={vertical}
+                        tone="danger"
+                        details={limitError.details}
+                        message={limitError.message}
+                    />
+                ) : message ? (
                     <Alert
                         locale={locale}
                         tone={messageTone}
                     >
                         {message}
                     </Alert>
-                )}
+                ) : null}
                 {(formOpen || editing) && (
                     <VenuePromotionForm
                         locale={locale}
