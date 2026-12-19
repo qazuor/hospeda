@@ -314,7 +314,8 @@
         "experienceDashboard": "Tablero de experiencias",
         "addons": "Complementos",
         "receivedReviews": "Reseñas recibidas",
-        "referrals": "Referidos"
+        "referrals": "Referidos",
+        "reservations": "Mis reservas"
     },
     "doors": {
         "sectionLabel": "Descubrí más",
@@ -3026,5 +3027,24 @@
         "errorTitle": "No pudimos cargar las reseñas",
         "errorDescription": "Probá de nuevo en unos segundos.",
         "retry": "Reintentar"
+    },
+    "reservations": {
+        "title": "Mis reservas",
+        "description": "Tus anotaciones en listas de invitados de locales.",
+        "empty": "Todavía no te anotaste en ninguna lista.",
+        "loadError": "No pudimos cargar tus reservas. Probá de nuevo más tarde.",
+        "code": "Código",
+        "people": "Personas",
+        "at": "{{date}}, {{time}}",
+        "cancel": "Cancelar",
+        "cancelling": "Cancelando…",
+        "cancelTitle": "Cancelar la anotación",
+        "cancelMessage": "Vas a salir de la lista. El local recibe un aviso por email.",
+        "cancelConfirm": "Cancelar anotación",
+        "keep": "Mantener",
+        "cancelError": "No pudimos cancelar la anotación.",
+        "cannotCancel": "Se puede cancelar hasta 2 horas antes del comienzo.",
+        "cancelled": "Anotación cancelada.",
+        "seeVenue": "Ver el local"
     }
 }
