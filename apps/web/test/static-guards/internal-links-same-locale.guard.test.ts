@@ -20,7 +20,7 @@
  * (see `test/lib/localize-internal-href.test.ts`).
  *
  * The allowlist holds the places where a fixed locale is the point, each with
- * its reason. Adding to it needs the same: a reason that is not "it was there".
+ * its reason; where possible it pins the exact line, not the whole file. Adding to it needs the same: a reason that is not "it was there".
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -38,10 +38,23 @@ const HARDCODED_LOCALE_LITERAL =
 const HARDCODED_LOCALE_IN_MESSAGE = /(?:hospeda\.com\.ar|["(=\s'\\])\/(?:es|en|pt)(?=[/?#"')\\])/;
 
 /**
- * Files (relative to `apps/web/src`) where a fixed locale is intended.
- * Prefix match on the path.
+ * One allowed spot for a fixed locale. `path` is relative to the scanned root
+ * (exact file). Without `line`, the whole file is allowed; with `line`, only a
+ * line whose trimmed text is exactly `line` is, so a new hardcoded link in the
+ * same file still fails.
  */
-const SRC_ALLOWLIST: readonly { readonly path: string; readonly reason: string }[] = [
+interface AllowlistEntry {
+    readonly path: string;
+    readonly line?: string;
+    readonly reason: string;
+}
+
+/** The presentation pages' CTA: owner decision pending (HOS-3171 open question). */
+const PRESENTATION_CTA_REASON =
+    'Owner-approved verbatim pitch page (HOS-978): the CTA href is also printed as text for PDF export. Open question in HOS-3171; behaviour unchanged until the owner decides.';
+
+/** Spots under `apps/web/src` where a fixed locale is intended. */
+const SRC_ALLOWLIST: readonly AllowlistEntry[] = [
     {
         path: 'pages/index.astro',
         reason: 'The bare `/` redirects to the default locale; there is no page locale yet.'
@@ -54,14 +67,30 @@ const SRC_ALLOWLIST: readonly { readonly path: string; readonly reason: string }
         path: 'lib/attribution/presentation-links.ts',
         reason: '`/go/<slug>/` short links have no locale; presentations are Spanish by design (HOS-978).'
     },
-    {
-        path: 'pages/[lang]/presentacion/',
-        reason: 'Owner-approved verbatim pitch pages (HOS-978): the CTA href is also printed as text for PDF export. Open question in HOS-3171 report.'
-    }
+    ...(
+        [
+            ['proveedores', "const ctaHref = 'https://hospeda.com.ar/es/sumate/proveedor';"],
+            [
+                'comer-y-salir',
+                "const ctaHref = 'https://hospeda.com.ar/es/planes/comer-y-salir/precios/';"
+            ],
+            ['alojamientos', "const ctaHref = 'https://hospeda.com.ar/es/publicar';"],
+            ['aliados', "const ctaHref = 'https://hospeda.com.ar/es/sumate/partner';"],
+            ['editores', "const ctaHref = 'https://hospeda.com.ar/es/colaborar/editores';"],
+            [
+                'experiencias',
+                "const ctaHref = 'https://hospeda.com.ar/es/planes/experiencias/precios/';"
+            ]
+        ] as const
+    ).map(([page, line]) => ({
+        path: `pages/[lang]/presentacion/${page}/index.astro`,
+        line,
+        reason: PRESENTATION_CTA_REASON
+    }))
 ];
 
 /** Locale files (relative to `packages/i18n/src/locales`) where a fixed locale is intended. */
-const LOCALES_ALLOWLIST: readonly { readonly path: string; readonly reason: string }[] = [
+const LOCALES_ALLOWLIST: readonly AllowlistEntry[] = [
     {
         path: 'es/admin-qr-codes.json',
         reason: 'Admin input placeholder (example text), never rendered as a link on the web.'
@@ -110,16 +139,39 @@ function findOffenders({
     readonly files: readonly string[];
     readonly root: string;
     readonly pattern: RegExp;
-    readonly allowlist: readonly { readonly path: string }[];
+    readonly allowlist: readonly AllowlistEntry[];
 }): readonly string[] {
     return files.flatMap((file) => {
         const rel = relative(root, file);
-        if (allowlist.some(({ path }) => rel.startsWith(path))) return [];
+        const entries = allowlist.filter(({ path }) => rel === path);
+        if (entries.some(({ line }) => line === undefined)) return [];
+        const allowedLines = new Set(entries.map(({ line }) => line));
         return readFileSync(file, 'utf-8')
             .split('\n')
             .flatMap((line, index) =>
-                pattern.test(line) && !isCommentLine({ line }) ? [`${rel}:${index + 1}`] : []
+                pattern.test(line) && !isCommentLine({ line }) && !allowedLines.has(line.trim())
+                    ? [`${rel}:${index + 1}`]
+                    : []
             );
+    });
+}
+
+/** Allowlist entries whose file, or whose exact line, no longer exists. */
+function staleEntries({
+    root,
+    allowlist
+}: {
+    readonly root: string;
+    readonly allowlist: readonly AllowlistEntry[];
+}): readonly AllowlistEntry[] {
+    return allowlist.filter(({ path, line }) => {
+        let source: string;
+        try {
+            source = readFileSync(join(root, path), 'utf-8');
+        } catch {
+            return true;
+        }
+        return line !== undefined && !source.split('\n').some((row) => row.trim() === line);
     });
 }
 
@@ -186,25 +238,17 @@ describe('internal links keep the page locale (HOS-3171)', () => {
         expect(offenders).toEqual([]);
     });
 
-    it('every allowlisted path still exists (a stale entry hides nothing and must go)', () => {
+    it('every allowlist entry still matches a file and, if pinned, its exact line', () => {
         // Arrange
-        const srcFiles = listFiles({ dir: SRC_DIR, include: /\.(tsx?|astro|mjs|js)$/ }).map(
-            (file) => relative(SRC_DIR, file)
-        );
-        const localeFiles = listFiles({ dir: LOCALES_DIR, include: /\.json$/ }).map((file) =>
-            relative(LOCALES_DIR, file)
-        );
+        const roots = [
+            { root: SRC_DIR, allowlist: SRC_ALLOWLIST },
+            { root: LOCALES_DIR, allowlist: LOCALES_ALLOWLIST }
+        ];
 
         // Act
-        const staleSrc = SRC_ALLOWLIST.filter(
-            ({ path }) => !srcFiles.some((file) => file.startsWith(path))
-        );
-        const staleLocales = LOCALES_ALLOWLIST.filter(
-            ({ path }) => !localeFiles.some((file) => file.startsWith(path))
-        );
+        const stale = roots.flatMap(({ root, allowlist }) => staleEntries({ root, allowlist }));
 
         // Assert
-        expect(staleSrc).toEqual([]);
-        expect(staleLocales).toEqual([]);
+        expect(stale).toEqual([]);
     });
 });
