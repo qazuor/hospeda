@@ -258,7 +258,7 @@
     {
         "table": "owner_promotions",
         "specTable": "owner_promotions",
-        "hangsBy": "entity_type",
+        "hangsBy": "fk",
         "owner": "listing owner",
         "inPurged": "deleted with the content",
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:805"

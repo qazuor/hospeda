@@ -26,10 +26,10 @@ const LIST_PATH = resolve(ROOT_DIR, 'scripts/guards/purged-closed-list.json');
 const PASSAGE_TABLE = 'cutover_v6_deleted_listing';
 
 /**
- * Raw `entity_type` catalog walk (excluding the passage table). `owner_promotions`
- * hangs from its polymorphic target pair (`entity_type` + `entity_id`), with no
- * FK to a listing since the HOS-2361 contract, so the closed list classifies it
- * under `entity_type` too.
+ * Raw `entity_type` catalog walk (excluding the passage table). It includes
+ * `owner_promotions`, which the closed list classifies under `fk` because it
+ * still references accommodations. The guard therefore counts 18 of these 19
+ * tables under `entity_type`.
  */
 const EXPECTED_ENTITY_TYPE = [
     'domain_event',
@@ -143,11 +143,10 @@ afterAll(async () => {
 });
 
 describe('TEST:V6:15 the schema walk over a database built from empty', () => {
-    it('finds 33 tables by FK and the 20 expected by entity_type, plus the passage table', () => {
+    it('finds 34 tables by FK and the 20 expected by entity_type, plus the passage table', () => {
         // HOS-3066: +2 (venue_video_asset, experience_video_asset, migration 0297).
         // HOS-3080: +1 by entity_type (entity_slug_history, migration 0301).
-        // HOS-2361: -1 by FK (owner_promotions drops its legacy accommodation FK).
-        expect(byFk).toHaveLength(33);
+        expect(byFk).toHaveLength(34);
         // The passage table is seen by the catalog walk and excluded by name (see PASSAGE_TABLE).
         expect(byEntityType).toContain(PASSAGE_TABLE);
         expect(byFk).not.toContain(PASSAGE_TABLE);

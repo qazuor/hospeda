@@ -10,6 +10,7 @@ import {
     timestamp,
     uuid
 } from 'drizzle-orm/pg-core';
+import { accommodations } from '../accommodation/accommodation.dbschema.ts';
 import {
     LifecycleStatusPgEnum,
     OwnerPromotionDiscountTypePgEnum,
@@ -21,7 +22,7 @@ import { users } from '../user/user.dbschema.ts';
 /**
  * Owner promotions: a benefit an owner offers on one of their listings.
  *
- * ## Where a promotion hangs (HOS-2270, contract)
+ * ## Where a promotion hangs (HOS-2270, release N of an expand/contract)
  *
  * The target is the pair `entity_type` + `entity_id`, with no foreign key because
  * the target is polymorphic. The semantics, which EVERY reader must apply:
@@ -32,15 +33,17 @@ import { users } from '../user/user.dbschema.ts';
  * - `entity_type = 'venue'`: promotion of that venue. `entity_id` is mandatory
  *   (CHECK `owner_promotions_venue_requires_entity_check`); there is no "all
  *   venues" promotion.
- * - `entity_type = 'experience'`: promotion of that experience. `entity_id` is
- *   mandatory (CHECK `owner_promotions_listing_requires_entity_check`).
  *
- * A reader that scopes only by `entity_id IS NULL` would read a venue promotion as
- * an owner-wide accommodation one: always filter by `entity_type` first.
+ * A reader that scopes by `accommodation_id IS NULL` reads a venue promotion as an
+ * owner-wide accommodation one: always filter by `entity_type` first.
  *
  * Without a foreign key nothing deletes a promotion when its listing goes away, so
  * the service validates `entity_id` on create and the listing purge deletes the
  * promotions by `(entity_type, entity_id)`.
+ *
+ * `accommodation_id` is the legacy column. It stays, with its FK and index, until
+ * the release N+1 (contract) drops it; every accommodation write fills both pairs so
+ * a rollback of the code to the previous release keeps working.
  */
 export const ownerPromotions = pgTable(
     'owner_promotions',
@@ -50,6 +53,9 @@ export const ownerPromotions = pgTable(
         ownerId: uuid('owner_id')
             .notNull()
             .references(() => users.id, { onDelete: 'restrict' }),
+        accommodationId: uuid('accommodation_id').references(() => accommodations.id, {
+            onDelete: 'set null'
+        }),
         // HOS-2270: the polymorphic target. Existing rows default to 'accommodation'.
         entityType: OwnerPromotionEntityTypePgEnum('entity_type')
             .notNull()
@@ -107,6 +113,9 @@ export const ownerPromotions = pgTable(
             'owner_promotions_window_venue_check',
             sql`${table.windowWeekdays} IS NULL OR ${table.entityType} = 'venue'`
         ),
+        ownerPromotions_accommodationId_idx: index('ownerPromotions_accommodationId_idx').on(
+            table.accommodationId
+        ),
         ownerPromotions_lifecycleState_idx: index('ownerPromotions_lifecycleState_idx').on(
             table.lifecycleState
         ),
@@ -131,6 +140,10 @@ export const ownerPromotionsRelations = relations(ownerPromotions, ({ one }) => 
     owner: one(users, {
         fields: [ownerPromotions.ownerId],
         references: [users.id]
+    }),
+    accommodation: one(accommodations, {
+        fields: [ownerPromotions.accommodationId],
+        references: [accommodations.id]
     }),
     createdBy: one(users, { fields: [ownerPromotions.createdById], references: [users.id] }),
     updatedBy: one(users, { fields: [ownerPromotions.updatedById], references: [users.id] }),
