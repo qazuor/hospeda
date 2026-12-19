@@ -24,6 +24,7 @@ import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
 import { listingGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
+import { resolveOwnedUploadMedia } from '../../../utils/media/owned-upload-media';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const experienceService = new ExperienceService({ logger: apiLogger });
@@ -61,9 +62,21 @@ export const protectedAddExperienceMediaRoute = createProtectedRoute({
     ) => {
         const actor = getActorFromContext(ctx);
 
+        // ── Owner media guard (HOS-2597) ─────────────────────────────────────
+        // The server decides the moderation state, never the caller: only a
+        // URL our own upload endpoint produced (this listing's Cloudinary
+        // folder) is accepted, the caller's `moderationState` is stripped, and
+        // `publicId` is filled from the URL. A foreign URL is a 400 thrown
+        // here, after listing access — a non-owner still gets 404/403 first.
+        const media = resolveOwnedUploadMedia({
+            entityType: 'experience',
+            entityId: params.id as string,
+            media: body as ExperienceMediaAddPayload
+        });
+
         const input: ExperienceMediaAddInput = {
             experienceId: params.id as string,
-            media: body as ExperienceMediaAddPayload
+            media
         };
 
         // TYPE-WORKAROUND: access protected `model` via cast to avoid `any`
