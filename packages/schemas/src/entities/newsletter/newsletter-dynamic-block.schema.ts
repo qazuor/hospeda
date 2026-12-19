@@ -17,16 +17,21 @@ const listingSources = [
     NewsletterDynamicSourceEnum.FEATURED
 ] as const;
 
+const contentSources = [
+    NewsletterDynamicSourceEnum.NEWEST,
+    NewsletterDynamicSourceEnum.MOST_VIEWED
+] as const;
+
 /** Supported sources for each newsletter entity type. */
 export const DYNAMIC_SOURCES_BY_ENTITY_TYPE: Readonly<
     Record<NewsletterDynamicEntityTypeEnum, readonly NewsletterDynamicSourceEnum[]>
 > = {
     [NewsletterDynamicEntityTypeEnum.ACCOMMODATION]: listingSources,
     [NewsletterDynamicEntityTypeEnum.VENUE]: listingSources,
-    [NewsletterDynamicEntityTypeEnum.POST]: [],
-    [NewsletterDynamicEntityTypeEnum.EVENT]: [],
+    [NewsletterDynamicEntityTypeEnum.POST]: contentSources,
+    [NewsletterDynamicEntityTypeEnum.EVENT]: contentSources,
     [NewsletterDynamicEntityTypeEnum.EXPERIENCE]: listingSources,
-    [NewsletterDynamicEntityTypeEnum.PARTNER]: [],
+    [NewsletterDynamicEntityTypeEnum.PARTNER]: contentSources,
     [NewsletterDynamicEntityTypeEnum.WHATS_NEW]: [
         NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
     ]
