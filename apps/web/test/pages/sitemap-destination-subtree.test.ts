@@ -152,4 +152,30 @@ describe('sitemap — destination subtree (HOS-3154)', () => {
             expect(xml).not.toContain(url(`/destinos/${slug}/eventos/`));
         }
     });
+
+    it('HOS-3161: lists only flat destination URLs, never a hierarchical path', async () => {
+        // Arrange: every fixture row carries its materialized hierarchical `path`.
+        stubCatalog({
+            destinations: DESTINATIONS,
+            accommodations: [{ slug: 'stay', destinationId: 'city' }],
+            events: [{ slug: 'show', location: { destinationId: 'city' } }]
+        });
+
+        // Act
+        const xml = await (await aggregate({ params: {} } as never)).text();
+        const destinationLocs = [...xml.matchAll(/<loc>([^<]*\/destinos\/[^<]*)<\/loc>/g)].map(
+            (match) => new URL(match[1] ?? '').pathname
+        );
+
+        // Assert
+        expect(destinationLocs.length).toBeGreaterThan(0);
+        expect(xml).not.toContain('/destinos/argentina/litoral');
+        for (const path of destinationLocs) {
+            // The listing, /destinos/{slug}/ (+ alojamientos|eventos), or the flat
+            // /destinos/{atraccion|lugar}/{slug}/ pages.
+            expect(path).toMatch(
+                /^\/(es|en|pt)\/destinos\/((atraccion|lugar)\/[a-z0-9-]+\/|[a-z0-9-]+\/((alojamientos|eventos)\/)?)?$/
+            );
+        }
+    });
 });
