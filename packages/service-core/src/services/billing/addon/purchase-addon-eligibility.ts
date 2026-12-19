@@ -6,6 +6,7 @@ import {
     type SelectAddonProduct,
     subscriptions
 } from '@repo/db';
+import type { VerticalEnum } from '@repo/schemas';
 import { permanentGrantLiveAnchors } from '../grant/permanent-grant-live-anchors';
 import { creditedPaymentsFromLedger } from '../payment/payment-ledger';
 import { isPayingPrincipal } from '../subscription/paying-predecessor-successor';
@@ -19,7 +20,7 @@ export type PurchaseTitleResult =
     | {
           readonly reason: Extract<
               PurchaseAddonRefusalReason,
-              'TARGET_NOT_FOUND' | 'NO_VALID_TITLE' | 'PRODUCT_NOT_FOUND'
+              'TARGET_NOT_FOUND' | 'NO_VALID_TITLE' | 'NOT_ELIGIBLE' | 'PRODUCT_NOT_FOUND'
           >;
       };
 
@@ -125,16 +126,36 @@ export async function resolvePurchaseTitle(
     if (!saleability || saleability.retiredAt !== null) return { reason: 'PRODUCT_NOT_FOUND' };
     const target = await resolvePurchaseTarget(input, ports);
     if ('reason' in target) return target;
+
+    const eligible = async (vertical: string): Promise<boolean> =>
+        (
+            await ports.addonEligibility({
+                userId: input.ownerId,
+                addonVersionId: input.product.versionId,
+                vertical: vertical as VerticalEnum
+            })
+        ).eligible;
+
     if (target.vertical === null) {
+        let sawTitle = false;
         for (const candidate of input.product.compatibleVerticals) {
             if (
-                await hasTitle({ tx: input.tx, ownerId: input.ownerId, vertical: candidate }, ports)
+                !(await hasTitle(
+                    { tx: input.tx, ownerId: input.ownerId, vertical: candidate },
+                    ports
+                ))
             )
-                return { vertical: candidate };
+                continue;
+            sawTitle = true;
+            if (await eligible(candidate)) return { vertical: candidate };
         }
-        return { reason: 'NO_VALID_TITLE' };
+        return { reason: sawTitle ? 'NOT_ELIGIBLE' : 'NO_VALID_TITLE' };
     }
-    if (await hasTitle({ tx: input.tx, ownerId: input.ownerId, vertical: target.vertical }, ports))
-        return target;
+    if (
+        await hasTitle({ tx: input.tx, ownerId: input.ownerId, vertical: target.vertical }, ports)
+    ) {
+        if (await eligible(target.vertical)) return target;
+        return { reason: 'NOT_ELIGIBLE' };
+    }
     return { reason: 'NO_VALID_TITLE' };
 }

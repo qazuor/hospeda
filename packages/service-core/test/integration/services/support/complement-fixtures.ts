@@ -157,7 +157,9 @@ export async function seedCommittedComplement(input: {
                 addonId: version.addonId,
                 validity: version.validity,
                 validityDays: version.validityDays,
-                scopeType: version.scopeType
+                scopeType: version.scopeType,
+                entitlementKeys: [],
+                limitKeys: []
             };
         },
         listing: async ({ listingId }) => {
