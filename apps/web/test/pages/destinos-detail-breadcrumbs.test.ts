@@ -161,4 +161,46 @@ describe('destination detail breadcrumb names (HOS-3154: ancestor chain, flat UR
         expect(source).not.toContain('BreadcrumbJsonLd');
         expect(source).not.toContain('segment.replace(');
     });
+
+    it('HOS-3161: ancestors that carry a hierarchical `path` still link flat, never to the path', async () => {
+        // Arrange: the API row also carries the materialized path.
+        const withPaths = CHAJARI_ANCESTORS.map((ancestor, index) => ({
+            ...ancestor,
+            path: `/${CHAJARI_ANCESTORS.slice(0, index + 1)
+                .map((a) => a.slug)
+                .join('/')}`
+        }));
+
+        // Act
+        const { items } = await loadTrail({
+            ancestors: { ok: true, data: { ancestors: withPaths } }
+        });
+        const jsonLd = buildBreadcrumbListJsonLd({
+            items,
+            locale: 'es',
+            homeLabel: 'Inicio',
+            siteOrigin: 'https://hospeda.test',
+            currentPath: '/es/destinos/chajari/'
+        });
+
+        // Assert
+        for (const entry of jsonLd.itemListElement) {
+            expect(entry.item).not.toMatch(/\/destinos\/[^/]+\/[^/]+\/[^/]+\//);
+        }
+        expect(jsonLd.itemListElement.map((entry) => entry.item)).toContain(
+            'https://hospeda.test/es/destinos/departamento-federacion/'
+        );
+    });
+
+    it('HOS-3161: the BreadcrumbList current item is the request path, which can only be flat', () => {
+        // No override: the page renders only after the hierarchical 301
+        // (`redirectResolvedDestinationPath`), so the pathname is /destinos/<slug>/.
+        expect(source).not.toMatch(/<Breadcrumbs[^>]*canonicalPath=/);
+        expect(
+            source.indexOf('if (hierarchicalRedirect) return hierarchicalRedirect;')
+        ).toBeLessThan(source.indexOf('<Breadcrumbs'));
+        expect(
+            source.indexOf('if (hierarchicalRedirect) return hierarchicalRedirect;')
+        ).toBeGreaterThan(-1);
+    });
 });

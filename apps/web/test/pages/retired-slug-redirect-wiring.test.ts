@@ -102,4 +102,53 @@ describe('retired slug redirect wiring (HOS-3080)', () => {
             expect(source).not.toContain('result.error.status === 410 ? 410 : 404');
         });
     });
+
+    describe('destination (HOS-3161 resolving hierarchical path → flat)', () => {
+        const source = readFileSync(
+            resolve(__dirname, '../../src/pages/[lang]/destinos/[...path].astro'),
+            'utf8'
+        );
+        const REDIRECT = 'if (hierarchicalRedirect) return hierarchicalRedirect;';
+
+        it('splits a listing subroute off the request segments before the lookup', () => {
+            const splitAt = source.indexOf('splitDestinationSubroute({');
+            expect(splitAt).toBeGreaterThan(-1);
+            expect(splitAt).toBeLessThan(source.indexOf('destinationsApi.getByPath'));
+        });
+
+        it('passes the subroute to the unresolved-path resolver', () => {
+            const branch = source.slice(
+                source.indexOf('if (!result.ok) {'),
+                source.indexOf('respondToMissingDetail({')
+            );
+            expect(branch).toMatch(/\bsubroute,/);
+        });
+
+        it('returns the hierarchical redirect right after the failed-fetch branch, before anything renders', () => {
+            const decideAt = source.indexOf('redirectResolvedDestinationPath({');
+            const returnAt = source.indexOf(REDIRECT);
+            const failedBranchAt = source.indexOf('respondToMissingDetail({');
+            expect(decideAt).toBeGreaterThan(failedBranchAt);
+            expect(returnAt).toBeGreaterThan(decideAt);
+
+            // Nothing between the failed-fetch branch and the redirect reads the
+            // payload or declares the page cacheable.
+            const between = source.slice(failedBranchAt, returnAt);
+            expect(between).not.toContain('applyCacheHeaders(');
+            expect(between).not.toMatch(/const dest\b/);
+            expect(source.indexOf('applyCacheHeaders(')).toBeGreaterThan(returnAt);
+            expect(source.indexOf('const dest = ')).toBeGreaterThan(returnAt);
+        });
+
+        it('hands the redirect the request segments, subroute and the resolved payload', () => {
+            const call = source.slice(
+                source.indexOf('redirectResolvedDestinationPath({'),
+                source.indexOf(REDIRECT)
+            );
+            expect(call).toMatch(/\bsegments,/);
+            expect(call).toMatch(/\bsubroute,/);
+            expect(call).toContain('destination: result.data');
+            expect(call).toContain('search: Astro.url.search');
+        });
+    });
 });
