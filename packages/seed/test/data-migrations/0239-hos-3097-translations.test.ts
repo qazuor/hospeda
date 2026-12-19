@@ -11,6 +11,7 @@ import {
     translationPayload,
     up
 } from '../../src/data-migrations/0239-hos-3097-translations';
+import { staleFactFixes } from '../../src/data-migrations/0240-hos-3151-stale-facts';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 import {
     ACTOR_ID,
@@ -122,20 +123,44 @@ describe('0239 HOS-3097 payload and baseline', () => {
         }
     });
 
-    it('declares the previous Spanish of every source the owner review reworded', () => {
+    it('declares the previous Spanish of every source the owner review or HOS-3151 reworded', () => {
         // Arrange
-        const keys = sourceCorrections.map(({ kind, slug, field }) => `${kind}:${slug}:${field}`);
+        const keys = sourceCorrections.map(
+            ({ kind, slug, field, previousEs }) => `${kind}:${slug}:${field}:${previousEs}`
+        );
+        const staleFragments = staleFactFixes.map(({ from }) => from);
 
         // Assert
-        expect(sourceCorrections).toHaveLength(38);
+        expect(sourceCorrections).toHaveLength(40);
         expect(new Set(keys).size).toBe(keys.length);
         for (const correction of sourceCorrections) {
             const current = payloadEs(correction);
             const label = `${correction.kind}/${correction.slug}/${correction.field}`;
             expect(current, label).toBeTypeOf('string');
             expect(correction.previousEs, label).not.toBe(current);
-            // R2 only removed «pueblo» wording: every correction drops at least one.
-            expect(correction.previousEs, label).toMatch(/\bpueblo|\bpueblito|\bpueblerino/i);
+            if (correction.cause === 'owner-review-r2') {
+                // R2 only removed «pueblo» wording: every such correction drops at least one.
+                expect(correction.previousEs, label).toMatch(/\bpueblo|\bpueblito|\bpueblerino/i);
+            } else {
+                // HOS-3151: the previous text is the one 0240 still corrects.
+                expect(correction.cause, label).toBe('hos-3151-stale-facts');
+                expect(
+                    staleFragments.some((from) => correction.previousEs.includes(from)),
+                    label
+                ).toBe(true);
+            }
+        }
+        // The corrected payload never carries a fragment 0240 rewrites.
+        const texts: string[] = [];
+        JSON.stringify(translationPayload, (_key, value: unknown) => {
+            if (typeof value === 'string') texts.push(value);
+            return value;
+        });
+        for (const from of staleFragments) {
+            expect(
+                texts.filter((text) => text.includes(from)),
+                from
+            ).toEqual([]);
         }
     });
 

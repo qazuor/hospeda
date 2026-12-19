@@ -14,7 +14,8 @@ import {
 
 const correctedFields = new Map(
     sourceCorrections
-        .filter(({ kind }) => kind === 'destination')
+        // HOS-3151 entries record the text before 0240, not a 0239 rewording of the baseline.
+        .filter(({ kind, cause }) => kind === 'destination' && cause === 'owner-review-r2')
         .map(({ slug, field, previousEs }) => [`${slug}:${field}`, previousEs])
 );
 

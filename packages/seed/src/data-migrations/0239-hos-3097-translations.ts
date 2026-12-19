@@ -15,6 +15,11 @@
  * it still equals that previous text, so an editor's later change is never overwritten.
  * The Spanish SEO overrides get the same treatment in `helpers/hos-3097-seo-corrections.ts`.
  *
+ * HOS-3151 (0240) corrected stale facts in two of these sources (the San José summary and
+ * the Concordia airport sentence of `como-llegar-costa-del-uruguay`). The payload carries
+ * the corrected Spanish, and a field may declare several accepted previous texts, so the
+ * rewrite works whether 0240 already ran on the database or runs right after this one.
+ *
  * `contentOnly` is required because the real posts/events were introduced by
  * earlier content-only migrations and have no baseline fixture. A fresh database
  * therefore runs this migration after creating them; destination updates then
@@ -80,24 +85,28 @@ export const translationPayload = payload as unknown as {
     readonly events: readonly EventTranslation[];
 };
 
-/** One reworded Spanish source: the exact text it replaces in live databases. */
+/** One reworded Spanish source: an exact text it replaces in live databases. */
 export interface SourceCorrection {
     readonly kind: 'destination' | 'post';
     readonly slug: string;
     /** `summary`, `description`, `content`, ... or `faqs[N].question` / `faqs[N].answer`. */
     readonly field: string;
     readonly previousEs: string;
+    /**
+     * Why the Spanish changed: the owner review (R2, «pueblo» wording) or the HOS-3151
+     * stale-fact fixes (0240). A field may list one entry per accepted previous text.
+     */
+    readonly cause: 'owner-review-r2' | 'hos-3151-stale-facts';
 }
 
-/** Frozen list of Spanish sources reworded by the owner review (R2). */
+/** Frozen list of Spanish sources reworded by the owner review (R2) and HOS-3151. */
 export const sourceCorrections = sourceCorrectionList as readonly SourceCorrection[];
 
-const previousSourceByKey = new Map(
-    sourceCorrections.map(({ kind, slug, field, previousEs }) => [
-        `${kind}:${slug}:${field}`,
-        previousEs
-    ])
-);
+const previousSourcesByKey = new Map<string, readonly string[]>();
+for (const { kind, slug, field, previousEs } of sourceCorrections) {
+    const key = `${kind}:${slug}:${field}`;
+    previousSourcesByKey.set(key, [...(previousSourcesByKey.get(key) ?? []), previousEs]);
+}
 
 function previousSource({
     kind,
@@ -107,8 +116,8 @@ function previousSource({
     readonly kind: SourceCorrection['kind'];
     readonly slug: string;
     readonly field: string;
-}): string | undefined {
-    return previousSourceByKey.get(`${kind}:${slug}:${field}`);
+}): readonly string[] | undefined {
+    return previousSourcesByKey.get(`${kind}:${slug}:${field}`);
 }
 
 interface FieldMapping {
@@ -116,8 +125,8 @@ interface FieldMapping {
     readonly sourceColumn: string;
     readonly i18nColumn: string;
     readonly value: I18nText;
-    /** Reviewed Spanish text this field replaces while the live source still equals it. */
-    readonly previousSource?: string;
+    /** Reviewed Spanish texts this field replaces while the live source still equals one. */
+    readonly previousSource?: readonly string[];
 }
 
 interface CurrentField extends FieldMapping {
@@ -164,8 +173,8 @@ function cloneMeta(value: unknown): TranslationMeta {
 /**
  * Builds an additive patch without overwriting an edited source or translation.
  *
- * A Spanish source is rewritten only when the field declares a `previousSource` and the
- * live source still equals it exactly. Any other Spanish (an editor's change) skips the
+ * A Spanish source is rewritten only when the field declares `previousSource` and the
+ * live source still equals one of those texts exactly. Any other Spanish (an editor's change) skips the
  * field entirely, as for fields without a correction.
  *
  * @param input.fields - Current database values and their reviewed translations.
@@ -187,9 +196,7 @@ export function buildTranslationPatch({
     for (const field of fields) {
         const source = asText(field.currentSource);
         const correctsSource =
-            field.previousSource !== undefined &&
-            source === field.previousSource &&
-            source !== field.value.es;
+            field.previousSource?.includes(source) === true && source !== field.value.es;
         if (!source || (source !== field.value.es && !correctsSource)) continue;
         const current = asObject(field.currentI18n);
         const next: I18nText = {
