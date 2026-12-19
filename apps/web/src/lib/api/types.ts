@@ -562,7 +562,8 @@ export interface OwnerPromotionData {
     readonly id: string;
     readonly slug: string;
     readonly ownerId: string;
-    readonly accommodationId: string | null;
+    readonly entityType: 'accommodation' | 'venue' | 'experience';
+    readonly entityId: string | null;
     readonly title: string;
     readonly description: string | null;
     readonly discountType: OwnerPromotionDiscountType;
