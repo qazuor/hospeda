@@ -15,6 +15,7 @@ import { LifecycleStatusEnum } from '../../enums/lifecycle-state.enum.js';
 import { LifecycleStatusEnumSchema } from '../../enums/lifecycle-state.schema.js';
 import { OwnerPromotionDiscountTypeEnumSchema } from '../../enums/owner-promotion-discount-type.schema.js';
 import { OwnerPromotionEntityTypeEnum } from '../../enums/owner-promotion-entity-type.enum.js';
+import { OwnerPromotionEntityTypeEnumSchema } from '../../enums/owner-promotion-entity-type.schema.js';
 import { TouristAudienceEnum } from '../../enums/tourist-audience.enum.js';
 import { TouristAudienceEnumSchema } from '../../enums/tourist-audience.schema.js';
 import { stripShapeDefaults } from '../../utils/utils.js';
@@ -26,7 +27,9 @@ import { stripShapeDefaults } from '../../utils/utils.js';
 export const OwnerPromotionSearchHttpSchema = BaseHttpSearchSchema.extend({
     // Relationship filters
     ownerId: z.string().uuid().optional(),
-    accommodationId: z.string().uuid().optional(),
+    // HOS-2361: the target travels as `entityType` + `entityId` only.
+    entityType: OwnerPromotionEntityTypeEnumSchema.optional(),
+    entityId: z.string().uuid().optional(),
 
     // Type filters
     discountType: OwnerPromotionDiscountTypeEnumSchema.optional(),
@@ -73,7 +76,7 @@ export type OwnerPromotionSearchHttp = z.infer<typeof OwnerPromotionSearchHttpSc
  */
 export const OwnerPromotionCreateHttpSchema = z.object({
     ownerId: z.string().uuid(),
-    accommodationId: z.string().uuid().optional(),
+    entityId: z.string().uuid().optional(),
     title: z.string().min(1).max(200),
     description: z.string().max(1000).optional(),
     discountType: OwnerPromotionDiscountTypeEnumSchema,
@@ -127,7 +130,8 @@ export const httpToDomainOwnerPromotionSearch = (
 
         // Relationship filters
         ownerId: httpParams.ownerId,
-        accommodationId: httpParams.accommodationId,
+        entityType: httpParams.entityType,
+        entityId: httpParams.entityId,
 
         // Type filters
         discountType: httpParams.discountType,
@@ -170,10 +174,9 @@ export const httpToDomainOwnerPromotionCreate = (
 ): OwnerPromotionCreateInput => {
     return {
         ownerId: httpData.ownerId,
-        accommodationId: httpData.accommodationId ?? null,
-        // HOS-2270/HOS-2361: this HTTP contract only knows accommodations; the service
-        // maps the input `accommodationId` to `entityId`.
+        // HOS-2270/HOS-2361: this HTTP contract only knows accommodations.
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+        entityId: httpData.entityId ?? null,
         title: httpData.title,
         description: httpData.description ?? null,
         discountType: httpData.discountType,
@@ -197,8 +200,7 @@ export const httpToDomainOwnerPromotionUpdate = (
     const result: OwnerPromotionUpdateInput = {};
 
     if (httpData.ownerId !== undefined) result.ownerId = httpData.ownerId;
-    if (httpData.accommodationId !== undefined)
-        result.accommodationId = httpData.accommodationId ?? null;
+    if (httpData.entityId !== undefined) result.entityId = httpData.entityId ?? null;
     if (httpData.title !== undefined) result.title = httpData.title;
     if (httpData.description !== undefined) result.description = httpData.description ?? null;
     if (httpData.discountType !== undefined) result.discountType = httpData.discountType;

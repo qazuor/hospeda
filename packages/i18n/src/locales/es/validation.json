@@ -512,8 +512,8 @@
                 }
             },
             "ownerPromotion": {
-                "accommodationId": {
-                    "uuid": "El accommodation id debe ser un UUID válido"
+                "entityId": {
+                    "uuid": "El id de la entidad debe ser un UUID válido"
                 },
                 "ownerId": {
                     "uuid": "El ID del propietario debe ser un UUID válido"

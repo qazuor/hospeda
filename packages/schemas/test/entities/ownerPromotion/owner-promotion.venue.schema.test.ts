@@ -35,6 +35,15 @@ function messages(result: { success: boolean; error?: { issues: { message: strin
     return result.success ? [] : (result.error?.issues.map((issue) => issue.message) ?? []);
 }
 
+const validAccommodationRequest = {
+    title: 'Promo',
+    discountType: OwnerPromotionDiscountTypeEnum.FREE_NIGHT,
+    discountValue: 1,
+    minNights: 3,
+    validFrom: new Date(),
+    lifecycleState: 'ACTIVE'
+} as const;
+
 describe('promotion target (entityType + entityId)', () => {
     it('AC-12: a venue promotion without entityId is a validation error, not a DB failure', () => {
         const result = OwnerPromotionCreateInputSchema.safeParse({
@@ -65,10 +74,37 @@ describe('promotion target (entityType + entityId)', () => {
     it('the create contract stays compatible: no entityType means accommodation', () => {
         const result = OwnerPromotionCreateInputSchema.safeParse({
             ...baseCreate,
-            accommodationId: ACCOMMODATION
+            entityId: ACCOMMODATION
         });
 
         expect(result.success).toBe(true);
+    });
+
+    it('HOS-2361: the retired accommodationId alias is a 400, not a silent drop', () => {
+        const create = OwnerPromotionCreateInputSchema.safeParse({
+            ...baseCreate,
+            accommodationId: ACCOMMODATION
+        });
+        const update = OwnerPromotionUpdateInputSchema.safeParse({
+            accommodationId: ACCOMMODATION
+        });
+        const request = OwnerPromotionCreateRequestSchema.safeParse({
+            ...validAccommodationRequest,
+            accommodationId: ACCOMMODATION
+        });
+
+        expect(create.success).toBe(false);
+        expect(update.success).toBe(false);
+        expect(request.success).toBe(false);
+    });
+
+    it('HOS-2361: an accommodation update may re-point with entityId, never with entityType', () => {
+        expect(OwnerPromotionUpdateInputSchema.safeParse({ entityId: ACCOMMODATION }).success).toBe(
+            true
+        );
+        expect(
+            OwnerPromotionUpdateInputSchema.safeParse({ entityType: 'accommodation' }).success
+        ).toBe(false);
     });
 
     it('the entity schema applies the same rule to a stored row', () => {
@@ -84,8 +120,7 @@ describe('promotion target (entityType + entityId)', () => {
         expect(OwnerPromotionSchema.safeParse({ ...row, entityId: VENUE }).success).toBe(true);
     });
 
-    it('the target is fixed at creation: an update carrying it is a 400', () => {
-        expect(OwnerPromotionUpdateInputSchema.safeParse({ entityId: VENUE }).success).toBe(false);
+    it('the target type is fixed at creation: an update carrying it is a 400', () => {
         expect(OwnerPromotionUpdateInputSchema.safeParse({ entityType: 'venue' }).success).toBe(
             false
         );
@@ -117,13 +152,9 @@ describe('benefit type lists (AC-21)', () => {
 
     it('the accommodation create request still accepts what it always did', () => {
         const result = OwnerPromotionCreateRequestSchema.safeParse({
-            title: 'Promo',
-            discountType: OwnerPromotionDiscountTypeEnum.FREE_NIGHT,
-            discountValue: 1,
-            minNights: 3,
-            validFrom: new Date(),
-            lifecycleState: 'ACTIVE',
-            accommodationId: ACCOMMODATION
+            ...validAccommodationRequest,
+            entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+            entityId: ACCOMMODATION
         });
 
         expect(result.success).toBe(true);
