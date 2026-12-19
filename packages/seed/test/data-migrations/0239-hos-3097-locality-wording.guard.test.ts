@@ -1,10 +1,13 @@
 /**
  * Guard for the HOS-3097 owner review (R2): the translated payload must not describe a
- * locality as «pueblo/pueblito» (es), «povoado/vila/aldeia» (pt) or «village» (en).
+ * locality as «pueblo/pueblito» (es), «povoado/vila/aldeia» (pt) or «village» (en), and
+ * neither may the Spanish SEO overrides of the destinations in scope.
  *
  * Proper names and people-meaning uses are kept on purpose and listed below. A new
  * exception must be added here explicitly, with its reason, never by loosening a pattern.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { translationPayload } from '../../src/data-migrations/0239-hos-3097-translations';
 
@@ -68,6 +71,22 @@ function payloadTexts(): readonly (readonly [string, Localized])[] {
     return texts;
 }
 
+/** Spanish SEO overrides (title, description, legacy keywords) of every destination in scope. */
+function seoTexts(): readonly (readonly [string, string])[] {
+    return translationPayload.destinations.flatMap(({ seedKey, slug }) => {
+        const { seo } = JSON.parse(
+            readFileSync(resolve(__dirname, `../../src/data/destination/${seedKey}.json`), 'utf8')
+        ) as { readonly seo?: Readonly<Record<string, unknown>> };
+        return (['title', 'description', 'keywords'] as const).flatMap((key) => {
+            const value = seo?.[key];
+            const text = Array.isArray(value) ? value.join(' | ') : value;
+            return typeof text === 'string'
+                ? [[`destination/${slug}/seo.${key}`, text] as const]
+                : [];
+        });
+    });
+}
+
 /** Returns every forbidden word left once the allowed phrases are masked out. */
 function findForbidden({ locale, text }: { readonly locale: Locale; readonly text: string }) {
     const masked = ALLOWED[locale].reduce(
@@ -101,5 +120,17 @@ describe('0239 HOS-3097 payload: no «pueblo/povoado/village» describing a loca
         ).toHaveLength(3);
         expect(findForbidden({ locale: 'en', text: 'A small village.' })).toHaveLength(1);
         expect(findForbidden({ locale: 'en', text: 'Best Tourism Villages' })).toEqual([]);
+    });
+
+    it('has no forbidden locality wording in the Spanish SEO overrides of the scope', () => {
+        // Arrange: seo.title, seo.description and legacy seo.keywords of the 29 destinations.
+        const texts = seoTexts();
+        const offenders = texts.flatMap(([key, text]) =>
+            findForbidden({ locale: 'es', text }).map((context) => `${key}: …${context}…`)
+        );
+
+        // Assert
+        expect(texts.length).toBeGreaterThanOrEqual(29 * 2);
+        expect(offenders).toEqual([]);
     });
 });

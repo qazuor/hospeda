@@ -1,0 +1,118 @@
+[
+    {
+        "seedKey": "022-destination-ceibas",
+        "slug": "ceibas",
+        "key": "description",
+        "previous": "Descubrí Ceibas, pueblito de Islas del Ibicuy sobre la RN12: parrillas tradicionales, casas de comidas y acceso al delta entrerriano y sus humedales.",
+        "next": "Descubrí Ceibas, pequeña localidad de Islas del Ibicuy sobre la RN12: parrillas tradicionales, casas de comidas y acceso al delta entrerriano y sus humedales."
+    },
+    {
+        "seedKey": "020-destination-larroque",
+        "slug": "larroque",
+        "key": "title",
+        "previous": "Larroque, Entre Ríos | Pueblo Ferroviario y Turismo Rural",
+        "next": "Larroque, Entre Ríos | Localidad Ferroviaria y Turismo Rural"
+    },
+    {
+        "seedKey": "020-destination-larroque",
+        "slug": "larroque",
+        "key": "description",
+        "previous": "Larroque, pueblo agropecuario de Entre Ríos: historia ferroviaria, Museo de la Estación y Paso Corralito sobre el río Gualeguay.",
+        "next": "Larroque, localidad agropecuaria de Entre Ríos: historia ferroviaria, Museo de la Estación y Paso Corralito sobre el río Gualeguay."
+    },
+    {
+        "seedKey": "020-destination-larroque",
+        "slug": "larroque",
+        "key": "keywords",
+        "previous": [
+            "Larroque",
+            "Entre Ríos",
+            "Departamento Gualeguaychú",
+            "Turismo rural",
+            "Museo de la Estación",
+            "Paso Corralito",
+            "Pueblo ferroviario"
+        ],
+        "next": [
+            "Larroque",
+            "Entre Ríos",
+            "Departamento Gualeguaychú",
+            "Turismo rural",
+            "Museo de la Estación",
+            "Paso Corralito",
+            "Localidad ferroviaria"
+        ]
+    },
+    {
+        "seedKey": "017-destination-san-justo",
+        "slug": "san-justo",
+        "key": "description",
+        "previous": "Descubrí Villa San Justo, pueblo rural del Departamento Uruguay (Entre Ríos) fundado por Dolores Costa de Urquiza, en los Caminos del Palacio San José.",
+        "next": "Descubrí Villa San Justo, localidad rural del Departamento Uruguay (Entre Ríos) fundada por Dolores Costa de Urquiza, en los Caminos del Palacio San José."
+    },
+    {
+        "seedKey": "019-destination-urdinarrain",
+        "slug": "urdinarrain",
+        "key": "description",
+        "previous": "Descubre Urdinarrain en Gualeguaychu, pueblo de queserias artesanales, dulce de leche premiado y el complejo museologico La Estacion en Entre Rios.",
+        "next": "Descubre Urdinarrain en Gualeguaychu, localidad de queserias artesanales, dulce de leche premiado y el complejo museologico La Estacion en Entre Rios."
+    },
+    {
+        "seedKey": "010-destination-ubajay",
+        "slug": "ubajay",
+        "key": "description",
+        "previous": "Ubajay, pueblo rural del departamento Colón sobre la RN14, a 6 km del Parque Nacional El Palmar: palmares de yatay y turismo rural en Entre Ríos.",
+        "next": "Ubajay, localidad rural del departamento Colón sobre la RN14, a 6 km del Parque Nacional El Palmar: palmares de yatay y turismo rural en Entre Ríos."
+    },
+    {
+        "seedKey": "018-destination-caseros",
+        "slug": "caseros",
+        "key": "title",
+        "previous": "Caseros, Entre Ríos: pueblo del Palacio San José",
+        "next": "Caseros, Entre Ríos: localidad del Palacio San José"
+    },
+    {
+        "seedKey": "018-destination-caseros",
+        "slug": "caseros",
+        "key": "description",
+        "previous": "Visita Caseros, Entre Ríos: pueblo ferroviario del departamento Uruguay, a 6 km del Palacio San José, residencia histórica del general Urquiza.",
+        "next": "Visita Caseros, Entre Ríos: localidad ferroviaria del departamento Uruguay, a 6 km del Palacio San José, residencia histórica del general Urquiza."
+    },
+    {
+        "seedKey": "018-destination-caseros",
+        "slug": "caseros",
+        "key": "keywords",
+        "previous": [
+            "Caseros",
+            "Entre Ríos",
+            "Palacio San José",
+            "Urquiza",
+            "departamento Uruguay",
+            "turismo histórico",
+            "pueblos entrerrianos"
+        ],
+        "next": [
+            "Caseros",
+            "Entre Ríos",
+            "Palacio San José",
+            "Urquiza",
+            "departamento Uruguay",
+            "turismo histórico",
+            "localidades entrerrianas"
+        ]
+    },
+    {
+        "seedKey": "007-destination-liebig",
+        "slug": "liebig",
+        "key": "description",
+        "previous": "Descubrí Pueblo Liebig, en el Departamento Colón, Entre Ríos: pueblo histórico nacido del frigorífico Liebig's, casas inglesas y costa del río Uruguay.",
+        "next": "Descubrí Pueblo Liebig, en el Departamento Colón, Entre Ríos: localidad histórica nacida del frigorífico Liebig's, casas inglesas y costa del río Uruguay."
+    },
+    {
+        "seedKey": "006-destination-ibicuy",
+        "slug": "ibicuy",
+        "key": "description",
+        "previous": "Descubrí Ibicuy, pueblo del delta entrerriano: humedales, navegación por canales, pesca deportiva, avistaje de aves y naturaleza preservada en Islas del Ibicuy.",
+        "next": "Ibicuy, localidad del delta entrerriano: humedales, navegación por canales, pesca deportiva, avistaje de aves y naturaleza preservada en Islas del Ibicuy."
+    }
+]

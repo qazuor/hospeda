@@ -13,6 +13,7 @@
  * each reworded field carries its exact previous text in
  * `data/0239-hos-3097-source-corrections.json`: the live Spanish is replaced only while
  * it still equals that previous text, so an editor's later change is never overwritten.
+ * The Spanish SEO overrides get the same treatment in `helpers/hos-3097-seo-corrections.ts`.
  *
  * `contentOnly` is required because the real posts/events were introduced by
  * earlier content-only migrations and have no baseline fixture. A fresh database
@@ -28,6 +29,7 @@ import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { deterministicFixtureId } from '../utils/deterministicFixtureId.js';
 import sourceCorrectionList from './data/0239-hos-3097-source-corrections.json';
 import payload from './data/0239-hos-3097-translations.json';
+import { correctDestinationSeo } from './helpers/hos-3097-seo-corrections.js';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 /** Ledger identity for this non-destructive, required content migration. */
@@ -443,8 +445,10 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
         );
     }
 
+    const seo = await correctDestinationSeo(ctx);
+
     return {
-        summary: `Translated ${counts.contentRowsUpdated} content rows and ${counts.destinationFaqsUpdated} destination FAQs (${counts.pairsWritten} locale pairs, ${counts.sourcesCorrected} Spanish sources corrected); ${counts.missingRows} rows were absent`,
-        counts
+        summary: `Translated ${counts.contentRowsUpdated} content rows and ${counts.destinationFaqsUpdated} destination FAQs (${counts.pairsWritten} locale pairs, ${counts.sourcesCorrected} Spanish sources corrected, ${seo.seoKeysCorrected} SEO keys corrected); ${counts.missingRows} rows were absent`,
+        counts: { ...counts, ...seo }
     };
 }
