@@ -619,11 +619,11 @@
         },
         "owner-pro": {
             "name": "Profesional",
-            "description": "Listado destacado, contenido más completo para tu alojamiento y más margen para hacer crecer tu negocio."
+            "description": "Contenido más completo para tu alojamiento y más margen para hacer crecer tu negocio."
         },
         "owner-premium": {
             "name": "Premium",
-            "description": "Todo lo del plan Profesional, branding personalizado (próximamente), sello de verificación y promociones ilimitadas."
+            "description": "Listado destacado, todo lo del plan Profesional, branding personalizado (próximamente), sello de verificación y promociones ilimitadas."
         },
         "tourist-free": {
             "name": "Gratis",

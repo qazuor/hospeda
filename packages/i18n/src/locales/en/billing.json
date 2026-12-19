@@ -619,11 +619,11 @@
         },
         "owner-pro": {
             "name": "Professional",
-            "description": "Featured listing, richer property content, and more room to grow your business."
+            "description": "Richer property content and more room to grow your business."
         },
         "owner-premium": {
             "name": "Premium",
-            "description": "Everything in Professional, plus custom branding (coming soon), a verification badge, and unlimited promotions."
+            "description": "Featured listing, everything in Professional, plus custom branding (coming soon), a verification badge, and unlimited promotions."
         },
         "tourist-free": {
             "name": "Free",

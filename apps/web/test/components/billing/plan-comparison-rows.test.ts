@@ -57,7 +57,6 @@ const OWNER_PRO = plan('owner-pro', [
     EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DISPLAY,
     EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DIRECT,
     EntitlementKeyEnum.CAN_SYNC_EXTERNAL_CALENDAR,
-    EntitlementKeyEnum.FEATURED_LISTING,
     EntitlementKeyEnum.CAN_EMBED_VIDEO
 ]);
 const OWNER_PREMIUM = plan('owner-premium', [
@@ -145,6 +144,14 @@ describe('resolveRowCells — full catalog baseline', () => {
 
     it('gives advanced stats to premium only', () => {
         expect(cellsBySlug('advancedStats', ALL_OWNER_PLANS)).toEqual({
+            'owner-basico': 'no',
+            'owner-pro': 'no',
+            'owner-premium': 'yes'
+        });
+    });
+
+    it('gives featured listings to premium only', () => {
+        expect(cellsBySlug('featured', ALL_OWNER_PLANS)).toEqual({
             'owner-basico': 'no',
             'owner-pro': 'no',
             'owner-premium': 'yes'
