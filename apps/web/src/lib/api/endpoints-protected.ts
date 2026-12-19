@@ -57,6 +57,8 @@ import type {
     UserPublic,
     UserStatsResponse,
     VenueComparisonResponse,
+    VenueEventStatsOutput,
+    VenueEventStatsWindow,
     VenueListingStats,
     VenueStatsWindow,
     VerticalEnum
@@ -2872,6 +2874,29 @@ export const listingAnalyticsApi = {
     }): Promise<ApiResult<VenueListingStats>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/venues/${id}/stats`,
+            params: { window: windowParam }
+        });
+    },
+
+    /**
+     * Per-event statistics of one venue agenda (HOS-2265): `views` (impressions)
+     * and `ticketClicks` for each event over a rolling window.
+     *
+     * Answers `403 ENTITLEMENT_REQUIRED` (`venue_event_stats`) for a plan without
+     * the key and `404` for a listing the caller does not own.
+     *
+     * @param params - Venue id and the rolling window.
+     * @returns The per-event stats, or the protected route error.
+     */
+    getVenueEventStats({
+        id,
+        window: windowParam
+    }: {
+        readonly id: string;
+        readonly window: VenueEventStatsWindow;
+    }): Promise<ApiResult<VenueEventStatsOutput>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/venues/${id}/events/stats`,
             params: { window: windowParam }
         });
     },

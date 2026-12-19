@@ -469,6 +469,27 @@
                 "draftByPlanHelpNoPlan": "You can edit or remove it, but not publish or reactivate it with this plan.",
                 "upsellCta": "See plans"
             },
+            "venueEventStats": {
+                "tabAgenda": "Schedule",
+                "tabStats": "Statistics",
+                "title": "Your events statistics",
+                "intro": "Compare how each event of your agenda performed over the period you choose.",
+                "window7d": "7 days",
+                "window30d": "30 days",
+                "window90d": "90 days",
+                "colEvent": "Event",
+                "colWhen": "When",
+                "colViews": "Times shown",
+                "colTicketClicks": "Ticket clicks",
+                "colNotifyMe": "Notify me",
+                "colGuestList": "Guest list",
+                "unique": "unique",
+                "empty": "No data for your events in this period yet.",
+                "locked": "Per-event statistics are available with the {{plan}} plan.",
+                "lockedNoPlan": "Per-event statistics are available on a higher plan.",
+                "notMeasured": "not measured",
+                "sortBy": "Sort by"
+            },
             "lockedSection": {
                 "vaciar": "Empty",
                 "vaciarTitle": "Empty this section",

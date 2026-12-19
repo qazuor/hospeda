@@ -4475,6 +4475,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/venues/:id/events/stats"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/venues/:id/external-listings"
         },
         {
