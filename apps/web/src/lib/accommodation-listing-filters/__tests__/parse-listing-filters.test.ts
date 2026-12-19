@@ -34,6 +34,11 @@ describe('accommodation listing URL allowlist', () => {
             children: '1',
             minBedrooms: '2',
             minBathrooms: '1',
+            maxGuests: '6',
+            maxBedrooms: '3',
+            maxBathrooms: '2',
+            maxRating: '4',
+            currency: 'ARS',
             features: 'feature',
             amenities: 'amenity',
             hasWifi: 'true',
@@ -66,6 +71,11 @@ describe('accommodation listing URL allowlist', () => {
             minGuests: 3,
             minBedrooms: 2,
             minBathrooms: 1,
+            maxGuests: 6,
+            maxBedrooms: 3,
+            maxBathrooms: 2,
+            maxRating: 4,
+            currency: 'ARS',
             features: 'feature',
             amenities: 'amenity',
             hasWifi: true,
@@ -109,6 +119,40 @@ describe('accommodation listing URL allowlist', () => {
             'checkIn=nope&checkOut=2026-12-05'
         ]) {
             expect(parse(query).apiQuery.checkIn).toBeUndefined();
+        }
+    });
+
+    it('ignores non-finite max bounds and non-enum currency (never forwarded raw)', () => {
+        const result = parse(
+            'maxGuests=abc&maxBedrooms=Infinity&maxBathrooms=&maxRating=99x&currency=JPY'
+        );
+        expect(result.apiQuery).toMatchObject({
+            maxGuests: undefined,
+            maxBedrooms: undefined,
+            maxBathrooms: undefined,
+            maxRating: undefined,
+            currency: undefined
+        });
+        expect(Object.fromEntries(result.paginationParams)).toEqual({
+            maxGuests: 'abc',
+            maxBedrooms: 'Infinity',
+            maxBathrooms: '',
+            maxRating: '99x',
+            currency: 'JPY'
+        });
+    });
+
+    it('forwards finite max bounds and every PriceCurrencyEnum value', () => {
+        expect(
+            parse('maxGuests=6&maxBedrooms=3&maxBathrooms=2&maxRating=4').apiQuery
+        ).toMatchObject({
+            maxGuests: 6,
+            maxBedrooms: 3,
+            maxBathrooms: 2,
+            maxRating: 4
+        });
+        for (const code of ['ARS', 'USD', 'BRL']) {
+            expect(parse(`currency=${code}`).apiQuery.currency).toBe(code);
         }
     });
 

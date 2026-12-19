@@ -1,5 +1,9 @@
+import { PriceCurrencyEnum } from '@repo/schemas';
 import { buildAvailabilityParams } from '@/lib/availability-params';
 import { ACCOMMODATION_LISTING_FILTER_PARAMS } from './listing-filter-params';
+
+/** Currency codes the listing accepts (`AccommodationSearchHttpSchema.currency`). */
+const PRICE_CURRENCY_VALUES: ReadonlySet<string> = new Set(Object.values(PriceCurrencyEnum));
 
 /** Query params that change ordering only. They are never filters but must survive pagination. */
 const PAGINATION_CARRIED_CONTROL_PARAMS = ['sortBy', 'sortOrder'] as const;
@@ -17,6 +21,11 @@ export interface AccommodationListingApiQuery {
     readonly minBedrooms?: number;
     readonly minBathrooms?: number;
     readonly minRating?: number;
+    readonly maxGuests?: number;
+    readonly maxBedrooms?: number;
+    readonly maxBathrooms?: number;
+    readonly maxRating?: number;
+    readonly currency?: string;
     readonly amenities?: string;
     readonly features?: string;
     readonly includeNoPrice?: false;
@@ -50,6 +59,11 @@ export interface ParsedAccommodationListingFilters {
     readonly minBedrooms?: number;
     readonly minBathrooms?: number;
     readonly minRating?: number;
+    readonly maxGuests?: number;
+    readonly maxBedrooms?: number;
+    readonly maxBathrooms?: number;
+    readonly maxRating?: number;
+    readonly currency?: string;
     readonly amenitiesParam?: string;
     readonly featuresParam?: string;
     readonly includeNoPrice?: false;
@@ -98,6 +112,15 @@ export function parseAccommodationListingFilters(input: {
         const value = raw.get(key);
         return value ? Number(value) : undefined;
     };
+    /**
+     * Finite-number variant of {@link numeric}. Unlike the pre-existing params
+     * (whose values the API re-coerces and rejects), the newly added bounds must
+     * never forward a non-finite value: an invalid value is dropped, not sent.
+     */
+    const finiteNumber = (key: string): number | undefined => {
+        const value = numeric(key);
+        return value !== undefined && Number.isFinite(value) ? value : undefined;
+    };
     const isTrue = (key: string): true | undefined => (raw.get(key) === 'true' ? true : undefined);
     const isFalse = (key: string): false | undefined =>
         raw.get(key) === 'false' ? false : undefined;
@@ -113,6 +136,15 @@ export function parseAccommodationListingFilters(input: {
     const minBedrooms = numeric('minBedrooms');
     const minBathrooms = numeric('minBathrooms');
     const minRating = numeric('minRating');
+    const maxGuests = finiteNumber('maxGuests');
+    const maxBedrooms = finiteNumber('maxBedrooms');
+    const maxBathrooms = finiteNumber('maxBathrooms');
+    const maxRating = finiteNumber('maxRating');
+    const currencyRaw = text('currency');
+    const currency =
+        currencyRaw !== undefined && PRICE_CURRENCY_VALUES.has(currencyRaw)
+            ? currencyRaw
+            : undefined;
     const amenitiesParam = text('amenities');
     const featuresParam = text('features');
     const includeNoPrice = isFalse('includeNoPrice');
@@ -157,6 +189,11 @@ export function parseAccommodationListingFilters(input: {
         minBedrooms,
         minBathrooms,
         minRating,
+        maxGuests,
+        maxBedrooms,
+        maxBathrooms,
+        maxRating,
+        currency,
         amenities: amenitiesParam,
         features: featuresParam,
         includeNoPrice,
@@ -194,6 +231,11 @@ export function parseAccommodationListingFilters(input: {
         minBedrooms,
         minBathrooms,
         minRating,
+        maxGuests,
+        maxBedrooms,
+        maxBathrooms,
+        maxRating,
+        currency,
         amenitiesParam,
         featuresParam,
         includeNoPrice,
