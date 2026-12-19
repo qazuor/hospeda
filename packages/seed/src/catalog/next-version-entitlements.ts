@@ -253,6 +253,19 @@ export const PRODUCTION_PLAN_FEATURED_LISTING_GRANTS = [
 ] as const;
 
 /**
+ * HOS-2943 (owner decisions 09/12 and D8 18/12): featured listings belong only to
+ * Premium. Read by migration 0241, which publishes a new current version of each
+ * listed Pro plan without `featured_listing` and re-anchors its live subscriptions
+ * and queued changes immediately, without a migration notice. The historical grants
+ * above stay untouched: they describe 0194 and still run on fresh databases first.
+ */
+export const PRODUCTION_PLAN_FEATURED_LISTING_REMOVALS = [
+    { vertical: 'accommodation', slug: 'owner-pro' },
+    { vertical: 'venue', slug: 'venue-pro' },
+    { vertical: 'experience', slug: 'experience-pro' }
+] as const;
+
+/**
  * HOS-2185 T-041 (owner decision, 2026-12-05): the Premium plan of the accommodation,
  * venue and experience verticals carries the WhatsApp assistant: the global
  * `whatsapp_assistant_access` key plus 300 interactions per month. The value is
