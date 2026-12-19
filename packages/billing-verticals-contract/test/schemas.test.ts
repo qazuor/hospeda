@@ -7,6 +7,8 @@ import { VerticalEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import {
+    AddonEligibilityArgsSchema,
+    AddonEligibilityResponseSchema,
     AddonPolicyArgsSchema,
     AddonPolicyResponseSchema,
     type BillingForVerticals,
@@ -62,6 +64,7 @@ const QUERY_SCHEMAS = {
     listingPurged: [ListingArgsSchema, ListingPurgedResponseSchema],
     listing: [ListingArgsSchema, ListingResponseSchema],
     addonPolicy: [AddonPolicyArgsSchema, AddonPolicyResponseSchema],
+    addonEligibility: [AddonEligibilityArgsSchema, AddonEligibilityResponseSchema],
     extendTrial: [ExtendTrialArgsSchema, ExtendTrialResponseSchema]
 } as const satisfies Record<
     Exclude<keyof BillingForVerticals | keyof VerticalsForBilling, `on${string}`>,

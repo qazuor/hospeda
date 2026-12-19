@@ -54,6 +54,9 @@ export type {
     VerticalsForBilling
 } from './interfaces';
 export type {
+    AddonEligibilityArgs,
+    AddonEligibilityReason,
+    AddonEligibilityResponse,
     AddonPolicyArgs,
     AddonPolicyResponse,
     ChangeDirectionArgs,
@@ -68,6 +71,9 @@ export type {
     PlanPolicyResponse
 } from './inverse.schema';
 export {
+    ADDON_ELIGIBILITY_REASONS,
+    AddonEligibilityArgsSchema,
+    AddonEligibilityResponseSchema,
     AddonPolicyArgsSchema,
     AddonPolicyResponseSchema,
     ChangeDirectionArgsSchema,

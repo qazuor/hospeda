@@ -91,14 +91,29 @@ export type AddonPolicyArgs = z.infer<typeof AddonPolicyArgsSchema>;
  * `MIENTRAS_VIVA_LA_SUSCRIPCIÓN` → `WHILE_SUBSCRIPTION_ALIVE`, contract §2.6);
  * `díasDeVigencia` → `validityDays`, set exactly when the validity is fixed
  * days; `tipoDeScope` → `scopeType`, with the four native scope names
- * (contract §2.7: `VERTICAL_SUBSCRIPTION` is the native name).
+ * (contract §2.7: `VERTICAL_SUBSCRIPTION` is the native name); and the two
+ * key lists the version grants (`entitlementKeys`, `limitKeys`), each sorted
+ * and unique (HOS-2292).
  */
+
+/** Whether a key list is sorted ascending with no duplicate. */
+function isSortedUnique(keys: readonly string[]): boolean {
+    for (let index = 1; index < keys.length; index++) {
+        const previous = keys[index - 1];
+        const current = keys[index];
+        if (previous === undefined || current === undefined || previous >= current) return false;
+    }
+    return true;
+}
+
 export const AddonPolicyResponseSchema = z
     .strictObject({
         addonId: AddonIdSchema,
         validity: z.enum(['FIXED_DAYS', 'WHILE_SUBSCRIPTION_ALIVE']),
         validityDays: z.int().positive().nullable(),
-        scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL'])
+        scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']),
+        entitlementKeys: z.array(z.string()),
+        limitKeys: z.array(z.string())
     })
     .superRefine((policy, ctx) => {
         if ((policy.validity === 'FIXED_DAYS') !== (policy.validityDays !== null)) {
@@ -108,10 +123,54 @@ export const AddonPolicyResponseSchema = z
                 message: 'validityDays is set exactly when validity is FIXED_DAYS'
             });
         }
+        if (!isSortedUnique(policy.entitlementKeys)) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['entitlementKeys'],
+                message: 'entitlementKeys must be sorted and unique'
+            });
+        }
+        if (!isSortedUnique(policy.limitKeys)) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['limitKeys'],
+                message: 'limitKeys must be sorted and unique'
+            });
+        }
     });
 
 /** The response of `addonPolicy`. */
 export type AddonPolicyResponse = z.infer<typeof AddonPolicyResponseSchema>;
+
+/** The argument of `addonEligibility` (`eligibilidadDeAddon(user, versiónDeAddon, vertical)`). */
+export const AddonEligibilityArgsSchema = UserVerticalArgsSchema.extend({
+    addonVersionId: AddonVersionIdSchema
+});
+
+/** The argument of `addonEligibility`. */
+export type AddonEligibilityArgs = z.infer<typeof AddonEligibilityArgsSchema>;
+
+/** The closed reasons `addonEligibility` gives when it answers not eligible. */
+export const ADDON_ELIGIBILITY_REASONS = [
+    'NO_BASE_CAPACITY',
+    'RUBRO_MISMATCH',
+    'ALREADY_GRANTED'
+] as const;
+
+/** One not-eligible reason of `addonEligibility`. */
+export type AddonEligibilityReason = (typeof ADDON_ELIGIBILITY_REASONS)[number];
+
+/**
+ * The response of `addonEligibility` (HOS-2292): a discriminated union on
+ * `eligible`. Not eligible carries one of the three closed reasons.
+ */
+export const AddonEligibilityResponseSchema = z.discriminatedUnion('eligible', [
+    z.strictObject({ eligible: z.literal(true) }),
+    z.strictObject({ eligible: z.literal(false), reason: z.enum(ADDON_ELIGIBILITY_REASONS) })
+]);
+
+/** The response of `addonEligibility`. */
+export type AddonEligibilityResponse = z.infer<typeof AddonEligibilityResponseSchema>;
 
 /**
  * The argument of `extendTrial` (`extenderTrial(user, vertical, días,
