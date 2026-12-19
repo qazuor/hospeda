@@ -18,6 +18,7 @@ import EmptyState from '@/components/shared/feedback/EmptyState.astro';
 import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
 import Pagination from '@/components/shared/feedback/Pagination.astro';
 import { accommodationsApi, destinationsApi } from '@/lib/api/endpoints';
+import { buildDestinationListingScope } from '@/lib/destination-listing-scope';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -72,7 +73,7 @@ const heading = t('accommodations.typeInLocation', '{{type}} en {{location}}', {
 	location: destName
 });
 
-// Use the paginated `list` endpoint (filtered by destinationId) so the
+// Use the paginated `list` endpoint (filtered by the destination scope) so the
 // destination accommodations page paginates like the other listings. The
 // non-paginated `getByDestination` is reserved for preview strips that only
 // need the first few cards.
@@ -86,8 +87,13 @@ const sortOptions = [
 ];
 const sortKey = Astro.url.searchParams.get('sortBy');
 const byPrice = sortKey === 'priceAsc' || sortKey === 'priceDesc';
+// HOS-3154: a department lists its cities' accommodations (its whole subtree).
+const listingScope = buildDestinationListingScope({
+	destinationId: destId,
+	destinationType: dest.destinationType as string | null | undefined
+});
 const result = await accommodationsApi.list({
-	destinationId: destId, page, pageSize,
+	...listingScope, page, pageSize,
 	sortBy: byPrice ? 'price' : 'isFeatured',
 	sortOrder: sortKey === 'priceAsc' ? 'asc' : 'desc',
 });

@@ -61,6 +61,7 @@ import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { buildDestinationAncestorItems } from '@/lib/seo/destination-breadcrumb';
+import { buildDestinationListingScope } from '@/lib/destination-listing-scope';
 import { buildDestinationPlaceUrl, readJsonLdDate } from '@/lib/seo/entity-jsonld';
 import {
     faqSetInLanguage,
@@ -152,6 +153,11 @@ const slug = String(dest.slug || '');
 const destId = String(dest.id || '');
 const isProvince = dest.destinationType === 'PROVINCE';
 const isDepartment = dest.destinationType === 'DEPARTMENT';
+// HOS-3154: a department lists its cities' accommodations and events (ancestorId).
+const listingScope = buildDestinationListingScope({
+	destinationId: destId,
+	destinationType: dest.destinationType as string | null | undefined
+});
 
 // --- Edge cacheability (HOS-369 W2-3) ---
 // After the 404/410 guards, so an error response is never marked shareable,
@@ -407,11 +413,15 @@ try {
 		// NOTE: getByDestination returns ALL accommodations for the destination in a
 		// single non-paginated payload — pageSize is not accepted. One call serves both
 		// the preview cards (sliced below) and the total count (array length).
-		accommodationsApi.getByDestination({ destinationId: destId }),
+		// HOS-3154: a department has no accommodations of its own, so it lists its
+		// subtree's through the paginated list, whose pagination.total is the count.
+		listingScope.ancestorId
+			? accommodationsApi.list({ ancestorId: listingScope.ancestorId, pageSize: 3 })
+			: accommodationsApi.getByDestination({ destinationId: destId }),
 		// NOTE: eventsApi.list with pageSize:3 already carries pagination.total in its
 		// response. We derive eventsCount from that field via extractTotal() — no second
 		// pageSize:1 "count-only" call needed.
-		eventsApi.list({ pageSize: 3, destinationId: destId }),
+		eventsApi.list({ pageSize: 3, ...listingScope }),
 		destinationsApi.getStats({ id: destId }),
 		postsApi.getByRelatedDestination({ destinationId: destId }),
 		parentDestinationId
@@ -450,8 +460,8 @@ try {
 		.slice(0, 3)
 		.map((item) => toAccommodationCardProps({ item, locale }));
 	accCount = extractTotal(accResult);
-	if (accResult.status === 'fulfilled' && accResult.value.ok && Array.isArray(accResult.value.data.accommodations)) {
-		seoAccommodationsCount = Math.max(seoAccommodationsCount ?? 0, accResult.value.data.accommodations.length);
+	if (!settledLoadFailed({ settled: accResult })) {
+		seoAccommodationsCount = Math.max(seoAccommodationsCount ?? 0, accCount);
 	}
 
 	eventCards = extractItems(eventsResult)

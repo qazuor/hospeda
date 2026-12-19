@@ -12,6 +12,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { isResponseDegraded, markResponseDegraded } from '@/lib/cache/response-cache';
+import { buildDestinationListingScope } from '@/lib/destination-listing-scope';
 import {
     readDepartmentCityCounts,
     resolveDestinationNoindex,
@@ -29,7 +30,7 @@ const loadEnd = source.indexOf('// --- Bookmark count', loadStart);
 const decisionStart = source.indexOf('const isThinContent = resolveDestinationNoindex({');
 const decisionEnd = source.indexOf('\n});', decisionStart) + '\n});'.length;
 const block = ts.transpile(
-    `(async () => { ${source.slice(loadStart, loadEnd)}\n${source.slice(decisionStart, decisionEnd)}\n__report(isThinContent); })()`
+    `(async () => { ${source.slice(loadStart, loadEnd)}\n${source.slice(decisionStart, decisionEnd)}\n__report(isThinContent, { accCards, eventCards, stats, seoAccommodationsCount }); })()`
 );
 
 type Read = { readonly ok: boolean; readonly data?: unknown } | Error;
@@ -48,20 +49,39 @@ const zeroStats: Read = {
 const mock = (result: Read) =>
     result instanceof Error ? vi.fn().mockRejectedValue(result) : vi.fn().mockResolvedValue(result);
 
+/** What the load block ended up with for the preview sections and the counts. */
+interface LoadedPreviews {
+    readonly accCards: readonly unknown[];
+    readonly eventCards: readonly unknown[];
+    readonly stats: { readonly accommodationsCount: number; readonly eventsCount: number };
+    readonly seoAccommodationsCount: number | undefined;
+}
+
 async function loadThenDecide({
     stats,
     cities = okEmpty,
     department,
-    destinationType
+    destinationType,
+    accommodations,
+    events
 }: {
     readonly stats: Read;
     readonly cities?: Read;
     /** The department child-city list read (HOS-3154); set only for a department. */
     readonly department?: Read;
     readonly destinationType?: string;
+    /** The accommodation and event preview reads (HOS-3154); empty by default. */
+    readonly accommodations?: Read;
+    readonly events?: Read;
 }) {
     const isDepartment = destinationType === 'DEPARTMENT';
     const list = mock(department ?? okEmpty);
+    const accommodationsApi = {
+        getByDestination: mock(accommodations ?? okEmpty),
+        list: mock(accommodations ?? okEmpty)
+    };
+    const eventsApi = { list: mock(events ?? okEmpty) };
+    let loaded: LoadedPreviews | undefined;
     const locals = {} as App.Locals;
     let noindex: boolean | undefined;
     await runInNewContext(block, {
@@ -79,16 +99,28 @@ async function loadThenDecide({
         isProvince: !isDepartment,
         isDepartment,
         destId: 'destination-id',
+        listingScope: buildDestinationListingScope({
+            destinationId: 'destination-id',
+            destinationType
+        }),
         destinationsApi: { getStats: mock(stats), getDescendants: mock(cities), list },
-        accommodationsApi: { getByDestination: mock(okEmpty) },
-        eventsApi: { list: mock(okEmpty) },
+        accommodationsApi,
+        eventsApi,
         postsApi: { getByRelatedDestination: mock(okEmpty) },
         console,
-        __report: (value: boolean) => {
+        __report: (value: boolean, previews: LoadedPreviews) => {
             noindex = value;
+            loaded = previews;
         }
     });
-    return { noindex, degraded: isResponseDegraded({ locals }), list };
+    return {
+        noindex,
+        degraded: isResponseDegraded({ locals }),
+        list,
+        accommodationsApi,
+        eventsApi,
+        loaded
+    };
 }
 
 describe('destination page load -> robots decision (HOS-1386)', () => {
@@ -165,5 +197,78 @@ describe('department page load -> robots decision (HOS-3154)', () => {
         // The cities come from the list read already made for the counts.
         expect(source).toContain('provinceCities = departmentCitiesResult.value.data.items');
         expect(source).toMatch(/provinceCities\.length > 0 &&[\s\S]{0,120}variant="cities"/);
+    });
+});
+
+describe('department page load -> accommodation and event previews (HOS-3154)', () => {
+    const page = (items: readonly unknown[], total: number): Read => ({
+        ok: true,
+        data: { items, pagination: { page: 1, pageSize: 3, total, totalPages: 1 } }
+    });
+
+    it("a department lists its cities' accommodations and events through ancestorId", async () => {
+        // Arrange
+        const accommodations = page([{ id: 'acc-chajari' }], 7);
+        const events = page([{ id: 'event-chajari' }], 2);
+
+        // Act
+        const result = await loadThenDecide({
+            stats: zeroStats,
+            destinationType: 'DEPARTMENT',
+            department: { ok: true, data: { items: [], pagination: { total: 0 } } },
+            accommodations,
+            events
+        });
+
+        // Assert
+        expect(result.accommodationsApi.list).toHaveBeenCalledWith({
+            ancestorId: 'destination-id',
+            pageSize: 3
+        });
+        expect(result.accommodationsApi.getByDestination).not.toHaveBeenCalled();
+        expect(result.eventsApi.list).toHaveBeenCalledWith({
+            pageSize: 3,
+            ancestorId: 'destination-id'
+        });
+        expect(result.loaded?.accCards).toEqual([{ id: 'acc-chajari' }]);
+        expect(result.loaded?.eventCards).toEqual([{ id: 'event-chajari' }]);
+        // The sidebar counts and the SEO description read the subtree totals.
+        expect(result.loaded?.stats.accommodationsCount).toBe(7);
+        expect(result.loaded?.stats.eventsCount).toBe(2);
+        expect(result.loaded?.seoAccommodationsCount).toBe(7);
+    });
+
+    it('a department with content in its cities keeps the child-city indexability rule', async () => {
+        // Act: the department's own subtree listings must not decide indexability.
+        const result = await loadThenDecide({
+            stats: zeroStats,
+            destinationType: 'DEPARTMENT',
+            department: {
+                ok: true,
+                data: {
+                    items: [{ accommodationsCount: 0, attractions: [], eventsCount: 0 }],
+                    pagination: { total: 1 }
+                }
+            },
+            accommodations: page([{ id: 'acc' }], 4)
+        });
+
+        // Assert
+        expect(result.noindex).toBe(true);
+    });
+
+    it('a city keeps the exact destinationId reads', async () => {
+        // Act
+        const result = await loadThenDecide({ stats: zeroStats, destinationType: 'CITY' });
+
+        // Assert
+        expect(result.accommodationsApi.getByDestination).toHaveBeenCalledWith({
+            destinationId: 'destination-id'
+        });
+        expect(result.accommodationsApi.list).not.toHaveBeenCalled();
+        expect(result.eventsApi.list).toHaveBeenCalledWith({
+            pageSize: 3,
+            destinationId: 'destination-id'
+        });
     });
 });
