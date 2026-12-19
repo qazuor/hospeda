@@ -67,17 +67,16 @@ async function insertPromotion(
         readonly ownerId: string;
         readonly entityType: 'accommodation' | 'venue' | 'experience';
         readonly entityId: string | null;
-        readonly accommodationId?: string | null;
         readonly lifecycleState?: string;
         readonly validFromOffsetDays?: number;
     }
 ): Promise<string> {
     const result = await tx.execute(
         sql`INSERT INTO owner_promotions
-            (slug, owner_id, entity_type, entity_id, accommodation_id, title, discount_type,
+            (slug, owner_id, entity_type, entity_id, title, discount_type,
              discount_value, lifecycle_state, valid_from)
             VALUES (${`h2705-${crypto.randomUUID()}`}, ${args.ownerId}, ${args.entityType},
-                    ${args.entityId}, ${args.accommodationId ?? null}, 'fixture', 'percentage', 10,
+                    ${args.entityId}, 'fixture', 'percentage', 10,
                     ${args.lifecycleState ?? 'ACTIVE'},
                     now() + (${args.validFromOffsetDays ?? -1} || ' days')::interval)
             RETURNING id`
@@ -146,8 +145,7 @@ describe('HOS-2705 experience promotions (integration)', () => {
             await insertPromotion(tx, {
                 ownerId: owner.id,
                 entityType: 'accommodation',
-                entityId: accommodation.id,
-                accommodationId: accommodation.id
+                entityId: accommodation.id
             });
             await insertPromotion(tx, {
                 ownerId: owner.id,

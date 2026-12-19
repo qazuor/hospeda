@@ -24,11 +24,13 @@ import {
     TouristAudienceEnumSchema
 } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
-import { and, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
 import {
     type Actor,
+    type AdminSearchExecuteParams,
+    type PaginatedListOutput,
     type ServiceConfig,
     type ServiceContext,
     ServiceError,
@@ -118,7 +120,7 @@ export class OwnerPromotionService extends BaseCrudService<
     protected readonly searchSchema = OwnerPromotionSearchSchema;
 
     protected getDefaultListRelations() {
-        return { owner: true, accommodation: true };
+        return { owner: true };
     }
 
     /**
@@ -154,8 +156,29 @@ export class OwnerPromotionService extends BaseCrudService<
         this.accommodationModel = ctx.accommodationModel ?? new AccommodationModel();
         this.venueModel = ctx.venueModel ?? new VenueModel();
         this.experienceModel = ctx.experienceModel ?? new ExperienceModel();
-        /** Uses default _executeAdminSearch() - all filter fields map directly to table columns. */
         this.adminSearchSchema = OwnerPromotionAdminSearchSchema;
+    }
+
+    /**
+     * Maps the admin search input `accommodationId` to the polymorphic target pair,
+     * because the legacy column is gone (HOS-2361).
+     */
+    protected override async _executeAdminSearch(
+        params: AdminSearchExecuteParams
+    ): Promise<PaginatedListOutput<OwnerPromotion>> {
+        const { accommodationId, ...plainFilters } = params.entityFilters;
+        const extraConditions = [...(params.extraConditions ?? [])];
+        if (typeof accommodationId === 'string' && accommodationId.length > 0) {
+            extraConditions.push(
+                eq(ownerPromotions.entityType, OwnerPromotionEntityTypeEnum.ACCOMMODATION),
+                eq(ownerPromotions.entityId, accommodationId)
+            );
+        }
+        return super._executeAdminSearch({
+            ...params,
+            entityFilters: plainFilters,
+            extraConditions: extraConditions.length > 0 ? extraConditions : undefined
+        });
     }
 
     /**
@@ -179,8 +202,8 @@ export class OwnerPromotionService extends BaseCrudService<
 
     /**
      * Lifecycle hook before create. Validates the target (no FK: the listing must
-     * exist and be the owner's, and `accommodationId` is dual-written equal to
-     * `entityId`, HOS-2270), checks the benefit (a `special_offer` text is moderated)
+     * exist and be the owner's; the input `accommodationId` is mapped to `entityId`,
+     * HOS-2270/HOS-2361), checks the benefit (a `special_offer` text is moderated)
      * and derives a unique slug (NOT NULL, no DB default) when none is supplied.
      */
     protected async _beforeCreate(
@@ -209,7 +232,8 @@ export class OwnerPromotionService extends BaseCrudService<
             (data.lifecycleState ?? LifecycleStatusEnum.ACTIVE) === LifecycleStatusEnum.ACTIVE
                 ? new Date()
                 : null;
-        return { ...data, ...target, slug, firstActivatedAt };
+        const { accommodationId: _inputAccommodationId, ...promotionData } = data;
+        return { ...promotionData, ...target, slug, firstActivatedAt };
     }
 
     protected _canUpdate(actor: Actor, entity: OwnerPromotion): void {
@@ -293,9 +317,9 @@ export class OwnerPromotionService extends BaseCrudService<
         // HOS-2590: a VIP-only promotion reaches only a reader whose scope has `vip`.
         const { touristAudiences, audienceCondition } = resolvePublicAudienceFilter({ ctx });
 
-        // D-4 (SPEC-285): when the caller supplies accommodationId, use the
-        // OR query that includes owner-wide (accommodationId IS NULL) promos for
-        // the same owner — these would be silently invisible otherwise.
+        // D-4 (SPEC-285): when the caller supplies accommodationId (HTTP input), use
+        // the OR query that includes owner-wide (entity_id IS NULL) promos for the
+        // same owner — these would be silently invisible otherwise.
         if (params.accommodationId) {
             const accommodation = await this.accommodationModel.findById(params.accommodationId);
             if (!accommodation) {
@@ -410,7 +434,7 @@ export class OwnerPromotionService extends BaseCrudService<
                         { entitlementKey: 'vip_only_promotions' }
                     );
                 }
-                // HOS-2270: target-dependent rules + dual write on re-target.
+                // HOS-2270/HOS-2361: target-dependent rules on re-target.
                 const extra = await validatePromotionUpdate({
                     previous: prev,
                     data,
@@ -419,8 +443,9 @@ export class OwnerPromotionService extends BaseCrudService<
                     experienceModel: this.experienceModel,
                     tx: ctx.tx
                 });
+                const { accommodationId: _inputAccommodationId, ...updateData } = data;
                 return {
-                    ...data,
+                    ...updateData,
                     ...extra,
                     ...resolveActivationStamps({
                         previous: prev,
@@ -431,7 +456,8 @@ export class OwnerPromotionService extends BaseCrudService<
                 } as Partial<OwnerPromotion>;
             }
         }
-        return data as Partial<OwnerPromotion>;
+        const { accommodationId: _inputAccommodationId, ...updateData } = data;
+        return updateData as Partial<OwnerPromotion>;
     }
 
     /** Emits `owner_promotion.created` after a promotion is persisted (G-4, SPEC-285). */
@@ -445,7 +471,7 @@ export class OwnerPromotionService extends BaseCrudService<
             promotionId: entity.id,
             ownerId: entity.ownerId,
             slug: entity.slug,
-            accommodationId: entity.accommodationId ?? null,
+            accommodationId: entity.entityId ?? null,
             timestamp: new Date()
         });
         return entity;
@@ -539,7 +565,6 @@ export class OwnerPromotionService extends BaseCrudService<
                 const visibilityCondition = buildAccommodationVisibilityCondition();
                 const conditions = [windowCondition, audienceCondition, visibilityCondition];
                 if (validated.accommodationId) {
-                    // Dual read (HOS-2270, release N).
                     conditions.push(accommodationTargetCondition(validated.accommodationId));
                 }
 

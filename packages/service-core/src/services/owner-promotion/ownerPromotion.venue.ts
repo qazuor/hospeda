@@ -95,7 +95,6 @@ export function buildVenueCreateInput(args: {
         ownerId: venue.ownerId,
         entityType: OwnerPromotionEntityTypeEnum.VENUE,
         entityId: venue.id,
-        accommodationId: null,
         title: request.title,
         description: isSpecial ? (request.specialOfferText ?? null) : (request.description ?? null),
         discountType: request.discountType,

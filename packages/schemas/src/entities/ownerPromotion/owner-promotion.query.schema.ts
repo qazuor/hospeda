@@ -125,7 +125,9 @@ export const OwnerPromotionListItemSchema = OwnerPromotionObjectSchema.pick({
     id: true,
     slug: true,
     ownerId: true,
-    accommodationId: true,
+    // HOS-2270: the promotion target (entityType + entityId; entityId null is owner-wide).
+    entityType: true,
+    entityId: true,
     title: true,
     discountType: true,
     discountValue: true,

@@ -64,14 +64,12 @@ const base = {
 const experiencePromotion = {
     ...base,
     entityType: 'experience',
-    entityId: '22222222-2222-4222-8222-222222222222',
-    accommodationId: null
+    entityId: '22222222-2222-4222-8222-222222222222'
 };
 const accommodationPromotion = {
     ...base,
     entityType: 'accommodation',
-    entityId: '33333333-3333-4333-8333-333333333333',
-    accommodationId: '33333333-3333-4333-8333-333333333333'
+    entityId: '33333333-3333-4333-8333-333333333333'
 };
 
 function app(route: Hono<AppBindings>, path = '/case') {

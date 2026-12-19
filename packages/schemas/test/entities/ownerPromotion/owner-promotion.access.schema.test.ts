@@ -9,8 +9,8 @@ import { createMinimalOwnerPromotion } from '../../fixtures/ownerPromotion.fixtu
 /**
  * Regression coverage for SPEC-143 smoke finding F-ADMIN-OWNERPROMO.
  *
- * A promotion can target ALL of the owner's accommodations (`accommodationId`
- * is nullable), in which case the admin relation loader returns
+ * A promotion can target ALL of the owner's accommodations (`entityId` is null),
+ * in which case the admin relation loader returns
  * `accommodation: null`. The admin list response is validated against
  * {@link OwnerPromotionAdminSchema}; when the relation fields were declared
  * `.optional()` (undefined-only) the null relation failed validation and the
@@ -42,7 +42,7 @@ describe('OwnerPromotionAdminSchema — nullable relations (F-ADMIN-OWNERPROMO)'
  *
  * Before this fix both schemas declared `accommodation` as `.optional()` only
  * (allowing undefined but NOT null). A promotion targeting ALL of an owner's
- * accommodations has `accommodationId = null`, so the relation loader returns
+ * accommodations has `entityId = null`, so the relation loader returns
  * `accommodation: null`; the schema rejected it, causing a 500 on list
  * endpoints. The fix changes both schemas to `.nullable().optional()`.
  */
@@ -51,7 +51,8 @@ describe('OwnerPromotionPublicSchema — nullable accommodation relation (bug #6
     const minimalPublicPayload = () => ({
         id: createMinimalOwnerPromotion().id,
         slug: createMinimalOwnerPromotion().slug,
-        accommodationId: null,
+        entityType: 'accommodation' as const,
+        entityId: null,
         title: 'Summer Special Discount',
         discountType: 'percentage' as const,
         discountValue: 20,
@@ -88,7 +89,8 @@ describe('OwnerPromotionProtectedSchema — nullable accommodation relation (bug
         return {
             id: base.id,
             slug: base.slug,
-            accommodationId: null,
+            entityType: 'accommodation' as const,
+            entityId: null,
             title: base.title,
             discountType: 'percentage' as const,
             discountValue: 20,

@@ -39,9 +39,8 @@ export async function handleListingPromotions(
             if (promotion.entityId) venueIds.add(promotion.entityId);
         } else if (promotion.entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE) {
             if (promotion.entityId) experienceIds.add(promotion.entityId);
-        } else {
-            const id = promotion.entityId ?? promotion.accommodationId;
-            if (id) accommodationIds.add(id);
+        } else if (promotion.entityId) {
+            accommodationIds.add(promotion.entityId);
         }
     }
     const places = await ownerPromotionTouristModel.findPublicPlaces({

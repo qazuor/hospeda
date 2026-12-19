@@ -99,7 +99,6 @@ const BASE_PROMOTION = {
     id: '99999999-9999-4999-8999-999999999999',
     slug: 'summer-deal',
     ownerId: IDS.ownerPremium,
-    accommodationId: null,
     title: 'Summer deal',
     description: null,
     discountType: 'percentage',

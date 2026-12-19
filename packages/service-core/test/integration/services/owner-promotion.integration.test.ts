@@ -2,7 +2,7 @@
  * SPEC-080 — OwnerPromotionService.getById() relation-loading integration test.
  *
  * Verifies against a real PostgreSQL database that OwnerPromotionService
- * .getById() resolves `owner` and `accommodation` into populated nested objects.
+ * .getById() resolves the `owner` relation and carries the polymorphic target.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OwnerPromotionService } from '../../../src/services/owner-promotion/ownerPromotion.service';
@@ -28,7 +28,7 @@ describe('SPEC-080 — OwnerPromotionService.getById relation loading', () => {
         await closeServiceTestPool();
     });
 
-    it('returns populated `owner` and `accommodation` objects (not FK strings)', async () => {
+    it('returns the populated `owner` relation and the entity target', async () => {
         await withServiceTestTransaction(async (tx) => {
             const seeded = await seedOwnerPromotion(tx);
             const actor = createSuperAdminActor();
@@ -42,14 +42,13 @@ describe('SPEC-080 — OwnerPromotionService.getById relation loading', () => {
 
             expect(result.data.id).toBe(seeded.promotionId);
             expect(result.data.ownerId).toBe(seeded.ownerId);
-            expect(result.data.accommodationId).toBe(seeded.accommodationId);
+            expect(result.data.entityType).toBe('accommodation');
+            expect(result.data.entityId).toBe(seeded.accommodationId);
 
             const data = result.data as unknown as {
                 owner?: { id?: string } | null;
-                accommodation?: { id?: string } | null;
             };
             expect(data.owner?.id).toBe(seeded.ownerId);
-            expect(data.accommodation?.id).toBe(seeded.accommodationId);
         });
     });
 

@@ -1,5 +1,4 @@
 import type {
-    AccommodationIdType,
     OwnerPromotion,
     OwnerPromotionCreateInput,
     OwnerPromotionIdType,
@@ -22,15 +21,13 @@ export class OwnerPromotionFactoryBuilder {
     }
 
     build(): OwnerPromotion {
-        const accommodationId = getMockId('accommodation') as AccommodationIdType;
+        const entityId = getMockId('accommodation') as string;
         return {
             id: getMockId('ownerPromotion') as OwnerPromotionIdType,
             slug: 'test-promotion',
             ownerId: getMockId('user') as UserIdType,
-            accommodationId,
-            // HOS-2270: dual-written pair, equal to the legacy column.
             entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
-            entityId: accommodationId,
+            entityId,
             title: 'Test Promotion',
             description: 'A valid promotion description',
             discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE,
@@ -64,7 +61,8 @@ export const createMockOwnerPromotionCreateInput = (
 ): OwnerPromotionCreateInput => {
     return {
         ownerId: getMockId('user') as UserIdType,
-        accommodationId: getMockId('accommodation') as AccommodationIdType,
+        entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+        entityId: getMockId('accommodation') as string,
         title: 'Test Promotion',
         description: 'A valid promotion description',
         discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE,

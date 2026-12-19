@@ -80,7 +80,6 @@ const makePromotion = (overrides: Readonly<Record<string, unknown>> = {}) => ({
     id: VALID_UUID,
     slug: 'test-promo-slug',
     ownerId: OWNER_ID,
-    accommodationId: null,
     entityType: 'accommodation',
     entityId: null,
     title: 'Test Promotion',

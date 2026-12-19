@@ -55,8 +55,7 @@ describe('resolvePromotionTarget', () => {
 
         expect(target).toEqual({
             entityType: 'experience',
-            entityId: LISTING,
-            accommodationId: null
+            entityId: LISTING
         });
     });
 
@@ -99,8 +98,7 @@ describe('resolvePromotionTarget', () => {
 
         expect(target).toEqual({
             entityType: 'venue',
-            entityId: LISTING,
-            accommodationId: null
+            entityId: LISTING
         });
     });
 
@@ -145,7 +143,7 @@ describe('resolvePromotionTarget', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.VALIDATION_ERROR });
     });
 
-    it('AC-19: an accommodation write fills both columns with the same id, whichever came', async () => {
+    it('maps the accommodation input id into entityId whichever field came', async () => {
         const fromLegacy = await resolvePromotionTarget({
             ownerId: OWNER,
             accommodationId: LISTING,
@@ -159,8 +157,7 @@ describe('resolvePromotionTarget', () => {
 
         expect(fromLegacy).toEqual({
             entityType: 'accommodation',
-            entityId: LISTING,
-            accommodationId: LISTING
+            entityId: LISTING
         });
         expect(fromEntity).toEqual(fromLegacy);
     });
@@ -172,8 +169,7 @@ describe('resolvePromotionTarget', () => {
 
         expect(target).toEqual({
             entityType: 'accommodation',
-            entityId: null,
-            accommodationId: null
+            entityId: null
         });
         expect(deps.accommodationModel.findById).not.toHaveBeenCalled();
     });
@@ -345,7 +341,7 @@ describe('validatePromotionUpdate', () => {
         expect(moderate).not.toHaveBeenCalled();
     });
 
-    it('AC-19: re-targeting an accommodation promotion keeps both columns equal', async () => {
+    it('re-targeting an accommodation promotion maps the input id to entityId', async () => {
         const extra = await validatePromotionUpdate({
             previous: {
                 ...previous,
@@ -355,6 +351,6 @@ describe('validatePromotionUpdate', () => {
             ...models({ ownerId: OWNER })
         });
 
-        expect(extra).toEqual({ entityId: LISTING, accommodationId: LISTING });
+        expect(extra).toEqual({ entityId: LISTING });
     });
 });
