@@ -155,7 +155,10 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
   "ENABLED_DYNAMIC_ENTITY_TYPES": [
     "ACCOMMODATION",
     "VENUE",
+    "POST",
+    "EVENT",
     "EXPERIENCE",
+    "PARTNER",
     "WHATS_NEW",
   ],
   "EXPERIENCE_PROMOTION_DISCOUNT_TYPES": [

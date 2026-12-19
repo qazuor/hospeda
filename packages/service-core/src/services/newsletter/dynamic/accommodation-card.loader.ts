@@ -4,7 +4,7 @@ import { getMediaUrl } from '@repo/media';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { ServiceContext } from '../../../types/index.js';
 import { DynamicResolutionError } from './dynamic-resolution.error.js';
-import type { DynamicCard, LocalizedCard } from './dynamic-source.port.js';
+import type { DynamicCard, LocalizedCard, PartnerPresencePort } from './dynamic-source.port.js';
 
 /** Newsletter card cover: 320x240 (the email renders it at 160x120), smart crop. */
 const COVER_TRANSFORM = 'w_320,h_240,c_fill,g_auto,q_auto,f_auto';
@@ -36,6 +36,8 @@ export interface CardLoaderInput {
     readonly locales: readonly Locale[];
     readonly siteUrl: string;
     readonly ctx?: ServiceContext;
+    readonly now?: Date;
+    readonly partnerPresence?: PartnerPresencePort;
 }
 
 /** Registered card loader for an enabled entity type. */

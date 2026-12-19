@@ -472,6 +472,27 @@
                 "draftByPlanHelpNoPlan": "Podés editarlo o quitarlo, pero no publicarlo ni reactivarlo con este plan.",
                 "upsellCta": "Ver planes"
             },
+            "venueEventStats": {
+                "tabAgenda": "Agenda",
+                "tabStats": "Estadísticas",
+                "title": "Estadísticas de tus eventos",
+                "intro": "Compará cómo le fue a cada evento de tu agenda en el período que elijas.",
+                "window7d": "7 días",
+                "window30d": "30 días",
+                "window90d": "90 días",
+                "colEvent": "Evento",
+                "colWhen": "Cuándo",
+                "colViews": "Veces que se mostró",
+                "colTicketClicks": "Clics en entradas",
+                "colNotifyMe": "Avisame",
+                "colGuestList": "Lista de invitados",
+                "unique": "únicos",
+                "empty": "Todavía no hay datos de tus eventos en este período.",
+                "locked": "Las estadísticas por evento están disponibles desde el plan {{plan}}.",
+                "lockedNoPlan": "Las estadísticas por evento están disponibles en un plan superior.",
+                "notMeasured": "no medido",
+                "sortBy": "Ordenar por"
+            },
             "lockedSection": {
                 "vaciar": "Vaciar",
                 "vaciarTitle": "Vaciar la sección",

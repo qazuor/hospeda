@@ -21,6 +21,14 @@ export {
     getVenueDailySpecials,
     replaceVenueDailySpecials
 } from './venue.daily-specials';
+// Per-event statistics helpers (HOS-2265) — the premium agenda comparison panel
+export {
+    DEFAULT_EVENT_METRIC_PROVIDERS,
+    type EventMetricProvider,
+    type GetVenueEventStatsInput,
+    GetVenueEventStatsInputSchema,
+    getVenueEventStats
+} from './venue.event-stats';
 // Venue events helpers (HOS-1042) — the agenda, read whole and written whole
 export { getVenueEvents, replaceVenueEvents } from './venue.events';
 // FAQ helpers

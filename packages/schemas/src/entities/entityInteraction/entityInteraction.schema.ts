@@ -42,11 +42,11 @@ export const INTERACTION_KINDS_BY_ENTITY_TYPE: Readonly<
         EntityInteractionKindEnum.WEBSITE_CLICK,
         EntityInteractionKindEnum.INSTAGRAM_CLICK,
         EntityInteractionKindEnum.TICKET_CLICK,
-        EntityInteractionKindEnum.WHATSAPP_CLICK
-        // EVENT_IMPRESSION is deliberately NOT admitted yet: nothing emits it, so
-        // accepting it would only let a script seed a metric nobody reads.
-        // HOS-2265 adds it here when it ships the emitter (the enum value and the
-        // DB CHECK already allow it, so no migration is needed).
+        EntityInteractionKindEnum.WHATSAPP_CLICK,
+        // HOS-2265: an impression of a venue event, emitted by the agenda section
+        // of the public detail page. Not a contact tap; excluded from the
+        // contact-click aggregates in the model.
+        EntityInteractionKindEnum.EVENT_IMPRESSION
     ],
     // HOS-2187: the channels each public page really offers. Accommodations and
     // experiences have no Instagram/map/ticket counter, so the pairs are closed
@@ -76,8 +76,12 @@ export const EVENT_INTERACTION_KINDS: readonly EntityInteractionKindEnum[] = [
  * The client sends only what it cannot usefully lie about. `visitorHash` is
  * computed server-side and never accepted from the caller.
  *
- * Cross-field rules: `kind` must be valid for `entityType`, `eventId` is
- * mandatory for event kinds and forbidden for the rest.
+ * Cross-field rules: `kind` must be valid for `entityType`; an event kind
+ * (`TICKET_CLICK`, `EVENT_IMPRESSION`) requires an event reference; the rest
+ * forbid one. `TICKET_CLICK` names ONE event with `eventId`; an
+ * `EVENT_IMPRESSION` may instead name up to 30 events in one beacon with
+ * `eventIds` (the agenda section emits one request per page, HOS-2265).
+ * `eventId` and `eventIds` are mutually exclusive.
  */
 export const EntityInteractionCaptureBodySchema = z
     .object({
@@ -91,6 +95,16 @@ export const EntityInteractionCaptureBodySchema = z
         eventId: z
             .string({ message: 'zodError.entityInteraction.eventId.invalidUuid' })
             .uuid({ message: 'zodError.entityInteraction.eventId.invalidUuid' })
+            .optional(),
+        eventIds: z
+            .array(
+                z.string({ message: 'zodError.entityInteraction.eventId.invalidUuid' }).uuid({
+                    message: 'zodError.entityInteraction.eventId.invalidUuid'
+                })
+            )
+            .min(1, { message: 'zodError.entityInteraction.eventIds.min' })
+            .max(30, { message: 'zodError.entityInteraction.eventIds.max' })
+            .transform((ids) => [...new Set(ids)])
             .optional()
     })
     .superRefine((value, ctx) => {
@@ -103,15 +117,41 @@ export const EntityInteractionCaptureBodySchema = z
             });
             return;
         }
+        const hasEventId = value.eventId !== undefined;
+        const hasEventIds = value.eventIds !== undefined;
+        if (hasEventId && hasEventIds) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['eventIds'],
+                message: 'zodError.entityInteraction.eventIds.exclusiveWithEventId'
+            });
+            return;
+        }
+        if (hasEventIds && value.kind !== EntityInteractionKindEnum.EVENT_IMPRESSION) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['eventIds'],
+                message: 'zodError.entityInteraction.eventIds.notForKind'
+            });
+            return;
+        }
         const isEventKind = EVENT_INTERACTION_KINDS.includes(value.kind);
-        if (isEventKind && value.eventId === undefined) {
+        if (isEventKind && value.kind === EntityInteractionKindEnum.EVENT_IMPRESSION) {
+            if (!hasEventId && !hasEventIds) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    path: ['eventId'],
+                    message: 'zodError.entityInteraction.eventId.required'
+                });
+            }
+        } else if (isEventKind && !hasEventId) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ['eventId'],
                 message: 'zodError.entityInteraction.eventId.required'
             });
         }
-        if (!isEventKind && value.eventId !== undefined) {
+        if (!isEventKind && hasEventId) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ['eventId'],

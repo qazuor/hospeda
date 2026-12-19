@@ -66,6 +66,28 @@ describe('sendInteractionBeacon (HOS-2256)', () => {
         expect(JSON.parse(await blobText(blob))).toMatchObject({ eventId: EVENT });
     });
 
+    it('includes the eventIds batch for an EVENT_IMPRESSION and omits it when empty (HOS-2265)', async () => {
+        const beacon = vi.fn().mockReturnValue(true);
+        navigator.sendBeacon = beacon;
+
+        const EVENT_2 = '770e8400-e29b-41d4-a716-446655440000';
+        sendInteractionBeacon({
+            entityId: VENUE,
+            kind: 'EVENT_IMPRESSION' as never,
+            eventIds: [EVENT, EVENT_2]
+        });
+        expect(JSON.parse(await blobText(beacon.mock.calls[0]?.[1] as Blob))).toEqual({
+            entityType: 'VENUE',
+            entityId: VENUE,
+            kind: 'EVENT_IMPRESSION',
+            eventIds: [EVENT, EVENT_2]
+        });
+
+        sendInteractionBeacon({ entityId: VENUE, kind: 'EVENT_IMPRESSION' as never, eventIds: [] });
+        const lastBlob = beacon.mock.calls[beacon.mock.calls.length - 1]?.[1] as Blob;
+        expect(JSON.parse(await blobText(lastBlob))).not.toHaveProperty('eventIds');
+    });
+
     it('falls back to fetch with keepalive when sendBeacon returns false', () => {
         navigator.sendBeacon = vi.fn().mockReturnValue(false);
         const fetchSpy = vi.fn().mockResolvedValue({ ok: true });

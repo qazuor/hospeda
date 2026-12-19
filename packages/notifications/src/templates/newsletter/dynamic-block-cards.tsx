@@ -41,7 +41,10 @@ export interface DynamicBlockCardsProps {
 const CTA = {
     ACCOMMODATION: { es: 'Ver alojamiento', en: 'View accommodation', pt: 'Ver hospedagem' },
     VENUE: { es: 'Ver local', en: 'View venue', pt: 'Ver estabelecimento' },
-    EXPERIENCE: { es: 'Ver experiencia', en: 'View experience', pt: 'Ver experiência' }
+    POST: { es: 'Leer nota', en: 'Read article', pt: 'Ler publicação' },
+    EVENT: { es: 'Ver evento', en: 'View event', pt: 'Ver evento' },
+    EXPERIENCE: { es: 'Ver experiencia', en: 'View experience', pt: 'Ver experiência' },
+    PARTNER: { es: 'Ver partner', en: 'View partner', pt: 'Ver parceiro' }
 } as const satisfies Record<string, Record<NewsletterCardLocale, string>>;
 
 function isListingEntityType(entityType: string): entityType is keyof typeof CTA {
