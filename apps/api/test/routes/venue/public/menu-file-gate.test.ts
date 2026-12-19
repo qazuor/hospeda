@@ -225,7 +225,7 @@ describe('HOS-1792 public venue menu file gate', () => {
             error: null
         } as never);
         const data = await get(BY_SLUG, '/slug/test-venue');
-        expect(data.venueEvents).toEqual([{ id: 'active', isActive: true }]);
+        expect(data.venueEvents).toEqual([{ id: 'active', isActive: true, isFeatured: false }]);
         expect(data.dailySpecials).toEqual([{ id: 'one' }, { id: 'two' }]);
 
         vi.mocked(getVenueEvents).mockResolvedValueOnce({
