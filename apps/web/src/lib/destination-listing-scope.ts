@@ -9,16 +9,7 @@
  * (country, region, city) keeps the exact `destinationId` filter it always had
  * (owner decision, 19/12/2026: country and region stay as they are).
  */
-import { DESTINATION_TYPE_DEPARTMENT } from './seo/thin-destination';
-
-/** `DestinationTypeEnum.PROVINCE` (hierarchy level 2). */
-const DESTINATION_TYPE_PROVINCE = 'PROVINCE' as const;
-
-/** The destination types whose pages list their whole subtree. */
-const SUBTREE_LISTING_TYPES: ReadonlySet<string> = new Set([
-    DESTINATION_TYPE_DEPARTMENT,
-    DESTINATION_TYPE_PROVINCE
-]);
+import { listsDestinationSubtree } from './seo/thin-destination';
 
 /**
  * The destination filter for a list read: exactly one of `destinationId`
@@ -43,7 +34,7 @@ export function buildDestinationListingScope({
     readonly destinationId: string;
     readonly destinationType: string | null | undefined;
 }): DestinationListingScope {
-    if (destinationType && SUBTREE_LISTING_TYPES.has(destinationType)) {
+    if (listsDestinationSubtree({ destinationType })) {
         return { ancestorId: destinationId };
     }
     return { destinationId };
