@@ -3552,6 +3552,11 @@
                 "int": "Os acompanhantes devem ser um número inteiro",
                 "range": "Os acompanhantes devem estar entre 0 e 10"
             }
+        },
+        "eventStats": {
+            "window": {
+                "invalid": "A janela deve ser de 7, 30 ou 90 dias"
+            }
         }
     },
     "venueFeature": {
@@ -5402,6 +5407,12 @@
             "window": {
                 "invalid": "O período deve ser de 7, 30 ou 90 dias"
             }
+        },
+        "eventIds": {
+            "exclusiveWithEventId": "Use eventId ou eventIds, não ambos",
+            "max": "São permitidos no máximo 30 eventos por registro",
+            "min": "Informe pelo menos um evento",
+            "notForKind": "eventIds só se aplica a impressões de eventos"
         }
     },
     "listingEngagement": {

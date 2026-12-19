@@ -4,7 +4,51 @@
     "slug": "departamento-islas-del-ibicuy",
     "name": "Departamento Islas del Ibicuy",
     "summary": "El departamento Islas del Ibicuy tiene su cabecera en Villa Paranacito, donde el delta se recorre en lancha, canoa o kayak, y lo completan los municipios de Ibicuy y Ceibas.",
+    "summaryI18n": {
+        "es": "El departamento Islas del Ibicuy tiene su cabecera en Villa Paranacito, donde el delta se recorre en lancha, canoa o kayak, y lo completan los municipios de Ibicuy y Ceibas.",
+        "pt": "O Departamento Islas del Ibicuy tem sua sede em Villa Paranacito, onde o delta é percorrido de lancha, canoa ou caiaque, e também inclui os municípios de Ibicuy e Ceibas.",
+        "en": "The Islas del Ibicuy Department has its administrative seat in Villa Paranacito, where the delta can be explored by motorboat, canoe or kayak, and also includes the municipalities of Ibicuy and Ceibas."
+    },
     "description": "## El departamento Islas del Ibicuy\n\nEl departamento Islas del Ibicuy está en la provincia de Entre Ríos y su cabecera es Villa Paranacito. Tiene una superficie de 4.500 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 14.000 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.\n\n## Localidades\n\nVilla Paranacito, Ibicuy y Ceibas son los tres municipios del departamento, y en Hospeda podés buscar alojamiento en los tres.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. Ceibas está en un nodo vial clave del sur entrerriano, donde se separan las rutas nacionales 12 y 14, y a Villa Paranacito se llega por la Ruta Nacional 12, que luego se conecta con la Ruta Provincial 46.\n\nDesde Villa Paranacito, la cabecera, hay unos 160 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 350 km hasta Paraná por la Ruta Nacional 12 y unos 175 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nEl delta se recorre en lancha, canoa o kayak. En Ibicuy podés conocer el puerto y la histórica estación de trasbordo del ferrobarco, que funcionó durante más de 70 años. En Ceibas se pueden registrar más de 250 especies de fauna, especialmente en su Reserva Natural.\n\n## Fiestas\n\nVilla Paranacito celebra la tradicional Fiesta de las Carrozas Náuticas, un evento lleno de color.",
+    "descriptionI18n": {
+        "es": "## El departamento Islas del Ibicuy\n\nEl departamento Islas del Ibicuy está en la provincia de Entre Ríos y su cabecera es Villa Paranacito. Tiene una superficie de 4.500 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 14.000 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.\n\n## Localidades\n\nVilla Paranacito, Ibicuy y Ceibas son los tres municipios del departamento, y en Hospeda podés buscar alojamiento en los tres.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. Ceibas está en un nodo vial clave del sur entrerriano, donde se separan las rutas nacionales 12 y 14, y a Villa Paranacito se llega por la Ruta Nacional 12, que luego se conecta con la Ruta Provincial 46.\n\nDesde Villa Paranacito, la cabecera, hay unos 160 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 350 km hasta Paraná por la Ruta Nacional 12 y unos 175 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nEl delta se recorre en lancha, canoa o kayak. En Ibicuy podés conocer el puerto y la histórica estación de trasbordo del ferrobarco, que funcionó durante más de 70 años. En Ceibas se pueden registrar más de 250 especies de fauna, especialmente en su Reserva Natural.\n\n## Fiestas\n\nVilla Paranacito celebra la tradicional Fiesta de las Carrozas Náuticas, un evento lleno de color.",
+        "pt": "## O Departamento Islas del Ibicuy\n\nO Departamento Islas del Ibicuy fica na província de Entre Ríos e sua sede é Villa Paranacito. Tem uma área de 4.500 km², segundo os dados do IGN publicados pela Dirección de Estadística de Entre Ríos, e 14.000 habitantes, segundo os resultados definitivos do Censo 2022 do INDEC. É o departamento menos populoso de Entre Ríos.\n\n## Localidades\n\nVilla Paranacito, Ibicuy e Ceibas são os três municípios do departamento, e na Hospeda você pode buscar hospedagem nos três.\n\n## Rotas e distâncias\n\nA Ruta Nacional 12 atravessa o departamento. Ceibas fica em um importante entroncamento rodoviário do sul de Entre Ríos, onde se separam as rutas nacionais 12 e 14, e a Villa Paranacito se chega pela Ruta Nacional 12, que depois se conecta com a Ruta Provincial 46.\n\nDesde Villa Paranacito, a sede, são cerca de 160 km até Concepción del Uruguay pela Ruta Nacional 14, cerca de 350 km até Paraná pela Ruta Nacional 12 e cerca de 175 km até Buenos Aires pelas rutas nacionais 12 e 9.\n\n## O que conhecer\n\nO delta é percorrido de lancha, canoa ou caiaque. Em Ibicuy, você pode conhecer o porto e a histórica estação de transbordo da balsa ferroviária, que funcionou por mais de 70 anos. Em Ceibas, é possível registrar mais de 250 espécies de fauna, especialmente em sua Reserva Natural.\n\n## Festas\n\nVilla Paranacito celebra a tradicional Fiesta de las Carrozas Náuticas, um evento cheio de cor.",
+        "en": "## The Islas del Ibicuy Department\n\nThe Islas del Ibicuy Department is in the province of Entre Ríos and its administrative seat is Villa Paranacito. It covers 4,500 km², according to IGN data published by the Dirección de Estadística de Entre Ríos, and has 14,000 inhabitants according to the definitive results of INDEC's Censo 2022. It is the least populous department in Entre Ríos.\n\n## Localities\n\nVilla Paranacito, Ibicuy and Ceibas are the department's three municipalities, and on Hospeda you can search for accommodation in all three.\n\n## Routes and distances\n\nRuta Nacional 12 crosses the department. Ceibas is at a key road junction in southern Entre Ríos, where national routes 12 and 14 diverge, and Villa Paranacito is reached via Ruta Nacional 12, which then connects with Ruta Provincial 46.\n\nFrom Villa Paranacito, the administrative seat, it is about 160 km to Concepción del Uruguay via Ruta Nacional 14, about 350 km to Paraná via Ruta Nacional 12 and about 175 km to Buenos Aires via national routes 12 and 9.\n\n## What to see\n\nThe delta can be explored by motorboat, canoe or kayak. In Ibicuy, you can visit the port and the historic train ferry transfer station, which operated for more than 70 years. In Ceibas, more than 250 species of fauna can be recorded, especially in its Reserva Natural.\n\n## Festivals\n\nVilla Paranacito celebrates the traditional Fiesta de las Carrozas Náuticas, a colorful event."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "844b9e82a9118b6694d25312d4ecc49cdb6ccde82a219eecf5bddb399132a028"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "844b9e82a9118b6694d25312d4ecc49cdb6ccde82a219eecf5bddb399132a028"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "2f1397cf5d38b7e406b29133595dd95f8d9cd070f9df20055d0c5cc76ee80972"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "2f1397cf5d38b7e406b29133595dd95f8d9cd070f9df20055d0c5cc76ee80972"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -49,22 +93,62 @@
     "faqs": [
         {
             "question": "¿Cuál es la cabecera del departamento Islas del Ibicuy?",
+            "questionI18n": {
+                "es": "¿Cuál es la cabecera del departamento Islas del Ibicuy?",
+                "pt": "Qual é a sede do Departamento Islas del Ibicuy?",
+                "en": "What is the administrative seat of the Islas del Ibicuy Department?"
+            },
             "answer": "Villa Paranacito, según el sitio oficial de turismo de Entre Ríos.",
+            "answerI18n": {
+                "es": "Villa Paranacito, según el sitio oficial de turismo de Entre Ríos.",
+                "pt": "Villa Paranacito, segundo o site oficial de turismo de Entre Ríos.",
+                "en": "Villa Paranacito, according to Entre Ríos' official tourism website."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Ceibas e Ibicuy pertenecen al departamento Islas del Ibicuy?",
+            "questionI18n": {
+                "es": "¿Ceibas e Ibicuy pertenecen al departamento Islas del Ibicuy?",
+                "pt": "Ceibas e Ibicuy pertencem ao Departamento Islas del Ibicuy?",
+                "en": "Do Ceibas and Ibicuy belong to the Islas del Ibicuy Department?"
+            },
             "answer": "Sí. Ceibas, Ibicuy y Villa Paranacito son los tres municipios del departamento.",
+            "answerI18n": {
+                "es": "Sí. Ceibas, Ibicuy y Villa Paranacito son los tres municipios del departamento.",
+                "pt": "Sim. Ceibas, Ibicuy e Villa Paranacito são os três municípios do departamento.",
+                "en": "Yes. Ceibas, Ibicuy and Villa Paranacito are the department's three municipalities."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Cuántos habitantes tiene el departamento Islas del Ibicuy?",
+            "questionI18n": {
+                "es": "¿Cuántos habitantes tiene el departamento Islas del Ibicuy?",
+                "pt": "Quantos habitantes tem o Departamento Islas del Ibicuy?",
+                "en": "How many inhabitants does the Islas del Ibicuy Department have?"
+            },
             "answer": "14.000 según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.",
+            "answerI18n": {
+                "es": "14.000 según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.",
+                "pt": "14.000, segundo os resultados definitivos do Censo 2022 do INDEC. É o departamento menos populoso de Entre Ríos.",
+                "en": "14,000, according to the definitive results of INDEC's Censo 2022. It is the least populous department in Entre Ríos."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Cómo llego a Villa Paranacito desde Buenos Aires?",
+            "questionI18n": {
+                "es": "¿Cómo llego a Villa Paranacito desde Buenos Aires?",
+                "pt": "Como chego a Villa Paranacito a partir de Buenos Aires?",
+                "en": "How do I get to Villa Paranacito from Buenos Aires?"
+            },
             "answer": "Por las rutas nacionales 9 y 12: son 175 km según el portal de turismo de la Nación.",
+            "answerI18n": {
+                "es": "Por las rutas nacionales 9 y 12: son 175 km según el portal de turismo de la Nación.",
+                "pt": "Pelas rutas nacionais 9 e 12: são 175 km, segundo o portal nacional de turismo.",
+                "en": "Via national routes 9 and 12: it is 175 km, according to the national tourism portal."
+            },
             "category": "Cómo llegar"
         }
     ],

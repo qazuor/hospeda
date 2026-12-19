@@ -4,7 +4,51 @@
     "slug": "departamento-federacion",
     "name": "Departamento Federación",
     "summary": "El departamento Federación tiene su cabecera en la ciudad de Federación y reúne el Parque Termal, el Complejo Termal Daniel Tisocco de Chajarí y las playas de Santa Ana sobre el lago de Salto Grande.",
+    "summaryI18n": {
+        "es": "El departamento Federación tiene su cabecera en la ciudad de Federación y reúne el Parque Termal, el Complejo Termal Daniel Tisocco de Chajarí y las playas de Santa Ana sobre el lago de Salto Grande.",
+        "pt": "O Departamento Federación tem sua sede na cidade de Federación e reúne o Parque Termal, o Complejo Termal Daniel Tisocco de Chajarí e as praias de Santa Ana, às margens do lago de Salto Grande.",
+        "en": "Federación Department has its administrative seat in the city of Federación and includes Parque Termal, Complejo Termal Daniel Tisocco in Chajarí and the beaches of Santa Ana on Salto Grande lake."
+    },
     "description": "## El departamento Federación\n\nEl departamento Federación está en la provincia de Entre Ríos y su cabecera es la ciudad de Federación. Tiene una superficie de 3.760 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 78.691 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nEntre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores. Chajarí es más poblada, pero la cabecera es Federación. En Hospeda podés buscar alojamiento en Chajarí, Federación y Santa Ana.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Federación y Chajarí, y la Ruta Nacional 127 pasa por Los Conquistadores y San Jaime de la Frontera.\n\nDesde Federación, la cabecera, hay unos 190 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 320 km hasta Paraná por la Ruta Nacional 18 y unos 480 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEl corazón de Federación es su Parque Termal, pionero en la región, y el Museo de los Asentamientos recorre el pasado de la ciudad. En Chajarí está el Complejo Termal Daniel Tisocco, un predio parquizado de 42 hectáreas. Las playas de Santa Ana, sobre el lago de Salto Grande, están entre las más destacadas del perilago.\n\n## Fiestas\n\nFederación celebra la Fiesta Nacional del Lago, y Santa Ana, la Fiesta Nacional de la Sandía.",
+    "descriptionI18n": {
+        "es": "## El departamento Federación\n\nEl departamento Federación está en la provincia de Entre Ríos y su cabecera es la ciudad de Federación. Tiene una superficie de 3.760 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 78.691 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nEntre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores. Chajarí es más poblada, pero la cabecera es Federación. En Hospeda podés buscar alojamiento en Chajarí, Federación y Santa Ana.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Federación y Chajarí, y la Ruta Nacional 127 pasa por Los Conquistadores y San Jaime de la Frontera.\n\nDesde Federación, la cabecera, hay unos 190 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 320 km hasta Paraná por la Ruta Nacional 18 y unos 480 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEl corazón de Federación es su Parque Termal, pionero en la región, y el Museo de los Asentamientos recorre el pasado de la ciudad. En Chajarí está el Complejo Termal Daniel Tisocco, un predio parquizado de 42 hectáreas. Las playas de Santa Ana, sobre el lago de Salto Grande, están entre las más destacadas del perilago.\n\n## Fiestas\n\nFederación celebra la Fiesta Nacional del Lago, y Santa Ana, la Fiesta Nacional de la Sandía.",
+        "pt": "## O Departamento Federación\n\nO Departamento Federación fica na província de Entre Ríos e sua sede é a cidade de Federación. Tem uma superfície de 3.760 km², segundo os dados do IGN publicados pela Dirección de Estadística de Entre Ríos, e 78.691 habitantes, segundo os resultados definitivos do Censo 2022 do INDEC.\n\n## Localidades\n\nEntre seus municípios estão Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario e Los Conquistadores. Chajarí é mais populosa, mas a sede é Federación. Na Hospeda, você pode buscar hospedagem em Chajarí, Federación e Santa Ana.\n\n## Rotas e distâncias\n\nA Ruta Nacional 14 passa por Federación e Chajarí, e a Ruta Nacional 127 passa por Los Conquistadores e San Jaime de la Frontera.\n\nDesde Federación, a sede, há cerca de 190 km até Concepción del Uruguay pela Ruta Nacional 14, cerca de 320 km até Paraná pela Ruta Nacional 18 e cerca de 480 km até Buenos Aires pela Ruta Nacional 14.\n\n## O que conhecer\n\nO coração de Federación é seu Parque Termal, pioneiro na região, e o Museo de los Asentamientos apresenta o passado da cidade. Em Chajarí fica o Complejo Termal Daniel Tisocco, um terreno ajardinado de 42 hectares. As praias de Santa Ana, sobre o lago de Salto Grande, estão entre as mais destacadas da orla do lago.\n\n## Festas\n\nFederación celebra a Fiesta Nacional del Lago, e Santa Ana, a Fiesta Nacional de la Sandía.",
+        "en": "## Federación Department\n\nFederación Department is in the province of Entre Ríos, and its administrative seat is the city of Federación. It covers 3,760 km², according to IGN data published by Dirección de Estadística de Entre Ríos, and has 78,691 inhabitants according to the final results of INDEC's 2022 Census.\n\n## Localities\n\nIts municipalities include Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario and Los Conquistadores. Chajarí is more populous, but Federación is the administrative seat. On Hospeda, you can search for accommodation in Chajarí, Federación and Santa Ana.\n\n## Routes and distances\n\nRuta Nacional 14 passes through Federación and Chajarí, and Ruta Nacional 127 passes through Los Conquistadores and San Jaime de la Frontera.\n\nFrom Federación, the administrative seat, it is about 190 km to Concepción del Uruguay via Ruta Nacional 14, about 320 km to Paraná via Ruta Nacional 18 and about 480 km to Buenos Aires via Ruta Nacional 14.\n\n## What to see\n\nThe heart of Federación is its Parque Termal, a pioneer in the region, and Museo de los Asentamientos explores the city's past. Chajarí is home to Complejo Termal Daniel Tisocco, a landscaped site covering 42 hectares. The beaches of Santa Ana, on Salto Grande lake, are among the most notable on the lakefront.\n\n## Festivals\n\nFederación celebrates Fiesta Nacional del Lago, and Santa Ana celebrates Fiesta Nacional de la Sandía."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "c691f923fb2e66c80312c30609f7189845978e6163718c9bf5ca0030b6b9fe3a"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "c691f923fb2e66c80312c30609f7189845978e6163718c9bf5ca0030b6b9fe3a"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "e6ba3972c3cc077eb60a43956efb754aaa25349818e7a07f81721fd837304f81"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "e6ba3972c3cc077eb60a43956efb754aaa25349818e7a07f81721fd837304f81"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -49,27 +93,77 @@
     "faqs": [
         {
             "question": "¿Cuál es la cabecera del departamento Federación?",
+            "questionI18n": {
+                "es": "¿Cuál es la cabecera del departamento Federación?",
+                "pt": "Qual é a sede do Departamento Federación?",
+                "en": "What is the administrative seat of Federación Department?"
+            },
             "answer": "La ciudad de Federación. Chajarí es más poblada, pero no es la cabecera.",
+            "answerI18n": {
+                "es": "La ciudad de Federación. Chajarí es más poblada, pero no es la cabecera.",
+                "pt": "A cidade de Federación. Chajarí é mais populosa, mas não é a sede.",
+                "en": "The city of Federación. Chajarí is more populous, but it is not the administrative seat."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Qué ciudades tiene el departamento Federación?",
+            "questionI18n": {
+                "es": "¿Qué ciudades tiene el departamento Federación?",
+                "pt": "Quais cidades o Departamento Federación tem?",
+                "en": "Which cities does Federación Department have?"
+            },
             "answer": "Entre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores.",
+            "answerI18n": {
+                "es": "Entre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores.",
+                "pt": "Entre seus municípios estão Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario e Los Conquistadores.",
+                "en": "Its municipalities include Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario and Los Conquistadores."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Dónde hay termas en el departamento Federación?",
+            "questionI18n": {
+                "es": "¿Dónde hay termas en el departamento Federación?",
+                "pt": "Onde há termas no Departamento Federación?",
+                "en": "Where are there hot springs in Federación Department?"
+            },
             "answer": "En Federación, con su Parque Termal, y en Chajarí, con el Complejo Termal Daniel Tisocco, de 42 hectáreas.",
+            "answerI18n": {
+                "es": "En Federación, con su Parque Termal, y en Chajarí, con el Complejo Termal Daniel Tisocco, de 42 hectáreas.",
+                "pt": "Em Federación, com seu Parque Termal, e em Chajarí, com o Complejo Termal Daniel Tisocco, de 42 hectares.",
+                "en": "In Federación, with its Parque Termal, and in Chajarí, with Complejo Termal Daniel Tisocco, covering 42 hectares."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Qué fiestas nacionales hay en el departamento Federación?",
+            "questionI18n": {
+                "es": "¿Qué fiestas nacionales hay en el departamento Federación?",
+                "pt": "Quais festas nacionais há no Departamento Federación?",
+                "en": "Which national festivals are there in Federación Department?"
+            },
             "answer": "La Fiesta Nacional del Lago en Federación y la Fiesta Nacional de la Sandía en Santa Ana.",
+            "answerI18n": {
+                "es": "La Fiesta Nacional del Lago en Federación y la Fiesta Nacional de la Sandía en Santa Ana.",
+                "pt": "A Fiesta Nacional del Lago em Federación e a Fiesta Nacional de la Sandía em Santa Ana.",
+                "en": "Fiesta Nacional del Lago in Federación and Fiesta Nacional de la Sandía in Santa Ana."
+            },
             "category": "Eventos"
         },
         {
             "question": "¿A qué distancia está Federación de Paraná?",
+            "questionI18n": {
+                "es": "¿A qué distancia está Federación de Paraná?",
+                "pt": "A que distância Federación fica de Paraná?",
+                "en": "How far is Federación from Paraná?"
+            },
             "answer": "317 km por la Ruta Nacional 18, según el portal de turismo de la Nación.",
+            "answerI18n": {
+                "es": "317 km por la Ruta Nacional 18, según el portal de turismo de la Nación.",
+                "pt": "317 km pela Ruta Nacional 18, segundo o portal nacional de turismo.",
+                "en": "317 km via Ruta Nacional 18, according to the national tourism portal."
+            },
             "category": "Cómo llegar"
         }
     ],

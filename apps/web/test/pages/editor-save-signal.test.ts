@@ -47,7 +47,9 @@ const ISLANDS: Readonly<Record<string, string>> = {
     VenuePromotionsManager: 'src/components/venue/VenuePromotionsManager.client.tsx',
     VenueMenuManager: 'src/components/venue/VenueMenuManager.client.tsx',
     VenueDailySpecialsManager: 'src/components/venue/VenueDailySpecialsManager.client.tsx',
-    VenueEventsManager: 'src/components/venue/VenueEventsManager.client.tsx'
+    // HOS-2265 mounts the agenda editor through this tab pair (Agenda /
+    // Estadísticas), so the save-bar signal is one hop down in `VenueEventsManager`.
+    VenueEventsSection: 'src/components/venue/VenueEventsSection.client.tsx'
 };
 
 const EDITORS: readonly {
@@ -82,7 +84,10 @@ function modelOf(registries: readonly EditorRegistry[], slug: string): EditorSav
 function rendersBar(island: string): boolean {
     const path = ISLANDS[island];
     expect(path, `unknown island <${island}>: add it to ISLANDS`).toBeDefined();
-    return /<EditorSaveBar\b/.test(codeOf(read(path as string)));
+    const code = codeOf(read(path as string));
+    // A wrapper island that mounts `VenueEventsManager` renders the bar through
+    // it (HOS-2265's tab pair), so the agenda's bar signal stays recognised.
+    return /<EditorSaveBar\b/.test(code) || /<VenueEventsManager\b/.test(code);
 }
 
 const PAGES = EDITORS.flatMap(({ dir, registries }) =>

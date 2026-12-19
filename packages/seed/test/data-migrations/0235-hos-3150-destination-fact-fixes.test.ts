@@ -15,6 +15,7 @@ import {
 } from '../../src/data-migrations/0235-hos-3150-destination-fact-fixes';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
+import { fixtureBeforeHos3097 } from './__helpers__/hos-3097-source-corrections';
 
 const DESTINATION_DIR = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -73,7 +74,10 @@ describe('HOS-3150 destination fact fixes: baseline parity', () => {
         faqFixes.map((fix) => [`${fix.seedKey}#${fix.index}`, fix] as const)
     )('leaves FAQ %s in the baseline exactly as the migration writes it', (_label, fix) => {
         // Arrange
-        const faq = fixtures.get(fix.seedKey)?.faqs[fix.index];
+        // 0239 (HOS-3097 R2) rewords some of these answers afterwards; parity is with
+        // the baseline as it stood before that later correction.
+        const fixture = fixtures.get(fix.seedKey);
+        const faq = fixture ? fixtureBeforeHos3097(fixture).faqs[fix.index] : undefined;
 
         // Assert
         expect(faq).toEqual({ ...faq, question: fix.question.to, answer: fix.answer.to });

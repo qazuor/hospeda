@@ -3552,6 +3552,11 @@
                 "int": "Companions must be a whole number",
                 "range": "Companions must be between 0 and 10"
             }
+        },
+        "eventStats": {
+            "window": {
+                "invalid": "The window must be 7, 30 or 90 days"
+            }
         }
     },
     "venueFeature": {
@@ -5402,6 +5407,12 @@
             "window": {
                 "invalid": "The window must be 7, 30 or 90 days"
             }
+        },
+        "eventIds": {
+            "exclusiveWithEventId": "Use eventId or eventIds, not both",
+            "max": "At most 30 events per beacon are allowed",
+            "min": "Provide at least one event",
+            "notForKind": "eventIds only applies to event impressions"
         }
     },
     "listingEngagement": {

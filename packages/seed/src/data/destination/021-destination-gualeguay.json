@@ -4,7 +4,51 @@
     "slug": "gualeguay",
     "name": "Gualeguay",
     "summary": "Una de las ciudades más antiguas de Entre Ríos (fundada en 1783), a orillas del río Gualeguay, con patrimonio colonial, carnaval y pesca deportiva.",
+    "summaryI18n": {
+        "es": "Una de las ciudades más antiguas de Entre Ríos (fundada en 1783), a orillas del río Gualeguay, con patrimonio colonial, carnaval y pesca deportiva.",
+        "pt": "Uma das cidades mais antigas de Entre Ríos (fundada em 1783), às margens do rio Gualeguay, com patrimônio colonial, carnaval e pesca esportiva.",
+        "en": "One of the oldest cities in Entre Ríos (founded in 1783), on the banks of the Gualeguay River, with colonial heritage, carnival and sport fishing."
+    },
     "description": "## Gualeguay, historia y río en el sur entrerriano\n\nGualeguay es una de las ciudades más antiguas de Entre Ríos, fundada el **19 de marzo de 1783** por Tomás de Rocamora con el nombre de Villa de San Antonio de Gualeguay Grande, en honor a San Antonio de Padua. Rocamora fundó en ese período las tres villas históricas del sur entrerriano: Gualeguay, Gualeguaychú y Concepción del Uruguay. Ubicada a orillas del río Gualeguay, en el departamento homónimo, conserva un casco urbano con plazas, edificios antiguos y un fuerte arraigo a sus tradiciones.\n\n## Cultura, carnaval y literatura\n\nGualeguay es tierra de poetas. En la ciudad nació **Carlos Mastronardi** (1901), poeta y ensayista del simbolismo tardío, y muy cerca, en Puerto Ruiz, nació **Juan L. Ortiz** (1896), una de las voces fundamentales de la poesía argentina. Ambos compartieron tertulias literarias en la propia Gualeguay, lo que dejó una huella cultural que aún se celebra.\n\nEl **carnaval** es otro de los grandes orgullos locales: cada enero y febrero las comparsas mayores y menores desfilan en el corsódromo cercano a la costanera, con cientos de bailarines, música y color tropical.\n\n## Río, playas y aire libre\n\nEl río Gualeguay y sus arroyos son el corazón de la propuesta al aire libre. Hay **playas de arena** enmarcadas por arboledas, **pesca deportiva**, deportes náuticos y paseos por la **costanera**. El **Parque Intendente Quintana** es uno de los espacios verdes más concurridos para la recreación familiar, mientras que en los alrededores se desarrolla el turismo de estancia, que invita a conocer la vida rural entrerriana.\n\nUbicada a unos 230 km de Buenos Aires por la Ruta Nacional 12, Gualeguay combina **patrimonio histórico, vida literaria, carnaval y naturaleza ribereña** en un entorno tranquilo y hospitalario.",
+    "descriptionI18n": {
+        "es": "## Gualeguay, historia y río en el sur entrerriano\n\nGualeguay es una de las ciudades más antiguas de Entre Ríos, fundada el **19 de marzo de 1783** por Tomás de Rocamora con el nombre de Villa de San Antonio de Gualeguay Grande, en honor a San Antonio de Padua. Rocamora fundó en ese período las tres villas históricas del sur entrerriano: Gualeguay, Gualeguaychú y Concepción del Uruguay. Ubicada a orillas del río Gualeguay, en el departamento homónimo, conserva un casco urbano con plazas, edificios antiguos y un fuerte arraigo a sus tradiciones.\n\n## Cultura, carnaval y literatura\n\nGualeguay es tierra de poetas. En la ciudad nació **Carlos Mastronardi** (1901), poeta y ensayista del simbolismo tardío, y muy cerca, en Puerto Ruiz, nació **Juan L. Ortiz** (1896), una de las voces fundamentales de la poesía argentina. Ambos compartieron tertulias literarias en la propia Gualeguay, lo que dejó una huella cultural que aún se celebra.\n\nEl **carnaval** es otro de los grandes orgullos locales: cada enero y febrero las comparsas mayores y menores desfilan en el corsódromo cercano a la costanera, con cientos de bailarines, música y color tropical.\n\n## Río, playas y aire libre\n\nEl río Gualeguay y sus arroyos son el corazón de la propuesta al aire libre. Hay **playas de arena** enmarcadas por arboledas, **pesca deportiva**, deportes náuticos y paseos por la **costanera**. El **Parque Intendente Quintana** es uno de los espacios verdes más concurridos para la recreación familiar, mientras que en los alrededores se desarrolla el turismo de estancia, que invita a conocer la vida rural entrerriana.\n\nUbicada a unos 230 km de Buenos Aires por la Ruta Nacional 12, Gualeguay combina **patrimonio histórico, vida literaria, carnaval y naturaleza ribereña** en un entorno tranquilo y hospitalario.",
+        "pt": "## Gualeguay, história e rio no sul entrerriano\n\nGualeguay é uma das cidades mais antigas de Entre Ríos, fundada em **19 de março de 1783** por Tomás de Rocamora com o nome de Villa de San Antonio de Gualeguay Grande, em homenagem a San Antonio de Padua. Nesse período, Rocamora fundou as três vilas históricas do sul entrerriano: Gualeguay, Gualeguaychú e Concepción del Uruguay. Situada às margens do rio Gualeguay, no departamento homônimo, conserva um conjunto urbano com praças, edifícios antigos e um forte apego às suas tradições.\n\n## Cultura, carnaval e literatura\n\nGualeguay é terra de poetas. Na cidade nasceu **Carlos Mastronardi** (1901), poeta e ensaísta do simbolismo tardio, e muito perto, em Puerto Ruiz, nasceu **Juan L. Ortiz** (1896), uma das vozes fundamentais da poesia argentina. Ambos compartilharam tertúlias literárias na própria Gualeguay, o que deixou uma marca cultural que ainda se celebra.\n\nO **carnaval** é outro dos grandes orgulhos locais: todo janeiro e fevereiro as comparsas de adultos e jovens desfilam no espaço de desfiles de carnaval próximo à orla, com centenas de dançarinos, música e cor tropical.\n\n## Rio, praias e ar livre\n\nO rio Gualeguay e seus arroios são o coração da proposta ao ar livre. Há **praias de areia** emolduradas por arvoredos, **pesca esportiva**, esportes náuticos e passeios pela **orla**. O **Parque Intendente Quintana** é um dos espaços verdes mais frequentados para a recreação familiar, enquanto nos arredores se desenvolve o turismo em estâncias, que convida a conhecer a vida rural entrerriana.\n\nSituada a cerca de 230 km de Buenos Aires pela Ruta Nacional 12, Gualeguay combina **patrimônio histórico, vida literária, carnaval e natureza ribeirinha** em um ambiente tranquilo e hospitaleiro.",
+        "en": "## Gualeguay, history and river in southern Entre Ríos\n\nGualeguay is one of the oldest cities in Entre Ríos, founded on **19 March 1783** by Tomás de Rocamora under the name Villa de San Antonio de Gualeguay Grande, in honor of San Antonio de Padua. During that period, Rocamora founded the three historic towns of southern Entre Ríos: Gualeguay, Gualeguaychú and Concepción del Uruguay. Located on the banks of the Gualeguay River, in the department of the same name, it retains an urban area with squares, old buildings and a strong attachment to its traditions.\n\n## Culture, carnival and literature\n\nGualeguay is a land of poets. **Carlos Mastronardi** (1901), a poet and essayist of late Symbolism, was born in the city, and **Juan L. Ortiz** (1896), one of the fundamental voices of Argentine poetry, was born nearby in Puerto Ruiz. Both took part in literary gatherings in Gualeguay itself, leaving a cultural legacy that is still celebrated today.\n\nThe **carnival** is another great source of local pride: every January and February, the adult and youth comparsas parade through the carnival parade ground near the waterfront, with hundreds of dancers, music and tropical color.\n\n## River, beaches and outdoor life\n\nThe Gualeguay River and its streams are at the heart of the outdoor offering. There are **sandy beaches** framed by groves of trees, **sport fishing**, water sports and walks along the **waterfront promenade**. **Parque Intendente Quintana** is one of the busiest green spaces for family recreation, while estancia tourism in the surrounding area invites visitors to experience rural life in Entre Ríos.\n\nLocated about 230 km from Buenos Aires via Ruta Nacional 12, Gualeguay combines **historical heritage, literary life, carnival and riverside nature** in a peaceful, welcoming setting."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "91d50d1ac7dc22d9b2ae1a0a07087d2b022785d125cbc5fb8f166e5cf091987d"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "91d50d1ac7dc22d9b2ae1a0a07087d2b022785d125cbc5fb8f166e5cf091987d"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "0aae2dac70080778a3d0255fab9a4bf1cd437f84234c9af03504a87e90859e59"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "0aae2dac70080778a3d0255fab9a4bf1cd437f84234c9af03504a87e90859e59"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -271,32 +315,92 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Gualeguay desde Buenos Aires?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Gualeguay desde Buenos Aires?",
+                "pt": "Como chegar a Gualeguay desde Buenos Aires?",
+                "en": "How do you get to Gualeguay from Buenos Aires?"
+            },
             "answer": "Desde Buenos Aires se accede principalmente por la Ruta Nacional 12, tras cruzar el Complejo Ferrovial Zárate-Brazo Largo. El trayecto ronda los 230 km y unas 2 horas y media a 3 horas en auto. Gualeguay también cuenta con terminal de ómnibus, con servicios de larga distancia que la conectan con Buenos Aires y otras ciudades de Entre Ríos.",
+            "answerI18n": {
+                "es": "Desde Buenos Aires se accede principalmente por la Ruta Nacional 12, tras cruzar el Complejo Ferrovial Zárate-Brazo Largo. El trayecto ronda los 230 km y unas 2 horas y media a 3 horas en auto. Gualeguay también cuenta con terminal de ómnibus, con servicios de larga distancia que la conectan con Buenos Aires y otras ciudades de Entre Ríos.",
+                "pt": "De Buenos Aires, o acesso é principalmente pela Ruta Nacional 12, após cruzar o Complejo Ferrovial Zárate-Brazo Largo. O trajeto é de cerca de 230 km e aproximadamente 2,5 a 3 horas de carro. Gualeguay também conta com terminal de ônibus, com serviços de longa distância que a conectam com Buenos Aires e outras cidades de Entre Ríos.",
+                "en": "From Buenos Aires, access is mainly via Ruta Nacional 12 after crossing the Complejo Ferrovial Zárate-Brazo Largo. The journey is around 230 km and approximately 2.5 to 3 hours by car. Gualeguay also has a coach terminal, with long-distance services connecting it to Buenos Aires and other cities in Entre Ríos."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Gualeguay?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Gualeguay?",
+                "pt": "O que se pode fazer em Gualeguay?",
+                "en": "What can you do in Gualeguay?"
+            },
             "answer": "Gualeguay invita a recorrer su casco histórico, plazas y museos, disfrutar de las playas y la pesca deportiva sobre el río Gualeguay, pasear por la costanera y el Parque Intendente Quintana, y conocer su tradición literaria ligada a los poetas Carlos Mastronardi y Juan L. Ortiz. En verano, el carnaval con desfile de comparsas es una de las grandes atracciones.",
+            "answerI18n": {
+                "es": "Gualeguay invita a recorrer su casco histórico, plazas y museos, disfrutar de las playas y la pesca deportiva sobre el río Gualeguay, pasear por la costanera y el Parque Intendente Quintana, y conocer su tradición literaria ligada a los poetas Carlos Mastronardi y Juan L. Ortiz. En verano, el carnaval con desfile de comparsas es una de las grandes atracciones.",
+                "pt": "Gualeguay convida a percorrer seu centro histórico, suas praças e museus, desfrutar das praias e da pesca esportiva no rio Gualeguay, passear pela orla e pelo Parque Intendente Quintana, e conhecer sua tradição literária ligada aos poetas Carlos Mastronardi e Juan L. Ortiz. No verão, o carnaval com desfile de comparsas é uma das grandes atrações.",
+                "en": "Gualeguay invites you to explore its historic town center, squares and museums, enjoy the beaches and sport fishing on the Gualeguay River, stroll along the waterfront and through Parque Intendente Quintana, and discover its literary tradition linked to poets Carlos Mastronardi and Juan L. Ortiz. In summer, the carnival with its comparsa parade is one of the major attractions."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar Gualeguay?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar Gualeguay?",
+                "pt": "Qual é a melhor época para visitar Gualeguay?",
+                "en": "When is the best time to visit Gualeguay?"
+            },
             "answer": "El verano es ideal para disfrutar de las playas del río, los deportes náuticos y el carnaval, que se realiza en enero y febrero. La primavera y el otoño ofrecen un clima agradable para recorrer el patrimonio histórico, las estancias y los paseos al aire libre. La ciudad recibe visitantes durante todo el año gracias a su oferta cultural y natural.",
+            "answerI18n": {
+                "es": "El verano es ideal para disfrutar de las playas del río, los deportes náuticos y el carnaval, que se realiza en enero y febrero. La primavera y el otoño ofrecen un clima agradable para recorrer el patrimonio histórico, las estancias y los paseos al aire libre. La ciudad recibe visitantes durante todo el año gracias a su oferta cultural y natural.",
+                "pt": "O verão é ideal para desfrutar das praias do rio, dos esportes náuticos e do carnaval, que acontece em janeiro e fevereiro. A primavera e o outono oferecem clima agradável para percorrer o patrimônio histórico, as estâncias e os passeios ao ar livre. A cidade recebe visitantes durante todo o ano graças à sua oferta cultural e natural.",
+                "en": "Summer is ideal for enjoying the river beaches, water sports and carnival, which takes place in January and February. Spring and autumn offer pleasant weather for exploring the historical heritage, estancias and outdoor activities. The city welcomes visitors all year round thanks to its cultural and natural attractions."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios turísticos tiene Gualeguay?",
+            "questionI18n": {
+                "es": "¿Qué servicios turísticos tiene Gualeguay?",
+                "pt": "Quais serviços turísticos Gualeguay tem?",
+                "en": "What tourist services does Gualeguay have?"
+            },
             "answer": "La ciudad dispone de hoteles, cabañas, estancias y campings, además de restaurantes, comercios y estaciones de servicio. Cuenta con terminal de ómnibus, oficina de información turística y centros de salud. Su perfil de ciudad histórica y tranquila la hace cómoda para estadías familiares y escapadas de fin de semana.",
+            "answerI18n": {
+                "es": "La ciudad dispone de hoteles, cabañas, estancias y campings, además de restaurantes, comercios y estaciones de servicio. Cuenta con terminal de ómnibus, oficina de información turística y centros de salud. Su perfil de ciudad histórica y tranquila la hace cómoda para estadías familiares y escapadas de fin de semana.",
+                "pt": "A cidade dispõe de hotéis, cabanas, estâncias e campings, além de restaurantes, comércios e postos de combustível. Conta com terminal de ônibus, escritório de informações turísticas e centros de saúde. Seu perfil de cidade histórica e tranquila a torna conveniente para estadias familiares e escapadas de fim de semana.",
+                "en": "The city has hotels, cabins, estancias and campsites, as well as restaurants, shops and petrol stations. It has a coach terminal, a tourist information office and health centers. Its character as a quiet historic city makes it well suited to family stays and weekend breaks."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Por qué Gualeguay es importante en la historia de Entre Ríos?",
+            "questionI18n": {
+                "es": "¿Por qué Gualeguay es importante en la historia de Entre Ríos?",
+                "pt": "Por que Gualeguay é importante na história de Entre Ríos?",
+                "en": "Why is Gualeguay important in the history of Entre Ríos?"
+            },
             "answer": "Gualeguay fue fundada en 1783 por Tomás de Rocamora, siendo una de las primeras villas del sur entrerriano junto con Gualeguaychú y Concepción del Uruguay. Por su antigüedad, su patrimonio y su rol en la organización del territorio, es considerada una de las ciudades fundacionales de la provincia y un referente de su historia colonial.",
+            "answerI18n": {
+                "es": "Gualeguay fue fundada en 1783 por Tomás de Rocamora, siendo una de las primeras villas del sur entrerriano junto con Gualeguaychú y Concepción del Uruguay. Por su antigüedad, su patrimonio y su rol en la organización del territorio, es considerada una de las ciudades fundacionales de la provincia y un referente de su historia colonial.",
+                "pt": "Gualeguay foi fundada em 1783 por Tomás de Rocamora, sendo uma das primeiras vilas do sul entrerriano junto com Gualeguaychú e Concepción del Uruguay. Por sua antiguidade, seu patrimônio e seu papel na organização do território, é considerada uma das cidades fundacionais da província e uma referência de sua história colonial.",
+                "en": "Gualeguay was founded in 1783 by Tomás de Rocamora and was one of the first towns in southern Entre Ríos, along with Gualeguaychú and Concepción del Uruguay. Because of its age, heritage and role in organizing the territory, it is considered one of the province's founding cities and a benchmark of its colonial history."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Gualeguay y Gualeguaychú son la misma ciudad?",
+            "questionI18n": {
+                "es": "¿Gualeguay y Gualeguaychú son la misma ciudad?",
+                "pt": "Gualeguay e Gualeguaychú são a mesma cidade?",
+                "en": "Are Gualeguay and Gualeguaychú the same city?"
+            },
             "answer": "No, son dos ciudades diferentes del sur de Entre Ríos con nombres muy parecidos. Gualeguay está sobre el río Gualeguay y es una de las ciudades más antiguas de la provincia, ligada a la poesía y a la historia colonial. Gualeguaychú, unos 75 km al este, está sobre el río Gualeguaychú, cerca del río Uruguay, y es la Capital Nacional del Carnaval.",
+            "answerI18n": {
+                "es": "No, son dos ciudades diferentes del sur de Entre Ríos con nombres muy parecidos. Gualeguay está sobre el río Gualeguay y es una de las ciudades más antiguas de la provincia, ligada a la poesía y a la historia colonial. Gualeguaychú, unos 75 km al este, está sobre el río Gualeguaychú, cerca del río Uruguay, y es la Capital Nacional del Carnaval.",
+                "pt": "Não, são duas cidades diferentes do sul de Entre Ríos com nomes muito parecidos. Gualeguay está sobre o rio Gualeguay e é uma das cidades mais antigas da província, ligada à poesia e à história colonial. Gualeguaychú, cerca de 75 km a leste, está sobre o rio Gualeguaychú, perto do rio Uruguai, e é a Capital Nacional del Carnaval.",
+                "en": "No, they are two different cities in southern Entre Ríos with very similar names. Gualeguay is on the Gualeguay River and is one of the oldest cities in the province, linked to poetry and colonial history. Gualeguaychú, about 75 km to the east, is on the Gualeguaychú River, near the Uruguay River, and is the Capital Nacional del Carnaval."
+            },
             "category": "Cómo llegar"
         }
     ],

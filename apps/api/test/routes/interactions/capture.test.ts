@@ -114,6 +114,20 @@ describe('POST /api/v1/public/interactions (HOS-2256)', () => {
         expect(mockCapture).toHaveBeenCalledWith(expect.objectContaining({ eventId: EVENT_ID }));
     });
 
+    it('forwards the eventIds batch of an EVENT_IMPRESSION (HOS-2265)', async () => {
+        const res = await post(app, {
+            entityType: 'VENUE',
+            entityId: VENUE_ID,
+            kind: 'EVENT_IMPRESSION',
+            eventIds: [EVENT_ID]
+        });
+
+        expect(res.status).toBe(202);
+        expect(mockCapture).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'EVENT_IMPRESSION', eventIds: [EVENT_ID] })
+        );
+    });
+
     it.each([
         ['TICKET_CLICK without eventId', { kind: 'TICKET_CLICK' }],
         ['PHONE_CLICK with eventId', { kind: 'PHONE_CLICK', eventId: EVENT_ID }],
@@ -128,7 +142,12 @@ describe('POST /api/v1/public/interactions (HOS-2256)', () => {
             'a kind the vertical does not offer (experience Instagram)',
             { kind: 'INSTAGRAM_CLICK', entityType: 'EXPERIENCE' }
         ],
-        ['the provider-only kind on a listing', { kind: 'PROVIDER_CONTACT_CLICK' }]
+        ['the provider-only kind on a listing', { kind: 'PROVIDER_CONTACT_CLICK' }],
+        ['eventIds with a non-impression kind', { kind: 'TICKET_CLICK', eventIds: [EVENT_ID] }],
+        [
+            'eventId and eventIds together',
+            { kind: 'EVENT_IMPRESSION', eventId: EVENT_ID, eventIds: [EVENT_ID] }
+        ]
     ])('answers 400 VALIDATION_ERROR and does not call the service: %s (AC-5)', async (_n, patch) => {
         const res = await post(app, {
             entityType: 'VENUE',

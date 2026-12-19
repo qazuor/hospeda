@@ -1,4 +1,4 @@
-import { LISTING_SECTIONS, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { EntitlementKeyEnum, LISTING_SECTIONS, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import {
@@ -79,20 +79,21 @@ describe('venue section upsell plan resolution', () => {
     it('resolves all venue editor section and trait plan names', () => {
         const t = (key: string, fallback?: string) => fallback ?? key;
         const plans = [
-            plan(
-                'all',
-                'Plan completo',
-                LISTING_SECTIONS.venue.flatMap((section) => [
+            plan('all', 'Plan completo', [
+                ...LISTING_SECTIONS.venue.flatMap((section) => [
                     ...('entitlementKey' in section && section.entitlementKey
                         ? [section.entitlementKey]
                         : []),
                     ...('traits' in section
                         ? (section.traits ?? []).map((trait) => trait.entitlementKey)
                         : [])
-                ])
-            )
+                ]),
+                // HOS-2265: the per-event stats key is not a section key.
+                EntitlementKeyEnum.VENUE_EVENT_STATS
+            ])
         ];
         expect(resolveVenueUpsellPlans({ plans, t })).toEqual({
+            venueEventStats: 'Plan completo',
             menu: 'Plan completo',
             itemPhotos: 'Plan completo',
             translations: 'Plan completo',
