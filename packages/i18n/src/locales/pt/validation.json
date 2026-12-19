@@ -1902,7 +1902,8 @@
                     "max": "Você pode adicionar até 6 vídeos"
                 },
                 "url": {
-                    "invalid": "La URL no es válida"
+                    "invalid": "La URL no es válida",
+                    "providerNotAllowed": "Apenas links do YouTube, Vimeo ou Dailymotion são aceitos"
                 }
             }
         },

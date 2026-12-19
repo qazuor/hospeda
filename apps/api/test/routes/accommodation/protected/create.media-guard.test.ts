@@ -241,4 +241,55 @@ describe('POST /protected/accommodations — create media guard (HOS-3160)', () 
         expect(media).not.toHaveProperty('featuredImage');
         expect(media).not.toHaveProperty('gallery');
     });
+    // HOS-3168: videos accept only YouTube, Vimeo and Dailymotion links.
+    describe('video links (HOS-3168)', () => {
+        it('rejects a foreign video URL with 400 and never calls the service', async () => {
+            const res = await post({
+                ...cleanCreateBody,
+                media: { videos: [{ url: 'https://evil.example.com/clip.mp4' }] }
+            });
+
+            expect(res.status).toBe(400);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+            expect(body.error.details).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        field: 'media.videos.0.url',
+                        messageKey: 'zodError.common.media.video.url.providerNotAllowed'
+                    })
+                ])
+            );
+            expect(mockCreate).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'https://vimeo.com/123456789',
+            'https://www.dailymotion.com/video/x7tgad0'
+        ])('accepts %s', async (url) => {
+            const res = await post({ ...cleanCreateBody, media: { videos: [{ url }] } });
+
+            expect(res.status).toBe(201);
+            expect(mockCreate).toHaveBeenCalledTimes(1);
+        });
+
+        it('ignores a caller moderationState: the service always receives APPROVED', async () => {
+            const res = await post({
+                ...cleanCreateBody,
+                media: {
+                    videos: [{ url: 'https://youtu.be/dQw4w9WgXcQ', moderationState: 'REJECTED' }]
+                }
+            });
+
+            expect(res.status).toBe(201);
+            const domainInput = (
+                mockCreate.mock.calls[0] as [
+                    unknown,
+                    { videos?: Array<{ moderationState: string }> }
+                ]
+            )[1];
+            expect(domainInput.videos?.[0]?.moderationState).toBe('APPROVED');
+        });
+    });
 });
