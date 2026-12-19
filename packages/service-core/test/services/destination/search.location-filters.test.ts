@@ -11,6 +11,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { buildDestinationLocationConditions } from '../../../src/services/destination/destination.location-filters';
 import { DestinationService } from '../../../src/services/destination/destination.service';
+import { PUBLIC_READ_FLOOR } from '../../../src/services/moderation/public-read-floor';
 import { createActor } from '../../factories/actorFactory';
 import { createLoggerMock, createModelMock } from '../../utils/modelMockFactory';
 
@@ -110,6 +111,8 @@ describe('destination location filters (HOS-1899)', () => {
             id,
             name: id,
             isFeatured,
+            // Public rows: the branch also applies the public read floor (HOS-3154).
+            ...PUBLIC_READ_FLOOR,
             location: { city, state: 'ER', country: 'Argentina' }
         });
 
@@ -171,7 +174,7 @@ describe('destination location filters (HOS-1899)', () => {
                 Record<string, unknown>,
                 { additionalConditions?: SQL[] } | undefined
             ];
-            expect(where).toEqual({});
+            expect(where).toEqual({ deletedAt: null, ...PUBLIC_READ_FLOOR });
             expect(options?.additionalConditions?.map((c) => render(c).params)).toEqual([
                 ['state', 'ER'],
                 ['city', 'CDU']

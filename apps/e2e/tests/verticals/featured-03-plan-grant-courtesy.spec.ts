@@ -74,7 +74,7 @@ test.describe('TEST:HOS-2138:4-5 plan, grant and courtesy feature listings @p0 @
         }
     });
 
-    test('Pro activation and a courtesy grant feature both owner listings', async () => {
+    test('Premium activation and a courtesy grant feature both owner listings', async () => {
         if (!world) throw new Error('Expected case-local fake world.');
         const owner = await host();
         const admin = await createUser({ role: 'SUPER_ADMIN' });
@@ -87,7 +87,7 @@ test.describe('TEST:HOS-2138:4-5 plan, grant and courtesy feature listings @p0 @
         ]);
         const plan = await createApiCardSubscription({
             user: owner,
-            billingOptionId: await monthlyOptionForAnySlug({ slug: 'owner-pro' })
+            billingOptionId: await monthlyOptionForAnySlug({ slug: 'owner-premium' })
         });
         // Activation only: a credited charge emits a second coverage notice whose
         // featured sync could still be in flight when the later listing is inserted,

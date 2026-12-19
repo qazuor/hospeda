@@ -39,14 +39,19 @@ async function loadProvince({
         isProvince,
         isDepartment: false,
         destId: 'destination-id',
+        // HOS-3154: a province lists its previews over its whole subtree.
+        listingScope: isProvince
+            ? { ancestorId: 'destination-id' }
+            : { destinationId: 'destination-id' },
         parentDestinationId: undefined,
         provinceCities: [],
         accCards: [],
         eventCards: [],
         accCount: 0,
         eventsCount: 0,
+        seoAccommodationsCount: undefined,
         destinationsApi: { getStats: emptyList, getDescendants },
-        accommodationsApi: { getByDestination: emptyList },
+        accommodationsApi: { getByDestination: emptyList, list: emptyList },
         eventsApi: { list: emptyList },
         postsApi: { getByRelatedDestination: emptyList }
     };

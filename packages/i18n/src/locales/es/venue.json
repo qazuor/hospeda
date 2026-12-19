@@ -54,6 +54,9 @@
         "promo": "Promo",
         "promoNow": "Ahora"
     },
+    "events": {
+        "featured": "Destacado"
+    },
     "detail": {
         "address": {
             "title": "Dónde encontrarnos",

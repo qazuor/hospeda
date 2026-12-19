@@ -207,6 +207,24 @@ export const VenueEventPublicSchema = VenueEventSchema.omit({
 });
 export type VenueEventPublic = z.infer<typeof VenueEventPublicSchema>;
 
+/**
+ * An agenda entry as the PUBLIC venue detail payload carries it (HOS-2279): the
+ * read projection plus the computed `isFeatured`.
+ *
+ * `isFeatured` is the venue's own featured state, repeated on every event
+ * (`resolvePublicEventIsFeatured` in the API). It is never stored and never
+ * sent by a client, which is why it lives on this payload-only extension and
+ * NOT on {@link VenueEventPublicSchema}: that one is the base of
+ * {@link VenueEventsOutputSchema} and of the owner read shape, and putting a
+ * required field there would make every owner read and the editor's stored
+ * rows invalid. The write payload ({@link VenueEventInputSchema}) is untouched.
+ */
+export const VenueEventPublicFeaturedSchema = VenueEventPublicSchema.extend({
+    /** True when the venue the event belongs to is featured. Computed, never stored. */
+    isFeatured: z.boolean()
+});
+export type VenueEventPublicFeatured = z.infer<typeof VenueEventPublicFeaturedSchema>;
+
 // ----------------------------------------------------------------------------
 // Write payload
 // ----------------------------------------------------------------------------

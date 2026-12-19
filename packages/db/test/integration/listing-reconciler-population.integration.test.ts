@@ -47,7 +47,7 @@ async function makeListing(
 }
 
 describe('TEST:V6:7 reconciler population and summaries', () => {
-    it('pages eligible owner verticals and summarizes their live listing states across all verticals', async () => {
+    it('pages every non-deleted owner vertical and summarizes publication states across all verticals', async () => {
         await withTestTransaction(async (tx) => {
             const user = testData.user();
             const destination = testData.destination();
@@ -111,22 +111,22 @@ describe('TEST:V6:7 reconciler population and summaries', () => {
                     PublicationStatusEnum.ARCHIVED
                 );
             }
-            const excluded: { readonly label: string; readonly status: PublicationStatusEnum }[] = [
-                { label: 'draft', status: PublicationStatusEnum.DRAFT },
-                { label: 'purged', status: PublicationStatusEnum.PURGED },
-                { label: 'moderated', status: PublicationStatusEnum.MODERATED }
+            const nonPublicationStates: readonly PublicationStatusEnum[] = [
+                PublicationStatusEnum.DRAFT,
+                PublicationStatusEnum.PURGED,
+                PublicationStatusEnum.MODERATED
             ];
-            const excludedUsers: string[] = [];
-            for (const item of excluded) {
-                const excludedUser = testData.user();
-                excludedUsers.push(excludedUser.id);
-                await tx.insert(users).values(excludedUser);
+            const nonPublicationUsers: string[] = [];
+            for (const status of nonPublicationStates) {
+                const nonPublicationUser = testData.user();
+                nonPublicationUsers.push(nonPublicationUser.id);
+                await tx.insert(users).values(nonPublicationUser);
                 await makeListing(
                     tx,
                     'accommodation',
-                    excludedUser.id,
+                    nonPublicationUser.id,
                     destination.id,
-                    item.status
+                    status
                 );
             }
             const deleted = await makeListing(
@@ -188,13 +188,13 @@ describe('TEST:V6:7 reconciler population and summaries', () => {
             expect(new Set(seen.map(({ userId, vertical }) => `${userId}:${vertical}`)).size).toBe(
                 seen.length
             );
-            for (const userId of excludedUsers) {
-                const page = await listingPublicationModel.listReconcilerPopulation({
-                    tx,
-                    after: null,
-                    limit: 100
-                });
-                expect(page.items.some((item) => item.userId === userId)).toBe(false);
+            const fullPage = await listingPublicationModel.listReconcilerPopulation({
+                tx,
+                after: null,
+                limit: 100
+            });
+            for (const userId of nonPublicationUsers) {
+                expect(fullPage.items).toContainEqual({ userId, vertical: 'accommodation' });
             }
             const partnerPage = await listingPublicationModel.listPartnerPresenceUsers({
                 tx,
