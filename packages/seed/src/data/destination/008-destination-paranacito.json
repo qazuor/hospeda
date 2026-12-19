@@ -4,7 +4,51 @@
     "slug": "paranacito",
     "name": "Villa Paranacito",
     "summary": "Cabecera del Departamento Islas del Ibicuy, en el Delta del Paraná entrerriano. Naturaleza, humedales, pesca y navegación.",
+    "summaryI18n": {
+        "es": "Cabecera del Departamento Islas del Ibicuy, en el Delta del Paraná entrerriano. Naturaleza, humedales, pesca y navegación.",
+        "pt": "Sede do Departamento Islas del Ibicuy, no Delta del Paraná entrerriano. Natureza, áreas úmidas, pesca e navegação.",
+        "en": "Administrative seat of Departamento Islas del Ibicuy, in the Delta del Paraná in Entre Ríos. Nature, wetlands, fishing and boating."
+    },
     "description": "## Villa Paranacito, capital del bajo delta entrerriano\n\nVilla Paranacito es la cabecera del Departamento Islas del Ibicuy, en el extremo sudeste de Entre Ríos, dentro del Delta del Paraná. Bañada por el río Paranacito y rodeada de un laberinto de arroyos, islas y humedales de gran diversidad biológica, es uno de los destinos más atractivos del bajo delta. De origen forestal, supo aprovechar las posibilidades del entorno deltaico para desarrollar una propuesta turística centrada en la naturaleza y el agua.\n\nInternarse en el Delta a través de paseos en lancha, yate o catamarán es la experiencia más representativa de la zona. A eso se suman los recorridos por canales navegables, el kayak, el remo y la observación de aves autóctonas y migratorias en un ambiente prácticamente virgen.\n\n## Pesca y eventos\n\nLa **pesca deportiva** es una actividad central, tanto embarcada como de costa, con salidas al Río Uruguay, el Paraná Bravo y el Paraná Guazú y a los numerosos ríos y arroyos del Delta. La localidad cuenta con guías de pesca, guarderías náuticas y servicio de bajada de embarcaciones. Cada año, entre junio y julio, se celebra la **Fiesta del Pejerrey Entrerriano**, un concurso de pesca embarcada con premios a la pieza mayor.\n\nEl distrito abarca una extensa superficie de islas, arroyos y humedales del complejo deltaico, lo que la convierte en un punto de partida ideal para quienes buscan turismo de naturaleza, descanso y vida al aire libre.",
+    "descriptionI18n": {
+        "es": "## Villa Paranacito, capital del bajo delta entrerriano\n\nVilla Paranacito es la cabecera del Departamento Islas del Ibicuy, en el extremo sudeste de Entre Ríos, dentro del Delta del Paraná. Bañada por el río Paranacito y rodeada de un laberinto de arroyos, islas y humedales de gran diversidad biológica, es uno de los destinos más atractivos del bajo delta. De origen forestal, supo aprovechar las posibilidades del entorno deltaico para desarrollar una propuesta turística centrada en la naturaleza y el agua.\n\nInternarse en el Delta a través de paseos en lancha, yate o catamarán es la experiencia más representativa de la zona. A eso se suman los recorridos por canales navegables, el kayak, el remo y la observación de aves autóctonas y migratorias en un ambiente prácticamente virgen.\n\n## Pesca y eventos\n\nLa **pesca deportiva** es una actividad central, tanto embarcada como de costa, con salidas al Río Uruguay, el Paraná Bravo y el Paraná Guazú y a los numerosos ríos y arroyos del Delta. La localidad cuenta con guías de pesca, guarderías náuticas y servicio de bajada de embarcaciones. Cada año, entre junio y julio, se celebra la **Fiesta del Pejerrey Entrerriano**, un concurso de pesca embarcada con premios a la pieza mayor.\n\nEl distrito abarca una extensa superficie de islas, arroyos y humedales del complejo deltaico, lo que la convierte en un punto de partida ideal para quienes buscan turismo de naturaleza, descanso y vida al aire libre.",
+        "pt": "## Villa Paranacito, capital do baixo delta entrerriano\n\nVilla Paranacito é a sede do Departamento Islas del Ibicuy, no extremo sudeste de Entre Ríos, dentro do Delta del Paraná. Banhada pelo rio Paranacito e cercada por um labirinto de arroios, ilhas e áreas úmidas de grande diversidade biológica, é um dos destinos mais atraentes do baixo delta. De origem florestal, soube aproveitar as possibilidades do ambiente deltaico para desenvolver uma proposta turística centrada na natureza e na água.\n\nExplorar o Delta por meio de passeios de lancha, iate ou catamarã é a experiência mais representativa da região. A isso se somam os percursos por canais navegáveis, o caiaque, o remo e a observação de aves autóctones e migratórias em um ambiente praticamente virgem.\n\n## Pesca e eventos\n\nA **pesca esportiva** é uma atividade central, tanto embarcada quanto da costa, com saídas para o Rio Uruguay, o Paraná Bravo e o Paraná Guazú e para os numerosos rios e arroios do Delta. A localidade conta com guias de pesca, guardarias náuticas e serviço de rampa para embarcações. Todos os anos, entre junho e julho, celebra-se a **Fiesta del Pejerrey Entrerriano**, uma competição de pesca embarcada com prêmios para o maior exemplar.\n\nO distrito abrange uma extensa área de ilhas, arroios e áreas úmidas do complexo deltaico, o que o converte em um ponto de partida ideal para quem busca turismo de natureza, descanso e vida ao ar livre.",
+        "en": "## Villa Paranacito, capital of the lower delta of Entre Ríos\n\nVilla Paranacito is the administrative seat of Departamento Islas del Ibicuy, at the south-eastern tip of Entre Ríos, within the Delta del Paraná. Bathed by the Paranacito River and surrounded by a maze of streams, islands and wetlands of great biological diversity, it is one of the most attractive destinations in the lower delta. With forestry origins, it made the most of the opportunities offered by the delta environment to develop a tourism offering centred on nature and water.\n\nVenturing into the Delta on motorboat, yacht or catamaran trips is the most representative experience in the area. This is complemented by trips along navigable channels, kayaking, rowing and watching native and migratory birds in a virtually pristine environment.\n\n## Fishing and events\n\n**Sport fishing** is a central activity, both from boats and from the shore, with trips to the Río Uruguay, the Paraná Bravo and the Paraná Guazú and to the numerous rivers and streams of the Delta. The town has fishing guides, boat storage facilities and a boat-launching service. Every year, between June and July, the **Fiesta del Pejerrey Entrerriano** is held, a boat fishing competition with prizes for the largest fish.\n\nThe district covers an extensive area of islands, streams and wetlands within the delta complex, making it an ideal starting point for those seeking nature tourism, relaxation and outdoor life."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "e02341950c45102316a702e4bd1e5ccab45422c8432645b0cbf27041d26cda6d"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "e02341950c45102316a702e4bd1e5ccab45422c8432645b0cbf27041d26cda6d"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "5ebbc93df9b1ba4f68110e77f75df3dedb4891eaf62c691f6a0eb3f45a5ca276"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "5ebbc93df9b1ba4f68110e77f75df3dedb4891eaf62c691f6a0eb3f45a5ca276"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -261,27 +305,77 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Villa Paranacito?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Villa Paranacito?",
+                "pt": "Como chegar a Villa Paranacito?",
+                "en": "How do you get to Villa Paranacito?"
+            },
             "answer": "Desde Buenos Aires, a unos 170 km, se ingresa a la provincia por el puente Zárate-Brazo Largo y la Ruta Nacional 12, que luego conecta con la Ruta Provincial 46 hasta la localidad. Desde Rosario se cruza por el puente Rosario-Victoria, se toma la Ruta Provincial 11 en dirección sudeste pasando por Gualeguay y Ceibas, se conecta con la Ruta Nacional 12 y finalmente con la Ruta Provincial 46.",
+            "answerI18n": {
+                "es": "Desde Buenos Aires, a unos 170 km, se ingresa a la provincia por el puente Zárate-Brazo Largo y la Ruta Nacional 12, que luego conecta con la Ruta Provincial 46 hasta la localidad. Desde Rosario se cruza por el puente Rosario-Victoria, se toma la Ruta Provincial 11 en dirección sudeste pasando por Gualeguay y Ceibas, se conecta con la Ruta Nacional 12 y finalmente con la Ruta Provincial 46.",
+                "pt": "De Buenos Aires, a cerca de 170 km, entra-se na província pela ponte Zárate-Brazo Largo e pela Ruta Nacional 12, que depois conecta com a Ruta Provincial 46 até a localidade. De Rosario, cruza-se pela ponte Rosario-Victoria, segue-se pela Ruta Provincial 11 em direção sudeste passando por Gualeguay e Ceibas, conecta-se com a Ruta Nacional 12 e finalmente com a Ruta Provincial 46.",
+                "en": "From Buenos Aires, about 170 km away, you enter the province via the Zárate-Brazo Largo bridge and Ruta Nacional 12, which then connects with Ruta Provincial 46 to the town. From Rosario, cross the Rosario-Victoria bridge, take Ruta Provincial 11 south-east through Gualeguay and Ceibas, connect with Ruta Nacional 12 and finally with Ruta Provincial 46."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué actividades se pueden hacer en Villa Paranacito?",
+            "questionI18n": {
+                "es": "¿Qué actividades se pueden hacer en Villa Paranacito?",
+                "pt": "Quais atividades podem ser feitas em Villa Paranacito?",
+                "en": "What activities can you do in Villa Paranacito?"
+            },
             "answer": "La propuesta central son los paseos en lancha, yate o catamarán para internarse en el Delta. También se practica kayak, remo, recorridos por canales navegables, observación de aves autóctonas y migratorias, safaris fotográficos y caminatas. La pesca deportiva, embarcada y de costa, es una de las actividades más convocantes.",
+            "answerI18n": {
+                "es": "La propuesta central son los paseos en lancha, yate o catamarán para internarse en el Delta. También se practica kayak, remo, recorridos por canales navegables, observación de aves autóctonas y migratorias, safaris fotográficos y caminatas. La pesca deportiva, embarcada y de costa, es una de las actividades más convocantes.",
+                "pt": "A proposta central são os passeios de lancha, iate ou catamarã para explorar o Delta. Também é possível praticar caiaque e remo, percorrer canais navegáveis, observar aves autóctones e migratórias, fazer safáris fotográficos e caminhadas. A pesca esportiva, embarcada e da costa, é uma das atividades que mais atraem visitantes.",
+                "en": "The main offering consists of motorboat, yacht or catamaran trips to venture into the Delta. You can also go kayaking and rowing, explore navigable channels, watch native and migratory birds, and enjoy photographic safaris and walks. Sport fishing, both from boats and from the shore, is one of the most popular activities."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Qué se puede pescar en Villa Paranacito?",
+            "questionI18n": {
+                "es": "¿Qué se puede pescar en Villa Paranacito?",
+                "pt": "O que se pode pescar em Villa Paranacito?",
+                "en": "What can you fish in Villa Paranacito?"
+            },
             "answer": "Las salidas se hacen al Río Uruguay, el Paraná Bravo y el Paraná Guazú y a los numerosos ríos y arroyos del Delta. Entre las especies buscadas figuran el pejerrey, el dorado, el surubí, el bagre y el sábalo. La localidad ofrece guías de pesca, guarderías náuticas y servicio de bajada de embarcaciones.",
+            "answerI18n": {
+                "es": "Las salidas se hacen al Río Uruguay, el Paraná Bravo y el Paraná Guazú y a los numerosos ríos y arroyos del Delta. Entre las especies buscadas figuran el pejerrey, el dorado, el surubí, el bagre y el sábalo. La localidad ofrece guías de pesca, guarderías náuticas y servicio de bajada de embarcaciones.",
+                "pt": "As saídas são feitas para o Rio Uruguay, o Paraná Bravo e o Paraná Guazú e para os numerosos rios e arroios do Delta. Entre as espécies procuradas estão o pejerrey, o dourado, o surubim, o bagre e o sábalo. A localidade oferece guias de pesca, guardarias náuticas e serviço de rampa para embarcações.",
+                "en": "Trips head to the Río Uruguay, the Paraná Bravo and the Paraná Guazú and to the numerous rivers and streams of the Delta. Sought-after species include pejerrey, dorado, surubí, bagre and sábalo. The town offers fishing guides, boat storage facilities and a boat-launching service."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo es la mejor época para visitar Villa Paranacito?",
+            "questionI18n": {
+                "es": "¿Cuándo es la mejor época para visitar Villa Paranacito?",
+                "pt": "Qual é a melhor época para visitar Villa Paranacito?",
+                "en": "When is the best time to visit Villa Paranacito?"
+            },
             "answer": "La primavera y el verano son las temporadas más cómodas para la navegación y las actividades al aire libre. Entre junio y julio se celebra la Fiesta del Pejerrey Entrerriano, un concurso de pesca embarcada que atrae a muchos visitantes. Como en todo el Delta, conviene consultar el nivel del río y el pronóstico antes de viajar.",
+            "answerI18n": {
+                "es": "La primavera y el verano son las temporadas más cómodas para la navegación y las actividades al aire libre. Entre junio y julio se celebra la Fiesta del Pejerrey Entrerriano, un concurso de pesca embarcada que atrae a muchos visitantes. Como en todo el Delta, conviene consultar el nivel del río y el pronóstico antes de viajar.",
+                "pt": "A primavera e o verão são as estações mais agradáveis para a navegação e as atividades ao ar livre. Entre junho e julho celebra-se a Fiesta del Pejerrey Entrerriano, uma competição de pesca embarcada que atrai muitos visitantes. Como em todo o Delta, convém consultar o nível do rio e a previsão do tempo antes de viajar.",
+                "en": "Spring and summer are the most comfortable seasons for boating and outdoor activities. The Fiesta del Pejerrey Entrerriano, a boat fishing competition that attracts many visitors, is held between June and July. As throughout the Delta, it is advisable to check the river level and the forecast before travelling."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios turísticos ofrece Villa Paranacito?",
+            "questionI18n": {
+                "es": "¿Qué servicios turísticos ofrece Villa Paranacito?",
+                "pt": "Quais serviços turísticos Villa Paranacito oferece?",
+                "en": "What tourist services does Villa Paranacito offer?"
+            },
             "answer": "Cuenta con alojamiento en cabañas, bungalows, hoteles y campings, además de servicios náuticos como guías de pesca, guarderías y bajada de embarcaciones. Hay oferta gastronómica y comercios para abastecerse. Al ser un destino isleño y de naturaleza, conviene reservar con anticipación, sobre todo en temporada alta y durante la fiesta del pejerrey.",
+            "answerI18n": {
+                "es": "Cuenta con alojamiento en cabañas, bungalows, hoteles y campings, además de servicios náuticos como guías de pesca, guarderías y bajada de embarcaciones. Hay oferta gastronómica y comercios para abastecerse. Al ser un destino isleño y de naturaleza, conviene reservar con anticipación, sobre todo en temporada alta y durante la fiesta del pejerrey.",
+                "pt": "Conta com hospedagem em cabanas, bangalôs, hotéis e campings, além de serviços náuticos como guias de pesca, guardarias e rampa para embarcações. Há opções gastronômicas e comércios para comprar suprimentos. Por ser um destino insular e de natureza, convém reservar com antecedência, sobretudo na alta temporada e durante a fiesta del pejerrey.",
+                "en": "It offers accommodation in cabins, bungalows, hotels and campsites, as well as nautical services such as fishing guides, boat storage and boat launching. There are dining options and shops for supplies. As an island and nature destination, it is advisable to book in advance, especially in high season and during the fiesta del pejerrey."
+            },
             "category": "Servicios"
         }
     ],

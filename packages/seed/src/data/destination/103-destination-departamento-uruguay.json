@@ -4,7 +4,51 @@
     "slug": "departamento-uruguay",
     "name": "Departamento Uruguay",
     "summary": "El departamento Uruguay tiene su cabecera en Concepción del Uruguay, conocida como «La Histórica», y suma las playas de Banco Pelay, Paso Vera e Isla del Puerto sobre el río Uruguay.",
+    "summaryI18n": {
+        "es": "El departamento Uruguay tiene su cabecera en Concepción del Uruguay, conocida como «La Histórica», y suma las playas de Banco Pelay, Paso Vera e Isla del Puerto sobre el río Uruguay.",
+        "pt": "O Departamento Uruguay tem sua sede em Concepción del Uruguay, conhecida como «La Histórica», e reúne as praias de Banco Pelay, Paso Vera e Isla del Puerto, às margens do rio Uruguay.",
+        "en": "Departamento Uruguay has its administrative seat in Concepción del Uruguay, known as «La Histórica», and includes the beaches of Banco Pelay, Paso Vera and Isla del Puerto on the Uruguay River."
+    },
     "description": "## El departamento Uruguay\n\nEl departamento Uruguay está en la provincia de Entre Ríos y su cabecera es Concepción del Uruguay, conocida como «La Histórica». Tiene una superficie de 5.855 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 116.356 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Concepción del Uruguay, Basavilbaso, Caseros, San Justo, Herrera, Villa Mantero, Pronunciamiento, Santa Anita, Colonia Elía y 1º de Mayo. En Hospeda podés buscar alojamiento en Concepción del Uruguay, Caseros y San Justo.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Concepción del Uruguay, y la Ruta Nacional 130 también cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14. La Ruta Provincial 23 une Pronunciamiento y 1º de Mayo con Villa Elisa.\n\nDesde Concepción del Uruguay, la cabecera, hay unos 265 km hasta Paraná por la Ruta Provincial 39 y la Ruta Nacional 12, y unos 300 km hasta Buenos Aires por las rutas nacionales 14 y 12.\n\n## Qué conocer\n\nEn Concepción del Uruguay están la Basílica Inmaculada Concepción y el histórico Colegio del Uruguay J. J. de Urquiza, las playas del río Uruguay, como Banco Pelay, Paso Vera e Isla del Puerto, y el Parque Termas Concepción, con parque acuático, parque aéreo y opciones de alojamiento.\n\nMuy cerca de Caseros y San Justo se encuentra el Palacio San José, antigua residencia de Urquiza y actual Museo y Monumento Histórico Nacional. En Caseros, el Parque y Museo del Ferrocarril recuerdan la importancia que tuvo el tren.\n\n## Fiestas\n\nConcepción del Uruguay celebra la Fiesta Nacional de la Playa de Río y el Carnaval Más Histórico.",
+    "descriptionI18n": {
+        "es": "## El departamento Uruguay\n\nEl departamento Uruguay está en la provincia de Entre Ríos y su cabecera es Concepción del Uruguay, conocida como «La Histórica». Tiene una superficie de 5.855 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 116.356 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Concepción del Uruguay, Basavilbaso, Caseros, San Justo, Herrera, Villa Mantero, Pronunciamiento, Santa Anita, Colonia Elía y 1º de Mayo. En Hospeda podés buscar alojamiento en Concepción del Uruguay, Caseros y San Justo.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Concepción del Uruguay, y la Ruta Nacional 130 también cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14. La Ruta Provincial 23 une Pronunciamiento y 1º de Mayo con Villa Elisa.\n\nDesde Concepción del Uruguay, la cabecera, hay unos 265 km hasta Paraná por la Ruta Provincial 39 y la Ruta Nacional 12, y unos 300 km hasta Buenos Aires por las rutas nacionales 14 y 12.\n\n## Qué conocer\n\nEn Concepción del Uruguay están la Basílica Inmaculada Concepción y el histórico Colegio del Uruguay J. J. de Urquiza, las playas del río Uruguay, como Banco Pelay, Paso Vera e Isla del Puerto, y el Parque Termas Concepción, con parque acuático, parque aéreo y opciones de alojamiento.\n\nMuy cerca de Caseros y San Justo se encuentra el Palacio San José, antigua residencia de Urquiza y actual Museo y Monumento Histórico Nacional. En Caseros, el Parque y Museo del Ferrocarril recuerdan la importancia que tuvo el tren.\n\n## Fiestas\n\nConcepción del Uruguay celebra la Fiesta Nacional de la Playa de Río y el Carnaval Más Histórico.",
+        "pt": "## O Departamento Uruguay\n\nO Departamento Uruguay fica na província de Entre Ríos e sua sede é Concepción del Uruguay, conhecida como «La Histórica». Tem uma superfície de 5.855 km², segundo os dados do IGN publicados pela Dirección de Estadística de Entre Ríos, e 116.356 habitantes, segundo os resultados definitivos do Censo 2022 do INDEC.\n\n## Localidades\n\nSeus municípios são Concepción del Uruguay, Basavilbaso, Caseros, San Justo, Herrera, Villa Mantero, Pronunciamiento, Santa Anita, Colonia Elía e 1º de Mayo. Na Hospeda, você pode buscar hospedagem em Concepción del Uruguay, Caseros e San Justo.\n\n## Rotas e distâncias\n\nA Ruta Nacional 14 passa por Concepción del Uruguay, e a Ruta Nacional 130 também cruza o departamento. A Ruta Provincial 39, entre os departamentos Tala e Uruguay, estende-se desde a Ruta Provincial 6 até a autoestrada da Ruta Nacional 14. A Ruta Provincial 23 liga Pronunciamiento e 1º de Mayo a Villa Elisa.\n\nDesde Concepción del Uruguay, a sede, há cerca de 265 km até Paraná pela Ruta Provincial 39 e pela Ruta Nacional 12, e cerca de 300 km até Buenos Aires pelas rotas nacionais 14 e 12.\n\n## O que conhecer\n\nEm Concepción del Uruguay estão a Basílica Inmaculada Concepción e o histórico Colegio del Uruguay J. J. de Urquiza, as praias do rio Uruguay, como Banco Pelay, Paso Vera e Isla del Puerto, e o Parque Termas Concepción, com parque aquático, parque aéreo e opções de hospedagem.\n\nMuito perto de Caseros e San Justo fica o Palacio San José, antiga residência de Urquiza e atual Museo y Monumento Histórico Nacional. Em Caseros, o Parque y Museo del Ferrocarril relembra a importância que o trem teve.\n\n## Festas\n\nConcepción del Uruguay celebra a Fiesta Nacional de la Playa de Río e o Carnaval Más Histórico.",
+        "en": "## Departamento Uruguay\n\nDepartamento Uruguay is in the province of Entre Ríos, and its administrative seat is Concepción del Uruguay, known as «La Histórica». It covers 5,855 km², according to IGN data published by Dirección de Estadística de Entre Ríos, and has 116,356 inhabitants according to the final results of INDEC's 2022 Census.\n\n## Localities\n\nIts municipalities are Concepción del Uruguay, Basavilbaso, Caseros, San Justo, Herrera, Villa Mantero, Pronunciamiento, Santa Anita, Colonia Elía and 1º de Mayo. On Hospeda, you can search for accommodation in Concepción del Uruguay, Caseros and San Justo.\n\n## Routes and distances\n\nRuta Nacional 14 passes through Concepción del Uruguay, and Ruta Nacional 130 also crosses the department. Ruta Provincial 39, between the Tala and Uruguay departments, runs from Ruta Provincial 6 to the Ruta Nacional 14 expressway. Ruta Provincial 23 links Pronunciamiento and 1º de Mayo with Villa Elisa.\n\nFrom Concepción del Uruguay, the administrative seat, it is about 265 km to Paraná via Ruta Provincial 39 and Ruta Nacional 12, and about 300 km to Buenos Aires via national routes 14 and 12.\n\n## What to see\n\nIn Concepción del Uruguay are Basílica Inmaculada Concepción and the historic Colegio del Uruguay J. J. de Urquiza, the beaches on the Uruguay River, such as Banco Pelay, Paso Vera and Isla del Puerto, and Parque Termas Concepción, with a water park, an aerial park and accommodation options.\n\nVery close to Caseros and San Justo is Palacio San José, Urquiza's former residence and now the Museo y Monumento Histórico Nacional. In Caseros, Parque y Museo del Ferrocarril recalls the importance of the railway.\n\n## Festivals\n\nConcepción del Uruguay celebrates Fiesta Nacional de la Playa de Río and Carnaval Más Histórico."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "da14eac837138cd259384237de22f5a1a60bb14f5bf589dbc280a986096f58b4"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "da14eac837138cd259384237de22f5a1a60bb14f5bf589dbc280a986096f58b4"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "66876a86ab93c859f2e82ceb308a23177addb3d75b788f62bf3681b89f016ba3"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "66876a86ab93c859f2e82ceb308a23177addb3d75b788f62bf3681b89f016ba3"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -45,27 +89,77 @@
     "faqs": [
         {
             "question": "¿Cuál es la cabecera del departamento Uruguay?",
+            "questionI18n": {
+                "es": "¿Cuál es la cabecera del departamento Uruguay?",
+                "pt": "Qual é a sede do Departamento Uruguay?",
+                "en": "What is the administrative seat of Departamento Uruguay?"
+            },
             "answer": "Concepción del Uruguay, conocida como «La Histórica».",
+            "answerI18n": {
+                "es": "Concepción del Uruguay, conocida como «La Histórica».",
+                "pt": "Concepción del Uruguay, conhecida como «La Histórica».",
+                "en": "Concepción del Uruguay, known as «La Histórica»."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Caseros y San Justo son del departamento Uruguay?",
+            "questionI18n": {
+                "es": "¿Caseros y San Justo son del departamento Uruguay?",
+                "pt": "Caseros e San Justo ficam no Departamento Uruguay?",
+                "en": "Are Caseros and San Justo in Departamento Uruguay?"
+            },
             "answer": "Sí. Los dos son municipios del departamento Uruguay, igual que Concepción del Uruguay y Basavilbaso.",
+            "answerI18n": {
+                "es": "Sí. Los dos son municipios del departamento Uruguay, igual que Concepción del Uruguay y Basavilbaso.",
+                "pt": "Sim. Ambos são municípios do Departamento Uruguay, assim como Concepción del Uruguay e Basavilbaso.",
+                "en": "Yes. Both are municipalities in Departamento Uruguay, as are Concepción del Uruguay and Basavilbaso."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Cuántos habitantes tiene el departamento Uruguay?",
+            "questionI18n": {
+                "es": "¿Cuántos habitantes tiene el departamento Uruguay?",
+                "pt": "Quantos habitantes tem o Departamento Uruguay?",
+                "en": "How many inhabitants does Departamento Uruguay have?"
+            },
             "answer": "116.356 según los resultados definitivos del Censo 2022 del INDEC.",
+            "answerI18n": {
+                "es": "116.356 según los resultados definitivos del Censo 2022 del INDEC.",
+                "pt": "116.356, segundo os resultados definitivos do Censo 2022 do INDEC.",
+                "en": "116,356, according to the final results of INDEC's 2022 Census."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Qué playas tiene Concepción del Uruguay?",
+            "questionI18n": {
+                "es": "¿Qué playas tiene Concepción del Uruguay?",
+                "pt": "Quais praias Concepción del Uruguay tem?",
+                "en": "What beaches does Concepción del Uruguay have?"
+            },
             "answer": "Banco Pelay, Paso Vera e Isla del Puerto, sobre el río Uruguay.",
+            "answerI18n": {
+                "es": "Banco Pelay, Paso Vera e Isla del Puerto, sobre el río Uruguay.",
+                "pt": "Banco Pelay, Paso Vera e Isla del Puerto, às margens do rio Uruguay.",
+                "en": "Banco Pelay, Paso Vera and Isla del Puerto, on the Uruguay River."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Qué localidades quedan cerca del Palacio San José?",
+            "questionI18n": {
+                "es": "¿Qué localidades quedan cerca del Palacio San José?",
+                "pt": "Quais localidades ficam perto do Palacio San José?",
+                "en": "Which towns are near Palacio San José?"
+            },
             "answer": "Caseros y San Justo. Las dos se presentan, en el sitio oficial de turismo de Entre Ríos, como cercanas al Palacio.",
+            "answerI18n": {
+                "es": "Caseros y San Justo. Las dos se presentan, en el sitio oficial de turismo de Entre Ríos, como cercanas al Palacio.",
+                "pt": "Caseros e San Justo. Ambas são apresentadas, no site oficial de turismo de Entre Ríos, como próximas ao Palacio.",
+                "en": "Caseros and San Justo. Both are presented on the official Entre Ríos tourism website as being close to the palace."
+            },
             "category": "Cultura"
         }
     ],

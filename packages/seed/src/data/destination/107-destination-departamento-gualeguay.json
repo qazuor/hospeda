@@ -4,7 +4,51 @@
     "slug": "departamento-gualeguay",
     "name": "Departamento Gualeguay",
     "summary": "El departamento Gualeguay tiene su cabecera en Gualeguay, la Capital Provincial de la Cultura, y ofrece el Teatro Italia, pesca y avistaje de aves en el río Gualeguay y un carnaval propio.",
+    "summaryI18n": {
+        "es": "El departamento Gualeguay tiene su cabecera en Gualeguay, la Capital Provincial de la Cultura, y ofrece el Teatro Italia, pesca y avistaje de aves en el río Gualeguay y un carnaval propio.",
+        "pt": "O Departamento Gualeguay tem sua sede em Gualeguay, a Capital Provincial de la Cultura, e oferece o Teatro Italia, pesca e observação de aves no rio Gualeguay, além de um carnaval próprio.",
+        "en": "Departamento Gualeguay has its administrative seat in Gualeguay, the Capital Provincial de la Cultura, and offers Teatro Italia, fishing and birdwatching on the Gualeguay River, and its own carnival."
+    },
     "description": "## El departamento Gualeguay\n\nEl departamento Gualeguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Gualeguay. Tiene una superficie de 7.178 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 57.303 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Gualeguay y General Galarza. En Hospeda podés buscar alojamiento en Gualeguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 pasa por Gualeguay y General Galarza, y la Ruta Provincial 11 llega a Gualeguay.\n\nDesde Gualeguay, la cabecera, hay unos 150 km hasta Concepción del Uruguay por la Ruta Provincial 16 y la Ruta Nacional 14, unos 220 km hasta Paraná por la Ruta Provincial 11 y unos 230 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nGualeguay es la Capital Provincial de la Cultura: el sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina. En la ciudad podés conocer la Iglesia San Antonio con sus frescos históricos, el tradicional Club Social, la casa de las rejas y el emblemático Teatro Italia. El río Gualeguay ofrece pesca, avistaje de aves con guías especializados y turismo rural en estancias.\n\n## Fiestas\n\nEl carnaval es uno de los grandes orgullos de Gualeguay: cada verano, cientos de integrantes desfilan en el corsódromo.",
+    "descriptionI18n": {
+        "es": "## El departamento Gualeguay\n\nEl departamento Gualeguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Gualeguay. Tiene una superficie de 7.178 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 57.303 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Gualeguay y General Galarza. En Hospeda podés buscar alojamiento en Gualeguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 pasa por Gualeguay y General Galarza, y la Ruta Provincial 11 llega a Gualeguay.\n\nDesde Gualeguay, la cabecera, hay unos 150 km hasta Concepción del Uruguay por la Ruta Provincial 16 y la Ruta Nacional 14, unos 220 km hasta Paraná por la Ruta Provincial 11 y unos 230 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nGualeguay es la Capital Provincial de la Cultura: el sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina. En la ciudad podés conocer la Iglesia San Antonio con sus frescos históricos, el tradicional Club Social, la casa de las rejas y el emblemático Teatro Italia. El río Gualeguay ofrece pesca, avistaje de aves con guías especializados y turismo rural en estancias.\n\n## Fiestas\n\nEl carnaval es uno de los grandes orgullos de Gualeguay: cada verano, cientos de integrantes desfilan en el corsódromo.",
+        "pt": "## O Departamento Gualeguay\n\nO Departamento Gualeguay fica na província de Entre Ríos e sua sede é a cidade de Gualeguay. Tem uma superfície de 7.178 km², segundo os dados do IGN publicados pela Dirección de Estadística de Entre Ríos, e 57.303 habitantes, segundo os resultados definitivos do Censo 2022 do INDEC.\n\n## Localidades\n\nSeus municípios são Gualeguay e General Galarza. Na Hospeda, você pode buscar hospedagem em Gualeguay.\n\n## Rotas e distâncias\n\nA Ruta Nacional 12 passa por Gualeguay e General Galarza, e a Ruta Provincial 11 chega a Gualeguay.\n\nDesde Gualeguay, a sede, há cerca de 150 km até Concepción del Uruguay pela Ruta Provincial 16 e pela Ruta Nacional 14, cerca de 220 km até Paraná pela Ruta Provincial 11 e cerca de 230 km até Buenos Aires pelas rotas nacionais 12 e 9.\n\n## O que conhecer\n\nGualeguay é a Capital Provincial de la Cultura: o site oficial de turismo de Entre Ríos explica que ali nasceram e cresceram artistas e personalidades que marcaram a história argentina. Na cidade, você pode conhecer a Iglesia San Antonio com seus afrescos históricos, o tradicional Club Social, a casa de las rejas e o emblemático Teatro Italia. O rio Gualeguay oferece pesca, observação de aves com guias especializados e turismo rural em estâncias.\n\n## Festas\n\nO carnaval é um dos grandes orgulhos de Gualeguay: a cada verão, centenas de participantes desfilam no corsódromo.",
+        "en": "## Departamento Gualeguay\n\nDepartamento Gualeguay is in the province of Entre Ríos, and its administrative seat is the city of Gualeguay. It covers 7,178 km², according to IGN data published by Dirección de Estadística de Entre Ríos, and has 57,303 inhabitants according to the final results of INDEC's 2022 Census.\n\n## Localities\n\nIts municipalities are Gualeguay and General Galarza. On Hospeda, you can search for accommodation in Gualeguay.\n\n## Routes and distances\n\nRuta Nacional 12 passes through Gualeguay and General Galarza, and Ruta Provincial 11 reaches Gualeguay.\n\nFrom Gualeguay, the administrative seat, it is about 150 km to Concepción del Uruguay via Ruta Provincial 16 and Ruta Nacional 14, about 220 km to Paraná via Ruta Provincial 11 and about 230 km to Buenos Aires via national routes 12 and 9.\n\n## What to see\n\nGualeguay is the Capital Provincial de la Cultura: the official Entre Ríos tourism website explains that artists and personalities who marked Argentine history were born and grew up there. In the city, you can visit Iglesia San Antonio with its historic frescoes, the traditional Club Social, casa de las rejas and the emblematic Teatro Italia. The Gualeguay River offers fishing, birdwatching with specialist guides and rural tourism at estancias.\n\n## Festivals\n\nCarnival is one of Gualeguay's greatest sources of pride: every summer, hundreds of participants parade through the carnival parade ground."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "239ec8dd3994744745b5fbd4cc5a5620d00b38801c764f41507614a372a0e8f5"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "239ec8dd3994744745b5fbd4cc5a5620d00b38801c764f41507614a372a0e8f5"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "3548814f8e1c2f9ea6a98e2847e6bd7bf782c0cd6d64fef083cd0a93c21efb6f"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "3548814f8e1c2f9ea6a98e2847e6bd7bf782c0cd6d64fef083cd0a93c21efb6f"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -48,17 +92,47 @@
     "faqs": [
         {
             "question": "¿Cuántos habitantes tiene el departamento Gualeguay?",
+            "questionI18n": {
+                "es": "¿Cuántos habitantes tiene el departamento Gualeguay?",
+                "pt": "Quantos habitantes tem o Departamento Gualeguay?",
+                "en": "How many inhabitants does Departamento Gualeguay have?"
+            },
             "answer": "57.303 según los resultados definitivos del Censo 2022 del INDEC.",
+            "answerI18n": {
+                "es": "57.303 según los resultados definitivos del Censo 2022 del INDEC.",
+                "pt": "57.303, segundo os resultados definitivos do Censo 2022 do INDEC.",
+                "en": "57,303, according to the final results of INDEC's 2022 Census."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Qué ruta nacional atraviesa el departamento Gualeguay?",
+            "questionI18n": {
+                "es": "¿Qué ruta nacional atraviesa el departamento Gualeguay?",
+                "pt": "Qual rota nacional atravessa o Departamento Gualeguay?",
+                "en": "Which national route crosses Departamento Gualeguay?"
+            },
             "answer": "La Ruta Nacional 12, que pasa por Gualeguay y General Galarza.",
+            "answerI18n": {
+                "es": "La Ruta Nacional 12, que pasa por Gualeguay y General Galarza.",
+                "pt": "A Ruta Nacional 12, que passa por Gualeguay e General Galarza.",
+                "en": "Ruta Nacional 12, which passes through Gualeguay and General Galarza."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Por qué Gualeguay es la Capital Provincial de la Cultura?",
+            "questionI18n": {
+                "es": "¿Por qué Gualeguay es la Capital Provincial de la Cultura?",
+                "pt": "Por que Gualeguay é a Capital Provincial de la Cultura?",
+                "en": "Why is Gualeguay the Capital Provincial de la Cultura?"
+            },
             "answer": "El sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina.",
+            "answerI18n": {
+                "es": "El sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina.",
+                "pt": "O site oficial de turismo de Entre Ríos explica que ali nasceram e cresceram artistas e personalidades que marcaram a história argentina.",
+                "en": "The official Entre Ríos tourism website explains that artists and personalities who marked Argentine history were born and grew up there."
+            },
             "category": "Cultura"
         }
     ],

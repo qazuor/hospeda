@@ -4,7 +4,51 @@
     "slug": "larroque",
     "name": "Larroque",
     "summary": "Pueblo agropecuario del sur entrerriano, nacido alrededor de la estación de ferrocarril en 1909, con patrimonio ferroviario y entorno rural tranquilo.",
+    "summaryI18n": {
+        "es": "Pueblo agropecuario del sur entrerriano, nacido alrededor de la estación de ferrocarril en 1909, con patrimonio ferroviario y entorno rural tranquilo.",
+        "pt": "Povoado agropecuário do sul de Entre Ríos, surgido ao redor da estação ferroviária em 1909, com patrimônio ferroviário e ambiente rural tranquilo.",
+        "en": "Farming town in southern Entre Ríos, established around the railway station in 1909, with railway heritage and a peaceful rural setting."
+    },
     "description": "## Larroque, pueblo ferroviario y rural\n\nLarroque es una pequeña localidad del departamento Gualeguaychú, en el sur de Entre Ríos, ubicada a unos **50 km de Gualeguaychú**, unos 40 km de Gualeguay y a poco más de 40 km de Urdinarrain. El pueblo nació el **1 de diciembre de 1909** con la inauguración de la estación del Ferrocarril Central Entrerriano, en torno a la cual se asentaron los primeros pobladores rurales. Conserva hasta hoy su fisonomía de pueblo chico, con calles tranquilas, una plaza central y la iglesia parroquial como principales hitos urbanos.\n\n## Patrimonio e historia local\n\nSu principal atractivo cultural es el **Museo de la Estación**, instalado en la antigua sala de espera del ferrocarril. Allí se exhiben piezas (utensilios, vestimenta, mobiliario y objetos de distintas épocas) que invitan a recorrer la historia regional. El museo incluye además un Archivo y Centro de Investigaciones Históricas, dedicado a rescatar la memoria, el patrimonio y la identidad local, todo rodeado por un parque con sala de teatro.\n\n## Naturaleza y río\n\nA unos kilómetros del pueblo, sobre la costa del río Gualeguay, se encuentra el **Paso Corralito**, un paraje natural con bancos de arena rodeados de monte nativo. Es un espacio ideal para la pesca, los deportes náuticos y el ecoturismo, muy elegido en verano para pasar el día junto al río.\n\nCon su perfil netamente agropecuario y su ritmo pausado, Larroque es un destino pensado para quienes buscan **turismo rural, historia local y descanso** en el ambiente tranquilo de un pueblo del sur entrerriano.",
+    "descriptionI18n": {
+        "es": "## Larroque, pueblo ferroviario y rural\n\nLarroque es una pequeña localidad del departamento Gualeguaychú, en el sur de Entre Ríos, ubicada a unos **50 km de Gualeguaychú**, unos 40 km de Gualeguay y a poco más de 40 km de Urdinarrain. El pueblo nació el **1 de diciembre de 1909** con la inauguración de la estación del Ferrocarril Central Entrerriano, en torno a la cual se asentaron los primeros pobladores rurales. Conserva hasta hoy su fisonomía de pueblo chico, con calles tranquilas, una plaza central y la iglesia parroquial como principales hitos urbanos.\n\n## Patrimonio e historia local\n\nSu principal atractivo cultural es el **Museo de la Estación**, instalado en la antigua sala de espera del ferrocarril. Allí se exhiben piezas (utensilios, vestimenta, mobiliario y objetos de distintas épocas) que invitan a recorrer la historia regional. El museo incluye además un Archivo y Centro de Investigaciones Históricas, dedicado a rescatar la memoria, el patrimonio y la identidad local, todo rodeado por un parque con sala de teatro.\n\n## Naturaleza y río\n\nA unos kilómetros del pueblo, sobre la costa del río Gualeguay, se encuentra el **Paso Corralito**, un paraje natural con bancos de arena rodeados de monte nativo. Es un espacio ideal para la pesca, los deportes náuticos y el ecoturismo, muy elegido en verano para pasar el día junto al río.\n\nCon su perfil netamente agropecuario y su ritmo pausado, Larroque es un destino pensado para quienes buscan **turismo rural, historia local y descanso** en el ambiente tranquilo de un pueblo del sur entrerriano.",
+        "pt": "## Larroque, povoado ferroviário e rural\n\nLarroque é uma pequena localidade do departamento Gualeguaychú, no sul de Entre Ríos, situada a cerca de **50 km de Gualeguaychú**, aproximadamente 40 km de Gualeguay e a pouco mais de 40 km de Urdinarrain. O povoado nasceu em **1 de dezembro de 1909** com a inauguração da estação do Ferrocarril Central Entrerriano, ao redor da qual se estabeleceram os primeiros moradores rurais. Conserva até hoje sua fisionomia de povoado pequeno, com ruas tranquilas, uma praça central e a igreja paroquial como principais marcos urbanos.\n\n## Patrimônio e história local\n\nSeu principal atrativo cultural é o **Museo de la Estación**, instalado na antiga sala de espera da ferrovia. Ali são exibidas peças (utensílios, vestimentas, móveis e objetos de diferentes épocas) que convidam a percorrer a história regional. O museu inclui ainda um Archivo y Centro de Investigaciones Históricas, dedicado a resgatar a memória, o patrimônio e a identidade local, tudo cercado por um parque com sala de teatro.\n\n## Natureza e rio\n\nA alguns quilômetros do povoado, na margem do rio Gualeguay, encontra-se o **Paso Corralito**, um local natural com bancos de areia cercados de mata nativa. É um espaço ideal para pesca, esportes náuticos e ecoturismo, muito procurado no verão para passar o dia junto ao rio.\n\nCom seu perfil eminentemente agropecuário e seu ritmo pausado, Larroque é um destino pensado para quem busca **turismo rural, história local e descanso** no ambiente tranquilo de um povoado do sul de Entre Ríos.",
+        "en": "## Larroque, railway and rural town\n\nLarroque is a small town in the department of Gualeguaychú, in southern Entre Ríos, located about **50 km from Gualeguaychú**, around 40 km from Gualeguay and just over 40 km from Urdinarrain. The town was established on **1 December 1909** with the opening of the Ferrocarril Central Entrerriano station, around which the first rural settlers made their homes. It still retains its small-town character, with quiet streets, a central square and the parish church as its main urban landmarks.\n\n## Heritage and local history\n\nIts main cultural attraction is **Museo de la Estación**, housed in the former railway waiting room. Pieces are exhibited there (utensils, clothing, furniture and objects from different periods) that invite visitors to explore regional history. The museum also includes an Archivo y Centro de Investigaciones Históricas, dedicated to recovering local memory, heritage and identity, all surrounded by a park with a theater hall.\n\n## Nature and the river\n\nA few kilometres from the town, on the banks of the Gualeguay River, is **Paso Corralito**, a natural spot with sandbanks surrounded by native woodland. It is an ideal place for fishing, water sports and ecotourism, and a popular choice in summer for a day beside the river.\n\nWith its strongly agricultural character and unhurried pace, Larroque is a destination for those seeking **rural tourism, local history and relaxation** in the peaceful setting of a town in southern Entre Ríos."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "4dab4b97453b9bc826e3091f78455119eb9816b289f304f7579b62c18a85663c"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "4dab4b97453b9bc826e3091f78455119eb9816b289f304f7579b62c18a85663c"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "684188dbce4ce7c71ba5e04e92f94e934b96b3f47aff243982722314d4d07a7b"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "684188dbce4ce7c71ba5e04e92f94e934b96b3f47aff243982722314d4d07a7b"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -286,27 +330,77 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Larroque?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Larroque?",
+                "pt": "Como chegar a Larroque?",
+                "en": "How do you get to Larroque?"
+            },
             "answer": "Larroque está en el sur de Entre Ríos, a unos 50 km de Gualeguaychú y unos 40 km de Gualeguay. Desde Buenos Aires se accede por la Ruta Nacional 12 tras cruzar el Complejo Ferrovial Zárate-Brazo Largo, conectando luego con las rutas provinciales que llevan al pueblo. Es un trayecto de aproximadamente 3 horas en auto.",
+            "answerI18n": {
+                "es": "Larroque está en el sur de Entre Ríos, a unos 50 km de Gualeguaychú y unos 40 km de Gualeguay. Desde Buenos Aires se accede por la Ruta Nacional 12 tras cruzar el Complejo Ferrovial Zárate-Brazo Largo, conectando luego con las rutas provinciales que llevan al pueblo. Es un trayecto de aproximadamente 3 horas en auto.",
+                "pt": "Larroque fica no sul de Entre Ríos, a cerca de 50 km de Gualeguaychú e aproximadamente 40 km de Gualeguay. Desde Buenos Aires, o acesso é pela Ruta Nacional 12 depois de cruzar o Complejo Ferrovial Zárate-Brazo Largo, conectando em seguida com as rotas provinciais que levam ao povoado. É um trajeto de aproximadamente 3 horas de carro.",
+                "en": "Larroque is in southern Entre Ríos, about 50 km from Gualeguaychú and around 40 km from Gualeguay. From Buenos Aires, access is via Ruta Nacional 12 after crossing Complejo Ferrovial Zárate-Brazo Largo, then connecting with the provincial routes that lead to the town. The journey takes approximately 3 hours by car."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Larroque?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Larroque?",
+                "pt": "O que se pode fazer em Larroque?",
+                "en": "What can you do in Larroque?"
+            },
             "answer": "El principal atractivo es el Museo de la Estación, montado en la antigua estación ferroviaria, con una colección de piezas históricas y un parque con sala de teatro. También se puede recorrer la plaza, la iglesia parroquial y, a pocos kilómetros, disfrutar del Paso Corralito sobre el río Gualeguay, ideal para pesca, deportes náuticos y un día de playa.",
+            "answerI18n": {
+                "es": "El principal atractivo es el Museo de la Estación, montado en la antigua estación ferroviaria, con una colección de piezas históricas y un parque con sala de teatro. También se puede recorrer la plaza, la iglesia parroquial y, a pocos kilómetros, disfrutar del Paso Corralito sobre el río Gualeguay, ideal para pesca, deportes náuticos y un día de playa.",
+                "pt": "O principal atrativo é o Museo de la Estación, montado na antiga estação ferroviária, com uma coleção de peças históricas e um parque com sala de teatro. Também é possível conhecer a praça e a igreja paroquial e, a poucos quilômetros, desfrutar do Paso Corralito sobre o rio Gualeguay, ideal para pesca, esportes náuticos e um dia de praia.",
+                "en": "The main attraction is Museo de la Estación, set up in the former railway station, with a collection of historical pieces and a park with a theater hall. You can also explore the square and parish church and, a few kilometres away, enjoy Paso Corralito on the Gualeguay River, ideal for fishing, water sports and a day at the beach."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo es la mejor época para visitar Larroque?",
+            "questionI18n": {
+                "es": "¿Cuándo es la mejor época para visitar Larroque?",
+                "pt": "Quando é a melhor época para visitar Larroque?",
+                "en": "When is the best time to visit Larroque?"
+            },
             "answer": "El verano es la temporada más elegida para combinar el pueblo con un día en el Paso Corralito y las playas del río Gualeguay. La primavera y el otoño ofrecen un clima templado, perfecto para recorrer el museo, la plaza y el entorno rural con tranquilidad. Al ser un pueblo chico, es un destino calmo durante todo el año.",
+            "answerI18n": {
+                "es": "El verano es la temporada más elegida para combinar el pueblo con un día en el Paso Corralito y las playas del río Gualeguay. La primavera y el otoño ofrecen un clima templado, perfecto para recorrer el museo, la plaza y el entorno rural con tranquilidad. Al ser un pueblo chico, es un destino calmo durante todo el año.",
+                "pt": "O verão é a temporada mais procurada para combinar o povoado com um dia no Paso Corralito e nas praias do rio Gualeguay. A primavera e o outono oferecem um clima ameno, perfeito para conhecer o museu, a praça e o entorno rural com tranquilidade. Por ser um povoado pequeno, é um destino calmo durante todo o ano.",
+                "en": "Summer is the most popular season for combining the town with a day at Paso Corralito and the beaches of the Gualeguay River. Spring and autumn offer mild weather, perfect for exploring the museum, square and rural surroundings at a leisurely pace. As a small town, it is a peaceful destination throughout the year."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios turísticos hay en Larroque?",
+            "questionI18n": {
+                "es": "¿Qué servicios turísticos hay en Larroque?",
+                "pt": "Quais serviços turísticos há em Larroque?",
+                "en": "What tourist services are there in Larroque?"
+            },
             "answer": "Larroque es un pueblo pequeño y agropecuario, con una oferta acotada de alojamientos, comercios y gastronomía local, además de servicios básicos como estación de servicio y centro de salud. Para estadías conviene reservar con anticipación o combinar la visita con ciudades cercanas como Gualeguaychú o Gualeguay, que cuentan con más infraestructura.",
+            "answerI18n": {
+                "es": "Larroque es un pueblo pequeño y agropecuario, con una oferta acotada de alojamientos, comercios y gastronomía local, además de servicios básicos como estación de servicio y centro de salud. Para estadías conviene reservar con anticipación o combinar la visita con ciudades cercanas como Gualeguaychú o Gualeguay, que cuentan con más infraestructura.",
+                "pt": "Larroque é um povoado pequeno e agropecuário, com uma oferta limitada de hospedagens, comércios e gastronomia local, além de serviços básicos como posto de combustível e centro de saúde. Para estadias, é conveniente reservar com antecedência ou combinar a visita com cidades próximas, como Gualeguaychú ou Gualeguay, que contam com mais infraestrutura.",
+                "en": "Larroque is a small farming town with a limited range of accommodation, shops and local dining, as well as basic services such as a petrol station and health center. For overnight stays, it is advisable to book in advance or combine the visit with nearby cities such as Gualeguaychú or Gualeguay, which have more infrastructure."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Qué es el Paso Corralito?",
+            "questionI18n": {
+                "es": "¿Qué es el Paso Corralito?",
+                "pt": "O que é o Paso Corralito?",
+                "en": "What is Paso Corralito?"
+            },
             "answer": "El Paso Corralito es un paraje natural sobre la costa del río Gualeguay, a pocos kilómetros de Larroque. Tiene bancos de arena rodeados de monte nativo y es un lugar muy elegido para la pesca, los deportes náuticos y el ecoturismo. En verano se llena de visitantes que buscan pasar el día junto al río en un entorno tranquilo y poco urbanizado.",
+            "answerI18n": {
+                "es": "El Paso Corralito es un paraje natural sobre la costa del río Gualeguay, a pocos kilómetros de Larroque. Tiene bancos de arena rodeados de monte nativo y es un lugar muy elegido para la pesca, los deportes náuticos y el ecoturismo. En verano se llena de visitantes que buscan pasar el día junto al río en un entorno tranquilo y poco urbanizado.",
+                "pt": "O Paso Corralito é um local natural na margem do rio Gualeguay, a poucos quilômetros de Larroque. Tem bancos de areia cercados de mata nativa e é um lugar muito procurado para pesca, esportes náuticos e ecoturismo. No verão, enche-se de visitantes que buscam passar o dia junto ao rio em um ambiente tranquilo e pouco urbanizado.",
+                "en": "Paso Corralito is a natural spot on the banks of the Gualeguay River, a few kilometres from Larroque. It has sandbanks surrounded by native woodland and is a popular place for fishing, water sports and ecotourism. In summer it fills with visitors looking to spend the day beside the river in a peaceful, sparsely urbanized setting."
+            },
             "category": "Qué hacer"
         }
     ],

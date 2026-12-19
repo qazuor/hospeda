@@ -4,7 +4,51 @@
     "slug": "villaguay",
     "name": "Villaguay",
     "summary": "Ciudad cabecera en el centro geográfico de Entre Ríos, conocida como Ciudad de los Encuentros, con fuerte tradición ganadera y herencia de las colonias judías.",
+    "summaryI18n": {
+        "es": "Ciudad cabecera en el centro geográfico de Entre Ríos, conocida como Ciudad de los Encuentros, con fuerte tradición ganadera y herencia de las colonias judías.",
+        "pt": "Cidade-sede no centro geográfico de Entre Ríos, conhecida como Ciudad de los Encuentros, com forte tradição pecuária e herança das colônias judaicas.",
+        "en": "Department seat in the geographic center of Entre Ríos, known as Ciudad de los Encuentros, with a strong cattle-raising tradition and a heritage of Jewish colonies."
+    },
     "description": "## Villaguay, en el corazón de Entre Ríos\n\n**Villaguay** es la ciudad cabecera del departamento homónimo y se ubica prácticamente en el **centro geográfico de la provincia de Entre Ríos**. Equidistante del Paraná y del Uruguay, fue históricamente una posta de paso entre ambas costas, una vocación que la ciudad resignifica hoy con el lema de **\"Ciudad de los Encuentros\"**. Esa posición central la convierte en una escala estratégica y cómoda hacia los principales destinos turísticos entrerrianos.\n\n## Herencia inmigrante y colonias judías\n\nA partir del último cuarto del siglo XIX, la región recibió un fuerte impulso de la inmigración: colectividades belgas, italianas, alemanas, sirio-libanesas, españolas y, muy especialmente, judías. La **Jewish Colonization Association**, impulsada por el barón Hirsch, compró tierras en la provincia desde 1892 y dio origen a un conjunto de colonias cercanas. Hoy Villaguay integra, junto con **Villa Clara**, **Villa Domínguez** y **Basavilbaso**, el **Circuito Histórico de las Colonias Judías del Centro de Entre Ríos**, un recorrido por templos, escuelas y cooperativas que marcaron la identidad regional.\n\n## Termas, naturaleza y balnearios\n\nUno de sus atractivos más buscados son las **Termas de Villaguay**, con aguas que brotan a unos 38 °C, ricas en minerales, distribuidas en piscinas cubiertas y al aire libre de distintas temperaturas. La naturaleza se disfruta también en la reserva **La Chinita**, con senderos y lagunas, y en el **Parque Balneario Municipal**, sobre el arroyo Villaguay a unos 2 km del centro, que ofrece camping, piletas, parrillas y canchas deportivas.\n\n## Cultura y festivales\n\nFiel a su lema, Villaguay sostiene una agenda intensa de eventos durante todo el año. En enero se realiza el **Encuentro Entrerriano de Folclore**, certamen de carácter provincial con delegaciones de toda la provincia, peñas y muestras artesanales a lo largo de tres jornadas. El carnaval y diversas fiestas populares completan una propuesta que combina tradición, campo y descanso.",
+    "descriptionI18n": {
+        "es": "## Villaguay, en el corazón de Entre Ríos\n\n**Villaguay** es la ciudad cabecera del departamento homónimo y se ubica prácticamente en el **centro geográfico de la provincia de Entre Ríos**. Equidistante del Paraná y del Uruguay, fue históricamente una posta de paso entre ambas costas, una vocación que la ciudad resignifica hoy con el lema de **\"Ciudad de los Encuentros\"**. Esa posición central la convierte en una escala estratégica y cómoda hacia los principales destinos turísticos entrerrianos.\n\n## Herencia inmigrante y colonias judías\n\nA partir del último cuarto del siglo XIX, la región recibió un fuerte impulso de la inmigración: colectividades belgas, italianas, alemanas, sirio-libanesas, españolas y, muy especialmente, judías. La **Jewish Colonization Association**, impulsada por el barón Hirsch, compró tierras en la provincia desde 1892 y dio origen a un conjunto de colonias cercanas. Hoy Villaguay integra, junto con **Villa Clara**, **Villa Domínguez** y **Basavilbaso**, el **Circuito Histórico de las Colonias Judías del Centro de Entre Ríos**, un recorrido por templos, escuelas y cooperativas que marcaron la identidad regional.\n\n## Termas, naturaleza y balnearios\n\nUno de sus atractivos más buscados son las **Termas de Villaguay**, con aguas que brotan a unos 38 °C, ricas en minerales, distribuidas en piscinas cubiertas y al aire libre de distintas temperaturas. La naturaleza se disfruta también en la reserva **La Chinita**, con senderos y lagunas, y en el **Parque Balneario Municipal**, sobre el arroyo Villaguay a unos 2 km del centro, que ofrece camping, piletas, parrillas y canchas deportivas.\n\n## Cultura y festivales\n\nFiel a su lema, Villaguay sostiene una agenda intensa de eventos durante todo el año. En enero se realiza el **Encuentro Entrerriano de Folclore**, certamen de carácter provincial con delegaciones de toda la provincia, peñas y muestras artesanales a lo largo de tres jornadas. El carnaval y diversas fiestas populares completan una propuesta que combina tradición, campo y descanso.",
+        "pt": "## Villaguay, no coração de Entre Ríos\n\n**Villaguay** é a cidade-sede do departamento homônimo e está localizada praticamente no **centro geográfico da província de Entre Ríos**. Equidistante do Paraná e do Uruguay, foi historicamente uma posta de passagem entre as duas costas, uma vocação que a cidade hoje ressignifica com o lema de **\"Ciudad de los Encuentros\"**. Essa posição central a torna uma parada estratégica e conveniente a caminho dos principais destinos turísticos de Entre Ríos.\n\n## Herança imigrante e colônias judaicas\n\nA partir do último quarto do século XIX, a região recebeu um forte impulso da imigração: comunidades belgas, italianas, alemãs, sírio-libanesas, espanholas e, muito especialmente, judaicas. A **Jewish Colonization Association**, impulsionada pelo barão Hirsch, comprou terras na província desde 1892 e deu origem a um conjunto de colônias próximas. Hoje Villaguay integra, junto com **Villa Clara**, **Villa Domínguez** e **Basavilbaso**, o **Circuito Histórico de las Colonias Judías del Centro de Entre Ríos**, um percurso por templos, escolas e cooperativas que marcaram a identidade regional.\n\n## Termas, natureza e balneários\n\nAs **Termas de Villaguay** estão entre seus atrativos mais procurados, com águas que brotam a cerca de 38 °C, ricas em minerais, distribuídas em piscinas cobertas e ao ar livre de diferentes temperaturas. A natureza também pode ser desfrutada na reserva **La Chinita**, com trilhas e lagoas, e no **Parque Balneario Municipal**, sobre o arroio Villaguay, a cerca de 2 km do centro, que oferece camping, piscinas, churrasqueiras e quadras esportivas.\n\n## Cultura e festivais\n\nFiel ao seu lema, Villaguay mantém uma agenda intensa de eventos durante todo o ano. Em janeiro acontece o **Encuentro Entrerriano de Folclore**, concurso de caráter provincial com delegações de toda a província, peñas e mostras artesanais ao longo de três dias. O carnaval e diversas festas populares completam uma proposta que combina tradição, campo e descanso.",
+        "en": "## Villaguay, in the heart of Entre Ríos\n\n**Villaguay** is the seat of the department of the same name and is located practically at the **geographic center of the province of Entre Ríos**. Equidistant from the Paraná and the Uruguay, it was historically a stopping post between the two coasts, a vocation the city now reinterprets through its motto, **\"Ciudad de los Encuentros\"**. This central position makes it a strategic and convenient stop on the way to the main tourist destinations in Entre Ríos.\n\n## Immigrant heritage and Jewish colonies\n\nFrom the last quarter of the 19th century onwards, the region received a major boost from immigration: Belgian, Italian, German, Syrian-Lebanese and Spanish communities and, most notably, Jewish communities. The **Jewish Colonization Association**, promoted by Baron Hirsch, bought land in the province from 1892 and gave rise to a group of nearby colonies. Today Villaguay forms part, together with **Villa Clara**, **Villa Domínguez** and **Basavilbaso**, of the **Circuito Histórico de las Colonias Judías del Centro de Entre Ríos**, a route through temples, schools and cooperatives that shaped the regional identity.\n\n## Hot springs, nature and bathing areas\n\nOne of its most sought-after attractions is **Termas de Villaguay**, with mineral-rich waters emerging at about 38 °C, distributed among indoor and outdoor pools at different temperatures. Nature can also be enjoyed at the **La Chinita** reserve, with trails and lagoons, and at **Parque Balneario Municipal**, on Villaguay stream about 2 km from the center, which offers camping, swimming pools, barbecue grills and sports courts.\n\n## Culture and festivals\n\nTrue to its motto, Villaguay maintains a busy calendar of events throughout the year. January brings the **Encuentro Entrerriano de Folclore**, a provincial competition with delegations from across the province, folk gatherings and craft exhibitions over three days. Carnival and various popular festivals complete an offering that combines tradition, countryside and relaxation."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "00988ac3355ee578a24a54482f3b544ff75096d8d06434ee0ae5c8a76df6611c"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "00988ac3355ee578a24a54482f3b544ff75096d8d06434ee0ae5c8a76df6611c"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "b15cd43446a66a64c3e902803486351e8b30d4a73ccae6795b1af90fa93e9690"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "b15cd43446a66a64c3e902803486351e8b30d4a73ccae6795b1af90fa93e9690"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -286,32 +330,92 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Villaguay desde Paraná?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Villaguay desde Paraná?",
+                "pt": "Como chegar a Villaguay desde Paraná?",
+                "en": "How do you get to Villaguay from Paraná?"
+            },
             "answer": "Villaguay está a unos 154 km de Paraná, la capital provincial, por la Ruta Nacional 18, con un viaje en auto de alrededor de 2 a 3 horas. También hay servicios regulares de micro entre ambas ciudades. Por su ubicación en el centro de la provincia, es además un punto de paso cómodo hacia el resto de Entre Ríos.",
+            "answerI18n": {
+                "es": "Villaguay está a unos 154 km de Paraná, la capital provincial, por la Ruta Nacional 18, con un viaje en auto de alrededor de 2 a 3 horas. También hay servicios regulares de micro entre ambas ciudades. Por su ubicación en el centro de la provincia, es además un punto de paso cómodo hacia el resto de Entre Ríos.",
+                "pt": "Villaguay fica a cerca de 154 km de Paraná, a capital provincial, pela Ruta Nacional 18, com uma viagem de carro de aproximadamente 2 a 3 horas. Também há serviços regulares de ônibus entre as duas cidades. Por sua localização no centro da província, também é um ponto de passagem conveniente para o restante de Entre Ríos.",
+                "en": "Villaguay is about 154 km from Paraná, the provincial capital, via Ruta Nacional 18, a drive of around 2 to 3 hours. Regular bus services also run between the two cities. Its location in the center of the province also makes it a convenient stopping point on the way to the rest of Entre Ríos."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Villaguay?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Villaguay?",
+                "pt": "O que se pode fazer em Villaguay?",
+                "en": "What can you do in Villaguay?"
+            },
             "answer": "Las Termas de Villaguay, con piscinas de aguas termales a unos 38 °C, son su principal atractivo. Se suman la reserva natural La Chinita con senderos y lagunas, el Parque Balneario Municipal sobre el arroyo Villaguay con camping y piletas, y el Circuito de las Colonias Judías del Centro de Entre Ríos, que recorre el patrimonio inmigrante de la región.",
+            "answerI18n": {
+                "es": "Las Termas de Villaguay, con piscinas de aguas termales a unos 38 °C, son su principal atractivo. Se suman la reserva natural La Chinita con senderos y lagunas, el Parque Balneario Municipal sobre el arroyo Villaguay con camping y piletas, y el Circuito de las Colonias Judías del Centro de Entre Ríos, que recorre el patrimonio inmigrante de la región.",
+                "pt": "As Termas de Villaguay, com piscinas de águas termais a cerca de 38 °C, são seu principal atrativo. Somam-se a elas a reserva natural La Chinita, com trilhas e lagoas, o Parque Balneario Municipal sobre o arroio Villaguay, com camping e piscinas, e o Circuito de las Colonias Judías del Centro de Entre Ríos, que percorre o patrimônio imigrante da região.",
+                "en": "Termas de Villaguay, with thermal water pools at about 38 °C, is its main attraction. Other attractions include La Chinita nature reserve with trails and lagoons, Parque Balneario Municipal on Villaguay stream with camping and swimming pools, and Circuito de las Colonias Judías del Centro de Entre Ríos, which explores the region's immigrant heritage."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Qué son las Termas de Villaguay?",
+            "questionI18n": {
+                "es": "¿Qué son las Termas de Villaguay?",
+                "pt": "O que são as Termas de Villaguay?",
+                "en": "What are Termas de Villaguay?"
+            },
             "answer": "Es un complejo termal con aguas que emergen a alrededor de 38 °C, ricas en minerales y oligoelementos. Cuenta con varias piscinas, cubiertas y al aire libre, de distintas temperaturas y tamaños, pensadas para el relax y el descanso. Funcionan durante todo el año.",
+            "answerI18n": {
+                "es": "Es un complejo termal con aguas que emergen a alrededor de 38 °C, ricas en minerales y oligoelementos. Cuenta con varias piscinas, cubiertas y al aire libre, de distintas temperaturas y tamaños, pensadas para el relax y el descanso. Funcionan durante todo el año.",
+                "pt": "É um complexo termal com águas que emergem a cerca de 38 °C, ricas em minerais e oligoelementos. Conta com várias piscinas, cobertas e ao ar livre, de diferentes temperaturas e tamanhos, pensadas para o relaxamento e o descanso. As Termas funcionam durante todo o ano.",
+                "en": "It is a hot springs complex with waters emerging at around 38 °C, rich in minerals and trace elements. It has several indoor and outdoor pools of different temperatures and sizes, designed for relaxation and rest. They are open throughout the year."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar Villaguay?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar Villaguay?",
+                "pt": "Qual é a melhor época para visitar Villaguay?",
+                "en": "What is the best time to visit Villaguay?"
+            },
             "answer": "Las termas se disfrutan todo el año, y son especialmente agradables en otoño e invierno por el contraste del agua caliente. El verano es ideal para el balneario sobre el arroyo, mientras que enero concentra el Encuentro Entrerriano de Folclore. La primavera y el otoño ofrecen el clima más templado para recorrer la zona.",
+            "answerI18n": {
+                "es": "Las termas se disfrutan todo el año, y son especialmente agradables en otoño e invierno por el contraste del agua caliente. El verano es ideal para el balneario sobre el arroyo, mientras que enero concentra el Encuentro Entrerriano de Folclore. La primavera y el otoño ofrecen el clima más templado para recorrer la zona.",
+                "pt": "As termas podem ser desfrutadas o ano inteiro e são especialmente agradáveis no outono e no inverno pelo contraste da água quente. O verão é ideal para o balneário sobre o arroio, enquanto janeiro concentra o Encuentro Entrerriano de Folclore. A primavera e o outono oferecem o clima mais ameno para explorar a região.",
+                "en": "The hot springs can be enjoyed all year and are especially pleasant in autumn and winter because of the contrast with the hot water. Summer is ideal for the bathing area on the stream, while January is when Encuentro Entrerriano de Folclore takes place. Spring and autumn offer the mildest weather for exploring the area."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios encuentro en Villaguay?",
+            "questionI18n": {
+                "es": "¿Qué servicios encuentro en Villaguay?",
+                "pt": "Quais serviços encontro em Villaguay?",
+                "en": "What services will I find in Villaguay?"
+            },
             "answer": "Como ciudad cabecera departamental, Villaguay ofrece hoteles, cabañas, gastronomía, comercios, bancos, estaciones de servicio y atención médica. El complejo termal y el balneario municipal suman servicios específicos como alojamiento, camping, cantinas y áreas recreativas.",
+            "answerI18n": {
+                "es": "Como ciudad cabecera departamental, Villaguay ofrece hoteles, cabañas, gastronomía, comercios, bancos, estaciones de servicio y atención médica. El complejo termal y el balneario municipal suman servicios específicos como alojamiento, camping, cantinas y áreas recreativas.",
+                "pt": "Como cidade-sede departamental, Villaguay oferece hotéis, chalés, gastronomia, comércios, bancos, postos de combustível e atendimento médico. O complexo termal e o balneário municipal acrescentam serviços específicos, como hospedagem, camping, cantinas e áreas recreativas.",
+                "en": "As a department seat, Villaguay offers hotels, cabins, dining, shops, banks, petrol stations and medical care. The hot springs complex and municipal bathing area add specific services such as accommodation, camping, canteens and recreational areas."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Qué es el Circuito de las Colonias Judías?",
+            "questionI18n": {
+                "es": "¿Qué es el Circuito de las Colonias Judías?",
+                "pt": "O que é o Circuito de las Colonias Judías?",
+                "en": "What is Circuito de las Colonias Judías?"
+            },
             "answer": "Es un recorrido histórico-cultural que reúne a Villaguay junto con Villa Clara, Villa Domínguez y Basavilbaso. Permite conocer el legado de las colonias fundadas por la Jewish Colonization Association a fines del siglo XIX: templos, escuelas, cementerios y cooperativas que dejaron una huella profunda en el centro de Entre Ríos.",
+            "answerI18n": {
+                "es": "Es un recorrido histórico-cultural que reúne a Villaguay junto con Villa Clara, Villa Domínguez y Basavilbaso. Permite conocer el legado de las colonias fundadas por la Jewish Colonization Association a fines del siglo XIX: templos, escuelas, cementerios y cooperativas que dejaron una huella profunda en el centro de Entre Ríos.",
+                "pt": "É um percurso histórico-cultural que reúne Villaguay com Villa Clara, Villa Domínguez e Basavilbaso. Permite conhecer o legado das colônias fundadas pela Jewish Colonization Association no final do século XIX: templos, escolas, cemitérios e cooperativas que deixaram uma marca profunda no centro de Entre Ríos.",
+                "en": "It is a historical and cultural route linking Villaguay with Villa Clara, Villa Domínguez and Basavilbaso. It reveals the legacy of the colonies founded by the Jewish Colonization Association in the late 19th century: temples, schools, cemeteries and cooperatives that left a profound mark on central Entre Ríos."
+            },
             "category": "Qué hacer"
         }
     ],

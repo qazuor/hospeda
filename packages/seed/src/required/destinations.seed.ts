@@ -1,5 +1,5 @@
 import { DestinationFaqModel, DestinationModel } from '@repo/db';
-import type { DestinationType } from '@repo/schemas';
+import type { DestinationType, I18nText } from '@repo/schemas';
 import {
     AttractionService,
     computeHierarchyLevel,
@@ -18,6 +18,14 @@ import {
 } from '../utils/index.js';
 import { logger } from '../utils/logger.js';
 import type { SeedContext } from '../utils/seedContext.js';
+
+interface DestinationFaqFixture {
+    readonly question: string;
+    readonly answer: string;
+    readonly category?: string;
+    readonly questionI18n?: I18nText;
+    readonly answerI18n?: I18nText;
+}
 
 /**
  * Derives the deterministic UUIDv5 id for a `required` destination fixture
@@ -244,7 +252,7 @@ export const seedDestinations = createSeedFactory({
             pointOfInterestIds?: string[];
             averageRating?: number;
             accommodationsCount?: number;
-            faqs?: Array<{ question: string; answer: string; category?: string }>;
+            faqs?: DestinationFaqFixture[];
             [key: string]: unknown;
         };
 
@@ -278,7 +286,7 @@ export const seedDestinations = createSeedFactory({
         const data = item as {
             id: string;
             name?: string;
-            faqs?: Array<{ question: string; answer: string; category?: string }>;
+            faqs?: DestinationFaqFixture[];
         };
         const faqs = data.faqs;
         if (!faqs || faqs.length === 0) return;
@@ -302,6 +310,8 @@ export const seedDestinations = createSeedFactory({
                     destinationId,
                     question: faq.question,
                     answer: faq.answer,
+                    questionI18n: faq.questionI18n ?? null,
+                    answerI18n: faq.answerI18n ?? null,
                     category: faq.category ?? null,
                     displayOrder: i,
                     createdById: context.actor.id,

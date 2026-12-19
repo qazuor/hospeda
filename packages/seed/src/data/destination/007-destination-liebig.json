@@ -4,7 +4,51 @@
     "slug": "liebig",
     "name": "Pueblo Liebig",
     "summary": "Pueblo histórico de origen industrial inglés a orillas del río Uruguay, en el Departamento Colón, declarado Patrimonio Histórico Provincial y Bien Industrial de la Nación.",
+    "summaryI18n": {
+        "es": "Pueblo histórico de origen industrial inglés a orillas del río Uruguay, en el Departamento Colón, declarado Patrimonio Histórico Provincial y Bien Industrial de la Nación.",
+        "pt": "Vila histórica de origem industrial inglesa às margens do río Uruguay, no Departamento Colón, declarada Patrimonio Histórico Provincial e Bien Industrial de la Nación.",
+        "en": "Historic village of English industrial origin on the banks of the río Uruguay, in Departamento Colón, declared Patrimonio Histórico Provincial and Bien Industrial de la Nación."
+    },
     "description": "## Pueblo Liebig, memoria industrial sobre el río Uruguay\n\nPueblo Liebig es una pequeña y apacible localidad del Departamento Colón, en Entre Ríos, ubicada a unos 10 a 15 km al norte de la ciudad de Colón, sobre la costa del **río Uruguay**. Nació a comienzos del siglo XX en torno al frigorífico de la **Liebig's Extract of Meat Company**, cuya fábrica se levantó sobre un antiguo saladero. Llegó a emplear a miles de trabajadores, y su extracto de carne y su corned beef alimentaron a los soldados aliados durante las dos guerras mundiales.\n\n## Un pueblo-fábrica de estilo inglés\n\nLa compañía construyó viviendas de estilo inglés para obreros y directivos, calles empedradas, plazas y muelles. El casco urbano conserva cerca del **87% de sus fachadas originales**, protegidas por ordenanza, con sus característicos hidrantes rojos, techos a dos aguas y colores ocres y verde inglés. El trazado refleja todavía la antigua división social entre los barrios obreros y el sector donde residían los directivos, separados por \"la manga\", la estructura de madera que conducía el ganado hacia el frigorífico.\n\n## Patrimonio y naturaleza\n\nFue declarado **Bien de Interés Industrial Nacional** por su valor como patrimonio industrial. Hoy se pueden recorrer los galpones de la antigua fábrica, los chalets históricos, el museo dedicado a la historia del frigorífico y la costa del río. La playa municipal, el club de pesca y la reserva natural de los Bancos del Caraballo —con extensos bancos de arena sobre el río— completan una propuesta que conjuga historia y naturaleza en un entorno tranquilo y de pocos habitantes.",
+    "descriptionI18n": {
+        "es": "## Pueblo Liebig, memoria industrial sobre el río Uruguay\n\nPueblo Liebig es una pequeña y apacible localidad del Departamento Colón, en Entre Ríos, ubicada a unos 10 a 15 km al norte de la ciudad de Colón, sobre la costa del **río Uruguay**. Nació a comienzos del siglo XX en torno al frigorífico de la **Liebig's Extract of Meat Company**, cuya fábrica se levantó sobre un antiguo saladero. Llegó a emplear a miles de trabajadores, y su extracto de carne y su corned beef alimentaron a los soldados aliados durante las dos guerras mundiales.\n\n## Un pueblo-fábrica de estilo inglés\n\nLa compañía construyó viviendas de estilo inglés para obreros y directivos, calles empedradas, plazas y muelles. El casco urbano conserva cerca del **87% de sus fachadas originales**, protegidas por ordenanza, con sus característicos hidrantes rojos, techos a dos aguas y colores ocres y verde inglés. El trazado refleja todavía la antigua división social entre los barrios obreros y el sector donde residían los directivos, separados por \"la manga\", la estructura de madera que conducía el ganado hacia el frigorífico.\n\n## Patrimonio y naturaleza\n\nFue declarado **Bien de Interés Industrial Nacional** por su valor como patrimonio industrial. Hoy se pueden recorrer los galpones de la antigua fábrica, los chalets históricos, el museo dedicado a la historia del frigorífico y la costa del río. La playa municipal, el club de pesca y la reserva natural de los Bancos del Caraballo —con extensos bancos de arena sobre el río— completan una propuesta que conjuga historia y naturaleza en un entorno tranquilo y de pocos habitantes.",
+        "pt": "## Pueblo Liebig, memória industrial às margens do río Uruguay\n\nPueblo Liebig é uma pequena e tranquila localidade do Departamento Colón, em Entre Ríos, situada cerca de 10 a 15 km ao norte da cidade de Colón, na costa do **río Uruguay**. Nasceu no início do século XX em torno do frigorífico da **Liebig's Extract of Meat Company**, cuja fábrica foi erguida sobre um antigo saladeiro. Chegou a empregar milhares de trabalhadores, e seu extrato de carne e seu corned beef alimentaram os soldados aliados durante as duas guerras mundiais.\n\n## Uma vila-fábrica de estilo inglês\n\nA companhia construiu moradias de estilo inglês para operários e diretores, ruas de paralelepípedo, praças e cais. O centro urbano conserva cerca de **87% de suas fachadas originais**, protegidas por ordenança, com seus característicos hidrantes vermelhos, telhados de duas águas e cores ocre e verde-inglês. O traçado ainda reflete a antiga divisão social entre os bairros operários e o setor onde residiam os diretores, separados por \"la manga\", a estrutura de madeira que conduzia o gado ao frigorífico.\n\n## Patrimônio e natureza\n\nFoi declarado **Bien de Interés Industrial Nacional** por seu valor como patrimônio industrial. Hoje é possível percorrer os galpões da antiga fábrica, os chalés históricos, o museu dedicado à história do frigorífico e a costa do rio. A praia municipal, o clube de pesca e a reserva natural dos Bancos del Caraballo —com extensos bancos de areia sobre o rio— completam uma proposta que combina história e natureza em um ambiente tranquilo e com poucos habitantes.",
+        "en": "## Pueblo Liebig, industrial heritage on the río Uruguay\n\nPueblo Liebig is a small, peaceful town in Departamento Colón, in Entre Ríos, located about 10 to 15 km north of the city of Colón, on the banks of the **río Uruguay**. It arose in the early 20th century around the **Liebig's Extract of Meat Company** meatpacking plant, whose factory was built on a former salting plant. It employed thousands of workers at its peak, and its meat extract and corned beef fed Allied soldiers during both world wars.\n\n## An English-style factory village\n\nThe company built English-style homes for workers and managers, cobbled streets, squares and docks. The town centre preserves close to **87% of its original façades**, protected by ordinance, with its characteristic red fire hydrants, gabled roofs and ochre and English green colours. The layout still reflects the old social division between the working-class neighbourhoods and the area where the managers lived, separated by \"la manga\", the wooden structure that guided cattle to the meatpacking plant.\n\n## Heritage and nature\n\nIt was declared a **Bien de Interés Industrial Nacional** for its value as industrial heritage. Today you can explore the old factory sheds, historic chalets, the museum dedicated to the history of the meatpacking plant and the riverbank. The municipal beach, fishing club and Bancos del Caraballo nature reserve —with extensive sandbanks on the river— complete an offering that combines history and nature in a quiet, sparsely populated setting."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9924ada8d878b556f91f5001bf23f1349d451c4c77f29bedfafb79a7d23b914c"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9924ada8d878b556f91f5001bf23f1349d451c4c77f29bedfafb79a7d23b914c"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "f40aed273491e45c6fb81b315e55d6554c11e5b8caef93de44326245a2f2c024"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "f40aed273491e45c6fb81b315e55d6554c11e5b8caef93de44326245a2f2c024"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -233,32 +277,92 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Pueblo Liebig?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Pueblo Liebig?",
+                "pt": "Como se chega a Pueblo Liebig?",
+                "en": "How do you get to Pueblo Liebig?"
+            },
             "answer": "Pueblo Liebig está a unos 10 a 15 kilómetros al norte de la ciudad de Colón, en el Departamento Colón. La mayoría de los visitantes llega primero a Colón —por la Ruta Nacional 14 desde Buenos Aires u otros puntos del país— y desde allí se acerca a Liebig en pocos minutos en auto. Es una visita habitual de medio día combinada con San José y la zona del río Uruguay.",
+            "answerI18n": {
+                "es": "Pueblo Liebig está a unos 10 a 15 kilómetros al norte de la ciudad de Colón, en el Departamento Colón. La mayoría de los visitantes llega primero a Colón —por la Ruta Nacional 14 desde Buenos Aires u otros puntos del país— y desde allí se acerca a Liebig en pocos minutos en auto. Es una visita habitual de medio día combinada con San José y la zona del río Uruguay.",
+                "pt": "Pueblo Liebig fica a cerca de 10 a 15 quilômetros ao norte da cidade de Colón, no Departamento Colón. A maioria dos visitantes chega primeiro a Colón —pela Ruta Nacional 14 desde Buenos Aires ou outros pontos do país— e, de lá, vai a Liebig em poucos minutos de carro. É uma visita habitual de meio dia, combinada com San José e a região do río Uruguay.",
+                "en": "Pueblo Liebig is about 10 to 15 kilometers north of the city of Colón, in Departamento Colón. Most visitors arrive in Colón first —via Ruta Nacional 14 from Buenos Aires or other parts of the country— and then drive to Liebig in just a few minutes. It is a common half-day visit combined with San José and the río Uruguay area."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Pueblo Liebig?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Pueblo Liebig?",
+                "pt": "O que se pode fazer em Pueblo Liebig?",
+                "en": "What can you do in Pueblo Liebig?"
+            },
             "answer": "El gran atractivo es recorrer su patrimonio industrial: los galpones de la antigua fábrica de la Liebig's, los chalets de estilo inglés, las calles empedradas con sus hidrantes rojos y el museo dedicado a la historia del frigorífico. También se puede disfrutar de la costa del río Uruguay, la playa municipal y la reserva natural de los Bancos del Caraballo.",
+            "answerI18n": {
+                "es": "El gran atractivo es recorrer su patrimonio industrial: los galpones de la antigua fábrica de la Liebig's, los chalets de estilo inglés, las calles empedradas con sus hidrantes rojos y el museo dedicado a la historia del frigorífico. También se puede disfrutar de la costa del río Uruguay, la playa municipal y la reserva natural de los Bancos del Caraballo.",
+                "pt": "A grande atração é percorrer seu patrimônio industrial: os galpões da antiga fábrica da Liebig's, os chalés de estilo inglês, as ruas de paralelepípedo com seus hidrantes vermelhos e o museu dedicado à história do frigorífico. Também é possível desfrutar da costa do río Uruguay, da praia municipal e da reserva natural dos Bancos del Caraballo.",
+                "en": "The main attraction is exploring its industrial heritage: the old Liebig's factory sheds, English-style chalets, cobbled streets with their red fire hydrants, and the museum dedicated to the history of the meatpacking plant. You can also enjoy the banks of the río Uruguay, the municipal beach and the Bancos del Caraballo nature reserve."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo es mejor visitar Pueblo Liebig?",
+            "questionI18n": {
+                "es": "¿Cuándo es mejor visitar Pueblo Liebig?",
+                "pt": "Quando é melhor visitar Pueblo Liebig?",
+                "en": "When is the best time to visit Pueblo Liebig?"
+            },
             "answer": "El verano es la temporada más concurrida por las playas y los bancos de arena sobre el río Uruguay. Para recorrer el patrimonio histórico y hacer las visitas guiadas, la primavera y el otoño ofrecen un clima muy agradable y menos afluencia. Por ser un pueblo pequeño, conviene consultar previamente los horarios del museo y los circuitos guiados.",
+            "answerI18n": {
+                "es": "El verano es la temporada más concurrida por las playas y los bancos de arena sobre el río Uruguay. Para recorrer el patrimonio histórico y hacer las visitas guiadas, la primavera y el otoño ofrecen un clima muy agradable y menos afluencia. Por ser un pueblo pequeño, conviene consultar previamente los horarios del museo y los circuitos guiados.",
+                "pt": "O verão é a temporada mais movimentada por causa das praias e dos bancos de areia sobre o río Uruguay. Para percorrer o patrimônio histórico e fazer as visitas guiadas, a primavera e o outono oferecem clima muito agradável e menor fluxo de visitantes. Por ser uma vila pequena, convém consultar previamente os horários do museu e dos circuitos guiados.",
+                "en": "Summer is the busiest season because of the beaches and sandbanks on the río Uruguay. For exploring the historic heritage and taking guided tours, spring and autumn offer very pleasant weather and fewer visitors. As it is a small village, check the museum and guided tour schedules in advance."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios para turistas hay en Liebig?",
+            "questionI18n": {
+                "es": "¿Qué servicios para turistas hay en Liebig?",
+                "pt": "Quais serviços para turistas existem em Liebig?",
+                "en": "What tourist services are available in Liebig?"
+            },
             "answer": "Al ser una localidad pequeña, Liebig cuenta con una oferta acotada de alojamiento y gastronomía, además de su playa municipal y club de pesca. La cercana ciudad de Colón aporta la infraestructura turística completa —hoteles, cabañas, restaurantes, termas y prestadores de excursiones—, por lo que muchos visitantes se alojan allí y visitan Liebig en el día.",
+            "answerI18n": {
+                "es": "Al ser una localidad pequeña, Liebig cuenta con una oferta acotada de alojamiento y gastronomía, además de su playa municipal y club de pesca. La cercana ciudad de Colón aporta la infraestructura turística completa —hoteles, cabañas, restaurantes, termas y prestadores de excursiones—, por lo que muchos visitantes se alojan allí y visitan Liebig en el día.",
+                "pt": "Por ser uma localidade pequena, Liebig conta com uma oferta limitada de hospedagem e gastronomia, além de sua praia municipal e clube de pesca. A vizinha cidade de Colón oferece infraestrutura turística completa —hotéis, cabanas, restaurantes, águas termais e operadores de excursões—, por isso muitos visitantes se hospedam lá e visitam Liebig durante o dia.",
+                "en": "As it is a small town, Liebig has limited accommodation and dining options, as well as its municipal beach and fishing club. Nearby Colón provides the full range of tourist infrastructure —hotels, cabins, restaurants, hot springs and excursion operators— so many visitors stay there and visit Liebig during the day."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Por qué Pueblo Liebig es patrimonio histórico?",
+            "questionI18n": {
+                "es": "¿Por qué Pueblo Liebig es patrimonio histórico?",
+                "pt": "Por que Pueblo Liebig é patrimônio histórico?",
+                "en": "Why is Pueblo Liebig a historic heritage site?"
+            },
             "answer": "Porque conserva, casi intacto, un conjunto industrial y urbano único: la antigua fábrica de la Liebig's Extract of Meat Company, las viviendas de estilo inglés, las plazas y los muelles. Por ese valor fue reconocido como Bien de Interés Industrial Nacional, junto a su condición de pueblo nacido y organizado alrededor de un frigorífico de proyección mundial.",
+            "answerI18n": {
+                "es": "Porque conserva, casi intacto, un conjunto industrial y urbano único: la antigua fábrica de la Liebig's Extract of Meat Company, las viviendas de estilo inglés, las plazas y los muelles. Por ese valor fue reconocido como Bien de Interés Industrial Nacional, junto a su condición de pueblo nacido y organizado alrededor de un frigorífico de proyección mundial.",
+                "pt": "Porque conserva, quase intacto, um conjunto industrial e urbano único: a antiga fábrica da Liebig's Extract of Meat Company, as moradias de estilo inglês, as praças e os cais. Por esse valor, foi reconhecido como Bien de Interés Industrial Nacional, além de sua condição de vila nascida e organizada em torno de um frigorífico de projeção mundial.",
+                "en": "Because it preserves an almost intact and unique industrial and urban complex: the old Liebig's Extract of Meat Company factory, English-style homes, squares and docks. This value earned it recognition as a Bien de Interés Industrial Nacional, alongside its status as a village established and organised around a meatpacking plant with worldwide reach."
+            },
             "category": "Historia"
         },
         {
             "question": "¿Qué fue el frigorífico Liebig's?",
+            "questionI18n": {
+                "es": "¿Qué fue el frigorífico Liebig's?",
+                "pt": "O que foi o frigorífico Liebig's?",
+                "en": "What was the Liebig's meatpacking plant?"
+            },
             "answer": "Fue una planta instalada a comienzos del siglo XX por la Liebig's Extract of Meat Company, que producía extracto de carne y corned beef exportados a Europa. Alimentó a los soldados aliados durante las dos guerras mundiales y dio origen al pueblo, que creció en torno a sus instalaciones y a las viviendas construidas para sus trabajadores.",
+            "answerI18n": {
+                "es": "Fue una planta instalada a comienzos del siglo XX por la Liebig's Extract of Meat Company, que producía extracto de carne y corned beef exportados a Europa. Alimentó a los soldados aliados durante las dos guerras mundiales y dio origen al pueblo, que creció en torno a sus instalaciones y a las viviendas construidas para sus trabajadores.",
+                "pt": "Foi uma planta instalada no início do século XX pela Liebig's Extract of Meat Company, que produzia extrato de carne e corned beef exportados para Europa. Alimentou os soldados aliados durante as duas guerras mundiais e deu origem à vila, que cresceu em torno de suas instalações e das moradias construídas para seus trabalhadores.",
+                "en": "It was a plant established in the early 20th century by the Liebig's Extract of Meat Company, producing meat extract and corned beef for export to Europe. It fed Allied soldiers during both world wars and gave rise to the village, which grew around its facilities and the homes built for its workers."
+            },
             "category": "Historia"
         }
     ],

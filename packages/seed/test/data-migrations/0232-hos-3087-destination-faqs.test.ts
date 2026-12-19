@@ -53,7 +53,13 @@ describe('HOS-3087 destination FAQ baseline and backfill', () => {
         expect(entry?.faqs.map(([question, answer]) => ({ question, answer }))).toEqual(
             departmentsPayload.uruguay.previousFaqs
         );
-        expect(departmentsPayload.uruguay.content.faqs).toEqual(departamentoUruguay.faqs);
+        expect(departmentsPayload.uruguay.content.faqs).toEqual(
+            departamentoUruguay.faqs.map(({ question, answer, category }) => ({
+                question,
+                answer,
+                category
+            }))
+        );
     });
 });
 

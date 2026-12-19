@@ -4,7 +4,51 @@
     "slug": "santa-ana",
     "name": "Santa Ana",
     "summary": "Pequeña localidad rural del departamento Federación sobre el perilago de Salto Grande, con playas, pesca y turismo de estancias.",
+    "summaryI18n": {
+        "es": "Pequeña localidad rural del departamento Federación sobre el perilago de Salto Grande, con playas, pesca y turismo de estancias.",
+        "pt": "Pequena localidade rural do departamento Federación, sobre o perilago de Salto Grande, com praias, pesca e turismo de estâncias.",
+        "en": "Small rural town in the Federación department on the Salto Grande reservoir, with beaches, fishing and estancia tourism."
+    },
     "description": "## Santa Ana, playas y pesca en el perilago\n\nSanta Ana es una pequeña localidad rural del departamento Federación, en el norte de Entre Ríos, emplazada sobre el perilago de la represa de Salto Grande. Se encuentra a unos 23 km de Chajarí, con la que está estrechamente vinculada, y se llega por la Ruta Nacional 14 y caminos vecinales. Es un destino de escala chica y entorno apacible, lejos del bullicio de los grandes centros, ideal para quienes buscan tranquilidad junto al agua.\n\n## Playas y vida lacustre\n\nLa formación del lago artificial de Salto Grande modificó por completo la geografía de la zona y dio origen a extensas costas que hoy son escenario de algunas de las mejores playas del perilago. El verano es la temporada estrella: el espejo de agua permite disfrutar de las playas, el baño y todas las actividades náuticas en un marco natural sereno.\n\n## Pesca deportiva todo el año\n\nLa **pesca deportiva** es uno de los grandes atractivos de Santa Ana y se practica durante todo el año, tanto desde la costa como embarcado, con bajadas de lanchas habilitadas y guías locales. Entre las especies más buscadas están el surubí, el patí, el dorado, la boga, el bagre, el sábalo y la tararira, lo que la convierte en un punto de interés para los aficionados a la pesca.\n\n## Turismo rural y descanso\n\nLa oferta se completa con campings, turismo rural y de estancias, recorridos por campos productivos y el contacto directo con la vida campestre entrerriana. Santa Ana es una buena base para combinar pesca, playa y descanso, y para explorar la cercana zona termal y citrícola del nordeste de la provincia.",
+    "descriptionI18n": {
+        "es": "## Santa Ana, playas y pesca en el perilago\n\nSanta Ana es una pequeña localidad rural del departamento Federación, en el norte de Entre Ríos, emplazada sobre el perilago de la represa de Salto Grande. Se encuentra a unos 23 km de Chajarí, con la que está estrechamente vinculada, y se llega por la Ruta Nacional 14 y caminos vecinales. Es un destino de escala chica y entorno apacible, lejos del bullicio de los grandes centros, ideal para quienes buscan tranquilidad junto al agua.\n\n## Playas y vida lacustre\n\nLa formación del lago artificial de Salto Grande modificó por completo la geografía de la zona y dio origen a extensas costas que hoy son escenario de algunas de las mejores playas del perilago. El verano es la temporada estrella: el espejo de agua permite disfrutar de las playas, el baño y todas las actividades náuticas en un marco natural sereno.\n\n## Pesca deportiva todo el año\n\nLa **pesca deportiva** es uno de los grandes atractivos de Santa Ana y se practica durante todo el año, tanto desde la costa como embarcado, con bajadas de lanchas habilitadas y guías locales. Entre las especies más buscadas están el surubí, el patí, el dorado, la boga, el bagre, el sábalo y la tararira, lo que la convierte en un punto de interés para los aficionados a la pesca.\n\n## Turismo rural y descanso\n\nLa oferta se completa con campings, turismo rural y de estancias, recorridos por campos productivos y el contacto directo con la vida campestre entrerriana. Santa Ana es una buena base para combinar pesca, playa y descanso, y para explorar la cercana zona termal y citrícola del nordeste de la provincia.",
+        "pt": "## Santa Ana, praias e pesca no perilago\n\nSanta Ana é uma pequena localidade rural do departamento Federación, no norte de Entre Ríos, situada sobre o perilago da represa de Salto Grande. Fica a cerca de 23 km de Chajarí, com a qual mantém estreitos vínculos, e é possível chegar pela Ruta Nacional 14 e por caminhos vicinais. É um destino de pequena escala e ambiente tranquilo, longe da agitação dos grandes centros, ideal para quem busca sossego junto à água.\n\n## Praias e vida lacustre\n\nA formação do lago artificial de Salto Grande modificou completamente a geografia da região e deu origem a extensas costas que hoje abrigam algumas das melhores praias do perilago. O verão é a temporada por excelência: o espelho d'água permite desfrutar das praias, dos banhos e de todas as atividades náuticas em um cenário natural sereno.\n\n## Pesca esportiva o ano todo\n\nA **pesca esportiva** é uma das grandes atrações de Santa Ana e é praticada durante todo o ano, tanto da costa quanto embarcada, com rampas para lanchas habilitadas e guias locais. Entre as espécies mais procuradas estão o surubí, o patí, o dourado, a boga, o bagre, o sábalo e a tararira, o que a torna um ponto de interesse para os aficionados pela pesca.\n\n## Turismo rural e descanso\n\nA oferta se completa com campings, turismo rural e de estâncias, passeios por campos produtivos e contato direto com a vida campestre entrerriana. Santa Ana é uma boa base para combinar pesca, praia e descanso, e para explorar a vizinha região termal e citrícola do nordeste da província.",
+        "en": "## Santa Ana, beaches and fishing on the reservoir\n\nSanta Ana is a small rural town in the Federación department, in northern Entre Ríos, located on the reservoir of the Salto Grande dam. It is about 23 km from Chajarí, with which it is closely connected, and is reached via Ruta Nacional 14 and local roads. It is a small-scale destination with a peaceful setting, far from the bustle of large centres, ideal for those seeking tranquillity by the water.\n\n## Beaches and lake life\n\nThe formation of the artificial Salto Grande lake completely changed the geography of the area and created extensive shores that are now home to some of the best beaches on the reservoir. Summer is the peak season: the body of water offers beaches, swimming and all kinds of water activities in a serene natural setting.\n\n## Sport fishing all year round\n\n**Sport fishing** is one of Santa Ana's main attractions and is practised all year round, both from the shore and from a boat, with authorised boat ramps and local guides. The most sought-after species include surubí, patí, dorado, boga, bagre, sábalo and tararira, making it a point of interest for fishing enthusiasts.\n\n## Rural tourism and relaxation\n\nThe offer is complemented by campsites, rural and estancia tourism, tours of productive farms and direct contact with rural life in Entre Ríos. Santa Ana is a good base for combining fishing, the beach and relaxation, and for exploring the nearby hot springs and citrus-growing area in the north-east of the province."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "21f3c4b59fb137b0dd557846c92d1b3c495ddfb4e6a1cc9088a42e55e0151f04"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "21f3c4b59fb137b0dd557846c92d1b3c495ddfb4e6a1cc9088a42e55e0151f04"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "328ae4ccb8390353b4bd40879e85ba775080143dc6da470755ac25bac06390cc"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "328ae4ccb8390353b4bd40879e85ba775080143dc6da470755ac25bac06390cc"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -340,27 +384,77 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Santa Ana, Entre Ríos?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Santa Ana, Entre Ríos?",
+                "pt": "Como chegar a Santa Ana, Entre Ríos?",
+                "en": "How do you get to Santa Ana, Entre Ríos?"
+            },
             "answer": "Santa Ana está en el departamento Federación, sobre el perilago de Salto Grande, a unos 23 km de Chajarí. Se accede por la Ruta Nacional 14 hasta Chajarí y luego por caminos vecinales en sentido sureste hasta la localidad. Desde Buenos Aires el trayecto ronda los 500 km por la RN 14, cruzando el complejo Zárate–Brazo Largo.",
+            "answerI18n": {
+                "es": "Santa Ana está en el departamento Federación, sobre el perilago de Salto Grande, a unos 23 km de Chajarí. Se accede por la Ruta Nacional 14 hasta Chajarí y luego por caminos vecinales en sentido sureste hasta la localidad. Desde Buenos Aires el trayecto ronda los 500 km por la RN 14, cruzando el complejo Zárate–Brazo Largo.",
+                "pt": "Santa Ana fica no departamento Federación, sobre o perilago de Salto Grande, a cerca de 23 km de Chajarí. O acesso é feito pela Ruta Nacional 14 até Chajarí e depois por caminhos vicinais em direção sudeste até a localidade. A partir de Buenos Aires, o trajeto fica em torno de 500 km pela RN 14, cruzando o complexo Zárate–Brazo Largo.",
+                "en": "Santa Ana is in the Federación department, on the Salto Grande reservoir, about 23 km from Chajarí. Access is via Ruta Nacional 14 to Chajarí and then along local roads heading south-east to the town. The journey from Buenos Aires is around 500 km along RN 14, crossing the Zárate–Brazo Largo complex."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Santa Ana?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Santa Ana?",
+                "pt": "O que fazer em Santa Ana?",
+                "en": "What can you do in Santa Ana?"
+            },
             "answer": "Las dos grandes propuestas son las playas del perilago de Salto Grande y la pesca deportiva, que se practica todo el año desde la costa o embarcado. También podés disfrutar del turismo rural y de estancias, recorridos por campos productivos, caminatas y actividades náuticas en un entorno tranquilo junto al lago.",
+            "answerI18n": {
+                "es": "Las dos grandes propuestas son las playas del perilago de Salto Grande y la pesca deportiva, que se practica todo el año desde la costa o embarcado. También podés disfrutar del turismo rural y de estancias, recorridos por campos productivos, caminatas y actividades náuticas en un entorno tranquilo junto al lago.",
+                "pt": "As duas grandes propostas são as praias do perilago de Salto Grande e a pesca esportiva, praticada o ano todo da costa ou embarcada. Você também pode desfrutar do turismo rural e de estâncias, passeios por campos produtivos, caminhadas e atividades náuticas em um ambiente tranquilo à beira do lago.",
+                "en": "The two main attractions are the beaches on the Salto Grande reservoir and sport fishing, which is available all year round from the shore or a boat. You can also enjoy rural and estancia tourism, tours of productive farms, hikes and water activities in a peaceful setting by the lake."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo conviene visitar Santa Ana?",
+            "questionI18n": {
+                "es": "¿Cuándo conviene visitar Santa Ana?",
+                "pt": "Quando é melhor visitar Santa Ana?",
+                "en": "When is the best time to visit Santa Ana?"
+            },
             "answer": "El verano es la mejor época para aprovechar las playas y las actividades náuticas en el perilago. La pesca deportiva, en cambio, se practica durante todo el año, por lo que cualquier temporada es buena para los aficionados. Al ser un destino tranquilo y de escala chica, es ideal para escapadas de descanso fuera de los meses de mayor afluencia.",
+            "answerI18n": {
+                "es": "El verano es la mejor época para aprovechar las playas y las actividades náuticas en el perilago. La pesca deportiva, en cambio, se practica durante todo el año, por lo que cualquier temporada es buena para los aficionados. Al ser un destino tranquilo y de escala chica, es ideal para escapadas de descanso fuera de los meses de mayor afluencia.",
+                "pt": "O verão é a melhor época para aproveitar as praias e as atividades náuticas no perilago. A pesca esportiva, por outro lado, é praticada durante todo o ano, portanto qualquer temporada é boa para os aficionados. Por ser um destino tranquilo e de pequena escala, é ideal para escapadas de descanso fora dos meses de maior movimento.",
+                "en": "Summer is the best time to enjoy the beaches and water activities on the reservoir. Sport fishing, on the other hand, is practised all year round, so any season is good for enthusiasts. As a peaceful, small-scale destination, it is ideal for relaxing getaways outside the busiest months."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios encuentro en Santa Ana?",
+            "questionI18n": {
+                "es": "¿Qué servicios encuentro en Santa Ana?",
+                "pt": "Que serviços encontro em Santa Ana?",
+                "en": "What services will I find in Santa Ana?"
+            },
             "answer": "Por su tamaño pequeño, Santa Ana ofrece servicios acotados: campings, alojamientos rurales y de estancia, bajadas de lanchas y guías de pesca locales. Para una mayor variedad de comercios, gastronomía, bancos y servicios, la cercana Chajarí, a unos 23 km, funciona como centro de apoyo de la zona.",
+            "answerI18n": {
+                "es": "Por su tamaño pequeño, Santa Ana ofrece servicios acotados: campings, alojamientos rurales y de estancia, bajadas de lanchas y guías de pesca locales. Para una mayor variedad de comercios, gastronomía, bancos y servicios, la cercana Chajarí, a unos 23 km, funciona como centro de apoyo de la zona.",
+                "pt": "Devido ao seu pequeno tamanho, Santa Ana oferece serviços limitados: campings, hospedagens rurais e de estância, rampas para lanchas e guias de pesca locais. Para uma maior variedade de comércios, gastronomia, bancos e serviços, a vizinha Chajarí, a cerca de 23 km, funciona como centro de apoio da região.",
+                "en": "Because of its small size, Santa Ana offers limited services: campsites, rural and estancia accommodation, boat ramps and local fishing guides. For a wider range of shops, dining options, banks and services, nearby Chajarí, about 23 km away, serves as the area's support centre."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Qué especies de peces se pueden capturar?",
+            "questionI18n": {
+                "es": "¿Qué especies de peces se pueden capturar?",
+                "pt": "Quais espécies de peixes podem ser capturadas?",
+                "en": "Which fish species can be caught?"
+            },
             "answer": "El lago de Salto Grande frente a Santa Ana tiene una gran diversidad ictícola. Entre las especies más buscadas están el surubí, el patí, el dorado, la boga, el bagre amarillo, el sábalo y la tararira. La pesca se practica desde la costa o embarcado y hay guías locales que ofrecen excursiones.",
+            "answerI18n": {
+                "es": "El lago de Salto Grande frente a Santa Ana tiene una gran diversidad ictícola. Entre las especies más buscadas están el surubí, el patí, el dorado, la boga, el bagre amarillo, el sábalo y la tararira. La pesca se practica desde la costa o embarcado y hay guías locales que ofrecen excursiones.",
+                "pt": "O lago de Salto Grande em frente a Santa Ana tem grande diversidade de peixes. Entre as espécies mais procuradas estão o surubí, o patí, o dourado, a boga, o bagre amarelo, o sábalo e a tararira. A pesca é praticada da costa ou embarcada, e há guias locais que oferecem excursões.",
+                "en": "Salto Grande lake by Santa Ana has great fish diversity. The most sought-after species include surubí, patí, dorado, boga, yellow catfish, sábalo and tararira. Fishing is from the shore or a boat, and local guides offer excursions."
+            },
             "category": "Qué hacer"
         }
     ],

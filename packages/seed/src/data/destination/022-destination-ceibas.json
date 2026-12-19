@@ -4,7 +4,51 @@
     "slug": "ceibas",
     "name": "Ceibas",
     "summary": "Pueblito del sur entrerriano sobre la RN12, célebre parada gastronómica camino a Buenos Aires y puerta de acceso al delta del Ibicuy.",
+    "summaryI18n": {
+        "es": "Pueblito del sur entrerriano sobre la RN12, célebre parada gastronómica camino a Buenos Aires y puerta de acceso al delta del Ibicuy.",
+        "pt": "Pequeno povoado do sul de Entre Ríos sobre a RN12, célebre parada gastronômica a caminho de Buenos Aires e porta de acesso ao delta do Ibicuy.",
+        "en": "Small town in southern Entre Ríos on RN12, a renowned food stop on the way to Buenos Aires and gateway to the Ibicuy delta."
+    },
     "description": "## Ceibas, parada clásica y puerta al delta\n\nCeibas es una pequeña localidad del Departamento Islas del Ibicuy, en el sur de Entre Ríos, atravesada por la Ruta Nacional 12 y punto donde se conecta con la Ruta Nacional 14. Su ubicación estratégica, a unos 150 km de Buenos Aires por el complejo Zárate-Brazo Largo, la convirtió en una **clásica parada gastronómica** para quienes recorren el corredor mesopotámico, con parrillas y casas de comidas que ofrecen asados, guisos, empanadas y platos típicos de la región junto a la ruta.\n\n## Naturaleza y observación de aves\n\nMás allá de la mesa, Ceibas funciona como **puerta de acceso al delta entrerriano** y a humedales de gran riqueza. Es un punto muy valorado para el avistaje de aves, con una gran variedad de especies registradas, entre ellas pajonaleras de pico recto y curvo y el federal. En los caminos rurales que se extienden entre Ceibas y Gualeguay, a la vera de la Ruta 12, se accede a lagunas y arroyos, y en los montes y bañados pueden verse zorros, tortugas, coipos y carpinchos.\n\n## Qué hacer\n\nLa propuesta se completa con pesca deportiva, paseos en lancha y kayak por canales del Paraná, caminatas, cicloturismo, safaris fotográficos y turismo rural. Es un destino tranquilo y auténtico, ideal tanto para una escapada corta como para una pausa prolongada en el viaje hacia el Litoral.",
+    "descriptionI18n": {
+        "es": "## Ceibas, parada clásica y puerta al delta\n\nCeibas es una pequeña localidad del Departamento Islas del Ibicuy, en el sur de Entre Ríos, atravesada por la Ruta Nacional 12 y punto donde se conecta con la Ruta Nacional 14. Su ubicación estratégica, a unos 150 km de Buenos Aires por el complejo Zárate-Brazo Largo, la convirtió en una **clásica parada gastronómica** para quienes recorren el corredor mesopotámico, con parrillas y casas de comidas que ofrecen asados, guisos, empanadas y platos típicos de la región junto a la ruta.\n\n## Naturaleza y observación de aves\n\nMás allá de la mesa, Ceibas funciona como **puerta de acceso al delta entrerriano** y a humedales de gran riqueza. Es un punto muy valorado para el avistaje de aves, con una gran variedad de especies registradas, entre ellas pajonaleras de pico recto y curvo y el federal. En los caminos rurales que se extienden entre Ceibas y Gualeguay, a la vera de la Ruta 12, se accede a lagunas y arroyos, y en los montes y bañados pueden verse zorros, tortugas, coipos y carpinchos.\n\n## Qué hacer\n\nLa propuesta se completa con pesca deportiva, paseos en lancha y kayak por canales del Paraná, caminatas, cicloturismo, safaris fotográficos y turismo rural. Es un destino tranquilo y auténtico, ideal tanto para una escapada corta como para una pausa prolongada en el viaje hacia el Litoral.",
+        "pt": "## Ceibas, parada clássica e porta para o delta\n\nCeibas é uma pequena localidade do Departamento Islas del Ibicuy, no sul de Entre Ríos, atravessada pela Ruta Nacional 12 e ponto onde ela se conecta com a Ruta Nacional 14. Sua localização estratégica, a cerca de 150 km de Buenos Aires pelo complexo Zárate-Brazo Largo, a transformou em uma **clássica parada gastronômica** para quem percorre o corredor mesopotâmico, com churrascarias e casas de comida que oferecem churrascos, ensopados, empanadas e pratos típicos da região junto à estrada.\n\n## Natureza e observação de aves\n\nAlém da gastronomia, Ceibas funciona como **porta de acesso ao delta de Entre Ríos** e a zonas úmidas de grande riqueza. É um ponto muito valorizado para a observação de aves, com uma grande variedade de espécies registradas, entre elas palheiros-de-bico-reto e palheiros-de-bico-curvo e o federal. Nas estradas rurais que se estendem entre Ceibas e Gualeguay, às margens da Ruta 12, chega-se a lagoas e arroios, e nas matas e banhados podem ser vistos raposas, tartarugas, ratões-do-banhado e capivaras.\n\n## O que fazer\n\nA proposta se completa com pesca esportiva, passeios de lancha e caiaque por canais do Paraná, caminhadas, cicloturismo, safáris fotográficos e turismo rural. É um destino tranquilo e autêntico, ideal tanto para uma escapada curta quanto para uma pausa prolongada na viagem rumo ao Litoral.",
+        "en": "## Ceibas, classic stop and gateway to the delta\n\nCeibas is a small town in Departamento Islas del Ibicuy, in southern Entre Ríos, crossed by Ruta Nacional 12 and the point where it connects with Ruta Nacional 14. Its strategic location, about 150 km from Buenos Aires via the Zárate-Brazo Largo complex, made it a **classic food stop** for those travelling along the Mesopotamian corridor, with steakhouses and eateries offering barbecued meats, stews, empanadas and typical regional dishes beside the road.\n\n## Nature and birdwatching\n\nBeyond the dining table, Ceibas serves as a **gateway to the Entre Ríos delta** and to exceptionally rich wetlands. It is a highly valued birdwatching location, with a wide variety of recorded species, including straight-billed and curve-billed reedhaunters and the scarlet-headed blackbird. The rural roads stretching between Ceibas and Gualeguay, alongside Ruta 12, provide access to lagoons and streams, while foxes, turtles, coypus and capybaras can be seen in the woodlands and marshes.\n\n## Things to do\n\nThe offering is rounded out with sport fishing, motorboat and kayak trips through the channels of the Paraná, hiking, cycle touring, photographic safaris and rural tourism. It is a peaceful and authentic destination, ideal for both a short getaway and a longer break on the journey to the Litoral."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "4f3af75f9ec51a692ed2ad88a959117ff6aeea411a4ffaa8940560a7cd90df0b"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "4f3af75f9ec51a692ed2ad88a959117ff6aeea411a4ffaa8940560a7cd90df0b"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9db511e1e4828006b043778bf1039c30596e763964ead6144f1c31d422251042"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9db511e1e4828006b043778bf1039c30596e763964ead6144f1c31d422251042"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -179,27 +223,77 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Ceibas?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Ceibas?",
+                "pt": "Como chegar a Ceibas?",
+                "en": "How do you get to Ceibas?"
+            },
             "answer": "Ceibas está sobre la Ruta Nacional 12, a unos 150 km de Buenos Aires por el complejo Zárate-Brazo Largo. Es además el punto donde la Ruta Nacional 12 se conecta con la Ruta Nacional 14, por lo que funciona como cruce de paso obligado para quienes viajan hacia el resto de la Mesopotamia y el Litoral.",
+            "answerI18n": {
+                "es": "Ceibas está sobre la Ruta Nacional 12, a unos 150 km de Buenos Aires por el complejo Zárate-Brazo Largo. Es además el punto donde la Ruta Nacional 12 se conecta con la Ruta Nacional 14, por lo que funciona como cruce de paso obligado para quienes viajan hacia el resto de la Mesopotamia y el Litoral.",
+                "pt": "Ceibas fica sobre a Ruta Nacional 12, a cerca de 150 km de Buenos Aires pelo complexo Zárate-Brazo Largo. Também é o ponto onde a Ruta Nacional 12 se conecta com a Ruta Nacional 14, por isso funciona como um cruzamento de passagem obrigatória para quem viaja ao restante da Mesopotamia e do Litoral.",
+                "en": "Ceibas is on Ruta Nacional 12, about 150 km from Buenos Aires via the Zárate-Brazo Largo complex. It is also the point where Ruta Nacional 12 connects with Ruta Nacional 14, so it serves as an unavoidable junction for those travelling to the rest of Mesopotamia and the Litoral."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Por qué es famosa la gastronomía de Ceibas?",
+            "questionI18n": {
+                "es": "¿Por qué es famosa la gastronomía de Ceibas?",
+                "pt": "Por que a gastronomia de Ceibas é famosa?",
+                "en": "Why is Ceibas famous for its food?"
+            },
             "answer": "Por su ubicación sobre la ruta, Ceibas se consolidó como una clásica parada gastronómica del corredor mesopotámico. Sus parrillas y casas de comidas ofrecen una experiencia auténtica con platos típicos entrerrianos como asados, guisos y empanadas, elaborados con ingredientes frescos y locales.",
+            "answerI18n": {
+                "es": "Por su ubicación sobre la ruta, Ceibas se consolidó como una clásica parada gastronómica del corredor mesopotámico. Sus parrillas y casas de comidas ofrecen una experiencia auténtica con platos típicos entrerrianos como asados, guisos y empanadas, elaborados con ingredientes frescos y locales.",
+                "pt": "Por sua localização junto à estrada, Ceibas se consolidou como uma clássica parada gastronômica do corredor mesopotâmico. Suas churrascarias e casas de comida oferecem uma experiência autêntica com pratos típicos de Entre Ríos, como churrascos, ensopados e empanadas, preparados com ingredientes frescos e locais.",
+                "en": "Its location on the road established Ceibas as a classic food stop on the Mesopotamian corridor. Its steakhouses and eateries offer an authentic experience with typical dishes from Entre Ríos, such as barbecued meats, stews and empanadas, made with fresh local ingredients."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Qué actividades de naturaleza se pueden hacer en Ceibas?",
+            "questionI18n": {
+                "es": "¿Qué actividades de naturaleza se pueden hacer en Ceibas?",
+                "pt": "Quais atividades de natureza podem ser feitas em Ceibas?",
+                "en": "What nature activities can you do in Ceibas?"
+            },
             "answer": "Ceibas es un punto destacado para la observación de aves, con una gran variedad de especies registradas. También se practica pesca deportiva, paseos en lancha y kayak por canales del Paraná, caminatas, cicloturismo, safaris fotográficos y turismo rural. En los montes y bañados de la zona pueden avistarse zorros, tortugas, coipos y carpinchos.",
+            "answerI18n": {
+                "es": "Ceibas es un punto destacado para la observación de aves, con una gran variedad de especies registradas. También se practica pesca deportiva, paseos en lancha y kayak por canales del Paraná, caminatas, cicloturismo, safaris fotográficos y turismo rural. En los montes y bañados de la zona pueden avistarse zorros, tortugas, coipos y carpinchos.",
+                "pt": "Ceibas é um ponto de destaque para a observação de aves, com uma grande variedade de espécies registradas. Também se praticam pesca esportiva, passeios de lancha e caiaque por canais do Paraná, caminhadas, cicloturismo, safáris fotográficos e turismo rural. Nas matas e banhados da região podem ser avistados raposas, tartarugas, ratões-do-banhado e capivaras.",
+                "en": "Ceibas is a leading birdwatching location, with a wide variety of recorded species. Sport fishing, motorboat and kayak trips through the channels of the Paraná, hiking, cycle touring, photographic safaris and rural tourism are also available. Foxes, turtles, coypus and capybaras can be spotted in the area's woodlands and marshes."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo conviene visitar Ceibas?",
+            "questionI18n": {
+                "es": "¿Cuándo conviene visitar Ceibas?",
+                "pt": "Quando é melhor visitar Ceibas?",
+                "en": "When is the best time to visit Ceibas?"
+            },
             "answer": "La primavera y el verano son las épocas más agradables para recorrer humedales, navegar y hacer actividades al aire libre. Por ser un cruce de rutas, Ceibas recibe muchos viajeros durante los fines de semana largos y la temporada de verano camino a la costa. Para el avistaje de aves, las primeras horas de la mañana suelen ser las más propicias.",
+            "answerI18n": {
+                "es": "La primavera y el verano son las épocas más agradables para recorrer humedales, navegar y hacer actividades al aire libre. Por ser un cruce de rutas, Ceibas recibe muchos viajeros durante los fines de semana largos y la temporada de verano camino a la costa. Para el avistaje de aves, las primeras horas de la mañana suelen ser las más propicias.",
+                "pt": "A primavera e o verão são as épocas mais agradáveis para explorar zonas úmidas, navegar e fazer atividades ao ar livre. Por ser um cruzamento de estradas, Ceibas recebe muitos viajantes durante os fins de semana prolongados e a temporada de verão, a caminho da costa. Para a observação de aves, as primeiras horas da manhã costumam ser as mais favoráveis.",
+                "en": "Spring and summer are the most pleasant seasons for exploring wetlands, boating and enjoying outdoor activities. As a road junction, Ceibas receives many travellers during long weekends and the summer season on their way to the coast. Early morning is usually the best time for birdwatching."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios ofrece Ceibas al viajero?",
+            "questionI18n": {
+                "es": "¿Qué servicios ofrece Ceibas al viajero?",
+                "pt": "Quais serviços Ceibas oferece ao viajante?",
+                "en": "What services does Ceibas offer travellers?"
+            },
             "answer": "Ceibas cuenta con paradores, parrillas y casas de comidas junto a la ruta, ideales para una pausa en el viaje. En materia de alojamiento hay posadas y estancias turísticas en la zona, y opciones complementarias de cabañas, bungalows y campings en localidades cercanas como Villa Paranacito y Gualeguay. Al ser un pueblo pequeño, conviene prever combustible y provisiones.",
+            "answerI18n": {
+                "es": "Ceibas cuenta con paradores, parrillas y casas de comidas junto a la ruta, ideales para una pausa en el viaje. En materia de alojamiento hay posadas y estancias turísticas en la zona, y opciones complementarias de cabañas, bungalows y campings en localidades cercanas como Villa Paranacito y Gualeguay. Al ser un pueblo pequeño, conviene prever combustible y provisiones.",
+                "pt": "Ceibas conta com pontos de parada, churrascarias e casas de comida junto à estrada, ideais para uma pausa na viagem. Quanto à hospedagem, há pousadas e estâncias turísticas na região, além de opções complementares de chalés, bangalôs e campings em localidades próximas, como Villa Paranacito e Gualeguay. Por ser um povoado pequeno, é conveniente planejar o abastecimento de combustível e suprimentos.",
+                "en": "Ceibas has roadside rest stops, steakhouses and eateries beside the road, ideal for a break on a journey. Accommodation includes inns and tourist estancias in the area, with additional cabins, bungalows and campsites in nearby towns such as Villa Paranacito and Gualeguay. As it is a small town, it is advisable to plan ahead for fuel and supplies."
+            },
             "category": "Servicios"
         }
     ],

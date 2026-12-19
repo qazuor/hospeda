@@ -4,7 +4,51 @@
     "slug": "departamento-san-salvador",
     "name": "Departamento San Salvador",
     "summary": "El departamento San Salvador es el más chico de Entre Ríos y tiene su cabecera en San Salvador, la Capital Nacional del Arroz, con su Museo del Arroz y la reserva de Arroyo Grande.",
+    "summaryI18n": {
+        "es": "El departamento San Salvador es el más chico de Entre Ríos y tiene su cabecera en San Salvador, la Capital Nacional del Arroz, con su Museo del Arroz y la reserva de Arroyo Grande.",
+        "pt": "O departamento San Salvador é o menor de Entre Ríos e tem sua sede em San Salvador, a Capital Nacional del Arroz, com seu Museo del Arroz e a reserva de Arroyo Grande.",
+        "en": "The San Salvador department is the smallest in Entre Ríos and has its administrative capital in San Salvador, the Capital Nacional del Arroz, with its Museo del Arroz and the Arroyo Grande reserve."
+    },
     "description": "## El departamento San Salvador\n\nEl departamento San Salvador está en la provincia de Entre Ríos y su cabecera es la ciudad de San Salvador. Tiene una superficie de 1.282 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 20.854 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento más chico de la provincia.\n\n## Localidades\n\nSus municipios son San Salvador y General Campos. En Hospeda podés buscar alojamiento en San Salvador.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por San Salvador y General Campos.\n\nDesde San Salvador, la cabecera, hay unos 110 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 210 km hasta Paraná por la Ruta Nacional 18 y unos 400 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nSan Salvador es la Capital Nacional del Arroz: su perfil productivo se puede conocer de cerca en el Museo del Arroz y en la Cooperativa Arrocera. En el Barrio Ferrocarril están Villa Aurora, residencia de la familia fundadora, la Capilla El Salvador y la estación de tren con su museo. También podés visitar el monumento a la Batalla de Arroyo Grande, la estancia y la reserva natural del mismo nombre.\n\n## Fiestas\n\nSan Salvador celebra la Fiesta Nacional del Arroz.",
+    "descriptionI18n": {
+        "es": "## El departamento San Salvador\n\nEl departamento San Salvador está en la provincia de Entre Ríos y su cabecera es la ciudad de San Salvador. Tiene una superficie de 1.282 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 20.854 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento más chico de la provincia.\n\n## Localidades\n\nSus municipios son San Salvador y General Campos. En Hospeda podés buscar alojamiento en San Salvador.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por San Salvador y General Campos.\n\nDesde San Salvador, la cabecera, hay unos 110 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 210 km hasta Paraná por la Ruta Nacional 18 y unos 400 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nSan Salvador es la Capital Nacional del Arroz: su perfil productivo se puede conocer de cerca en el Museo del Arroz y en la Cooperativa Arrocera. En el Barrio Ferrocarril están Villa Aurora, residencia de la familia fundadora, la Capilla El Salvador y la estación de tren con su museo. También podés visitar el monumento a la Batalla de Arroyo Grande, la estancia y la reserva natural del mismo nombre.\n\n## Fiestas\n\nSan Salvador celebra la Fiesta Nacional del Arroz.",
+        "pt": "## O departamento San Salvador\n\nO departamento San Salvador fica na província de Entre Ríos e sua sede é a cidade de San Salvador. Tem uma área de 1.282 km², segundo os dados do IGN publicados pela Dirección de Estadística de Entre Ríos, e 20.854 habitantes, segundo os resultados definitivos do Censo 2022 do INDEC. É o menor departamento da província.\n\n## Localidades\n\nSeus municípios são San Salvador e General Campos. Na Hospeda, você pode buscar hospedagem em San Salvador.\n\n## Rotas e distâncias\n\nA Ruta Nacional 18 passa por San Salvador e General Campos.\n\nDesde San Salvador, a sede, são cerca de 110 km até Concepción del Uruguay pela Ruta Nacional 14, cerca de 210 km até Paraná pela Ruta Nacional 18 e cerca de 400 km até Buenos Aires pela Ruta Nacional 14.\n\n## O que conhecer\n\nSan Salvador é a Capital Nacional del Arroz: seu perfil produtivo pode ser conhecido de perto no Museo del Arroz e na Cooperativa Arrocera. No Barrio Ferrocarril estão Villa Aurora, residência da família fundadora, a Capilla El Salvador e a estação de trem com seu museu. Você também pode visitar o monumento à Batalla de Arroyo Grande, a estância e a reserva natural de mesmo nome.\n\n## Festas\n\nSan Salvador celebra a Fiesta Nacional del Arroz.",
+        "en": "## The San Salvador department\n\nThe San Salvador department is in the province of Entre Ríos and its administrative capital is the city of San Salvador. It covers 1,282 km², according to IGN data published by the Dirección de Estadística de Entre Ríos, and has 20,854 inhabitants according to the definitive results of INDEC's Censo 2022. It is the smallest department in the province.\n\n## Localities\n\nIts municipalities are San Salvador and General Campos. On Hospeda, you can search for accommodation in San Salvador.\n\n## Routes and distances\n\nRuta Nacional 18 passes through San Salvador and General Campos.\n\nFrom San Salvador, the administrative capital, it is about 110 km to Concepción del Uruguay via Ruta Nacional 14, about 210 km to Paraná via Ruta Nacional 18 and about 400 km to Buenos Aires via Ruta Nacional 14.\n\n## What to see\n\nSan Salvador is the Capital Nacional del Arroz: its productive profile can be explored up close at the Museo del Arroz and the Cooperativa Arrocera. In Barrio Ferrocarril are Villa Aurora, the founding family's residence, the Capilla El Salvador and the train station with its museum. You can also visit the monument to the Batalla de Arroyo Grande, the estancia and the nature reserve of the same name.\n\n## Festivals\n\nSan Salvador celebrates the Fiesta Nacional del Arroz."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "baee4aae1e3c8368952de06993782fd41d0aedcc78513c8bb8288c07700b1676"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "baee4aae1e3c8368952de06993782fd41d0aedcc78513c8bb8288c07700b1676"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "c419696da0124d018970c5bf350e1d7e2baeda822da14c67e12b97cc87aad554"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "c419696da0124d018970c5bf350e1d7e2baeda822da14c67e12b97cc87aad554"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -48,17 +92,47 @@
     "faqs": [
         {
             "question": "¿Por qué San Salvador es la Capital Nacional del Arroz?",
+            "questionI18n": {
+                "es": "¿Por qué San Salvador es la Capital Nacional del Arroz?",
+                "pt": "Por que San Salvador é a Capital Nacional del Arroz?",
+                "en": "Why is San Salvador the Capital Nacional del Arroz?"
+            },
             "answer": "Porque el arroz forma parte de su historia y su producción. Allí se hace la Fiesta Nacional del Arroz y funciona el Museo del Arroz.",
+            "answerI18n": {
+                "es": "Porque el arroz forma parte de su historia y su producción. Allí se hace la Fiesta Nacional del Arroz y funciona el Museo del Arroz.",
+                "pt": "Porque o arroz faz parte de sua história e de sua produção. A Fiesta Nacional del Arroz acontece lá e o Museo del Arroz funciona na cidade.",
+                "en": "Because rice is part of its history and production. The Fiesta Nacional del Arroz is held there, and it is home to the Museo del Arroz."
+            },
             "category": "Cultura"
         },
         {
             "question": "¿Cuál es el departamento más chico de Entre Ríos?",
+            "questionI18n": {
+                "es": "¿Cuál es el departamento más chico de Entre Ríos?",
+                "pt": "Qual é o menor departamento de Entre Ríos?",
+                "en": "Which is the smallest department in Entre Ríos?"
+            },
             "answer": "San Salvador, con 1.282 km² según los datos de superficie del IGN que publica la Dirección de Estadística de Entre Ríos.",
+            "answerI18n": {
+                "es": "San Salvador, con 1.282 km² según los datos de superficie del IGN que publica la Dirección de Estadística de Entre Ríos.",
+                "pt": "San Salvador, com 1.282 km², segundo os dados de área do IGN publicados pela Dirección de Estadística de Entre Ríos.",
+                "en": "San Salvador, covering 1,282 km² according to IGN area data published by the Dirección de Estadística de Entre Ríos."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Qué ruta pasa por San Salvador?",
+            "questionI18n": {
+                "es": "¿Qué ruta pasa por San Salvador?",
+                "pt": "Que rota passa por San Salvador?",
+                "en": "Which route passes through San Salvador?"
+            },
             "answer": "La Ruta Nacional 18, que también pasa por General Campos.",
+            "answerI18n": {
+                "es": "La Ruta Nacional 18, que también pasa por General Campos.",
+                "pt": "A Ruta Nacional 18, que também passa por General Campos.",
+                "en": "Ruta Nacional 18, which also passes through General Campos."
+            },
             "category": "Cómo llegar"
         }
     ],

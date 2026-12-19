@@ -4,7 +4,51 @@
     "slug": "departamento-villaguay",
     "name": "Departamento Villaguay",
     "summary": "El departamento Villaguay tiene su cabecera en la ciudad de Villaguay y ofrece la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y la Fiesta del Pastel Artesanal.",
+    "summaryI18n": {
+        "es": "El departamento Villaguay tiene su cabecera en la ciudad de Villaguay y ofrece la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y la Fiesta del Pastel Artesanal.",
+        "pt": "O departamento Villaguay tem sua sede na cidade de Villaguay e oferece a Reserva Natural La Chinita, o balneário sobre o arroyo Villaguay e a Fiesta del Pastel Artesanal.",
+        "en": "The Villaguay department has its administrative capital in the city of Villaguay and offers the Reserva Natural La Chinita, the resort on the arroyo Villaguay and the Fiesta del Pastel Artesanal."
+    },
     "description": "## El departamento Villaguay\n\nEl departamento Villaguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Villaguay. Tiene una superficie de 6.753 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 55.796 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Villaguay, Villa Clara y Villa Domínguez. En Hospeda podés buscar alojamiento en Villaguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por Villaguay y Villa Clara, y la Ruta Nacional 130 pasa por Villaguay.\n\nDesde Villaguay, la cabecera, hay unos 130 km hasta Concepción del Uruguay por la Ruta Nacional 130 y la Ruta Nacional 14, unos 160 km hasta Paraná por la Ruta Nacional 18 y unos 380 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nLa naturaleza se disfruta en la Reserva Natural La Chinita, con senderos y lagunas, y en el balneario municipal sobre el arroyo Villaguay, con camping y espacios recreativos. La ciudad también tiene el Centro de Convenciones Papa Francisco y un centro cívico alrededor de la Plaza 25 de Mayo.\n\n## Fiestas\n\nVillaguay celebra el carnaval y la Fiesta del Pastel Artesanal.",
+    "descriptionI18n": {
+        "es": "## El departamento Villaguay\n\nEl departamento Villaguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Villaguay. Tiene una superficie de 6.753 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 55.796 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Villaguay, Villa Clara y Villa Domínguez. En Hospeda podés buscar alojamiento en Villaguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por Villaguay y Villa Clara, y la Ruta Nacional 130 pasa por Villaguay.\n\nDesde Villaguay, la cabecera, hay unos 130 km hasta Concepción del Uruguay por la Ruta Nacional 130 y la Ruta Nacional 14, unos 160 km hasta Paraná por la Ruta Nacional 18 y unos 380 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nLa naturaleza se disfruta en la Reserva Natural La Chinita, con senderos y lagunas, y en el balneario municipal sobre el arroyo Villaguay, con camping y espacios recreativos. La ciudad también tiene el Centro de Convenciones Papa Francisco y un centro cívico alrededor de la Plaza 25 de Mayo.\n\n## Fiestas\n\nVillaguay celebra el carnaval y la Fiesta del Pastel Artesanal.",
+        "pt": "## O departamento Villaguay\n\nO departamento Villaguay fica na província de Entre Ríos e sua sede é a cidade de Villaguay. Tem uma área de 6.753 km², segundo os dados do IGN publicados pela Dirección de Estadística de Entre Ríos, e 55.796 habitantes, segundo os resultados definitivos do Censo 2022 do INDEC.\n\n## Localidades\n\nSeus municípios são Villaguay, Villa Clara e Villa Domínguez. Na Hospeda, você pode buscar hospedagem em Villaguay.\n\n## Rotas e distâncias\n\nA Ruta Nacional 18 passa por Villaguay e Villa Clara, e a Ruta Nacional 130 passa por Villaguay.\n\nDesde Villaguay, a sede, são cerca de 130 km até Concepción del Uruguay pela Ruta Nacional 130 e pela Ruta Nacional 14, cerca de 160 km até Paraná pela Ruta Nacional 18 e cerca de 380 km até Buenos Aires pela Ruta Nacional 12.\n\n## O que conhecer\n\nA natureza pode ser apreciada na Reserva Natural La Chinita, com trilhas e lagoas, e no balneário municipal sobre o arroyo Villaguay, com camping e espaços recreativos. A cidade também tem o Centro de Convenciones Papa Francisco e um centro cívico ao redor da Plaza 25 de Mayo.\n\n## Festas\n\nVillaguay celebra o carnaval e a Fiesta del Pastel Artesanal.",
+        "en": "## The Villaguay department\n\nThe Villaguay department is in the province of Entre Ríos and its administrative capital is the city of Villaguay. It covers 6,753 km², according to IGN data published by the Dirección de Estadística de Entre Ríos, and has 55,796 inhabitants according to the definitive results of INDEC's Censo 2022.\n\n## Localities\n\nIts municipalities are Villaguay, Villa Clara and Villa Domínguez. On Hospeda, you can search for accommodation in Villaguay.\n\n## Routes and distances\n\nRuta Nacional 18 passes through Villaguay and Villa Clara, and Ruta Nacional 130 passes through Villaguay.\n\nFrom Villaguay, the administrative capital, it is about 130 km to Concepción del Uruguay via Ruta Nacional 130 and Ruta Nacional 14, about 160 km to Paraná via Ruta Nacional 18 and about 380 km to Buenos Aires via Ruta Nacional 12.\n\n## What to see\n\nNature can be enjoyed at the Reserva Natural La Chinita, with trails and lagoons, and at the municipal resort on the arroyo Villaguay, with a campsite and recreational areas. The city also has the Centro de Convenciones Papa Francisco and a civic centre around the Plaza 25 de Mayo.\n\n## Festivals\n\nVillaguay celebrates carnival and the Fiesta del Pastel Artesanal."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "81cfeb2523b86d990cc402007a86b0f029eff39b4657ef3f5563a92b94899a9c"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "81cfeb2523b86d990cc402007a86b0f029eff39b4657ef3f5563a92b94899a9c"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "c6589988dbd1642a9fdefaba159260ce41059cdd1448f837aff8da22c5dddc08"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "c6589988dbd1642a9fdefaba159260ce41059cdd1448f837aff8da22c5dddc08"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -48,17 +92,47 @@
     "faqs": [
         {
             "question": "¿Qué rutas pasan por Villaguay?",
+            "questionI18n": {
+                "es": "¿Qué rutas pasan por Villaguay?",
+                "pt": "Que rotas passam por Villaguay?",
+                "en": "Which routes pass through Villaguay?"
+            },
             "answer": "La Ruta Nacional 18 y la Ruta Nacional 130.",
+            "answerI18n": {
+                "es": "La Ruta Nacional 18 y la Ruta Nacional 130.",
+                "pt": "A Ruta Nacional 18 e a Ruta Nacional 130.",
+                "en": "Ruta Nacional 18 and Ruta Nacional 130."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Cuántos habitantes tiene el departamento Villaguay?",
+            "questionI18n": {
+                "es": "¿Cuántos habitantes tiene el departamento Villaguay?",
+                "pt": "Quantos habitantes tem o departamento Villaguay?",
+                "en": "How many inhabitants does the Villaguay department have?"
+            },
             "answer": "55.796 según los resultados definitivos del Censo 2022 del INDEC.",
+            "answerI18n": {
+                "es": "55.796 según los resultados definitivos del Censo 2022 del INDEC.",
+                "pt": "55.796, segundo os resultados definitivos do Censo 2022 do INDEC.",
+                "en": "55,796, according to the definitive results of INDEC's Censo 2022."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Qué hacer en Villaguay?",
+            "questionI18n": {
+                "es": "¿Qué hacer en Villaguay?",
+                "pt": "O que fazer em Villaguay?",
+                "en": "What is there to do in Villaguay?"
+            },
             "answer": "Recorrer la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y el centro cívico alrededor de la Plaza 25 de Mayo.",
+            "answerI18n": {
+                "es": "Recorrer la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y el centro cívico alrededor de la Plaza 25 de Mayo.",
+                "pt": "Percorrer a Reserva Natural La Chinita, o balneário sobre o arroyo Villaguay e o centro cívico ao redor da Plaza 25 de Mayo.",
+                "en": "Visit the Reserva Natural La Chinita, the resort on the arroyo Villaguay and the civic centre around the Plaza 25 de Mayo."
+            },
             "category": "Qué hacer"
         }
     ],

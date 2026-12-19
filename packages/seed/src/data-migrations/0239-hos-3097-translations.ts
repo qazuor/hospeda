@@ -1,0 +1,390 @@
+/**
+ * @fileoverview HOS-3097: curated pt-BR and neutral-English translations for
+ * destinations with Search Console impressions, their FAQs, cited editorial
+ * guides and events with traffic.
+ *
+ * A locale is written only while it is blank or still mirrors Spanish. An
+ * edited translation is preserved, and a field whose Spanish source no longer
+ * matches the reviewed source is skipped. Every pair written by this migration
+ * is marked AUTOMATIC with agent provenance and the source hash.
+ *
+ * `contentOnly` is required because the real posts/events were introduced by
+ * earlier content-only migrations and have no baseline fixture. A fresh database
+ * therefore runs this migration after creating them; destination updates then
+ * become no-ops because their baseline already carries the same translations.
+ */
+import { destinationFaqs, destinations, events, posts } from '@repo/db/schemas';
+import type { I18nText, TranslationMeta } from '@repo/schemas';
+import { I18nTextSchema, TranslationMetaSchema } from '@repo/schemas';
+import { computeTranslationSourceHash } from '@repo/service-core';
+import { and, eq, isNull } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
+import { deterministicFixtureId } from '../utils/deterministicFixtureId.js';
+import payload from './data/0239-hos-3097-translations.json';
+import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
+
+/** Ledger identity for this non-destructive, required content migration. */
+export const meta = {
+    name: '0239-hos-3097-translations',
+    group: 'required',
+    destructive: false,
+    contentOnly: true
+} as const satisfies SeedMigrationModule['meta'];
+
+const TRANSLATED_AT = '2026-12-19T00:00:00.000Z';
+const TARGET_LOCALES = ['pt', 'en'] as const;
+
+type TargetLocale = (typeof TARGET_LOCALES)[number];
+
+interface FaqTranslation {
+    readonly index: number;
+    readonly question: I18nText;
+    readonly answer: I18nText;
+}
+
+interface DestinationTranslation {
+    readonly seedKey: string;
+    readonly slug: string;
+    readonly summary: I18nText;
+    readonly description: I18nText;
+    readonly faqs: readonly FaqTranslation[];
+}
+
+interface PostTranslation {
+    readonly slug: string;
+    readonly title: I18nText;
+    readonly summary: I18nText;
+    readonly content: I18nText;
+}
+
+interface EventTranslation {
+    readonly slug: string;
+    readonly name: I18nText;
+    readonly summary: I18nText;
+    readonly description: I18nText;
+}
+
+/** Frozen, reviewable translation source shared by the baseline and live backfill. */
+export const translationPayload = payload as unknown as {
+    readonly destinations: readonly DestinationTranslation[];
+    readonly posts: readonly PostTranslation[];
+    readonly events: readonly EventTranslation[];
+};
+
+interface FieldMapping {
+    readonly field: string;
+    readonly sourceColumn: string;
+    readonly i18nColumn: string;
+    readonly value: I18nText;
+}
+
+interface CurrentField extends FieldMapping {
+    readonly currentSource: unknown;
+    readonly currentI18n: unknown;
+}
+
+interface TranslationPatch {
+    readonly columns: Readonly<Record<string, I18nText>>;
+    readonly translationMeta: TranslationMeta;
+    readonly pairsWritten: number;
+}
+
+type TranslationTable = PgTable & {
+    readonly id: PgColumn;
+    readonly deletedAt: PgColumn;
+};
+
+function asTable(table: PgTable): TranslationTable {
+    return table as unknown as TranslationTable;
+}
+
+function column(table: TranslationTable, name: string): PgColumn {
+    return (table as unknown as Readonly<Record<string, PgColumn>>)[name] as PgColumn;
+}
+
+function asObject(value: unknown): Readonly<Record<string, unknown>> {
+    return value !== null && typeof value === 'object'
+        ? (value as Readonly<Record<string, unknown>>)
+        : {};
+}
+
+function asText(value: unknown): string {
+    return typeof value === 'string' ? value : '';
+}
+
+function cloneMeta(value: unknown): TranslationMeta {
+    return Object.fromEntries(
+        Object.entries(asObject(value)).map(([field, locales]) => [field, { ...asObject(locales) }])
+    ) as TranslationMeta;
+}
+
+/**
+ * Builds an additive patch without overwriting an edited source or translation.
+ *
+ * @param input.fields - Current database values and their reviewed translations.
+ * @param input.currentMeta - Existing provenance, preserved pair by pair.
+ * @returns New i18n columns, merged metadata and the number of pairs to write.
+ */
+export function buildTranslationPatch({
+    fields,
+    currentMeta
+}: {
+    readonly fields: readonly CurrentField[];
+    readonly currentMeta: unknown;
+}): TranslationPatch {
+    const columns: Record<string, I18nText> = {};
+    const translationMeta = cloneMeta(currentMeta);
+    let pairsWritten = 0;
+
+    for (const field of fields) {
+        const source = asText(field.currentSource);
+        if (!source || source !== field.value.es) continue;
+        const current = asObject(field.currentI18n);
+        const next: I18nText = {
+            es: field.value.es,
+            en: asText(current.en),
+            pt: asText(current.pt)
+        };
+        const writtenMeta: Partial<Record<TargetLocale, TranslationMeta[string][string]>> = {};
+
+        for (const locale of TARGET_LOCALES) {
+            const existing = asText(current[locale]);
+            const mayFill =
+                existing.trim() === '' || existing === source || existing === field.value.es;
+            if (!mayFill || existing === field.value[locale]) continue;
+            next[locale] = field.value[locale];
+            writtenMeta[locale] = {
+                autoTranslated: true,
+                translatedAt: TRANSLATED_AT,
+                provider: 'agent',
+                model: 'kimi-k3.1-pro',
+                sourceHash: computeTranslationSourceHash({ text: source }).hash
+            };
+            pairsWritten += 1;
+        }
+
+        if (Object.keys(writtenMeta).length === 0) continue;
+        columns[field.i18nColumn] = I18nTextSchema.parse(next);
+        translationMeta[field.field] = {
+            ...(translationMeta[field.field] ?? {}),
+            ...writtenMeta
+        };
+    }
+
+    return {
+        columns,
+        translationMeta: TranslationMetaSchema.parse(translationMeta),
+        pairsWritten
+    };
+}
+
+/** Applies one row patch and reports missing rows separately from idempotent no-ops. */
+async function translateRow({
+    ctx,
+    table: inputTable,
+    matchColumn,
+    matchValue,
+    fields,
+    includeMetadata
+}: {
+    readonly ctx: SeedMigrationCtx;
+    readonly table: PgTable;
+    readonly matchColumn: 'id' | 'slug';
+    readonly matchValue: string;
+    readonly fields: readonly FieldMapping[];
+    readonly includeMetadata: boolean;
+}): Promise<{ readonly found: boolean; readonly updated: boolean; readonly pairsWritten: number }> {
+    const table = asTable(inputTable);
+    const match = column(table, matchColumn);
+    const selection: Record<string, PgColumn> = {};
+    for (const field of fields) {
+        selection[field.sourceColumn] = column(table, field.sourceColumn);
+        selection[field.i18nColumn] = column(table, field.i18nColumn);
+    }
+    if (includeMetadata) selection.translationMeta = column(table, 'translationMeta');
+
+    // Lock the unique id/slug row until the runner's transaction commits. Without
+    // this lock an editor could change or soft-delete the row after our read and
+    // the update below would overwrite that newer editorial state.
+    const rows = await ctx.db
+        .select(selection)
+        .from(table)
+        .where(and(eq(match, matchValue), isNull(table.deletedAt)))
+        .for('update');
+    const row = rows[0] as unknown as Readonly<Record<string, unknown>> | undefined;
+    if (!row) return { found: false, updated: false, pairsWritten: 0 };
+
+    const patch = buildTranslationPatch({
+        currentMeta: row.translationMeta,
+        fields: fields.map((field) => ({
+            ...field,
+            currentSource: row[field.sourceColumn],
+            currentI18n: row[field.i18nColumn]
+        }))
+    });
+    if (patch.pairsWritten === 0) {
+        return { found: true, updated: false, pairsWritten: 0 };
+    }
+
+    const updated = await ctx.db
+        .update(table)
+        .set({
+            ...patch.columns,
+            ...(includeMetadata ? { translationMeta: patch.translationMeta } : {}),
+            updatedAt: new Date(),
+            updatedById: ctx.actor.id
+        })
+        .where(eq(match, matchValue))
+        .returning({ id: table.id });
+    return { found: true, updated: updated.length > 0, pairsWritten: patch.pairsWritten };
+}
+
+function destinationFields(item: DestinationTranslation): readonly FieldMapping[] {
+    return [
+        {
+            field: 'summary',
+            sourceColumn: 'summary',
+            i18nColumn: 'summaryI18n',
+            value: item.summary
+        },
+        {
+            field: 'description',
+            sourceColumn: 'description',
+            i18nColumn: 'descriptionI18n',
+            value: item.description
+        }
+    ];
+}
+
+/** Applies the frozen payload to live rows, preserving all editorial overrides. */
+export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
+    const counts = {
+        contentRowsUpdated: 0,
+        destinationFaqsUpdated: 0,
+        pairsWritten: 0,
+        missingRows: 0
+    };
+    const apply = async (result: {
+        readonly found: boolean;
+        readonly updated: boolean;
+        readonly pairsWritten: number;
+    }) => {
+        if (!result.found) counts.missingRows += 1;
+        if (result.updated) counts.contentRowsUpdated += 1;
+        counts.pairsWritten += result.updated ? result.pairsWritten : 0;
+    };
+
+    for (const item of translationPayload.destinations) {
+        const id = deterministicFixtureId({ seedKey: `destination:${item.seedKey}` });
+        await apply(
+            await translateRow({
+                ctx,
+                table: destinations,
+                matchColumn: 'id',
+                matchValue: id,
+                fields: destinationFields(item),
+                includeMetadata: true
+            })
+        );
+        for (const faq of item.faqs) {
+            const result = await translateRow({
+                ctx,
+                table: destinationFaqs,
+                matchColumn: 'id',
+                matchValue: deterministicFixtureId({
+                    seedKey: `destinationFaq:${item.seedKey}:${faq.index}`
+                }),
+                fields: [
+                    {
+                        field: 'question',
+                        sourceColumn: 'question',
+                        i18nColumn: 'questionI18n',
+                        value: faq.question
+                    },
+                    {
+                        field: 'answer',
+                        sourceColumn: 'answer',
+                        i18nColumn: 'answerI18n',
+                        value: faq.answer
+                    }
+                ],
+                includeMetadata: false
+            });
+            const before = counts.contentRowsUpdated;
+            await apply(result);
+            if (counts.contentRowsUpdated > before) {
+                counts.contentRowsUpdated -= 1;
+                counts.destinationFaqsUpdated += 1;
+            }
+        }
+    }
+
+    for (const item of translationPayload.posts) {
+        await apply(
+            await translateRow({
+                ctx,
+                table: posts,
+                matchColumn: 'slug',
+                matchValue: item.slug,
+                fields: [
+                    {
+                        field: 'title',
+                        sourceColumn: 'title',
+                        i18nColumn: 'titleI18n',
+                        value: item.title
+                    },
+                    {
+                        field: 'summary',
+                        sourceColumn: 'summary',
+                        i18nColumn: 'summaryI18n',
+                        value: item.summary
+                    },
+                    {
+                        field: 'content',
+                        sourceColumn: 'content',
+                        i18nColumn: 'contentI18n',
+                        value: item.content
+                    }
+                ],
+                includeMetadata: true
+            })
+        );
+    }
+
+    for (const item of translationPayload.events) {
+        await apply(
+            await translateRow({
+                ctx,
+                table: events,
+                matchColumn: 'slug',
+                matchValue: item.slug,
+                fields: [
+                    {
+                        field: 'name',
+                        sourceColumn: 'name',
+                        i18nColumn: 'nameI18n',
+                        value: item.name
+                    },
+                    {
+                        field: 'summary',
+                        sourceColumn: 'summary',
+                        i18nColumn: 'summaryI18n',
+                        value: item.summary
+                    },
+                    {
+                        field: 'description',
+                        sourceColumn: 'description',
+                        i18nColumn: 'descriptionI18n',
+                        value: item.description
+                    }
+                ],
+                includeMetadata: true
+            })
+        );
+    }
+
+    return {
+        summary: `Translated ${counts.contentRowsUpdated} content rows and ${counts.destinationFaqsUpdated} destination FAQs (${counts.pairsWritten} locale pairs); ${counts.missingRows} rows were absent`,
+        counts
+    };
+}

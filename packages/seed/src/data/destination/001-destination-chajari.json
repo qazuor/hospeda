@@ -4,7 +4,51 @@
     "slug": "chajari",
     "name": "Chajarí",
     "summary": "Ciudad termal y citrícola del nordeste entrerriano, con playas del lago Salto Grande y herencia friulana.",
+    "summaryI18n": {
+        "es": "Ciudad termal y citrícola del nordeste entrerriano, con playas del lago Salto Grande y herencia friulana.",
+        "pt": "Cidade termal e citrícola do nordeste entrerriano, com praias do lago Salto Grande e herança friulana.",
+        "en": "Hot springs and citrus-growing city in north-eastern Entre Ríos, with beaches on Salto Grande lake and a Friulian heritage."
+    },
     "description": "## Chajarí, capital de la citricultura entrerriana\n\nChajarí es una ciudad del departamento Federación, en el nordeste de Entre Ríos, sobre la Ruta Nacional 14. Fundada en 1872 como colonia agrícola con el nombre de Villa Libertad, su nombre actual es de origen guaraní y alude al \"agua o arroyo del chajá\", el ave típica de los humedales litoraleños. Es uno de los grandes polos citrícolas del país: naranjas y mandarinas dominan el paisaje rural, en la mayoría de los casos en manos de pequeños productores familiares de fuerte raíz inmigrante italiana. A esa identidad se suma el célebre **salame de Chajarí**, embutido artesanal que es orgullo local y excusa perfecta para una picada regional.\n\n## Termas en un parque de 40 hectáreas\n\nA pocos kilómetros del centro, sobre la RN 14, está el **Complejo Termal de Chajarí**, inaugurado a comienzos de los años 2000 tras una perforación que reveló agua surgente a unos 39 °C. El predio se extiende sobre unas 40 hectáreas parquizadas e incluye varias piscinas de distintas temperaturas, pensadas para todas las edades. Dentro del mismo complejo funciona una reserva natural con senderos, miradores y puntos de avistaje de aves, ideal para combinar relax y naturaleza en una misma jornada.\n\n## Playas del lago, costanera y vida al aire libre\n\nEl lago de Salto Grande regala a Chajarí playas, camping y una costanera donde se practican deportes náuticos, pesca y descanso frente al agua. Es un entorno familiar y tranquilo, perfecto para sumar a la experiencia termal jornadas de río y aire libre.\n\n## Fiestas y cultura\n\nCada año la ciudad celebra la **Fiesta Provincial de la Citricultura**, que combina espectáculos musicales, elección de reina, muestras productivas y el sabor de la gastronomía regional. Recorrer sus plantaciones, conocer un centro de interpretación citrícola y degustar dulces, jugos y salames artesanales completan una visita que mezcla campo, termas y tradición friulana en un mismo destino.",
+    "descriptionI18n": {
+        "es": "## Chajarí, capital de la citricultura entrerriana\n\nChajarí es una ciudad del departamento Federación, en el nordeste de Entre Ríos, sobre la Ruta Nacional 14. Fundada en 1872 como colonia agrícola con el nombre de Villa Libertad, su nombre actual es de origen guaraní y alude al \"agua o arroyo del chajá\", el ave típica de los humedales litoraleños. Es uno de los grandes polos citrícolas del país: naranjas y mandarinas dominan el paisaje rural, en la mayoría de los casos en manos de pequeños productores familiares de fuerte raíz inmigrante italiana. A esa identidad se suma el célebre **salame de Chajarí**, embutido artesanal que es orgullo local y excusa perfecta para una picada regional.\n\n## Termas en un parque de 40 hectáreas\n\nA pocos kilómetros del centro, sobre la RN 14, está el **Complejo Termal de Chajarí**, inaugurado a comienzos de los años 2000 tras una perforación que reveló agua surgente a unos 39 °C. El predio se extiende sobre unas 40 hectáreas parquizadas e incluye varias piscinas de distintas temperaturas, pensadas para todas las edades. Dentro del mismo complejo funciona una reserva natural con senderos, miradores y puntos de avistaje de aves, ideal para combinar relax y naturaleza en una misma jornada.\n\n## Playas del lago, costanera y vida al aire libre\n\nEl lago de Salto Grande regala a Chajarí playas, camping y una costanera donde se practican deportes náuticos, pesca y descanso frente al agua. Es un entorno familiar y tranquilo, perfecto para sumar a la experiencia termal jornadas de río y aire libre.\n\n## Fiestas y cultura\n\nCada año la ciudad celebra la **Fiesta Provincial de la Citricultura**, que combina espectáculos musicales, elección de reina, muestras productivas y el sabor de la gastronomía regional. Recorrer sus plantaciones, conocer un centro de interpretación citrícola y degustar dulces, jugos y salames artesanales completan una visita que mezcla campo, termas y tradición friulana en un mismo destino.",
+        "pt": "## Chajarí, capital da citricultura entrerriana\n\nChajarí é uma cidade do departamento Federación, no nordeste de Entre Ríos, sobre a Ruta Nacional 14. Fundada em 1872 como colônia agrícola com o nome de Villa Libertad, seu nome atual é de origem guarani e alude à \"água ou arroio do chajá\", a ave típica das áreas úmidas do Litoral. É um dos grandes polos citrícolas do país: laranjas e tangerinas dominam a paisagem rural, na maioria dos casos nas mãos de pequenos produtores familiares com fortes raízes de imigrantes italianos. A essa identidade se soma o célebre **salame de Chajarí**, embutido artesanal que é orgulho local e a desculpa perfeita para uma tábua de frios regional.\n\n## Termas em um parque de 40 hectares\n\nA poucos quilômetros do centro, sobre a RN 14, está o **Complejo Termal de Chajarí**, inaugurado no início dos anos 2000 após uma perfuração que revelou água surgente a cerca de 39 °C. O terreno se estende por cerca de 40 hectares paisagísticos e inclui várias piscinas de diferentes temperaturas, pensadas para todas as idades. Dentro do mesmo complexo funciona uma reserva natural com trilhas, mirantes e pontos de observação de aves, ideal para combinar relaxamento e natureza no mesmo dia.\n\n## Praias do lago, orla e vida ao ar livre\n\nO lago de Salto Grande oferece a Chajarí praias, camping e uma orla onde é possível praticar esportes náuticos, pescar e descansar diante da água. É um ambiente familiar e tranquilo, perfeito para acrescentar à experiência termal dias de rio e ao ar livre.\n\n## Festas e cultura\n\nTodos os anos, a cidade celebra a **Fiesta Provincial de la Citricultura**, que combina shows musicais, eleição da rainha, exposições de produtos e o sabor da gastronomia regional. Percorrer suas plantações, conhecer um centro de interpretação citrícola e degustar doces, sucos e salames artesanais completam uma visita que mistura campo, termas e tradição friulana em um mesmo destino.",
+        "en": "## Chajarí, capital of citrus growing in Entre Ríos\n\nChajarí is a city in the Federación department, in north-eastern Entre Ríos, on Ruta Nacional 14. Founded in 1872 as an agricultural colony under the name Villa Libertad, its current name is of Guaraní origin and refers to the \"water or stream of the chajá\", the typical bird of the Litoral wetlands. It is one of the country's major citrus-growing hubs: oranges and mandarins dominate the rural landscape, mostly in the hands of small family farmers with strong Italian immigrant roots. This identity is complemented by the renowned **salame de Chajarí**, an artisanal cured sausage that is a source of local pride and the perfect excuse for a regional charcuterie board.\n\n## Hot springs in a 40-hectare park\n\nA few kilometres from the centre, on RN 14, is the **Complejo Termal de Chajarí**, inaugurated in the early 2000s after drilling revealed water emerging at around 39 °C. The site covers around 40 landscaped hectares and includes several pools at different temperatures, designed for all ages. Within the same complex is a nature reserve with trails, viewpoints and birdwatching spots, ideal for combining relaxation and nature in a single day.\n\n## Lake beaches, waterfront and outdoor life\n\nSalto Grande lake offers Chajarí beaches, camping and a waterfront where visitors can enjoy water sports, fishing and relaxation by the water. It is a peaceful, family-friendly setting, perfect for adding days by the river and outdoors to the hot springs experience.\n\n## Festivals and culture\n\nEach year the city celebrates the **Fiesta Provincial de la Citricultura**, featuring musical performances, a queen pageant, agricultural exhibitions and the flavours of regional cuisine. Touring its plantations, visiting a citrus interpretation centre and tasting sweets, juices and artisanal salamis complete a visit that combines the countryside, hot springs and Friulian tradition in one destination."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "d76ec96d1ed2e842c6372ac9f4954ea83c0b84a19ce877646f11f4ec95f52cef"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "d76ec96d1ed2e842c6372ac9f4954ea83c0b84a19ce877646f11f4ec95f52cef"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "ece87b357bb04a644893332ba94f84bc389905cacf2712ca227b825fad3c37bc"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "ece87b357bb04a644893332ba94f84bc389905cacf2712ca227b825fad3c37bc"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -234,32 +278,92 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Chajarí desde Buenos Aires?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Chajarí desde Buenos Aires?",
+                "pt": "Como chegar a Chajarí a partir de Buenos Aires?",
+                "en": "How do you get to Chajarí from Buenos Aires?"
+            },
             "answer": "Chajarí está sobre la Ruta Nacional 14, en el nordeste de Entre Ríos. Desde Buenos Aires se accede cruzando el complejo Zárate–Brazo Largo y tomando la RN 12 y luego la RN 14 hacia el norte; el viaje ronda los 500 km. También hay servicios regulares de micros de larga distancia que conectan la ciudad con Buenos Aires, Paraná y otras localidades del Litoral.",
+            "answerI18n": {
+                "es": "Chajarí está sobre la Ruta Nacional 14, en el nordeste de Entre Ríos. Desde Buenos Aires se accede cruzando el complejo Zárate–Brazo Largo y tomando la RN 12 y luego la RN 14 hacia el norte; el viaje ronda los 500 km. También hay servicios regulares de micros de larga distancia que conectan la ciudad con Buenos Aires, Paraná y otras localidades del Litoral.",
+                "pt": "Chajarí fica sobre a Ruta Nacional 14, no nordeste de Entre Ríos. A partir de Buenos Aires, o acesso é feito cruzando o complexo Zárate–Brazo Largo e pegando a RN 12 e depois a RN 14 em direção ao norte; a viagem fica em torno de 500 km. Também há serviços regulares de ônibus de longa distância que conectam a cidade a Buenos Aires, Paraná e outras localidades do Litoral.",
+                "en": "Chajarí is on Ruta Nacional 14, in north-eastern Entre Ríos. From Buenos Aires, access is by crossing the Zárate–Brazo Largo complex and taking RN 12 and then RN 14 north; the journey is around 500 km. Regular long-distance bus services also connect the city with Buenos Aires, Paraná and other towns in the Litoral."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Chajarí?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Chajarí?",
+                "pt": "O que fazer em Chajarí?",
+                "en": "What can you do in Chajarí?"
+            },
             "answer": "Lo más visitado es el Complejo Termal de Chajarí, con varias piscinas de distintas temperaturas en un parque de unas 40 hectáreas que incluye una reserva natural con senderos. Además podés disfrutar de las playas y la costanera del lago Salto Grande, recorrer plantaciones cítricas y un centro de interpretación de la citricultura, y degustar el salame artesanal y los dulces regionales.",
+            "answerI18n": {
+                "es": "Lo más visitado es el Complejo Termal de Chajarí, con varias piscinas de distintas temperaturas en un parque de unas 40 hectáreas que incluye una reserva natural con senderos. Además podés disfrutar de las playas y la costanera del lago Salto Grande, recorrer plantaciones cítricas y un centro de interpretación de la citricultura, y degustar el salame artesanal y los dulces regionales.",
+                "pt": "O mais visitado é o Complejo Termal de Chajarí, com várias piscinas de diferentes temperaturas em um parque de cerca de 40 hectares que inclui uma reserva natural com trilhas. Você também pode desfrutar das praias e da orla do lago Salto Grande, percorrer plantações cítricas e um centro de interpretação da citricultura, e degustar o salame artesanal e os doces regionais.",
+                "en": "The most visited attraction is the Complejo Termal de Chajarí, with several pools at different temperatures in a park of around 40 hectares that includes a nature reserve with trails. You can also enjoy the beaches and waterfront of Salto Grande lake, tour citrus plantations and a citrus-growing interpretation centre, and taste artisanal salami and regional sweets."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar Chajarí?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar Chajarí?",
+                "pt": "Qual é a melhor época para visitar Chajarí?",
+                "en": "When is the best time to visit Chajarí?"
+            },
             "answer": "Las termas funcionan todo el año y son especialmente buscadas en otoño e invierno, cuando el contraste con el aire frío hace más placentero el baño. El verano es ideal para las playas y los deportes náuticos del lago Salto Grande. La Fiesta Provincial de la Citricultura es otro momento destacado del calendario para coordinar la visita.",
+            "answerI18n": {
+                "es": "Las termas funcionan todo el año y son especialmente buscadas en otoño e invierno, cuando el contraste con el aire frío hace más placentero el baño. El verano es ideal para las playas y los deportes náuticos del lago Salto Grande. La Fiesta Provincial de la Citricultura es otro momento destacado del calendario para coordinar la visita.",
+                "pt": "As termas funcionam o ano todo e são especialmente procuradas no outono e no inverno, quando o contraste com o ar frio torna o banho mais agradável. O verão é ideal para as praias e os esportes náuticos do lago Salto Grande. A Fiesta Provincial de la Citricultura é outro momento de destaque no calendário para programar a visita.",
+                "en": "The hot springs are open all year round and are especially popular in autumn and winter, when the contrast with the cold air makes bathing more enjoyable. Summer is ideal for the beaches and water sports on Salto Grande lake. The Fiesta Provincial de la Citricultura is another highlight in the calendar around which to plan a visit."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios turísticos ofrece la ciudad?",
+            "questionI18n": {
+                "es": "¿Qué servicios turísticos ofrece la ciudad?",
+                "pt": "Que serviços turísticos a cidade oferece?",
+                "en": "What tourist services does the city offer?"
+            },
             "answer": "Chajarí cuenta con hoteles, cabañas, hospedajes y campings, además de restaurantes, comercios, estaciones de servicio, bancos y cajeros en el área urbana. El complejo termal dispone de proveeduría y servicios para pasar el día. La ciudad funciona como base cómoda para recorrer la zona termal y citrícola del nordeste entrerriano.",
+            "answerI18n": {
+                "es": "Chajarí cuenta con hoteles, cabañas, hospedajes y campings, además de restaurantes, comercios, estaciones de servicio, bancos y cajeros en el área urbana. El complejo termal dispone de proveeduría y servicios para pasar el día. La ciudad funciona como base cómoda para recorrer la zona termal y citrícola del nordeste entrerriano.",
+                "pt": "Chajarí conta com hotéis, chalés, hospedagens e campings, além de restaurantes, comércios, postos de combustível, bancos e caixas eletrônicos na área urbana. O complexo termal dispõe de loja de suprimentos e serviços para passar o dia. A cidade funciona como uma base confortável para percorrer a região termal e citrícola do nordeste entrerriano.",
+                "en": "Chajarí has hotels, cabins, guesthouses and campsites, as well as restaurants, shops, petrol stations, banks and ATMs in the urban area. The thermal complex has a supply shop and services for a day visit. The city serves as a convenient base for exploring the hot springs and citrus-growing area of north-eastern Entre Ríos."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Qué es la Fiesta Provincial de la Citricultura?",
+            "questionI18n": {
+                "es": "¿Qué es la Fiesta Provincial de la Citricultura?",
+                "pt": "O que é a Fiesta Provincial de la Citricultura?",
+                "en": "What is the Fiesta Provincial de la Citricultura?"
+            },
             "answer": "Es la celebración más importante de Chajarí, que rinde homenaje a la actividad cítrica que define a la ciudad. Combina espectáculos musicales, elección de reina, muestras de la producción regional y propuestas gastronómicas. Es una buena ocasión para conocer la identidad productiva y cultural del lugar.",
+            "answerI18n": {
+                "es": "Es la celebración más importante de Chajarí, que rinde homenaje a la actividad cítrica que define a la ciudad. Combina espectáculos musicales, elección de reina, muestras de la producción regional y propuestas gastronómicas. Es una buena ocasión para conocer la identidad productiva y cultural del lugar.",
+                "pt": "É a celebração mais importante de Chajarí, que presta homenagem à atividade cítrica que define a cidade. Combina shows musicais, eleição da rainha, mostras da produção regional e propostas gastronômicas. É uma boa ocasião para conhecer a identidade produtiva e cultural do lugar.",
+                "en": "It is Chajarí's most important celebration, honouring the citrus-growing activity that defines the city. It combines musical performances, a queen pageant, regional produce exhibitions and food offerings. It is a good opportunity to discover the area's productive and cultural identity."
+            },
             "category": "Cultura"
         },
         {
             "question": "¿Qué productos típicos puedo probar y llevar de Chajarí?",
+            "questionI18n": {
+                "es": "¿Qué productos típicos puedo probar y llevar de Chajarí?",
+                "pt": "Quais produtos típicos posso experimentar e levar de Chajarí?",
+                "en": "Which typical products can I try and take home from Chajarí?"
+            },
             "answer": "El producto estrella es el salame artesanal de Chajarí, de fuerte tradición local. A eso se suman los cítricos frescos (naranjas y mandarinas), jugos, dulces y mermeladas regionales. Es habitual visitar fábricas y comercios locales para degustar y comprar estos productos como recuerdo de la visita.",
+            "answerI18n": {
+                "es": "El producto estrella es el salame artesanal de Chajarí, de fuerte tradición local. A eso se suman los cítricos frescos (naranjas y mandarinas), jugos, dulces y mermeladas regionales. Es habitual visitar fábricas y comercios locales para degustar y comprar estos productos como recuerdo de la visita.",
+                "pt": "O produto estrela é o salame artesanal de Chajarí, de forte tradição local. A isso se somam as frutas cítricas frescas (laranjas e tangerinas), sucos, doces e geleias regionais. É habitual visitar fábricas e comércios locais para degustar e comprar esses produtos como lembrança da visita.",
+                "en": "The star product is Chajarí's artisanal salami, which has a strong local tradition. It is joined by fresh citrus fruit (oranges and mandarins), juices, sweets and regional jams. Visiting factories and local shops to taste and buy these products as a souvenir of the visit is common practice."
+            },
             "category": "Gastronomía"
         }
     ],

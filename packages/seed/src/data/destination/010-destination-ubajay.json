@@ -4,7 +4,51 @@
     "slug": "ubajay",
     "name": "Ubajay",
     "summary": "Pueblo rural sobre la RN14 en el departamento Colón, vecino al Parque Nacional El Palmar y de tradición agropecuaria y forestal.",
+    "summaryI18n": {
+        "es": "Pueblo rural sobre la RN14 en el departamento Colón, vecino al Parque Nacional El Palmar y de tradición agropecuaria y forestal.",
+        "pt": "Povoado rural sobre a RN14 no departamento Colón, vizinho ao Parque Nacional El Palmar e de tradição agropecuária e florestal.",
+        "en": "Rural village on RN14 in the Colón department, next to Parque Nacional El Palmar, with agricultural, livestock and forestry traditions."
+    },
     "description": "## Ubajay, la puerta de acceso a El Palmar\n\nUbajay es una pequeña localidad rural del departamento Colón, en el centro-este de Entre Ríos, ubicada sobre la **Ruta Nacional 14** (cerca del kilómetro 205). Su mayor valor turístico es la cercanía: está a apenas unos 6 km del acceso al **Parque Nacional El Palmar** y a unas decenas de kilómetros de la ciudad de Colón. Fundada en 1915 con la llegada del Ferrocarril Nordeste Argentino y vinculada a las colonias agrícolas de la región, conserva una fuerte impronta agropecuaria, con la explotación maderera, la forestación, la agricultura y la ganadería como base de su economía, y varios aserraderos activos en la zona.\n\n## El Parque Nacional El Palmar\n\nEl Parque Nacional El Palmar, creado en 1966, protege más de 8.000 hectáreas sobre la costa del río Uruguay y resguarda una de las muestras más importantes de **palmares de yatay**, una palmera escasa fuera de los límites del área protegida. Sus senderos y miradores —hacia los arroyos Los Loros y El Palmar, entre otros— permiten caminar entre palmeras centenarias, pastizales y selva ribereña. La fauna es muy rica: carpinchos, vizcachas, corzuelas, ositos lavadores, lobitos de río y una gran variedad de aves, con la mañana temprano y el atardecer como mejores momentos para observarla.\n\n## Naturaleza, monte y descanso\n\nMás allá del parque, Ubajay ofrece paisajes de monte nativo, palmares y campo abierto, en un perfil tranquilo y rural. Es una base cómoda para quienes buscan naturaleza, observación de aves y turismo rural lejos del bullicio, combinando la visita a El Palmar con el descanso en un pueblo de ritmo pausado a orillas de la RN 14.",
+    "descriptionI18n": {
+        "es": "## Ubajay, la puerta de acceso a El Palmar\n\nUbajay es una pequeña localidad rural del departamento Colón, en el centro-este de Entre Ríos, ubicada sobre la **Ruta Nacional 14** (cerca del kilómetro 205). Su mayor valor turístico es la cercanía: está a apenas unos 6 km del acceso al **Parque Nacional El Palmar** y a unas decenas de kilómetros de la ciudad de Colón. Fundada en 1915 con la llegada del Ferrocarril Nordeste Argentino y vinculada a las colonias agrícolas de la región, conserva una fuerte impronta agropecuaria, con la explotación maderera, la forestación, la agricultura y la ganadería como base de su economía, y varios aserraderos activos en la zona.\n\n## El Parque Nacional El Palmar\n\nEl Parque Nacional El Palmar, creado en 1966, protege más de 8.000 hectáreas sobre la costa del río Uruguay y resguarda una de las muestras más importantes de **palmares de yatay**, una palmera escasa fuera de los límites del área protegida. Sus senderos y miradores —hacia los arroyos Los Loros y El Palmar, entre otros— permiten caminar entre palmeras centenarias, pastizales y selva ribereña. La fauna es muy rica: carpinchos, vizcachas, corzuelas, ositos lavadores, lobitos de río y una gran variedad de aves, con la mañana temprano y el atardecer como mejores momentos para observarla.\n\n## Naturaleza, monte y descanso\n\nMás allá del parque, Ubajay ofrece paisajes de monte nativo, palmares y campo abierto, en un perfil tranquilo y rural. Es una base cómoda para quienes buscan naturaleza, observación de aves y turismo rural lejos del bullicio, combinando la visita a El Palmar con el descanso en un pueblo de ritmo pausado a orillas de la RN 14.",
+        "pt": "## Ubajay, a porta de acesso a El Palmar\n\nUbajay é uma pequena localidade rural do departamento Colón, no centro-leste de Entre Ríos, situada sobre a **Ruta Nacional 14** (perto do quilômetro 205). Seu maior valor turístico é a proximidade: está a apenas cerca de 6 km do acesso ao **Parque Nacional El Palmar** e a algumas dezenas de quilômetros da cidade de Colón. Fundada em 1915 com a chegada do Ferrocarril Nordeste Argentino e vinculada às colônias agrícolas da região, conserva uma forte marca agropecuária, com a exploração madeireira, o plantio de florestas, a agricultura e a pecuária como base de sua economia, e várias serrarias ativas na zona.\n\n## O Parque Nacional El Palmar\n\nO Parque Nacional El Palmar, criado em 1966, protege mais de 8.000 hectares na margem do rio Uruguay e resguarda uma das amostras mais importantes de **palmares de yatay**, uma palmeira escassa fora dos limites da área protegida. Seus senderos e mirantes —voltados para os arroios Los Loros e El Palmar, entre outros— permitem caminhar entre palmeiras centenárias, pastagens e mata ciliar. A fauna é muito rica: capivaras, vizcachas, veados-mateiros, guaxinins, lontras e uma grande variedade de aves, com o início da manhã e o entardecer como os melhores momentos para observá-la.\n\n## Natureza, mata e descanso\n\nAlém do parque, Ubajay oferece paisagens de mata nativa, palmares e campo aberto, em um perfil tranquilo e rural. É uma base conveniente para quem busca natureza, observação de aves e turismo rural longe do burburinho, combinando a visita a El Palmar com o descanso em um povoado de ritmo pausado às margens da RN 14.",
+        "en": "## Ubajay, the gateway to El Palmar\n\nUbajay is a small rural village in the Colón department, in central-eastern Entre Ríos, located on **Ruta Nacional 14** (near kilometre 205). Its greatest tourism asset is its proximity: it is only about 6 km from the entrance to **Parque Nacional El Palmar** and a few tens of kilometres from the city of Colón. Founded in 1915 with the arrival of the Ferrocarril Nordeste Argentino and linked to the region's agricultural colonies, it retains a strong farming identity, with timber harvesting, forestry, agriculture and livestock farming forming the basis of its economy, and several active sawmills in the area.\n\n## Parque Nacional El Palmar\n\nParque Nacional El Palmar, created in 1966, protects more than 8,000 hectares on the banks of the Uruguay River and safeguards one of the most important stands of **yatay palm groves**, a palm that is scarce outside the protected area. Its trails and lookouts —towards Los Loros and El Palmar streams, among others— allow you to walk among century-old palms, grasslands and riverside forest. The wildlife is very rich: capybaras, vizcachas, brocket deer, raccoons, river otters and a wide variety of birds, with early morning and sunset the best times to observe them.\n\n## Nature, woodland and relaxation\n\nBeyond the park, Ubajay offers landscapes of native woodland, palm groves and open countryside, with a quiet rural character. It is a convenient base for those seeking nature, birdwatching and rural tourism away from the hustle and bustle, combining a visit to El Palmar with a restful stay in a slow-paced village on RN 14."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "6845b82eaefaf8365738a7a046101879fffc196137e34fb30f41ee0f5e699420"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "6845b82eaefaf8365738a7a046101879fffc196137e34fb30f41ee0f5e699420"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "44c785e821bada43bf907354bc06470f45e39a0898b0cc10239d86cf76ab4b05"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "44c785e821bada43bf907354bc06470f45e39a0898b0cc10239d86cf76ab4b05"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -287,27 +331,77 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Ubajay y al Parque Nacional El Palmar?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Ubajay y al Parque Nacional El Palmar?",
+                "pt": "Como chegar a Ubajay e ao Parque Nacional El Palmar?",
+                "en": "How do you get to Ubajay and Parque Nacional El Palmar?"
+            },
             "answer": "Ubajay está sobre la Ruta Nacional 14, en el departamento Colón, a unos 6 km del acceso al Parque Nacional El Palmar. Desde Buenos Aires se llega tomando la RN 9 hasta el complejo Zárate–Brazo Largo, luego la RN 12 y finalmente la RN 14 hacia el norte. Quienes viajan en micro pueden bajar en Ubajay y contratar un taxi o remís para cubrir los pocos kilómetros que separan al pueblo del ingreso al parque.",
+            "answerI18n": {
+                "es": "Ubajay está sobre la Ruta Nacional 14, en el departamento Colón, a unos 6 km del acceso al Parque Nacional El Palmar. Desde Buenos Aires se llega tomando la RN 9 hasta el complejo Zárate–Brazo Largo, luego la RN 12 y finalmente la RN 14 hacia el norte. Quienes viajan en micro pueden bajar en Ubajay y contratar un taxi o remís para cubrir los pocos kilómetros que separan al pueblo del ingreso al parque.",
+                "pt": "Ubajay está sobre a Ruta Nacional 14, no departamento Colón, a cerca de 6 km do acesso ao Parque Nacional El Palmar. De Buenos Aires, chega-se tomando a RN 9 até o complexo Zárate–Brazo Largo, depois a RN 12 e finalmente a RN 14 em direção ao norte. Quem viaja de ônibus pode descer em Ubajay e contratar um táxi ou carro com motorista para percorrer os poucos quilômetros que separam o povoado da entrada do parque.",
+                "en": "Ubajay is on Ruta Nacional 14, in the Colón department, about 6 km from the entrance to Parque Nacional El Palmar. From Buenos Aires, take RN 9 to the Zárate–Brazo Largo complex, then RN 12 and finally RN 14 northwards. Those travelling by coach can get off in Ubajay and hire a taxi or private hire car to cover the few kilometres between the village and the park entrance."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Ubajay y alrededores?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Ubajay y alrededores?",
+                "pt": "O que se pode fazer em Ubajay e arredores?",
+                "en": "What can you do in Ubajay and the surrounding area?"
+            },
             "answer": "El gran atractivo es el Parque Nacional El Palmar, con senderos y miradores entre palmares de yatay, pastizales y selva ribereña, ideal para caminatas, observación de aves y avistaje de fauna como carpinchos y vizcachas. En el pueblo y su entorno rural se suman el turismo rural, los paisajes de monte nativo y el descanso en un ambiente tranquilo a orillas de la RN 14.",
+            "answerI18n": {
+                "es": "El gran atractivo es el Parque Nacional El Palmar, con senderos y miradores entre palmares de yatay, pastizales y selva ribereña, ideal para caminatas, observación de aves y avistaje de fauna como carpinchos y vizcachas. En el pueblo y su entorno rural se suman el turismo rural, los paisajes de monte nativo y el descanso en un ambiente tranquilo a orillas de la RN 14.",
+                "pt": "A grande atração é o Parque Nacional El Palmar, com senderos e mirantes entre palmares de yatay, pastagens e mata ciliar, ideal para caminhadas, observação de aves e de fauna como capivaras e vizcachas. No povoado e em seu entorno rural somam-se o turismo rural, as paisagens de mata nativa e o descanso em um ambiente tranquilo às margens da RN 14.",
+                "en": "The main attraction is Parque Nacional El Palmar, with trails and lookouts among yatay palm groves, grasslands and riverside forest, ideal for walking, birdwatching and spotting wildlife such as capybaras and vizcachas. The village and its rural surroundings also offer rural tourism, native woodland landscapes and relaxation in a peaceful setting on RN 14."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar la zona?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar la zona?",
+                "pt": "Qual é a melhor época para visitar a região?",
+                "en": "When is the best time to visit the area?"
+            },
             "answer": "El parque se puede visitar todo el año. Para la observación de fauna y aves, la mañana temprano y el atardecer son los mejores momentos. Conviene tener en cuenta los horarios de visita del parque, que varían según la temporada (más reducidos en invierno y algo más amplios en la temporada cálida). La primavera y el otoño ofrecen temperaturas agradables para recorrer los senderos.",
+            "answerI18n": {
+                "es": "El parque se puede visitar todo el año. Para la observación de fauna y aves, la mañana temprano y el atardecer son los mejores momentos. Conviene tener en cuenta los horarios de visita del parque, que varían según la temporada (más reducidos en invierno y algo más amplios en la temporada cálida). La primavera y el otoño ofrecen temperaturas agradables para recorrer los senderos.",
+                "pt": "O parque pode ser visitado durante todo o ano. Para observar a fauna e as aves, o início da manhã e o entardecer são os melhores momentos. Convém levar em conta os horários de visita do parque, que variam conforme a estação (mais reduzidos no inverno e um pouco mais amplos na estação quente). A primavera e o outono oferecem temperaturas agradáveis para percorrer os senderos.",
+                "en": "The park can be visited all year round. Early morning and sunset are the best times for watching wildlife and birds. It is worth bearing in mind that the park's visiting hours vary by season (shorter in winter and somewhat longer in the warm season). Spring and autumn offer pleasant temperatures for exploring the trails."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios hay en Ubajay y en el parque?",
+            "questionI18n": {
+                "es": "¿Qué servicios hay en Ubajay y en el parque?",
+                "pt": "Quais serviços há em Ubajay e no parque?",
+                "en": "What services are there in Ubajay and the park?"
+            },
             "answer": "Ubajay es un pueblo pequeño con servicios básicos: algunos alojamientos rurales, comercios y la posibilidad de contratar remises para llegar al parque. Dentro del Parque Nacional El Palmar hay camping concesionado, proveeduría y un centro de visitantes con información y paneles educativos. Para una oferta más amplia de hotelería y gastronomía, la ciudad de Colón es el centro de referencia cercano.",
+            "answerI18n": {
+                "es": "Ubajay es un pueblo pequeño con servicios básicos: algunos alojamientos rurales, comercios y la posibilidad de contratar remises para llegar al parque. Dentro del Parque Nacional El Palmar hay camping concesionado, proveeduría y un centro de visitantes con información y paneles educativos. Para una oferta más amplia de hotelería y gastronomía, la ciudad de Colón es el centro de referencia cercano.",
+                "pt": "Ubajay é um povoado pequeno com serviços básicos: algumas hospedagens rurais, comércios e a possibilidade de contratar um carro com motorista para chegar ao parque. Dentro do Parque Nacional El Palmar há camping concessionado, loja de suprimentos e um centro de visitantes com informações e painéis educativos. Para uma oferta mais ampla de hotéis e gastronomia, a cidade de Colón é o centro de referência próximo.",
+                "en": "Ubajay is a small village with basic services: some rural accommodation, shops and the option of hiring private hire cars to reach the park. Inside Parque Nacional El Palmar there is a concession-operated campsite, a supply shop and a visitor centre with information and educational panels. For a wider range of hotels and dining options, the nearby city of Colón is the local reference point."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Qué es la palmera yatay y por qué es importante?",
+            "questionI18n": {
+                "es": "¿Qué es la palmera yatay y por qué es importante?",
+                "pt": "O que é a palmeira yatay e por que é importante?",
+                "en": "What is the yatay palm and why is it important?"
+            },
             "answer": "La yatay es una palmera nativa que da identidad al Parque Nacional El Palmar. El parque, creado en 1966 sobre más de 8.000 hectáreas en la costa del río Uruguay, protege una de las muestras más importantes de estos palmares, una especie que se volvió escasa fuera del área protegida. Recorrer el palmar entre ejemplares centenarios es la experiencia más característica de la visita.",
+            "answerI18n": {
+                "es": "La yatay es una palmera nativa que da identidad al Parque Nacional El Palmar. El parque, creado en 1966 sobre más de 8.000 hectáreas en la costa del río Uruguay, protege una de las muestras más importantes de estos palmares, una especie que se volvió escasa fuera del área protegida. Recorrer el palmar entre ejemplares centenarios es la experiencia más característica de la visita.",
+                "pt": "A yatay é uma palmeira nativa que dá identidade ao Parque Nacional El Palmar. O parque, criado em 1966 sobre mais de 8.000 hectares na margem do rio Uruguay, protege uma das amostras mais importantes desses palmares, uma espécie que se tornou escassa fora da área protegida. Percorrer o palmar entre exemplares centenários é a experiência mais característica da visita.",
+                "en": "The yatay is a native palm that gives Parque Nacional El Palmar its identity. The park, created in 1966 across more than 8,000 hectares on the banks of the Uruguay River, protects one of the most important stands of these palm groves, a species that has become scarce outside the protected area. Walking through the palm grove among century-old specimens is the most characteristic experience of a visit."
+            },
             "category": "Qué hacer"
         }
     ],
