@@ -42,11 +42,12 @@ covers:
   - "entitlement:view_basic_stats"
   - "tool:get_listing_stats"
   - "file:apps/web/src/components/listing/ListingViewsWidget.client.tsx"
+  - "file:apps/web/src/components/listing/ListingViewsDailyChart.client.tsx"
   - "file:apps/web/src/components/host/AnalyticsSection.client.tsx"
   - "file:apps/web/src/components/listing/engagement/ListingEngagementPanel.client.tsx"
   - "file:apps/web/src/components/account/dashboard/OwnerListingDashboard.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-10"
+reviewedAt: "2026-12-19"
 ---
 
 ## Qué podés hacer
@@ -57,7 +58,7 @@ También podés pedirle las visitas de una ficha a un asistente de IA conectado 
 
 ## Cómo se hace
 
-1. Si tenés un comercio o una experiencia, entrá a «Mi comercio»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque.
+1. Si tenés un comercio o una experiencia, entrá a «Mi comercio»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque. Debajo de la lista hay un gráfico día por día con las visitas de todas tus fichas de ese tipo en el período elegido.
 2. También podés abrir «Tablero de locales» o «Tablero de experiencias» desde el menú de tu cuenta: la tarjeta «Visitas» muestra las visitas de los últimos días y cuántas personas fueron.
 3. Si tenés alojamientos, entrá a «Panel del anfitrión» y bajá hasta «Estadísticas»: ahí están las vistas y tus consultas.
 4. En «Mi comercio» y en «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en tus canales de contacto y cuántas personas guardaron tu ficha.
@@ -66,6 +67,7 @@ También podés pedirle las visitas de una ficha a un asistente de IA conectado 
 ## Qué esperar
 
 - Ves las visitas mientras tengas un plan o una prueba gratis en curso. Sin ninguno de los dos, el bloque aparece bloqueado y te muestra qué planes las traen.
+- El gráfico diario suma las visitas de todas tus fichas del mismo tipo: no grafica una ficha por separado.
 - «Contactos y favoritos» depende de las estadísticas avanzadas. Las incluyen algunos planes, o las sumás con un complemento mensual que cubre todas tus fichas de ese tipo. Sin ellas, el bloque te ofrece las dos opciones.
 - Si la misma persona vuelve a tu ficha en poco tiempo, cuenta una sola vez. Las visitas de robots no se cuentan.
 - Un toque en un canal de contacto no garantiza que la persona se haya comunicado.
