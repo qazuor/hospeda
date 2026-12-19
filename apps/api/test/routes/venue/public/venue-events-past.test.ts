@@ -144,7 +144,10 @@ beforeEach(async () => {
                 vertical: vertical as VerticalEnum,
                 hasLiveNonTrialTitle: false,
                 inheritsTouristVip: false,
-                entries: [{ key: 'manage_venue_events', value: 1, strategy: 'MAX' }]
+                entries: [
+                    { key: 'manage_venue_events', value: 1, strategy: 'MAX' },
+                    { key: 'venue_event_recurrence', value: 1, strategy: 'MAX' }
+                ]
             })
     );
     venueSvc.getBySlug.mockResolvedValue({ data: makeVenue() });

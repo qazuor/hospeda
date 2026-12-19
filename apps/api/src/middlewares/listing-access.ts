@@ -60,7 +60,10 @@ export type ListingAccessWithSections = ListingAccessConfig & {
           }) => readonly ListingSectionDeclaration[]);
     readonly sectionTraits?:
         | readonly string[]
-        | ((args: { readonly body: Record<string, unknown> | undefined }) => readonly string[]);
+        | ((args: {
+              readonly body: Record<string, unknown> | undefined;
+              readonly listingId: string;
+          }) => readonly string[] | Promise<readonly string[]>);
     readonly businessLinesFromBody?: (args: {
         readonly body: Record<string, unknown> | undefined;
     }) => readonly BusinessLine[];
@@ -261,8 +264,14 @@ export async function decideListingAccess(
     const subjectId = adminAction?.permitted ? (createSubjectId ?? ownerId) : actorId;
     if (config.limit && !ctx)
         throw new Error('A listing-access limit needs the request context to be evaluated');
+    // Stored-dependent callbacks must not read a foreign or missing listing before
+    // the resolver has applied its ownership priority. A permitted action 15 keeps
+    // the same owner-scoped reads as the owner path.
+    const canEvaluateRequestCallbacks =
+        config.operation === 'CREATE' ||
+        (facts !== null && (!isForeign || adminAction?.permitted === true));
     const limit =
-        config.limit && subjectId && ctx
+        canEvaluateRequestCallbacks && config.limit && subjectId && ctx
             ? await config.limit({ ctx, listingId, subjectId, body })
             : undefined;
     // Resolve route-level capabilities (HOS-1643): array as-is, function with body.
@@ -270,10 +279,11 @@ export async function decideListingAccess(
         typeof config.capabilities === 'function'
             ? config.capabilities({ body })
             : config.capabilities;
-    const traits =
-        typeof config.sectionTraits === 'function'
-            ? config.sectionTraits({ body })
-            : (config.sectionTraits ?? []);
+    const traits = canEvaluateRequestCallbacks
+        ? typeof config.sectionTraits === 'function'
+            ? await config.sectionTraits({ body, listingId })
+            : (config.sectionTraits ?? [])
+        : [];
     const bodyLines =
         config.businessLinesFromBody?.({ body }) ??
         (Array.isArray(body?.businessLines)

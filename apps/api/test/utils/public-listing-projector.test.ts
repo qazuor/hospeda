@@ -56,6 +56,61 @@ describe('projectPublicListing', () => {
         }
     });
 
+    it('drops weekly venue events without the recurrence trait and keeps once events', () => {
+        // Arrange
+        const once = { id: 'once', recurrence: 'once' };
+        const weekly = { id: 'weekly', recurrence: 'weekly' };
+        const states = new Map([
+            ['venueEvents', { state: 'available', traits: new Map([['recurrence', 'locked']]) }]
+        ]);
+
+        // Act
+        const result = projectPublicListing({
+            vertical: 'venue',
+            listing: { venueEvents: [once, weekly] },
+            states
+        });
+
+        // Assert
+        expect(result.venueEvents).toEqual([once]);
+    });
+
+    it('removes the venue event field when every entry is a locked weekly', () => {
+        // Arrange
+        const states = new Map([
+            ['venueEvents', { state: 'available', traits: new Map([['recurrence', 'locked']]) }]
+        ]);
+
+        // Act
+        const result = projectPublicListing({
+            vertical: 'venue',
+            listing: { venueEvents: [{ id: 'weekly', recurrence: 'weekly' }] },
+            states
+        });
+
+        // Assert
+        expect(result).not.toHaveProperty('venueEvents');
+    });
+
+    it('keeps weekly venue events when recurrence is available', () => {
+        // Arrange
+        const once = { id: 'once', recurrence: 'once' };
+        const weekly = { id: 'weekly', recurrence: 'weekly' };
+        const states = new Map([
+            ['venueEvents', { state: 'available', traits: new Map([['recurrence', 'available']]) }]
+        ]);
+
+        // Act
+        const result = projectPublicListing({
+            vertical: 'venue',
+            listing: { venueEvents: [once, weekly] },
+            states
+        });
+
+        // Assert
+        expect(result.venueEvents).toEqual([once, weekly]);
+    });
+
     it('reads the effective set once per owner for a page', async () => {
         const items = await projectPublicListings({
             vertical: 'venue',

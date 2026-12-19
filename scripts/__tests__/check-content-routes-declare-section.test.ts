@@ -69,6 +69,18 @@ describe('TEST:3.4:3 — GUARD:G-FAC-06 content routes declare their section', (
             'missing from the closed inventory'
         );
     });
+    it('does not treat a pure route helper as an HTTP route', () => {
+        // Arrange
+        const r = tree();
+        write(
+            r,
+            'apps/api/src/routes/venue/protected/putEvents.helpers.ts',
+            'export const venueEventsPayloadCarriesNewWeekly = () => false;\n'
+        );
+
+        // Act / Assert
+        expect(run({ root: r, minRoutes: 1 }).exitCode).toBe(0);
+    });
     it('fails when a route declares a common section instead of its own', () => {
         const r = tree();
         mutate(r, ROUTE, "id: 'dailySpecials',", "id: 'common',");
