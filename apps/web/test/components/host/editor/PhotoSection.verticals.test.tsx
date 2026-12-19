@@ -305,8 +305,7 @@ describe.each(['venue', 'experience'] as const)('PhotoSection for %s (HOS-2495)'
                 id: LISTING_ID,
                 body: {
                     url: 'https://cdn.example.com/new.jpg',
-                    publicId: 'hospeda/listings/new',
-                    moderationState: 'APPROVED'
+                    publicId: 'hospeda/listings/new'
                 }
             })
         );

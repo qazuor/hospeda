@@ -201,8 +201,7 @@ export function usePhotoSection({
                     id: listingId,
                     body: {
                         url: uploaded.url,
-                        publicId: uploaded.publicId,
-                        moderationState: 'APPROVED'
+                        publicId: uploaded.publicId
                     }
                 });
 
@@ -346,8 +345,7 @@ export function usePhotoSection({
                         id: listingId,
                         body: {
                             url: uploaded.url,
-                            publicId: uploaded.publicId,
-                            moderationState: 'APPROVED'
+                            publicId: uploaded.publicId
                         }
                     });
 

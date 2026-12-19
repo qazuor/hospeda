@@ -15,6 +15,7 @@ type AddonPurchaseCopyKey =
     | 'freeProductNotFound'
     | 'freeTargetNotFound'
     | 'freeNoTitle'
+    | 'freeNotEligible'
     | 'freeVersionChanged'
     | 'freeAlreadyActive'
     | 'freePendingElsewhere'
@@ -40,6 +41,7 @@ export const PURCHASE_REJECTION_ANSWERS: Readonly<Record<PurchaseAddonRefusalRea
     PRODUCT_NOT_FOUND: { status: 404, code: 'ADDON_PRODUCT_NOT_FOUND' },
     TARGET_NOT_FOUND: { status: 404, code: 'ADDON_TARGET_NOT_FOUND' },
     NO_VALID_TITLE: { status: 409, code: 'ADDON_NO_VALID_TITLE' },
+    NOT_ELIGIBLE: { status: 409, code: 'ADDON_NOT_ELIGIBLE' },
     ADDON_VERSION_NOT_CURRENT: { status: 409, code: 'ADDON_VERSION_NOT_CURRENT' },
     ALREADY_ACTIVE: { status: 409, code: 'ADDON_ALREADY_ACTIVE' },
     FREE_UNDER_GRANT: { status: 409, code: 'ADDON_FREE_UNDER_GRANT' },

@@ -26,6 +26,13 @@
 import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The owner-media guard (HOS-2597) compares the URL's cloud segment against the
+// validated env value, which the shared test setup leaves unset. Pin it before
+// imports load so `validateApiEnv()` (setup beforeAll) validates it into `env`.
+vi.hoisted(() => {
+    process.env.HOSPEDA_CLOUDINARY_CLOUD_NAME = 'hospeda';
+});
+
 // ---------------------------------------------------------------------------
 // Hoist mocks: vi.hoisted() ensures variables are available before vi.mock()
 // factory functions execute (vitest hoists vi.mock() calls to the top of the
@@ -90,6 +97,29 @@ import {
 } from './accommodation/accommodation-route-fixtures';
 
 // ---------------------------------------------------------------------------
+// Fixtures
+// ---------------------------------------------------------------------------
+const VALID_BODY = {
+    url: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+    publicId: 'hospeda/dev/sample',
+    caption: 'Vista al mar',
+    alt: 'Foto del frente del alojamiento'
+};
+
+/**
+ * The body the PROTECTED (owner) tier posts since HOS-2597: the guard only
+ * accepts a URL our upload endpoint produced into this listing's Cloudinary
+ * folder, so the fixture is an own-upload URL without a caller `publicId`
+ * (the guard fills it from the URL and refuses a contradicting one).
+ */
+const PROTECTED_BODY = {
+    url: `https://res.cloudinary.com/hospeda/image/upload/v1712345678/hospeda/test/accommodations/${ACCOMMODATION_ID}/gallery/abc123.jpg`,
+    caption: 'Vista al mar',
+    alt: 'Foto del frente del alojamiento'
+};
+const PROTECTED_PUBLIC_ID = `hospeda/test/accommodations/${ACCOMMODATION_ID}/gallery/abc123`;
+
+// ---------------------------------------------------------------------------
 // Tier contexts
 // ---------------------------------------------------------------------------
 
@@ -98,6 +128,8 @@ interface TierCtx {
     readonly tier: 'admin' | 'protected';
     /** Headers of the actor allowed to add a photo on this tier. */
     readonly authHeaders: Record<string, string>;
+    /** The body this tier posts. Admin may register any URL; the owner tier is guarded by HOS-2597 and must carry an own-upload URL. */
+    readonly body: Record<string, string>;
     /** Owner of the listing `getById` returns. */
     readonly ownerId: string;
     /** Photos already in the gallery, as the plan cap check counts them. */
@@ -114,6 +146,7 @@ const adminCtx: TierCtx = {
         permissions: ['access.panelAdmin', 'access.apiAdmin', 'accommodation.update.any'],
         json: true
     }),
+    body: VALID_BODY,
     ownerId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     existingCount: 0,
     sortOrder: 0
@@ -127,30 +160,27 @@ const protectedCtx: TierCtx = {
         permissions: ['accommodation.update.own'],
         json: true
     }),
+    body: PROTECTED_BODY,
     ownerId: ACTOR_ID,
     existingCount: 2,
     sortOrder: 2
 };
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-const VALID_BODY = {
-    url: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
-    publicId: 'hospeda/dev/sample',
-    caption: 'Vista al mar',
-    alt: 'Foto del frente del alojamiento'
-};
-
 const NOW = new Date('2026-01-15T12:00:00.000Z');
 
-const buildCreatedMediaRow = ({ sortOrder }: { readonly sortOrder: number }) => ({
+const buildCreatedMediaRow = ({
+    sortOrder,
+    body
+}: {
+    readonly sortOrder: number;
+    readonly body: Record<string, string>;
+}) => ({
     id: MEDIA_ID,
     accommodationId: ACCOMMODATION_ID,
-    url: VALID_BODY.url,
-    publicId: VALID_BODY.publicId,
-    caption: VALID_BODY.caption,
-    alt: VALID_BODY.alt,
+    url: body.url,
+    publicId: body.publicId ?? PROTECTED_PUBLIC_ID,
+    caption: body.caption,
+    alt: body.alt,
     description: undefined,
     attribution: null,
     moderationState: ModerationStatusEnum.PENDING,
@@ -186,13 +216,15 @@ describe('POST /{tier}/accommodations/:id/media — addMedia (SPEC-204)', () => 
             });
             mockFindByAccommodation.mockResolvedValue({ items: [], total: ctx.existingCount });
             mockAddMedia.mockResolvedValue({
-                data: { media: buildCreatedMediaRow({ sortOrder: ctx.sortOrder }) },
+                data: {
+                    media: buildCreatedMediaRow({ sortOrder: ctx.sortOrder, body: ctx.body })
+                },
                 error: undefined
             });
         });
 
         const post = (headers: Record<string, string>, url = BASE_URL) =>
-            app.request(url, { method: 'POST', headers, body: JSON.stringify(VALID_BODY) });
+            app.request(url, { method: 'POST', headers, body: JSON.stringify(ctx.body) });
 
         describe('Authentication', () => {
             it('should return 401 for a guest (no actor)', async () => {
@@ -213,7 +245,7 @@ describe('POST /{tier}/accommodations/:id/media — addMedia (SPEC-204)', () => 
                 expect(body.success).toBe(true);
                 expect(body.data.media.id).toBe(MEDIA_ID);
                 expect(body.data.media.accommodationId).toBe(ACCOMMODATION_ID);
-                expect(body.data.media.url).toBe(VALID_BODY.url);
+                expect(body.data.media.url).toBe(ctx.body.url);
                 expect(body.data.media.state).toBe('visible');
                 expect(body.data.media.isFeatured).toBe(false);
                 expect(body.data.media.sortOrder).toBe(ctx.sortOrder);
@@ -229,7 +261,7 @@ describe('POST /{tier}/accommodations/:id/media — addMedia (SPEC-204)', () => 
                     { accommodationId: string; media: { url: string } }
                 ];
                 expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
-                expect(firstCall[1].media.url).toBe(VALID_BODY.url);
+                expect(firstCall[1].media.url).toBe(ctx.body.url);
             });
         });
 

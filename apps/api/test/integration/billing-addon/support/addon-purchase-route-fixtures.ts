@@ -27,6 +27,7 @@ import { encodeFakeNotice, FakePaymentProvider } from '@repo/payments/fake';
 import { creditPayment, processProviderNotice, startSubscription } from '@repo/service-core';
 import { initApp } from '../../../../src/app';
 import { injectAddonPurchaseListingForTests } from '../../../../src/routes/billing-addon/purchase-ports';
+import { injectAddonEligibilityForTests } from '../../../../src/utils/addon-eligibility';
 import { injectClock } from '../../../../src/utils/clock';
 import { validateApiEnv } from '../../../../src/utils/env';
 import { injectPaymentProvider } from '../../../../src/utils/payment-provider';
@@ -291,6 +292,7 @@ async function deleteOwnerPayments(ownerIds: readonly string[]): Promise<void> {
 /** Retires this file's live fixture rows after every test. */
 export async function retirePurchaseRoutes(): Promise<void> {
     injectAddonPurchaseListingForTests({});
+    injectAddonEligibilityForTests({});
     const ids = owners.splice(0);
     if (ids.length === 0) return;
     await deleteOwnerPayments(ids);

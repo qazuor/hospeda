@@ -42,6 +42,7 @@ import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
+import { resolveOwnedUploadMedia } from '../../../utils/media/owned-upload-media';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -96,9 +97,20 @@ export const protectedAddFeaturedMediaRoute = createProtectedRoute({
         const actor = getActorFromContext(ctx);
         const accommodationId = params.id as string;
 
+        // ── Owner media guard (HOS-2597) ─────────────────────────────────────
+        // Same contract as POST /:id/media: only a URL our own upload endpoint
+        // produced is accepted, the caller's `moderationState` is stripped and
+        // `publicId` is filled from the URL. A foreign URL is a 400 thrown
+        // here, after listing access — a non-owner still gets 404/403 first.
+        const media = resolveOwnedUploadMedia({
+            entityType: 'accommodation',
+            entityId: accommodationId,
+            media: body as AccommodationMediaAddPayload
+        });
+
         const result = await accommodationService.addFeaturedMedia(actor, {
             accommodationId,
-            media: body as AccommodationMediaAddPayload
+            media
         });
 
         if (result.error) {

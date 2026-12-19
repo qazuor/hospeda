@@ -16,6 +16,8 @@ import {
 } from './forward.schema';
 import type { BillingForVerticals, ContractListener, VerticalsForBilling } from './interfaces';
 import {
+    AddonEligibilityArgsSchema,
+    AddonEligibilityResponseSchema,
     AddonPolicyArgsSchema,
     AddonPolicyResponseSchema,
     ChangeDirectionArgsSchema,
@@ -236,6 +238,14 @@ export function validateVerticalsForBilling(args: {
                 responseSchema: AddonPolicyResponseSchema,
                 value,
                 call: (parsed) => impl.addonPolicy(parsed)
+            }),
+        addonEligibility: (value) =>
+            gated({
+                operation: 'addonEligibility',
+                argsSchema: AddonEligibilityArgsSchema,
+                responseSchema: AddonEligibilityResponseSchema,
+                value,
+                call: (parsed) => impl.addonEligibility(parsed)
             }),
         extendTrial: (value) =>
             gated({

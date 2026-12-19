@@ -40,6 +40,24 @@ export interface StoredAddonVersion extends AddonVersionPolicyRow {
     readonly limits: readonly { readonly key: string; readonly value: number }[];
 }
 
+/**
+ * Builds an addon version row from a contract `AddonPolicyResponse`, so a
+ * harness can arrange the effects that a policy declares. The limit value is
+ * irrelevant to the policy read; `1` keeps it a finite base.
+ */
+export function addonVersionRowFromPolicy(
+    policy: import('@repo/billing-verticals-contract').AddonPolicyResponse
+): StoredAddonVersion {
+    return {
+        addonId: policy.addonId,
+        validity: policy.validity,
+        validityDays: policy.validityDays,
+        scopeType: policy.scopeType,
+        entitlements: policy.entitlementKeys.map((key) => ({ key })),
+        limits: policy.limitKeys.map((key) => ({ key, value: 1 }))
+    };
+}
+
 /** The reader plus the arrange methods that fill it. */
 export interface InMemoryCatalog {
     readonly reader: PlanCatalogReader;

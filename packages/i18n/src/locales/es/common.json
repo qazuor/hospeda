@@ -164,6 +164,7 @@
         "ADDON_PRODUCT_NOT_FOUND": "Este complemento ya no está disponible. Recargá la página para ver los que hay.",
         "ADDON_TARGET_NOT_FOUND": "No encontramos la suscripción o la ficha que elegiste. Recargá la página y elegila de nuevo.",
         "ADDON_NO_VALID_TITLE": "Para comprar este complemento necesitás un plan activo que lo permita.",
+        "ADDON_NOT_ELIGIBLE": "Tu plan actual no incluye lo necesario para comprar este complemento.",
         "ADDON_VERSION_NOT_CURRENT": "El precio o las condiciones de este complemento cambiaron. Recargá la página para ver la versión actual.",
         "ADDON_ORDER_REQUEST_REUSED": "Esta compra ya se envió. Recargá la página para ver su estado antes de intentar de nuevo.",
         "FIRST_PUBLISH_PAUSED": "Por el momento pausamos la publicación de fichas nuevas. Tu ficha queda guardada como borrador y vas a poder publicarla cuando se reanuden.",

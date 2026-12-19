@@ -25,6 +25,13 @@ import { ModerationStatusEnum, PublicationStatusEnum, VerticalEnum } from '@repo
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The owner-media guard (HOS-2597) compares the URL's cloud segment against the
+// validated env value, which the shared test setup leaves unset. Pin it before
+// imports load so `validateApiEnv()` (setup beforeAll) validates it into `env`.
+vi.hoisted(() => {
+    process.env.HOSPEDA_CLOUDINARY_CLOUD_NAME = 'hospeda';
+});
+
 // ---------------------------------------------------------------------------
 // Hoist mocks
 // ---------------------------------------------------------------------------
@@ -119,17 +126,23 @@ const URL = `/api/v1/protected/accommodations/${ACCOMMODATION_ID}/media/featured
 
 const NOW = new Date('2026-01-15T12:00:00.000Z');
 
+/**
+ * Since HOS-2597 the owner cover route only accepts a URL our upload endpoint
+ * produced into this listing's Cloudinary folder, so the fixture is an
+ * own-upload URL. No caller `publicId`: the guard fills it from the URL and
+ * refuses a contradicting one.
+ */
 const VALID_BODY = {
-    url: 'https://res.cloudinary.com/demo/image/upload/cover.jpg',
-    publicId: 'hospeda/dev/cover',
+    url: `https://res.cloudinary.com/hospeda/image/upload/v1712345678/hospeda/test/accommodations/${ACCOMMODATION_ID}/featured/cover.jpg`,
     alt: 'Frente del alojamiento al atardecer'
 };
+const OWN_PUBLIC_ID = `hospeda/test/accommodations/${ACCOMMODATION_ID}/featured/cover`;
 
 const CREATED_COVER = {
     id: MEDIA_ID,
     accommodationId: ACCOMMODATION_ID,
     url: VALID_BODY.url,
-    publicId: VALID_BODY.publicId,
+    publicId: OWN_PUBLIC_ID,
     caption: undefined,
     description: undefined,
     alt: VALID_BODY.alt,

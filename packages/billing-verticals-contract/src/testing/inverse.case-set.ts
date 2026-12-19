@@ -14,6 +14,7 @@ import { VerticalEnum } from '@repo/schemas';
 import type { z } from 'zod';
 import type { VerticalsForBilling } from '../interfaces';
 import {
+    AddonEligibilityResponseSchema,
     type AddonPolicyResponse,
     AddonPolicyResponseSchema,
     ChangeDirectionResponseSchema,
@@ -90,6 +91,19 @@ export interface AddonPolicyCaseHarness {
     }) => Promise<{ readonly addonVersionId: string }>;
 }
 
+/** Harness of the `addonEligibility` group. */
+export interface AddonEligibilityCaseHarness {
+    readonly subject: Pick<VerticalsForBilling, 'addonEligibility'>;
+    /** Arranges an owner whose plan grants the base capacity of the addon. */
+    readonly arrangeEligible: (args: {
+        readonly vertical: VerticalEnum;
+    }) => Promise<{ readonly userId: string; readonly addonVersionId: string }>;
+    /** Arranges an owner whose plan lacks the base capacity of the addon. */
+    readonly arrangeNoCapacity: (args: {
+        readonly vertical: VerticalEnum;
+    }) => Promise<{ readonly userId: string; readonly addonVersionId: string }>;
+}
+
 /** Harness of the `extendTrial` group. */
 export interface ExtendTrialCaseHarness {
     readonly subject: Pick<VerticalsForBilling, 'extendTrial'>;
@@ -110,6 +124,7 @@ export interface InverseCaseHarness
     extends PlanPolicyCaseHarness,
         ChangeDirectionCaseHarness,
         AddonPolicyCaseHarness,
+        AddonEligibilityCaseHarness,
         Omit<ListingCaseHarness, 'subject' | 'newUserId'>,
         Omit<ExtendTrialCaseHarness, 'subject'> {
     readonly subject: VerticalsForBilling;
@@ -293,20 +308,24 @@ const ADDON_FIXED: AddonPolicyResponse = {
     addonId: 'addon-feature',
     validity: 'FIXED_DAYS',
     validityDays: 30,
-    scopeType: 'LISTING'
+    scopeType: 'LISTING',
+    entitlementKeys: ['featured_listing'],
+    limitKeys: []
 };
 const ADDON_ALIVE: AddonPolicyResponse = {
     addonId: 'addon-photos',
     validity: 'WHILE_SUBSCRIPTION_ALIVE',
     validityDays: null,
-    scopeType: 'VERTICAL_SUBSCRIPTION'
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    entitlementKeys: [],
+    limitKeys: ['max_venue_active_events']
 };
 
 /** Registers the `addonPolicy` group. */
 export function addonPolicyCaseSet(args: Group<AddonPolicyCaseHarness>): void {
     const { describe, it, expect, makeHarness } = args;
     describe('billing-verticals contract: addonPolicy (inverse case set)', () => {
-        it('answers each addon version its own policy, never what it grants', async () => {
+        it('answers each addon version its own policy and the keys it grants', async () => {
             const h = await makeHarness();
             const fixed = await h.arrangeAddonVersion({ policy: ADDON_FIXED });
             const alive = await h.arrangeAddonVersion({ policy: ADDON_ALIVE });
@@ -325,6 +344,41 @@ export function addonPolicyCaseSet(args: Group<AddonPolicyCaseHarness>): void {
                 });
             }
             expect(answers).toEqual([ADDON_FIXED, ADDON_ALIVE]);
+        });
+    });
+}
+
+/** Registers the `addonEligibility` group. */
+export function addonEligibilityCaseSet(args: Group<AddonEligibilityCaseHarness>): void {
+    const { describe, it, expect, makeHarness } = args;
+    const vertical = VerticalEnum.VENUE;
+    describe('billing-verticals contract: addonEligibility (inverse case set)', () => {
+        it('answers eligible true for an owner whose plan has the base capacity', async () => {
+            const h = await makeHarness();
+            const { userId, addonVersionId } = await h.arrangeEligible({ vertical });
+
+            const answer = expectValid({
+                expect,
+                schema: AddonEligibilityResponseSchema,
+                value: await h.subject.addonEligibility({ userId, addonVersionId, vertical }),
+                what: 'addonEligibility'
+            });
+
+            expect(answer).toEqual({ eligible: true });
+        });
+
+        it('answers eligible false with NO_BASE_CAPACITY when the plan lacks the base', async () => {
+            const h = await makeHarness();
+            const { userId, addonVersionId } = await h.arrangeNoCapacity({ vertical });
+
+            const answer = expectValid({
+                expect,
+                schema: AddonEligibilityResponseSchema,
+                value: await h.subject.addonEligibility({ userId, addonVersionId, vertical }),
+                what: 'addonEligibility'
+            });
+
+            expect(answer).toEqual({ eligible: false, reason: 'NO_BASE_CAPACITY' });
         });
     });
 }
@@ -421,5 +475,6 @@ export function inverseCaseSet(args: Group<InverseCaseHarness>): void {
     changeDirectionCaseSet(args);
     listingCaseSet(args);
     addonPolicyCaseSet(args);
+    addonEligibilityCaseSet(args);
     extendTrialCaseSet(args);
 }

@@ -4,6 +4,14 @@
  * (GUARD:G14 lists `packages/verticals` as the verticals half).
  */
 
+export {
+    type AddonEligibilityBusinessLinesPort,
+    createAddonEligibility
+} from './addon-eligibility';
+export {
+    type DecideAddonEligibilityArgs,
+    decideAddonEligibility
+} from './addon-eligibility/decide-addon-eligibility';
 export { resolveAdministrativeActionStep } from './authorization/administrative-action-step';
 export {
     ADMINISTRATIVE_ACTION_PERMISSION_SET,
@@ -89,6 +97,7 @@ export {
     resolveEffectiveLimitBreakdown
 } from './effective-set/limit-breakdown';
 export { type LimitSource, resolveLimitSources } from './effective-set/limit-sources';
+export { resolvePlanOnlySet } from './effective-set/plan-only-set';
 export { hasLiveNonTrialTitle, selectPlegableSources } from './effective-set/plegable';
 export {
     type ResolvedEffectiveSet,
@@ -154,6 +163,7 @@ export type {
 } from './plan-catalog/catalog-reader';
 export { decideChangeDirection } from './plan-catalog/change-direction';
 export {
+    AddonEffectsUnavailableError,
     type CatalogVersionKind,
     CatalogVersionNotFoundError,
     UndecidableKeyError

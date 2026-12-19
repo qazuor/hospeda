@@ -214,9 +214,12 @@ export const AccommodationMediaAddPayloadSchema = z.object({
      */
     attribution: ImageAttributionSchema.nullable().optional(),
     /**
-     * Content moderation state supplied by the upload endpoint.
-     * When omitted the service defaults to `'PENDING'`.
-     * Upload endpoint pre-approves images, so callers should pass `'APPROVED'`.
+     * Content moderation state.
+     * HONORED ONLY on admin/internal paths. The owner (protected) media
+     * routes IGNORE it (HOS-2597): the server decides — only a URL uploaded
+     * through the platform's own upload flow into the listing's Cloudinary
+     * folder is accepted, and the service default then yields `APPROVED`
+     * (`PENDING` inside an ACC_15 scope).
      */
     moderationState: ModerationStatusEnumSchema.optional()
 });
