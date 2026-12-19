@@ -7,6 +7,7 @@ import {
     buildBreadcrumbListJsonLd,
     buildBreadcrumbTrail
 } from '@/lib/navigation/breadcrumb-trail';
+import { buildDestinationAncestorItems } from '@/lib/seo/destination-breadcrumb';
 
 const source = readFileSync(
     resolve(__dirname, '../../src/pages/[lang]/destinos/[...path].astro'),
@@ -19,99 +20,137 @@ const block = source.slice(
     source.indexOf('// --- TouristDestination JSON-LD')
 );
 
-interface AncestorResult {
-    readonly ok: boolean;
-    readonly data?: { readonly name: string };
-}
+type AncestorsRead = { readonly ok: boolean; readonly data?: unknown } | Error;
 
+/** The ancestor chain of Chajarí as `GET /destinations/:id/ancestors` returns it (root first). */
+const CHAJARI_ANCESTORS = [
+    { name: 'Argentina', slug: 'argentina' },
+    { name: 'Litoral Argentino', slug: 'litoral' },
+    { name: 'Entre Ríos', slug: 'entre-rios' },
+    { name: 'Departamento Federación', slug: 'departamento-federacion' }
+] as const;
+
+/**
+ * Runs the page's real breadcrumb block (HOS-3154: built from the destination's
+ * ancestor chain, not from the flat URL) with the real
+ * `buildDestinationAncestorItems` and a doubled `getAncestors`.
+ */
 async function loadTrail({
-    path,
-    slugResult = { ok: true, data: { name: 'Entre Ríos' } },
-    pathResult = { ok: true, data: { name: 'Concepción del Uruguay' } },
-    rejectSlug = false
+    ancestors = { ok: true, data: { ancestors: CHAJARI_ANCESTORS } }
 }: {
-    readonly path: string;
-    readonly slugResult?: AncestorResult;
-    readonly pathResult?: AncestorResult;
-    readonly rejectSlug?: boolean;
-}) {
-    const getBySlug = rejectSlug
-        ? vi.fn().mockRejectedValue(new Error('Unavailable'))
-        : vi.fn().mockResolvedValue(slugResult);
-    const getByPath = vi.fn().mockResolvedValue(pathResult);
+    readonly ancestors?: AncestorsRead;
+} = {}) {
+    const getAncestors =
+        ancestors instanceof Error
+            ? vi.fn().mockRejectedValue(ancestors)
+            : vi.fn().mockResolvedValue(ancestors);
     const markResponseDegraded = vi.fn();
     const items: BreadcrumbInputItem[] = await runInNewContext(
         `(async () => { ${block}; return breadcrumbItems; })()`,
         {
-            segments: path.split('/'),
-            name: 'San José',
-            destinationsApi: { getBySlug, getByPath },
+            destId: 'chajari-id',
+            name: 'Chajarí',
+            destinationsApi: { getAncestors },
+            buildDestinationAncestorItems,
             breadcrumbLabel: () => 'Destinos',
             t: vi.fn(),
             Astro: { locals: {} },
             markResponseDegraded
         }
     );
-    return { items, getBySlug, getByPath, markResponseDegraded };
+    return { items, getAncestors, markResponseDegraded };
 }
 
-describe('destination detail breadcrumb names', () => {
-    it('preserves real API names and hierarchy in navigation and JSON-LD', async () => {
-        const { items, getBySlug, getByPath, markResponseDegraded } = await loadTrail({
-            path: 'entre-rios/concepcion-del-uruguay/san-jose'
-        });
-        expect(getBySlug).toHaveBeenCalledWith({ slug: 'entre-rios' });
-        expect(getByPath).toHaveBeenCalledWith({ path: '/entre-rios/concepcion-del-uruguay' });
+describe('destination detail breadcrumb names (HOS-3154: ancestor chain, flat URLs)', () => {
+    it("a city's trail and BreadcrumbList carry its department and full ancestor chain with flat URLs", async () => {
+        // Act
+        const { items, getAncestors, markResponseDegraded } = await loadTrail();
+
+        // Assert: the chain comes from the destination itself, not from URL segments.
+        expect(getAncestors).toHaveBeenCalledWith({ id: 'chajari-id' });
         expect(items).toEqual([
             { label: 'Destinos', path: 'destinos' },
+            { label: 'Argentina', path: 'destinos/argentina' },
+            { label: 'Litoral Argentino', path: 'destinos/litoral' },
             { label: 'Entre Ríos', path: 'destinos/entre-rios' },
-            { label: 'Concepción del Uruguay', path: 'destinos/entre-rios/concepcion-del-uruguay' },
-            { label: 'San José' }
+            { label: 'Departamento Federación', path: 'destinos/departamento-federacion' },
+            { label: 'Chajarí' }
         ]);
         const input = { items, locale: 'es' as const, homeLabel: 'Inicio' };
         const { entries } = buildBreadcrumbTrail(input);
         expect(entries.map((entry) => entry.label)).toEqual([
             'Inicio',
             'Destinos',
+            'Argentina',
+            'Litoral Argentino',
             'Entre Ríos',
-            'Concepción del Uruguay'
+            'Departamento Federación'
         ]);
         const jsonLd = buildBreadcrumbListJsonLd({
             ...input,
             siteOrigin: 'https://hospeda.test',
-            currentPath: '/es/destinos/entre-rios/concepcion-del-uruguay/san-jose/'
+            currentPath: '/es/destinos/chajari/'
         });
         expect(jsonLd.itemListElement.map((entry) => entry.name)).toEqual([
             ...entries.map((entry) => entry.label),
-            'San José'
+            'Chajarí'
         ]);
+        // Every ancestor links to its FLAT /destinos/<slug>/ URL.
+        const urlOf = (label: string) =>
+            jsonLd.itemListElement.find((entry) => entry.name === label)?.item;
+        expect(urlOf('Departamento Federación')).toBe(
+            'https://hospeda.test/es/destinos/departamento-federacion/'
+        );
+        expect(urlOf('Entre Ríos')).toBe('https://hospeda.test/es/destinos/entre-rios/');
         expect(jsonLd.itemListElement.at(-1)?.item).toBe(
-            'https://hospeda.test/es/destinos/entre-rios/concepcion-del-uruguay/san-jose/'
+            'https://hospeda.test/es/destinos/chajari/'
         );
         expect(markResponseDegraded).not.toHaveBeenCalled();
     });
 
-    it('uses the entity name without fetching ancestors on a single-slug URL', async () => {
-        const { items, getBySlug, getByPath } = await loadTrail({ path: 'san-jose' });
-        expect(items).toEqual([{ label: 'Destinos', path: 'destinos' }, { label: 'San José' }]);
-        expect(getBySlug).not.toHaveBeenCalled();
-        expect(getByPath).not.toHaveBeenCalled();
+    it('a root destination (no ancestors) shows only Destinos and itself', async () => {
+        // Act
+        const { items, markResponseDegraded } = await loadTrail({
+            ancestors: { ok: true, data: { ancestors: [] } }
+        });
+
+        // Assert
+        expect(items).toEqual([{ label: 'Destinos', path: 'destinos' }, { label: 'Chajarí' }]);
+        expect(markResponseDegraded).not.toHaveBeenCalled();
+    });
+
+    it('omits an unnamed ancestor and marks the response degraded', async () => {
+        // Act
+        const { items, markResponseDegraded } = await loadTrail({
+            ancestors: {
+                ok: true,
+                data: {
+                    ancestors: [
+                        { name: ' ', slug: 'entre-rios' },
+                        { name: 'Departamento Federación', slug: 'departamento-federacion' }
+                    ]
+                }
+            }
+        });
+
+        // Assert
+        expect(items.map((item) => item.label)).toEqual([
+            'Destinos',
+            'Departamento Federación',
+            'Chajarí'
+        ]);
+        expect(markResponseDegraded).toHaveBeenCalledOnce();
     });
 
     it.each([
-        { slugResult: { ok: false } },
-        { slugResult: { ok: true, data: { name: ' ' } } },
-        { rejectSlug: true }
-    ])('omits failed or unnamed ancestors and marks the response degraded: %j', async (failure) => {
-        const { items, markResponseDegraded } = await loadTrail({
-            path: 'entre-rios/concepcion-del-uruguay/san-jose',
-            ...failure
-        });
-        expect(items.map((item) => item.label)).toEqual([
-            'Destinos',
-            'Concepción del Uruguay',
-            'San José'
-        ]);
+        { ancestors: { ok: false } },
+        { ancestors: new Error('Unavailable') }
+    ])('a failed ancestor read keeps a minimal trail and marks the response degraded: %j', async (failure) => {
+        // Act
+        const { items, markResponseDegraded } = await loadTrail(failure);
+
+        // Assert
+        expect(items).toEqual([{ label: 'Destinos', path: 'destinos' }, { label: 'Chajarí' }]);
         expect(markResponseDegraded).toHaveBeenCalledOnce();
     });
 
