@@ -126,7 +126,13 @@
                 "unique": "únicos",
                 "total": "totais",
                 "error": "Não foi possível carregar suas visualizações. Tente novamente mais tarde.",
-                "locked": "As visualizações das suas fichas aparecem enquanto estão publicadas, com um plano ativo ou no período de teste."
+                "locked": "As visualizações das suas fichas aparecem enquanto estão publicadas, com um plano ativo ou no período de teste.",
+                "chart": {
+                    "title": "Visualizações por dia: {{vertical}}",
+                    "ariaLabel": "Tendência diária das visualizações de {{vertical}}",
+                    "empty": "Ainda não há visualizações neste período.",
+                    "error": "Não foi possível carregar as visualizações diárias. Tente novamente mais tarde."
+                }
             },
             "menuQr": {
                 "title": "QR do cardápio",

@@ -126,7 +126,13 @@
                 "unique": "únicos",
                 "total": "totales",
                 "error": "No pudimos cargar las vistas. Probá de nuevo más tarde.",
-                "locked": "Las vistas de tus fichas aparecen mientras están publicadas, con un plan activo o en período de prueba."
+                "locked": "Las vistas de tus fichas aparecen mientras están publicadas, con un plan activo o en período de prueba.",
+                "chart": {
+                    "title": "Vistas por día: {{vertical}}",
+                    "ariaLabel": "Tendencia diaria de las vistas de {{vertical}}",
+                    "empty": "Todavía no hay vistas en este período.",
+                    "error": "No pudimos cargar las vistas diarias. Probá de nuevo más tarde."
+                }
             },
             "menuQr": {
                 "title": "QR de la carta",

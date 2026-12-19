@@ -126,7 +126,13 @@
                 "unique": "unique",
                 "total": "total",
                 "error": "We couldn't load your views. Please try again later.",
-                "locked": "Your listings’ views show up while they are published, on an active plan or during the trial period."
+                "locked": "Your listings’ views show up while they are published, on an active plan or during the trial period.",
+                "chart": {
+                    "title": "Daily views: {{vertical}}",
+                    "ariaLabel": "Daily views trend for {{vertical}}",
+                    "empty": "No views in this period yet.",
+                    "error": "We couldn't load the daily views. Please try again later."
+                }
             },
             "menuQr": {
                 "title": "Menu QR",
