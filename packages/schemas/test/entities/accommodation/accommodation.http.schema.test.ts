@@ -749,7 +749,7 @@ describe('AccommodationCreateHttpSchema — summary, amenityIds, featureIds, med
 // ---------------------------------------------------------------------------
 
 describe('AccommodationCreateHttpSchema — create media rejects photos (HOS-3160)', () => {
-    const createWithMedia = (media: Record<string, unknown>) =>
+    const createWithMedia = (media: Record<string, unknown> | null) =>
         AccommodationCreateHttpSchema.safeParse({ ...baseCreatePayload, media });
 
     it('rejects media.featuredImage at path [media, featuredImage] with the create key', () => {
