@@ -789,7 +789,8 @@ export class NewsletterCampaignService extends BaseService {
                             'resolved' in resolution
                                 ? { content: resolution.resolved.content }
                                 : resolution,
-                        resolvedAt
+                        resolvedAt,
+                        dynamicSourcePort: this.dynamicSourcePort
                     });
 
                 const reportField =
