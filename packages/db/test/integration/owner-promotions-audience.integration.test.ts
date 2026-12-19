@@ -46,16 +46,16 @@ async function insertPromotion(
     tx: DrizzleClient,
     args: {
         readonly ownerId: string;
-        readonly accommodationId: string | null;
+        readonly entityId: string | null;
         readonly audience: 'plus' | 'vip';
     }
 ): Promise<string> {
     const result = await tx.execute(
         sql`INSERT INTO owner_promotions
-            (slug, owner_id, entity_type, entity_id, accommodation_id, title, discount_type,
+            (slug, owner_id, entity_type, entity_id, title, discount_type,
              discount_value, lifecycle_state, valid_from, tourist_audience)
             VALUES (${`h2590-${crypto.randomUUID()}`}, ${args.ownerId}, 'accommodation',
-                    ${args.accommodationId}, ${args.accommodationId}, 'fixture', 'percentage', 10,
+                    ${args.entityId}, 'fixture', 'percentage', 10,
                     'ACTIVE', now() - interval '1 day', ${args.audience})
             RETURNING id`
     );
@@ -69,17 +69,17 @@ describe('HOS-2590 owner promotions audience scope (integration)', () => {
             const { owner, accommodation } = await fixtures(tx);
             const plus = await insertPromotion(tx, {
                 ownerId: owner.id,
-                accommodationId: accommodation.id,
+                entityId: accommodation.id,
                 audience: 'plus'
             });
             await insertPromotion(tx, {
                 ownerId: owner.id,
-                accommodationId: accommodation.id,
+                entityId: accommodation.id,
                 audience: 'vip'
             });
             await insertPromotion(tx, {
                 ownerId: owner.id,
-                accommodationId: null,
+                entityId: null,
                 audience: 'vip'
             });
             const params = {
@@ -105,12 +105,12 @@ describe('HOS-2590 owner promotions audience scope (integration)', () => {
             const { owner, accommodation } = await fixtures(tx);
             const plus = await insertPromotion(tx, {
                 ownerId: owner.id,
-                accommodationId: accommodation.id,
+                entityId: accommodation.id,
                 audience: 'plus'
             });
             const vip = await insertPromotion(tx, {
                 ownerId: owner.id,
-                accommodationId: null,
+                entityId: null,
                 audience: 'vip'
             });
             const params = {

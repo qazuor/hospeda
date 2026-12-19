@@ -78,9 +78,7 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },
         { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
         { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
-        { table: 'owner_promotions', fk: 'accommodation_id' },
         // HOS-2270: no FK on the polymorphic pair, so it is deleted by type and id.
-        // Release N keeps the legacy column above; release N+1 drops it.
         { table: 'owner_promotions', fk: 'entity_id', entityType: 'accommodation' },
         { table: 'accommodation_external_listings', fk: 'accommodation_id' },
         { table: 'accommodation_external_reputation', fk: 'accommodation_id' },

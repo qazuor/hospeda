@@ -40,7 +40,8 @@ describe('TEST:V6:14 GUARD:G-R9 - every table hanging from a listing has a PURGE
     it('accepts the repository tree', () => {
         const result = run();
         expect(result.exitCode).toBe(0);
-        expect(result.output).toContain('34 tables hang by FK and 19 by entity_type');
+        // HOS-2361: owner_promotions drops its legacy accommodation FK and hangs by entity_type.
+        expect(result.output).toContain('33 tables hang by FK and 20 by entity_type');
         expect(result.output).toMatch(/^OK GUARD:G-R9: /);
     });
 
