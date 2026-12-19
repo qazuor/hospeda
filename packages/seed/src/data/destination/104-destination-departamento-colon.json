@@ -1,0 +1,80 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "104-destination-departamento-colon",
+    "slug": "departamento-colon",
+    "name": "Departamento Colón",
+    "summary": "El departamento Colón tiene su cabecera en la ciudad de Colón y reúne el Parque Nacional El Palmar, el Complejo Termal Villa Elisa y los municipios de San José, Ubajay y Pueblo Liebig.",
+    "description": "## El departamento Colón\n\nEl departamento Colón está en la provincia de Entre Ríos y su cabecera es la ciudad de Colón. Tiene una superficie de 2.890 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 75.305 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Colón, San José, Villa Elisa, Ubajay y Pueblo Liebig. En Hospeda podés buscar alojamiento en las cinco localidades.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Colón, San José y Villa Elisa. La Ruta Nacional 135 sale de la RN 14 cerca de Colón y llega al puente General Artigas, que cruza a Paysandú. La Ruta Nacional 130 pasa por Villa Elisa, y la Ruta Provincial 23 une Villa Elisa con Pronunciamiento y 1º de Mayo.\n\nDesde Colón, la cabecera, hay unos 40 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 270 km hasta Paraná por las rutas nacionales 130 y 18, y unos 330 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEn el departamento está el Parque Nacional El Palmar, de 8.500 hectáreas. También podés visitar el Molino Forclaz, Monumento Histórico Nacional, y el Complejo Termal Villa Elisa, un predio de más de 40 hectáreas. Pueblo Liebig, declarado Patrimonio Histórico Nacional, conserva la huella de su gran fábrica de extracto de carne.\n\n## Fiestas\n\nSan José celebra la Fiesta Nacional de la Colonización, y Ubajay, la Fiesta Provincial del Yatay.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-32.2170",
+            "long": "-58.1330"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001393/hospeda/seed/required/destinations/002-destination-colon/featured.webp",
+            "caption": "Vista del centro histórico de Colón",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Colón, Entre Ríos: El Palmar y termas | Hospeda",
+        "description": "Conocé el departamento Colón, en Entre Ríos: el Parque Nacional El Palmar, las termas de Villa Elisa y la ciudad de San José. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Colón",
+            "Entre Ríos",
+            "Colón",
+            "El Palmar",
+            "Villa Elisa",
+            "San José"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Qué ciudades turísticas tiene el departamento Colón?",
+            "answer": "Colón (la cabecera), San José, Villa Elisa, Ubajay y Pueblo Liebig, todos municipios del departamento según la Dirección de Estadística de Entre Ríos.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿En qué departamento está el Parque Nacional El Palmar?",
+            "answer": "En el departamento Colón. Tiene 8.500 hectáreas, según el Anuario Estadístico de Entre Ríos.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Cuántos habitantes tiene el departamento Colón?",
+            "answer": "75.305 según los resultados definitivos del Censo 2022 del INDEC. En 2010 tenía 62.160.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué rutas conectan las ciudades del departamento Colón?",
+            "answer": "La Ruta Nacional 14 pasa por Colón, San José y Villa Elisa, y la Ruta Nacional 135 une Colón con el puente General Artigas hacia Paysandú.",
+            "category": "Cómo llegar"
+        },
+        {
+            "question": "¿Dónde hay termas en el departamento Colón?",
+            "answer": "Colón tiene su Complejo Termal al norte de la ciudad, y Villa Elisa un complejo termal de más de 40 hectáreas. Consultá la oferta de alojamiento cerca de cada uno.",
+            "category": "Qué hacer"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

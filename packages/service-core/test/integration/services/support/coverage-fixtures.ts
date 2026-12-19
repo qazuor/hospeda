@@ -246,7 +246,9 @@ export function addonPolicyFromTx(tx: DrizzleClient): BillingCoveragePorts['addo
             addonId: version.addonId,
             validity: version.validity,
             validityDays: version.validityDays,
-            scopeType: version.scopeType
+            scopeType: version.scopeType,
+            entitlementKeys: [],
+            limitKeys: []
         };
     };
 }

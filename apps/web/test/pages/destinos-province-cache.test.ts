@@ -37,6 +37,7 @@ async function loadProvince({
         markResponseDegraded,
         settledLoadFailed,
         isProvince,
+        isDepartment: false,
         destId: 'destination-id',
         parentDestinationId: undefined,
         provinceCities: [],

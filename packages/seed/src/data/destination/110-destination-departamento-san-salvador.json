@@ -1,0 +1,69 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "110-destination-departamento-san-salvador",
+    "slug": "departamento-san-salvador",
+    "name": "Departamento San Salvador",
+    "summary": "El departamento San Salvador es el más chico de Entre Ríos y tiene su cabecera en San Salvador, la Capital Nacional del Arroz, con su Museo del Arroz y la reserva de Arroyo Grande.",
+    "description": "## El departamento San Salvador\n\nEl departamento San Salvador está en la provincia de Entre Ríos y su cabecera es la ciudad de San Salvador. Tiene una superficie de 1.282 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 20.854 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento más chico de la provincia.\n\n## Localidades\n\nSus municipios son San Salvador y General Campos. En Hospeda podés buscar alojamiento en San Salvador.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por San Salvador y General Campos.\n\nDesde San Salvador, la cabecera, hay unos 110 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 210 km hasta Paraná por la Ruta Nacional 18 y unos 400 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nSan Salvador es la Capital Nacional del Arroz: su perfil productivo se puede conocer de cerca en el Museo del Arroz y en la Cooperativa Arrocera. En el Barrio Ferrocarril están Villa Aurora, residencia de la familia fundadora, la Capilla El Salvador y la estación de tren con su museo. También podés visitar el monumento a la Batalla de Arroyo Grande, la estancia y la reserva natural del mismo nombre.\n\n## Fiestas\n\nSan Salvador celebra la Fiesta Nacional del Arroz.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-31.6250",
+            "long": "-58.5083"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178170/hospeda/seed/required/destinations/013-destination-san-salvador/featured.webp",
+            "caption": "Paisajes agrícolas de San Salvador",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento San Salvador, Entre Ríos: arroz | Hospeda",
+        "description": "Conocé el departamento San Salvador, en Entre Ríos: la Capital Nacional del Arroz, su museo y la reserva de Arroyo Grande. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento San Salvador",
+            "Entre Ríos",
+            "San Salvador",
+            "General Campos",
+            "arroz"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Por qué San Salvador es la Capital Nacional del Arroz?",
+            "answer": "Porque el arroz forma parte de su historia y su producción. Allí se hace la Fiesta Nacional del Arroz y funciona el Museo del Arroz.",
+            "category": "Cultura"
+        },
+        {
+            "question": "¿Cuál es el departamento más chico de Entre Ríos?",
+            "answer": "San Salvador, con 1.282 km² según los datos de superficie del IGN que publica la Dirección de Estadística de Entre Ríos.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué ruta pasa por San Salvador?",
+            "answer": "La Ruta Nacional 18, que también pasa por General Campos.",
+            "category": "Cómo llegar"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

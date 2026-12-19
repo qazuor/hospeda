@@ -1,6 +1,7 @@
 import type { VerticalsForBilling } from '@repo/billing-verticals-contract';
 import { planCatalogModel } from '@repo/db';
 import { createPlanCatalogInverse } from '@repo/verticals';
+import { buildAddonEligibility } from '../../utils/addon-eligibility';
 import { getAnalyticsFactSink } from '../../utils/analytics/analytics-facts';
 import { buildComplementPolicyPorts } from '../../utils/billing-complement-ports';
 import { getClock } from '../../utils/clock';
@@ -23,6 +24,7 @@ export function buildAddonPurchasePorts() {
         provider: getPaymentProvider(),
         clock: getClock().clock,
         addonPolicy: createPlanCatalogInverse({ reader: planCatalogModel }).addonPolicy,
+        addonEligibility: buildAddonEligibility(),
         listing: testListing ?? complements.listing,
         coverageNotices: getCoverageNotices(),
         billingFacts: getAnalyticsFactSink()

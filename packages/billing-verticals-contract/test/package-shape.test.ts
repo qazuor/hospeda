@@ -9,6 +9,9 @@ const PACKAGE_ROOT = resolve(import.meta.dirname, '..');
 
 /** What the production entry exports at runtime: the schemas, the class derivation and the gate. */
 const ENTRY_RUNTIME_EXPORTS = [
+    'ADDON_ELIGIBILITY_REASONS',
+    'AddonEligibilityArgsSchema',
+    'AddonEligibilityResponseSchema',
     'AddonIdSchema',
     'AddonPolicyArgsSchema',
     'AddonPolicyResponseSchema',
@@ -55,6 +58,7 @@ const TESTING_RUNTIME_EXPORTS = [
     'SIMULATED_EXTEND_TRIAL_REJECTIONS',
     'SimulatorNotProgrammedError',
     'VerticalsForBillingSimulator',
+    'addonEligibilityCaseSet',
     'addonPolicyCaseSet',
     'changeDirectionCaseSet',
     'coverageCaseSet',

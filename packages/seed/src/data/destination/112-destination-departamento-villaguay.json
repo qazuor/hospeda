@@ -1,0 +1,69 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "112-destination-departamento-villaguay",
+    "slug": "departamento-villaguay",
+    "name": "Departamento Villaguay",
+    "summary": "El departamento Villaguay tiene su cabecera en la ciudad de Villaguay y ofrece la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y la Fiesta del Pastel Artesanal.",
+    "description": "## El departamento Villaguay\n\nEl departamento Villaguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Villaguay. Tiene una superficie de 6.753 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 55.796 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Villaguay, Villa Clara y Villa Domínguez. En Hospeda podés buscar alojamiento en Villaguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 18 pasa por Villaguay y Villa Clara, y la Ruta Nacional 130 pasa por Villaguay.\n\nDesde Villaguay, la cabecera, hay unos 130 km hasta Concepción del Uruguay por la Ruta Nacional 130 y la Ruta Nacional 14, unos 160 km hasta Paraná por la Ruta Nacional 18 y unos 380 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nLa naturaleza se disfruta en la Reserva Natural La Chinita, con senderos y lagunas, y en el balneario municipal sobre el arroyo Villaguay, con camping y espacios recreativos. La ciudad también tiene el Centro de Convenciones Papa Francisco y un centro cívico alrededor de la Plaza 25 de Mayo.\n\n## Fiestas\n\nVillaguay celebra el carnaval y la Fiesta del Pastel Artesanal.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-31.8667",
+            "long": "-59.0167"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178321/hospeda/seed/required/destinations/014-destination-villaguay/featured.webp",
+            "caption": "Centro de Villaguay",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Villaguay, Entre Ríos: naturaleza | Hospeda",
+        "description": "Conocé el departamento Villaguay, en Entre Ríos: la Reserva Natural La Chinita, el balneario sobre el arroyo y su carnaval. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Villaguay",
+            "Entre Ríos",
+            "Villaguay",
+            "Villa Clara",
+            "Villa Domínguez"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Qué rutas pasan por Villaguay?",
+            "answer": "La Ruta Nacional 18 y la Ruta Nacional 130.",
+            "category": "Cómo llegar"
+        },
+        {
+            "question": "¿Cuántos habitantes tiene el departamento Villaguay?",
+            "answer": "55.796 según los resultados definitivos del Censo 2022 del INDEC.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué hacer en Villaguay?",
+            "answer": "Recorrer la Reserva Natural La Chinita, el balneario sobre el arroyo Villaguay y el centro cívico alrededor de la Plaza 25 de Mayo.",
+            "category": "Qué hacer"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

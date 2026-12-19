@@ -11,6 +11,7 @@ import {
     destinationFaqBackfill,
     up
 } from '../../src/data-migrations/0232-hos-3087-destination-faqs';
+import { departmentsPayload } from '../../src/data-migrations/0237-hos-3154-entre-rios-departments';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 import manifest from '../../src/manifest-required.json';
 
@@ -18,8 +19,7 @@ describe('HOS-3087 destination FAQ baseline and backfill', () => {
     it.each([
         argentina,
         litoral,
-        entreRios,
-        departamentoUruguay
+        entreRios
     ])('seeds the same four valid FAQs in both paths for $slug', (fixture) => {
         const entry = destinationFaqBackfill.find(({ seedKey }) => seedKey === fixture.id);
         const backfillFaqs = entry?.faqs.map(([question, answer, category]) => ({
@@ -38,6 +38,22 @@ describe('HOS-3087 destination FAQ baseline and backfill', () => {
                 BaseFaqPublicSchema.pick({ question: true, answer: true }).safeParse(faq).success
             ).toBe(true);
         }
+    });
+
+    // HOS-3154 rewrote the Uruguay node's FAQs in the baseline, and 0237 carries that
+    // change to live databases. 0237 only rewrites a FAQ that still holds the text this
+    // backfill wrote, so its frozen `previousFaqs` must be exactly this backfill.
+    it('hands the departamento-uruguay FAQs it wrote to 0237 as the seeded text', () => {
+        const entry = destinationFaqBackfill.find(
+            ({ seedKey }) => seedKey === departamentoUruguay.id
+        );
+
+        expect(manifest.destinations).toContain(`${departamentoUruguay.id}.json`);
+        expect(entry?.slug).toBe(departamentoUruguay.slug);
+        expect(entry?.faqs.map(([question, answer]) => ({ question, answer }))).toEqual(
+            departmentsPayload.uruguay.previousFaqs
+        );
+        expect(departmentsPayload.uruguay.content.faqs).toEqual(departamentoUruguay.faqs);
     });
 });
 

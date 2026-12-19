@@ -276,4 +276,33 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         await principalFixture({ ownerId: f.ownerId, vertical: 'venue', credited: true });
         expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
     });
+
+    it('HOS-2292: refuses a paying title the owner is not eligible for (NOT_ELIGIBLE)', async () => {
+        const f = await purchaseFixture();
+        await principalFixture({ ownerId: f.ownerId, credited: true });
+        expect(
+            await purchaseAddon(f.input(), {
+                ...f.ports,
+                addonEligibility: async () => ({
+                    eligible: false,
+                    reason: 'NO_BASE_CAPACITY' as const
+                })
+            })
+        ).toEqual({ outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' });
+        expect(await instances(f.ownerId)).toHaveLength(0);
+    });
+
+    it('HOS-2292: keeps NO_VALID_TITLE before NOT_ELIGIBLE when there is no title', async () => {
+        const f = await purchaseFixture();
+        expect(
+            await purchaseAddon(f.input(), {
+                ...f.ports,
+                addonEligibility: async () => ({
+                    eligible: false,
+                    reason: 'NO_BASE_CAPACITY' as const
+                })
+            })
+        ).toEqual({ outcome: 'REFUSED', reason: 'NO_VALID_TITLE' });
+        expect(await instances(f.ownerId)).toHaveLength(0);
+    });
 });

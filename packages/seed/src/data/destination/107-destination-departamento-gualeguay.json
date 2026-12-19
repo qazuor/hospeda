@@ -1,0 +1,69 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "107-destination-departamento-gualeguay",
+    "slug": "departamento-gualeguay",
+    "name": "Departamento Gualeguay",
+    "summary": "El departamento Gualeguay tiene su cabecera en Gualeguay, la Capital Provincial de la Cultura, y ofrece el Teatro Italia, pesca y avistaje de aves en el río Gualeguay y un carnaval propio.",
+    "description": "## El departamento Gualeguay\n\nEl departamento Gualeguay está en la provincia de Entre Ríos y su cabecera es la ciudad de Gualeguay. Tiene una superficie de 7.178 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 57.303 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Gualeguay y General Galarza. En Hospeda podés buscar alojamiento en Gualeguay.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 pasa por Gualeguay y General Galarza, y la Ruta Provincial 11 llega a Gualeguay.\n\nDesde Gualeguay, la cabecera, hay unos 150 km hasta Concepción del Uruguay por la Ruta Provincial 16 y la Ruta Nacional 14, unos 220 km hasta Paraná por la Ruta Provincial 11 y unos 230 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nGualeguay es la Capital Provincial de la Cultura: el sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina. En la ciudad podés conocer la Iglesia San Antonio con sus frescos históricos, el tradicional Club Social, la casa de las rejas y el emblemático Teatro Italia. El río Gualeguay ofrece pesca, avistaje de aves con guías especializados y turismo rural en estancias.\n\n## Fiestas\n\nEl carnaval es uno de los grandes orgullos de Gualeguay: cada verano, cientos de integrantes desfilan en el corsódromo.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-33.1467",
+            "long": "-59.3107"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779177990/hospeda/seed/required/destinations/021-destination-gualeguay/featured.webp",
+            "caption": "Centro histórico de Gualeguay",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Gualeguay, Entre Ríos: cultura y río | Hospeda",
+        "description": "Conocé el departamento Gualeguay, en Entre Ríos: el Teatro Italia, el río Gualeguay y su carnaval en el corsódromo. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Gualeguay",
+            "Entre Ríos",
+            "Gualeguay",
+            "General Galarza",
+            "carnaval"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Cuántos habitantes tiene el departamento Gualeguay?",
+            "answer": "57.303 según los resultados definitivos del Censo 2022 del INDEC.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué ruta nacional atraviesa el departamento Gualeguay?",
+            "answer": "La Ruta Nacional 12, que pasa por Gualeguay y General Galarza.",
+            "category": "Cómo llegar"
+        },
+        {
+            "question": "¿Por qué Gualeguay es la Capital Provincial de la Cultura?",
+            "answer": "El sitio oficial de turismo de Entre Ríos explica que allí nacieron y crecieron artistas y personalidades que marcaron la historia argentina.",
+            "category": "Cultura"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

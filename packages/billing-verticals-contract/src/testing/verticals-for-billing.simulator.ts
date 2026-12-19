@@ -20,6 +20,8 @@
 import type { Clock } from '../clock';
 import type { ContractListener, Unsubscribe, VerticalsForBilling } from '../interfaces';
 import type {
+    AddonEligibilityArgs,
+    AddonEligibilityResponse,
     AddonPolicyArgs,
     AddonPolicyResponse,
     ChangeDirectionArgs,
@@ -63,6 +65,9 @@ interface SimulatedTrial {
 const userVerticalKey = ({ userId, vertical }: UserVerticalArgs): string =>
     `${userId}\u0000${vertical}`;
 
+const eligibilityKey = ({ userId, addonVersionId, vertical }: AddonEligibilityArgs): string =>
+    `${userId}\u0000${vertical}\u0000${addonVersionId}`;
+
 const pairKey = ({ fromPlanVersionId, toPlanVersionId }: ChangeDirectionArgs): string =>
     `${fromPlanVersionId}\u0000${toPlanVersionId}`;
 
@@ -81,6 +86,7 @@ export class VerticalsForBillingSimulator implements VerticalsForBilling {
     readonly #listings = new Map<string, ListingResponse>();
     readonly #purged = new Set<string>();
     readonly #addonPolicies = new Map<string, AddonPolicyResponse>();
+    readonly #addonEligibilities = new Map<string, AddonEligibilityResponse>();
     readonly #trials = new Map<string, SimulatedTrial>();
     readonly #appliedKeys = new Set<string>();
     readonly #listingPurgedListeners = createListenerRegistry<ListingPurgedEvent>().registry;
@@ -107,6 +113,8 @@ export class VerticalsForBillingSimulator implements VerticalsForBilling {
             listing: async ({ listingId }) => lookup(this.#listings, 'listing', listingId),
             addonPolicy: async ({ addonVersionId }) =>
                 lookup(this.#addonPolicies, 'addonPolicy', addonVersionId),
+            addonEligibility: async (args) =>
+                lookup(this.#addonEligibilities, 'addonEligibility', eligibilityKey(args)),
             extendTrial: async (args) => this.#extend(args),
             onListingPurged: (listener) => this.#listingPurgedListeners.add(listener)
         };
@@ -157,6 +165,13 @@ export class VerticalsForBillingSimulator implements VerticalsForBilling {
         readonly policy: AddonPolicyResponse;
     }): void {
         this.#addonPolicies.set(args.addonVersionId, args.policy);
+    }
+
+    /** Programs `addonEligibility` for one `(user, vertical, addon version)`. */
+    setAddonEligibility(
+        args: AddonEligibilityArgs & { readonly response: AddonEligibilityResponse }
+    ): void {
+        this.#addonEligibilities.set(eligibilityKey(args), args.response);
     }
 
     /** Programs a trial `extendTrial` can extend: its end and the days left under the ceiling. */
@@ -221,6 +236,11 @@ export class VerticalsForBillingSimulator implements VerticalsForBilling {
     /** @see VerticalsForBilling.addonPolicy */
     addonPolicy(args: AddonPolicyArgs): Promise<AddonPolicyResponse> {
         return this.#gate.addonPolicy(args);
+    }
+
+    /** @see VerticalsForBilling.addonEligibility */
+    addonEligibility(args: AddonEligibilityArgs): Promise<AddonEligibilityResponse> {
+        return this.#gate.addonEligibility(args);
     }
 
     /** @see VerticalsForBilling.extendTrial */

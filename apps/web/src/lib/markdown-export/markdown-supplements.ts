@@ -7,16 +7,19 @@
  *   payload embeds no FAQs (the page does exactly that);
  * - destination: the three count reads behind `resolveDestinationNoindex`, so a
  *   destination with too little content is `noindex` in its twin as on its page,
- *   and a failed count read degrades the twin's cache as it degrades the page's.
+ *   and a failed count read degrades the twin's cache as it degrades the page's;
+ *   for a department, also the child-city read its page makes (HOS-3154).
  *
  * Every dependency is injected, so the decisions are testable without the API.
  */
 
 import {
     type DestinationCountReads,
+    readDepartmentCityCounts,
     resolveDestinationNoindex,
     settledLoadFailed
 } from '@/lib/seo/destination-noindex';
+import { DESTINATION_TYPE_DEPARTMENT } from '@/lib/seo/thin-destination';
 
 /** What a supplement adds to the twin's decisions. */
 export interface MarkdownSupplement {
@@ -82,6 +85,12 @@ export interface DestinationCountFetchers {
     readonly getAccommodations: (params: { readonly destinationId: string }) => Promise<unknown>;
     readonly listEvents: (params: { readonly destinationId: string }) => Promise<unknown>;
     readonly getStats: (params: { readonly id: string }) => Promise<unknown>;
+    /**
+     * A department's CITY descendants, the read its page makes (HOS-3154):
+     * `destinationsApi.list({ ancestorId, destinationType: 'CITY',
+     * includeEventCount: true, pageSize: 100 })`. Never called for other types.
+     */
+    readonly listDepartmentCities: (params: { readonly ancestorId: string }) => Promise<unknown>;
 }
 
 /** Items of a settled list read (`[]` on failure), probing the page's wrapper keys. */
@@ -165,22 +174,37 @@ export function createDestinationSupplement({
     return async ({ payload }) => {
         const destinationId = typeof payload.id === 'string' ? payload.id : '';
         if (!destinationId) return { degraded: true };
-        const [accResult, eventsResult, statsResult] = await Promise.allSettled([
-            fetchers.getAccommodations({ destinationId }),
-            fetchers.listEvents({ destinationId }),
-            fetchers.getStats({ id: destinationId })
-        ]);
+        const isDepartment = payload.destinationType === DESTINATION_TYPE_DEPARTMENT;
+        const [accResult, eventsResult, statsResult, departmentCitiesResult] =
+            await Promise.allSettled([
+                fetchers.getAccommodations({ destinationId }),
+                fetchers.listEvents({ destinationId }),
+                fetchers.getStats({ id: destinationId }),
+                isDepartment
+                    ? fetchers.listDepartmentCities({ ancestorId: destinationId })
+                    : Promise.resolve({ ok: false } as const)
+            ]);
         const reads: DestinationCountReads = { accResult, eventsResult, statsResult };
         const attractions = payload.attractions;
         const counts = measureDestinationCounts({
             reads,
             attractionsCount: Array.isArray(attractions) ? attractions.length : 0
         });
+        const childCityCounts = isDepartment
+            ? readDepartmentCityCounts({ settled: departmentCitiesResult })
+            : null;
         return {
-            contentNoindex: resolveDestinationNoindex({ reads, counts }),
-            degraded: [accResult, eventsResult, statsResult].some((settled) =>
-                settledLoadFailed({ settled })
-            )
+            contentNoindex: resolveDestinationNoindex({
+                reads,
+                counts,
+                destinationType: isDepartment ? DESTINATION_TYPE_DEPARTMENT : null,
+                childCityCounts
+            }),
+            degraded:
+                [accResult, eventsResult, statsResult].some((settled) =>
+                    settledLoadFailed({ settled })
+                ) ||
+                (isDepartment && childCityCounts === null)
         };
     };
 }

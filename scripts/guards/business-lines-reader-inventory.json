@@ -307,6 +307,20 @@
             "count": 1,
             "category": "editor",
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/sub-specs/7-admin.md:21"
+        },
+        {
+            "file": "apps/api/src/utils/addon-eligibility.ts",
+            "symbol": "rows",
+            "count": 3,
+            "category": "eligibility",
+            "spec": ".specs/HOS-2289-comer-y-salir-addon-carta-idiomas/spec.md:123"
+        },
+        {
+            "file": "packages/verticals/src/addon-eligibility/create-addon-eligibility.ts",
+            "symbol": "createAddonEligibility",
+            "count": 1,
+            "category": "eligibility",
+            "spec": ".specs/HOS-2289-comer-y-salir-addon-carta-idiomas/spec.md:123"
         }
     ],
     "imports": [

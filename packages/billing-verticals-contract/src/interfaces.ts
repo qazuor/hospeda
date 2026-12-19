@@ -15,6 +15,8 @@ import type {
     RetentionStoppedResponse
 } from './forward.schema';
 import type {
+    AddonEligibilityArgs,
+    AddonEligibilityResponse,
     AddonPolicyArgs,
     AddonPolicyResponse,
     ChangeDirectionArgs,
@@ -111,6 +113,14 @@ export interface VerticalsForBilling {
      * @see contract §4.1, `políticaDeAddon(versiónDeAddon)`
      */
     addonPolicy(args: AddonPolicyArgs): Promise<AddonPolicyResponse>;
+
+    /**
+     * Whether an owner is eligible to buy this addon version in a vertical,
+     * derived from the plan-only effective set and the catalog (HOS-2292).
+     *
+     * @see contract §4.1, `eligibilidadDeAddon(user, versiónDeAddon, vertical)`
+     */
+    addonEligibility(args: AddonEligibilityArgs): Promise<AddonEligibilityResponse>;
 
     /**
      * The only write billing makes in verticals: extend a trial, idempotent by

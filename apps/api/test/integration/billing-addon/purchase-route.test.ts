@@ -1,5 +1,6 @@
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { injectAddonEligibilityForTests } from '../../../src/utils/addon-eligibility';
 import {
     resetAnalyticsFactSinkForTests,
     setAnalyticsFactSinkForTests
@@ -231,5 +232,24 @@ describe('AC:B10:1 AC:B10:2 protected addon purchase route', () => {
             processing: false,
             checkoutUrl: expect.any(String)
         });
+    });
+
+    it('HOS-2292: answers 409 ADDON_NOT_ELIGIBLE for a paying title the owner is not eligible for', async () => {
+        const fixture = await purchaseCatalog({});
+        const { app, fake } = purchaseApp();
+        await makePayingPrincipal({
+            ownerId: fixture.ownerId,
+            payerEmail: fixture.payerEmail,
+            fake
+        });
+        injectAddonEligibilityForTests({
+            addonEligibility: async () => ({ eligible: false, reason: 'NO_BASE_CAPACITY' })
+        });
+
+        const refused = await post(app, fixture.ownerId, fixture.request());
+
+        expect(refused.status).toBe(409);
+        expect(await refused.json()).toMatchObject({ error: { code: 'ADDON_NOT_ELIGIBLE' } });
+        expect(await ownerInstances(fixture.ownerId)).toEqual([]);
     });
 });

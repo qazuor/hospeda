@@ -13,7 +13,11 @@ import {
 } from '@repo/billing-verticals-contract/testing';
 import { describe, expect, it } from 'vitest';
 import { createPlanCatalogInverse } from '../../src/plan-catalog/plan-catalog-inverse';
-import { createInMemoryCatalog, planVersionRow } from './in-memory-catalog-reader';
+import {
+    addonVersionRowFromPolicy,
+    createInMemoryCatalog,
+    planVersionRow
+} from './in-memory-catalog-reader';
 
 describe('TEST:V2:14 — the verticals implementation passes the plan catalog part of the inverse case set (AC:V2:10)', () => {
     planPolicyCaseSet({
@@ -99,11 +103,7 @@ describe('TEST:V2:14 — the verticals implementation passes the plan catalog pa
             return {
                 subject: createPlanCatalogInverse({ reader: catalog.reader }),
                 arrangeAddonVersion: async ({ policy }) => ({
-                    addonVersionId: catalog.addAddonVersion({
-                        ...policy,
-                        entitlements: [{ key: 'featured_listing' }],
-                        limits: [{ key: 'max_photos_per_accommodation', value: 30 }]
-                    })
+                    addonVersionId: catalog.addAddonVersion(addonVersionRowFromPolicy(policy))
                 })
             };
         }
@@ -191,7 +191,7 @@ describe('TEST:V2:14 — the verticals implementation passes the plan catalog pa
         expect(verdict).toStrictEqual({ direction: 'UP' });
     });
 
-    it('LISTA:V2 clause 3: neither planPolicy nor addonPolicy leaks a capability', async () => {
+    it('LISTA:V2 clause 3: planPolicy leaks no capability, and addonPolicy answers exactly its keys', async () => {
         const catalog = createInMemoryCatalog();
         const planVersionId = catalog.addPlanVersion(
             planVersionRow({
@@ -217,17 +217,18 @@ describe('TEST:V2:14 — the verticals implementation passes the plan catalog pa
         const subject = createPlanCatalogInverse({ reader: catalog.reader });
 
         const planAnswer = JSON.stringify(await subject.planPolicy({ planVersionId }));
-        const addonAnswer = JSON.stringify(await subject.addonPolicy({ addonVersionId }));
+        const addonAnswer = await subject.addonPolicy({ addonVersionId });
 
-        for (const forbidden of [
-            'ai_chat',
-            'max_accommodations',
-            'featured_listing',
-            'max_photos_per_accommodation',
-            'trialDays'
-        ]) {
+        for (const forbidden of ['ai_chat', 'max_accommodations', 'trialDays']) {
             expect(planAnswer).not.toContain(forbidden);
-            expect(addonAnswer).not.toContain(forbidden);
         }
+        expect(addonAnswer).toStrictEqual({
+            addonId: 'f5f0d7a4-3a49-4c63-9f0b-5f6e8d2d1c11',
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'VERTICAL_SUBSCRIPTION',
+            entitlementKeys: ['featured_listing'],
+            limitKeys: ['max_photos_per_accommodation']
+        });
     });
 });

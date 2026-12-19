@@ -162,6 +162,28 @@ export async function makeSimulatorInverseHarness(): Promise<InverseCaseHarness>
             verticals.setAddonPolicy({ addonVersionId, policy });
             return { addonVersionId };
         },
+        arrangeEligible: async ({ vertical }) => {
+            const userId = newId();
+            const addonVersionId = newId();
+            verticals.setAddonEligibility({
+                userId,
+                addonVersionId,
+                vertical,
+                response: { eligible: true }
+            });
+            return { userId, addonVersionId };
+        },
+        arrangeNoCapacity: async ({ vertical }) => {
+            const userId = newId();
+            const addonVersionId = newId();
+            verticals.setAddonEligibility({
+                userId,
+                addonVersionId,
+                vertical,
+                response: { eligible: false, reason: 'NO_BASE_CAPACITY' }
+            });
+            return { userId, addonVersionId };
+        },
         arrangeRunningTrial: async ({ remainingExtensionDays, ...who }) =>
             verticals.setTrial({
                 ...who,

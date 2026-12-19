@@ -1,0 +1,80 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "106-destination-departamento-federacion",
+    "slug": "departamento-federacion",
+    "name": "Departamento Federación",
+    "summary": "El departamento Federación tiene su cabecera en la ciudad de Federación y reúne el Parque Termal, el Complejo Termal Daniel Tisocco de Chajarí y las playas de Santa Ana sobre el lago de Salto Grande.",
+    "description": "## El departamento Federación\n\nEl departamento Federación está en la provincia de Entre Ríos y su cabecera es la ciudad de Federación. Tiene una superficie de 3.760 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 78.691 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nEntre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores. Chajarí es más poblada, pero la cabecera es Federación. En Hospeda podés buscar alojamiento en Chajarí, Federación y Santa Ana.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Federación y Chajarí, y la Ruta Nacional 127 pasa por Los Conquistadores y San Jaime de la Frontera.\n\nDesde Federación, la cabecera, hay unos 190 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 320 km hasta Paraná por la Ruta Nacional 18 y unos 480 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEl corazón de Federación es su Parque Termal, pionero en la región, y el Museo de los Asentamientos recorre el pasado de la ciudad. En Chajarí está el Complejo Termal Daniel Tisocco, un predio parquizado de 42 hectáreas. Las playas de Santa Ana, sobre el lago de Salto Grande, están entre las más destacadas del perilago.\n\n## Fiestas\n\nFederación celebra la Fiesta Nacional del Lago, y Santa Ana, la Fiesta Nacional de la Sandía.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-30.9833",
+            "long": "-57.9167"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001470/hospeda/seed/required/destinations/004-destination-federacion/featured.webp",
+            "caption": "Complejo termal de Federación",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Federación, Entre Ríos: termas | Hospeda",
+        "description": "Conocé el departamento Federación, en Entre Ríos: el Parque Termal, las termas de Chajarí y las playas de Santa Ana. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Federación",
+            "Entre Ríos",
+            "Federación",
+            "Chajarí",
+            "Santa Ana",
+            "termas"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Cuál es la cabecera del departamento Federación?",
+            "answer": "La ciudad de Federación. Chajarí es más poblada, pero no es la cabecera.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué ciudades tiene el departamento Federación?",
+            "answer": "Entre sus municipios están Chajarí, Federación, Santa Ana, San Jaime de la Frontera, Villa del Rosario y Los Conquistadores.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Dónde hay termas en el departamento Federación?",
+            "answer": "En Federación, con su Parque Termal, y en Chajarí, con el Complejo Termal Daniel Tisocco, de 42 hectáreas.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Qué fiestas nacionales hay en el departamento Federación?",
+            "answer": "La Fiesta Nacional del Lago en Federación y la Fiesta Nacional de la Sandía en Santa Ana.",
+            "category": "Eventos"
+        },
+        {
+            "question": "¿A qué distancia está Federación de Paraná?",
+            "answer": "317 km por la Ruta Nacional 18, según el portal de turismo de la Nación.",
+            "category": "Cómo llegar"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

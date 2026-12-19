@@ -31,3 +31,16 @@ export class UndecidableKeyError extends Error {
         this.key = args.key;
     }
 }
+
+/**
+ * A catalog reader was asked for the keys an addon version grants but does not
+ * provide `findAddonVersionEffects` (the port is optional for readers used only
+ * by plan policy). The keys cannot be invented, so the query refuses instead of
+ * answering an empty list that would read as "this addon grants nothing".
+ */
+export class AddonEffectsUnavailableError extends Error {
+    constructor() {
+        super('this catalog reader does not read addon version effects');
+        this.name = 'AddonEffectsUnavailableError';
+    }
+}

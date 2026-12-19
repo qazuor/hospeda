@@ -196,4 +196,18 @@ describe('TEST:B10:14 AC:B10:12 free addon under grant', () => {
         });
         expect(cancel).toHaveBeenCalledTimes(0);
     });
+
+    it('HOS-2292: refuses a free anchor the owner is not eligible for (NOT_ELIGIBLE)', async () => {
+        const f = await freeChoiceFixture();
+        expect(
+            await chooseFreeAddon(f.freeInput(), {
+                ...f.freePorts,
+                addonEligibility: async () => ({
+                    eligible: false,
+                    reason: 'NO_BASE_CAPACITY' as const
+                })
+            })
+        ).toEqual({ outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' });
+        expect(await f.instances()).toHaveLength(0);
+    });
 });

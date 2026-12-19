@@ -30,6 +30,7 @@
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { withBuildHeap } from '../lib/build-heap.ts';
 import { findContainer, getActiveTarget } from '../lib/container-lookup.ts';
 import { die, log } from '../lib/log.ts';
 import { buildPostgresUrl } from '../lib/postgres.ts';
@@ -119,7 +120,8 @@ async function buildSeedDependencies(repoRoot: string): Promise<void> {
     log.info('Building workspace dependencies of @repo/seed (turbo, cached)...');
     const result = await runner.run(['pnpm', 'turbo', 'run', 'build', '--filter=@repo/seed^...'], {
         cwd: repoRoot,
-        inherit: true
+        inherit: true,
+        env: withBuildHeap()
     });
     if (result.exitCode !== 0) {
         die(

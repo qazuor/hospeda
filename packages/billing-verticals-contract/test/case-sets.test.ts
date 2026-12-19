@@ -4,7 +4,7 @@
  * - Both case sets run entire, as real tests, against the simulators.
  * - Run against implementations that answer a constant, they fail: the forward
  *   set through its PRE_TRIAL case ("covered: no and sources not empty",
- *   contract §5.1), the inverse set in every one of its five groups.
+ *   contract §5.1), the inverse set in every one of its six groups.
  */
 import { VerticalEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
@@ -173,8 +173,12 @@ function constantVerticals({ flip }: { readonly flip: boolean }): VerticalsForBi
             addonId: 'addon',
             validity: 'WHILE_SUBSCRIPTION_ALIVE',
             validityDays: null,
-            scopeType: 'USER'
+            scopeType: 'USER',
+            entitlementKeys: [],
+            limitKeys: []
         }),
+        addonEligibility: async () =>
+            flip ? { eligible: false, reason: 'NO_BASE_CAPACITY' } : { eligible: true },
         extendTrial: async () =>
             flip ? { outcome: 'REJECTED', reason: 'ALWAYS' } : { outcome: 'ACCEPTED' },
         onListingPurged: () => () => undefined
@@ -196,6 +200,8 @@ function constantInverseHarness({ flip }: { readonly flip: boolean }) {
         purgeListing: async () => undefined,
         unknownListingId: newId,
         arrangeAddonVersion: async () => ({ addonVersionId: newId() }),
+        arrangeEligible: async () => ({ userId: newId(), addonVersionId: newId() }),
+        arrangeNoCapacity: async () => ({ userId: newId(), addonVersionId: newId() }),
         arrangeRunningTrial: async () => undefined,
         arrangeEndedTrial: async () => undefined,
         trialEndsAt: async () => NOW,
@@ -208,7 +214,7 @@ describe('TEST:V1:10 the inverse case set fails a constant implementation, in ev
     it.each([
         ['UP, not purged, ACCEPTED', false],
         ['DOWN, purged, REJECTED', true]
-    ] as const)('fails the constant "%s" in each of its five groups', async (_name, flip) => {
+    ] as const)('fails the constant "%s" in each of its six groups', async (_name, flip) => {
         // Arrange
         const cases = collect({
             register: (runner) =>
@@ -220,7 +226,7 @@ describe('TEST:V1:10 the inverse case set fails a constant implementation, in ev
         const failed = await failing({ cases });
 
         // Assert
-        expect(groups).toHaveLength(5);
+        expect(groups).toHaveLength(6);
         for (const group of groups) {
             expect(
                 failed.some((testCase) => testCase.group === group),

@@ -1,0 +1,68 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "105-destination-departamento-concordia",
+    "slug": "departamento-concordia",
+    "name": "Departamento Concordia",
+    "summary": "El departamento Concordia es el segundo más poblado de Entre Ríos, tiene su cabecera en la ciudad de Concordia y ofrece el lago de Salto Grande, el Parque y Castillo San Carlos y varios complejos termales.",
+    "description": "## El departamento Concordia\n\nEl departamento Concordia está en la provincia de Entre Ríos y su cabecera es la ciudad de Concordia. Tiene una superficie de 3.259 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 198.802 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nAdemás de Concordia, son municipios del departamento Colonia Ayuí, Estancia Grande, La Criolla, Los Charrúas y Puerto Yeruá. En Hospeda podés buscar alojamiento en Concordia.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Concordia, y la Ruta Nacional 18 tiene su tramo final en el departamento.\n\nDesde Concordia, la cabecera, hay unos 150 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 270 km hasta Paraná por la Ruta Nacional 18 y unos 430 km hasta Buenos Aires por la Ruta Nacional 14.\n\n## Qué conocer\n\nEl lago de Salto Grande suma playas, pesca y actividades náuticas, y el Parque y Castillo San Carlos combina entorno natural y valor histórico. Para descansar están los complejos termales Ayuí, Punta Viracho y Vertiente de la Concordia.\n\n## Fiestas\n\nConcordia se presenta como Capital Nacional del Citrus y celebra la Fiesta Nacional de la Citricultura. Su agenda suma la Maratón de Reyes, el Seven del Lago y un carnaval que llena de color y música el corsódromo.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-31.3929",
+            "long": "-58.0209"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001451/hospeda/seed/required/destinations/003-destination-concordia/featured.webp",
+            "caption": "Termas de Concordia",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Concordia, Entre Ríos: termas y lago | Hospeda",
+        "description": "Conocé el departamento Concordia, en Entre Ríos: el lago de Salto Grande, el Castillo San Carlos y sus termas. Encontrá dónde alojarte.",
+        "keywords": ["Departamento Concordia", "Entre Ríos", "Concordia", "Salto Grande", "termas"]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Cuántos habitantes tiene el departamento Concordia?",
+            "answer": "198.802 según los resultados definitivos del Censo 2022 del INDEC. Es el segundo más poblado de la provincia después de Paraná.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué fiesta nacional se hace en Concordia?",
+            "answer": "La Fiesta Nacional de la Citricultura. Concordia se presenta como Capital Nacional del Citrus.",
+            "category": "Eventos"
+        },
+        {
+            "question": "¿Hay termas en el departamento Concordia?",
+            "answer": "Sí. El sitio oficial de turismo de Entre Ríos menciona los complejos Ayuí, Punta Viracho y Vertiente de la Concordia.",
+            "category": "Qué hacer"
+        },
+        {
+            "question": "¿Qué otras localidades tiene el departamento Concordia?",
+            "answer": "Además de Concordia, son municipios Colonia Ayuí, Estancia Grande, La Criolla, Los Charrúas y Puerto Yeruá.",
+            "category": "Ubicación"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

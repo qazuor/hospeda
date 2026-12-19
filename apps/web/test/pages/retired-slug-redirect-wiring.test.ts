@@ -22,12 +22,6 @@ import { describe, expect, it } from 'vitest';
 
 const PAGES = [
     ['accommodation', 'alojamientos/[slug].astro', 'slug', 'accommodationsApi.getBySlug'],
-    [
-        'destination',
-        'destinos/[...path].astro',
-        'segments.length === 1 ? segments[0] : undefined',
-        'destinationsApi.getBySlug'
-    ],
     ['event', 'eventos/[slug].astro', 'slug', 'eventsApi.getBySlug'],
     ['post', 'publicaciones/[slug].astro', 'slug', 'postsApi.getBySlug'],
     ['venue', 'comer-y-salir/[slug].astro', 'slug', 'venueApi.getBySlug'],
@@ -79,4 +73,33 @@ describe('retired slug redirect wiring (HOS-3080)', () => {
             });
         });
     }
+
+    describe('destination (HOS-3154 hierarchical path → flat)', () => {
+        const source = readFileSync(
+            resolve(__dirname, '../../src/pages/[lang]/destinos/[...path].astro'),
+            'utf8'
+        );
+
+        it('still routes its single-segment failed fetch through respondToMissingDetail', () => {
+            expect(source.split('respondToMissingDetail(').length - 1, 'one call').toBe(1);
+            expect(source).toContain('slug: segments.length === 1 ? segments[0] : undefined');
+            expect(source).toContain("entityType: 'destination'");
+        });
+
+        it('asks the hierarchical resolver first, with the failed status and all segments', () => {
+            const branch = source.slice(
+                source.indexOf('if (!result.ok) {'),
+                source.indexOf('respondToMissingDetail({')
+            );
+            expect(branch).toContain('resolveHierarchicalDestinationRedirect({');
+            expect(branch).toContain('status: result.error.status');
+            expect(branch).toMatch(/\bsegments,/);
+            expect(branch).toContain('destinationsApi.getBySlug');
+            expect(branch).toContain('if (flatRedirect) return flatRedirect;');
+        });
+
+        it('leaves no hand-written 404/410 answer for a failed fetch', () => {
+            expect(source).not.toContain('result.error.status === 410 ? 410 : 404');
+        });
+    });
 });
