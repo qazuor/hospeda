@@ -489,3 +489,7 @@ export {
     PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_GRANTS,
     UNLIMITED_LIMIT_VALUE
 } from './next-version-promotion-grants.js';
+export {
+    PRODUCTION_PLAN_VENUE_EVENT_ENTITLEMENT_GRANTS,
+    PRODUCTION_PLAN_VENUE_EVENT_LIMIT_GRANTS
+} from './next-version-venue-event-grants.js';

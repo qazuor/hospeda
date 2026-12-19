@@ -27,7 +27,8 @@ const ALL_TEST_KEYS = [
     'max_favorites',
     'save_favorites',
     'max_whatsapp_interactions_per_trial',
-    'max_photos_per_accommodation'
+    'max_photos_per_accommodation',
+    'max_venue_active_events'
 ];
 
 /** Build a keyClasses map from the catalog for a subset of keys. */
@@ -213,6 +214,43 @@ describe('HOS-2783 AC-7 — the trial plan accepts the WhatsApp trial limit as a
             limits: [{ key: 'max_whatsapp_interactions_per_trial', value: 50 }]
         });
 
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides
+        );
+    });
+});
+
+describe('HOS-2280 decision 27 — the venue trial active-event override', () => {
+    it('venue trial accepts its listing, WhatsApp and active-event limits together', () => {
+        // Arrange
+        const ctx = contextOf({
+            vertical: 'venue',
+            role: 'trial',
+            entitlements: [],
+            limits: [
+                { key: 'max_venues', value: 1 },
+                { key: 'max_whatsapp_interactions_per_trial', value: 50 },
+                { key: 'max_venue_active_events', value: 1 }
+            ]
+        });
+
+        // Act / Assert
+        expect(() => validatePublication({ context: ctx })).not.toThrow();
+    });
+
+    it.each([
+        'accommodation',
+        'experience'
+    ])('%s trial rejects the venue-only active-event key', (vertical) => {
+        // Arrange
+        const ctx = contextOf({
+            vertical,
+            role: 'trial',
+            entitlements: [],
+            limits: [{ key: 'max_venue_active_events', value: 1 }]
+        });
+
+        // Act / Assert
         expect(() => validatePublication({ context: ctx })).toThrow(
             PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides
         );
