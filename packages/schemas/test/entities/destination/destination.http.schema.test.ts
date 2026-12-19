@@ -209,6 +209,27 @@ describe('httpToDomainDestinationSearch', () => {
         expect(result.tags).toEqual(['beach', 'family']);
     });
 
+    it('should forward every hierarchy filter to the domain output (HOS-3154 regression)', () => {
+        // Arrange
+        const ancestorId = '15a0810c-de18-5688-b2e7-43b8b5af4116';
+        const parentDestinationId = '25a0810c-de18-5688-b2e7-43b8b5af4117';
+        const parsed = DestinationSearchHttpSchema.parse({
+            ancestorId,
+            parentDestinationId,
+            level: '3',
+            destinationType: DestinationTypeEnum.CITY
+        });
+
+        // Act
+        const result = httpToDomainDestinationSearch(parsed);
+
+        // Assert
+        expect(result.ancestorId).toBe(ancestorId);
+        expect(result.parentDestinationId).toBe(parentDestinationId);
+        expect(result.level).toBe(3);
+        expect(result.destinationType).toBe(DestinationTypeEnum.CITY);
+    });
+
     it('should include destinationType in domain output', () => {
         // Arrange
         const parsed = DestinationSearchHttpSchema.parse({
