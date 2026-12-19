@@ -439,10 +439,11 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             await waitFor(() => {
                 expect(mockAddMedia).toHaveBeenCalledWith({
                     id: ACC_ID,
+                    // HOS-2597: the body no longer carries `moderationState` —
+                    // the server decides the moderation state.
                     body: expect.objectContaining({
                         url: NEW_ROW.url,
-                        publicId: NEW_ROW.publicId,
-                        moderationState: 'APPROVED'
+                        publicId: NEW_ROW.publicId
                     })
                 });
             });

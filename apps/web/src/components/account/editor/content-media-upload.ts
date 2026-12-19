@@ -184,10 +184,12 @@ export async function uploadAndAddContentMedia({
     readonly t: ContentMediaTranslate;
 }): Promise<UploadAndAddOutcome> {
     const uploaded = await uploadEntityImage({ file, entity, entityId, role });
+    // HOS-2597: the server decides the moderation state — the body no longer
+    // carries `moderationState` (owner media routes ignore it anyway).
     const addResult = await contentMediaApi.addMedia({
         entity,
         id: entityId,
-        body: { url: uploaded.url, publicId: uploaded.publicId, moderationState: 'APPROVED' }
+        body: { url: uploaded.url, publicId: uploaded.publicId }
     });
     if (!addResult.ok) {
         return {

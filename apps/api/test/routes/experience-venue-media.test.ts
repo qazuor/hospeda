@@ -32,6 +32,13 @@ import { assertSupportEditContentOnly } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The owner-media guard (HOS-2597) compares the URL's cloud segment against the
+// validated env value, which the shared test setup leaves unset. Pin it before
+// imports load so `validateApiEnv()` (setup beforeAll) validates it into `env`.
+vi.hoisted(() => {
+    process.env.HOSPEDA_CLOUDINARY_CLOUD_NAME = 'hospeda';
+});
+
 // ---------------------------------------------------------------------------
 // Hoist mocks: one helper set per vertical, plus the listing-access port state
 // each tier needs (who owns the listing, whether the photo limit is granted).
@@ -146,6 +153,19 @@ import {
 const VERTICALS = buildVerticals(mocks);
 const MATRIX = buildMatrix(VERTICALS);
 
+/**
+ * The POST /media body for one matrix row. The PROTECTED (owner) tier is
+ * guarded by HOS-2597: only a URL our upload endpoint produced into this
+ * listing's Cloudinary folder reaches the service. The admin tier has no
+ * guard, so it keeps the plain fixture URL.
+ */
+const photoBodyFor = (row: { readonly tier: string; readonly segment: string }): string =>
+    row.tier === 'protected'
+        ? JSON.stringify({
+              url: `https://res.cloudinary.com/hospeda/image/upload/v1712345678/hospeda/test/${row.segment}/${LISTING_ID}/gallery/photo.jpg`
+          })
+        : PHOTO;
+
 describe('Experience and venue media routes (HOS-372)', () => {
     let app: AppOpenAPI;
 
@@ -159,6 +179,7 @@ describe('Experience and venue media routes (HOS-372)', () => {
         const { helpers, idKey } = row;
         const BASE = baseUrl(row);
         const HEADERS = row.actorHeaders(row);
+        const PHOTO_BODY = photoBodyFor(row);
 
         beforeEach(() => {
             vi.clearAllMocks();
@@ -176,7 +197,7 @@ describe('Experience and venue media routes (HOS-372)', () => {
                 const res = await app.request(BASE, {
                     method: 'POST',
                     headers: { ...HEADERS, ...JSON_CT },
-                    body: PHOTO
+                    body: PHOTO_BODY
                 });
 
                 expect(res.status).toBe(201);
@@ -288,7 +309,7 @@ describe('Experience and venue media routes (HOS-372)', () => {
                 const res = await app.request(BASE, {
                     method: 'POST',
                     headers: { ...HEADERS, ...JSON_CT },
-                    body: PHOTO
+                    body: PHOTO_BODY
                 });
 
                 expect(res.status).toBe(404);
