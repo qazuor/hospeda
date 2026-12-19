@@ -84,8 +84,8 @@ const EXCEPTIONS: Readonly<Record<string, ListException>> = {
         reason: 'Map pin targets (the three listing verticals with map pages), a different concept.'
     },
     'packages/schemas/src/enums/newsletter-dynamic-entity-type.enum.ts': {
-        allowed: [`array: ${LISTING3}`],
-        reason: 'Newsletter dynamic block types enabled so far (HOS-2642), a different concept that grows one type at a time.'
+        allowed: ['array: ACCOMMODATION,EVENT,EXPERIENCE,PARTNER,POST,VENUE'],
+        reason: 'Newsletter dynamic block types enabled (HOS-2642, HOS-3157); it now covers every trackable type but is a different concept that also holds WHATS_NEW.'
     },
     'apps/api/src/routes/user-bookmark-collection/protected/getById.ts': {
         allowed: [`union: ${FAVORITE4}`, `array: ${BOOKMARK5}`],
