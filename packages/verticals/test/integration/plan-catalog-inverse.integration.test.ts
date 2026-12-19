@@ -38,6 +38,7 @@ const reader: PlanCatalogReader = {
     findPlanVersion: ({ id }) => planCatalogModel.findPlanVersion({ id, tx: db }),
     findPlanVersionEffects: ({ id }) => planCatalogModel.findPlanVersionEffects({ id, tx: db }),
     findAddonVersion: ({ id }) => planCatalogModel.findAddonVersion({ id, tx: db }),
+    findAddonVersionEffects: ({ id }) => planCatalogModel.findAddonVersionEffects({ id, tx: db }),
     findPlanVersionSummary: ({ id }) => planCatalogModel.findPlanVersionSummary({ id, tx: db }),
     findSellableCurrentVersions: ({ vertical }) =>
         planCatalogModel.findSellableCurrentVersions({ vertical, tx: db }),
@@ -297,7 +298,9 @@ describe('TEST:V2:14 (DB half) — addonPolicy over the real catalog model', () 
             addonId,
             validity: 'FIXED_DAYS',
             validityDays: 30,
-            scopeType: 'LISTING'
+            scopeType: 'LISTING',
+            entitlementKeys: [],
+            limitKeys: []
         });
     });
 
@@ -314,7 +317,9 @@ describe('TEST:V2:14 (DB half) — addonPolicy over the real catalog model', () 
             addonId,
             validity: 'WHILE_SUBSCRIPTION_ALIVE',
             validityDays: null,
-            scopeType: 'VERTICAL_SUBSCRIPTION'
+            scopeType: 'VERTICAL_SUBSCRIPTION',
+            entitlementKeys: [],
+            limitKeys: []
         });
     });
 
