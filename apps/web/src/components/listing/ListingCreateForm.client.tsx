@@ -69,14 +69,8 @@ export function ListingCreateForm({
             });
             return;
         }
-        if (vertical === 'experience' && created.error.code === 'LIMIT_REACHED') {
-            setLimitDetails(
-                created.error.details ?? {
-                    limitKey: 'max_experiences',
-                    currentCount: 0,
-                    maxAllowed: 0
-                }
-            );
+        if (created.error.code === 'LIMIT_REACHED' && created.error.details) {
+            setLimitDetails(created.error.details);
             setIsSubmitting(false);
             return;
         }
@@ -194,7 +188,7 @@ export function ListingCreateForm({
                 {limitDetails ? (
                     <LimitAddonOfferAlert
                         locale={locale}
-                        vertical="experience"
+                        vertical={vertical}
                         tone="danger"
                         details={limitDetails}
                     />
