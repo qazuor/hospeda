@@ -1,0 +1,75 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "109-destination-departamento-islas-del-ibicuy",
+    "slug": "departamento-islas-del-ibicuy",
+    "name": "Departamento Islas del Ibicuy",
+    "summary": "El departamento Islas del Ibicuy tiene su cabecera en Villa Paranacito, donde el delta se recorre en lancha, canoa o kayak, y lo completan los municipios de Ibicuy y Ceibas.",
+    "description": "## El departamento Islas del Ibicuy\n\nEl departamento Islas del Ibicuy está en la provincia de Entre Ríos y su cabecera es Villa Paranacito. Tiene una superficie de 4.500 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 14.000 habitantes según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.\n\n## Localidades\n\nVilla Paranacito, Ibicuy y Ceibas son los tres municipios del departamento, y en Hospeda podés buscar alojamiento en los tres.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. Ceibas está en un nodo vial clave del sur entrerriano, donde se separan las rutas nacionales 12 y 14, y a Villa Paranacito se llega por la Ruta Nacional 12, que luego se conecta con la Ruta Provincial 46.\n\nDesde Villa Paranacito, la cabecera, hay unos 160 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 350 km hasta Paraná por la Ruta Nacional 12 y unos 175 km hasta Buenos Aires por las rutas nacionales 12 y 9.\n\n## Qué conocer\n\nEl delta se recorre en lancha, canoa o kayak. En Ibicuy podés conocer el puerto y la histórica estación de trasbordo del ferrobarco, que funcionó durante más de 70 años. En Ceibas se pueden registrar más de 250 especies de fauna, especialmente en su Reserva Natural.\n\n## Fiestas\n\nVilla Paranacito celebra la tradicional Fiesta de las Carrozas Náuticas, un evento lleno de color.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-33.7164",
+            "long": "-58.6620"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178087/hospeda/seed/required/destinations/008-destination-paranacito/featured.webp",
+            "caption": "Vista panorámica de Villa Paranacito",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Islas del Ibicuy, Entre Ríos | Hospeda",
+        "description": "Conocé el departamento Islas del Ibicuy, en Entre Ríos: el delta de Villa Paranacito, el puerto de Ibicuy y la reserva de Ceibas. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Islas del Ibicuy",
+            "Entre Ríos",
+            "Villa Paranacito",
+            "Ibicuy",
+            "Ceibas",
+            "delta"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Cuál es la cabecera del departamento Islas del Ibicuy?",
+            "answer": "Villa Paranacito, según el sitio oficial de turismo de Entre Ríos.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Ceibas e Ibicuy pertenecen al departamento Islas del Ibicuy?",
+            "answer": "Sí. Ceibas, Ibicuy y Villa Paranacito son los tres municipios del departamento.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Cuántos habitantes tiene el departamento Islas del Ibicuy?",
+            "answer": "14.000 según los resultados definitivos del Censo 2022 del INDEC. Es el departamento menos poblado de Entre Ríos.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Cómo llego a Villa Paranacito desde Buenos Aires?",
+            "answer": "Por las rutas nacionales 9 y 12: son 175 km según el portal de turismo de la Nación.",
+            "category": "Cómo llegar"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

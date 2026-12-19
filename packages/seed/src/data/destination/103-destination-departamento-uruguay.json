@@ -3,8 +3,8 @@
     "id": "103-destination-departamento-uruguay",
     "slug": "departamento-uruguay",
     "name": "Departamento Uruguay",
-    "summary": "Departamento entrerriano sobre el rio Uruguay con rica historia y turismo consolidado",
-    "description": "El Departamento Uruguay es uno de los departamentos mas importantes de la provincia de Entre Rios, ubicado sobre la margen occidental del rio Uruguay. Su cabecera es Concepcion del Uruguay, primera capital historica de la provincia. El departamento ofrece una rica combinacion de patrimonio historico, playas fluviales, gastronomia regional y turismo cultural, siendo un punto de referencia para quienes visitan la costa del Uruguay entrerriana.",
+    "summary": "El departamento Uruguay tiene su cabecera en Concepción del Uruguay, conocida como «La Histórica», y suma las playas de Banco Pelay, Paso Vera e Isla del Puerto sobre el río Uruguay.",
+    "description": "## El departamento Uruguay\n\nEl departamento Uruguay está en la provincia de Entre Ríos y su cabecera es Concepción del Uruguay, conocida como «La Histórica». Tiene una superficie de 5.855 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 116.356 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Concepción del Uruguay, Basavilbaso, Caseros, San Justo, Herrera, Villa Mantero, Pronunciamiento, Santa Anita, Colonia Elía y 1º de Mayo. En Hospeda podés buscar alojamiento en Concepción del Uruguay, Caseros y San Justo.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 pasa por Concepción del Uruguay, y la Ruta Nacional 130 también cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14. La Ruta Provincial 23 une Pronunciamiento y 1º de Mayo con Villa Elisa.\n\nDesde Concepción del Uruguay, la cabecera, hay unos 265 km hasta Paraná por la Ruta Provincial 39 y la Ruta Nacional 12, y unos 300 km hasta Buenos Aires por las rutas nacionales 14 y 12.\n\n## Qué conocer\n\nEn Concepción del Uruguay están la Basílica Inmaculada Concepción y el histórico Colegio del Uruguay J. J. de Urquiza, las playas del río Uruguay, como Banco Pelay, Paso Vera e Isla del Puerto, y el Parque Termas Concepción, con parque acuático, parque aéreo y opciones de alojamiento.\n\nMuy cerca de Caseros y San Justo se encuentra el Palacio San José, antigua residencia de Urquiza y actual Museo y Monumento Histórico Nacional. En Caseros, el Parque y Museo del Ferrocarril recuerdan la importancia que tuvo el tren.\n\n## Fiestas\n\nConcepción del Uruguay celebra la Fiesta Nacional de la Playa de Río y el Carnaval Más Histórico.",
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -30,31 +30,43 @@
         "gallery": []
     },
     "seo": {
-        "title": "Departamento Uruguay - Turismo y Alojamiento",
-        "description": "Descubre el Departamento Uruguay en Entre Rios: historia, rios y turismo.",
-        "keywords": ["Departamento Uruguay", "Entre Rios", "turismo", "historia"]
+        "title": "Departamento Uruguay, Entre Ríos: historia y río | Hospeda",
+        "description": "Conocé el departamento Uruguay, en Entre Ríos: Concepción del Uruguay, el cercano Palacio San José y las playas de Banco Pelay. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Uruguay",
+            "Entre Ríos",
+            "Concepción del Uruguay",
+            "Caseros",
+            "San Justo",
+            "Palacio San José"
+        ]
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [
         {
-            "question": "¿Dónde queda el Departamento Uruguay?",
-            "answer": "Está en Entre Ríos, Argentina, sobre la margen occidental del río Uruguay. Su cabecera es Concepción del Uruguay.",
+            "question": "¿Cuál es la cabecera del departamento Uruguay?",
+            "answer": "Concepción del Uruguay, conocida como «La Histórica».",
             "category": "Ubicación"
         },
         {
-            "question": "¿Qué hacer en el Departamento Uruguay?",
-            "answer": "En Concepción del Uruguay podés recorrer la Plaza Ramírez y la Basílica de la Inmaculada Concepción, o visitar la Isla del Puerto y el balneario Banco Pelay.",
+            "question": "¿Caseros y San Justo son del departamento Uruguay?",
+            "answer": "Sí. Los dos son municipios del departamento Uruguay, igual que Concepción del Uruguay y Basavilbaso.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Cuántos habitantes tiene el departamento Uruguay?",
+            "answer": "116.356 según los resultados definitivos del Censo 2022 del INDEC.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué playas tiene Concepción del Uruguay?",
+            "answer": "Banco Pelay, Paso Vera e Isla del Puerto, sobre el río Uruguay.",
             "category": "Qué hacer"
         },
         {
-            "question": "¿Qué es el Palacio San José y cerca de qué localidad está?",
-            "answer": "Es la antigua residencia de Justo José de Urquiza y hoy funciona como museo. Está cerca de Caseros, localidad ubicada sobre la Ruta Provincial 39.",
+            "question": "¿Qué localidades quedan cerca del Palacio San José?",
+            "answer": "Caseros y San Justo. Las dos se presentan, en el sitio oficial de turismo de Entre Ríos, como cercanas al Palacio.",
             "category": "Cultura"
-        },
-        {
-            "question": "¿Dónde alojarse en el Departamento Uruguay?",
-            "answer": "Concepción del Uruguay cuenta con alojamientos turísticos. Una opción con piscinas termales en la misma ciudad es el complejo Termas Concepción.",
-            "category": "Servicios"
         }
     ],
     "attractionIds": [],
