@@ -32,7 +32,7 @@ const selection = {
 };
 
 describe('DynamicBlockConfigPanel', () => {
-    it('offers What’s New and its source among seven entity types, with three disabled', async () => {
+    it('offers What’s New and its source among seven enabled entity types', async () => {
         render(
             <DynamicBlockConfigPanel
                 selection={selection}
@@ -48,10 +48,10 @@ describe('DynamicBlockConfigPanel', () => {
         );
         expect(
             entities.filter((option) => option.getAttribute('aria-disabled') === 'true')
-        ).toHaveLength(3);
-        expect(screen.getAllByText('Próximamente')).toHaveLength(3);
+        ).toHaveLength(0);
+        expect(screen.queryAllByText('Próximamente')).toHaveLength(0);
         for (const type of ['POST', 'EVENT', 'PARTNER']) {
-            expect(screen.getByRole('option', { name: new RegExp(type) })).toHaveAttribute(
+            expect(screen.getByRole('option', { name: new RegExp(type) })).not.toHaveAttribute(
                 'aria-disabled',
                 'true'
             );
@@ -149,7 +149,7 @@ describe('DynamicBlockConfigPanel', () => {
         );
     });
 
-    it('shows featured for accommodations and no sources for disabled entities', () => {
+    it('shows featured for accommodations and the two content sources for posts', () => {
         const { rerender } = render(
             <DynamicBlockConfigPanel
                 selection={selection}
@@ -174,7 +174,39 @@ describe('DynamicBlockConfigPanel', () => {
                 onSave={vi.fn()}
             />
         );
-        expect(screen.getByLabelText('source').querySelectorAll('option')).toHaveLength(0);
+        expect(screen.getByLabelText('source').querySelectorAll('option')).toHaveLength(2);
+        expect(screen.getByRole('option', { name: 'newest' })).toBeEnabled();
+        expect(screen.getByRole('option', { name: 'most_viewed' })).toBeEnabled();
+    });
+
+    it.each([
+        'POST',
+        'EVENT',
+        'PARTNER'
+    ])('selects and saves %s with newest', async (entityType) => {
+        const onSave = vi.fn();
+        render(
+            <DynamicBlockConfigPanel
+                selection={selection}
+                dynamicBlockCount={1}
+                onSave={onSave}
+            />
+        );
+
+        fireEvent.click(screen.getByLabelText('entityType'));
+        const option = await screen.findByRole('option', { name: entityType });
+        expect(option).not.toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(option);
+        expect(screen.getByLabelText('source')).toHaveValue('newest');
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        await waitFor(() =>
+            expect(onSave).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    config: expect.objectContaining({ entityType, source: 'newest' })
+                })
+            )
+        );
     });
 
     it('saves featured for the default accommodation entity', async () => {

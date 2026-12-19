@@ -54,6 +54,28 @@ describe('DynamicBlockCards', () => {
         expect(html).toContain('Casa &amp; río');
     });
 
+    it.each([
+        ['POST', 'es', 'Leer nota'],
+        ['POST', 'en', 'Read article'],
+        ['POST', 'pt', 'Ler publicação'],
+        ['EVENT', 'es', 'Ver evento'],
+        ['EVENT', 'en', 'View event'],
+        ['EVENT', 'pt', 'Ver evento'],
+        ['PARTNER', 'es', 'Ver partner'],
+        ['PARTNER', 'en', 'View partner'],
+        ['PARTNER', 'pt', 'Ver parceiro']
+    ] as const)('renders the %s CTA in %s', async (entityType, locale, cta) => {
+        const html = await render(
+            <DynamicBlockCards
+                block={{ ...block, entityType, itemIds: ['first'] }}
+                locale={locale}
+            />
+        );
+
+        expect(html).toContain(`${cta} →`);
+        expect(html).not.toContain('Ver alojamiento →');
+    });
+
     it('uses translated content and falls back for empty translated fields', async () => {
         const translated = {
             ...block,

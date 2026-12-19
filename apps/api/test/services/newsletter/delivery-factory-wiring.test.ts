@@ -90,7 +90,13 @@ describe('newsletter dynamic composition', () => {
     it('injects the source with the same site URL into the admin campaign service', async () => {
         await getDefaultCampaignService();
         expect(wiring.source.mock.calls).toEqual([
-            [{ siteUrl: 'https://newsletter.example.com', whatsNewPort: expect.any(Object) }]
+            [
+                {
+                    siteUrl: 'https://newsletter.example.com',
+                    whatsNewPort: expect.any(Object),
+                    partnerPresence: expect.any(Object)
+                }
+            ]
         ]);
         expect(wiring.campaign.mock.calls[0]?.[1]).toMatchObject({
             dynamicSourcePort: expect.any(Object),
