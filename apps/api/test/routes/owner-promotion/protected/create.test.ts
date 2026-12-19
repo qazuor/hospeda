@@ -241,6 +241,47 @@ describe('POST /api/v1/protected/owner-promotions — create owner-promotion (T-
     });
 
     // -----------------------------------------------------------------------
+    // HOS-2361: the target travels as entityType + entityId only
+    // -----------------------------------------------------------------------
+
+    describe('target contract (HOS-2361)', () => {
+        const LISTING_ID = '44444444-4444-4444-8444-444444444444';
+
+        it('rejects the retired accommodationId alias with a 400 and never reaches the service', async () => {
+            const res = await post(ownerHeaders, { ...validBody, accommodationId: LISTING_ID });
+
+            expect(res.status).toBe(400);
+            expect(createCaptures).toHaveLength(0);
+        });
+
+        it('accepts entityType + entityId and hands them to the service', async () => {
+            const res = await post(ownerHeaders, {
+                ...validBody,
+                entityType: 'accommodation',
+                entityId: LISTING_ID
+            });
+
+            expect(res.status).toBe(201);
+            expect(createCaptures).toHaveLength(1);
+            expect(createCaptures[0]?.data).toMatchObject({
+                entityType: 'accommodation',
+                entityId: LISTING_ID
+            });
+        });
+
+        it('rejects a venue entityType on the accommodation door', async () => {
+            const res = await post(ownerHeaders, {
+                ...validBody,
+                entityType: 'venue',
+                entityId: LISTING_ID
+            });
+
+            expect(res.status).toBe(400);
+            expect(createCaptures).toHaveLength(0);
+        });
+    });
+
+    // -----------------------------------------------------------------------
     // Entitlement gate + service error propagation
     // -----------------------------------------------------------------------
 
