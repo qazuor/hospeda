@@ -95,6 +95,7 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     venueMenu: FileTextIcon,
     venueDailySpecial: CalendarIcon,
     venueEvents: MegaphoneIcon,
+    venueEventRecurrence: RefreshIcon,
     venueVideos: VideoIcon,
     menuItemPhotos: ImageIcon,
     multilingualMenu: GlobeIcon,
