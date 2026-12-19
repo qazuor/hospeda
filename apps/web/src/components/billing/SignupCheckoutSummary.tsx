@@ -9,7 +9,7 @@ import {
 } from '@/lib/billing/signup-checkout';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './SignupCheckout.module.css';
-import { formatSignupAmount, SignupPromoLine } from './SignupPromoLine';
+import { formatSignupAmount } from './SignupPromoLine';
 
 type Translate = ReturnType<typeof createTranslations>;
 
@@ -228,10 +228,6 @@ export function SignupCheckoutSummary({
                         },
                         ...chargeRows({ plan, locale, t, tPlural })
                     ]}
-                />
-                <SignupPromoLine
-                    plan={plan}
-                    locale={locale}
                 />
             </Section>
         </div>
