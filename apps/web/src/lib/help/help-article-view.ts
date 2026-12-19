@@ -249,7 +249,7 @@ export function buildHelpArticleView({
             audiencesOf
         });
     const render = (markdown: string): string =>
-        renderHelpMarkdown({ markdown: resolve(markdown), siteOrigin });
+        renderHelpMarkdown({ markdown: resolve(markdown), siteOrigin, locale });
 
     const sections = HELP_SECTION_KEYS.map((key): HelpSectionView => {
         let html: string;

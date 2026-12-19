@@ -17,6 +17,7 @@
  */
 
 import { type DefaultTreeAdapterMap, parseFragment } from 'parse5';
+import type { SupportedLocale } from '@/lib/i18n';
 import { renderContent } from '@/lib/render-content';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 
@@ -257,6 +258,8 @@ function topHeadingLevel(nodes: readonly Node[]): number | null {
  *
  * @param params.raw - Raw body field (Markdown, HTML or plain text).
  * @param params.siteOrigin - Public site origin, forwarded to the sanitizer.
+ * @param params.locale - Locale of the document; internal links are re-pointed
+ *   at it (HOS-3171).
  * @param params.baseLevel - Level the body's highest heading is moved to, so the
  *   body nests under the document's `##` section (default `3`: whatever the
  *   owner used as top heading becomes `###`, and the rest keep their relative
@@ -264,20 +267,22 @@ function topHeadingLevel(nodes: readonly Node[]): number | null {
  * @returns Markdown without raw HTML; `''` for empty input.
  *
  * @example
- * richTextToMarkdown({ raw: '<p>Hola <strong>mundo</strong></p>', siteOrigin: 'https://hospeda.com.ar' });
+ * richTextToMarkdown({ raw: '<p>Hola <strong>mundo</strong></p>', siteOrigin: 'https://hospeda.com.ar', locale: 'es' });
  * // → 'Hola **mundo**'
  */
 export function richTextToMarkdown({
     raw,
     siteOrigin,
+    locale,
     baseLevel = 3
 }: {
     readonly raw: string | null | undefined;
     readonly siteOrigin: string;
+    readonly locale: SupportedLocale;
     readonly baseLevel?: number;
 }): string {
     if (typeof raw !== 'string' || raw.trim().length === 0) return '';
-    const html = renderContent({ raw, siteOrigin });
+    const html = renderContent({ raw, siteOrigin, locale });
     const nodes = childrenOf(parseFragment(html));
     const top = topHeadingLevel(nodes);
     const offset = top === null ? 0 : Math.max(0, baseLevel - top);

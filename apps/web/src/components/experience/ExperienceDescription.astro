@@ -41,7 +41,7 @@ const { summary, description, richDescription, locale, blockLang } = Astro.props
 // Render rich markdown to HTML only when the field is present and non-empty.
 const richHtml =
     richDescription && richDescription.trim().length > 0
-        ? renderContent({ raw: richDescription, siteOrigin: '' })
+        ? renderContent({ raw: richDescription, siteOrigin: '', locale })
         : null;
 
 const descriptionText = renderPlain({ raw: description });

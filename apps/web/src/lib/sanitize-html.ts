@@ -17,6 +17,8 @@
  */
 
 import sanitize from 'sanitize-html';
+import type { SupportedLocale } from './i18n';
+import { localizeInternalHref } from './localize-internal-href';
 
 /** SVG-related tags allowed for icon content */
 const SVG_TAGS = [
@@ -232,6 +234,10 @@ function scrubUnsafeAttributes(attribs: Record<string, string>): Record<string, 
  *   used to distinguish internal vs external links. When provided, links that
  *   match this origin are kept "in place" (no `target="_blank"`). When omitted,
  *   ALL absolute http(s) links are treated as external (legacy behavior).
+ * @param params.locale - Optional locale of the page the HTML is rendered on.
+ *   When provided, every internal link is re-pointed at it via
+ *   `localizeInternalHref` (HOS-3171: an internal link always stays in the
+ *   page's language). When omitted, hrefs are kept as authored.
  * @returns Sanitized HTML string safe for use with `set:html`
  *
  * @example
@@ -245,10 +251,12 @@ function scrubUnsafeAttributes(attribs: Record<string, string>): Record<string, 
  */
 export function sanitizeHtml({
     html,
-    siteOrigin
+    siteOrigin,
+    locale
 }: {
     readonly html: string;
     readonly siteOrigin?: string;
+    readonly locale?: SupportedLocale;
 }): string {
     if (!html) return '';
 
@@ -283,6 +291,9 @@ export function sanitizeHtml({
                 } = scrubUnsafeAttributes({ ...attribs });
                 const next: Record<string, string> = { ...rest };
 
+                if (locale && typeof next.href === 'string') {
+                    next.href = localizeInternalHref({ href: next.href, locale, siteOrigin });
+                }
                 if (typeof next.href === 'string' && isExternalLink(next.href, siteOrigin)) {
                     next.target = '_blank';
                     next.rel = 'noopener noreferrer';

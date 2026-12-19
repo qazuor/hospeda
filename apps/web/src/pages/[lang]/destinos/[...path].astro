@@ -631,7 +631,8 @@ const rawDescription = typeof dest.contentHtml === 'string' && dest.contentHtml.
 	: description;
 const safeDescriptionHtml = renderContent({
 	raw: rawDescription,
-	siteOrigin: Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin
+	siteOrigin: Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin,
+	locale
 });
 
 // Thin-content guard (HOS-117 T-006 / US-3): a destination with no accommodations,

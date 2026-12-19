@@ -502,13 +502,15 @@ const richDescriptionSiteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.u
 const safeDescriptionHtml = accommodation.description
     ? renderRich({
           raw: accommodation.description,
-          siteOrigin: richDescriptionSiteOrigin
+          siteOrigin: richDescriptionSiteOrigin,
+          locale
       })
     : '';
 const safeRichDescriptionHtml = accommodation.richDescription
     ? renderRich({
           raw: accommodation.richDescription,
-          siteOrigin: richDescriptionSiteOrigin
+          siteOrigin: richDescriptionSiteOrigin,
+          locale
       })
     : '';
 
