@@ -13,6 +13,9 @@ export enum NewsletterDynamicEntityTypeEnum {
 export const ENABLED_DYNAMIC_ENTITY_TYPES: readonly NewsletterDynamicEntityTypeEnum[] = [
     NewsletterDynamicEntityTypeEnum.ACCOMMODATION,
     NewsletterDynamicEntityTypeEnum.VENUE,
+    NewsletterDynamicEntityTypeEnum.POST,
+    NewsletterDynamicEntityTypeEnum.EVENT,
     NewsletterDynamicEntityTypeEnum.EXPERIENCE,
+    NewsletterDynamicEntityTypeEnum.PARTNER,
     NewsletterDynamicEntityTypeEnum.WHATS_NEW
 ] as const;

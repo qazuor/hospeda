@@ -29,6 +29,10 @@ describe('GET /dynamic-sources', () => {
         const featuredListingSources = ['most_viewed', 'newest', 'top_rated', 'featured'].map(
             (source) => ({ source, enabled: true })
         );
+        const contentSources = ['newest', 'most_viewed'].map((source) => ({
+            source,
+            enabled: true
+        }));
         const response = await buildApp({ allowed: true }).request(
             '/api/v1/admin/newsletter/dynamic-sources'
         );
@@ -41,10 +45,10 @@ describe('GET /dynamic-sources', () => {
                     sources: featuredListingSources
                 },
                 { entityType: 'VENUE', enabled: true, sources: featuredListingSources },
-                { entityType: 'POST', enabled: false, sources: [] },
-                { entityType: 'EVENT', enabled: false, sources: [] },
+                { entityType: 'POST', enabled: true, sources: contentSources },
+                { entityType: 'EVENT', enabled: true, sources: contentSources },
                 { entityType: 'EXPERIENCE', enabled: true, sources: featuredListingSources },
-                { entityType: 'PARTNER', enabled: false, sources: [] },
+                { entityType: 'PARTNER', enabled: true, sources: contentSources },
                 {
                     entityType: 'WHATS_NEW',
                     enabled: true,

@@ -11,11 +11,13 @@ import { DynamicResolutionError } from './dynamic-resolution.error.js';
 import type {
     DroppedItem,
     DynamicSourcePort,
-    FetchCandidatesInput
+    FetchCandidatesInput,
+    PartnerPresencePort
 } from './dynamic-source.port.js';
 import { eligibleListingPredicate } from './eligible-listing.predicate.js';
 import { getDynamicListingTable } from './listing-tables.js';
 import { CARD_LOADERS, SOURCE_RESOLVERS } from './registries.js';
+import { revalidateDynamicEntity } from './revalidate-dynamic-entity.js';
 
 /** Read-only Drizzle adapter for mixed blocks and an injected site origin. */
 export class DrizzleDynamicSource implements DynamicSourcePort {
@@ -23,6 +25,7 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
     private readonly siteUrl: string;
     private readonly ctx?: ServiceContext;
     private readonly whatsNewPort?: DynamicSourcePort;
+    private readonly partnerPresence?: PartnerPresencePort;
 
     /** Construct an adapter without opening a connection or reading environment values. */
     constructor(input: {
@@ -30,11 +33,24 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
         readonly entityType?: NewsletterDynamicEntityTypeEnum;
         readonly ctx?: ServiceContext;
         readonly whatsNewPort?: DynamicSourcePort;
+        readonly partnerPresence?: PartnerPresencePort;
     }) {
         this.entityType = input.entityType;
         this.siteUrl = input.siteUrl;
         this.ctx = input.ctx;
         this.whatsNewPort = input.whatsNewPort;
+        this.partnerPresence = input.partnerPresence;
+    }
+
+    /** Return the same composition bound to the dispatch transaction. */
+    withTx(tx: NonNullable<ServiceContext['tx']>): DynamicSourcePort {
+        return new DrizzleDynamicSource({
+            siteUrl: this.siteUrl,
+            entityType: this.entityType,
+            ctx: { ...this.ctx, tx },
+            whatsNewPort: this.whatsNewPort,
+            partnerPresence: this.partnerPresence
+        });
     }
 
     /** Fetch a stable ranked selection from the entity/source registry. */
@@ -48,7 +64,7 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
             throw new DynamicResolutionError({ code: 'DYNAMIC_ENTITY_TYPE_MISMATCH' });
         if (!resolver || resolver === 'external')
             throw new DynamicResolutionError({ code: 'SOURCE_NOT_SUPPORTED_FOR_ENTITY' });
-        return resolver({ ...input, block, ctx: this.ctx });
+        return resolver({ ...input, block, ctx: this.ctx, partnerPresence: this.partnerPresence });
     }
 
     /** Preserve incoming order while removing items that no longer satisfy the shared predicate. */
@@ -59,6 +75,18 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
         }
         if (this.entityType && block.entityType !== this.entityType)
             throw new DynamicResolutionError({ code: 'DYNAMIC_ENTITY_TYPE_MISMATCH' });
+        if (
+            block.entityType === NewsletterDynamicEntityTypeEnum.POST ||
+            block.entityType === NewsletterDynamicEntityTypeEnum.EVENT ||
+            block.entityType === NewsletterDynamicEntityTypeEnum.PARTNER
+        ) {
+            return revalidateDynamicEntity({
+                ...input,
+                block,
+                ctx: this.ctx,
+                partnerPresence: this.partnerPresence
+            });
+        }
         if (!input.ids.length) return { validIds: [], dropped: [] };
         const db = this.ctx?.tx ?? getDb();
         const table = getDynamicListingTable(block);
@@ -112,6 +140,11 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
         if (!loader || loader === 'external') {
             throw new DynamicResolutionError({ code: 'ENTITY_TYPE_NOT_ENABLED' });
         }
-        return loader({ ...input, siteUrl: this.siteUrl, ctx: this.ctx });
+        return loader({
+            ...input,
+            siteUrl: this.siteUrl,
+            ctx: this.ctx,
+            partnerPresence: this.partnerPresence
+        });
     }
 }

@@ -1,5 +1,6 @@
 import type { Locale } from '@repo/i18n';
 import type { DynamicBlockConfig, NewsletterDynamicEntityTypeEnum } from '@repo/schemas';
+import type { ServiceContext } from '../../../types/index.js';
 
 /** Plain-text card content for one locale; only HTTPS images are allowed. */
 export interface DynamicCard {
@@ -14,6 +15,12 @@ export interface DynamicCard {
      * ordered by `rank`; with a single group no heading is shown.
      */
     readonly section?: { readonly key: string; readonly rank: number; readonly title: string };
+}
+
+/** API-owned partner presence check; absence of this port fails closed. */
+export interface PartnerPresencePort {
+    /** Return only owners whose effective set grants the public partner page. */
+    goldOwnerIds(input: { readonly ownerUserIds: readonly string[] }): Promise<ReadonlySet<string>>;
 }
 
 /** Publication bounds for a recurring What’s New edition. */
@@ -44,6 +51,8 @@ export interface FetchCandidatesInput {
 
 /** Data access needed by the write-free newsletter resolver. */
 export interface DynamicSourcePort {
+    /** Bind the port to a transaction for the final pinned-selection guard. */
+    withTx?(tx: NonNullable<ServiceContext['tx']>): DynamicSourcePort;
     fetchCandidates(input: FetchCandidatesInput): Promise<readonly string[]>;
     revalidate(input: {
         readonly block: DynamicBlockConfig;
@@ -56,6 +65,8 @@ export interface DynamicSourcePort {
         readonly ids: readonly string[];
         readonly locales: readonly Locale[];
         readonly entityType?: NewsletterDynamicEntityTypeEnum;
+        /** Required for EVENT cards; never substituted with the system clock. */
+        readonly now?: Date;
         readonly audienceRoles?: FetchCandidatesInput['audienceRoles'];
     }): Promise<ReadonlyMap<string, LocalizedCard>>;
 }

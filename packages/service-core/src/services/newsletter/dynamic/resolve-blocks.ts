@@ -100,7 +100,8 @@ async function resolveOne(input: {
     const loadedCards = await request.port.loadCards({
         ids: selected,
         locales: request.locales,
-        entityType: block.entityType
+        entityType: block.entityType,
+        now: request.now
     });
     // A concurrent hard deletion must not make an empty card satisfy minItems.
     const itemIds = selected.filter((id) => {

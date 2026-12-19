@@ -4,7 +4,10 @@ import {
 } from '@repo/schemas';
 import type { CardLoader } from './accommodation-card.loader.js';
 import { loadAccommodationCards } from './accommodation-card.loader.js';
+import { loadEventCards } from './event-card.loader.js';
 import { loadExperienceCards, loadVenueCards } from './listing-card.loader.js';
+import { loadPartnerCards } from './partner-card.loader.js';
+import { loadPostCards } from './post-card.loader.js';
 import { mostViewedSource } from './sources/most-viewed.source.js';
 import { newestSource } from './sources/newest.source.js';
 import type { SourceResolver } from './sources/source.types.js';
@@ -16,18 +19,22 @@ const listingSources = {
     [Source.TOP_RATED]: topRatedSource
 };
 const featuredListingSources = { ...listingSources, [Source.FEATURED]: newestSource };
+const contentSources = {
+    [Source.NEWEST]: newestSource,
+    [Source.MOST_VIEWED]: mostViewedSource
+};
 
-/** Explicit support matrix; disabled entity types deliberately have no sources. */
+/** Explicit support matrix; each entity exposes only its operational sources. */
 export const SOURCE_RESOLVERS: Record<
     Entity,
     Partial<Record<Source, SourceResolver | 'external'>>
 > = {
     [Entity.ACCOMMODATION]: featuredListingSources,
     [Entity.VENUE]: featuredListingSources,
-    [Entity.POST]: {},
-    [Entity.EVENT]: {},
+    [Entity.POST]: contentSources,
+    [Entity.EVENT]: contentSources,
     [Entity.EXPERIENCE]: featuredListingSources,
-    [Entity.PARTNER]: {},
+    [Entity.PARTNER]: contentSources,
     [Entity.WHATS_NEW]: { [Source.PUBLISHED_SINCE_LAST_EDITION]: 'external' }
 };
 
@@ -35,9 +42,9 @@ export const SOURCE_RESOLVERS: Record<
 export const CARD_LOADERS: Record<Entity, CardLoader | 'external' | null> = {
     [Entity.ACCOMMODATION]: loadAccommodationCards,
     [Entity.VENUE]: loadVenueCards,
-    [Entity.POST]: null,
-    [Entity.EVENT]: null,
+    [Entity.POST]: loadPostCards,
+    [Entity.EVENT]: loadEventCards,
     [Entity.EXPERIENCE]: loadExperienceCards,
-    [Entity.PARTNER]: null,
+    [Entity.PARTNER]: loadPartnerCards,
     [Entity.WHATS_NEW]: 'external'
 };
