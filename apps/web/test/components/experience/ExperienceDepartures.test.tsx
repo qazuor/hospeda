@@ -19,7 +19,7 @@ vi.mock('../../../src/lib/api/endpoints-protected-addons', () => ({
 const DEPARTURE_OFFER = {
     productId: '11111111-1111-4111-8111-111111111111',
     addonVersionId: '22222222-2222-4222-8222-222222222222',
-    slug: 'experience-departures',
+    slug: 'fixture-departure-pack',
     name: 'Departure Pack',
     description: null,
     chargeKind: 'PERIODICO',
@@ -88,7 +88,7 @@ it('shows effective usage, a catalog buy panel at the cap, and cancels a full de
     const addon = await screen.findByRole('link', { name: /Departure Pack/ });
     expect(addon).toHaveAttribute(
         'href',
-        '/en/mi-cuenta/complementos/?product=experience-departures#addons-experience'
+        '/en/mi-cuenta/complementos/?product=fixture-departure-pack#addons-experience'
     );
     expect(screen.getByRole('link', { name: 'View my subscription' })).toBeInTheDocument();
 
@@ -138,7 +138,7 @@ it('shows the catalog add-on and secondary plan action after a create limit erro
     // Assert
     expect(await screen.findByRole('link', { name: /Departure Pack/ })).toHaveAttribute(
         'href',
-        '/en/mi-cuenta/complementos/?product=experience-departures#addons-experience'
+        '/en/mi-cuenta/complementos/?product=fixture-departure-pack#addons-experience'
     );
     expect(screen.getByRole('link', { name: 'View my subscription' })).toBeInTheDocument();
 });

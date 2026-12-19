@@ -23,7 +23,7 @@ vi.mock('@/lib/api/endpoints-protected', () => ({
 const selectedOffer = {
     productId: '123e4567-e89b-42d3-a456-426614174101',
     addonVersionId: '123e4567-e89b-42d3-a456-426614174102',
-    slug: 'venue-menu-translations',
+    slug: 'fixture-menu-pack',
     name: 'Menu Translations',
     description: null,
     chargeKind: 'PERIODICO',
