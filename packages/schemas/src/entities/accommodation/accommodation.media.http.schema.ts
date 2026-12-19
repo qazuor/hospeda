@@ -25,15 +25,15 @@
  * `httpToDomainAccommodation*` converters' own tests. The runtime rejection is
  * what an HTTP boundary actually needs; its clients are not TypeScript.
  *
- * Videos stay writable on both paths unchanged: they are external
- * YouTube/Vimeo URLs, not uploaded assets, and their caller-controlled
- * `moderationState` is a recorded follow-up (out of HOS-3160's scope).
+ * Videos stay writable on both paths, restricted by HOS-3168 to YouTube,
+ * Vimeo and Dailymotion links with a server-set `moderationState`.
  *
  * @module accommodation/media-http-schema
  */
 
 import { z } from 'zod';
 import { mediaAssetUrl } from '../../common/media.schema.js';
+import { ownerVideoUrl } from '../../common/owner-video-url.schema.js';
 
 /**
  * HTTP-compatible image shape accepted from web clients.
@@ -68,12 +68,18 @@ export const HttpImageSchema = z.object({
     height: z.number().int().positive().optional()
 });
 
-/** Embedded video shape accepted from web clients. */
+/**
+ * Embedded video shape accepted from web clients (HOS-3168).
+ *
+ * The URL must be a YouTube, Vimeo or Dailymotion link. There is deliberately
+ * NO `moderationState`: the caller never decides it. Zod drops the key if a
+ * client still sends it and `normaliseHttpMedia` stamps `APPROVED` on the way
+ * out, the same contract venues and experiences have (HOS-2258).
+ */
 export const HttpVideoSchema = z.object({
-    url: mediaAssetUrl('zodError.common.media.video.url.invalid'),
+    url: ownerVideoUrl('zodError.common.media.video.url.invalid'),
     caption: z.string().optional(),
-    description: z.string().optional(),
-    moderationState: z.string().optional()
+    description: z.string().optional()
 });
 
 /**

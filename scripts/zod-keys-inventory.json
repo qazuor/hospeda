@@ -152,7 +152,7 @@
         "zodError.admin.search.experienceReview.userId.uuid",
         "zodError.admin.search.newsletterCampaign.titleSearch.max",
         "zodError.admin.search.newsletterSubscriber.emailSearch.max",
-        "zodError.admin.search.ownerPromotion.accommodationId.uuid",
+        "zodError.admin.search.ownerPromotion.entityId.uuid",
         "zodError.admin.search.ownerPromotion.ownerId.uuid",
         "zodError.admin.search.page.positive",
         "zodError.admin.search.pageSize.max",

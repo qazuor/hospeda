@@ -164,4 +164,32 @@ describe('Admin OwnerPromotion List — lifecycleState filter (AC-001-01)', () =
             expect(query).toHaveProperty('status', 'all');
         });
     });
+
+    describe('target filter (HOS-2361)', () => {
+        const LISTING_ID = '44444444-4444-4444-8444-444444444444';
+
+        it('rejects the retired accommodationId query alias with a 400', async () => {
+            // Arrange / Act
+            const res = await app.request(`${base}?accommodationId=${LISTING_ID}`, {
+                headers: makeHeaders(adminActor)
+            });
+
+            // Assert
+            expect(res.status).toBe(400);
+            expect(mockRef.adminList).not.toHaveBeenCalled();
+        });
+
+        it('accepts entityType + entityId and passes them to adminList', async () => {
+            // Arrange / Act
+            const res = await app.request(
+                `${base}?entityType=accommodation&entityId=${LISTING_ID}`,
+                { headers: makeHeaders(adminActor) }
+            );
+
+            // Assert
+            expect(res.status).toBe(200);
+            const [, query] = mockRef.adminList.mock.calls[0] as [unknown, Record<string, unknown>];
+            expect(query).toMatchObject({ entityType: 'accommodation', entityId: LISTING_ID });
+        });
+    });
 });
