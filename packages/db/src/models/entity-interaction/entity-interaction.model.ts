@@ -14,6 +14,7 @@
  */
 
 import type { EntityInteractionKind, StoredInteractionEntityType } from '@repo/schemas';
+import { EntityInteractionKindEnum } from '@repo/schemas';
 import { getLocalDayWindow, getLocalMonthWindow } from '@repo/utils';
 import { sql } from 'drizzle-orm';
 import { getDb, withTransaction } from '../../client.ts';
@@ -75,6 +76,26 @@ export interface EntityEngagementClickRows {
     }[];
     /** Deduplicated contact attempts per Argentina calendar day (sparse). */
     readonly daily: readonly { readonly date: string; readonly total: number }[];
+}
+
+/** Input to record one impression per event, deduplicated per visitor and local day (HOS-2265). */
+export interface InsertEventImpressionsInput {
+    /** Entity type of the listing (`VENUE`). */
+    readonly entityType: StoredInteractionEntityType;
+    /** UUID of the listing the events belong to. */
+    readonly entityId: string;
+    /** Event ids to record an impression for. Foreign ids are dropped by the venue filter. */
+    readonly eventIds: readonly string[];
+    /** Salted daily hash of the visitor fingerprint. */
+    readonly visitorHash: string;
+}
+
+/** Aggregated `total`/`unique` for one event and one kind (HOS-2265). */
+export interface EntityEventStatsRow {
+    readonly eventId: string;
+    readonly kind: EntityInteractionKind;
+    readonly unique: number;
+    readonly total: number;
 }
 
 /**
@@ -464,6 +485,193 @@ export class EntityInteractionModel {
                 logError('entityInteractions', 'insertInteraction', logContext, err);
             } catch {}
             throw new DbError('entityInteractions', 'insertInteraction', logContext, err.message);
+        }
+    }
+
+    /**
+     * Records one `EVENT_IMPRESSION` per event, deduplicated per (visitor, event,
+     * Argentina calendar day) in ONE statement (HOS-2265).
+     *
+     * The visitor hash is salted daily, so "same `visitor_hash` + same event +
+     * same local day" is one impression. The `NOT EXISTS` guard re-checks the
+     * local day as well, so a row written just before midnight is not dropped by
+     * a hash that has since rotated. Foreign ids never survive: the SELECT only
+     * reads rows of `venue_events` whose `venue_id` is the entity.
+     *
+     * @param input - The listing, the event ids and the visitor hash.
+     * @param tx - Optional transaction client.
+     * @returns The number of rows inserted.
+     * @throws {DbError} If the statement fails.
+     */
+    async insertEventImpressions(
+        input: InsertEventImpressionsInput,
+        tx?: DrizzleClient
+    ): Promise<number> {
+        if (input.eventIds.length === 0) return 0;
+        const db = this.getClient(tx);
+        const logContext = {
+            entityType: input.entityType,
+            entityId: input.entityId,
+            eventCount: input.eventIds.length
+        };
+        try {
+            const idList = sql.join(
+                input.eventIds.map((id) => sql`${id}::uuid`),
+                sql`, `
+            );
+            const result = await db.execute(sql`
+                INSERT INTO entity_interactions
+                    (entity_type, entity_id, kind, event_id, visitor_hash, occurred_at)
+                SELECT
+                    ${input.entityType}::entity_type_enum,
+                    ${input.entityId}::uuid,
+                    ${EntityInteractionKindEnum.EVENT_IMPRESSION}::entity_interaction_kind_enum,
+                    e.id,
+                    ${input.visitorHash},
+                    now()
+                FROM venue_events e
+                WHERE e.venue_id = ${input.entityId}::uuid
+                  AND e.id IN (${idList})
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM entity_interactions ei
+                      WHERE ei.entity_type = ${input.entityType}::entity_type_enum
+                        AND ei.entity_id = ${input.entityId}::uuid
+                        AND ei.kind = ${EntityInteractionKindEnum.EVENT_IMPRESSION}::entity_interaction_kind_enum
+                        AND ei.event_id = e.id
+                        AND ei.visitor_hash = ${input.visitorHash}
+                        AND DATE_TRUNC('day', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()})
+                            = DATE_TRUNC('day', now() AT TIME ZONE ${marketTimezoneSql()})
+                  )
+            `);
+            const written = (result as { rowCount?: number | null }).rowCount ?? 0;
+            try {
+                logQuery('entityInteractions', 'insertEventImpressions', logContext, { written });
+            } catch {}
+            return written;
+        } catch (error) {
+            const err = toSafeDbError(error);
+            try {
+                logError('entityInteractions', 'insertEventImpressions', logContext, err);
+            } catch {}
+            throw new DbError(
+                'entityInteractions',
+                'insertEventImpressions',
+                logContext,
+                err.message
+            );
+        }
+    }
+
+    /**
+     * Per-event, per-kind `total`/`unique` for the two event kinds over a
+     * rolling window, for ONE venue (HOS-2265).
+     *
+     * `total` follows the established contact rule for `TICKET_CLICK` (distinct
+     * visitor + 30-minute bucket, as in {@link EntityInteractionModel.getClickStatsForEntity});
+     * `EVENT_IMPRESSION` counts its deduplicated rows (one per visitor-event-day,
+     * guaranteed by the insert). `unique` is always `COUNT(DISTINCT visitor_hash)`.
+     * The result is filtered by BOTH the entity id and the venue's own event ids,
+     * so a received foreign id can never leak another venue's rows.
+     *
+     * @param input - The listing, its event ids and the rolling window in days.
+     * @param tx - Optional transaction client.
+     * @returns One row per (event, kind) with any rows in the window.
+     * @throws {DbError} If a query fails.
+     */
+    async getEventStatsForVenue(
+        input: {
+            readonly entityType: StoredInteractionEntityType;
+            readonly entityId: string;
+            readonly eventIds: readonly string[];
+            readonly windowDays: number;
+        },
+        tx?: DrizzleClient
+    ): Promise<readonly EntityEventStatsRow[]> {
+        if (input.eventIds.length === 0) return [];
+        const db = this.getClient(tx);
+        const windowStart = new Date(Date.now() - input.windowDays * 24 * 60 * 60 * 1000);
+        const logContext = {
+            entityType: input.entityType,
+            entityId: input.entityId,
+            windowDays: input.windowDays,
+            eventCount: input.eventIds.length
+        };
+        try {
+            const idList = sql.join(
+                input.eventIds.map((id) => sql`${id}::uuid`),
+                sql`, `
+            );
+            const ticketRows = await db.execute<
+                { eventId: string; unique: string | number; total: string | number } & Record<
+                    string,
+                    unknown
+                >
+            >(sql`
+                SELECT
+                    event_id::text AS "eventId",
+                    COUNT(DISTINCT visitor_hash)::int AS "unique",
+                    COUNT(DISTINCT (
+                        visitor_hash,
+                        FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
+                    ))::int AS total
+                FROM entity_interactions
+                WHERE entity_type = ${input.entityType}::entity_type_enum
+                  AND entity_id = ${input.entityId}::uuid
+                  AND kind = ${EntityInteractionKindEnum.TICKET_CLICK}::entity_interaction_kind_enum
+                  AND event_id IN (${idList})
+                  AND occurred_at > ${windowStart}
+                GROUP BY event_id
+            `);
+            const impressionRows = await db.execute<
+                { eventId: string; unique: string | number; total: string | number } & Record<
+                    string,
+                    unknown
+                >
+            >(sql`
+                SELECT
+                    event_id::text AS "eventId",
+                    COUNT(DISTINCT visitor_hash)::int AS "unique",
+                    COUNT(*)::int AS total
+                FROM entity_interactions
+                WHERE entity_type = ${input.entityType}::entity_type_enum
+                  AND entity_id = ${input.entityId}::uuid
+                  AND kind = ${EntityInteractionKindEnum.EVENT_IMPRESSION}::entity_interaction_kind_enum
+                  AND event_id IN (${idList})
+                  AND occurred_at > ${windowStart}
+                GROUP BY event_id
+            `);
+            const rows: EntityEventStatsRow[] = [
+                ...ticketRows.rows.map((row) => ({
+                    eventId: row.eventId,
+                    kind: EntityInteractionKindEnum.TICKET_CLICK,
+                    unique: Number(row.unique),
+                    total: Number(row.total)
+                })),
+                ...impressionRows.rows.map((row) => ({
+                    eventId: row.eventId,
+                    kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                    unique: Number(row.unique),
+                    total: Number(row.total)
+                }))
+            ];
+            try {
+                logQuery('entityInteractions', 'getEventStatsForVenue', logContext, {
+                    rows: rows.length
+                });
+            } catch {}
+            return rows;
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError('entityInteractions', 'getEventStatsForVenue', logContext, err);
+            } catch {}
+            throw new DbError(
+                'entityInteractions',
+                'getEventStatsForVenue',
+                logContext,
+                err.message
+            );
         }
     }
 
