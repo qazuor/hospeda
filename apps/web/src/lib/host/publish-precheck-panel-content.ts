@@ -176,7 +176,11 @@ export interface ResolvePrecheckPanelContentParams {
      * caller (HOS-2632). Absent when the catalog has none: only the plan change is offered.
      * Ignored by decisions that are not at the cap.
      */
-    readonly capAddon?: { readonly name: string; readonly priceLabel: string };
+    readonly capAddon?: {
+        readonly slug: string;
+        readonly name: string;
+        readonly priceLabel: string;
+    };
 }
 
 // ---------------------------------------------------------------------------
@@ -226,7 +230,7 @@ export function resolvePrecheckPanelContent(
         ? {
               kind: 'link',
               variant: 'secondary',
-              href: capAddonHref({ locale, vertical }),
+              href: capAddonHref({ locale, vertical, slug: capAddon.slug }),
               labelKey: CAP_ADDON_CTA_KEY,
               labelFallback: 'Ampliar con {{name}} ({{price}})',
               labelParams: { name: capAddon.name, price: capAddon.priceLabel }

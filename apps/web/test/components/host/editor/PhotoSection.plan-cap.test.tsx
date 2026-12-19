@@ -105,7 +105,7 @@ const defaultProps: PhotoSectionProps = {
  * old billing (HOS-1637, AC:B13a:20), so it is the plan upgrade.
  */
 const PLAN_HREF = '/es/mi-cuenta/suscripcion/';
-const ADDONS_HREF = '/es/mi-cuenta/complementos/#addons-accommodation';
+const ADDONS_HREF = '/es/mi-cuenta/complementos/?product=photo-pack#addons-accommodation';
 
 /** Build N gallery-only rows (never featured) for `listMedia`. */
 function buildGalleryRows(count: number) {

@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({
     update: vi.fn(),
     patch: vi.fn(),
     remove: vi.fn(),
-    limitMessage: vi.fn()
+    limitMessage: vi.fn(),
+    offers: vi.fn()
 }));
 vi.mock('../../../src/lib/api/endpoints-protected', () => ({
     venuePromotionsApi: {
@@ -21,7 +22,17 @@ vi.mock('../../../src/lib/api/endpoints-protected', () => ({
         update: mocks.update,
         patch: mocks.patch,
         remove: mocks.remove
+    },
+    experiencePromotionsApi: {
+        list: mocks.list,
+        create: mocks.create,
+        update: mocks.update,
+        patch: mocks.patch,
+        remove: mocks.remove
     }
+}));
+vi.mock('../../../src/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: mocks.offers }
 }));
 const entitlements = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('../../../src/lib/entitlements-cache', () => ({
@@ -54,6 +65,30 @@ vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
 beforeEach(() => {
     vi.clearAllMocks();
     entitlements.read.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
+    mocks.offers.mockResolvedValue({ ok: true, data: { items: [] } });
+    mocks.limitMessage.mockReturnValue({
+        title: 'Límite',
+        message: 'Límite localizado',
+        action: { label: 'Ver mi suscripción', href: '/es/mi-cuenta/suscripcion/' }
+    });
+});
+
+const promotionAddon = (vertical: 'venue' | 'experience') => ({
+    productId: `11111111-1111-4111-8111-11111111111${vertical === 'venue' ? '1' : '2'}`,
+    addonVersionId: '22222222-2222-4222-8222-222222222222',
+    slug: `${vertical}-promotions`,
+    name: vertical === 'venue' ? 'Venue Promos' : 'Experience Promos',
+    description: null,
+    chargeKind: 'PERIODICO',
+    cycle: 'monthly',
+    price: vertical === 'venue' ? 100 : 200,
+    currency: 'ARS',
+    compatibleVerticals: [vertical],
+    grantedKeys: ['max_active_promotions'],
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    validity: 'WHILE_SUBSCRIPTION_ALIVE',
+    validityDays: null,
+    freeUnderGrantVerticals: []
 });
 
 const promotion = {
@@ -387,6 +422,39 @@ describe('VenuePromotionsManager', () => {
         ).toBeInTheDocument();
     });
 
+    it('uses the manager vertical to isolate shared promotion add-ons', async () => {
+        // Arrange
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: { items: [], meta: { activeCount: 5, maxActive: 5 } }
+        });
+        mocks.offers.mockResolvedValue({
+            ok: true,
+            data: { items: [promotionAddon('venue'), promotionAddon('experience')] }
+        });
+
+        // Act
+        render(
+            <VenuePromotionsManager
+                vertical="experience"
+                listingId="experience-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+
+        // Assert
+        const addon = await screen.findByRole('link', { name: /Experience Promos/ });
+        expect(addon).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/complementos/?product=experience-promotions#addons-experience'
+        );
+        expect(screen.queryByRole('link', { name: /Venue Promos/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ver mi suscripción' })).toBeInTheDocument();
+    });
+
     it('shows only the moderated free-text field for a special offer and caps percentages at 100', async () => {
         mocks.list.mockResolvedValue({
             ok: true,
@@ -498,7 +566,6 @@ describe('VenuePromotionsManager', () => {
                 message: 'raw api message'
             }
         });
-        mocks.limitMessage.mockReturnValue({ message: 'Límite localizado' });
         render(
             <VenuePromotionsManager
                 listingId="venue-id"
