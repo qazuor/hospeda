@@ -16,7 +16,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Ledger identity of this migration; `contentOnly` so fresh databases run it for real. */
 export const meta = {
-    name: '0236-hos-2280-venue-events-grants',
+    name: '0238-hos-2280-venue-events-grants',
     group: 'required',
     destructive: false,
     contentOnly: true

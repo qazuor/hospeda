@@ -3,7 +3,7 @@ import {
     PRODUCTION_PLAN_VENUE_EVENT_ENTITLEMENT_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_LIMIT_GRANTS
 } from '../../src/catalog/next-version-entitlements.js';
-import * as migration from '../../src/data-migrations/0236-hos-2280-venue-events-grants.js';
+import * as migration from '../../src/data-migrations/0238-hos-2280-venue-events-grants.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { logger } from '../../src/utils/logger.js';
 
@@ -37,7 +37,7 @@ function makeCtx(responses: Array<Record<string, unknown>> = []) {
     return { ctx, statements };
 }
 
-describe('0236-hos-2280-venue-events-grants', () => {
+describe('0238-hos-2280-venue-events-grants', () => {
     it('uses the required content-only additive lane and resets it only after success', async () => {
         // Arrange
         const { ctx, statements } = makeCtx([

@@ -10,7 +10,7 @@ import {
     PRODUCTION_PLAN_VENUE_EVENT_ENTITLEMENT_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_LIMIT_GRANTS
 } from '../../src/catalog/next-version-entitlements.js';
-import { up } from '../../src/data-migrations/0236-hos-2280-venue-events-grants.js';
+import { up } from '../../src/data-migrations/0238-hos-2280-venue-events-grants.js';
 import { scratchDatabase } from './support/scratch-database.js';
 
 const database = scratchDatabase({ name: 'hospeda_it_hos2280_events' });
@@ -58,7 +58,7 @@ async function limitValues(versionId: string): Promise<number[]> {
     return rows.map(({ value }) => value);
 }
 
-describe('0236 — venue event grants on a real database', () => {
+describe('0238 — venue event grants on a real database', () => {
     it('grants every version, preserves a conflict, and inserts zero on the second run', async () => {
         // Arrange
         const targets = await targetVersions();
