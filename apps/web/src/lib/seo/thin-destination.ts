@@ -29,6 +29,36 @@ export interface DestinationCounts {
  */
 export const DESTINATION_TYPE_DEPARTMENT = 'DEPARTMENT' as const;
 
+/** `DestinationTypeEnum.PROVINCE` — hierarchy level 2. */
+export const DESTINATION_TYPE_PROVINCE = 'PROVINCE' as const;
+
+/**
+ * The destination types whose pages list their WHOLE subtree's accommodations
+ * and events (HOS-3154; the province by owner decision, 19/12/2026). Every
+ * surface that judges those pages (the detail page, its `/alojamientos/` and
+ * `/eventos/` listings, the sitemap and `llms.txt`) reads its accommodation and
+ * event counts over the subtree for these types, and over the destination
+ * itself for every other type.
+ */
+export const SUBTREE_LISTING_DESTINATION_TYPES: ReadonlySet<string> = new Set([
+    DESTINATION_TYPE_DEPARTMENT,
+    DESTINATION_TYPE_PROVINCE
+]);
+
+/**
+ * Whether a destination of this type lists its whole subtree.
+ *
+ * @param params.destinationType - The destination's hierarchy type.
+ * @returns `true` for a department or a province.
+ */
+export function listsDestinationSubtree({
+    destinationType
+}: {
+    readonly destinationType: string | null | undefined;
+}): boolean {
+    return !!destinationType && SUBTREE_LISTING_DESTINATION_TYPES.has(destinationType);
+}
+
 /**
  * Decide whether a destination is thin/empty (no accommodations, events, or
  * attractions) and therefore must be `noindex`ed and excluded from the sitemap.
@@ -55,13 +85,17 @@ export function isThinDestination(counts: DestinationCounts): boolean {
  * the plain {@link isThinDestination} would de-index all ten departments. A
  * department is instead indexable when at least one of its child cities is
  * indexable (not thin). Every other level (country, region, province, city,
- * town, neighborhood) keeps the own-counts rule — this is never widened.
+ * town, neighborhood) is judged by `counts` — this is never widened. For a
+ * province those counts carry its SUBTREE's accommodations and events
+ * ({@link resolveDestinationSubtreeCounts} in `destination-subtree-counts.ts`),
+ * the same totals its page lists.
  *
  * The destination detail page and the dynamic sitemap both call THIS function,
  * so they cannot drift apart on the rule (the same guarantee HOS-3082 gave
  * {@link isThinDestination}).
  *
- * @param params.counts - The destination's own counts (ignored for a department).
+ * @param params.counts - The destination's counts: its own, except accommodations
+ *   and events over its subtree for a province (ignored for a department).
  * @param params.destinationType - The destination's hierarchy type.
  * @param params.childCityCounts - Counts of the department's child cities, when
  *   the caller resolved them. Empty when the destination has none.

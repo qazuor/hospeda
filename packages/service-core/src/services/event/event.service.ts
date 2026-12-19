@@ -1,4 +1,5 @@
 import {
+    buildDestinationSubtreeCondition,
     buildSearchCondition,
     type DrizzleClient,
     EventMediaModel,
@@ -790,31 +791,50 @@ export class EventService extends BaseCrudService<
     }
 
     /**
-     * Resolves location IDs for a given destination UUID.
+     * Resolves the `event_location` IDs that a destination filter allows.
      *
      * Queries `event_locations` for all active (not soft-deleted) rows whose
-     * `destination_id` matches the supplied UUID and returns their primary keys.
-     * Returns `null` when `destinationId` is undefined (no filter needed) and
-     * returns an empty array when the destination exists but has no locations.
+     * `destination_id` matches `destinationId` and/or falls inside the subtree of
+     * `ancestorId` (HOS-3154: a department reaches its cities' events; the
+     * ancestor itself is included). Both together are their intersection.
+     * The subtree is resolved in the same statement
+     * (`buildDestinationSubtreeCondition`), never as one query per city.
      *
-     * @param destinationId - The destination UUID to resolve, or undefined.
+     * Returns `null` when neither filter is set (no filter needed) and an empty
+     * array when the filter matches no location.
+     *
+     * @param input - Object wrapper (RO-RO).
+     * @param input.destinationId - Exact destination UUID, or undefined.
+     * @param input.ancestorId - Subtree root UUID, or undefined.
      * @returns Array of location UUIDs, or null when the filter should be skipped.
      */
-    private async _resolveLocationIdsForDestination(
-        destinationId: string | undefined
-    ): Promise<string[] | null> {
-        if (!destinationId) return null;
+    private async _resolveLocationIdsForDestination({
+        destinationId,
+        ancestorId
+    }: {
+        readonly destinationId: string | undefined;
+        readonly ancestorId: string | undefined;
+    }): Promise<string[] | null> {
+        if (!destinationId && !ancestorId) return null;
+
+        const conditions: SQL[] = [isNull(eventLocationsTable.deletedAt)];
+        if (destinationId) {
+            conditions.push(eq(eventLocationsTable.destinationId, destinationId));
+        }
+        if (ancestorId) {
+            conditions.push(
+                buildDestinationSubtreeCondition({
+                    column: eventLocationsTable.destinationId,
+                    ancestorId
+                })
+            );
+        }
 
         const db = getDb();
         const rows = await db
             .select({ id: eventLocationsTable.id })
             .from(eventLocationsTable)
-            .where(
-                and(
-                    eq(eventLocationsTable.destinationId, destinationId),
-                    isNull(eventLocationsTable.deletedAt)
-                )
-            );
+            .where(and(...conditions));
 
         return rows.map((row) => row.id);
     }
@@ -822,8 +842,8 @@ export class EventService extends BaseCrudService<
     /**
      * Executes the search for events.
      *
-     * When `destinationId` is present it is resolved to a list of `event_location` IDs
-     * via `event_locations.destination_id`, then applied as an `inArray` condition on
+     * When `destinationId` and/or `ancestorId` is present it is resolved to a list of
+     * `event_location` IDs via `event_locations.destination_id`, then applied as an `inArray` condition on
      * `events.location_id`. The field is stripped from the plain filter object so it
      * never leaks into the base `buildWhereClause` (which would look for a non-existent
      * column on the `events` table).
@@ -840,6 +860,7 @@ export class EventService extends BaseCrudService<
             sortOrder: _sortOrder,
             q,
             destinationId,
+            ancestorId,
             startDateAfter,
             startDateBefore,
             endDateAfter,
@@ -856,7 +877,10 @@ export class EventService extends BaseCrudService<
             ...filterParams
         } = params;
 
-        const locationIds = await this._resolveLocationIdsForDestination(destinationId);
+        const locationIds = await this._resolveLocationIdsForDestination({
+            destinationId,
+            ancestorId
+        });
 
         // No locations exist for this destination — return empty result immediately.
         if (locationIds !== null && locationIds.length === 0) {
@@ -944,7 +968,7 @@ export class EventService extends BaseCrudService<
     /**
      * Executes the count for events.
      *
-     * Applies the same `destinationId` → `event_locations` resolution as `_executeSearch`
+     * Applies the same `destinationId`/`ancestorId` → `event_locations` resolution as `_executeSearch`
      * to ensure `search` and `count` return consistent totals.
      *
      * @param params - The validated search parameters
@@ -959,6 +983,7 @@ export class EventService extends BaseCrudService<
             sortOrder: _sortOrder,
             q,
             destinationId,
+            ancestorId,
             startDateAfter,
             startDateBefore,
             endDateAfter,
@@ -972,7 +997,10 @@ export class EventService extends BaseCrudService<
             ...filterParams
         } = params;
 
-        const locationIds = await this._resolveLocationIdsForDestination(destinationId);
+        const locationIds = await this._resolveLocationIdsForDestination({
+            destinationId,
+            ancestorId
+        });
 
         // No locations exist for this destination — count is zero.
         if (locationIds !== null && locationIds.length === 0) {

@@ -17,6 +17,7 @@ import EmptyState from '@/components/shared/feedback/EmptyState.astro';
 import ErrorBanner from '@/components/shared/feedback/ErrorBanner.astro';
 import Pagination from '@/components/shared/feedback/Pagination.astro';
 import { destinationsApi, eventsApi } from '@/lib/api/endpoints';
+import { buildDestinationListingScope } from '@/lib/destination-listing-scope';
 import { toEventCardProps } from '@/lib/api/transforms';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -59,7 +60,12 @@ applyCacheHeaders({
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
 const pageSize = 9;
 
-const result = await eventsApi.list({ destinationId: destId, page, pageSize });
+// HOS-3154: a department or a province lists its cities' events (its whole subtree).
+const listingScope = buildDestinationListingScope({
+	destinationId: destId,
+	destinationType: dest.destinationType as string | null | undefined
+});
+const result = await eventsApi.list({ ...listingScope, page, pageSize });
 const hasError = !result.ok;
 const items = result.ok ? result.data.items : [];
 const total = result.ok ? result.data.pagination.total : 0;

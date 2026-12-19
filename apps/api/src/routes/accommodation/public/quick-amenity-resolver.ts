@@ -7,7 +7,7 @@
  * `allowsPets` is NOT resolved here (HOS-2060): pets are a house rule, matched
  * on `policies.pets.admission in ('yes','on_request')`, not an amenity. The
  * flag travels to the model as the `allowsPets` domain param, and
- * `buildAllowsPetsClause` (`@repo/db`, `accommodation-search-filters.ts`)
+ * `buildAllowsPetsClause` (`@repo/db`, `accommodation-search-filter-clauses.ts`)
  * builds the condition.
  *
  * Each toggle maps to one or more canonical amenity slugs. The "pool" and

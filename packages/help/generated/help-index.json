@@ -1,5 +1,5 @@
 {
-  "contentHash": "13d1cf21c757f398dcebbcbef4534e1b69db9a9a353a36b8a163445d9b20ce32",
+  "contentHash": "035fa303dbb641e47dfe10b488bd2547eab00c2fecc93e9b94713db2a48d117b",
   "locales": {
     "es": [
       {
@@ -929,7 +929,7 @@
           "change-plan",
           "photos"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-19",
         "sections": {
           "canDo": "Hacer que tu ficha aparezca destacada. En los listados públicos de alojamientos, comercios y experiencias, una ficha destacada se muestra antes que las que no lo están y lleva la insignia «Destacado» («Destacada» en las experiencias).",
           "expect": "- Tus fichas destacadas aparecen antes que las que no lo están, en los listados de alojamientos, comercios y experiencias.\n- Llevan la insignia «Destacado» («Destacada» en las experiencias).\n- El destacado dura mientras dura el plan o el complemento que lo da. Cuando el plan o el complemento termina o se da de baja, el destacado se apaga.",
