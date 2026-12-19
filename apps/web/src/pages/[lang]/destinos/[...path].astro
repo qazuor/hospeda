@@ -60,6 +60,7 @@ import DestinationReviewSignInCta from '@/components/destination/DestinationRevi
 import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
+import { buildDestinationAncestorItems } from '@/lib/seo/destination-breadcrumb';
 import { buildDestinationPlaceUrl, readJsonLdDate } from '@/lib/seo/entity-jsonld';
 import {
     faqSetInLanguage,
@@ -438,6 +439,11 @@ try {
 	}
 	if (isDepartment) {
 		departmentCityCounts = readDepartmentCityCounts({ settled: departmentCitiesResult });
+		// A department lists its child cities the way a province does (the same
+		// section), reusing the list read already made for the indexability counts.
+		if (departmentCitiesResult.status === 'fulfilled' && departmentCitiesResult.value.ok) {
+			provinceCities = departmentCitiesResult.value.data.items ?? [];
+		}
 	}
 
 	accCards = extractItems(accResult)
@@ -555,27 +561,16 @@ try {
 const discoveryPreviews = await discoveryPreviewsPromise;
 
 // --- Breadcrumbs ------------------------------------------------------------
-// Resolve URL ancestors through the same API as the detail lookup, preserving
-// proper names and accents. Missing ancestors are omitted, never slug-formatted.
-const ancestorResults = await Promise.allSettled(
-	segments.slice(0, -1).map((_, index) =>
-		index === 0
-			? destinationsApi.getBySlug({ slug: segments[0] })
-			: destinationsApi.getByPath({ path: `/${segments.slice(0, index + 1).join('/')}` })
+// Destination URLs are flat (HOS-3154), so the hierarchy cannot come from the URL
+// segments: read the ancestor chain of the destination itself (root to parent).
+// Links use the flat /destinos/<slug>/ form; canonical URLs are untouched.
+const ancestorBreadcrumb = buildDestinationAncestorItems({
+	settled: await Promise.allSettled([destinationsApi.getAncestors({ id: destId })]).then(
+		([settled]) => settled
 	)
-);
-const ancestorItems = ancestorResults.flatMap((ancestor, index) => {
-	if (ancestor.status === 'rejected' || !ancestor.value.ok) {
-		markResponseDegraded({ locals: Astro.locals });
-		return [];
-	}
-	const ancestorName = ancestor.value.data.name;
-	if (!ancestorName?.trim()) {
-		markResponseDegraded({ locals: Astro.locals });
-		return [];
-	}
-	return [{ label: ancestorName, path: `destinos/${segments.slice(0, index + 1).join('/')}` }];
 });
+if (ancestorBreadcrumb.degraded) markResponseDegraded({ locals: Astro.locals });
+const ancestorItems = ancestorBreadcrumb.items;
 const breadcrumbItems = [
 	{ label: breadcrumbLabel({ t, key: 'destinations' }), path: 'destinos' },
 	...ancestorItems,

@@ -160,4 +160,10 @@ describe('department page load -> robots decision (HOS-3154)', () => {
         const result = await loadThenDecide({ stats: zeroStats });
         expect(result.list).not.toHaveBeenCalled();
     });
+
+    it('a department lists its child cities through the same section as a province', () => {
+        // The cities come from the list read already made for the counts.
+        expect(source).toContain('provinceCities = departmentCitiesResult.value.data.items');
+        expect(source).toMatch(/provinceCities\.length > 0 &&[\s\S]{0,120}variant="cities"/);
+    });
 });

@@ -848,7 +848,7 @@ export const destinationsApi = {
         id
     }: {
         readonly id: string;
-    }): Promise<ApiResult<readonly DestinationPublic[]>> {
+    }): Promise<ApiResult<{ readonly ancestors: readonly DestinationPublic[] }>> {
         return apiClient.get({ path: `${BASE}/destinations/${id}/ancestors` });
     },
 
