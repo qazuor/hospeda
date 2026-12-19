@@ -231,4 +231,35 @@ describe('handleCreateVenueListing (HOS-166 §7.2, D-3)', () => {
         });
         expect(mockCreateForOwner).not.toHaveBeenCalled();
     });
+
+    it('strips a caller media blob before the service, so no media row can be born (HOS-3160)', async () => {
+        // Same pipeline simulation as the slug test above: the guarantee lives at
+        // the ROUTE level, where `requestBody: VenueOwnerCreateInputSchema` (which
+        // omits `media`) runs BEFORE the handler ever sees the body. The draft
+        // re-parse inside the handler (`VenueDraftCreateInputSchema`) still
+        // tolerates a media key, so only the route strip — pinned here — keeps
+        // `media` out of `createForOwner`.
+        const validatedBody = VenueOwnerCreateInputSchema.parse({
+            ...VALID_VENUE_BODY,
+            media: {
+                featuredImage: {
+                    url: 'https://images.unsplash.com/photo-1234567890',
+                    moderationState: 'APPROVED'
+                },
+                gallery: [
+                    { url: 'https://images.unsplash.com/photo-987', moderationState: 'APPROVED' }
+                ]
+            }
+        });
+        const ctx = createMockContext();
+
+        await handleCreateVenueListing(ctx as never, validatedBody);
+
+        const [, createInput] = mockCreateForOwner.mock.calls[0] as [
+            unknown,
+            Record<string, unknown>
+        ];
+        expect(createInput).not.toHaveProperty('media');
+        expect(mockCreateForOwner).toHaveBeenCalledTimes(1);
+    });
 });
