@@ -14,11 +14,14 @@
  * - `destinationId` + `ancestorId` together are their intersection;
  * - a soft-deleted city drops out of its department's subtree;
  * - the same predicate over `event_locations.destination_id` (what
- *   `EventService` resolves event locations with) selects the subtree's locations.
+ *   `EventService` resolves event locations with) selects the subtree's locations;
+ * - the subtree is the PUBLIC one: a deleted or non-public ancestor yields
+ *   nothing, a non-public city drops out, and a city under a non-public
+ *   department is not reached through the province either.
  *
  * Every row lives inside `withTestTransaction`, which rolls back.
  */
-import { and, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AccommodationModel } from '../../src/models/accommodation/accommodation.model.ts';
 import { buildDestinationSubtreeCondition } from '../../src/models/destination/destination-subtree.ts';
@@ -38,6 +41,18 @@ interface SeededTree {
     readonly otherCityId: string;
     readonly accommodationIdByKey: ReadonlyMap<string, string>;
     readonly locationIdByKey: ReadonlyMap<string, string>;
+}
+
+/** A seeded destination that clears the public floor (the factory leaves moderation PENDING). */
+function publicDestination(
+    overrides: Parameters<typeof testData.destination>[0]
+): ReturnType<typeof testData.destination> {
+    return testData.destination({
+        visibility: 'PUBLIC',
+        lifecycleState: 'ACTIVE',
+        moderationState: 'APPROVED',
+        ...overrides
+    });
 }
 
 /**
@@ -60,7 +75,7 @@ async function seedTree(tx: DrizzleClient): Promise<SeededTree> {
     const otherCityId = crypto.randomUUID();
     // `path_ids` lists the ANCESTORS only (root first), never the row itself.
     await tx.insert(destinations).values([
-        testData.destination({
+        publicDestination({
             id: provinceId,
             destinationType: 'PROVINCE',
             level: 2,
@@ -68,7 +83,7 @@ async function seedTree(tx: DrizzleClient): Promise<SeededTree> {
             pathIds: '',
             slug: `t-prov-${uid}`
         }),
-        testData.destination({
+        publicDestination({
             id: departmentId,
             destinationType: 'DEPARTMENT',
             level: 3,
@@ -76,21 +91,21 @@ async function seedTree(tx: DrizzleClient): Promise<SeededTree> {
             pathIds: provinceId,
             slug: `t-dep-${uid}`
         }),
-        testData.destination({
+        publicDestination({
             id: cityAId,
             level: 4,
             path: `/t-${uid}/dep/a`,
             pathIds: `${provinceId}/${departmentId}`,
             slug: `t-city-a-${uid}`
         }),
-        testData.destination({
+        publicDestination({
             id: cityBId,
             level: 4,
             path: `/t-${uid}/dep/b`,
             pathIds: `${provinceId}/${departmentId}`,
             slug: `t-city-b-${uid}`
         }),
-        testData.destination({
+        publicDestination({
             id: otherCityId,
             level: 3,
             path: `/t-${uid}/other`,
@@ -290,6 +305,97 @@ describe('ancestorId subtree filter (HOS-3154)', () => {
             expect(new Set(rows.map((row) => row.id))).toEqual(
                 new Set([tree.locationIdByKey.get('city-a'), tree.locationIdByKey.get('city-b')])
             );
+        });
+    });
+
+    it('a soft-deleted ancestor yields an empty subtree', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange
+            const tree = await seedTree(tx);
+            await tx
+                .update(destinations)
+                .set({ deletedAt: new Date() })
+                .where(eq(destinations.id, tree.departmentId));
+            const model = new AccommodationModel();
+
+            // Act
+            const result = await model.search(
+                { ancestorId: tree.departmentId, publishedOnly: true, pageSize: 50 },
+                tx
+            );
+
+            // Assert
+            expect(result.total).toBe(0);
+        });
+    });
+
+    it.each([
+        { visibility: 'PRIVATE' as const },
+        { lifecycleState: 'DRAFT' as const },
+        { moderationState: 'PENDING' as const }
+    ])('a non-public city (%j) drops out of the subtree', async (hidden) => {
+        await withTestTransaction(async (tx) => {
+            // Arrange
+            const tree = await seedTree(tx);
+            await tx.update(destinations).set(hidden).where(eq(destinations.id, tree.cityBId));
+            const model = new AccommodationModel();
+
+            // Act
+            const result = await model.search(
+                { ancestorId: tree.departmentId, publishedOnly: true, pageSize: 50 },
+                tx
+            );
+
+            // Assert
+            expect(new Set(result.items.map((item) => item.id))).toEqual(
+                idsOf(tree, ['department', 'city-a'])
+            );
+        });
+    });
+
+    it('a non-public ancestor yields an empty subtree', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange
+            const tree = await seedTree(tx);
+            await tx
+                .update(destinations)
+                .set({ visibility: 'PRIVATE' })
+                .where(eq(destinations.id, tree.departmentId));
+            const model = new AccommodationModel();
+
+            // Act
+            const result = await model.search(
+                { ancestorId: tree.departmentId, publishedOnly: true, pageSize: 50 },
+                tx
+            );
+
+            // Assert
+            expect(result.total).toBe(0);
+        });
+    });
+
+    it('from the province: the whole public tree, and nothing under a hidden department', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange
+            const tree = await seedTree(tx);
+            const model = new AccommodationModel();
+            const params = { ancestorId: tree.provinceId, publishedOnly: true, pageSize: 50 };
+            const before = await model.search(params, tx);
+            await tx
+                .update(destinations)
+                .set({ moderationState: 'PENDING' })
+                .where(eq(destinations.id, tree.departmentId));
+
+            // Act
+            const after = await model.search(params, tx);
+
+            // Assert
+            expect(new Set(before.items.map((item) => item.id))).toEqual(
+                idsOf(tree, ['department', 'city-a', 'city-b', 'other'])
+            );
+            // City A and B are public themselves, but the path to them goes
+            // through the hidden department.
+            expect(new Set(after.items.map((item) => item.id))).toEqual(idsOf(tree, ['other']));
         });
     });
 });
