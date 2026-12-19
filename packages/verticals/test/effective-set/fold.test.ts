@@ -6,6 +6,7 @@
  *
  * Type: unit. The fold is a pure function of the plegable set.
  */
+import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { ContradictoryStrategyError } from '../../src/effective-set/errors';
 import { foldPlegableSet } from '../../src/effective-set/fold';
@@ -16,6 +17,8 @@ const PHOTOS = 'max_photos_per_accommodation';
 const COMPARE = 'max_compare_items';
 const RESPONSE_HOURS = 'response_time_hours';
 const SUPPORT_LEVEL = 'support_level';
+const VENUE_ACTIVE_EVENTS = 'max_venue_active_events';
+const EXPERIENCE_DEPARTURES = 'max_experience_departures';
 
 describe('TEST:V3:1 — each key folds with the strategy its catalog declares', () => {
     it('SUM adds every source of the plegable set: 20 + 30 = 50', () => {
@@ -128,6 +131,45 @@ describe('TEST:V3:1 — each key folds with the strategy its catalog declares', 
                 ]
             })
         ).toThrow(ContradictoryStrategyError);
+    });
+});
+
+describe.each([
+    VENUE_ACTIVE_EVENTS,
+    EXPERIENCE_DEPARTURES
+])('HOS-2738 — %s accumulates plan and addon limits with SUM', (key) => {
+    it('folds plan 10 plus addon 5 to 15', () => {
+        // Arrange
+        const sources = [
+            subscription([grant({ key, value: 10, strategy: 'SUM' })]),
+            addon({
+                scope: 'USER',
+                grants: [grant({ key, value: 5, strategy: 'SUM' })]
+            })
+        ];
+
+        // Act
+        const folded = foldPlegableSet({ sources });
+
+        // Assert
+        expect(folded.get(key)).toBe(15);
+    });
+
+    it('keeps an unlimited plan unlimited when an addon adds 5', () => {
+        // Arrange
+        const sources = [
+            subscription([grant({ key, value: UNLIMITED_LIMIT_VALUE, strategy: 'SUM' })]),
+            addon({
+                scope: 'USER',
+                grants: [grant({ key, value: 5, strategy: 'SUM' })]
+            })
+        ];
+
+        // Act
+        const folded = foldPlegableSet({ sources });
+
+        // Assert
+        expect(folded.get(key)).toBe(UNLIMITED_LIMIT_VALUE);
     });
 });
 

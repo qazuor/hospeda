@@ -84,7 +84,7 @@ const defaultProps: PhotoSectionProps = {
 };
 
 const PLAN_HREF = '/es/mi-cuenta/suscripcion/';
-const ADDONS_HREF = '/es/mi-cuenta/complementos/#addons-accommodation';
+const ADDONS_HREF = '/es/mi-cuenta/complementos/?product=photo-pack#addons-accommodation';
 
 /** The exact 403 body the API sends when the plan photo cap is full. */
 function makeLimitReached() {

@@ -3,6 +3,7 @@ import { Button } from '@/components/account/ui/Button';
 import { LockedState } from '@/components/account/ui/LockedState';
 import { Section } from '@/components/account/ui/Section';
 import { useConfirm } from '@/components/account/ui/use-confirm';
+import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
 import { DEPARTURE_TIME_ZONE, experienceDeparturesApi } from '@/lib/api/experience-departures';
 import type { ApiResult } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
@@ -34,6 +35,7 @@ export function ExperienceDeparturesEditor({
     const [editing, setEditing] = useState<Departure | 'new'>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [limitDetails, setLimitDetails] = useState<unknown>(null);
     const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
     useEffect(() => {
         let active = true;
@@ -47,6 +49,7 @@ export function ExperienceDeparturesEditor({
         };
     }, [id]);
     const data = result?.ok ? result.data : undefined;
+    const atLimit = data?.enabled === true && data.limit !== null && data.count >= data.limit;
     const title = t('listing.departures.title');
     const formatter = new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
@@ -57,10 +60,21 @@ export function ExperienceDeparturesEditor({
     async function mutate(action: () => Promise<ApiResult<unknown>>) {
         setBusy(true);
         setError('');
+        setLimitDetails(null);
         try {
             const response = await action();
             if (!response.ok) {
-                setError(translateApiError({ error: response.error, locale }));
+                if (response.error.code === 'LIMIT_REACHED') {
+                    setLimitDetails(
+                        response.error.details ?? {
+                            limitKey: 'max_experience_departures',
+                            currentCount: data?.count ?? 0,
+                            maxAllowed: data?.limit ?? 0
+                        }
+                    );
+                } else {
+                    setError(translateApiError({ error: response.error, locale }));
+                }
                 return;
             }
             setEditing(undefined);
@@ -102,6 +116,14 @@ export function ExperienceDeparturesEditor({
                 <p role="alert">{translateApiError({ error: result.error, locale })}</p>
             )}
             {error && <p role="alert">{error}</p>}
+            {limitDetails ? (
+                <LimitAddonOfferAlert
+                    locale={locale}
+                    vertical="experience"
+                    tone="danger"
+                    details={limitDetails}
+                />
+            ) : null}
             {data && !data.enabled && (
                 <LockedState
                     locale={locale}
@@ -124,6 +146,17 @@ export function ExperienceDeparturesEditor({
                                   limit: data.limit
                               })}
                     </p>
+                    {atLimit && !limitDetails ? (
+                        <LimitAddonOfferAlert
+                            locale={locale}
+                            vertical="experience"
+                            details={{
+                                limitKey: 'max_experience_departures',
+                                currentCount: data.count,
+                                maxAllowed: data.limit
+                            }}
+                        />
+                    ) : null}
                     <Button
                         disabled={busy || (data.limit !== null && data.count >= data.limit)}
                         onClick={() => setEditing('new')}

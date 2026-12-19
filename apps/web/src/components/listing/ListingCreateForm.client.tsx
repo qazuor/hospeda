@@ -7,6 +7,7 @@ import { Button } from '@/components/account/ui/Button';
 import { Field } from '@/components/account/ui/Field';
 import { Section } from '@/components/account/ui/Section';
 import { Select } from '@/components/account/ui/Select';
+import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
 import type { DestinationOption } from '@/components/listing/destination-option';
 import { useZodForm } from '@/lib/forms/use-zod-form';
 import { sectionHelpId } from '@/lib/help/section-help-id';
@@ -39,6 +40,7 @@ export function ListingCreateForm({
     const [summary, setSummary] = useState('');
     const [destinationId, setDestinationId] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [limitDetails, setLimitDetails] = useState<unknown>(null);
     const formRef = useRef<HTMLFormElement>(null);
     useEffect(() => {
         formRef.current?.setAttribute('data-hydrated', 'true');
@@ -47,6 +49,7 @@ export function ListingCreateForm({
     async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
         setFormError(null);
+        setLimitDetails(null);
         const payload: Record<string, unknown> = {
             name,
             type: listingType || undefined,
@@ -64,6 +67,11 @@ export function ListingCreateForm({
                 locale,
                 path: `mi-cuenta/comercio/${vertical}/${created.data.id}/editar`
             });
+            return;
+        }
+        if (created.error.code === 'LIMIT_REACHED' && created.error.details) {
+            setLimitDetails(created.error.details);
+            setIsSubmitting(false);
             return;
         }
         handleApiError(
@@ -177,6 +185,14 @@ export function ListingCreateForm({
                         </Select>
                     </Field>
                 )}
+                {limitDetails ? (
+                    <LimitAddonOfferAlert
+                        locale={locale}
+                        vertical={vertical}
+                        tone="danger"
+                        details={limitDetails}
+                    />
+                ) : null}
                 {formError && (
                     <Alert
                         tone="danger"

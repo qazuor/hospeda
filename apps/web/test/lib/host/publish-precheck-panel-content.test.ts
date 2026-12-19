@@ -57,7 +57,7 @@ describe('publish precheck panel content', () => {
             ...BASE,
             decision,
             vertical: 'venue',
-            capAddon: { name: 'Ficha extra', priceLabel: '$ 5.000' }
+            capAddon: { slug: 'ficha-extra', name: 'Ficha extra', priceLabel: '$ 5.000' }
         }).actions;
         const upgradeIndex = actions.findIndex(
             (action) => action.kind === 'link' && action.href === BASE.subscriptionUrl
@@ -66,7 +66,7 @@ describe('publish precheck panel content', () => {
         expect(actions[upgradeIndex + 1]).toMatchObject({
             kind: 'link',
             variant: 'secondary',
-            href: '/es/mi-cuenta/complementos/#addons-venue',
+            href: '/es/mi-cuenta/complementos/?product=ficha-extra#addons-venue',
             labelKey: 'publish.capAddon.cta',
             labelParams: { name: 'Ficha extra', price: '$ 5.000' }
         });
@@ -79,7 +79,7 @@ describe('publish precheck panel content', () => {
         const actions = resolvePrecheckPanelContent({
             ...BASE,
             decision,
-            capAddon: { name: 'Ficha extra', priceLabel: '$ 5.000' }
+            capAddon: { slug: 'ficha-extra', name: 'Ficha extra', priceLabel: '$ 5.000' }
         }).actions;
         expect(
             actions.some((action) => action.kind === 'link' && action.href.includes('#addons'))

@@ -37,6 +37,7 @@ describe('venue menu fields', () => {
             <VenueMenuTranslationFields
                 {...translationProps}
                 locked
+                planName="Plan Traducciones"
                 onChange={onChange}
             />
         );
@@ -45,6 +46,11 @@ describe('venue menu fields', () => {
         expect(name).not.toBeDisabled();
         fireEvent.change(name, { target: { value: '' } });
         expect(onChange).toHaveBeenCalledWith({ nameEn: '' });
+        expect(screen.getByRole('link', { name: 'Ver complementos disponibles' })).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/complementos/?product=venue-menu-translations#addons-venue'
+        );
+        expect(document.body.textContent).not.toContain('Plan Traducciones');
     });
 
     it('frames each dish in a div card, never an extra list item or Section', () => {
