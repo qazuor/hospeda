@@ -470,7 +470,7 @@
                 "upsellCta": "See plans"
             },
             "venueEventStats": {
-                "tabAgenda": "Agenda",
+                "tabAgenda": "Schedule",
                 "tabStats": "Statistics",
                 "title": "Your events statistics",
                 "intro": "Compare how each event of your agenda performed over the period you choose.",
