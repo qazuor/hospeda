@@ -281,6 +281,31 @@ describe('EntityInteractionService.capture', () => {
             expect(result).toEqual({ recorded: false, reason: 'EVENT_NOT_OF_LISTING' });
             expect(insertInteraction).not.toHaveBeenCalled();
         });
+
+        it('sends a single-eventId impression through the deduplicating path', async () => {
+            findAllEvent.mockResolvedValue({
+                items: [{ id: EVENT_ID, isActive: true, recurrence: 'weekly', startTime: '20:00' }]
+            });
+            const single = {
+                ...input,
+                kind: EntityInteractionKindEnum.EVENT_IMPRESSION,
+                eventId: EVENT_ID
+            } as const;
+
+            const first = await service.capture(single);
+            const second = await service.capture(single);
+
+            expect(first).toEqual({ recorded: true });
+            expect(second).toEqual({ recorded: true });
+            expect(insertEventImpressions).toHaveBeenCalledTimes(2);
+            expect(insertEventImpressions).toHaveBeenCalledWith({
+                entityType: 'VENUE',
+                entityId: VENUE_ID,
+                eventIds: [EVENT_ID],
+                visitorHash: 'hash'
+            });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
     });
 
     describe('accommodations and experiences (HOS-2187)', () => {
