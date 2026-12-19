@@ -1033,6 +1033,54 @@
         "advanced-stats-experience": {
             "name": "Advanced stats for experiences",
             "description": "See how many times your contact channels were tapped and how many people saved each of your experiences. Renews monthly."
+        },
+        "extra-accommodations-1": {
+            "name": "Extra accommodation (+1)",
+            "description": "Adds 1 more accommodation to your plan. Renews monthly."
+        },
+        "extra-experiences-2": {
+            "name": "Extra experience listings (+2)",
+            "description": "Adds 2 more experience listings to your plan. Renews monthly."
+        },
+        "extra-experiences-10": {
+            "name": "Extra experience listings (+10)",
+            "description": "Adds 10 more experience listings to your plan. Renews monthly."
+        },
+        "extra-photos-50": {
+            "name": "Extra photos pack (+50 photos)",
+            "description": "Adds 50 more photos to each accommodation. Renews monthly."
+        },
+        "extra-photos-venue-50": {
+            "name": "Extra venue photos (+50)",
+            "description": "Adds 50 gallery photos to each venue listing. Renews monthly."
+        },
+        "extra-photos-experience-50": {
+            "name": "Extra experience photos (+50)",
+            "description": "Adds 50 gallery photos to each experience listing. Renews monthly."
+        },
+        "extra-venue-events-5": {
+            "name": "Extra events pack (+5)",
+            "description": "Adds 5 active events to your plan cap for each venue. If you do not renew it, the cap goes back to your plan and no event is deleted. Renews monthly."
+        },
+        "extra-venue-promotions-3": {
+            "name": "Extra promotions pack (+3)",
+            "description": "Adds 3 active promotions to your plan cap. If you do not renew it, the cap goes back to your plan and no promotion is deleted. Renews monthly."
+        },
+        "venue-menu-translations": {
+            "name": "Multilingual menu",
+            "description": "Show your menu in English and Portuguese. Available to venues with a menu. Renews monthly."
+        },
+        "experience-certificates": {
+            "name": "Experience certificates",
+            "description": "Issue named PDF certificates with a QR code to the people who took your experience. Renews monthly."
+        },
+        "experience-departures": {
+            "name": "Departures with capacity",
+            "description": "Publish departures with a date, time and capacity on your experiences. Renews monthly."
+        },
+        "extra-experience-departures-5": {
+            "name": "Extra departures (+5)",
+            "description": "Adds 5 upcoming visible departures to your plan cap. Renews monthly."
         }
     },
     "addonPurchase": {
