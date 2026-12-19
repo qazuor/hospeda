@@ -24,6 +24,7 @@ import { resolvePublicListingHostedVideo } from '../../../utils/listing-video/pu
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
+import { withPublicEventIsFeatured } from '../../../utils/venue-event-featured';
 
 const venueService = new VenueService({ logger: apiLogger });
 
@@ -143,7 +144,13 @@ export const publicGetVenueBySlugRoute = createPublicRoute({
         const now = new Date();
         const activeVenueEvents = eventsResult.error
             ? undefined
-            : eventsResult.data.events.filter((event) => isVenueEventLive({ event, now }));
+            : // HOS-2279: each event inherits the venue's featured state (computed, never stored).
+              withPublicEventIsFeatured({
+                  events: eventsResult.data.events.filter((event) =>
+                      isVenueEventLive({ event, now })
+                  ),
+                  featuredByEntitlement: venue.featuredByEntitlement
+              });
 
         const [projected] = await projectPublicListings({
             vertical: 'venue',

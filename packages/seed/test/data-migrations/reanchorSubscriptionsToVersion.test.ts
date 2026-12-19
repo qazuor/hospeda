@@ -13,6 +13,7 @@ import {
 const version = (overrides: Partial<ReanchorVersionSnapshot> = {}): ReanchorVersionSnapshot => ({
     planId: 'basic',
     vertical: 'accommodation',
+    planSlug: 'owner-basico',
     inheritsTouristVip: true,
     options: [{ id: 'monthly-old', cycle: 'monthly', amount: 100, currency: 'ARS' }],
     entitlements: [{ key: 'listing', planQuota: 1, trialQuota: 1 }],
@@ -262,6 +263,67 @@ describe('HOS-2398 option B: owner versions may drop the inherited tourist keys'
             assertReanchorCompatible({
                 from: ownerFrom({ inheritsTouristVip: false }),
                 to: ownerTo()
+            })
+        ).toThrow('removes or reduces an entitlement');
+    });
+});
+
+describe('HOS-2943 D8: the three Pro plans may drop only featured_listing', () => {
+    const proFrom = (overrides: Partial<ReanchorVersionSnapshot> = {}) =>
+        version({
+            planId: 'owner-pro',
+            planSlug: 'owner-pro',
+            entitlements: [
+                { key: 'listing', planQuota: 1, trialQuota: 1 },
+                { key: 'featured_listing', planQuota: null, trialQuota: null }
+            ],
+            ...overrides
+        });
+    const proTo = (overrides: Partial<ReanchorVersionSnapshot> = {}) =>
+        version({
+            planId: 'owner-pro',
+            planSlug: 'owner-pro',
+            ...overrides
+        });
+
+    it.each([
+        { vertical: 'accommodation', planSlug: 'owner-pro' },
+        { vertical: 'venue', planSlug: 'venue-pro' },
+        { vertical: 'experience', planSlug: 'experience-pro' }
+    ])('allows $vertical/$planSlug to drop featured_listing', ({ vertical, planSlug }) => {
+        expect(() =>
+            assertReanchorCompatible({
+                from: proFrom({ vertical, planSlug }),
+                to: proTo({ vertical, planSlug })
+            })
+        ).not.toThrow();
+    });
+
+    it('refuses a Pro target that drops another entitlement', () => {
+        expect(() =>
+            assertReanchorCompatible({
+                from: proFrom(),
+                to: proTo({ entitlements: [] })
+            })
+        ).toThrow('removes or reduces an entitlement');
+    });
+
+    it('refuses a plan outside the removal list even when it drops featured_listing', () => {
+        expect(() =>
+            assertReanchorCompatible({
+                from: proFrom({ planSlug: 'owner-premium' }),
+                to: proTo({ planSlug: 'owner-premium' })
+            })
+        ).toThrow('removes or reduces an entitlement');
+    });
+
+    it('refuses a quota reduction on a kept key while dropping featured_listing', () => {
+        expect(() =>
+            assertReanchorCompatible({
+                from: proFrom(),
+                to: proTo({
+                    entitlements: [{ key: 'listing', planQuota: 0, trialQuota: 1 }]
+                })
             })
         ).toThrow('removes or reduces an entitlement');
     });

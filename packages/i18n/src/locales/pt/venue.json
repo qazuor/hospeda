@@ -54,6 +54,9 @@
         "promo": "Oferta",
         "promoNow": "Agora"
     },
+    "events": {
+        "featured": "Destaque"
+    },
     "detail": {
         "address": {
             "title": "Onde nos encontrar",

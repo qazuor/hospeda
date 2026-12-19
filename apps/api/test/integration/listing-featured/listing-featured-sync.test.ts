@@ -38,6 +38,11 @@ import { deleteListingBoosts, seedListingBoost } from './support/featured-addon-
 
 const fixedNow = new Date('2026-10-12T05:00:00.000Z');
 const nonAccommodationVerticals = [VerticalEnum.VENUE, VerticalEnum.EXPERIENCE] as const;
+const listingVerticals = [
+    VerticalEnum.ACCOMMODATION,
+    VerticalEnum.VENUE,
+    VerticalEnum.EXPERIENCE
+] as const;
 const created: {
     ownerIds: string[];
     destinationIds: string[];
@@ -441,5 +446,45 @@ describe('HOS-1718 a live LISTING boost features its listing on every public rea
             .where(eq(accommodations.ownerId, inverseOwnerId))
             .orderBy(accommodations.id);
         expect(inverseRows).toEqual([{ id: inverseListingId, featured: true }]);
+    });
+
+    it.each(
+        listingVerticals
+    )('the daily reconciler visits a draft-only owner and preserves only the boosted listing: %s', async (vertical) => {
+        // Arrange: no PUBLISHED sibling admits this owner into the old population query.
+        const userId = await owner();
+        const destinationId = await destination();
+        const create = () =>
+            vertical === VerticalEnum.ACCOMMODATION
+                ? createListing({
+                      ownerId: userId,
+                      destinationId,
+                      status: PublicationStatusEnum.DRAFT
+                  })
+                : createVerticalListing({
+                      vertical,
+                      ownerId: userId,
+                      destinationId,
+                      status: PublicationStatusEnum.DRAFT
+                  });
+        const planOnly = await create();
+        const boosted = await create();
+        if (vertical === VerticalEnum.ACCOMMODATION) created.accommodations.push(planOnly, boosted);
+        if (vertical === VerticalEnum.VENUE) created.venues.push(planOnly, boosted);
+        if (vertical === VerticalEnum.EXPERIENCE) created.experiences.push(planOnly, boosted);
+        await setFlag(vertical, planOnly, true);
+        await setFlag(vertical, boosted, true);
+        await boost({ ownerId: userId, listingId: boosted, vertical });
+
+        // Act: no notice is emitted; the real DB population and featured ports run.
+        const summary = await runDailyCoverageReconciler({
+            ports: getListingReconcilerPorts()
+        });
+
+        // Assert
+        expect(await featured(vertical, planOnly)).toBe(false);
+        expect(await featured(vertical, boosted)).toBe(true);
+        expect(summary.featuredChanged).toBe(1);
+        expect(summary.failures).not.toContainEqual(expect.objectContaining({ userId, vertical }));
     });
 });

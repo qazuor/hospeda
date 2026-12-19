@@ -90,7 +90,7 @@ async function warnIfSandboxOwnerRefused(input: {
 
 /** Transaction-bound persistence for PB1, PB2, PB3 and PB6. */
 export const listingPublicationModel = {
-    /** Pages owners with at least one eligible, non-deleted listing. */
+    /** Pages owners with at least one non-deleted listing, including drafts with stale featured flags. */
     async listReconcilerPopulation(args: {
         readonly tx: DrizzleClient;
         readonly after: ListingReconcilerCursor | null;
@@ -103,7 +103,6 @@ export const listingPublicationModel = {
             ]) => sql`SELECT owner_id::text AS "userId", ${vertical}::text AS vertical
                 FROM ${sql.identifier(name)}
                 WHERE deleted_at IS NULL
-                  AND publication_status IN ('PUBLISHED', 'UNPUBLISHED_BY_BILLING', 'ARCHIVED')
                 GROUP BY owner_id`
         );
         const union = sql.join(branches, sql` UNION ALL `);

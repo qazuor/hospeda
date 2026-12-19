@@ -16,6 +16,16 @@ const source = CoverageSourceSchema.parse({
 });
 const planSource = CoverageSourceSchema.parse({
     type: 'SUBSCRIPTION',
+    reference: { kind: 'PLAN_VERSION', planVersionId: 'premium-v1' },
+    scope: 'VERTICAL',
+    target: null,
+    since: new Date('2026-01-01'),
+    until: new Date('2027-01-01'),
+    charged: true,
+    floor: null
+});
+const proSource = CoverageSourceSchema.parse({
+    type: 'SUBSCRIPTION',
     reference: { kind: 'PLAN_VERSION', planVersionId: 'pro-v1' },
     scope: 'VERTICAL',
     target: null,
@@ -31,7 +41,8 @@ function harness(
     published = 0,
     failPublication = false,
     coverageSource = source,
-    listingFeatured = false
+    listingFeatured = false,
+    planGrantsFeatured = true
 ) {
     const ping = vi.fn(async () => {});
     const revalidate = vi.fn(async () => {});
@@ -84,20 +95,26 @@ function harness(
                           },
                           async findPlanVersionEffects() {
                               return {
-                                  entitlements: [
-                                      {
-                                          key: EntitlementKeyEnum.FEATURED_LISTING,
-                                          planQuota: null,
-                                          aggregationStrategy: 'MAX' as const
-                                      }
-                                  ],
+                                  entitlements: planGrantsFeatured
+                                      ? [
+                                            {
+                                                key: EntitlementKeyEnum.FEATURED_LISTING,
+                                                planQuota: null,
+                                                aggregationStrategy: 'MAX' as const
+                                            }
+                                        ]
+                                      : [],
                                   limits: []
                               };
                           },
                           async findPlanVersionSummary() {
+                              const id =
+                                  coverageSource.reference.kind === 'PLAN_VERSION'
+                                      ? coverageSource.reference.planVersionId
+                                      : 'boost-v1';
                               return {
-                                  id: 'pro-v1',
-                                  planId: 'pro',
+                                  id,
+                                  planId: id,
                                   vertical: VerticalEnum.ACCOMMODATION,
                                   rank: 1,
                                   sellable: true,
@@ -201,7 +218,23 @@ describe('HOS-1718 the daily reconciler is the net for the listing featured flag
         });
     });
 
-    it('the nightly pass keeps a plan-featured listing on', async () => {
+    it('the nightly pass clears a stale Pro flag even when publication needs nothing', async () => {
+        // Arrange
+        const h = harness(true, false, 0, false, proSource, true, false);
+        // Act
+        const result = await runDailyCoverageReconciler({ ports: h.ports });
+        // Assert
+        expect(h.setFeatured).toHaveBeenCalledWith({
+            vertical: VerticalEnum.ACCOMMODATION,
+            listingId: 'A',
+            from: true,
+            to: false
+        });
+        expect(result.featuredChanged).toBe(1);
+        expect(result.ran).toBe(0);
+    });
+
+    it('the nightly pass keeps a Premium-featured listing on', async () => {
         // Arrange
         const h = harness(true, false, 0, false, planSource, true);
         // Act
