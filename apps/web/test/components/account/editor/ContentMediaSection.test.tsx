@@ -250,10 +250,11 @@ describe('ContentMediaSection — per-operation persistence (HOS-390)', () => {
                 expect(mockAddMedia).toHaveBeenCalledWith({
                     entity: 'post',
                     id: POST_ID,
+                    // HOS-2597: the body no longer carries `moderationState` —
+                    // the server decides the moderation state.
                     body: expect.objectContaining({
                         url: NEW_ROW.url,
-                        publicId: NEW_ROW.publicId,
-                        moderationState: 'APPROVED'
+                        publicId: NEW_ROW.publicId
                     })
                 });
             });
