@@ -71,7 +71,8 @@ describe('resolveRun', () => {
         expect(port.loadCards).toHaveBeenCalledExactlyOnceWith({
             ids,
             locales: ['es', 'pt'],
-            entityType: 'ACCOMMODATION'
+            entityType: 'ACCOMMODATION',
+            now
         });
     });
 

@@ -136,6 +136,7 @@ export const LISTING_SECTIONS = {
             common: true,
             entitlementKey: K.MANAGE_VENUE_EVENTS,
             fields: [],
+            traits: [{ id: 'recurrence', entitlementKey: K.VENUE_EVENT_RECURRENCE }],
             readOnlyFields: ['venueEvents'],
             order: 10,
             group: 'content'

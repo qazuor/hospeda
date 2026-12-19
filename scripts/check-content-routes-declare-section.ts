@@ -57,6 +57,9 @@ export function run(args: { root?: string; minRoutes?: number } = {}) {
             problems.push(`${PREFIX} cannot scan ${area}`);
         }
         for (const absolute of files) {
+            // Pure route helpers share the route's vocabulary but have no HTTP
+            // declaration of their own; only actual route modules belong here.
+            if (absolute.endsWith('.helpers.ts')) continue;
             const source = readFileSync(absolute, 'utf8');
             if (pattern.test(source)) discovered.add(absolute.slice(root.length + 1));
         }

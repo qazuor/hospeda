@@ -30,22 +30,19 @@ import { getThresholdForContext } from '../contentModeration/get-threshold-for-c
 /** The entity name used in the 404 of a promotion whose target is not the owner's. */
 const PROMOTION_ENTITY_NAME = 'ownerPromotion';
 
-/** The target columns a promotion is written with, dual-written in release N. */
+/** The target columns a promotion is written with. */
 export interface PromotionTarget {
     readonly entityType: OwnerPromotionEntityTypeEnum;
     readonly entityId: string | null;
-    /** Legacy column, kept equal to `entityId` for accommodations until release N+1. */
-    readonly accommodationId: string | null;
 }
 
 /**
  * Resolves and validates where a new promotion hangs from.
  *
- * - `accommodation` + id: the accommodation must exist and be the owner's.
- *   `accommodationId` and `entityId` are written equal (dual write), whichever of
- *   the two the caller supplied.
+ * - `accommodation` + id: the accommodation must exist and be the owner's. The
+ *   public input name `accommodationId` is mapped to `entityId`.
  * - `accommodation` without id: "all of the owner's accommodations"; nothing to check.
- * - `venue`: the venue must exist and be the owner's; there is no legacy column.
+ * - `venue`: the venue must exist and be the owner's.
  * - `experience` (HOS-2705): the same rule as a venue, against the experience.
  *
  * A listing that does not exist and one that belongs to somebody else answer the same
@@ -54,7 +51,7 @@ export interface PromotionTarget {
  * @param args.ownerId - The owner the promotion is created for.
  * @param args.entityType - Requested target type; absent means `accommodation`.
  * @param args.entityId - Requested target id.
- * @param args.accommodationId - Legacy target id (accommodation promotions).
+ * @param args.accommodationId - Accommodation-door input alias of `entityId`.
  * @param args.accommodationModel - Used to read the accommodation.
  * @param args.venueModel - Used to read the venue.
  * @param args.experienceModel - Used to read the experience.
@@ -86,7 +83,7 @@ export async function resolvePromotionTarget(args: {
         if (!venue || venue.deletedAt || venue.ownerId !== args.ownerId) {
             throw entityNotFoundError({ entityName: PROMOTION_ENTITY_NAME });
         }
-        return { entityType, entityId: args.entityId, accommodationId: null };
+        return { entityType, entityId: args.entityId };
     }
 
     if (entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE) {
@@ -100,23 +97,23 @@ export async function resolvePromotionTarget(args: {
         if (!experience || experience.deletedAt || experience.ownerId !== args.ownerId) {
             throw entityNotFoundError({ entityName: PROMOTION_ENTITY_NAME });
         }
-        return { entityType, entityId: args.entityId, accommodationId: null };
+        return { entityType, entityId: args.entityId };
     }
 
-    const accommodationId = args.accommodationId ?? args.entityId ?? null;
+    const targetId = args.accommodationId ?? args.entityId ?? null;
     if (args.accommodationId && args.entityId && args.accommodationId !== args.entityId) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
             'The accommodation and the entity of a promotion must be the same listing'
         );
     }
-    if (accommodationId) {
-        const accommodation = await args.accommodationModel.findById(accommodationId, args.tx);
+    if (targetId) {
+        const accommodation = await args.accommodationModel.findById(targetId, args.tx);
         if (!accommodation || accommodation.deletedAt || accommodation.ownerId !== args.ownerId) {
             throw entityNotFoundError({ entityName: PROMOTION_ENTITY_NAME });
         }
     }
-    return { entityType, entityId: accommodationId, accommodationId };
+    return { entityType, entityId: targetId };
 }
 
 /**
@@ -212,8 +209,8 @@ export async function moderatePromotionText(args: { readonly text: string }): Pr
  * changes), so the rules that depend on them are checked here against `previous`:
  * the benefit type must suit the target, a venue promotion has no `minNights`, a
  * `special_offer` text is moderated whenever it changes, and a re-targeted
- * accommodation promotion goes through {@link resolvePromotionTarget} again and keeps
- * both target columns equal (dual write).
+ * accommodation promotion goes through {@link resolvePromotionTarget} again,
+ * mapping the input `accommodationId` to `entityId`.
  *
  * @param args.previous - The stored promotion.
  * @param args.data - The partial update.
@@ -241,7 +238,7 @@ export async function validatePromotionUpdate(args: {
     readonly venueModel: Pick<VenueModel, 'findById'>;
     readonly experienceModel: Pick<ExperienceModel, 'findById'>;
     readonly tx?: DrizzleClient;
-}): Promise<{ readonly entityId?: string | null; readonly accommodationId?: string | null }> {
+}): Promise<{ readonly entityId?: string | null }> {
     const { previous, data } = args;
     const entityType = previous.entityType ?? OwnerPromotionEntityTypeEnum.ACCOMMODATION;
     // A venue and an experience promotion share every rule below: no `minNights`, no
@@ -291,7 +288,7 @@ export async function validatePromotionUpdate(args: {
             experienceModel: args.experienceModel,
             tx: args.tx
         });
-        return { entityId: target.entityId, accommodationId: target.accommodationId };
+        return { entityId: target.entityId };
     }
     return {};
 }

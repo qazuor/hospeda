@@ -23,7 +23,15 @@
  *
  * @module routes/venue/protected/getEvents
  */
-import { VenueEventsOwnerOutputSchema, VerticalEnum, withVenueEventPastFlag } from '@repo/schemas';
+import {
+    countActiveVenueEvents,
+    EntitlementKeyEnum,
+    isVenueEventPast,
+    LimitKeyEnum,
+    ServiceErrorCode,
+    VenueEventsOwnerOutputSchema,
+    VerticalEnum
+} from '@repo/schemas';
 import { getVenueEvents, VenueService } from '@repo/service-core';
 // Same module instance `utils/response-helpers` compares against: importing
 // `ServiceError` from the package ROOT yields a DIFFERENT class under the test
@@ -31,14 +39,19 @@ import { getVenueEvents, VenueService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { readEffectiveKeys, readEffectiveLimit } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 const venueService = new VenueService({ logger: apiLogger });
 
 /** Reads the agenda. Exported standalone so the route test can call it directly. */
-export async function handleGetVenueEvents(_ctx: Context, params: Record<string, unknown>) {
+export async function handleGetVenueEvents(ctx: Context, params: Record<string, unknown>) {
     const venueId = params.id as string;
+    const listingAccess = ctx.get('listingAccess');
+    if (!listingAccess?.subjectId) {
+        throw new ServiceError(ServiceErrorCode.UNAUTHORIZED, 'Authentication required');
+    }
 
     // TYPE-WORKAROUND: access protected `model` via cast to avoid `any`, the
     // same accessor the FAQ, media and menu routes use.
@@ -50,10 +63,34 @@ export async function handleGetVenueEvents(_ctx: Context, params: Record<string,
         throw new ServiceError(result.error.code, result.error.message);
     }
 
-    // HOS-2254: `isPast` is calculated here, in the venue's zone, so the editor
-    // never decides with the browser's clock. Past entries are returned, not
-    // hidden: the owner has to see them to duplicate or delete them.
-    return { events: withVenueEventPastFlag({ events: result.data.events, now: new Date() }) };
+    const [maxActiveEvents, recurrenceKeys] = await Promise.all([
+        readEffectiveLimit({
+            userId: listingAccess.subjectId,
+            vertical: VerticalEnum.VENUE,
+            key: LimitKeyEnum.MAX_VENUE_ACTIVE_EVENTS
+        }),
+        readEffectiveKeys({
+            userId: listingAccess.subjectId,
+            vertical: VerticalEnum.VENUE,
+            keys: [EntitlementKeyEnum.VENUE_EVENT_RECURRENCE]
+        })
+    ]);
+    const recurrenceAllowed = recurrenceKeys[EntitlementKeyEnum.VENUE_EVENT_RECURRENCE] ?? false;
+    const now = new Date();
+    const events = result.data.events.map((event) => ({
+        ...event,
+        // HOS-2254: the server decides this in the venue's zone, never the browser.
+        isPast: isVenueEventPast({ event, now }),
+        isDraftByPlan: event.recurrence === 'weekly' && !recurrenceAllowed
+    }));
+    return {
+        events,
+        limits: {
+            maxActiveEvents,
+            activeCount: countActiveVenueEvents({ events, now, recurrenceAllowed }),
+            recurrenceAllowed
+        }
+    };
 }
 
 export const protectedGetVenueEventsRoute = createProtectedRoute({

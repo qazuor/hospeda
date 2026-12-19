@@ -119,9 +119,9 @@ function BillingOwnerPromotionsPage() {
             columnType: ColumnType.STRING
         },
         {
-            id: 'accommodationId',
+            id: 'entityId',
             header: t('admin-billing.ownerPromotions.columns.accommodation'),
-            accessorKey: 'accommodationId',
+            accessorKey: 'entityId',
             enableSorting: false,
             columnType: ColumnType.STRING
         },

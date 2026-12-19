@@ -11,6 +11,8 @@
  *  - A failed fetch shows the inline error message.
  *  - A 403 (an owner with no tier yet: never published, or trial ended
  *    unpaid) is an informative locked sentence, not that error.
+ *  - HOS-1193: one daily chart per live, unlocked vertical inside the
+ *    "Vistas" section, handed the new `window` on toggle without remounting.
  */
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -36,6 +38,29 @@ vi.mock('../../../src/components/listing/ListingViewsWidget.module.css', () => (
     default: new Proxy({} as Record<string, string>, { get: (_t, prop) => String(prop) })
 }));
 
+const {
+    mockGetViews,
+    mockGetViewsDailySeries,
+    mockIslandMounted,
+    mockIslandUnmounted,
+    mockChartMounted,
+    mockChartUnmounted
+} = vi.hoisted(() => ({
+    mockGetViews: vi.fn(),
+    mockGetViewsDailySeries: vi.fn(),
+    mockIslandMounted: vi.fn(),
+    mockIslandUnmounted: vi.fn(),
+    mockChartMounted: vi.fn(),
+    mockChartUnmounted: vi.fn()
+}));
+
+vi.mock('../../../src/lib/api/endpoints-protected', () => ({
+    listingAnalyticsApi: {
+        getViews: mockGetViews,
+        getViewsDailySeries: mockGetViewsDailySeries
+    }
+}));
+
 vi.mock('../../../src/components/listing/TrafficStatsCards.client', () => ({
     TrafficStatsCards: (props: { entityType: string; entityId: string; window: string }) => {
         // Lifecycle spies prove an island is handed a new prop, not remounted.
@@ -54,15 +79,21 @@ vi.mock('../../../src/components/listing/TrafficStatsCards.client', () => ({
     }
 }));
 
-const { mockGetViews, mockIslandMounted, mockIslandUnmounted } = vi.hoisted(() => ({
-    mockGetViews: vi.fn(),
-    mockIslandMounted: vi.fn(),
-    mockIslandUnmounted: vi.fn()
-}));
-
-vi.mock('../../../src/lib/api/endpoints-protected', () => ({
-    listingAnalyticsApi: {
-        getViews: mockGetViews
+vi.mock('../../../src/components/listing/ListingViewsDailyChart.client', () => ({
+    ListingViewsDailyChart: (props: { vertical: string; window: string }) => {
+        // Same lifecycle-spy contract as the traffic islands: a new `window`
+        // prop must reach a mounted chart, never rebuild it.
+        useEffect(() => {
+            mockChartMounted(props.vertical);
+            return () => mockChartUnmounted(props.vertical);
+        }, [props.vertical]);
+        return (
+            <div
+                data-testid="listing-views-daily-chart-stub"
+                data-vertical={props.vertical}
+                data-window={props.window}
+            />
+        );
     }
 }));
 
@@ -482,6 +513,124 @@ describe('ListingViewsWidget (HOS-734)', () => {
             expect(screen.getByRole('alert')).toBeTruthy();
             expect(screen.queryByTestId('listing-traffic-section-venue')).toBeNull();
             expect(screen.queryByTestId('listing-traffic-section-experience')).toBeNull();
+        });
+    });
+
+    describe('daily chart (HOS-1193)', () => {
+        it('mounts one chart per present vertical, in TRAFFIC_VERTICALS order, after the list', async () => {
+            mockGetViews.mockImplementation(async ({ vertical }: { vertical: string }) => ({
+                ok: true,
+                data:
+                    vertical === 'venue'
+                        ? [{ entityId: 'venue-1', unique: 12, total: 30 }]
+                        : [{ entityId: 'exp-1', unique: 4, total: 9 }]
+            }));
+
+            // Listings deliberately out of order: the charts follow
+            // TRAFFIC_VERTICALS, not the listings array.
+            render(
+                <ListingViewsWidget
+                    locale="es"
+                    listings={[EXPERIENCE_LISTING, GASTRO_LISTING]}
+                />
+            );
+
+            const stubs = await screen.findAllByTestId('listing-views-daily-chart-stub');
+            expect(stubs).toHaveLength(2);
+            expect(stubs[0]).toHaveAttribute('data-vertical', 'venue');
+            expect(stubs[1]).toHaveAttribute('data-vertical', 'experience');
+            expect(stubs[0]).toHaveAttribute('data-window', '30d');
+            expect(mockChartMounted).toHaveBeenCalledTimes(2);
+
+            // Inside the "Vistas" section, after the per-listing rows.
+            const list = screen.getByTestId('listing-views-list');
+            const section = list.closest('[data-kit-section]');
+            expect(section).not.toBeNull();
+            expect(section).toContainElement(stubs[0]!);
+            expect(
+                list.compareDocumentPosition(stubs[0]!) & Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        });
+
+        it('renders no chart for a locked vertical, only for the one that answered', async () => {
+            mockGetViews.mockImplementation(async ({ vertical }: { vertical: string }) =>
+                vertical === 'venue'
+                    ? {
+                          ok: false,
+                          error: { status: 403, code: 'ENTITLEMENT_REQUIRED', message: 'x' }
+                      }
+                    : { ok: true, data: [{ entityId: 'exp-1', unique: 7, total: 11 }] }
+            );
+
+            render(
+                <ListingViewsWidget
+                    locale="es"
+                    listings={[GASTRO_LISTING, EXPERIENCE_LISTING]}
+                />
+            );
+
+            const stub = await screen.findByTestId('listing-views-daily-chart-stub');
+            expect(screen.getAllByTestId('listing-views-daily-chart-stub')).toHaveLength(1);
+            expect(stub).toHaveAttribute('data-vertical', 'experience');
+        });
+
+        it('renders no chart when the vertical only has PURGED listings', async () => {
+            mockGetViews.mockResolvedValue({ ok: true, data: [] });
+
+            render(
+                <ListingViewsWidget
+                    locale="es"
+                    listings={[{ ...GASTRO_LISTING, purged: true }]}
+                />
+            );
+
+            await waitFor(() => expect(mockGetViews).toHaveBeenCalledTimes(1));
+            await act(async () => undefined);
+            expect(screen.queryByTestId('listing-views-daily-chart-stub')).toBeNull();
+        });
+
+        it('hands the new window to the chart on toggle WITHOUT remounting it', async () => {
+            let resolveSecond: (value: { ok: true; data: [] }) => void = () => undefined;
+            mockGetViews.mockResolvedValueOnce({ ok: true, data: [] });
+            mockGetViews.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveSecond = resolve;
+                    })
+            );
+
+            render(
+                <ListingViewsWidget
+                    locale="es"
+                    listings={[GASTRO_LISTING]}
+                />
+            );
+
+            const stub = await screen.findByTestId('listing-views-daily-chart-stub');
+            // `findBy*` resolves on commit; the island's mount effect is passive.
+            await act(async () => undefined);
+            expect(stub).toHaveAttribute('data-window', '30d');
+            expect(mockChartMounted).toHaveBeenCalledTimes(1);
+
+            // `fireEvent` is act-wrapped: the click re-renders before returning.
+            fireEvent.click(screen.getByText('7 días'));
+
+            // The views read is still in flight: the chart must not vanish.
+            expect(mockGetViews).toHaveBeenCalledTimes(2);
+            expect(screen.getByTestId('listing-views-daily-chart-stub')).toHaveAttribute(
+                'data-window',
+                '7d'
+            );
+
+            await act(async () => {
+                resolveSecond({ ok: true, data: [] });
+            });
+
+            // Same DOM node, handed the new prop; never torn down and rebuilt.
+            expect(screen.getByTestId('listing-views-daily-chart-stub')).toBe(stub);
+            expect(stub).toHaveAttribute('data-window', '7d');
+            expect(mockChartMounted).toHaveBeenCalledTimes(1);
+            expect(mockChartUnmounted).not.toHaveBeenCalled();
         });
     });
 });

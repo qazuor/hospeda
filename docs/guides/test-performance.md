@@ -368,8 +368,8 @@ Find the shard from the name of the failing CI job:
 | Failing CI job | Hunt with |
 |---|---|
 | `Unit Tests (shard 2/8)` | `package=<the package whose test failed> shard=2/8` |
-| `Integration Tests (api 3/4)` | `package=hospeda-api task=test:integration with_postgres=true shard=3/4` |
-| `Integration Tests (service-core 1/2)` | `package=@repo/service-core task=test:integration with_postgres=true shard=1/2` |
+| `Integration Tests (api 3/6)` | `package=hospeda-api task=test:integration with_postgres=true shard=3/6` |
+| `Integration Tests (service-core 1/3)` | `package=@repo/service-core task=test:integration with_postgres=true shard=1/3` |
 | `Integration Tests (packages)` | `package=<the package> task=test:integration with_postgres=true` (that leg is not sharded) |
 
 In a unit shard, the log prefixes each line with the package (`hospeda-web:test: ...`),
@@ -398,9 +398,9 @@ fixed order hides. Replay a failing order with the seed printed in the attempt l
 # Web unit shard 2/8, 30 attempts, CI order
 scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-web shard=2/8 repeat=30
 
-# API integration leg 3/4, 30 attempts
+# API integration leg 3/6, 30 attempts
 scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-api task=test:integration \
-  with_postgres=true shard=3/4 repeat=30
+  with_postgres=true shard=3/6 repeat=30
 
 # Once on main, the same as a dispatch
 gh workflow run flake-hunt.yml -f package=hospeda-web -f shard=2/5 -f repeat=30
@@ -606,3 +606,8 @@ Over 10 PR runs:
 
 The unit matrix has 8 shards (`shard: [1, 2, 3, 4, 5, 6, 7, 8]` in `ci.yml`; it had 5 until HOS-2810, owner decision 2026-12-15, target of 15 min or less per shard, fall back to 7 if queue waits get frequent). The 5-shard measurements above predate the change. The old table
 that listed shards 1/4 to 4/4 predates that and was never filled.
+
+The integration matrix has 6 api legs and 3 service-core legs, plus the unsharded
+`packages` leg. Until HOS-2885 (owner decision 2026-12-19) there were 4 api legs and 2
+service-core legs. With the duration-weighed split, the slowest api leg still took a
+median of 9.7 min, against 8 min for G-5 and OQ-4. The per-leg numbers are on HOS-2885.

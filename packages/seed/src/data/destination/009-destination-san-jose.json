@@ -3,11 +3,11 @@
     "id": "009-destination-san-jose",
     "slug": "san-jose",
     "name": "San José",
-    "summary": "Primera colonia agrícola organizada de Argentina (1857), fundada por inmigrantes suizos, saboyanos y piamonteses, con rico patrimonio inmigrante en el departamento Colón.",
+    "summary": "Una de las primeras colonias agrícolas organizadas de Argentina (1857), fundada por inmigrantes suizos, saboyanos y piamonteses, con rico patrimonio inmigrante en el departamento Colón.",
     "summaryI18n": {
-        "es": "Primera colonia agrícola organizada de Argentina (1857), fundada por inmigrantes suizos, saboyanos y piamonteses, con rico patrimonio inmigrante en el departamento Colón.",
-        "pt": "Primeira colônia agrícola organizada da Argentina (1857), fundada por imigrantes suíços, saboianos e piemonteses, com rico patrimônio imigrante no Departamento Colón.",
-        "en": "Argentina's first organized agricultural colony (1857), founded by Swiss, Savoyard and Piedmontese immigrants, with a rich immigrant heritage in Colón Department."
+        "es": "Una de las primeras colonias agrícolas organizadas de Argentina (1857), fundada por inmigrantes suizos, saboyanos y piamonteses, con rico patrimonio inmigrante en el departamento Colón.",
+        "pt": "Uma das primeiras colônias agrícolas organizadas da Argentina (1857), fundada por imigrantes suíços, saboianos e piemonteses, com rico patrimônio imigrante no Departamento Colón.",
+        "en": "One of Argentina's first organized agricultural colonies (1857), founded by Swiss, Savoyard and Piedmontese immigrants, with a rich immigrant heritage in Colón Department."
     },
     "description": "## San José, cuna de la colonización agrícola argentina\n\nSan José, en el departamento Colón de Entre Ríos, fue una de las **primeras colonias agrícolas organizadas de la República Argentina**, establecida el 2 de julio de 1857 bajo el impulso del general Justo José de Urquiza. La poblaron familias inmigrantes llegadas desde Suiza, Saboya, Piamonte y Valais, que dieron origen a una comunidad de fuerte impronta europea cuyas huellas se conservan hasta hoy en la arquitectura, la gastronomía y las tradiciones locales.\n\n## Patrimonio inmigrante\n\nEl corazón de la propuesta cultural es el **Museo Histórico Regional de la Colonia San José**, alojado en un edificio de fines del siglo XIX. Mantiene viva la memoria de los colonos suizos, franceses e italianos a través de recreaciones de espacios y momentos de época, cientos de piezas exhibidas y un acervo de miles de objetos en conservación. Incorpora además recursos interactivos que permiten consultar datos de las familias fundadoras. A esto se suman casas históricas, iglesias y la trama colonial original de la ciudad.\n\n## Naturaleza y río\n\nSan José cuenta con balnearios y campings sobre playas de arena fina a orillas del **río Uruguay**, consideradas entre las más lindas de la provincia. El entorno natural y la tranquilidad la convierten en una alternativa serena al bullicio de los grandes centros turísticos, sin renunciar a la cercanía del río.\n\n## Fiestas y cercanías\n\nEn julio, la **Fiesta de la Colonización** rinde homenaje a los inmigrantes fundadores con vecinos vestidos a la usanza de la época, gastronomía típica y actividades culturales. San José está a pocos kilómetros de **Colón** y del **Parque Nacional El Palmar**, lo que permite combinar historia inmigrante con playas, termas y naturaleza en un mismo viaje.",
     "descriptionI18n": {
@@ -22,14 +22,14 @@
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "53587f0a8ad121dce62d3df83acb12c32eb47ea0ce431f6fbacc6177c86668d7"
+                "sourceHash": "09e5abea7daafdfed50a11a8fa8938330f9dfde80df70fc9b59857a405ecc6af"
             },
             "en": {
                 "autoTranslated": true,
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "53587f0a8ad121dce62d3df83acb12c32eb47ea0ce431f6fbacc6177c86668d7"
+                "sourceHash": "09e5abea7daafdfed50a11a8fa8938330f9dfde80df70fc9b59857a405ecc6af"
             }
         },
         "description": {
@@ -226,7 +226,7 @@
         ]
     },
     "seo": {
-        "title": "San José Entre Ríos - Primera colonia agrícola suiza",
+        "title": "San José Entre Ríos - Colonia agrícola suiza de 1857",
         "description": "San José, una de las primeras colonias agrícolas del país (1857): patrimonio inmigrante suizo, Museo Histórico Regional y cercanía al Molino Forclaz.",
         "keywords": [
             "San José Entre Ríos",

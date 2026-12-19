@@ -31,8 +31,11 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
 // baseline in `catalog.ts`, so no catalog plan carries it.
 // manage_experience_departures: HOS-1040 grants it to the experience plans through the seed
 // data-migration 0233, not through the frozen baseline in `catalog.ts`, so no catalog plan carries it.
+// venue_event_recurrence: HOS-2280 grants it to venue Pro and Premium through seed
+// data-migration 0236, not through the frozen baseline in `catalog.ts`.
 const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
     'can_embed_video',
+    'venue_event_recurrence',
     'create_promotions',
     'can_use_rich_description',
     'has_verification_badge',
@@ -109,8 +112,7 @@ function violations(
                 >
             )[type];
             if (
-                !entry ||
-                !entry.allowed.length ||
+                !entry?.allowed.length ||
                 !entry.preselect.length ||
                 entry.allowed.some((x) => !values.includes(x)) ||
                 entry.preselect.some((x) => !entry.allowed.includes(x))

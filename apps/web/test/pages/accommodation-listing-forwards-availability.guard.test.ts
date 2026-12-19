@@ -55,6 +55,12 @@ function extractParserApiQuery(): string {
 /** The page spreads the parser's apiQuery, anchored so a rename is caught. */
 const PAGE_SPREADS_API_QUERY = /\.\.\.parsedFilters\.apiQuery\b/;
 
+/** The shared query helper (HOS-3158) that the base listing now spreads through. */
+const SHARED_HELPER_PATH = join(
+    import.meta.dirname,
+    '../../src/lib/listing/accommodation-listing-query.ts'
+);
+
 const PAGES_ROOT = join(import.meta.dirname, '../../src/pages/[lang]/alojamientos');
 
 /**
@@ -62,9 +68,19 @@ const PAGES_ROOT = join(import.meta.dirname, '../../src/pages/[lang]/alojamiento
  * therefore also send them to the API.
  */
 const LISTING_PAGES = [
-    { label: 'base listing', path: join(PAGES_ROOT, 'index.astro'), viaParser: true },
+    {
+        label: 'base listing',
+        path: join(PAGES_ROOT, 'index.astro'),
+        viaParser: true,
+        viaSharedHelper: true
+    },
     { label: 'map view', path: join(PAGES_ROOT, 'mapa.astro'), viaParser: false },
-    { label: 'type landing', path: join(PAGES_ROOT, 'tipo/[type]/index.astro'), viaParser: true }
+    {
+        label: 'type landing',
+        path: join(PAGES_ROOT, 'tipo/[type]/index.astro'),
+        viaParser: true,
+        viaSharedHelper: false
+    }
 ] as const;
 
 /**
@@ -132,6 +148,15 @@ describe('H-120 guard — listing surfaces forward the availability range', () =
                         'utf8'
                     );
                     expect(extractListCall(loader)).toMatch(/\{\s*\.\.\.filters\b/);
+                    return;
+                }
+                if (page.viaSharedHelper) {
+                    // HOS-3158: the base listing builds its request through the shared
+                    // helper, which spreads the parser's apiQuery (and thus the pair).
+                    expect(source).toContain('readAccommodationListingQuery({ url })');
+                    const helper = readFileSync(SHARED_HELPER_PATH, 'utf8');
+                    expect(helper).toMatch(/\.\.\.parsed\.apiQuery\b/);
+                    expect(extractParserApiQuery()).toMatch(SPREAD);
                     return;
                 }
                 const call = extractListCall(source);

@@ -27,7 +27,7 @@ describe('OwnerPromotionService.create', () => {
             model: modelMock as unknown as OwnerPromotionModel,
             accommodationModel: {
                 findById: vi.fn().mockResolvedValue({
-                    id: defaults.accommodationId,
+                    id: defaults.entityId,
                     ownerId: defaults.ownerId,
                     deletedAt: null
                 })

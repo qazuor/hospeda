@@ -5,34 +5,45 @@ import type { ServiceContext } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
 import { withServiceTransaction } from '../../../utils/transaction.js';
 import type { ResolvedNewsletterContent } from './campaign-content.js';
+import { findDynamicEntityTable } from './dynamic-entity-tables.js';
+import type { DynamicSourcePort } from './dynamic-source.port.js';
 import { eligibleListingPredicate } from './eligible-listing.predicate.js';
 import { findDynamicListingTable } from './listing-tables.js';
 
 async function assertPinnedListings(input: {
     readonly tx: NonNullable<ServiceContext['tx']>;
     readonly content: ResolvedNewsletterContent;
+    readonly dynamicSourcePort?: DynamicSourcePort;
+    readonly resolvedAt: Date;
 }) {
     for (const node of input.content.doc.content) {
         if (node.type !== 'dynamicBlock') continue;
         const block = DynamicBlockConfigSchema.parse(JSON.parse(String(node.attrs?.config)));
-        // The static catalog is revalidated by its port before this transaction.
         const table = findDynamicListingTable(block);
-        if (!table) continue;
+        const entityTable = table ? null : findDynamicEntityTable(block);
+        // The static catalog is revalidated by its port before this transaction.
+        if (!table && !entityTable) continue;
         const selection = input.content.blocks.find(({ blockKey }) => blockKey === block.blockKey);
         if (!selection || selection.hidden || !selection.itemIds.length) continue;
         const ids = [...new Set(selection.itemIds)];
-        const eligible = await input.tx
-            .select({ id: table.id })
-            .from(table)
-            .where(and(inArray(table.id, ids), eligibleListingPredicate({ block })));
-        if (eligible.length !== ids.length) {
-            throw new ServiceError(
-                ServiceErrorCode.ALREADY_EXISTS,
-                'Pinned newsletter content is no longer eligible',
-                undefined,
-                'DYNAMIC_SELECTION_STALE'
-            );
+        if (table) {
+            const eligible = await input.tx
+                .select({ id: table.id })
+                .from(table)
+                .where(and(inArray(table.id, ids), eligibleListingPredicate({ block })));
+            if (eligible.length === ids.length) continue;
+        } else {
+            const port = input.dynamicSourcePort?.withTx?.(input.tx);
+            if (!port) continue;
+            const { validIds } = await port.revalidate({ block, ids, now: input.resolvedAt });
+            if (validIds.length === ids.length) continue;
         }
+        throw new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'Pinned newsletter content is no longer eligible',
+            undefined,
+            'DYNAMIC_SELECTION_STALE'
+        );
     }
 }
 
@@ -51,6 +62,7 @@ export async function persistCampaignDispatch(input: {
         | { readonly content: ResolvedNewsletterContent | null }
         | { readonly error: unknown };
     readonly resolvedAt: Date;
+    readonly dynamicSourcePort?: DynamicSourcePort;
 }) {
     return withServiceTransaction(async ({ tx }) => {
         if (!tx) throw new Error('Campaign dispatch requires a transaction');
@@ -94,7 +106,12 @@ export async function persistCampaignDispatch(input: {
         if ('error' in input.resolution) throw input.resolution.error;
         const resolvedBodyJson = input.resolution.content;
         if (draft.runId && resolvedBodyJson) {
-            await assertPinnedListings({ tx, content: resolvedBodyJson });
+            await assertPinnedListings({
+                tx,
+                content: resolvedBodyJson,
+                dynamicSourcePort: input.dynamicSourcePort,
+                resolvedAt: input.resolvedAt
+            });
         }
         const inserted = await tx
             .insert(newsletterCampaignDeliveries)

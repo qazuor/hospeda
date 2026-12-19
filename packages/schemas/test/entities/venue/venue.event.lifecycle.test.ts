@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    countActiveVenueEvents,
     getVenueEventEnd,
     isVenueEventLive,
     isVenueEventPast,
@@ -186,5 +187,38 @@ describe('isVenueEventLive / partitionVenueEvents / withVenueEventPastFlag', () 
         expect(
             withVenueEventPastFlag({ events: [future, past], now }).map((e) => e.isPast)
         ).toEqual([false, true]);
+    });
+});
+
+describe('countActiveVenueEvents', () => {
+    const now = ar('2026-11-17', '12:00');
+    const liveOnce = { ...once({ date: '2026-11-20' }), isActive: true };
+    const pastOnce = { ...once({ date: '2026-11-10' }), isActive: true };
+    const liveWeekly = { ...weekly, isActive: true };
+
+    it.each([
+        ['an active weekly counts one', [liveWeekly], true, 1],
+        ['a weekly draft by plan counts zero', [liveWeekly], false, 0],
+        ['a past once counts zero', [pastOnce], true, 0],
+        ['an inactive once counts zero', [{ ...liveOnce, isActive: false }], true, 0],
+        ['a future active once counts one', [liveOnce], true, 1],
+        ['only activation changes the count', [liveOnce, pastOnce, liveWeekly], true, 2]
+    ])('%s', (_name, events, recurrenceAllowed, expected) => {
+        expect(countActiveVenueEvents({ events, now, recurrenceAllowed })).toBe(expected);
+    });
+
+    it('counts an inactive event when the resulting agenda turns it on', () => {
+        // Arrange
+        const parked = { ...liveOnce, isActive: false };
+
+        // Act / Assert
+        expect(countActiveVenueEvents({ events: [parked], now, recurrenceAllowed: true })).toBe(0);
+        expect(
+            countActiveVenueEvents({
+                events: [{ ...parked, isActive: true }],
+                now,
+                recurrenceAllowed: true
+            })
+        ).toBe(1);
     });
 });

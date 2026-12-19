@@ -59,7 +59,7 @@ export interface OwnerPromotionCreatedEvent extends BaseOwnerPromotionLifecycleE
     readonly type: typeof OwnerPromotionLifecycleEventType.CREATED;
     /** Slug of the newly created promotion. */
     readonly slug: string;
-    /** UUID of the accommodation this promotion targets, or null for owner-wide. */
+    /** UUID of the listing this promotion targets (its `entityId`), or null for owner-wide. */
     readonly accommodationId: string | null;
 }
 

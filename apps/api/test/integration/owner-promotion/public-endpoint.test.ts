@@ -62,7 +62,6 @@ describe('Public OwnerPromotion list — AC-005-01', () => {
     const activePromotionMock = {
         id: crypto.randomUUID(),
         slug: 'test-promotion',
-        accommodationId: crypto.randomUUID(),
         title: 'Test promotion',
         description: 'A test promotion for integration coverage',
         discountType: 'percentage',

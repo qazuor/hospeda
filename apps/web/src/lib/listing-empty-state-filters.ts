@@ -74,6 +74,11 @@ export interface AccommodationListingEmptyStateFilters {
     readonly minBedrooms: number | undefined;
     readonly minBathrooms: number | undefined;
     readonly minRating: number | undefined;
+    readonly maxGuests: number | undefined;
+    readonly maxBedrooms: number | undefined;
+    readonly maxBathrooms: number | undefined;
+    readonly maxRating: number | undefined;
+    readonly currency: string | undefined;
     readonly amenitiesParam: string | undefined;
     readonly featuresParam: string | undefined;
     readonly includeNoPrice: boolean | undefined;
@@ -159,6 +164,11 @@ export function hasActiveAccommodationEmptyStateFilters({
     minBedrooms,
     minBathrooms,
     minRating,
+    maxGuests,
+    maxBedrooms,
+    maxBathrooms,
+    maxRating,
+    currency,
     amenitiesParam,
     featuresParam,
     includeNoPrice,
@@ -183,6 +193,11 @@ export function hasActiveAccommodationEmptyStateFilters({
             hasFiniteNumber(minBedrooms) ||
             hasFiniteNumber(minBathrooms) ||
             hasFiniteNumber(minRating) ||
+            hasFiniteNumber(maxGuests) ||
+            hasFiniteNumber(maxBedrooms) ||
+            hasFiniteNumber(maxBathrooms) ||
+            hasFiniteNumber(maxRating) ||
+            hasNonEmptyText(currency) ||
             hasNonEmptyCsv(amenitiesParam) ||
             hasNonEmptyCsv(featuresParam) ||
             typeof includeNoPrice === 'boolean' ||
