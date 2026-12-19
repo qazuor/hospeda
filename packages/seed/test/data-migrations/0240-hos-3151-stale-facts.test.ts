@@ -18,6 +18,100 @@ const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../sr
 const POSTS_DIR = path.join(SRC, 'data-migrations/data/real-blog-posts');
 const dialect = new PgDialect();
 
+/**
+ * The exact fragments 0240 must carry, written out by hand and deliberately NOT derived from the
+ * payload: the parity tests below are generated from the payload, so deleting a fragment there
+ * would silently delete its test too.
+ */
+const EXPECTED_FRAGMENTS: readonly StaleFactFix[] = [
+    {
+        table: 'posts',
+        key: 'vacaciones-invierno-costa-del-uruguay',
+        field: 'content',
+        from: '**Chajarí**, capital de la citricultura, tiene termas',
+        to: '**Chajarí**, ciudad citrícola, tiene termas'
+    },
+    {
+        table: 'posts',
+        key: 'ruta-termal-entre-rios-siete-destinos',
+        field: 'content',
+        from: 'y la Fiesta Nacional de la Citricultura completan la propuesta',
+        to: 'y la Fiesta Provincial de la Citricultura completan la propuesta'
+    },
+    {
+        table: 'posts',
+        key: 'sabores-de-la-costa-del-uruguay',
+        field: 'content',
+        from: 'La *Fiesta Nacional de la Citricultura* en Chajarí celebra cada año esta tradición.',
+        to: 'La *Fiesta Provincial de la Citricultura* en Chajarí y la *Fiesta Nacional de la Citricultura* en Concordia celebran cada año esta tradición.'
+    },
+    {
+        table: 'posts',
+        key: 'como-llegar-costa-del-uruguay',
+        field: 'content',
+        from: 'pero **Concordia** y **Paraná** cuentan con aeropuertos con vuelos de cabotaje, útiles si venís de lejos y querés ahorrar horas de ruta.',
+        to: 'pero **Paraná** cuenta con un aeropuerto con vuelos de cabotaje, útil si venís de lejos y querés ahorrar horas de ruta.'
+    },
+    {
+        table: 'pointsOfInterest',
+        key: 'cooperativa_arrocera',
+        field: 'description',
+        from: 'reconocida como la primera cooperativa arrocera de América Latina',
+        to: 'reconocida como una de las primeras cooperativas arroceras de América Latina'
+    },
+    {
+        table: 'pointsOfInterest',
+        key: 'museo_del_arroz',
+        field: 'description',
+        from: 'Museo único en su tipo en la Argentina, instalado en la antigua comisaría',
+        to: 'Museo instalado en la antigua comisaría'
+    },
+    {
+        table: 'pointsOfInterest',
+        key: 'primera_administracion_colonia',
+        field: 'description',
+        from: 'de la primera colonia agrícola y con el circuito',
+        to: 'de la colonia agrícola de San José y con el circuito'
+    },
+    {
+        table: 'pointsOfInterest',
+        key: 'parroquia_nuestra_senora_dolores',
+        field: 'description',
+        from: 'Templo mandado construir en 1887 por',
+        to: 'Templo mandado construir alrededor de 1887 por'
+    },
+    {
+        table: 'destinations',
+        key: '009-destination-san-jose',
+        field: 'summary',
+        from: 'Primera colonia agrícola organizada de Argentina (1857), fundada',
+        to: 'Una de las primeras colonias agrícolas organizadas de Argentina (1857), fundada'
+    },
+    {
+        table: 'destinations',
+        key: '009-destination-san-jose',
+        field: 'seo.title',
+        from: 'San José Entre Ríos - Primera colonia agrícola suiza',
+        to: 'San José Entre Ríos - Colonia agrícola suiza de 1857'
+    },
+    {
+        table: 'events',
+        key: 'liebig-rural-tour-2026',
+        field: 'description',
+        from: 'construida en torno a la fábrica de extracto de carne más grande del mundo en su momento',
+        to: 'construida en torno a una histórica fábrica de extracto de carne'
+    },
+    {
+        table: 'events',
+        key: 'liebig-rural-tour-2026',
+        field: 'description',
+        from: 'en el predio conocido históricamente como "la cocina más grande del mundo".',
+        to: 'en el predio del antiguo frigorífico.'
+    }
+] as unknown as readonly StaleFactFix[];
+
+const POI_PIPELINE_OUTPUT = path.join(SRC, '../scripts/poi-pipeline/output');
+
 const BLOG_FILES: Readonly<Record<string, string>> = {
     'vacaciones-invierno-costa-del-uruguay': '01-vacaciones-invierno-costa-del-uruguay.json',
     'ruta-termal-entre-rios-siete-destinos': '02-ruta-termal-entre-rios.json',
@@ -84,6 +178,44 @@ function seededValue(table: string, key: string, field: string): string {
     return fixes.reduce((v, fix) => v.split(fix.to).join(fix.from), baselineValue(first));
 }
 
+describe('HOS-3151 stale facts: payload contents', () => {
+    it('carries exactly the expected fragments', () => {
+        // Assert
+        expect(staleFactFixes).toHaveLength(EXPECTED_FRAGMENTS.length);
+        for (const expected of EXPECTED_FRAGMENTS) {
+            expect(
+                staleFactFixes.find(
+                    (fix) =>
+                        fix.table === expected.table &&
+                        fix.key === expected.key &&
+                        fix.field === expected.field &&
+                        fix.from === expected.from
+                ),
+                `missing ${expected.table}/${expected.key}/${expected.field}: ${expected.from}`
+            ).toEqual(expected);
+        }
+    });
+
+    it('carries the San Justo parish fix with its exact from/to', () => {
+        // Assert
+        expect(
+            staleFactFixes.filter(
+                (fix) =>
+                    fix.table === 'pointsOfInterest' &&
+                    fix.key === 'parroquia_nuestra_senora_dolores'
+            )
+        ).toEqual([
+            {
+                table: 'pointsOfInterest',
+                key: 'parroquia_nuestra_senora_dolores',
+                field: 'description',
+                from: 'Templo mandado construir en 1887 por',
+                to: 'Templo mandado construir alrededor de 1887 por'
+            }
+        ]);
+    });
+});
+
 describe('HOS-3151 stale facts: baseline parity', () => {
     it('is a non-destructive required migration with work to do', () => {
         // Assert
@@ -127,6 +259,7 @@ describe('HOS-3151 stale facts: baseline parity', () => {
         const files = [
             ...Object.values(BLOG_FILES).map((f) => path.join(POSTS_DIR, f)),
             ...Object.values(POI_FILES).map((f) => path.join(SRC, 'data/pointOfInterest', f)),
+            ...Object.keys(POI_FILES).map((slug) => path.join(POI_PIPELINE_OUTPUT, `${slug}.json`)),
             ...[
                 '001-tourism-destinos-imperdibles-entre-rios.json',
                 '008-events-eventos-culturales-concordia-agenda.json',
@@ -154,7 +287,8 @@ describe('HOS-3151 stale facts: baseline parity', () => {
             'hay aeropuerto, pero',
             'Bien Industrial de la Nación',
             'Primera colonia agrícola',
-            'mandado construir en 1887'
+            'mandado construir en 1887',
+            'primera colonia agrícola y con'
         ];
 
         // Act
