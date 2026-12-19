@@ -1,0 +1,38 @@
+[
+    {
+        "seedKey": "100-destination-argentina",
+        "field": "summary",
+        "from": "Pais sudamericano con diversidad geografica, cultural y turistica unica",
+        "to": "País sudamericano con diversidad geográfica, cultural y turística única."
+    },
+    {
+        "seedKey": "100-destination-argentina",
+        "field": "description",
+        "from": "Argentina es un pais de America del Sur conocido por su increible diversidad geografica que abarca desde las cumbres andinas hasta las llanuras pampeanas, desde los glaciares patagonicos hasta las cataratas del Iguazu. Con una rica herencia cultural que mezcla influencias europeas e indigenas, Argentina ofrece experiencias turisticas unicas: tango en Buenos Aires, vinos en Mendoza, naturaleza en la Patagonia y termas en el Litoral.",
+        "to": "Argentina es un país de América del Sur conocido por su increíble diversidad geográfica que abarca desde las cumbres andinas hasta las llanuras pampeanas, desde los glaciares patagónicos hasta las cataratas del Iguazú. Con una rica herencia cultural que mezcla influencias europeas e indígenas, Argentina ofrece experiencias turísticas únicas: tango en Buenos Aires, vinos en Mendoza, naturaleza en la Patagonia y termas en el Litoral."
+    },
+    {
+        "seedKey": "100-destination-argentina",
+        "field": "seo.description",
+        "from": "Descubre Argentina: turismo, alojamiento y experiencias unicas en todo el pais.",
+        "to": "Descubrí Argentina: turismo, alojamiento y experiencias únicas en todo el país."
+    },
+    {
+        "seedKey": "101-destination-litoral",
+        "field": "summary",
+        "from": "Region mesopotamica con rios, termas, carnavales y naturaleza exuberante",
+        "to": "Región mesopotámica con ríos, termas, carnavales y naturaleza exuberante."
+    },
+    {
+        "seedKey": "102-destination-entre-rios",
+        "field": "summary",
+        "from": "Provincia mesopotámica entre los ríos Paraná y Uruguay, tierra de termas y carnavales",
+        "to": "Provincia mesopotámica entre los ríos Paraná y Uruguay, tierra de termas y carnavales."
+    },
+    {
+        "seedKey": "103-destination-departamento-uruguay",
+        "field": "summary",
+        "from": "Departamento entrerriano sobre el rio Uruguay con rica historia y turismo consolidado",
+        "to": "Departamento entrerriano sobre el río Uruguay con rica historia y turismo consolidado."
+    }
+]
