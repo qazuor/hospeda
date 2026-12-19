@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { destinationFaqs, destinations, events, posts } from '@repo/db/schemas';
 import { DestinationFaqSchema, DestinationSchema, EventSchema, PostSchema } from '@repo/schemas';
@@ -6,6 +6,8 @@ import { computeTranslationSourceHash } from '@repo/service-core';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, type PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
+import { EVENTS as CONFIRMED_EVENTS } from '../../src/data-migrations/0027-add-confirmed-events-entre-rios-2026';
+import { EVENTS as ESTIMATED_EVENTS } from '../../src/data-migrations/0028-add-estimated-events-entre-rios';
 import { meta, translationPayload, up } from '../../src/data-migrations/0239-hos-3097-translations';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
@@ -21,13 +23,19 @@ interface Live {
     readonly events: Map<string, Row>;
 }
 
-function conditionKey(condition: SQL): string {
-    const { params } = dialect.sqlToQuery(condition);
+function conditionDetails(condition: SQL): {
+    readonly key: string;
+    readonly excludesDeleted: boolean;
+} {
+    const { sql, params } = dialect.sqlToQuery(condition);
     if (typeof params[0] !== 'string') throw new Error('Missing text row key in SQL condition');
-    return params[0];
+    return {
+        key: params[0],
+        excludesDeleted: sql.includes('"deleted_at" is null')
+    };
 }
 
-/** Minimal ctx.db double which executes the migration's id/slug conditions in memory. */
+/** Minimal ctx.db double which executes the migration's compiled SQL conditions in memory. */
 function buildCtx(live: Live): SeedMigrationCtx {
     const tables = new Map<PgTable, Map<string, Row>>([
         [destinations, live.destinations],
@@ -48,8 +56,9 @@ function buildCtx(live: Live): SeedMigrationCtx {
                     where: (condition: SQL) => ({
                         for: async (mode: string) => {
                             expect(mode).toBe('update');
-                            const row = rowsFor(table).get(conditionKey(condition));
-                            return row && row.deletedAt === null ? [row] : [];
+                            const { key, excludesDeleted } = conditionDetails(condition);
+                            const row = rowsFor(table).get(key);
+                            return row && (!excludesDeleted || row.deletedAt === null) ? [row] : [];
                         }
                     })
                 })
@@ -58,7 +67,8 @@ function buildCtx(live: Live): SeedMigrationCtx {
                 set: (values: Row) => ({
                     where: (condition: SQL) => ({
                         returning: async () => {
-                            const row = rowsFor(table).get(conditionKey(condition));
+                            const { key } = conditionDetails(condition);
+                            const row = rowsFor(table).get(key);
                             if (!row) return [];
                             Object.assign(row, values);
                             return [{ id: row.id ?? 'written' }];
@@ -197,6 +207,41 @@ describe('0239 HOS-3097 payload and baseline', () => {
                     });
                 }
             }
+        }
+    });
+
+    it('matches every post and event Spanish source from 0025, 0027 and 0028 exactly', () => {
+        const postDirectory = resolve(__dirname, '../../src/data-migrations/data/real-blog-posts');
+        const postSources = readdirSync(postDirectory)
+            .filter((file) => file.endsWith('.json'))
+            .map(
+                (file) =>
+                    JSON.parse(readFileSync(resolve(postDirectory, file), 'utf8')) as {
+                        readonly slug: string;
+                        readonly title: string;
+                        readonly summary: string;
+                        readonly content: string;
+                    }
+            );
+        const postsBySlug = new Map(postSources.map((source) => [source.slug, source]));
+
+        for (const item of translationPayload.posts) {
+            const source = postsBySlug.get(item.slug);
+            if (!source) throw new Error(`Missing 0025 source for post: ${item.slug}`);
+            expect(item.title.es, `${item.slug} title`).toBe(source.title);
+            expect(item.summary.es, `${item.slug} summary`).toBe(source.summary);
+            expect(item.content.es, `${item.slug} content`).toBe(source.content);
+        }
+
+        const eventsBySlug = new Map(
+            [...CONFIRMED_EVENTS, ...ESTIMATED_EVENTS].map((source) => [source.slug, source])
+        );
+        for (const item of translationPayload.events) {
+            const source = eventsBySlug.get(item.slug);
+            if (!source) throw new Error(`Missing 0027/0028 source for event: ${item.slug}`);
+            expect(item.name.es, `${item.slug} name`).toBe(source.name);
+            expect(item.summary.es, `${item.slug} summary`).toBe(source.summary);
+            expect(item.description.es, `${item.slug} description`).toBe(source.description);
         }
     });
 

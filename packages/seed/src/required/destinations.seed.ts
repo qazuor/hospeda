@@ -190,6 +190,70 @@ export const preProcessDestination = async (item: unknown, _context: SeedContext
 };
 
 /**
+ * Persists a destination's FAQs after the deterministic model-direct create.
+ * Keeps the Spanish fields, localized question/answer pairs and display metadata
+ * from the baseline fixture on the child rows.
+ */
+export const postProcessDestinationFaqs = async (
+    result: unknown,
+    item: unknown,
+    context: SeedContext
+): Promise<void> => {
+    const destinationId = (result as { data?: { id?: string } })?.data?.id;
+    if (!destinationId) return;
+
+    const data = item as {
+        id: string;
+        name?: string;
+        faqs?: DestinationFaqFixture[];
+    };
+    const faqs = data.faqs;
+    if (!faqs || faqs.length === 0) return;
+
+    const info = data.name ?? destinationId;
+    logger.info(`Creating ${faqs.length} FAQs for "${info}"`);
+
+    const destinationSeedKey = data.id;
+    const faqModel = new DestinationFaqModel();
+
+    for (let i = 0; i < faqs.length; i++) {
+        const faq = faqs[i];
+        if (!faq) continue;
+
+        try {
+            if (!context.actor) {
+                throw new Error('Actor not available in context');
+            }
+            await faqModel.create({
+                id: getDestinationFaqFixtureId({ destinationSeedKey, index: i }),
+                destinationId,
+                question: faq.question,
+                answer: faq.answer,
+                questionI18n: faq.questionI18n ?? null,
+                answerI18n: faq.answerI18n ?? null,
+                category: faq.category ?? null,
+                displayOrder: i,
+                createdById: context.actor.id,
+                updatedById: context.actor.id
+            });
+            logger.success({
+                msg: `[${i + 1} of ${faqs.length}] - Created FAQ: "${faq.question}"`
+            });
+        } catch (error) {
+            const err = error as { code?: string; message?: string };
+            if (err.code === 'ALREADY_EXISTS') {
+                logger.info(`[${i + 1} of ${faqs.length}] - FAQ already exists: "${faq.question}"`);
+            } else {
+                logger.error(`Error creating FAQ: ${err.message}`);
+                if (!context.continueOnError) {
+                    throw error;
+                }
+            }
+        }
+    }
+};
+
+/**
  * Seeds destinations with their associated attractions.
  *
  * This seed factory creates destination entities and establishes
@@ -271,70 +335,8 @@ export const seedDestinations = createSeedFactory({
         getId: getDestinationFixtureId
     },
 
-    // Seed FAQs (SPEC-158, HOS-25 T-025): runs after the destination is
-    // created. Unlike the pre-T-025 implementation (which called
-    // `DestinationService.addFaq()`), FAQs are now model-direct inserted with
-    // a deterministic id — mirroring `getAccommodationFaqFixtureId` in
-    // `example/accommodations.seed.ts`. Safe because every fixture
-    // destination starts with zero FAQs, so `displayOrder = i` matches what
-    // `addFaq()` would have computed for a fresh entity (`max(existing) + 1`,
-    // starting at 0).
-    postProcess: async (result: unknown, item: unknown, context: SeedContext) => {
-        const destinationId = (result as { data?: { id?: string } })?.data?.id;
-        if (!destinationId) return;
-
-        const data = item as {
-            id: string;
-            name?: string;
-            faqs?: DestinationFaqFixture[];
-        };
-        const faqs = data.faqs;
-        if (!faqs || faqs.length === 0) return;
-
-        const info = data.name ?? destinationId;
-        logger.info(`Creating ${faqs.length} FAQs for "${info}"`);
-
-        const destinationSeedKey = data.id;
-        const faqModel = new DestinationFaqModel();
-
-        for (let i = 0; i < faqs.length; i++) {
-            const faq = faqs[i];
-            if (!faq) continue;
-
-            try {
-                if (!context.actor) {
-                    throw new Error('Actor not available in context');
-                }
-                await faqModel.create({
-                    id: getDestinationFaqFixtureId({ destinationSeedKey, index: i }),
-                    destinationId,
-                    question: faq.question,
-                    answer: faq.answer,
-                    questionI18n: faq.questionI18n ?? null,
-                    answerI18n: faq.answerI18n ?? null,
-                    category: faq.category ?? null,
-                    displayOrder: i,
-                    createdById: context.actor.id,
-                    updatedById: context.actor.id
-                });
-                logger.success({
-                    msg: `[${i + 1} of ${faqs.length}] - Created FAQ: "${faq.question}"`
-                });
-            } catch (error) {
-                const err = error as { code?: string; message?: string };
-                if (err.code === 'ALREADY_EXISTS') {
-                    logger.info(
-                        `[${i + 1} of ${faqs.length}] - FAQ already exists: "${faq.question}"`
-                    );
-                } else {
-                    logger.error(`Error creating FAQ: ${err.message}`);
-                    if (!context.continueOnError) {
-                        throw error;
-                    }
-                }
-            }
-        }
-    },
+    // Seed FAQs after the deterministic model-direct destination create.
+    postProcess: postProcessDestinationFaqs,
 
     // Custom entity info for better logging
     getEntityInfo: (item, _context) => {

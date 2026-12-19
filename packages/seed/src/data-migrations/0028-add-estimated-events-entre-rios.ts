@@ -354,7 +354,8 @@ interface EventSeed {
 const ESTIMATED_DATE_NOTE =
     '*La fecha es una estimación basada en ediciones anteriores; la programación oficial se confirmará más cerca del evento.*';
 
-const EVENTS: readonly EventSeed[] = [
+/** Estimated event source rows, exported for downstream source-parity tests. */
+export const EVENTS: readonly EventSeed[] = [
     // ============================= Concepción del Uruguay =============================
     {
         slug: 'novembeer-concepcion-del-uruguay-2026',
