@@ -169,7 +169,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-18-referral-updates-in-my-account',
         publishedAt: 'on-promotion',
         highlight: false,
-        section: 'traveler',
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Te avisamos en Mi cuenta cuando avanza un referido',
             en: 'My account tells you when a referral moves forward',
@@ -187,7 +188,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-18-checkout-shows-discounted-first-payment',
         publishedAt: 'on-promotion',
         highlight: false,
-        section: 'traveler',
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El checkout muestra cuánto pagás con tu descuento',
             en: 'Checkout shows what you pay with your discount',
@@ -205,7 +207,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-16-referral-program-free-month',
         publishedAt: 'on-promotion',
         highlight: false,
-        section: 'traveler',
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Invitá a un colega y ganá un mes gratis',
             en: 'Invite a colleague and earn a free month',
@@ -223,7 +226,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-16-referral-discount-and-first-payment-promo-codes',
         publishedAt: 'on-promotion',
         highlight: false,
-        section: 'traveler',
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: '50% de descuento en tu primer pago si te registrás con un enlace de referido',
             en: '50% off your first payment when you sign up with a referral link',
