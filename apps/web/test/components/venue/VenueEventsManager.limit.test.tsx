@@ -137,9 +137,7 @@ describe('VenueEventsManager active-event limit', () => {
 
         // Assert
         expect(
-            await screen.findByText(
-                'Tu plan permite 1 eventos activos. Los que ya cargaste se mantienen hasta su fecha; no podés sumar nuevos hasta bajar de 1.'
-            )
+            await screen.findByText('venue.owner.editor.venueEventsManager.downgradeNotice:1')
         ).toBeTruthy();
         expect(screen.getAllByLabelText('Título')).toHaveLength(8);
     });

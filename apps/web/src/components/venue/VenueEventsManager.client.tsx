@@ -478,10 +478,9 @@ export function VenueEventsManager({
                         )}
                         {!unlimited && activeCount > maxActiveEvents ? (
                             <p className={styles.readOnlyNote}>
-                                {t(
+                                {tPlural(
                                     'venue.owner.editor.venueEventsManager.downgradeNotice',
-                                    'Tu plan permite {{max}} eventos activos. Los que ya cargaste se mantienen hasta su fecha; no podés sumar nuevos hasta bajar de {{max}}.',
-                                    { max: maxActiveEvents }
+                                    maxActiveEvents
                                 )}
                             </p>
                         ) : null}
