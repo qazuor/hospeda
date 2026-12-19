@@ -87,3 +87,20 @@ export const PRODUCTION_PLAN_EXPERIENCE_VIP_ONLY_PROMOTIONS_GRANTS = [
     { vertical: 'experience', slug: 'experience-pro' },
     { vertical: 'experience', slug: 'experience-premium' }
 ] as const;
+
+/**
+ * HOS-2706 (owner decision 18/12, ratifying 30/11): «Solo VIP» promotions are included only
+ * in Premium. Basico and Pro of the three verticals reach the key through the «Solo VIP»
+ * add-on. Read by data-migration 0243, which publishes a new current version of each listed
+ * plan without `vip_only_promotions` and re-anchors its live subscriptions immediately. The
+ * historical grants above stay untouched: they describe 0191 and 0223 and still run first on
+ * fresh databases. Premium plans keep the key; `create_promotions` stays on every plan.
+ */
+export const PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_REMOVALS = [
+    { vertical: 'accommodation', slug: 'owner-basico' },
+    { vertical: 'accommodation', slug: 'owner-pro' },
+    { vertical: 'venue', slug: 'venue-basico' },
+    { vertical: 'venue', slug: 'venue-pro' },
+    { vertical: 'experience', slug: 'experience-basico' },
+    { vertical: 'experience', slug: 'experience-pro' }
+] as const;
