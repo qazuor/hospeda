@@ -5,6 +5,7 @@ export * from './entitlement-keys.js';
 export * from './key-attributes.js';
 export * from './key-catalog.js';
 export * from './key-enums.js';
+export * from './limit-key-capability.js';
 export * from './limit-keys.js';
 export * from './listing-catalog.base-types.js';
 export * from './listing-catalog.ids.js';
