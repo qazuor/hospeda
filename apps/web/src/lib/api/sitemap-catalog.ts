@@ -19,6 +19,10 @@ const itemSchema = z.looseObject({
     eventsCount: z.number().nullish(),
     type: itemTypeSchema,
     destinationId: z.string().nullish(),
+    // HOS-3154: hierarchy fields read by the sitemap to resolve a department's
+    // child cities (its own counts are always zero).
+    destinationType: z.string().nullish(),
+    path: z.string().nullish(),
     location: z.object({ destinationId: z.string().nullish() }).nullish(),
     attractions: z.array(z.object({ id: z.string().nullish() })).nullish(),
     description: z.string().nullish(),

@@ -293,6 +293,51 @@ describe('Dynamic sitemaps', () => {
         expect(xml).not.toContain(url('/eventos/categoria/musica/'));
     });
 
+    it('indexes a department with an indexable child city and drops a childless one (HOS-3154)', async () => {
+        const destinations = [
+            {
+                id: 'dept-colon',
+                slug: 'departamento-colon',
+                destinationType: 'DEPARTMENT',
+                path: '/argentina/litoral/entre-rios/departamento-colon',
+                accommodationsCount: 0,
+                attractions: [],
+                eventsCount: 0
+            },
+            {
+                // A path prefix of `departamento-colon`: only the separator keeps
+                // colon's indexable city out of this empty department.
+                id: 'dept-colo',
+                slug: 'departamento-colo',
+                destinationType: 'DEPARTMENT',
+                path: '/argentina/litoral/entre-rios/departamento-colo',
+                accommodationsCount: 0,
+                attractions: [],
+                eventsCount: 0
+            },
+            {
+                id: 'city-colon',
+                slug: 'colon',
+                destinationType: 'CITY',
+                path: '/argentina/litoral/entre-rios/departamento-colon/colon',
+                accommodationsCount: 12,
+                attractions: [],
+                eventsCount: 0
+            }
+        ];
+        mockCatalog((resource) => (resource === 'destinations' ? list(destinations) : undefined));
+
+        const response = await child(context('destinations'));
+        const xml = await response.text();
+
+        expect(response.status).toBe(200);
+        for (const locale of ['es', 'en', 'pt']) {
+            expect(xml).toContain(url('/destinos/departamento-colon/', locale));
+            expect(xml).toContain(url('/destinos/colon/', locale));
+            expect(xml).not.toContain(url('/destinos/departamento-colo/', locale));
+        }
+    });
+
     it('leaves out a superseded edition and keeps a past event without a successor', async () => {
         mockCatalog((resource, params) => {
             if (resource !== 'events' || !params.has('startDateAfter')) return undefined;

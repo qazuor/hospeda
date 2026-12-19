@@ -182,6 +182,59 @@ describe('llms.txt — indexable host', () => {
     });
 });
 
+describe('llms.txt — departments (HOS-3154, same predicate as page and sitemap)', () => {
+    const DESTINATIONS = '/api/v1/public/destinations';
+    const ER = '/argentina/litoral/entre-rios';
+    const department = (id: string, slug: string) => ({
+        id,
+        slug,
+        name: slug,
+        summary: 'Departamento.',
+        destinationType: 'DEPARTMENT',
+        path: `${ER}/${slug}`,
+        accommodationsCount: 0,
+        attractions: []
+    });
+    const city = (
+        id: string,
+        slug: string,
+        departmentSlug: string,
+        accommodationsCount: number
+    ) => ({
+        id,
+        slug,
+        name: slug,
+        summary: 'Ciudad.',
+        destinationType: 'CITY',
+        path: `${ER}/${departmentSlug}/${slug}`,
+        accommodationsCount,
+        attractions: []
+    });
+
+    it('lists a department whose child city is indexable and drops one whose cities are thin', async () => {
+        // `departamento-colon` is a path prefix of `departamento-colonia`: only
+        // the separator keeps colonia's indexable city out of colon's group.
+        stubLlmsFetch({
+            payloads: {
+                ...LLMS_PAYLOADS,
+                [DESTINATIONS]: [
+                    department('dep1', 'departamento-colon'),
+                    department('dep2', 'departamento-colonia'),
+                    city('c1', 'ciudad-vacia', 'departamento-colon', 0),
+                    city('c2', 'ciudad-llena', 'departamento-colonia', 4)
+                ]
+            }
+        });
+
+        const body = await (await callIndex()).text();
+
+        expect(body).toContain('(https://hospeda.test/es/destinos/departamento-colonia/)');
+        expect(body).toContain('(https://hospeda.test/es/destinos/ciudad-llena/)');
+        expect(body).not.toContain('/destinos/departamento-colon/');
+        expect(body).not.toContain('ciudad-vacia');
+    });
+});
+
 describe('llms.txt — destination counts (HOS-3085 round 1)', () => {
     const DESTINATIONS = '/api/v1/public/destinations';
 

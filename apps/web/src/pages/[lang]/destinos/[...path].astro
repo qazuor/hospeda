@@ -24,9 +24,10 @@ import DiscoveryListingCard from '@/components/shared/cards/DiscoveryListingCard
 import EventCardHorizontal from '@/components/shared/cards/EventCardHorizontal.astro';
 import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
-import { resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
-import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
+import { readDepartmentCityCounts, resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
+import { resolveHierarchicalDestinationRedirect, respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import type { DestinationCountReads } from '@/lib/seo/destination-noindex';
+import type { DestinationCounts } from '@/lib/seo/thin-destination';
 import { LocationMap } from '@/components/maps/LocationMap.client';
 import DestinationDetailHeader from '@/components/destination/DestinationDetailHeader.astro';
 import DestinationGallery from '@/components/destination/DestinationGallery.astro';
@@ -97,15 +98,30 @@ const result = segments.length === 1
 // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers deindex
 // the URL fast (HOS-117 T-022); any other failure (never existed) stays 404.
 // HOS-3080: 410 stays 410; a 404 first asks whether the slug was retired (301).
-if (!result.ok) return respondToMissingDetail({
-	status: result.error.status,
-	entityType: 'destination',
-	slug: segments.length === 1 ? segments[0] : undefined,
-	locale,
-	locals: Astro.locals,
-	headers: Astro.response.headers,
-	search: Astro.url.search
-});
+// HOS-3154: a multi-segment hierarchical path that no longer resolves (a
+// reparented city) 301s to the flat /destinos/<last-segment>/ URL when that slug
+// still belongs to a published destination; otherwise it stays 404.
+if (!result.ok) {
+	const flatRedirect = await resolveHierarchicalDestinationRedirect({
+		status: result.error.status,
+		segments,
+		fetchBySlug: (params) => destinationsApi.getBySlug({ slug: params.slug }),
+		locale,
+		locals: Astro.locals,
+		headers: Astro.response.headers,
+		search: Astro.url.search
+	});
+	if (flatRedirect) return flatRedirect;
+	return respondToMissingDetail({
+		status: result.error.status,
+		entityType: 'destination',
+		slug: segments.length === 1 ? segments[0] : undefined,
+		locale,
+		locals: Astro.locals,
+		headers: Astro.response.headers,
+		search: Astro.url.search
+	});
+}
 
 const dest = result.data as Record<string, unknown>;
 // HOS-3081: an /en/ or /pt/ page is indexable only when the destination prose
@@ -134,6 +150,7 @@ const descriptionLang = ownDescription ? blockLang.body : blockLang.summary;
 const slug = String(dest.slug || '');
 const destId = String(dest.id || '');
 const isProvince = dest.destinationType === 'PROVINCE';
+const isDepartment = dest.destinationType === 'DEPARTMENT';
 
 // --- Edge cacheability (HOS-369 W2-3) ---
 // After the 404/410 guards, so an error response is never marked shareable,
@@ -373,6 +390,9 @@ function extractTotal(settled: PromiseSettledResult<unknown>): number {
 // HOS-1386: the settled reads that feed the counts; `null` until they settle and
 // again if the fetch block throws (the zeros are then fallbacks, not measurements).
 let countReads: DestinationCountReads | null = null;
+// HOS-3154: the department's child-city counts drive its indexability; `null`
+// (unknown: fail open) until the read settles, when it fails, and if the block throws.
+let departmentCityCounts: readonly DestinationCounts[] | null = null;
 try {
 	const [
 		accResult,
@@ -380,7 +400,8 @@ try {
 		statsResult,
 		postsResult,
 		siblingsResult,
-		citiesResult
+		citiesResult,
+		departmentCitiesResult
 	] = await Promise.allSettled([
 		// NOTE: getByDestination returns ALL accommodations for the destination in a
 		// single non-paginated payload — pageSize is not accepted. One call serves both
@@ -397,11 +418,26 @@ try {
 			: Promise.resolve({ ok: false } as const),
 		isProvince
 			? destinationsApi.getDescendants({ id: destId, destinationType: 'CITY' })
+			: Promise.resolve({ ok: false } as const),
+		// HOS-3154: a department has no listings itself; its child cities decide
+		// whether the page is indexable. The public LIST (not getDescendants, which
+		// carries no attractions or event counts) is the read the sitemap and
+		// llms.txt judge cities by, so the three cannot disagree.
+		isDepartment
+			? destinationsApi.list({
+				ancestorId: destId,
+				destinationType: 'CITY',
+				includeEventCount: true,
+				pageSize: 100
+			})
 			: Promise.resolve({ ok: false } as const)
 	]);
 	countReads = { accResult, eventsResult, statsResult };
 	if (citiesResult.status === 'fulfilled' && citiesResult.value.ok) {
 		provinceCities = citiesResult.value.data.descendants ?? [];
+	}
+	if (isDepartment) {
+		departmentCityCounts = readDepartmentCityCounts({ settled: departmentCitiesResult });
 	}
 
 	accCards = extractItems(accResult)
@@ -438,11 +474,14 @@ try {
 	// demote most of the catalog for a condition that is not a failure at all.
 	// The cities grid is primary content on province pages; elsewhere no city
 	// lookup was made, so its placeholder result must not demote the response.
+	// The department cities fetch decides indexability (HOS-3154), so its
+	// failure must demote the cache too.
 	if (
 		settledLoadFailed({ settled: accResult }) ||
 		settledLoadFailed({ settled: eventsResult }) ||
 		settledLoadFailed({ settled: statsResult }) ||
-		(isProvince && settledLoadFailed({ settled: citiesResult }))
+		(isProvince && settledLoadFailed({ settled: citiesResult })) ||
+		(isDepartment && departmentCityCounts === null)
 	) {
 		markResponseDegraded({ locals: Astro.locals });
 	}
@@ -609,13 +648,17 @@ const { title: seoTitle, description: seoDescription } = buildDestinationDetailM
 // HOS-1386: when a read feeding the counts failed (or the fetch block threw), the
 // zeros are fallbacks, not measurements, so the page stays indexable (same rule as
 // `autores/[slug]`'s `contentCountsUnavailable`). The cities fetch is not a count read.
+// HOS-3154: a department is indexable when a child city is (the child-city read
+// is the department's count read, so a failed one also fails open).
 const isThinContent = resolveDestinationNoindex({
 	reads: countReads,
 	counts: {
 		accommodationsCount: stats.accommodationsCount,
 		attractionsCount: stats.attractionsCount,
 		eventsCount: stats.eventsCount
-	}
+	},
+	destinationType: dest.destinationType as string | null | undefined,
+	childCityCounts: departmentCityCounts
 });
 ---
 

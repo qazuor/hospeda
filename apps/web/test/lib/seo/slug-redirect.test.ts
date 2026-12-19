@@ -19,7 +19,12 @@ vi.mock('@/lib/env', () => ({ getSiteUrl: () => 'https://hospeda.com.ar/' }));
 const SITE = 'https://hospeda.com.ar';
 
 import type { NotifiableEntityType } from '@/lib/seo/entity-public-urls';
-import { resolveRetiredSlugRedirect, respondToMissingDetail } from '@/lib/seo/slug-redirect';
+import {
+    buildDestinationFlatRedirect,
+    resolveHierarchicalDestinationRedirect,
+    resolveRetiredSlugRedirect,
+    respondToMissingDetail
+} from '@/lib/seo/slug-redirect';
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -199,6 +204,160 @@ describe('resolveRetiredSlugRedirect', () => {
 
         // Assert
         expect(response?.headers.get('X-Robots-Tag')).toBe('all');
+    });
+});
+
+describe('buildDestinationFlatRedirect (HOS-3154 hierarchical path → flat)', () => {
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('answers 301 to /%s/destinos/<slug>/ preserving the locale', (locale) => {
+        const response = buildDestinationFlatRedirect({
+            slug: 'colon',
+            entityId: ENTITY_ID,
+            locale,
+            locals: makeLocals(),
+            headers: new Headers(),
+            search: ''
+        });
+
+        expect(response.status).toBe(301);
+        expect(response.headers.get('Location')).toBe(`${SITE}/${locale}/destinos/colon/`);
+    });
+
+    it('tags the redirect with the destination slug and id', () => {
+        const locals = makeLocals();
+        const response = buildDestinationFlatRedirect({
+            slug: 'colon',
+            entityId: ENTITY_ID,
+            locale: 'es',
+            locals,
+            headers: new Headers(),
+            search: ''
+        });
+
+        const tags = [...locals.cacheTags].join(' ');
+        expect(response.headers.get('Cache-Control')).toMatch(/^public, s-maxage=/);
+        expect(tags).toContain('dest-colon');
+        expect(tags).toContain(`dest-${ENTITY_ID}`);
+    });
+
+    it('keeps a query string and never shares such a redirect', () => {
+        const locals = makeLocals();
+        const response = buildDestinationFlatRedirect({
+            slug: 'colon',
+            entityId: ENTITY_ID,
+            locale: 'es',
+            locals,
+            headers: new Headers(),
+            search: '?utm_source=legacy'
+        });
+
+        expect(response.headers.get('Location')).toBe(
+            `${SITE}/es/destinos/colon/?utm_source=legacy`
+        );
+        expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
+        expect(locals.cacheTags.size).toBe(0);
+    });
+});
+
+describe('resolveHierarchicalDestinationRedirect (HOS-3154 old hierarchical URL)', () => {
+    const OLD = ['argentina', 'litoral', 'entre-rios', 'departamento-uruguay', 'colon'];
+    const live = (slug: string) => ({ ok: true, data: { id: ENTITY_ID, slug } });
+    const resolve = (
+        overrides: Partial<Parameters<typeof resolveHierarchicalDestinationRedirect>[0]> = {}
+    ) =>
+        resolveHierarchicalDestinationRedirect({
+            status: 404,
+            segments: OLD,
+            fetchBySlug: vi.fn(async () => live('colon')),
+            locale: 'es',
+            locals: makeLocals(),
+            headers: new Headers(),
+            search: '',
+            ...overrides
+        });
+
+    it('answers 301 to the flat URL of the destination the last segment names', async () => {
+        const fetchBySlug = vi.fn(async () => live('colon'));
+
+        const response = await resolve({ fetchBySlug, locale: 'pt' });
+
+        expect(fetchBySlug).toHaveBeenCalledWith({ slug: 'colon' });
+        expect(response?.status).toBe(301);
+        expect(response?.headers.get('Location')).toBe(`${SITE}/pt/destinos/colon/`);
+    });
+
+    it('points to the slug the API returned, never the raw segment', async () => {
+        const response = await resolve({ fetchBySlug: vi.fn(async () => live('colon-real')) });
+
+        expect(response?.headers.get('Location')).toBe(`${SITE}/es/destinos/colon-real/`);
+    });
+
+    it('is null (the page keeps its 404) when no destination has that slug', async () => {
+        expect(await resolve({ fetchBySlug: vi.fn(async () => notFound) })).toBeNull();
+    });
+
+    it('is null when the slug read fails, throws, or returns no id/slug', async () => {
+        expect(await resolve({ fetchBySlug: vi.fn(async () => ({ ok: false })) })).toBeNull();
+        expect(
+            await resolve({ fetchBySlug: vi.fn(async () => Promise.reject(new Error('down'))) })
+        ).toBeNull();
+        expect(
+            await resolve({ fetchBySlug: vi.fn(async () => ({ ok: true, data: null })) })
+        ).toBeNull();
+        expect(
+            await resolve({
+                fetchBySlug: vi.fn(async () => ({ ok: true, data: { slug: 'colon' } }))
+            })
+        ).toBeNull();
+        expect(
+            await resolve({
+                fetchBySlug: vi.fn(async () => ({
+                    ok: true,
+                    data: { id: ENTITY_ID, slug: '//evil.example' }
+                }))
+            })
+        ).toBeNull();
+    });
+
+    it.each([
+        410, 500, 503
+    ])('never turns a %s of the path read into a redirect, and makes no lookup', async (status) => {
+        const fetchBySlug = vi.fn(async () => live('colon'));
+
+        expect(await resolve({ status, fetchBySlug })).toBeNull();
+        expect(fetchBySlug).not.toHaveBeenCalled();
+    });
+
+    it('leaves a single segment to the retired-slug resolver', async () => {
+        const fetchBySlug = vi.fn(async () => live('colon'));
+
+        expect(await resolve({ segments: ['colon'], fetchBySlug })).toBeNull();
+        expect(fetchBySlug).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        'Colon',
+        'colon?x=1',
+        '..',
+        'a%2Fb',
+        'colon.md'
+    ])('makes no lookup for a last segment without a slug shape (%s)', async (segment) => {
+        const fetchBySlug = vi.fn(async () => live('colon'));
+
+        expect(await resolve({ segments: ['argentina', segment], fetchBySlug })).toBeNull();
+        expect(fetchBySlug).not.toHaveBeenCalled();
+    });
+
+    it('keeps the query string on a private (never shared) redirect', async () => {
+        const locals = makeLocals();
+
+        const response = await resolve({ locals, search: '?utm_source=old' });
+
+        expect(response?.headers.get('Location')).toBe(`${SITE}/es/destinos/colon/?utm_source=old`);
+        expect(response?.headers.get('Cache-Control')).toBe('private, no-cache');
     });
 });
 

@@ -15,7 +15,8 @@
  *   - the public list endpoints return only published content; defensively, a
  *     row whose own payload says otherwise ({@link isPubliclyListed}) is dropped;
  *   - a thin destination is `noindex` on its page, so it is dropped here too
- *     (`isThinDestination`). Its three counts must be KNOWN — an unknown count
+ *     (`isThinDestinationWithChildren`: a DEPARTMENT is judged by its child
+ *     cities, HOS-3154). Its three counts must be KNOWN — an unknown count
  *     read as zero would silently de-list a destination the page indexes;
  *   - a row whose slug cannot be safely written into a URL is dropped;
  *   - only `/es/` URLs are emitted, and Spanish is the source locale, so it is
@@ -39,7 +40,11 @@
 
 import { z } from 'zod';
 import { fetchAllPublicRows, LlmsCatalogUnavailableError } from './llms-fetch';
-import { isThinDestination } from './thin-destination';
+import {
+    type DestinationCounts,
+    groupDepartmentChildCities,
+    isThinDestinationWithChildren
+} from './thin-destination';
 
 export type { LlmsCatalogFailure } from './llms-fetch';
 export { LlmsCatalogUnavailableError } from './llms-fetch';
@@ -121,6 +126,9 @@ const DestinationRowSchema = z.object({
     summary: optionalText,
     accommodationsCount: z.number().int().min(0).nullish(),
     attractions: z.array(z.unknown()).nullish(),
+    // HOS-3154: the hierarchy a department's child cities are grouped by.
+    destinationType: z.string().nullish(),
+    path: z.string().nullish(),
     ...PublicationFields
 });
 
@@ -237,7 +245,7 @@ function indexableDestinations({
     readonly rows: readonly z.infer<typeof DestinationRowSchema>[];
     readonly eventsByDestination: ReadonlyMap<string, number>;
 }): readonly LlmsEntity[] {
-    const kept: LlmsEntity[] = [];
+    const countsById = new Map<string, DestinationCounts>();
     for (const row of rows) {
         if (row.accommodationsCount == null || row.attractions == null) {
             throw new LlmsCatalogUnavailableError({
@@ -245,10 +253,22 @@ function indexableDestinations({
                 path: `${BASE}/destinations`
             });
         }
-        const thin = isThinDestination({
+        countsById.set(row.id, {
             accommodationsCount: row.accommodationsCount,
             attractionsCount: row.attractions.length,
             eventsCount: eventsByDestination.get(row.id) ?? 0
+        });
+    }
+    // HOS-3154: a department is judged by its child cities, as on its page.
+    const childCities = groupDepartmentChildCities({ rows });
+    const kept: LlmsEntity[] = [];
+    for (const row of rows) {
+        const thin = isThinDestinationWithChildren({
+            counts: countsById.get(row.id) ?? {},
+            destinationType: row.destinationType,
+            childCityCounts: (childCities.get(row.id) ?? []).map(
+                (city) => countsById.get(city.id) ?? {}
+            )
         });
         if (thin) continue;
         const entity = toEntity({ ...row, title: null });

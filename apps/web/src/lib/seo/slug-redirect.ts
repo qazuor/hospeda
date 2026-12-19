@@ -91,14 +91,6 @@ export interface ResolveRetiredSlugRedirectInput {
  * `null`: a missing redirect degrades to the 404 the page answered before
  * HOS-3080, never to an error page.
  *
- * Caching: a redirect with no query string is shared-cacheable under the
- * `detail` class and tagged with the retired slug AND the target's id. The id
- * tag is what keeps it honest: any later write to the target (another rename,
- * an unpublish) purges it, so a chain never grows a second hop. The slug tag
- * purges it when another entity takes the old slug. A redirect that carries a
- * query string is private, the same rule the middleware applies to its own
- * redirects (HOS-2359): a cached redirect would replay one visitor's UTMs.
- *
  * @param input - See {@link ResolveRetiredSlugRedirectInput}.
  * @returns The redirect response, or `null`.
  */
@@ -112,8 +104,58 @@ export async function resolveRetiredSlugRedirect({
 }: ResolveRetiredSlugRedirectInput): Promise<Response | null> {
     const retired = await lookupRetiredSlug({ entityType, slug });
     if (retired === null) return null;
-    const { currentSlug, entityId } = retired;
+    return buildSlugRedirectResponse({
+        entityType,
+        currentSlug: retired.currentSlug,
+        entityId: retired.entityId,
+        tagSlug: slug,
+        locale,
+        locals,
+        headers,
+        search
+    });
+}
 
+/** Input of the shared flat-URL 301 builder. */
+interface BuildSlugRedirectInput {
+    readonly entityType: NotifiableEntityType;
+    /** The entity's current slug — the flat URL the redirect points to. */
+    readonly currentSlug: string;
+    readonly entityId: string;
+    /**
+     * The slug to tag the redirect with. A retired slug redirect tags the RETIRED
+     * slug (so a new owner of that slug purges it); a hierarchical-path redirect
+     * tags the target slug, since the old path is not a slug at all.
+     */
+    readonly tagSlug: string;
+    readonly locale: SupportedLocale;
+    readonly locals: App.Locals;
+    readonly headers: Headers;
+    readonly search: string;
+}
+
+/**
+ * The 301 to an entity's flat canonical URL, shared by the retired-slug resolver
+ * (HOS-3080) and the hierarchical-path→flat resolver (HOS-3154).
+ *
+ * Caching: a redirect with no query string is shared-cacheable under the
+ * `detail` class and tagged with the slug AND the target's id. The id tag is
+ * what keeps it honest: any later write to the target (another rename, an
+ * unpublish) purges it, so a chain never grows a second hop. The slug tag
+ * purges it when another entity takes the slug. A redirect that carries a
+ * query string is private, the same rule the middleware applies to its own
+ * redirects (HOS-2359): a cached redirect would replay one visitor's UTMs.
+ */
+function buildSlugRedirectResponse({
+    entityType,
+    currentSlug,
+    entityId,
+    tagSlug,
+    locale,
+    locals,
+    headers,
+    search
+}: BuildSlugRedirectInput): Response {
     // Absolute and canonical (the public site origin), same language; the
     // query is appended after, because the canonical builder drops it.
     const location = `${buildCanonicalUrl({
@@ -126,7 +168,7 @@ export async function resolveRetiredSlugRedirect({
 
     const [primaryTag, ...extraTags] = buildEntityCacheTags({
         entity: entityType,
-        slug,
+        slug: tagSlug,
         id: entityId
     });
     applyCacheHeaders({
@@ -143,6 +185,118 @@ export async function resolveRetiredSlugRedirect({
     const redirectHeaders = new Headers(headers);
     redirectHeaders.set('Location', location);
     return new Response(null, { status: 301, headers: redirectHeaders });
+}
+
+/** Input of {@link buildDestinationFlatRedirect}. */
+export interface BuildDestinationFlatRedirectInput {
+    /** The destination's current slug (the last segment of the old path). */
+    readonly slug: string;
+    /** The destination's id (tags the redirect so a rename/unpublish purges it). */
+    readonly entityId: string;
+    readonly locale: SupportedLocale;
+    readonly locals: App.Locals;
+    readonly headers: Headers;
+    readonly search: string;
+}
+
+/**
+ * The 301 a destination page answers for an old hierarchical path whose last
+ * segment still resolves as a published destination (HOS-3154).
+ *
+ * A reparented city's old URL `/es/destinos/…/departamento-uruguay/colon/` no
+ * longer matches a live path, but `colon` is still the city's slug — so the
+ * page redirects it to its flat `/es/destinos/colon/` URL, preserving the
+ * locale and any query string. Reuses the retired-slug 301 builder (HOS-3080)
+ * rather than a parallel one.
+ *
+ * @param input - See {@link BuildDestinationFlatRedirectInput}.
+ * @returns The 301 response.
+ */
+export function buildDestinationFlatRedirect({
+    slug,
+    entityId,
+    locale,
+    locals,
+    headers,
+    search
+}: BuildDestinationFlatRedirectInput): Response {
+    return buildSlugRedirectResponse({
+        entityType: 'destination',
+        currentSlug: slug,
+        entityId,
+        tagSlug: slug,
+        locale,
+        locals,
+        headers,
+        search
+    });
+}
+
+/**
+ * The shape a slug must have before it is sent to the API or written into a
+ * redirect: lowercase ASCII words joined by single hyphens. A path segment that
+ * does not match (encoded slashes, dots, query characters) is never a
+ * destination slug, so it answers 404 without a lookup.
+ */
+const DESTINATION_SLUG_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** The minimal result of the destination slug read this resolver needs. */
+interface DestinationBySlugRead {
+    readonly ok: boolean;
+    readonly data?: { readonly id?: unknown; readonly slug?: unknown } | null;
+}
+
+/** Input of {@link resolveHierarchicalDestinationRedirect}. */
+export interface ResolveHierarchicalDestinationRedirectInput {
+    /** HTTP status of the failed hierarchical (`getByPath`) fetch. */
+    readonly status: number;
+    /** The request path's segments, after `/destinos/`. */
+    readonly segments: readonly string[];
+    /** The public destination-by-slug read. */
+    readonly fetchBySlug: (params: { readonly slug: string }) => Promise<DestinationBySlugRead>;
+    readonly locale: SupportedLocale;
+    readonly locals: App.Locals;
+    readonly headers: Headers;
+    readonly search: string;
+}
+
+/**
+ * Decides whether a failed multi-segment destination path is an OLD
+ * hierarchical URL of a destination that still exists (HOS-3154).
+ *
+ * Only a real 404 of a multi-segment path qualifies: a 410 or a 5xx keeps its
+ * own answer, and a single segment is the retired-slug resolver's job. The
+ * last segment must have a slug's shape, and the 301 points to the slug the
+ * API RETURNED (never the raw path segment), so the Location is always a URL
+ * this site built. Any other outcome (no such destination, a failed or
+ * throwing read, a payload without id/slug) is `null`: the page keeps its 404.
+ *
+ * @param input - See {@link ResolveHierarchicalDestinationRedirectInput}.
+ * @returns The 301, or `null`.
+ */
+export async function resolveHierarchicalDestinationRedirect({
+    status,
+    segments,
+    fetchBySlug,
+    locale,
+    locals,
+    headers,
+    search
+}: ResolveHierarchicalDestinationRedirectInput): Promise<Response | null> {
+    if (status !== 404 || segments.length < 2) return null;
+    const lastSegment = segments[segments.length - 1] ?? '';
+    if (!DESTINATION_SLUG_SHAPE.test(lastSegment)) return null;
+    let read: DestinationBySlugRead;
+    try {
+        read = await fetchBySlug({ slug: lastSegment });
+    } catch {
+        return null;
+    }
+    const id = read.ok ? read.data?.id : undefined;
+    const slug = read.ok ? read.data?.slug : undefined;
+    if (typeof id !== 'string' || id.length === 0) return null;
+    if (typeof slug !== 'string' || !DESTINATION_SLUG_SHAPE.test(slug)) return null;
+    return buildDestinationFlatRedirect({ slug, entityId: id, locale, locals, headers, search });
 }
 
 /** Input of {@link respondToMissingDetail}. */

@@ -8,8 +8,13 @@
  * Convention: helpers here take an object and may return a primitive (RO-RO on
  * the input side only), matching `shouldNoindexThinDestination`.
  */
-import type { DestinationCounts } from './thin-destination';
-import { shouldNoindexThinDestination } from './thin-destination';
+import {
+    DESTINATION_TYPE_DEPARTMENT,
+    type DestinationCounts,
+    type DestinationListItem,
+    destinationListItemCounts,
+    shouldNoindexThinDestination
+} from './thin-destination';
 
 /** The settled reads whose results feed the destination counts. */
 export interface DestinationCountReads {
@@ -35,23 +40,71 @@ export function settledLoadFailed({
 }
 
 /**
+ * The counts of a department's child cities, from the settled public list read
+ * `destinationsApi.list({ ancestorId, destinationType: 'CITY', includeEventCount })`
+ * (HOS-3154). That is the same endpoint, enrichment and count bridge
+ * ({@link destinationListItemCounts}) the sitemap and `llms.txt` read, so the
+ * page cannot judge a city by different counts than they do.
+ *
+ * @param params - `settled`: the settled list read.
+ * @returns The counts, `[]` for a measured department with no cities, or `null`
+ *   when they are unknown: the read failed or rejected, has no item list, or is
+ *   partial (more cities than one page carried).
+ */
+export function readDepartmentCityCounts({
+    settled
+}: {
+    readonly settled: PromiseSettledResult<unknown>;
+}): readonly DestinationCounts[] | null {
+    if (settledLoadFailed({ settled })) return null;
+    const data = (settled as PromiseFulfilledResult<{ data?: unknown }>).value.data as
+        | { items?: unknown; pagination?: { total?: unknown } }
+        | null
+        | undefined;
+    if (!Array.isArray(data?.items)) return null;
+    const items = data.items as readonly DestinationListItem[];
+    const total = data.pagination?.total;
+    if (typeof total === 'number' && total > items.length) return null;
+    return items.map((item) => destinationListItemCounts(item));
+}
+
+/**
  * Decides the destination page's `noindex`.
  *
+ * A department's indexability depends on its child cities, not its own (always
+ * zero) counts (HOS-3154): when the child-city counts are unknown (`null` or
+ * absent), the page stays indexable (fail open, the same rule as
+ * `countsUnavailable`), never de-indexed on an unknown.
+ *
  * @param params - `reads`: the settled count reads, or `null` when the fetch block
- *   never completed (threw); `counts`: the counts the page ended up with.
- * @returns `true` only when every count is a measured zero.
+ *   never completed (threw); `counts`: the counts the page ended up with;
+ *   `destinationType`/`childCityCounts`: the department inputs (ignored for every
+ *   other type), `childCityCounts` from {@link readDepartmentCityCounts}.
+ * @returns `true` only when every count is a measured zero (or, for a department,
+ *   every child city is a measured thin one).
  */
 export function resolveDestinationNoindex({
     reads,
-    counts
+    counts,
+    destinationType,
+    childCityCounts
 }: {
     readonly reads: DestinationCountReads | null;
     readonly counts: DestinationCounts;
+    readonly destinationType?: string | null;
+    readonly childCityCounts?: readonly DestinationCounts[] | null;
 }): boolean {
-    const countsUnavailable =
+    const countReadsFailed =
         reads === null ||
         [reads.accResult, reads.eventsResult, reads.statsResult].some((settled) =>
             settledLoadFailed({ settled })
         );
-    return shouldNoindexThinDestination({ counts, countsUnavailable });
+    const departmentCitiesUnknown =
+        destinationType === DESTINATION_TYPE_DEPARTMENT && childCityCounts == null;
+    return shouldNoindexThinDestination({
+        counts,
+        countsUnavailable: countReadsFailed || departmentCitiesUnknown,
+        destinationType,
+        childCityCounts: childCityCounts ?? undefined
+    });
 }
