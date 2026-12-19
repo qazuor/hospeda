@@ -6,6 +6,10 @@ import { isSupersededEvent } from '../events/event-succession';
 import { ACCOMMODATION_TYPE_SLUG_BY_ENUM, EVENT_CATEGORY_SLUG_BY_ENUM } from '../facet-slugs';
 import { webLogger } from '../logger';
 import { groupSitemapCollection } from './collection-sitemap';
+import {
+    groupPublicSubtreeIds,
+    resolveDestinationSubtreeCounts
+} from './destination-subtree-counts';
 import { ENTITY_PUBLIC_PATHS } from './entity-public-urls';
 import { resolveExperienceTypeSitemapCollections } from './experience-type-sitemap';
 import { publicAssetUrl } from './jsonld-output';
@@ -121,6 +125,35 @@ export function departmentChildCityCounts(
     return counts;
 }
 
+/**
+ * Groups catalog items under the destination LISTING page that shows them
+ * (`/destinos/<slug>/alojamientos/` or `/eventos/`). A department or a province
+ * lists its whole public subtree (HOS-3154), every other destination its own rows,
+ * the same population each page reads.
+ *
+ * @param params.destinations - The whole public destination catalog.
+ * @param params.byDestination - The items already grouped by their exact destination id.
+ * @returns The items each destination's listing page shows, keyed by destination id.
+ */
+export function groupDestinationListingItems({
+    destinations,
+    byDestination
+}: {
+    readonly destinations: Items;
+    readonly byDestination: ReadonlyMap<string, Items>;
+}): ReadonlyMap<string, Items> {
+    const subtrees = groupPublicSubtreeIds({ rows: destinations });
+    const grouped = new Map<string, Items>();
+    for (const { id } of destinations) {
+        if (!id) continue;
+        grouped.set(
+            id,
+            (subtrees.get(id) ?? [id]).flatMap((member) => byDestination.get(member) ?? [])
+        );
+    }
+    return grouped;
+}
+
 function buildGroupEntries({
     siteUrl,
     apiUrl,
@@ -188,12 +221,20 @@ function buildGroupEntries({
             entityKind === 'destination'
                 ? departmentChildCityCounts(items)
                 : new Map<string, readonly DestinationCounts[]>();
+        // HOS-3154: a department or a province is judged by its subtree's listings.
+        const destinationCounts =
+            entityKind === 'destination'
+                ? resolveDestinationSubtreeCounts({
+                      rows: items,
+                      countsOf: destinationListItemCounts
+                  })
+                : new Map<string, DestinationCounts>();
         for (const item of eventDetails ?? items) {
             if (!item.slug) continue;
             if (
                 entityKind === 'destination' &&
                 isThinDestinationWithChildren({
-                    counts: destinationListItemCounts(item),
+                    counts: destinationCounts.get(item.id ?? '') ?? destinationListItemCounts(item),
                     destinationType: item.destinationType,
                     childCityCounts: departmentCities.get(item.id ?? '')
                 })
@@ -221,14 +262,18 @@ function buildGroupEntries({
                     ...nonemptyListing(`/alojamientos/tipo/${slug}/`, byType.get(type), 'monthly')
                 );
             }
-            const byDestination = groupSitemapCollection({
-                items,
-                keyOf: (item) => item.destinationId
+            const destinations = await read('destinations');
+            const byListing = groupDestinationListingItems({
+                destinations,
+                byDestination: groupSitemapCollection({
+                    items,
+                    keyOf: (item) => item.destinationId
+                })
             });
-            for (const { id, slug } of await read('destinations')) {
+            for (const { id, slug } of destinations) {
                 if (id && slug)
                     entries.push(
-                        ...nonemptyListing(`/destinos/${slug}/alojamientos/`, byDestination.get(id))
+                        ...nonemptyListing(`/destinos/${slug}/alojamientos/`, byListing.get(id))
                     );
             }
         }
@@ -247,10 +292,11 @@ function buildGroupEntries({
                 items,
                 keyOf: (item) => item.location?.destinationId
             });
+            const byListing = groupDestinationListingItems({ destinations, byDestination });
             for (const { id, slug } of destinations) {
                 if (id && slug)
                     entries.push(
-                        ...nonemptyListing(`/destinos/${slug}/eventos/`, byDestination.get(id))
+                        ...nonemptyListing(`/destinos/${slug}/eventos/`, byListing.get(id))
                     );
             }
             for (const { destinationId, slug } of locations) {

@@ -68,6 +68,11 @@ export async function seedPublicAccommodation(
                   path: `/seed-acc-dest-${suffix}`,
                   pathIds: '',
                   level: 4,
+                  // The column defaults to PENDING, and public destination reads
+                  // apply the public floor (HOS-3154): set it explicitly.
+                  moderationState: 'APPROVED' as const,
+                  visibility: 'PUBLIC' as const,
+                  lifecycleState: 'ACTIVE' as const,
                   location: {
                       country: 'AR',
                       state: 'ER',

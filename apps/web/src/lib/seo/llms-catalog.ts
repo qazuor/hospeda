@@ -39,6 +39,7 @@
  */
 
 import { z } from 'zod';
+import { resolveDestinationSubtreeCounts } from './destination-subtree-counts';
 import { fetchAllPublicRows, LlmsCatalogUnavailableError } from './llms-fetch';
 import {
     type DestinationCounts,
@@ -259,12 +260,17 @@ function indexableDestinations({
             eventsCount: eventsByDestination.get(row.id) ?? 0
         });
     }
-    // HOS-3154: a department is judged by its child cities, as on its page.
+    // HOS-3154: a department is judged by its child cities, as on its page, and
+    // a province by its subtree's accommodations and events.
     const childCities = groupDepartmentChildCities({ rows });
+    const judgedCounts = resolveDestinationSubtreeCounts({
+        rows,
+        countsOf: (row) => countsById.get(row.id) ?? {}
+    });
     const kept: LlmsEntity[] = [];
     for (const row of rows) {
         const thin = isThinDestinationWithChildren({
-            counts: countsById.get(row.id) ?? {},
+            counts: judgedCounts.get(row.id) ?? {},
             destinationType: row.destinationType,
             childCityCounts: (childCities.get(row.id) ?? []).map(
                 (city) => countsById.get(city.id) ?? {}

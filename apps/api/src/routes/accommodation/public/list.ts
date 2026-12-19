@@ -6,6 +6,9 @@
  * - type: accommodation type (direct column match)
  * - isFeatured: featured flag (derived from `featuredByEntitlement`)
  * - destinationId: filter by destination (direct column match)
+ * - ancestorId: every destination in that one's subtree, itself included
+ *   (HOS-3154: a department lists its cities' accommodations). AND-ed with
+ *   destinationId when both are sent.
  * - q: full-text search on name and description
  * - minPrice, maxPrice: price range (JSONB field)
  * - currency: currency of the stored price (legacy currency-less prices are ARS)

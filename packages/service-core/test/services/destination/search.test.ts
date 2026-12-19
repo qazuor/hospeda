@@ -249,8 +249,14 @@ describe('DestinationService.search and count', () => {
         // ctx.pagination so the model can honor them (including the synthetic
         // `mostSaved` sort). Both are undefined when callers do not request
         // an explicit sort, but the keys are still present on the args object.
+        // HOS-3154: the public read floor and `deletedAt: null` are always pinned.
         expect(model.findAll).toHaveBeenCalledWith(
-            {},
+            {
+                deletedAt: null,
+                moderationState: 'APPROVED',
+                visibility: 'PUBLIC',
+                lifecycleState: 'ACTIVE'
+            },
             { page: 99, pageSize: 10, sortBy: undefined, sortOrder: 'asc' }
         );
     });
