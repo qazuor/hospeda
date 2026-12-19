@@ -60,7 +60,6 @@ export const LOCALIZED_ROUTE_SEGMENTS = [
     'promociones',
     'publicaciones',
     'publicar',
-    'publicar-experiencia',
     'sumate',
     'suscriptores'
 ] as const;
