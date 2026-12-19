@@ -5,7 +5,7 @@
  *     date-window condition to the model layer so expired and future-dated promos are
  *     excluded from public reads.
  *
- * (b) D-4 owner-wide promos: when `accommodationId` is supplied, the service resolves the
+ * (b) D-4 owner-wide promos: when `entityId` is supplied, the service resolves the
  *     accommodation's ownerId and delegates to `findActiveForAccommodation`, which returns
  *     both targeted (`entityId == X`) and owner-wide (`entityId IS NULL`) promos for that
  *     owner — while excluding other owners' null promos.
@@ -152,7 +152,7 @@ describe('OwnerPromotionService visibility (SPEC-285 T-003)', () => {
 
             const result = await service.search(guestActor, {
                 ...defaultPagination,
-                accommodationId
+                entityId: accommodationId
             });
 
             expect(result.error).toBeUndefined();
@@ -176,7 +176,7 @@ describe('OwnerPromotionService visibility (SPEC-285 T-003)', () => {
 
             const result = await service.search(guestActor, {
                 ...defaultPagination,
-                accommodationId
+                entityId: accommodationId
             });
 
             expect(result.error).toBeUndefined();
@@ -193,7 +193,7 @@ describe('OwnerPromotionService visibility (SPEC-285 T-003)', () => {
 
             const result = await service.search(guestActor, {
                 ...defaultPagination,
-                accommodationId
+                entityId: accommodationId
             });
 
             expect(result.error).toBeUndefined();
@@ -229,7 +229,7 @@ describe('OwnerPromotionService visibility (SPEC-285 T-003)', () => {
 
             const result = await service.count(guestActor, {
                 ...defaultPagination,
-                accommodationId
+                entityId: accommodationId
             });
 
             expect(result.error).toBeUndefined();
@@ -249,7 +249,7 @@ describe('OwnerPromotionService visibility (SPEC-285 T-003)', () => {
 
             const result = await service.count(guestActor, {
                 ...defaultPagination,
-                accommodationId
+                entityId: accommodationId
             });
 
             expect(result.error).toBeUndefined();
@@ -281,7 +281,7 @@ describe('OwnerPromotionService visibility (SPEC-285 T-003)', () => {
                 total: 0
             });
 
-            await service.search(guestActor, { page: 3, pageSize: 10, accommodationId });
+            await service.search(guestActor, { page: 3, pageSize: 10, entityId: accommodationId });
 
             expect(
                 modelMock.findActiveForAccommodation as ReturnType<typeof vi.fn>

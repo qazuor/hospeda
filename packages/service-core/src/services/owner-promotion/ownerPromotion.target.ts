@@ -39,8 +39,7 @@ export interface PromotionTarget {
 /**
  * Resolves and validates where a new promotion hangs from.
  *
- * - `accommodation` + id: the accommodation must exist and be the owner's. The
- *   public input name `accommodationId` is mapped to `entityId`.
+ * - `accommodation` + id: the accommodation must exist and be the owner's.
  * - `accommodation` without id: "all of the owner's accommodations"; nothing to check.
  * - `venue`: the venue must exist and be the owner's.
  * - `experience` (HOS-2705): the same rule as a venue, against the experience.
@@ -51,20 +50,18 @@ export interface PromotionTarget {
  * @param args.ownerId - The owner the promotion is created for.
  * @param args.entityType - Requested target type; absent means `accommodation`.
  * @param args.entityId - Requested target id.
- * @param args.accommodationId - Accommodation-door input alias of `entityId`.
  * @param args.accommodationModel - Used to read the accommodation.
  * @param args.venueModel - Used to read the venue.
  * @param args.experienceModel - Used to read the experience.
  * @param args.tx - Optional transaction client.
  * @returns The normalized pair to persist.
  * @throws {ServiceError} NOT_FOUND when the target is missing or not the owner's;
- *   VALIDATION_ERROR when the two accommodation ids disagree or a venue has no id.
+ *   VALIDATION_ERROR when a venue or experience has no id.
  */
 export async function resolvePromotionTarget(args: {
     readonly ownerId: string;
     readonly entityType?: OwnerPromotionEntityTypeEnum | null;
     readonly entityId?: string | null;
-    readonly accommodationId?: string | null;
     readonly accommodationModel: Pick<AccommodationModel, 'findById'>;
     readonly venueModel: Pick<VenueModel, 'findById'>;
     readonly experienceModel: Pick<ExperienceModel, 'findById'>;
@@ -100,13 +97,7 @@ export async function resolvePromotionTarget(args: {
         return { entityType, entityId: args.entityId };
     }
 
-    const targetId = args.accommodationId ?? args.entityId ?? null;
-    if (args.accommodationId && args.entityId && args.accommodationId !== args.entityId) {
-        throw new ServiceError(
-            ServiceErrorCode.VALIDATION_ERROR,
-            'The accommodation and the entity of a promotion must be the same listing'
-        );
-    }
+    const targetId = args.entityId ?? null;
     if (targetId) {
         const accommodation = await args.accommodationModel.findById(targetId, args.tx);
         if (!accommodation || accommodation.deletedAt || accommodation.ownerId !== args.ownerId) {
@@ -205,12 +196,12 @@ export async function moderatePromotionText(args: { readonly text: string }): Pr
  * Validates an update against the promotion's stored state and returns the extra
  * columns the write must carry.
  *
- * The update contract carries neither `entityType` nor `entityId` (the target never
- * changes), so the rules that depend on them are checked here against `previous`:
+ * The update contract carries no `entityType` (the target type never changes), so the
+ * rules that depend on it are checked here against `previous`:
  * the benefit type must suit the target, a venue promotion has no `minNights`, a
  * `special_offer` text is moderated whenever it changes, and a re-targeted
- * accommodation promotion goes through {@link resolvePromotionTarget} again,
- * mapping the input `accommodationId` to `entityId`.
+ * accommodation promotion (`data.entityId`) goes through
+ * {@link resolvePromotionTarget} again.
  *
  * @param args.previous - The stored promotion.
  * @param args.data - The partial update.
@@ -232,7 +223,7 @@ export async function validatePromotionUpdate(args: {
         readonly discountType?: OwnerPromotionDiscountTypeEnum;
         readonly description?: string | null;
         readonly minNights?: number | null;
-        readonly accommodationId?: string | null;
+        readonly entityId?: string | null;
     };
     readonly accommodationModel: Pick<AccommodationModel, 'findById'>;
     readonly venueModel: Pick<VenueModel, 'findById'>;
@@ -258,7 +249,7 @@ export async function validatePromotionUpdate(args: {
                 : 'zodError.ownerPromotion.minNights.notForVenue'
         );
     }
-    if (isVenue && data.accommodationId) {
+    if (isVenue && data.entityId) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
             'A venue or experience promotion cannot target an accommodation'
@@ -278,11 +269,11 @@ export async function validatePromotionUpdate(args: {
         await moderatePromotionText({ text });
     }
 
-    if (!isVenue && data.accommodationId !== undefined) {
+    if (!isVenue && data.entityId !== undefined) {
         const target = await resolvePromotionTarget({
             ownerId: previous.ownerId,
             entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
-            accommodationId: data.accommodationId,
+            entityId: data.entityId,
             accommodationModel: args.accommodationModel,
             venueModel: args.venueModel,
             experienceModel: args.experienceModel,
