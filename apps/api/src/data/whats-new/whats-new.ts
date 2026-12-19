@@ -164,6 +164,42 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5342
+    {
+        id: '2026-12-18-referral-updates-in-my-account',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Te avisamos en Mi cuenta cuando avanza un referido',
+            en: 'My account tells you when a referral moves forward',
+            pt: 'Minha conta avisa quando uma indicação avança'
+        },
+        body: {
+            es: 'Cuando alguien que invitaste se registra o paga, en «Para atender» de Mi cuenta aparece «Novedades de tus referidos», con un número que también ves en el menú. Al tocarlo vas a Referidos, donde las filas que cambiaron desde tu última visita están marcadas «Nuevo».',
+            en: 'When someone you invited signs up or pays, «Referral updates» appears under «To do» in My account, with a count you also see in the menu. Tap it to go to Referrals, where the rows that changed since your last visit are marked «New».',
+            pt: 'Quando alguém que você convidou se cadastra ou paga, aparece «Novidades das suas indicações» em «Para resolver» de Minha conta, com um número que você também vê no menu. Ao tocar, você vai para Indicações, onde as linhas que mudaram desde a sua última visita estão marcadas como «Novo».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5341
+    {
+        id: '2026-12-18-checkout-shows-discounted-first-payment',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'El checkout muestra cuánto pagás con tu descuento',
+            en: 'Checkout shows what you pay with your discount',
+            pt: 'O checkout mostra quanto você paga com seu desconto'
+        },
+        body: {
+            es: 'Si tenés un código de descuento, escribilo y tocá «Aplicar»: el resumen de la suscripción te muestra al instante cuánto pagás en el primer pago y cuánto desde el segundo. Si llegaste con un enlace de referido, el 50% de descuento en tu primer pago mensual ya aparece aplicado.',
+            en: 'If you have a discount code, type it and tap «Apply»: the subscription summary instantly shows what you pay on the first payment and from the second one on. If you arrived through a referral link, the 50% discount on your first monthly payment already shows as applied.',
+            pt: 'Se você tem um código de desconto, digite-o e toque em «Aplicar»: o resumo da assinatura mostra na hora quanto você paga no primeiro pagamento e quanto a partir do segundo. Se você chegou por um link de indicação, o desconto de 50% no primeiro pagamento mensal já aparece aplicado.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5285
     {
         id: '2026-12-16-referral-program-free-month',
