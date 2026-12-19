@@ -51,7 +51,12 @@ describe('0237 HOS-3154 Entre Ríos departments: payload parity with the baselin
                 location: fixture.location,
                 media: fixture.media,
                 seo: fixture.seo,
-                faqs: fixture.faqs
+                // 0239 owns the new i18n keys; 0237 parity remains its Spanish writes.
+                faqs: fixture.faqs.map(({ question, answer, category }) => ({
+                    question,
+                    answer,
+                    category
+                }))
             });
         }
     });
@@ -65,7 +70,11 @@ describe('0237 HOS-3154 Entre Ríos departments: payload parity with the baselin
             summary: fixture?.summary,
             description: fixture?.description,
             seo: fixture?.seo,
-            faqs: fixture?.faqs
+            faqs: fixture?.faqs.map(({ question, answer, category }) => ({
+                question,
+                answer,
+                category
+            }))
         });
         expect(departmentsPayload.uruguay.previousSummaries).toEqual([
             ORIGINAL_SUMMARY,
@@ -133,7 +142,13 @@ describe('0237 HOS-3154 Entre Ríos departments: up()', () => {
                     .filter(({ destinationId }) => destinationId === row?.id)
                     .sort((a, b) => a.displayOrder - b.displayOrder)
                     .map(({ question, answer, category }) => ({ question, answer, category }));
-                expect(faqs).toEqual(fixture.faqs);
+                expect(faqs).toEqual(
+                    fixture.faqs.map(({ question, answer, category }) => ({
+                        question,
+                        answer,
+                        category
+                    }))
+                );
                 for (const faq of live.faqRows.values()) {
                     if (faq.destinationId !== row?.id) continue;
                     expect(faq.updatedById).toBe(ACTOR);

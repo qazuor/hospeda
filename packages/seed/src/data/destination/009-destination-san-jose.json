@@ -4,7 +4,51 @@
     "slug": "san-jose",
     "name": "San José",
     "summary": "Una de las primeras colonias agrícolas organizadas de Argentina (1857), fundada por inmigrantes suizos, saboyanos y piamonteses, con rico patrimonio inmigrante en el departamento Colón.",
-    "description": "## San José, cuna de la colonización agrícola argentina\n\nSan José, en el departamento Colón de Entre Ríos, fue una de las **primeras colonias agrícolas organizadas de la República Argentina**, establecida el 2 de julio de 1857 bajo el impulso del general Justo José de Urquiza. La poblaron familias inmigrantes llegadas desde Suiza, Saboya, Piamonte y Valais, que dieron origen a una comunidad de fuerte impronta europea cuyas huellas se conservan hasta hoy en la arquitectura, la gastronomía y las tradiciones del pueblo.\n\n## Patrimonio inmigrante\n\nEl corazón de la propuesta cultural es el **Museo Histórico Regional de la Colonia San José**, alojado en un edificio de fines del siglo XIX. Mantiene viva la memoria de los colonos suizos, franceses e italianos a través de recreaciones de espacios y momentos de época, cientos de piezas exhibidas y un acervo de miles de objetos en conservación. Incorpora además recursos interactivos que permiten consultar datos de las familias fundadoras. A esto se suman casas históricas, iglesias y la trama colonial original del pueblo.\n\n## Naturaleza y río\n\nSan José cuenta con balnearios y campings sobre playas de arena fina a orillas del **río Uruguay**, consideradas entre las más lindas de la provincia. El entorno natural y la tranquilidad la convierten en una alternativa serena al bullicio de los grandes centros turísticos, sin renunciar a la cercanía del río.\n\n## Fiestas y cercanías\n\nEn julio, la **Fiesta de la Colonización** rinde homenaje a los inmigrantes fundadores con vecinos vestidos a la usanza de la época, gastronomía típica y actividades culturales. San José está a pocos kilómetros de **Colón** y del **Parque Nacional El Palmar**, lo que permite combinar historia inmigrante con playas, termas y naturaleza en un mismo viaje.",
+    "summaryI18n": {
+        "es": "Una de las primeras colonias agrícolas organizadas de Argentina (1857), fundada por inmigrantes suizos, saboyanos y piamonteses, con rico patrimonio inmigrante en el departamento Colón.",
+        "pt": "Uma das primeiras colônias agrícolas organizadas da Argentina (1857), fundada por imigrantes suíços, saboianos e piemonteses, com rico patrimônio imigrante no Departamento Colón.",
+        "en": "One of Argentina's first organized agricultural colonies (1857), founded by Swiss, Savoyard and Piedmontese immigrants, with a rich immigrant heritage in Colón Department."
+    },
+    "description": "## San José, cuna de la colonización agrícola argentina\n\nSan José, en el departamento Colón de Entre Ríos, fue una de las **primeras colonias agrícolas organizadas de la República Argentina**, establecida el 2 de julio de 1857 bajo el impulso del general Justo José de Urquiza. La poblaron familias inmigrantes llegadas desde Suiza, Saboya, Piamonte y Valais, que dieron origen a una comunidad de fuerte impronta europea cuyas huellas se conservan hasta hoy en la arquitectura, la gastronomía y las tradiciones locales.\n\n## Patrimonio inmigrante\n\nEl corazón de la propuesta cultural es el **Museo Histórico Regional de la Colonia San José**, alojado en un edificio de fines del siglo XIX. Mantiene viva la memoria de los colonos suizos, franceses e italianos a través de recreaciones de espacios y momentos de época, cientos de piezas exhibidas y un acervo de miles de objetos en conservación. Incorpora además recursos interactivos que permiten consultar datos de las familias fundadoras. A esto se suman casas históricas, iglesias y la trama colonial original de la ciudad.\n\n## Naturaleza y río\n\nSan José cuenta con balnearios y campings sobre playas de arena fina a orillas del **río Uruguay**, consideradas entre las más lindas de la provincia. El entorno natural y la tranquilidad la convierten en una alternativa serena al bullicio de los grandes centros turísticos, sin renunciar a la cercanía del río.\n\n## Fiestas y cercanías\n\nEn julio, la **Fiesta de la Colonización** rinde homenaje a los inmigrantes fundadores con vecinos vestidos a la usanza de la época, gastronomía típica y actividades culturales. San José está a pocos kilómetros de **Colón** y del **Parque Nacional El Palmar**, lo que permite combinar historia inmigrante con playas, termas y naturaleza en un mismo viaje.",
+    "descriptionI18n": {
+        "es": "## San José, cuna de la colonización agrícola argentina\n\nSan José, en el departamento Colón de Entre Ríos, fue una de las **primeras colonias agrícolas organizadas de la República Argentina**, establecida el 2 de julio de 1857 bajo el impulso del general Justo José de Urquiza. La poblaron familias inmigrantes llegadas desde Suiza, Saboya, Piamonte y Valais, que dieron origen a una comunidad de fuerte impronta europea cuyas huellas se conservan hasta hoy en la arquitectura, la gastronomía y las tradiciones locales.\n\n## Patrimonio inmigrante\n\nEl corazón de la propuesta cultural es el **Museo Histórico Regional de la Colonia San José**, alojado en un edificio de fines del siglo XIX. Mantiene viva la memoria de los colonos suizos, franceses e italianos a través de recreaciones de espacios y momentos de época, cientos de piezas exhibidas y un acervo de miles de objetos en conservación. Incorpora además recursos interactivos que permiten consultar datos de las familias fundadoras. A esto se suman casas históricas, iglesias y la trama colonial original de la ciudad.\n\n## Naturaleza y río\n\nSan José cuenta con balnearios y campings sobre playas de arena fina a orillas del **río Uruguay**, consideradas entre las más lindas de la provincia. El entorno natural y la tranquilidad la convierten en una alternativa serena al bullicio de los grandes centros turísticos, sin renunciar a la cercanía del río.\n\n## Fiestas y cercanías\n\nEn julio, la **Fiesta de la Colonización** rinde homenaje a los inmigrantes fundadores con vecinos vestidos a la usanza de la época, gastronomía típica y actividades culturales. San José está a pocos kilómetros de **Colón** y del **Parque Nacional El Palmar**, lo que permite combinar historia inmigrante con playas, termas y naturaleza en un mismo viaje.",
+        "pt": "## San José, berço da colonização agrícola argentina\n\nSan José, no Departamento Colón de Entre Ríos, foi uma das **primeiras colônias agrícolas organizadas da República Argentina**, estabelecida em 2 de julho de 1857 sob o impulso do general Justo José de Urquiza. Foi habitada por famílias imigrantes vindas de Suiza, Saboya, Piamonte e Valais, que deram origem a uma comunidade de forte identidade europeia, cujos vestígios se conservam até hoje na arquitetura, na gastronomia e nas tradições locais.\n\n## Patrimônio imigrante\n\nO coração da proposta cultural é o **Museo Histórico Regional de la Colonia San José**, instalado em um edifício do fim do século XIX. Ele mantém viva a memória dos colonos suíços, franceses e italianos por meio de recriações de espaços e momentos da época, centenas de peças expostas e um acervo de milhares de objetos em conservação. Incorpora também recursos interativos que permitem consultar dados das famílias fundadoras. A isso se somam casas históricas, igrejas e o traçado colonial original da cidade.\n\n## Natureza e rio\n\nSan José conta com balneários e campings em praias de areia fina às margens do **rio Uruguai**, consideradas entre as mais bonitas da província. O ambiente natural e a tranquilidade fazem dela uma alternativa serena à agitação dos grandes centros turísticos, sem abrir mão da proximidade do rio.\n\n## Festas e proximidades\n\nEm julho, a **Fiesta de la Colonización** presta homenagem aos imigrantes fundadores com moradores vestidos no estilo da época, gastronomia típica e atividades culturais. San José fica a poucos quilômetros de **Colón** e do **Parque Nacional El Palmar**, o que permite combinar história imigrante com praias, águas termais e natureza em uma mesma viagem.",
+        "en": "## San José, cradle of Argentine agricultural colonization\n\nSan José, in Colón Department, Entre Ríos, was one of the **first organized agricultural colonies in República Argentina**, established on July 2, 1857 under the leadership of General Justo José de Urquiza. It was settled by immigrant families from Suiza, Saboya, Piamonte and Valais, who created a community with a strong European identity whose traces remain today in the local architecture, cuisine and traditions.\n\n## Immigrant heritage\n\nAt the heart of the cultural offering is the **Museo Histórico Regional de la Colonia San José**, housed in a late 19th-century building. It keeps the memory of the Swiss, French and Italian settlers alive through recreations of period spaces and moments, hundreds of items on display and a collection of thousands of objects in conservation. It also includes interactive resources for consulting information about the founding families. Historic houses, churches and the city's original colonial layout complete the experience.\n\n## Nature and river\n\nSan José has bathing areas and campsites on fine-sand beaches along the **río Uruguay**, considered among the most beautiful in the province. The natural surroundings and tranquility make it a serene alternative to the bustle of major tourist centers, without sacrificing proximity to the river.\n\n## Festivals and nearby attractions\n\nIn July, the **Fiesta de la Colonización** honors the founding immigrants with residents dressed in period clothing, traditional food and cultural activities. San José is a few kilometers from **Colón** and **Parque Nacional El Palmar**, making it possible to combine immigrant history with beaches, hot springs and nature on the same trip."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "09e5abea7daafdfed50a11a8fa8938330f9dfde80df70fc9b59857a405ecc6af"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "09e5abea7daafdfed50a11a8fa8938330f9dfde80df70fc9b59857a405ecc6af"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9d3206b8f0f70400f6c9e21c0be600c5311946a99c8bf30fd8a2e21a23c9197d"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "9d3206b8f0f70400f6c9e21c0be600c5311946a99c8bf30fd8a2e21a23c9197d"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -207,32 +251,92 @@
     "faqs": [
         {
             "question": "¿Cómo llego a San José en Entre Ríos?",
+            "questionI18n": {
+                "es": "¿Cómo llego a San José en Entre Ríos?",
+                "pt": "Como chego a San José em Entre Ríos?",
+                "en": "How do I get to San José in Entre Ríos?"
+            },
             "answer": "San José se ubica en el departamento Colón, sobre la Ruta Nacional 14 y cerca de la Ruta Provincial 26, a pocos kilómetros de la ciudad de Colón. Desde Buenos Aires se accede por la Ruta Nacional 14 cruzando el complejo Zárate–Brazo Largo, un trayecto de algo más de 300 kilómetros. Muchos visitantes llegan primero a Colón y desde allí se acercan a San José en pocos minutos en auto.",
+            "answerI18n": {
+                "es": "San José se ubica en el departamento Colón, sobre la Ruta Nacional 14 y cerca de la Ruta Provincial 26, a pocos kilómetros de la ciudad de Colón. Desde Buenos Aires se accede por la Ruta Nacional 14 cruzando el complejo Zárate–Brazo Largo, un trayecto de algo más de 300 kilómetros. Muchos visitantes llegan primero a Colón y desde allí se acercan a San José en pocos minutos en auto.",
+                "pt": "San José fica no Departamento Colón, sobre a Ruta Nacional 14 e perto da Ruta Provincial 26, a poucos quilômetros da cidade de Colón. Quem vem de Buenos Aires acessa pela Ruta Nacional 14, cruzando o complexo Zárate–Brazo Largo, em um trajeto de pouco mais de 300 quilômetros. Muitos visitantes chegam primeiro a Colón e, de lá, vão a San José em poucos minutos de carro.",
+                "en": "San José is in Colón Department, on Ruta Nacional 14 and near Ruta Provincial 26, a few kilometers from the city of Colón. From Buenos Aires, take Ruta Nacional 14 across the Zárate–Brazo Largo complex, a journey of just over 300 kilometers. Many visitors arrive in Colón first and then drive to San José in just a few minutes."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede visitar en San José?",
-            "answer": "El principal atractivo es el Museo Histórico Regional de la Colonia San José, dedicado a los inmigrantes que fundaron en 1857 una de las primeras colonias agrícolas del país. También se pueden recorrer casas históricas, iglesias y la traza colonial del pueblo, disfrutar de los balnearios sobre el río Uruguay y visitar el Molino Forclaz, a pocos kilómetros, o el Palacio San José, en el departamento Uruguay.",
+            "questionI18n": {
+                "es": "¿Qué se puede visitar en San José?",
+                "pt": "O que se pode visitar em San José?",
+                "en": "What can you visit in San José?"
+            },
+            "answer": "El principal atractivo es el Museo Histórico Regional de la Colonia San José, dedicado a los inmigrantes que fundaron en 1857 una de las primeras colonias agrícolas del país. También se pueden recorrer casas históricas, iglesias y la traza colonial de la ciudad, disfrutar de los balnearios sobre el río Uruguay y visitar el Molino Forclaz, a pocos kilómetros, o el Palacio San José, en el departamento Uruguay.",
+            "answerI18n": {
+                "es": "El principal atractivo es el Museo Histórico Regional de la Colonia San José, dedicado a los inmigrantes que fundaron en 1857 una de las primeras colonias agrícolas del país. También se pueden recorrer casas históricas, iglesias y la traza colonial de la ciudad, disfrutar de los balnearios sobre el río Uruguay y visitar el Molino Forclaz, a pocos kilómetros, o el Palacio San José, en el departamento Uruguay.",
+                "pt": "A principal atração é o Museo Histórico Regional de la Colonia San José, dedicado aos imigrantes que fundaram em 1857 uma das primeiras colônias agrícolas do país. Também é possível percorrer casas históricas, igrejas e o traçado colonial da cidade, desfrutar dos balneários sobre o rio Uruguai e visitar o Molino Forclaz, a poucos quilômetros, ou o Palacio San José, no Departamento Uruguay.",
+                "en": "The main attraction is the Museo Histórico Regional de la Colonia San José, dedicated to the immigrants who founded one of the country's first agricultural colonies in 1857. You can also explore historic houses, churches and the city's colonial layout, enjoy the bathing areas on the río Uruguay, and visit Molino Forclaz, a few kilometers away, or Palacio San José, in Uruguay Department."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo conviene viajar a San José?",
+            "questionI18n": {
+                "es": "¿Cuándo conviene viajar a San José?",
+                "pt": "Quando é melhor viajar para San José?",
+                "en": "When is the best time to travel to San José?"
+            },
             "answer": "El verano es ideal para disfrutar de las playas y balnearios sobre el río Uruguay. Julio es un mes destacado por la Fiesta de la Colonización, que homenajea a los inmigrantes fundadores. La primavera y el otoño ofrecen un clima agradable para recorrer los museos, las casas históricas y los circuitos rurales con menos afluencia de turistas.",
+            "answerI18n": {
+                "es": "El verano es ideal para disfrutar de las playas y balnearios sobre el río Uruguay. Julio es un mes destacado por la Fiesta de la Colonización, que homenajea a los inmigrantes fundadores. La primavera y el otoño ofrecen un clima agradable para recorrer los museos, las casas históricas y los circuitos rurales con menos afluencia de turistas.",
+                "pt": "O verão é ideal para desfrutar das praias e dos balneários sobre o rio Uruguai. Julho é um mês de destaque por causa da Fiesta de la Colonización, que homenageia os imigrantes fundadores. A primavera e o outono oferecem clima agradável para percorrer os museus, as casas históricas e os circuitos rurais com menor fluxo de turistas.",
+                "en": "Summer is ideal for enjoying the beaches and bathing areas on the río Uruguay. July is a notable month because of the Fiesta de la Colonización, which honors the founding immigrants. Spring and autumn offer pleasant weather for exploring the museums, historic houses and rural circuits with fewer tourists."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios para turistas hay en San José?",
+            "questionI18n": {
+                "es": "¿Qué servicios para turistas hay en San José?",
+                "pt": "Quais serviços para turistas existem em San José?",
+                "en": "What tourist services are available in San José?"
+            },
             "answer": "San José ofrece alojamientos, campings sobre el río, gastronomía regional de raíz inmigrante y comercios. Al estar muy cerca de Colón, los visitantes complementan la oferta local con la amplia infraestructura turística de esa ciudad: hoteles, cabañas, restaurantes, termas y prestadores de excursiones.",
+            "answerI18n": {
+                "es": "San José ofrece alojamientos, campings sobre el río, gastronomía regional de raíz inmigrante y comercios. Al estar muy cerca de Colón, los visitantes complementan la oferta local con la amplia infraestructura turística de esa ciudad: hoteles, cabañas, restaurantes, termas y prestadores de excursiones.",
+                "pt": "San José oferece hospedagens, campings à beira do rio, gastronomia regional de raiz imigrante e comércios. Por estar muito perto de Colón, os visitantes complementam a oferta local com a ampla infraestrutura turística dessa cidade: hotéis, cabanas, restaurantes, águas termais e operadores de excursões.",
+                "en": "San José offers accommodation, riverside campsites, regional food with immigrant roots and shops. As it is very close to Colón, visitors can supplement the local offering with that city's extensive tourist infrastructure: hotels, cabins, restaurants, hot springs and excursion operators."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Qué es la Fiesta de la Colonización?",
+            "questionI18n": {
+                "es": "¿Qué es la Fiesta de la Colonización?",
+                "pt": "O que é a Fiesta de la Colonización?",
+                "en": "What is the Fiesta de la Colonización?"
+            },
             "answer": "Es la celebración más importante de San José, que se realiza en julio en torno al aniversario de la fundación de la colonia (2 de julio de 1857). Rinde homenaje a los inmigrantes suizos, franceses e italianos con vecinos vestidos a la usanza de la época, gastronomía típica, música y actividades culturales que recrean las tradiciones colonas.",
+            "answerI18n": {
+                "es": "Es la celebración más importante de San José, que se realiza en julio en torno al aniversario de la fundación de la colonia (2 de julio de 1857). Rinde homenaje a los inmigrantes suizos, franceses e italianos con vecinos vestidos a la usanza de la época, gastronomía típica, música y actividades culturales que recrean las tradiciones colonas.",
+                "pt": "É a celebração mais importante de San José, realizada em julho em torno do aniversário da fundação da colônia (2 de julho de 1857). Homenageia os imigrantes suíços, franceses e italianos com moradores vestidos no estilo da época, gastronomia típica, música e atividades culturais que recriam as tradições coloniais.",
+                "en": "It is San José's most important celebration, held in July around the anniversary of the colony's founding (July 2, 1857). It honors the Swiss, French and Italian immigrants with residents dressed in period clothing, traditional food, music and cultural activities that recreate colonial traditions."
+            },
             "category": "Eventos"
         },
         {
             "question": "¿Qué relación tiene San José con el Palacio San José?",
+            "questionI18n": {
+                "es": "¿Qué relación tiene San José con el Palacio San José?",
+                "pt": "Qual é a relação entre San José e o Palacio San José?",
+                "en": "What is the connection between San José and Palacio San José?"
+            },
             "answer": "El Palacio San José fue la residencia del general Justo José de Urquiza, impulsor de la colonización agrícola de la zona. No está en la localidad de San José: se encuentra cerca de Caseros, en el departamento Uruguay, a varias decenas de kilómetros. Hoy es un Museo y Monumento Histórico Nacional con visitas guiadas; conviene consultar los horarios y el valor de la entrada antes de ir.",
+            "answerI18n": {
+                "es": "El Palacio San José fue la residencia del general Justo José de Urquiza, impulsor de la colonización agrícola de la zona. No está en la localidad de San José: se encuentra cerca de Caseros, en el departamento Uruguay, a varias decenas de kilómetros. Hoy es un Museo y Monumento Histórico Nacional con visitas guiadas; conviene consultar los horarios y el valor de la entrada antes de ir.",
+                "pt": "O Palacio San José foi a residência do general Justo José de Urquiza, impulsionador da colonização agrícola da região. Não fica na localidade de San José: está perto de Caseros, no Departamento Uruguay, a várias dezenas de quilômetros. Hoje é um Museo y Monumento Histórico Nacional com visitas guiadas; convém consultar os horários e o valor do ingresso antes de ir.",
+                "en": "Palacio San José was the residence of General Justo José de Urquiza, who promoted agricultural colonization in the area. It is not in the town of San José: it is near Caseros, in Uruguay Department, several dozen kilometers away. Today it is a Museo y Monumento Histórico Nacional offering guided tours; check the opening hours and admission price before going."
+            },
             "category": "Historia"
         }
     ],

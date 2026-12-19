@@ -164,7 +164,8 @@ interface EventSeed {
     readonly seo: { readonly title: string; readonly description: string };
 }
 
-const EVENTS: readonly EventSeed[] = [
+/** Confirmed event source rows, exported for downstream source-parity tests. */
+export const EVENTS: readonly EventSeed[] = [
     {
         slug: 'feria-del-puerto-colon-2026',
         name: 'Feria del Puerto',

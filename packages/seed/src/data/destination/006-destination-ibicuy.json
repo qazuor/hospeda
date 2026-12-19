@@ -3,8 +3,52 @@
     "id": "006-destination-ibicuy",
     "slug": "ibicuy",
     "name": "Ibicuy",
-    "summary": "Pueblo del delta entrerriano en el Departamento Islas del Ibicuy, rodeado de humedales, canales y naturaleza preservada.",
+    "summary": "Localidad del delta entrerriano en el Departamento Islas del Ibicuy, rodeada de humedales, canales y naturaleza preservada.",
+    "summaryI18n": {
+        "es": "Localidad del delta entrerriano en el Departamento Islas del Ibicuy, rodeada de humedales, canales y naturaleza preservada.",
+        "pt": "Localidade do delta entrerriano no Departamento Islas del Ibicuy, cercada por zonas úmidas, canais e natureza preservada.",
+        "en": "Town in the Entre Ríos delta, in Islas del Ibicuy Department, surrounded by wetlands, channels and preserved nature."
+    },
     "description": "## Ibicuy, naturaleza pura en el delta entrerriano\n\nIbicuy es una localidad del sureste de Entre Ríos, en el corazón del Departamento Islas del Ibicuy, donde el gran Paraná se abre en un laberinto de islas, arroyos y bañados antes de internarse en el Delta. Su nombre proviene del guaraní y significa **arena**, una pista del paisaje fluvial que la rodea. Es un destino para quienes buscan la belleza autóctona, el silencio y una aventura tranquila, lejos del turismo masivo.\n\nEl entorno natural está conformado por humedales, vegetación selvática y bosques en galería. Las **Islas Lechiguanas**, con sus arroyos y bañados, cubren buena parte de este sector y son uno de los ambientes más ricos en biodiversidad del Litoral argentino. Es zona ideal para el avistaje de aves y fauna autóctona, y los parajes rurales de Mazaruca, La Argentina y La Arenera funcionan como puntos clásicos de pesca y camping.\n\n## Qué ofrece\n\n- **Pesca deportiva**: tarariras, patíes, surubíes, sábalos, bogas, bagres amarillos y blancos, rayas y carpas.\n- **Navegación** en lancha y kayak por el río Paraná y sus brazos deltaicos.\n- **Caminatas, cicloturismo y fotografía** de naturaleza por senderos entre humedales.\n- **Safaris fotográficos** y observación de flora y fauna.\n\nEl acceso fluvial es protagonista, con embarcaderos y muelles que conectan la localidad con las islas circundantes. La oferta de alojamiento se apoya sobre todo en campings preparados para pescadores, bungalows y cabañas, ideales para una estadía sencilla en plena naturaleza.",
+    "descriptionI18n": {
+        "es": "## Ibicuy, naturaleza pura en el delta entrerriano\n\nIbicuy es una localidad del sureste de Entre Ríos, en el corazón del Departamento Islas del Ibicuy, donde el gran Paraná se abre en un laberinto de islas, arroyos y bañados antes de internarse en el Delta. Su nombre proviene del guaraní y significa **arena**, una pista del paisaje fluvial que la rodea. Es un destino para quienes buscan la belleza autóctona, el silencio y una aventura tranquila, lejos del turismo masivo.\n\nEl entorno natural está conformado por humedales, vegetación selvática y bosques en galería. Las **Islas Lechiguanas**, con sus arroyos y bañados, cubren buena parte de este sector y son uno de los ambientes más ricos en biodiversidad del Litoral argentino. Es zona ideal para el avistaje de aves y fauna autóctona, y los parajes rurales de Mazaruca, La Argentina y La Arenera funcionan como puntos clásicos de pesca y camping.\n\n## Qué ofrece\n\n- **Pesca deportiva**: tarariras, patíes, surubíes, sábalos, bogas, bagres amarillos y blancos, rayas y carpas.\n- **Navegación** en lancha y kayak por el río Paraná y sus brazos deltaicos.\n- **Caminatas, cicloturismo y fotografía** de naturaleza por senderos entre humedales.\n- **Safaris fotográficos** y observación de flora y fauna.\n\nEl acceso fluvial es protagonista, con embarcaderos y muelles que conectan la localidad con las islas circundantes. La oferta de alojamiento se apoya sobre todo en campings preparados para pescadores, bungalows y cabañas, ideales para una estadía sencilla en plena naturaleza.",
+        "pt": "## Ibicuy, natureza pura no delta entrerriano\n\nIbicuy é uma localidade do sudeste de Entre Ríos, no coração do Departamento Islas del Ibicuy, onde o grande Paraná se abre em um labirinto de ilhas, arroios e banhados antes de entrar no Delta. Seu nome vem do guarani e significa **areia**, uma pista da paisagem fluvial que a cerca. É um destino para quem busca a beleza autóctone, o silêncio e uma aventura tranquila, longe do turismo de massa.\n\nO ambiente natural é formado por zonas úmidas, vegetação selvagem e bosques de galeria. As **Islas Lechiguanas**, com seus arroios e banhados, cobrem boa parte desse setor e são um dos ambientes mais ricos em biodiversidade do Litoral argentino. É uma região ideal para a observação de aves e da fauna autóctone, e as localidades rurais de Mazaruca, La Argentina e La Arenera funcionam como pontos clássicos de pesca e camping.\n\n## O que oferece\n\n- **Pesca esportiva**: traíras, patis, surubins, sábalos, bogas, bagres amarelos e brancos, raias e carpas.\n- **Navegação** de lancha e caiaque pelo río Paraná e seus braços deltaicos.\n- **Caminhadas, cicloturismo e fotografia** de natureza por trilhas entre zonas úmidas.\n- **Safáris fotográficos** e observação de flora e fauna.\n\nO acesso fluvial tem papel central, com atracadouros e cais que conectam a localidade às ilhas vizinhas. A oferta de hospedagem se apoia principalmente em campings preparados para pescadores, bangalôs e cabanas, ideais para uma estadia simples em plena natureza.",
+        "en": "## Ibicuy, unspoiled nature in the Entre Ríos delta\n\nIbicuy is a town in southeastern Entre Ríos, in the heart of Islas del Ibicuy Department, where the great Paraná opens into a labyrinth of islands, streams and marshes before entering the Delta. Its name comes from Guaraní and means **sand**, a clue to the river landscape that surrounds it. It is a destination for those seeking native beauty, silence and a quiet adventure, far from mass tourism.\n\nThe natural environment consists of wetlands, wild vegetation and gallery forests. The **Islas Lechiguanas**, with their streams and marshes, cover much of this area and are among the richest biodiversity habitats in the Argentine Litoral. It is an ideal area for watching birds and native wildlife, and the rural spots of Mazaruca, La Argentina and La Arenera are classic fishing and camping locations.\n\n## What it offers\n\n- **Sport fishing**: wolf fish, patí, surubí, sábalo, boga, yellow and white catfish, rays and carp.\n- **Boating** by motorboat and kayak along the río Paraná and its delta branches.\n- **Hiking, cycle touring and nature photography** along trails through wetlands.\n- **Photographic safaris** and flora and fauna observation.\n\nRiver access takes center stage, with landing stages and piers connecting the town with the surrounding islands. Accommodation consists mainly of campsites equipped for anglers, bungalows and cabins, ideal for a simple stay surrounded by nature."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "920fe4d93a9eada658b9997427a9fd9875238faef94c5d8585ff42752e371cde"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "920fe4d93a9eada658b9997427a9fd9875238faef94c5d8585ff42752e371cde"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "99ae52896094878820f062036f6c96f1421d4d04c0fa73746167e07b5550fc69"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "99ae52896094878820f062036f6c96f1421d4d04c0fa73746167e07b5550fc69"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -147,7 +191,7 @@
     },
     "seo": {
         "title": "Ibicuy, Entre Ríos | Delta, humedales y pesca deportiva",
-        "description": "Descubrí Ibicuy, pueblo del delta entrerriano: humedales, navegación por canales, pesca deportiva, avistaje de aves y naturaleza preservada en Islas del Ibicuy.",
+        "description": "Ibicuy, localidad del delta entrerriano: humedales, navegación por canales, pesca deportiva, avistaje de aves y naturaleza preservada en Islas del Ibicuy.",
         "keywords": [
             "Ibicuy",
             "Entre Ríos",
@@ -181,27 +225,77 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a Ibicuy?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a Ibicuy?",
+                "pt": "Como se chega a Ibicuy?",
+                "en": "How do you get to Ibicuy?"
+            },
             "answer": "Por vía terrestre se accede a través de la Ruta Provincial 45, que conecta con la zona de Brazo Largo y el desvío de la Ruta Nacional 14. Viniendo desde Buenos Aires se ingresa a la provincia por el complejo Zárate-Brazo Largo y la Ruta Nacional 12. Existe además servicio de transporte en colectivo que une Zárate con Ibicuy. La localidad conserva su histórica estación ferroviaria (Holt), vinculada al ramal que llegaba hasta el puerto de Ibicuy.",
+            "answerI18n": {
+                "es": "Por vía terrestre se accede a través de la Ruta Provincial 45, que conecta con la zona de Brazo Largo y el desvío de la Ruta Nacional 14. Viniendo desde Buenos Aires se ingresa a la provincia por el complejo Zárate-Brazo Largo y la Ruta Nacional 12. Existe además servicio de transporte en colectivo que une Zárate con Ibicuy. La localidad conserva su histórica estación ferroviaria (Holt), vinculada al ramal que llegaba hasta el puerto de Ibicuy.",
+                "pt": "Por via terrestre, o acesso é feito pela Ruta Provincial 45, que conecta com a região de Brazo Largo e o desvio da Ruta Nacional 14. Quem vem de Buenos Aires entra na província pelo complexo Zárate-Brazo Largo e pela Ruta Nacional 12. Também existe serviço de ônibus entre Zárate e Ibicuy. A localidade conserva sua histórica estação ferroviária (Holt), ligada ao ramal que chegava até o porto de Ibicuy.",
+                "en": "By road, access is via Ruta Provincial 45, which connects with the Brazo Largo area and the turn-off from Ruta Nacional 14. Coming from Buenos Aires, you enter the province via the Zárate-Brazo Largo complex and Ruta Nacional 12. There is also a bus service between Zárate and Ibicuy. The town retains its historic railway station (Holt), linked to the branch line that once reached the port of Ibicuy."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué actividades se pueden hacer en Ibicuy?",
+            "questionI18n": {
+                "es": "¿Qué actividades se pueden hacer en Ibicuy?",
+                "pt": "Quais atividades podem ser feitas em Ibicuy?",
+                "en": "What activities can you do in Ibicuy?"
+            },
             "answer": "Las actividades principales son la pesca deportiva, la navegación en lancha y kayak por el Paraná y sus brazos deltaicos, las caminatas y el cicloturismo por senderos entre humedales, el avistaje de aves y fauna autóctona, la fotografía de naturaleza y los safaris fotográficos. Los parajes Mazaruca, La Argentina y La Arenera son puntos clásicos de pesca y camping rural.",
+            "answerI18n": {
+                "es": "Las actividades principales son la pesca deportiva, la navegación en lancha y kayak por el Paraná y sus brazos deltaicos, las caminatas y el cicloturismo por senderos entre humedales, el avistaje de aves y fauna autóctona, la fotografía de naturaleza y los safaris fotográficos. Los parajes Mazaruca, La Argentina y La Arenera son puntos clásicos de pesca y camping rural.",
+                "pt": "As principais atividades são a pesca esportiva, a navegação de lancha e caiaque pelo Paraná e seus braços deltaicos, as caminhadas e o cicloturismo por trilhas entre zonas úmidas, a observação de aves e da fauna autóctone, a fotografia de natureza e os safáris fotográficos. As localidades de Mazaruca, La Argentina e La Arenera são pontos clássicos de pesca e camping rural.",
+                "en": "The main activities are sport fishing, motorboat and kayak trips along the Paraná and its delta branches, hiking and cycle touring along trails through wetlands, bird and native wildlife watching, nature photography and photographic safaris. Mazaruca, La Argentina and La Arenera are classic spots for fishing and rural camping."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Qué especies se pescan en Ibicuy?",
+            "questionI18n": {
+                "es": "¿Qué especies se pescan en Ibicuy?",
+                "pt": "Quais espécies são pescadas em Ibicuy?",
+                "en": "What species can be caught in Ibicuy?"
+            },
             "answer": "La fauna íctica es muy variada. Entre las especies más buscadas están las tarariras, patíes, surubíes, sábalos, bogas, bagres amarillos y blancos, rayas y carpas. Los ambientes de islas, arroyos y bañados ofrecen muy buenas capturas para la pesca embarcada y de costa.",
+            "answerI18n": {
+                "es": "La fauna íctica es muy variada. Entre las especies más buscadas están las tarariras, patíes, surubíes, sábalos, bogas, bagres amarillos y blancos, rayas y carpas. Los ambientes de islas, arroyos y bañados ofrecen muy buenas capturas para la pesca embarcada y de costa.",
+                "pt": "A fauna de peixes é muito variada. Entre as espécies mais procuradas estão traíras, patis, surubins, sábalos, bogas, bagres amarelos e brancos, raias e carpas. Os ambientes de ilhas, arroios e banhados oferecem muito boas capturas para a pesca embarcada e de costa.",
+                "en": "The fish fauna is highly varied. The most sought-after species include wolf fish, patí, surubí, sábalo, boga, yellow and white catfish, rays and carp. The islands, streams and marshes offer very good catches for boat and shore fishing."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo conviene visitar Ibicuy?",
+            "questionI18n": {
+                "es": "¿Cuándo conviene visitar Ibicuy?",
+                "pt": "Quando é melhor visitar Ibicuy?",
+                "en": "When is the best time to visit Ibicuy?"
+            },
             "answer": "Se puede visitar y pescar durante todo el año. La temporada cálida (primavera y verano) es la más cómoda para la navegación y las actividades al aire libre. Para la pesca, las primeras horas de la mañana y la noche suelen dar mejores resultados; el ingreso del pejerrey al Paraná varía según el año, en general entre fines de abril y junio. Conviene consultar el estado de los caminos y el nivel del río antes de viajar.",
+            "answerI18n": {
+                "es": "Se puede visitar y pescar durante todo el año. La temporada cálida (primavera y verano) es la más cómoda para la navegación y las actividades al aire libre. Para la pesca, las primeras horas de la mañana y la noche suelen dar mejores resultados; el ingreso del pejerrey al Paraná varía según el año, en general entre fines de abril y junio. Conviene consultar el estado de los caminos y el nivel del río antes de viajar.",
+                "pt": "É possível visitar e pescar durante todo o ano. A temporada quente (primavera e verão) é a mais confortável para a navegação e as atividades ao ar livre. Para a pesca, as primeiras horas da manhã e a noite costumam dar melhores resultados; a entrada do pejerrey no Paraná varia conforme o ano, em geral entre o fim de abril e junho. Convém consultar o estado das estradas e o nível do rio antes de viajar.",
+                "en": "You can visit and fish throughout the year. The warm season (spring and summer) is the most comfortable for boating and outdoor activities. For fishing, the early morning and night usually produce better results; the arrival of pejerrey in the Paraná varies by year, generally between late April and June. Check road conditions and the river level before traveling."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios y alojamiento ofrece Ibicuy?",
+            "questionI18n": {
+                "es": "¿Qué servicios y alojamiento ofrece Ibicuy?",
+                "pt": "Quais serviços e opções de hospedagem Ibicuy oferece?",
+                "en": "What services and accommodation does Ibicuy offer?"
+            },
             "answer": "La oferta se apoya principalmente en campings con instalaciones adecuadas para pescadores, además de bungalows y cabañas. Hay embarcaderos y muelles para acceder a las islas. Por tratarse de una localidad pequeña conviene prever con anticipación combustible, provisiones y reservas de alojamiento, especialmente en temporada alta y fines de semana largos.",
+            "answerI18n": {
+                "es": "La oferta se apoya principalmente en campings con instalaciones adecuadas para pescadores, además de bungalows y cabañas. Hay embarcaderos y muelles para acceder a las islas. Por tratarse de una localidad pequeña conviene prever con anticipación combustible, provisiones y reservas de alojamiento, especialmente en temporada alta y fines de semana largos.",
+                "pt": "A oferta se apoia principalmente em campings com instalações adequadas para pescadores, além de bangalôs e cabanas. Há atracadouros e cais para acessar as ilhas. Por se tratar de uma localidade pequena, convém planejar com antecedência o combustível, as provisões e as reservas de hospedagem, especialmente na alta temporada e nos fins de semana prolongados.",
+                "en": "The offering consists mainly of campsites with suitable facilities for anglers, as well as bungalows and cabins. There are landing stages and piers for reaching the islands. As it is a small town, plan fuel, supplies and accommodation bookings in advance, especially in high season and on long weekends."
+            },
             "category": "Servicios"
         }
     ],
