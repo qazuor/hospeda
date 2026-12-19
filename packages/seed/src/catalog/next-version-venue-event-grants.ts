@@ -1,4 +1,4 @@
-import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { UNLIMITED_LIMIT_VALUE } from './next-version-promotion-grants.js';
 
 /**
  * Venue-event grants of HOS-2280. Split out of `next-version-entitlements.ts`
