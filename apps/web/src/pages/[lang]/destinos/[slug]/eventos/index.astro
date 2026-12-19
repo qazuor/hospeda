@@ -60,7 +60,7 @@ applyCacheHeaders({
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
 const pageSize = 9;
 
-// HOS-3154: a department lists its cities' events (its whole subtree).
+// HOS-3154: a department or a province lists its cities' events (its whole subtree).
 const listingScope = buildDestinationListingScope({
 	destinationId: destId,
 	destinationType: dest.destinationType as string | null | undefined

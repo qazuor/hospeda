@@ -200,7 +200,7 @@ describe('department page load -> robots decision (HOS-3154)', () => {
     });
 });
 
-describe('department page load -> accommodation and event previews (HOS-3154)', () => {
+describe('department and province page load -> accommodation and event previews (HOS-3154)', () => {
     const page = (items: readonly unknown[], total: number): Read => ({
         ok: true,
         data: { items, pagination: { page: 1, pageSize: 3, total, totalPages: 1 } }
@@ -257,9 +257,40 @@ describe('department page load -> accommodation and event previews (HOS-3154)', 
         expect(result.noindex).toBe(true);
     });
 
-    it('a city keeps the exact destinationId reads', async () => {
+    it("a province lists its whole subtree's accommodations and events through ancestorId", async () => {
         // Act
-        const result = await loadThenDecide({ stats: zeroStats, destinationType: 'CITY' });
+        const result = await loadThenDecide({
+            stats: zeroStats,
+            destinationType: 'PROVINCE',
+            accommodations: page([{ id: 'acc-colon' }], 12),
+            events: page([{ id: 'event-colon' }], 3)
+        });
+
+        // Assert
+        expect(result.accommodationsApi.list).toHaveBeenCalledWith({
+            ancestorId: 'destination-id',
+            pageSize: 3
+        });
+        expect(result.accommodationsApi.getByDestination).not.toHaveBeenCalled();
+        expect(result.eventsApi.list).toHaveBeenCalledWith({
+            pageSize: 3,
+            ancestorId: 'destination-id'
+        });
+        expect(result.loaded?.accCards).toEqual([{ id: 'acc-colon' }]);
+        expect(result.loaded?.stats.accommodationsCount).toBe(12);
+        expect(result.loaded?.seoAccommodationsCount).toBe(12);
+        // A province is measured by its own counts, which now include its subtree.
+        expect(result.noindex).toBe(false);
+        expect(result.list).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        'CITY',
+        'REGION',
+        'COUNTRY'
+    ])('a %s keeps the exact destinationId reads', async (destinationType) => {
+        // Act
+        const result = await loadThenDecide({ stats: zeroStats, destinationType });
 
         // Assert
         expect(result.accommodationsApi.getByDestination).toHaveBeenCalledWith({

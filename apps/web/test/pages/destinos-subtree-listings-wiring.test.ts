@@ -1,8 +1,8 @@
 /**
  * HOS-3154: the destination accommodations and events listings
  * (`/destinos/<slug>/alojamientos/`, `/destinos/<slug>/eventos/`) list a
- * department's whole subtree. Both pages must take their destination filter from
- * `buildDestinationListingScope` (which turns a department into `ancestorId`)
+ * department's or a province's whole subtree. Both pages must take their destination filter from
+ * `buildDestinationListingScope` (which turns a department or a province into `ancestorId`)
  * instead of sending the exact `destinationId`, which matches nothing for a
  * department because its rows belong to its cities.
  */

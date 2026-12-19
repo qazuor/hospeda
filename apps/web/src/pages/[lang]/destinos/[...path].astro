@@ -153,7 +153,7 @@ const slug = String(dest.slug || '');
 const destId = String(dest.id || '');
 const isProvince = dest.destinationType === 'PROVINCE';
 const isDepartment = dest.destinationType === 'DEPARTMENT';
-// HOS-3154: a department lists its cities' accommodations and events (ancestorId).
+// HOS-3154: a department or a province lists its cities' accommodations and events (ancestorId).
 const listingScope = buildDestinationListingScope({
 	destinationId: destId,
 	destinationType: dest.destinationType as string | null | undefined
@@ -413,8 +413,8 @@ try {
 		// NOTE: getByDestination returns ALL accommodations for the destination in a
 		// single non-paginated payload — pageSize is not accepted. One call serves both
 		// the preview cards (sliced below) and the total count (array length).
-		// HOS-3154: a department has no accommodations of its own, so it lists its
-		// subtree's through the paginated list, whose pagination.total is the count.
+		// HOS-3154: a department or a province has no accommodations of its own, so it
+		// lists its subtree's through the paginated list (pagination.total is the count).
 		listingScope.ancestorId
 			? accommodationsApi.list({ ancestorId: listingScope.ancestorId, pageSize: 3 })
 			: accommodationsApi.getByDestination({ destinationId: destId }),
