@@ -7,7 +7,7 @@ import { richTextToMarkdown } from '@/lib/markdown-export/rich-text-to-markdown'
 const SITE = 'https://hospeda.com.ar';
 
 function convert(raw: string, baseLevel?: number): string {
-    return richTextToMarkdown({ raw, siteOrigin: SITE, baseLevel });
+    return richTextToMarkdown({ locale: 'es', raw, siteOrigin: SITE, baseLevel });
 }
 
 describe('richTextToMarkdown', () => {
@@ -54,6 +54,6 @@ describe('richTextToMarkdown', () => {
     it('treats plain text as one paragraph and empty input as empty', () => {
         expect(convert('Texto plano')).toBe('Texto plano');
         expect(convert('   ')).toBe('');
-        expect(richTextToMarkdown({ raw: null, siteOrigin: SITE })).toBe('');
+        expect(richTextToMarkdown({ locale: 'es', raw: null, siteOrigin: SITE })).toBe('');
     });
 });

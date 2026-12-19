@@ -57,7 +57,7 @@ describe('translated guide body under /pt/ (HOS-3171)', () => {
         expect(html).not.toMatch(/href="(?:https:\/\/hospeda\.com\.ar)?\/(?:es|en)\//);
     });
 
-    it('TipTap HTML body: /en/ and staging /es/ links both land on /pt/', () => {
+    it('TipTap HTML body: /en/ and staging /es/ links both land on /pt/ (staging made relative)', () => {
         // Arrange
         const raw = TRANSLATED_GUIDE_HTML;
 
@@ -66,7 +66,8 @@ describe('translated guide body under /pt/ (HOS-3171)', () => {
 
         // Assert
         expect(html).toContain('href="/pt/eventos/carnaval/"');
-        expect(html).toContain('href="https://staging.hospeda.com.ar/pt/destinos/colon/"');
+        expect(html).toContain('href="/pt/destinos/colon/"');
+        expect(html).not.toContain('staging.hospeda.com.ar');
     });
 
     it('the same body under /es/ keeps Spanish links (the rule is the page locale, not "pt")', () => {
@@ -82,13 +83,13 @@ describe('translated guide body under /pt/ (HOS-3171)', () => {
 
     it('the markdown twin (.md) of a /pt/ page links to /pt/', () => {
         // Arrange — the twin keeps only absolute links (relative ones become text).
-        const raw = TRANSLATED_GUIDE_HTML;
+        const raw = '<p>Veja <a href="https://hospeda.com.ar/es/destinos/colon/">Colón</a>.</p>';
 
         // Act
         const markdown = richTextToMarkdown({ raw, siteOrigin: SITE_ORIGIN, locale: 'pt' });
 
         // Assert
-        expect(markdown).toContain('(https://staging.hospeda.com.ar/pt/destinos/colon/)');
+        expect(markdown).toContain('(https://hospeda.com.ar/pt/destinos/colon/)');
         expect(markdown).not.toContain('/es/destinos/colon/');
     });
 

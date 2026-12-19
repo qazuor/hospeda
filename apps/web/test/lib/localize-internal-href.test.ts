@@ -17,6 +17,12 @@ import { sanitizeHtml } from '../../src/lib/sanitize-html';
 import { buildLocaleSwitchPathname } from '../../src/lib/urls';
 
 const SITE_ORIGIN = 'https://hospeda.com.ar';
+const LANG_DIR = join(__dirname, '../../src/pages/[lang]');
+
+/** The route families (first path segments) under `src/pages/[lang]/`. */
+function routeFamiliesOnDisk(): string[] {
+    return readdirSync(LANG_DIR).filter((entry) => statSync(join(LANG_DIR, entry)).isDirectory());
+}
 
 describe('localizeInternalHref', () => {
     describe('rewrites internal links to the page locale', () => {
@@ -85,22 +91,65 @@ describe('localizeInternalHref', () => {
             expect(result).toBe('https://hospeda.com.ar/pt/eventos/carnaval/?dia=2#horarios');
         });
 
-        it('rewrites staging and www origins even when the page runs elsewhere', () => {
+        it('turns a staging link into a relative path (prod never sends readers to staging)', () => {
             // Arrange
-            const staging = 'https://staging.hospeda.com.ar/es/destinos/colon/';
-            const www = 'https://www.hospeda.com.ar/es/destinos/colon/';
+            const staging = 'https://staging.hospeda.com.ar/es/destinos/colon/?x=1#mapa';
 
             // Act
-            const fromStaging = localizeInternalHref({
+            const result = localizeInternalHref({
                 href: staging,
                 locale: 'en',
-                siteOrigin: 'http://localhost:4321'
+                siteOrigin: SITE_ORIGIN
             });
-            const fromWww = localizeInternalHref({ href: www, locale: 'en', siteOrigin: '' });
 
             // Assert
-            expect(fromStaging).toBe('https://staging.hospeda.com.ar/en/destinos/colon/');
+            expect(result).toBe('/en/destinos/colon/?x=1#mapa');
+        });
+
+        it('keeps www and http production links absolute, changing only the locale', () => {
+            // Arrange
+            const www = 'https://www.hospeda.com.ar/es/destinos/colon/';
+            const plainHttp = 'http://hospeda.com.ar/es/destinos/colon/';
+            const httpWww = 'http://www.hospeda.com.ar/es/planes/';
+
+            // Act
+            const fromWww = localizeInternalHref({ href: www, locale: 'en', siteOrigin: '' });
+            const fromHttp = localizeInternalHref({ href: plainHttp, locale: 'pt' });
+            const fromHttpWww = localizeInternalHref({ href: httpWww, locale: 'pt' });
+
+            // Assert
             expect(fromWww).toBe('https://www.hospeda.com.ar/en/destinos/colon/');
+            expect(fromHttp).toBe('http://hospeda.com.ar/pt/destinos/colon/');
+            expect(fromHttpWww).toBe('http://www.hospeda.com.ar/pt/planes/');
+        });
+
+        it('treats http staging as staging too (relative)', () => {
+            // Arrange / Act
+            const result = localizeInternalHref({
+                href: 'http://staging.hospeda.com.ar/pt/eventos/',
+                locale: 'es'
+            });
+
+            // Assert
+            expect(result).toBe('/es/eventos/');
+        });
+
+        it('matches the locale prefix case-insensitively', () => {
+            // Arrange / Act
+            const upper = localizeInternalHref({ href: '/ES/alojamientos/', locale: 'pt' });
+            const mixed = localizeInternalHref({ href: '/En', locale: 'pt' });
+
+            // Assert
+            expect(upper).toBe('/pt/alojamientos/');
+            expect(mixed).toBe('/pt');
+        });
+
+        it('drops surrounding whitespace when it rewrites', () => {
+            // Arrange / Act
+            const result = localizeInternalHref({ href: '\t /es/destinos/ ', locale: 'en' });
+
+            // Assert
+            expect(result).toBe('/en/destinos/');
         });
 
         it('rewrites an absolute URL on the page own origin (dev/preview hosts)', () => {
@@ -179,30 +228,34 @@ describe('localizeInternalHref', () => {
         });
     });
 
-    it('LOCALIZED_ROUTE_SEGMENTS covers every route family under src/pages/[lang]/', () => {
+    it('LOCALIZED_ROUTE_SEGMENTS equals the route families under src/pages/[lang]/', () => {
         // Arrange
-        const langDir = join(__dirname, '../../src/pages/[lang]');
-        const onDisk = readdirSync(langDir).filter((entry) =>
-            statSync(join(langDir, entry)).isDirectory()
-        );
-        const listed: readonly string[] = LOCALIZED_ROUTE_SEGMENTS;
+        const onDisk = routeFamiliesOnDisk().sort();
 
         // Act
-        const unknown = listed.filter((segment) => !onDisk.includes(segment));
-        // A family may be left out only when it is redirect-only: one index page
-        // that does nothing but `Astro.redirect(...)`.
-        const missingNotRedirectOnly = onDisk
-            .filter((segment) => !listed.includes(segment))
-            .filter((segment) => {
-                const files = readdirSync(join(langDir, segment));
-                if (files.length !== 1 || files[0] !== 'index.astro') return true;
-                const source = readFileSync(join(langDir, segment, 'index.astro'), 'utf8');
-                return !/^return Astro\.redirect\(/m.test(source);
-            });
+        const derived = [...LOCALIZED_ROUTE_SEGMENTS].sort();
 
         // Assert
-        expect(unknown).toEqual([]);
-        expect(missingNotRedirectOnly).toEqual([]);
+        expect(derived).toEqual(onDisk);
+    });
+
+    it('localizes a prefix-less link to a redirect-only family (no 301 through Spanish)', () => {
+        // Arrange — found on disk, so this file never spells a retired word.
+        const redirectOnly = routeFamiliesOnDisk().filter((segment) => {
+            const files = readdirSync(join(LANG_DIR, segment));
+            if (files.length !== 1 || files[0] !== 'index.astro') return false;
+            const source = readFileSync(join(LANG_DIR, segment, 'index.astro'), 'utf8');
+            return /^return Astro\.redirect\(/m.test(source);
+        });
+
+        // Act
+        const results = redirectOnly.map((segment) =>
+            localizeInternalHref({ href: `/${segment}/?a=1`, locale: 'pt' })
+        );
+
+        // Assert
+        expect(redirectOnly.length).toBeGreaterThan(0);
+        expect(results).toEqual(redirectOnly.map((segment) => `/pt/${segment}/?a=1`));
     });
 });
 
@@ -241,17 +294,6 @@ describe('sanitizeHtml — locale-aware internal links (HOS-3171)', () => {
         expect(out).toContain('src="/es/foto.jpg"');
     });
 
-    it('keeps hrefs as authored when no locale is given (opt-in, backwards compatible)', () => {
-        // Arrange
-        const html = '<a href="/en/destinos/colon/">Colón</a>';
-
-        // Act
-        const out = sanitizeHtml({ html, siteOrigin: SITE_ORIGIN });
-
-        // Assert
-        expect(out).toContain('href="/en/destinos/colon/"');
-    });
-
     it('the language selector still switches locale (it does not go through this helper)', () => {
         // Arrange / Act
         const switched = buildLocaleSwitchPathname({
@@ -261,5 +303,82 @@ describe('sanitizeHtml — locale-aware internal links (HOS-3171)', () => {
 
         // Assert
         expect(switched).toBe('/en/destinos/colon/');
+    });
+});
+
+describe('sanitizeHtml — locale rewrite cannot be turned into an open redirect (HOS-3171)', () => {
+    /** Renders one link on a /pt/ page and returns the sanitized `<a ...>` tag. */
+    function renderLink({ href }: { readonly href: string }): string {
+        const out = sanitizeHtml({
+            html: `<a href="${href}">x</a>`,
+            siteOrigin: SITE_ORIGIN,
+            locale: 'pt'
+        });
+        return out.match(/<a[^>]*>/)?.[0] ?? '';
+    }
+
+    it.each([
+        ['userinfo trick', 'https://hospeda.com.ar@evil.com/es/x'],
+        ['protocol-relative foreign host', '//evil.com/es/x'],
+        ['look-alike host', 'https://hospeda.com.ar.evil.com/es/x']
+    ])('%s stays foreign, untouched and opens in a new tab', (_label, href) => {
+        // Arrange / Act
+        const tag = renderLink({ href });
+
+        // Assert
+        expect(tag).toContain(`href="${href}"`);
+        expect(tag).toContain('target="_blank"');
+        expect(tag).not.toContain('/pt/');
+    });
+
+    it('backslash path (browsers read /\\ as //) is not rewritten into a localized path', () => {
+        // Arrange
+        const href = '/\\evil.com';
+
+        // Act
+        const tag = renderLink({ href });
+
+        // Assert
+        expect(tag).toContain(`href="${href}"`);
+        expect(tag).toContain('target="_blank"');
+        expect(tag).not.toContain('/pt/');
+    });
+
+    it('a double slash after the locale stays a same-origin path, never protocol-relative', () => {
+        // Arrange / Act
+        const tag = renderLink({ href: '/es//evil.com' });
+
+        // Assert
+        expect(tag).toContain('href="/pt//evil.com"');
+        expect(tag).not.toMatch(/href="\/\//);
+    });
+
+    it('a staging link with a double slash after the locale becomes a path, never //host', () => {
+        // Arrange / Act
+        const tag = renderLink({ href: 'https://staging.hospeda.com.ar/es//evil.com/' });
+
+        // Assert
+        expect(tag).toContain('href="/pt//evil.com/"');
+        expect(tag).not.toMatch(/href="\/\//);
+    });
+
+    it.each([
+        ['javascript: URL', 'javascript:alert(1)'],
+        ['javascript: URL behind whitespace', ' \tjavascript:alert(1)']
+    ])('%s is still stripped (the rewritten href is re-validated)', (_label, href) => {
+        // Arrange / Act
+        const tag = renderLink({ href });
+
+        // Assert
+        expect(tag).not.toContain('javascript');
+        expect(tag).not.toContain('/pt/');
+    });
+
+    it('leading whitespace and tab around an internal link do not stop the rewrite', () => {
+        // Arrange / Act
+        const tag = renderLink({ href: ' \t/es/destinos/colon/' });
+
+        // Assert
+        expect(tag).toContain('href="/pt/destinos/colon/"');
     });
 });

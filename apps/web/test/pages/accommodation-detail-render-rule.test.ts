@@ -22,6 +22,7 @@ const PAGE_SRC = readFileSync(
 describe('accommodation detail render rule — SPEC-187 P2-T9', () => {
     it('renderContent turns rich markdown into HTML with heading + strong tags', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '## Premium\n\n**luxury**',
             siteOrigin: 'https://hospeda.test'
         });
