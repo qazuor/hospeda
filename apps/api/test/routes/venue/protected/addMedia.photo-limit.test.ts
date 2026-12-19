@@ -15,6 +15,13 @@ import { AccommodationService } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The owner-media guard (HOS-2597) compares the URL's cloud segment against the
+// validated env value, which the shared test setup leaves unset. Pin it before
+// imports load so `validateApiEnv()` (setup beforeAll) validates it into `env`.
+vi.hoisted(() => {
+    process.env.HOSPEDA_CLOUDINARY_CLOUD_NAME = 'hospeda';
+});
+
 const {
     mockAddVenueMedia,
     mockAddVenueFeaturedMedia,
@@ -94,10 +101,21 @@ const BODY = {
     alt: 'Salón principal con mesas'
 };
 
+/**
+ * Since HOS-2597 the owner media routes only accept a URL our upload endpoint
+ * produced into the listing's Cloudinary folder, so the requests that must
+ * reach the service carry an own-upload URL for that vertical's folder.
+ */
+const ownUploadBodyFor = (folder: string) => ({
+    url: `https://res.cloudinary.com/hospeda/image/upload/v1712345678/hospeda/test/${folder}/${LISTING_ID}/gallery/photo.jpg`,
+    alt: 'Salón principal con mesas'
+});
+
 const CASES = [
     {
         vertical: VerticalEnum.VENUE,
         base: `/api/v1/protected/venues/${LISTING_ID}/media`,
+        folder: 'venues',
         key: 'max_photos_per_venue',
         gallery: mockAddVenueMedia,
         cover: mockAddVenueFeaturedMedia,
@@ -106,6 +124,7 @@ const CASES = [
     {
         vertical: VerticalEnum.EXPERIENCE,
         base: `/api/v1/protected/experiences/${LISTING_ID}/media`,
+        folder: 'experiences',
         key: 'max_photos_per_experience',
         gallery: mockAddExperienceMedia,
         cover: mockAddExperienceFeaturedMedia,
@@ -131,8 +150,8 @@ describe.each(CASES)('$vertical protected media writes run step 7 (HOS-2495)', (
         });
     });
 
-    const post = (path: string) =>
-        app.request(path, { method: 'POST', headers: AUTH_HEADERS, body: JSON.stringify(BODY) });
+    const post = (path: string, body: Record<string, unknown> = ownUploadBodyFor(c.folder)) =>
+        app.request(path, { method: 'POST', headers: AUTH_HEADERS, body: JSON.stringify(body) });
 
     it('stores the 15th gallery photo when 14 are visible', async () => {
         // Arrange
