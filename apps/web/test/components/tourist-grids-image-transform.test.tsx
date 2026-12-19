@@ -1,19 +1,18 @@
 /**
  * @file tourist-grids-image-transform.test.tsx
- * @description HOS-1094 regression: the three tourist-facing card grids (AI search
- * results, recommendations feed, bookmarks) must render the Cloudinary URL through
- * `getMediaUrl` (`card` preset), never the untransformed original.
+ * @description HOS-1094 regression: the two remaining tourist-facing card grids
+ * (recommendations feed, bookmarks) must render the Cloudinary URL through
+ * `getMediaUrl` (`card` preset), never the untransformed original. The AI search
+ * grid was replaced by the compact preview (HOS-3158) and no longer renders cards.
  */
 
 import { MEDIA_PRESETS } from '@repo/media';
-import type { AccommodationPublic } from '@repo/schemas';
 import { render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FavoriteBookmarkCard } from '../../src/components/account/favorites/FavoriteBookmarkCard';
 import type { BookmarkItem } from '../../src/components/account/favorites/favorites-api';
 import { RecommendationsFeed } from '../../src/components/account/RecommendationsFeed.client';
-import { ResultCard } from '../../src/components/ai-search/ResultCard';
 
 // Partial mock: the kit pieces of the favorites card read `createT`.
 vi.mock('../../src/lib/i18n', async (importOriginal) => ({
@@ -33,23 +32,6 @@ function imgSrc(html: string): string | null {
 describe('HOS-1094 tourist grids transform the card image', () => {
     beforeEach(() => {
         global.fetch = vi.fn();
-    });
-
-    it('ResultCard (AI search) renders the card-preset URL', () => {
-        const item = {
-            id: 'a1',
-            slug: 'casa',
-            name: 'Casa',
-            media: { featuredImage: { url: CLD_ORIGINAL } }
-        } as unknown as AccommodationPublic;
-        const html = renderToStaticMarkup(
-            <ResultCard
-                item={item}
-                locale="es"
-                t={((_k: string, f?: string) => f ?? _k) as never}
-            />
-        );
-        expect(imgSrc(html)).toBe(CLD_TRANSFORMED);
     });
 
     it('RecommendationsFeed renders the card-preset URL', async () => {

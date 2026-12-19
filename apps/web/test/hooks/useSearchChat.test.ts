@@ -19,7 +19,6 @@ import type { SearchChatSseEvent } from '@/lib/api/search-chat-stream';
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
 const mockStreamSearchChat = vi.fn();
-const mockAccommodationsList = vi.fn();
 const mockTrackEvent = vi.fn();
 
 /*
@@ -35,12 +34,6 @@ vi.mock('@/lib/analytics/umami-client', async (importOriginal) => ({
 
 vi.mock('@/lib/api/search-chat-stream', () => ({
     streamSearchChat: (...args: unknown[]) => mockStreamSearchChat(...args)
-}));
-
-vi.mock('@/lib/api/endpoints', () => ({
-    accommodationsApi: {
-        list: (...args: unknown[]) => mockAccommodationsList(...args)
-    }
 }));
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -81,30 +74,13 @@ function makeFiltersEvent(overrides = {}): Extract<SearchChatSseEvent, { type: '
     };
 }
 
-/** Paginated accommodation list response. */
-const makeAccommodationsResponse = () => ({
-    ok: true as const,
-    data: {
-        items: [
-            {
-                id: 'acc-1',
-                name: 'Cabaña del Río',
-                slug: 'cabana-del-rio'
-            }
-        ],
-        pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 }
-    }
-});
-
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('useSearchChat', () => {
     beforeEach(() => {
         vi.useFakeTimers();
         mockStreamSearchChat.mockReset();
-        mockAccommodationsList.mockReset();
         mockTrackEvent.mockReset();
-        mockAccommodationsList.mockResolvedValue(makeAccommodationsResponse());
     });
 
     afterEach(() => {
@@ -119,8 +95,7 @@ describe('useSearchChat', () => {
 
         expect(result.current.messages).toEqual([]);
         expect(result.current.currentFilters).toBeNull();
-        expect(result.current.results).toEqual([]);
-        expect(result.current.resultsLoading).toBe(false);
+        expect(result.current.lastSearchParams).toBeNull();
         expect(result.current.currentReply).toBe('');
         expect(result.current.isStreaming).toBe(false);
         expect(result.current.conversationId).toBeNull();
@@ -128,9 +103,9 @@ describe('useSearchChat', () => {
         expect(result.current.hasSearched).toBe(false);
     });
 
-    // ── hasSearched flag (empty-results UX) ──────────────────────────────────
+    // ── hasSearched flag (a filters event arrived) ───────────────────────────
 
-    it('sets hasSearched to true as soon as the first accommodations GET fires', async () => {
+    it('sets hasSearched to true as soon as a filters event arrives', async () => {
         mockStreamSearchChat.mockImplementation(async function (p: {
             onEvent: (e: SearchChatSseEvent) => void;
         }) {
@@ -147,119 +122,16 @@ describe('useSearchChat', () => {
         });
 
         expect(result.current.hasSearched).toBe(true);
+        expect(result.current.lastSearchParams).toMatchObject({ minGuests: 4, hasPool: true });
     });
 
-    it('keeps hasSearched true when a search resolves with zero results', async () => {
-        mockAccommodationsList.mockReset();
-        mockAccommodationsList.mockResolvedValue({
-            ok: true,
-            data: { items: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } }
-        });
+    // ── filters event stores the resolved params (no accommodations fetch) ────
 
+    it('stores the resolved params from the filters event', async () => {
         mockStreamSearchChat.mockImplementation(async function (p: {
             onEvent: (e: SearchChatSseEvent) => void;
         }) {
             p.onEvent(makeFiltersEvent());
-            p.onEvent({ type: 'done', conversationId: CONV_ID });
-        });
-
-        const { result } = renderHook(() => useSearchChat(baseParams));
-
-        await act(async () => {
-            result.current.send('algo muy específico que no existe');
-        });
-
-        expect(result.current.results).toEqual([]);
-        expect(result.current.resultsLoading).toBe(false);
-        expect(result.current.hasSearched).toBe(true);
-    });
-
-    // ── HOS-3016: zero-results fallback without the type filter ─────────────
-
-    const emptyPage = {
-        ok: true as const,
-        data: { items: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } }
-    };
-
-    /** Streams one `filters` turn whose search params carry a `type`. */
-    async function sendTypedSearch(phrase: string, type: string) {
-        mockStreamSearchChat.mockImplementation(async function (p: {
-            onEvent: (e: SearchChatSseEvent) => void;
-        }) {
-            p.onEvent(makeFiltersEvent({ type }));
-            p.onEvent({ type: 'done', conversationId: CONV_ID });
-        });
-        const hook = renderHook(() => useSearchChat(baseParams));
-        await act(async () => {
-            hook.result.current.send(phrase);
-        });
-        return hook.result;
-    }
-
-    it('retries without the type when it matches nothing and flags the fallback ("casa quinta en concepcion del uruguay")', async () => {
-        mockAccommodationsList
-            .mockResolvedValueOnce(emptyPage)
-            .mockResolvedValueOnce(makeAccommodationsResponse());
-
-        const result = await sendTypedSearch('casa quinta en concepcion del uruguay', 'HOUSE');
-
-        expect(mockAccommodationsList).toHaveBeenCalledTimes(2);
-        expect((mockAccommodationsList.mock.calls[0][0] as Record<string, unknown>).type).toBe(
-            'HOUSE'
-        );
-        const retryParams = mockAccommodationsList.mock.calls[1][0] as Record<string, unknown>;
-        expect('type' in retryParams).toBe(false);
-        expect(retryParams.minGuests).toBe(4);
-        expect(result.current.results).toHaveLength(1);
-        expect(result.current.typeFallback).toEqual(['HOUSE']);
-    });
-
-    it('does not flag a fallback when the type search itself has results ("depto para 4")', async () => {
-        const result = await sendTypedSearch('depto para 4', 'APARTMENT');
-
-        expect(mockAccommodationsList).toHaveBeenCalledOnce();
-        expect(result.current.results).toHaveLength(1);
-        expect(result.current.typeFallback).toBeNull();
-    });
-
-    it('stays empty with no fallback flag when the retry is empty too ("house with pool")', async () => {
-        mockAccommodationsList.mockResolvedValue(emptyPage);
-
-        const result = await sendTypedSearch('house with pool', 'HOUSE');
-
-        expect(mockAccommodationsList).toHaveBeenCalledTimes(2);
-        expect(result.current.results).toEqual([]);
-        expect(result.current.typeFallback).toBeNull();
-        expect(result.current.hasSearched).toBe(true);
-    });
-
-    it('never retries a search that had no type filter ("cabaña con pileta" without type)', async () => {
-        mockAccommodationsList.mockResolvedValue(emptyPage);
-
-        mockStreamSearchChat.mockImplementation(async function (p: {
-            onEvent: (e: SearchChatSseEvent) => void;
-        }) {
-            p.onEvent(makeFiltersEvent());
-            p.onEvent({ type: 'done', conversationId: CONV_ID });
-        });
-        const { result } = renderHook(() => useSearchChat(baseParams));
-        await act(async () => {
-            result.current.send('cabaña con pileta');
-        });
-
-        expect(mockAccommodationsList).toHaveBeenCalledOnce();
-        expect(result.current.typeFallback).toBeNull();
-    });
-
-    // ── filters event fires accommodations GET ───────────────────────────────
-
-    it('fires accommodations GET with params from the filters event', async () => {
-        const filtersEvent = makeFiltersEvent();
-
-        mockStreamSearchChat.mockImplementation(async function (p: {
-            onEvent: (e: SearchChatSseEvent) => void;
-        }) {
-            p.onEvent(filtersEvent);
             p.onEvent({ type: 'token', delta: 'Encontré ' });
             p.onEvent({ type: 'token', delta: '3 opciones.' });
             p.onEvent({ type: 'done', conversationId: CONV_ID });
@@ -271,11 +143,7 @@ describe('useSearchChat', () => {
             result.current.send('cabaña con pileta para 4 personas');
         });
 
-        // accommodationsApi.list should have been called once with the filter params
-        expect(mockAccommodationsList).toHaveBeenCalledOnce();
-        const calledWith = mockAccommodationsList.mock.calls[0][0] as Record<string, unknown>;
-        expect(calledWith.minGuests).toBe(4);
-        expect(calledWith.hasPool).toBe(true);
+        expect(result.current.lastSearchParams).toMatchObject({ minGuests: 4, hasPool: true });
     });
 
     // ── nearbyDestinations from the filters event (HOS-111 T-014, G-9) ──────
@@ -359,18 +227,17 @@ describe('useSearchChat', () => {
 
     // ── attractionLocationConflict (HOS-111 T-016) ─────────────────────────
 
-    it('does NOT run the accommodation search and yields ZERO results on an attractionLocationConflict (never the full catalog)', async () => {
+    it('does NOT build a result href on an attractionLocationConflict (never the full catalog)', async () => {
         // This is the proof for the empty-overlap / no-match case: a conflict
-        // means no destination matches both constraints. The emitted params
-        // cannot force zero results (an empty destinationIds array is treated as
-        // "no filter" → full catalog by the accommodation query builder), so the
-        // hook MUST skip the fetch entirely to guarantee 0 results.
+        // means no destination matches both constraints. The panel derives the
+        // results href from `lastSearchParams`, so with a conflict the hook must
+        // leave the params empty enough that the panel (which checks
+        // `attractionLocationConflict`) never builds a preview request.
         const conflictEvent: Extract<SearchChatSseEvent, { type: 'filters' }> = {
             type: 'filters',
             filters: {
                 // NOTE: params carry NO usable location filter (as the API emits
-                // on a no-match). If the hook wrongly fetched, this would return
-                // the FULL catalog — the assertion below guards exactly that.
+                // on a no-match).
                 params: {} as unknown as Extract<
                     SearchChatSseEvent,
                     { type: 'filters' }
@@ -385,16 +252,6 @@ describe('useSearchChat', () => {
                 }
             }
         };
-
-        // If the hook were to (wrongly) call the search, the mock would resolve
-        // with a NON-empty catalog — so a passing test proves the fetch is skipped.
-        mockAccommodationsList.mockResolvedValue({
-            ok: true,
-            data: {
-                items: [{ id: 'acc-full-catalog', name: 'Should NOT appear' }],
-                pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 }
-            }
-        });
 
         mockStreamSearchChat.mockImplementation(async function (p: {
             onEvent: (e: SearchChatSseEvent) => void;
@@ -413,16 +270,12 @@ describe('useSearchChat', () => {
             result.current.send('una cabaña en Colón con carnavales');
         });
 
-        // The accommodation search is DELIBERATELY skipped — proves 0 results,
-        // NOT the full catalog.
-        expect(mockAccommodationsList).not.toHaveBeenCalled();
-        expect(result.current.results).toEqual([]);
         expect(result.current.hasSearched).toBe(true);
-        expect(result.current.resultsLoading).toBe(false);
         expect(result.current.attractionLocationConflict).toEqual({
             attractionSlugs: ['sede_carnaval'],
             locationLabel: 'Colón'
         });
+        expect(result.current.lastSearchParams).toEqual({});
     });
 
     it('clears a prior attractionLocationConflict on a later non-conflicting filters event', async () => {
@@ -455,8 +308,7 @@ describe('useSearchChat', () => {
         });
         expect(result.current.attractionLocationConflict).not.toBeNull();
 
-        // Next (normal) turn: a filters event with no conflict clears it and
-        // DOES run the search.
+        // Next (normal) turn: a filters event with no conflict clears it.
         mockStreamSearchChat.mockImplementationOnce(async function (p: {
             onEvent: (e: SearchChatSseEvent) => void;
         }) {
@@ -469,7 +321,7 @@ describe('useSearchChat', () => {
         });
 
         expect(result.current.attractionLocationConflict).toBeNull();
-        expect(mockAccommodationsList).toHaveBeenCalled();
+        expect(result.current.lastSearchParams).toMatchObject({ minGuests: 4 });
     });
 
     // ── tokens accumulate into currentReply; done finalizes ─────────────────
@@ -533,9 +385,9 @@ describe('useSearchChat', () => {
         expect(result.current.errorStatus).toBeNull();
         expect(result.current.isStreaming).toBe(false);
         expect(result.current.currentReply).toBe('');
-        // The filters frame delivered value: the results stay, only the reply is replaced.
+        // The filters frame delivered value: the resolved params stay.
         expect(result.current.hasSearched).toBe(true);
-        expect(result.current.results.length).toBeGreaterThan(0);
+        expect(result.current.lastSearchParams).not.toBeNull();
         expect(result.current.currentFilters).not.toBeNull();
     });
 
@@ -661,19 +513,7 @@ describe('useSearchChat', () => {
 
     // ── multi-turn refinement (T-015) ────────────────────────────────────────
 
-    it('refinement turn updates currentFilters and re-fetches results (multi-turn)', async () => {
-        const respWith = (id: string, slug: string) => ({
-            ok: true as const,
-            data: {
-                items: [{ id, name: id, slug }],
-                pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 }
-            }
-        });
-        mockAccommodationsList.mockReset();
-        mockAccommodationsList
-            .mockResolvedValueOnce(respWith('acc-A', 'a'))
-            .mockResolvedValueOnce(respWith('acc-B', 'b'));
-
+    it('refinement turn updates currentFilters and lastSearchParams (multi-turn)', async () => {
         mockStreamSearchChat
             .mockImplementationOnce(async function (p: {
                 onEvent: (e: SearchChatSseEvent) => void;
@@ -693,16 +533,14 @@ describe('useSearchChat', () => {
             result.current.send('cabaña para 2');
         });
         expect(result.current.currentFilters).toMatchObject({ minGuests: 2, hasPool: false });
-        expect((result.current.results[0] as { id: string }).id).toBe('acc-A');
+        expect(result.current.lastSearchParams).toMatchObject({ minGuests: 2 });
 
-        // Turn 2 — refinement updates BOTH the accumulated filters and the results.
+        // Turn 2 — refinement updates BOTH the accumulated filters and the params.
         await act(async () => {
             result.current.send('para 4, más barata');
         });
         expect(result.current.currentFilters).toMatchObject({ minGuests: 4, maxPrice: 50000 });
-        expect(result.current.results).toHaveLength(1);
-        expect((result.current.results[0] as { id: string }).id).toBe('acc-B');
-        expect(mockAccommodationsList).toHaveBeenCalledTimes(2);
+        expect(result.current.lastSearchParams).toMatchObject({ minGuests: 4, maxPrice: 50000 });
     });
 
     // ── error event ──────────────────────────────────────────────────────────
@@ -783,8 +621,7 @@ describe('useSearchChat', () => {
 
         expect(result.current.messages).toEqual([]);
         expect(result.current.currentFilters).toBeNull();
-        expect(result.current.results).toEqual([]);
-        expect(result.current.resultsLoading).toBe(false);
+        expect(result.current.lastSearchParams).toBeNull();
         expect(result.current.currentReply).toBe('');
         expect(result.current.isStreaming).toBe(false);
         expect(result.current.conversationId).toBeNull();
@@ -792,62 +629,9 @@ describe('useSearchChat', () => {
         expect(result.current.hasSearched).toBe(false);
     });
 
-    // ── results stored from accommodations GET ───────────────────────────────
+    // ── removeFilter drops a key from the resolved params (no fetch) ─────────
 
-    it('stores accommodation results from the GET triggered by the filters event', async () => {
-        mockStreamSearchChat.mockImplementation(async function (p: {
-            onEvent: (e: SearchChatSseEvent) => void;
-        }) {
-            p.onEvent(makeFiltersEvent());
-            p.onEvent({ type: 'done', conversationId: null });
-        });
-
-        const { result } = renderHook(() => useSearchChat(baseParams));
-
-        await act(async () => {
-            result.current.send('cabaña con pileta');
-        });
-
-        expect(result.current.results).toHaveLength(1);
-        expect((result.current.results[0] as { id: string }).id).toBe('acc-1');
-    });
-
-    // ── resultsLoading flag ──────────────────────────────────────────────────
-
-    it('sets resultsLoading while accommodations fetch is in flight', async () => {
-        let resolveList!: (v: ReturnType<typeof makeAccommodationsResponse>) => void;
-        const listPromise = new Promise<ReturnType<typeof makeAccommodationsResponse>>((res) => {
-            resolveList = res;
-        });
-        mockAccommodationsList.mockReturnValueOnce(listPromise);
-
-        mockStreamSearchChat.mockImplementation(async function (p: {
-            onEvent: (e: SearchChatSseEvent) => void;
-        }) {
-            p.onEvent(makeFiltersEvent());
-            // Do NOT emit done yet — let the list fetch be in-flight.
-        });
-
-        const { result } = renderHook(() => useSearchChat(baseParams));
-
-        act(() => {
-            result.current.send('cabaña con pileta');
-        });
-
-        // resultsLoading should be true while fetch is pending.
-        expect(result.current.resultsLoading).toBe(true);
-
-        // Resolve the fetch.
-        await act(async () => {
-            resolveList(makeAccommodationsResponse());
-        });
-
-        expect(result.current.resultsLoading).toBe(false);
-    });
-
-    // ── removeFilter re-runs accommodations search ───────────────────────────
-
-    it('removeFilter drops the key from filters and re-runs accommodations search', async () => {
+    it('removeFilter drops the key from filters and lastSearchParams', async () => {
         mockStreamSearchChat.mockImplementation(async function (p: {
             onEvent: (e: SearchChatSseEvent) => void;
         }) {
@@ -864,19 +648,16 @@ describe('useSearchChat', () => {
         expect(result.current.currentFilters?.hasPool).toBe(true);
         expect(result.current.currentFilters?.hasWifi).toBe(true);
 
-        // Remove hasPool filter — should re-run search.
-        const callsBeforeRemove = mockAccommodationsList.mock.calls.length;
-
         await act(async () => {
             result.current.removeFilter('hasPool');
         });
 
-        // A new accommodations call was triggered.
-        expect(mockAccommodationsList.mock.calls.length).toBeGreaterThan(callsBeforeRemove);
-        // hasPool should no longer be in currentFilters.
+        // hasPool should no longer be in currentFilters or the resolved params.
         expect(result.current.currentFilters?.hasPool).toBeUndefined();
+        expect(result.current.lastSearchParams).not.toHaveProperty('hasPool');
         // hasWifi should still be present.
         expect(result.current.currentFilters?.hasWifi).toBe(true);
+        expect(result.current.lastSearchParams).toHaveProperty('hasWifi');
     });
 
     // ── removeFilter('destinationId') clears nearby expansion (HOS-111 T-014) ──

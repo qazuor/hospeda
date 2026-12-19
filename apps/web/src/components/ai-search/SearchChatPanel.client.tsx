@@ -26,10 +26,11 @@
  * @module SearchChatPanel
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { AiQuotaCounter } from '@/components/accommodation/AiQuotaCounter';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useAiChatQuota } from '@/hooks/use-ai-chat-quota';
+import { buildAccommodationResultsHref } from '@/lib/ai-search/accommodation-results-href';
 import { renderChatMarkdown } from '@/lib/ai-search/render-chat-markdown';
 import { isSearchLimitRefusal, resolveSearchChatError } from '@/lib/ai-search/search-chat-error';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -38,10 +39,11 @@ import { ActiveFilterChips, resolveActiveChips } from './ActiveFilterChips';
 import { LoginCta } from './LoginCta';
 import { NearbyDestinationsIndicator } from './NearbyDestinationsIndicator';
 import { OnboardingExamples } from './OnboardingExamples';
-import { ResultsSection } from './ResultsSection';
 import styles from './SearchChatPanel.module.css';
+import { SearchResultsPreview } from './SearchResultsPreview';
 import { LOW_CONFIDENCE_THRESHOLD, MAX_CONTENT_LENGTH } from './search-chat-panel.constants';
 import { resolveComposerPlaceholder } from './search-composer-placeholder';
+import { useListingPreview } from './useListingPreview';
 import { useSearchChat } from './useSearchChat';
 import { useSearchPanelScroll } from './useSearchPanelScroll';
 
@@ -79,9 +81,7 @@ export interface SearchChatPanelProps {
 
 // Shared constants (LOW_CONFIDENCE_THRESHOLD, MAX_CONTENT_LENGTH,
 // EXAMPLE_QUERY_KEYS, TYPE_EXAMPLE_KEY) live in ./search-chat-panel.constants —
-// extracted alongside ResultCard/ResultsSection (HOS-111 follow-up) to keep
-// this file under the repo's 500-line limit. Skeleton constants moved into
-// ResultsSection, the only place that used them.
+// extracted (HOS-111 follow-up) to keep this file under the repo's 500-line limit.
 
 // ─── Main component ─────────────────────────────────────────────────────────
 
@@ -124,6 +124,24 @@ export function SearchChatPanel({
     const isAuthenticated = user !== null;
 
     const chat = useSearchChat({ apiUrl, locale });
+
+    // The "see all" href is derived from the turn's resolved params. It is `null`
+    // on an attraction/location conflict (Decision A: no preview request, no link).
+    const resultsHref = useMemo(
+        () =>
+            chat.attractionLocationConflict === null && chat.lastSearchParams !== null
+                ? buildAccommodationResultsHref({ locale, params: chat.lastSearchParams })
+                : null,
+        [chat.attractionLocationConflict, chat.lastSearchParams, locale]
+    );
+
+    // The preview fetches the destination listing after hydration (session-blind),
+    // so the panel no longer calls the accommodations endpoint itself (HOS-3158).
+    const preview = useListingPreview({
+        href: isAuthenticated ? resultsHref : null,
+        vertical: 'accommodation',
+        locale
+    });
 
     // Signed-in viewers read their monthly AI search balance on mount (HOS-2674).
     const aiQuota = useAiChatQuota({
@@ -202,19 +220,22 @@ export function SearchChatPanel({
             appliedParams: chat.lastSearchParams
         }).length === 0;
 
-    // `hasSearched` keeps the results section (and its empty-state copy) visible after a
-    // completed 0-result turn, so the user sees "no matches" instead of an empty drawer.
-    const showResults =
-        !isUninterpretedTurn &&
-        (chat.results.length > 0 || chat.resultsLoading || chat.hasSearched);
+    // The preview block is visible once a turn produced a results href (a normal
+    // `filters` event) or an attraction/location conflict (which renders the empty
+    // state with no preview request). `isUninterpretedTurn` still withholds it.
+    const showPreview =
+        !isUninterpretedTurn && (resultsHref !== null || chat.attractionLocationConflict !== null);
 
-    // State-aware composer placeholder (HOS-111 T-007 / OQ-5).
+    const previewItems = preview.state.kind === 'ready' ? preview.state.items : [];
+
+    // State-aware composer placeholder (HOS-111 T-007 / OQ-5). Result count and
+    // loading now come from the preview (the hook no longer fetches the list).
     const { placeholder: composerPlaceholder } = resolveComposerPlaceholder({
         t,
         isUninterpretedTurn,
-        resultsCount: chat.results.length,
+        resultsCount: previewItems.length,
         hasSearched: chat.hasSearched,
-        resultsLoading: chat.resultsLoading
+        resultsLoading: preview.state.kind === 'loading'
     });
 
     // Classified error copy (SPEC-265 C3, HOS-2674): a monthly-quota refusal, 429 and
@@ -403,15 +424,53 @@ export function SearchChatPanel({
                     </output>
                 )}
 
-                {/* Results section — see ResultsSection.tsx (HOS-111 T-003/T-004/T-008). */}
-                {showResults && (
-                    <ResultsSection
-                        resultsLoading={chat.resultsLoading}
-                        results={chat.results}
-                        locale={locale}
-                        typeFallback={chat.typeFallback}
-                        t={t}
-                    />
+                {/* Results preview (HOS-3158): the shared compact preview replaces the
+                     full cards; it equals the first rows of the listing the "Ver todos"
+                     link opens. */}
+                {showPreview && (
+                    <div
+                        className={styles.results}
+                        data-testid="ai-search-results"
+                    >
+                        {preview.typeFallback !== null && preview.typeFallback.length > 0 && (
+                            <p
+                                className={styles.resultsNotice}
+                                data-testid="ai-search-type-fallback-notice"
+                            >
+                                {t(
+                                    'aiSearch.chat.typeFallbackNotice',
+                                    'No encontramos alojamientos de tipo {{type}} con esos filtros; te mostramos opciones parecidas.',
+                                    {
+                                        type: preview.typeFallback
+                                            .map((type) =>
+                                                t(
+                                                    `accommodations.types.${type.toLowerCase()}`,
+                                                    type.toLowerCase()
+                                                )
+                                            )
+                                            .join(', ')
+                                    }
+                                )}
+                            </p>
+                        )}
+                        {chat.attractionLocationConflict === null ? (
+                            <SearchResultsPreview
+                                locale={locale}
+                                href={preview.href}
+                                state={preview.state}
+                            />
+                        ) : (
+                            <p
+                                className={styles.resultsEmpty}
+                                data-testid="ai-search-results-empty"
+                            >
+                                {t(
+                                    'aiSearch.chat.resultsEmpty',
+                                    'No encontramos alojamientos con esos filtros.'
+                                )}
+                            </p>
+                        )}
+                    </div>
                 )}
             </div>
 
