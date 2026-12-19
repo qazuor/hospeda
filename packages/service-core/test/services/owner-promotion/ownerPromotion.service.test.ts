@@ -11,6 +11,7 @@
  */
 
 import { LifecycleStatusEnum, PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OwnerPromotionService } from '../../../src/services/owner-promotion/ownerPromotion.service';
 import type { Actor, ServiceConfig, ServiceContext } from '../../../src/types';
@@ -22,6 +23,7 @@ import {
 
 class MockOwnerPromotionModel {
     findAll = vi.fn();
+    findAllWithRelations = vi.fn();
     count = vi.fn();
     findById = vi.fn();
     findOne = vi.fn();
@@ -253,7 +255,7 @@ describe('OwnerPromotionService — _beforeCreate slug generation (bug #5 regres
         const input = createMockOwnerPromotionCreateInput();
         accommodationModel = {
             findById: vi.fn().mockResolvedValue({
-                id: input.accommodationId,
+                id: input.entityId,
                 ownerId: input.ownerId,
                 deletedAt: null
             })
@@ -315,5 +317,56 @@ describe('OwnerPromotionService — _beforeCreate slug generation (bug #5 regres
         expect(processed.slug).toBe('my-custom-slug');
         // model.findOne should NOT have been called (no slug derivation needed)
         expect(mockModel.findOne).not.toHaveBeenCalled();
+    });
+});
+
+describe('OwnerPromotionService — admin search accommodationId input (HOS-2361)', () => {
+    it('maps the accommodationId query filter to the polymorphic target pair', async () => {
+        // Arrange
+        const mockModel = new MockOwnerPromotionModel();
+        mockModel.findAllWithRelations.mockResolvedValue({ items: [], total: 0 });
+        const service = new OwnerPromotionService({
+            model: mockModel as never
+        } as ServiceConfig & { model?: never });
+        const actor = createActor({
+            permissions: [
+                PermissionEnum.OWNER_PROMOTION_VIEW,
+                PermissionEnum.OWNER_PROMOTION_VIEW_ANY
+            ]
+        });
+        const accommodationId = '11111111-1111-4111-8111-111111111111';
+
+        // Act
+        await (
+            service as never as {
+                _executeAdminSearch: (params: Record<string, unknown>) => Promise<unknown>;
+            }
+        )._executeAdminSearch({
+            where: { deletedAt: null },
+            entityFilters: { accommodationId, ownerId: 'owner-1' },
+            pagination: { page: 1, pageSize: 20 },
+            sort: { sortBy: 'createdAt', sortOrder: 'desc' },
+            actor
+        });
+
+        // Assert
+        const [relations, where, , conditions] = mockModel.findAllWithRelations.mock.calls[0] as [
+            Record<string, unknown>,
+            Record<string, unknown>,
+            unknown,
+            Array<Parameters<PgDialect['sqlToQuery']>[0]>
+        ];
+        expect(relations).toEqual({ owner: true });
+        expect(where).not.toHaveProperty('accommodationId');
+        expect(where).toMatchObject({ deletedAt: null, ownerId: 'owner-1' });
+        const dialect = new PgDialect();
+        const rendered = (conditions ?? []).map((condition) => dialect.sqlToQuery(condition));
+        const sqlText = rendered.map((query) => query.sql).join(' AND ');
+        expect(sqlText).toMatch(/"owner_promotions"\."entity_type" = \$\d+/);
+        expect(sqlText).toMatch(/"owner_promotions"\."entity_id" = \$\d+/);
+        expect(rendered.flatMap((query) => query.params)).toEqual([
+            'accommodation',
+            accommodationId
+        ]);
     });
 });

@@ -17,14 +17,16 @@
  * as the "could not load" error it used to fall into. Any other failure (a 500,
  * the network) is still the error.
  *
- * **What's explicitly NOT here (owner decision, HOS-734):** the daily-series
- * chart (API route exists, `listingAnalyticsApi.getViewsDailySeries`, ready
- * for a future addition) and most-viewed dishes for venue / origin
- * destinations for experiences — those still need their own spec, per
- * vertical. Venue's menu QR and its scan analytics are NOT in that list
- * anymore: HOS-1044 built them (`VenueMenuQrWidget.client.tsx`, gated by
- * the `menu_qr_scan_metrics` entitlement), rendered as a separate widget below
- * this one rather than folded in here.
+ * **What's explicitly NOT here (owner decision, HOS-734):** most-viewed
+ * dishes for venue and origin destinations for experiences — those still need
+ * their own spec, per vertical. The venue menu QR and its scan analytics are
+ * not folded in here either: HOS-1044 built them as their own widget
+ * (`VenueMenuQrWidget.client.tsx`, gated by the `menu_qr_scan_metrics`
+ * entitlement) which the page mounts below this one.
+ *
+ * The daily-series chart IS here (HOS-1193): `ListingViewsDailyChart` plots
+ * the vertical's aggregated daily series inside the "Vistas" section, gated by
+ * the same `view_basic_stats` read the rows above use.
  *
  * Hydration: `client:visible` — sits below the listing list, not above the
  * fold.
@@ -40,6 +42,7 @@ import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { VenueOrExperience } from '@/lib/listing/owner-listings';
+import { ListingViewsDailyChart } from './ListingViewsDailyChart.client';
 import styles from './ListingViewsWidget.module.css';
 import { TrafficStatsCards } from './TrafficStatsCards.client';
 
@@ -224,6 +227,20 @@ export function ListingViewsWidget({
                   (listing) => !listing.purged && !lockedVerticals.includes(listing.vertical)
               );
 
+    // HOS-1193: one daily chart per vertical that has at least one live
+    // listing, unless the vertical was refused with `ENTITLEMENT_REQUIRED`.
+    // Built from the SAME `lockedVerticals` set as the traffic sections, so a
+    // window toggle leaves the islands mounted and hands them the new `window`
+    // instead of tearing them down.
+    const chartVerticals =
+        lockedVerticals === null
+            ? []
+            : TRAFFIC_VERTICALS.filter(
+                  (vertical) =>
+                      !lockedVerticals.includes(vertical) &&
+                      listings.some((listing) => listing.vertical === vertical && !listing.purged)
+              );
+
     return (
         <div
             className={styles.widget}
@@ -329,6 +346,15 @@ export function ListingViewsWidget({
                         ))}
                     </ul>
                 )}
+
+                {chartVerticals.map((vertical) => (
+                    <ListingViewsDailyChart
+                        key={vertical}
+                        locale={locale}
+                        vertical={vertical}
+                        window={windowParam}
+                    />
+                ))}
             </Section>
 
             {TRAFFIC_VERTICALS.map((vertical) => {

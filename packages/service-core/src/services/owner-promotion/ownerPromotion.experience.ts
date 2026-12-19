@@ -70,7 +70,6 @@ export function buildExperienceCreateInput(args: {
         ownerId: experience.ownerId,
         entityType: OwnerPromotionEntityTypeEnum.EXPERIENCE,
         entityId: experience.id,
-        accommodationId: null,
         title: request.title,
         description: isSpecial ? (request.specialOfferText ?? null) : (request.description ?? null),
         discountType: request.discountType,

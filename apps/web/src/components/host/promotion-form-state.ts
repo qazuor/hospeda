@@ -69,7 +69,7 @@ export function buildInitialPromotionFields({
         validUntil: toDateInputValue(data?.validUntil),
         minNights: data?.minNights == null ? '' : String(data.minNights),
         maxRedemptions: data?.maxRedemptions == null ? '' : String(data.maxRedemptions),
-        accommodationId: data?.accommodationId ?? '',
+        accommodationId: data?.entityType === 'accommodation' && data.entityId ? data.entityId : '',
         vipOnly: data?.touristAudience === 'vip'
     };
 }

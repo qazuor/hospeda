@@ -51,7 +51,7 @@ export function placeOfPromotion({
     if (promotion.entityType === OwnerPromotionEntityTypeEnum.EXPERIENCE) {
         return promotion.entityId ? (places.experiences.get(promotion.entityId) ?? null) : null;
     }
-    const id = promotion.entityId ?? promotion.accommodationId ?? null;
+    const id = promotion.entityId ?? null;
     return id ? (places.accommodations.get(id) ?? null) : null;
 }
 

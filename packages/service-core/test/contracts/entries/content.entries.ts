@@ -253,7 +253,7 @@ export const CONTENT_CRUD_ENTRIES: readonly CrudContractInput[] = [
                 model: asModel<OwnerPromotionModel>(model),
                 accommodationModel: asModel<AccommodationModel>({
                     findById: vi.fn().mockResolvedValue({
-                        id: defaults.accommodationId,
+                        id: defaults.entityId,
                         ownerId: defaults.ownerId,
                         deletedAt: null
                     })
@@ -270,7 +270,7 @@ export const CONTENT_CRUD_ENTRIES: readonly CrudContractInput[] = [
             softDelete: [PermissionEnum.OWNER_PROMOTION_SOFT_DELETE_ANY],
             restore: [PermissionEnum.OWNER_PROMOTION_RESTORE_ANY]
         },
-        getByIdRelations: { owner: true, accommodation: true },
-        listRelations: { owner: true, accommodation: true }
+        getByIdRelations: { owner: true },
+        listRelations: { owner: true }
     }
 ];

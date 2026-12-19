@@ -44,7 +44,10 @@ export function PromotionFormDialog({
     const { t } = useTranslations();
     const [formData, setFormData] = useState<CreateOwnerPromotionInput>({
         ownerId: promotion?.ownerId || '',
-        accommodationId: promotion?.accommodationId || '',
+        accommodationId:
+            promotion?.entityType === 'accommodation' && promotion.entityId
+                ? promotion.entityId
+                : '',
         title: promotion?.title || '',
         description: promotion?.description || '',
         discountType: promotion?.discountType || 'PERCENTAGE',

@@ -114,12 +114,6 @@ export const OwnerPromotionObjectSchema = z.object({
         .min(1, { message: 'zodError.ownerPromotion.slug.min' }),
 
     ownerId: UserIdSchema,
-    /**
-     * @deprecated HOS-2270 release N (expand): read `entityType` + `entityId`.
-     * Kept in sync on every accommodation write so a rollback of the code to the
-     * previous release keeps working; dropped in the release N+1 (contract).
-     */
-    accommodationId: AccommodationIdSchema.nullable().optional(),
 
     /** Kind of listing the promotion hangs from (HOS-2270). */
     entityType: OwnerPromotionEntityTypeEnumSchema.default(
@@ -271,7 +265,10 @@ export const OwnerPromotionCreateInputBaseSchema = OwnerPromotionObjectSchema.om
         .optional(),
     // Absent means `accommodation` (the service fills it), so every pre-HOS-2270
     // caller of the create contract keeps compiling and working.
-    entityType: OwnerPromotionEntityTypeEnumSchema.optional()
+    entityType: OwnerPromotionEntityTypeEnumSchema.optional(),
+    // HOS-2361: the accommodation door keeps the public input name
+    // `accommodationId`; the service maps it to `entityId`. The row/DB column is gone.
+    accommodationId: AccommodationIdSchema.nullable().optional()
 });
 
 /**
@@ -315,7 +312,7 @@ export const OwnerPromotionCreateRequestSchema = OwnerPromotionCreateInputBaseSc
     windowStart: true,
     windowEnd: true,
     // The accommodation route fixes the target (HOS-2270): the type is its own and
-    // the id keeps travelling as `accommodationId` in the public contract.
+    // the id keeps travelling as `accommodationId` in the public contract input.
     entityType: true,
     entityId: true
 })

@@ -50,7 +50,8 @@ function makePromotion(overrides: Partial<OwnerPromotion> = {}): OwnerPromotion 
         id: PROMOTION_ID,
         slug: 'summer-20-off',
         ownerId: OWNER_ID,
-        accommodationId: ACCOMMODATION_ID,
+        entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+        entityId: ACCOMMODATION_ID,
         title: 'Summer 20% off',
         description: null,
         discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE,
@@ -316,9 +317,9 @@ describe('PromoOfferEvaluatorService.evaluatePromoOffers', () => {
         expect(result.has(USER_ID)).toBe(false);
     });
 
-    it('matches an owner-wide promotion (accommodationId: null) to a subscriber on ANY of the owner accommodations', async () => {
+    it('matches an owner-wide promotion (entityId: null) to a subscriber on ANY of the owner accommodations', async () => {
         // Arrange
-        const promotion = makePromotion({ accommodationId: null });
+        const promotion = makePromotion({ entityId: null });
         const accommodationA = makeAccommodation({ id: ACCOMMODATION_ID, slug: 'hotel-a' });
         const accommodationB = makeAccommodation({
             id: OTHER_ACCOMMODATION_ID,
@@ -352,7 +353,7 @@ describe('PromoOfferEvaluatorService.evaluatePromoOffers', () => {
     it('gives a user with alerts on multiple qualifying accommodations a PromoOfferMatch[] with multiple entries', async () => {
         // Arrange — one owner-wide promotion, subscriber has alerts on TWO of
         // the owner's accommodations.
-        const promotion = makePromotion({ accommodationId: null });
+        const promotion = makePromotion({ entityId: null });
         const accommodationA = makeAccommodation({ id: ACCOMMODATION_ID, slug: 'hotel-a' });
         const accommodationB = makeAccommodation({
             id: OTHER_ACCOMMODATION_ID,
@@ -440,8 +441,7 @@ describe('PromoOfferEvaluatorService.evaluatePromoOffers', () => {
         // Arrange: a venue promotion reads as owner-wide if the type is ignored.
         const venuePromotion = makePromotion({
             entityType: OwnerPromotionEntityTypeEnum.VENUE,
-            entityId: getMockId('accommodation', 'promo-offer-venue'),
-            accommodationId: null
+            entityId: getMockId('accommodation', 'promo-offer-venue')
         });
         const alert = makeAlert({ accommodationId: ACCOMMODATION_ID });
         const { service, accommodationModel } = makeService({
@@ -472,36 +472,32 @@ describe('PromoOfferEvaluatorService.evaluatePromoOffers', () => {
         );
     });
 
-    it('dual read: a legacy-only row (entityId not copied yet) targets its accommodation, not all of them', async () => {
-        // Arrange
-        const legacy = makePromotion({
-            entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
-            entityId: null,
-            accommodationId: ACCOMMODATION_ID
+    it('a venue promotion with a null entityId is never read as owner-wide', async () => {
+        // Arrange — only the entityType keeps it out of the owner-wide expansion.
+        const venuePromotion = makePromotion({
+            entityType: OwnerPromotionEntityTypeEnum.VENUE,
+            entityId: null
         });
         const alert = makeAlert({ accommodationId: OTHER_ACCOMMODATION_ID });
         const { service, accommodationModel } = makeService({
-            promotions: [legacy],
+            promotions: [venuePromotion],
             alerts: [alert],
-            targetedAccommodations: [makeAccommodation()],
             ownerAccommodations: [makeAccommodation({ id: OTHER_ACCOMMODATION_ID })]
         });
 
         // Act
         const result = await service.evaluatePromoOffers({ since: WINDOW_START, now: NOW });
 
-        // Assert: it was NOT expanded to the owner's other accommodation.
+        // Assert
         expect(result.size).toBe(0);
         expect(accommodationModel.findAll).not.toHaveBeenCalled();
-        expect(accommodationModel.findByIds).toHaveBeenCalledWith([ACCOMMODATION_ID]);
     });
 
-    it('a promotion whose accommodation was deleted (entityId set, legacy FK nulled) is not owner-wide', async () => {
+    it('a promotion whose accommodation no longer resolves (entityId set, lookup empty) is not owner-wide', async () => {
         // Arrange
         const orphan = makePromotion({
             entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
-            entityId: ACCOMMODATION_ID,
-            accommodationId: null
+            entityId: ACCOMMODATION_ID
         });
         const alert = makeAlert({ accommodationId: OTHER_ACCOMMODATION_ID });
         const { service, accommodationModel } = makeService({

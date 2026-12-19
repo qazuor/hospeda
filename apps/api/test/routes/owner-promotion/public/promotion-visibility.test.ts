@@ -148,7 +148,6 @@ function promotion(audience: 'plus' | 'vip') {
         id: `aaaaaaaa-aaaa-4aaa-8aaa-${n}`,
         slug: `secret-slug-${counter}`,
         ownerId: OWNER_ID,
-        accommodationId: null,
         entityType: OwnerPromotionEntityTypeEnum.VENUE,
         entityId: VENUE_ID,
         title: `Secret title ${counter}`,
