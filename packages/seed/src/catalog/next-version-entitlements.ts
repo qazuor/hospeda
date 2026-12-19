@@ -254,7 +254,7 @@ export const PRODUCTION_PLAN_FEATURED_LISTING_GRANTS = [
 
 /**
  * HOS-2943 (owner decisions 09/12 and D8 18/12): featured listings belong only to
- * Premium. Read by migration 0241, which publishes a new current version of each
+ * Premium. Read by migration 0242, which publishes a new current version of each
  * listed Pro plan without `featured_listing` and re-anchors its live subscriptions
  * and queued changes immediately, without a migration notice. The historical grants
  * above stay untouched: they describe 0194 and still run on fresh databases first.
