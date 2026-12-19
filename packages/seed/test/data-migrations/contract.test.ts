@@ -136,7 +136,8 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0226-hos-2729-rich-description-venue-experience-grant',
     '0231-hos-3048-verification-badge-premium-grant',
     '0233-hos-1040-experience-departures-grant',
-    '0238-hos-2280-venue-events-grants'
+    '0238-hos-2280-venue-events-grants',
+    '0240-hos-3151-stale-facts'
 ];
 
 /**

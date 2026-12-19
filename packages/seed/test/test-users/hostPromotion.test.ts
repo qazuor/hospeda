@@ -102,7 +102,7 @@ describe('buildHostPromotionInputs', () => {
         const { active, expired } = buildHostPromotionInputs({
             spec: { email: 'host-pro@local.test', displayName: 'Host Pro' },
             ownerId: VALID_OWNER_ID,
-            accommodationId: VALID_ACCOMMODATION_ID,
+            entityId: VALID_ACCOMMODATION_ID,
             today
         });
 
@@ -111,20 +111,22 @@ describe('buildHostPromotionInputs', () => {
         expect(OwnerPromotionCreateInputSchema.safeParse(expired).success).toBe(true);
     });
 
-    it('should set the owner and accommodation ids from the input, not hardcoded values', () => {
+    it('should set the owner and entity ids from the input, not hardcoded values', () => {
         // Arrange / Act
         const { active, expired } = buildHostPromotionInputs({
             spec: { email: 'host-pro@local.test', displayName: 'Host Pro' },
             ownerId: VALID_OWNER_ID,
-            accommodationId: VALID_ACCOMMODATION_ID,
+            entityId: VALID_ACCOMMODATION_ID,
             today
         });
 
         // Assert
         expect(active.ownerId).toBe(VALID_OWNER_ID);
-        expect(active.accommodationId).toBe(VALID_ACCOMMODATION_ID);
+        expect(active.entityId).toBe(VALID_ACCOMMODATION_ID);
+        expect(active.entityType).toBe('accommodation');
         expect(expired.ownerId).toBe(VALID_OWNER_ID);
-        expect(expired.accommodationId).toBe(VALID_ACCOMMODATION_ID);
+        expect(expired.entityId).toBe(VALID_ACCOMMODATION_ID);
+        expect(expired.entityType).toBe('accommodation');
     });
 
     it('should derive distinct, stable slugs per host from the email local-part', () => {
@@ -132,7 +134,7 @@ describe('buildHostPromotionInputs', () => {
         const { active, expired } = buildHostPromotionInputs({
             spec: { email: 'host-premium@local.test', displayName: 'Host Premium' },
             ownerId: VALID_OWNER_ID,
-            accommodationId: VALID_ACCOMMODATION_ID,
+            entityId: VALID_ACCOMMODATION_ID,
             today
         });
 
@@ -147,7 +149,7 @@ describe('buildHostPromotionInputs', () => {
         const { active } = buildHostPromotionInputs({
             spec: { email: 'host-basico@local.test', displayName: 'Host Basico' },
             ownerId: VALID_OWNER_ID,
-            accommodationId: VALID_ACCOMMODATION_ID,
+            entityId: VALID_ACCOMMODATION_ID,
             today
         });
 
@@ -163,7 +165,7 @@ describe('buildHostPromotionInputs', () => {
         const { expired } = buildHostPromotionInputs({
             spec: { email: 'host-basico@local.test', displayName: 'Host Basico' },
             ownerId: VALID_OWNER_ID,
-            accommodationId: VALID_ACCOMMODATION_ID,
+            entityId: VALID_ACCOMMODATION_ID,
             today
         });
 
@@ -179,7 +181,7 @@ describe('buildHostPromotionInputs', () => {
         const { active, expired } = buildHostPromotionInputs({
             spec: { email: 'host-pro@local.test', displayName: 'Host Pro' },
             ownerId: VALID_OWNER_ID,
-            accommodationId: VALID_ACCOMMODATION_ID,
+            entityId: VALID_ACCOMMODATION_ID,
             today
         });
 
@@ -204,7 +206,7 @@ describe('buildHostPromotionInputs', () => {
         const { active, expired } = buildHostPromotionInputs({
             spec: { email: 'host-pro@local.test', displayName: 'Host Pro' },
             ownerId: VALID_OWNER_ID,
-            accommodationId: VALID_ACCOMMODATION_ID,
+            entityId: VALID_ACCOMMODATION_ID,
             today
         });
 

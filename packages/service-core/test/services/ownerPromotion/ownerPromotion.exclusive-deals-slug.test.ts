@@ -16,9 +16,8 @@ const ACC_GONE = '33333333-3333-4333-8333-333333333333';
 
 const deal = (overrides: Record<string, unknown>) =>
     ({
-        id: `deal-${String(overrides.entityId ?? overrides.accommodationId ?? 'wide')}`,
+        id: `deal-${String(overrides.entityId ?? 'wide')}`,
         entityId: null,
-        accommodationId: null,
         ...overrides
     }) as never;
 
@@ -45,7 +44,7 @@ describe('attachAccommodationSlugs', () => {
         ]);
         const items = [
             deal({ entityId: ACC_A }),
-            deal({ accommodationId: ACC_B }),
+            deal({ entityId: ACC_B }),
             deal({ entityId: ACC_A, id: 'second-a' })
         ];
 

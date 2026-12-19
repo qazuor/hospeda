@@ -57,7 +57,7 @@ describe('OwnerPromotionService accommodation doors (HOS-2270)', () => {
         );
     });
 
-    it('the exclusive-deals list is an accommodation list, and its accommodation filter is a dual read', async () => {
+    it('the exclusive-deals list is an accommodation list, and its accommodation filter reads entity_id', async () => {
         const accommodationId = getMockId('accommodation', 'deal-accommodation');
 
         await service.findExclusiveDeals(guest, { page: 1, pageSize: 20, accommodationId }, [
@@ -70,8 +70,7 @@ describe('OwnerPromotionService accommodation doors (HOS-2270)', () => {
         const rendered = (conditions as Parameters<PgDialect['sqlToQuery']>[0][]).map(
             (condition) => dialect.sqlToQuery(condition).sql
         );
-        expect(rendered.join(' ')).toMatch(
-            /"owner_promotions"\."entity_id" = \$\d+ OR "owner_promotions"\."accommodation_id" = \$\d+/
-        );
+        expect(rendered.join(' ')).toMatch(/"owner_promotions"\."entity_id" = \$\d+/);
+        expect(rendered.join(' ')).not.toMatch(/"owner_promotions"\."accommodation_id"/);
     });
 });

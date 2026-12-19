@@ -4,7 +4,7 @@ import { VerticalEnum } from './vertical.enum.js';
  * Owner promotion entity type enum (HOS-2270).
  *
  * Names the kind of listing an owner promotion hangs from. Together with
- * `entityId` it replaces the single `accommodationId` column, which could only
+ * `entityId` it replaces the legacy single accommodation column, which could only
  * ever point at an accommodation.
  *
  * - `accommodation` + `entityId`: promotion of that accommodation.

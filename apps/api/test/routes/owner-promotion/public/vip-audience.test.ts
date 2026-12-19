@@ -86,7 +86,6 @@ function promotionRow(audience: TouristAudienceEnum) {
         id: PROMOTION_ID,
         slug: 'vip-night',
         ownerId: ACTOR_ID,
-        accommodationId: ACCOMMODATION_ID,
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
         entityId: ACCOMMODATION_ID,
         title: 'Noche VIP',

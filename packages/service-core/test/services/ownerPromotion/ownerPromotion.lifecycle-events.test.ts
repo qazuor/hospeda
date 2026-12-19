@@ -10,7 +10,7 @@
  */
 
 import type { AccommodationModel, OwnerPromotionModel } from '@repo/db';
-import { LifecycleStatusEnum, PermissionEnum } from '@repo/schemas';
+import { LifecycleStatusEnum, OwnerPromotionEntityTypeEnum, PermissionEnum } from '@repo/schemas';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OwnerPromotionLifecycleEvent } from '../../../src/services/owner-promotion/ownerPromotion.lifecycle-events';
@@ -29,7 +29,7 @@ import { createLoggerMock, createModelMock } from '../../utils/modelMockFactory'
 
 const promotionId = getMockOwnerPromotionId('lifecycle-1');
 const ownerId = getMockId('user', 'owner-1') as string;
-const accommodationId = getMockId('accommodation', 'accom-1') as string;
+const entityId = getMockId('accommodation', 'accom-1') as string;
 
 /** An actor with full admin-level owner promotion permissions. */
 const adminActor = createActor({
@@ -45,7 +45,8 @@ const adminActor = createActor({
 const activePromo = createMockOwnerPromotion({
     id: promotionId,
     ownerId,
-    accommodationId,
+    entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+    entityId,
     slug: 'summer-20-off',
     lifecycleState: LifecycleStatusEnum.ACTIVE
 });
@@ -53,7 +54,8 @@ const activePromo = createMockOwnerPromotion({
 const draftPromo = createMockOwnerPromotion({
     id: promotionId,
     ownerId,
-    accommodationId,
+    entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+    entityId,
     slug: 'summer-20-off',
     lifecycleState: LifecycleStatusEnum.DRAFT
 });
@@ -93,7 +95,7 @@ describe('OwnerPromotionService lifecycle events (SPEC-285 T-004)', () => {
 
         // HOS-2270: the target is validated on create; the accommodation is the owner's.
         accommodationModelMock.findById.mockResolvedValue({
-            id: accommodationId,
+            id: entityId,
             ownerId,
             deletedAt: null
         });
@@ -113,12 +115,13 @@ describe('OwnerPromotionService lifecycle events (SPEC-285 T-004)', () => {
         it('emits CREATED event when a promotion is successfully created', async () => {
             const createInput = createMockOwnerPromotionCreateInput({
                 ownerId,
-                accommodationId,
+                entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+                entityId,
                 slug: 'summer-20-off'
             });
 
             // The model.create() must return a fully-formed entity so _afterCreate
-            // has access to id, ownerId, slug, and accommodationId.
+            // has access to id, ownerId, slug and the entity target.
             modelMock.create.mockResolvedValue(activePromo);
 
             const result = await service.create(adminActor, createInput);
@@ -132,7 +135,7 @@ describe('OwnerPromotionService lifecycle events (SPEC-285 T-004)', () => {
                 promotionId: activePromo.id,
                 ownerId: activePromo.ownerId,
                 slug: activePromo.slug,
-                accommodationId: activePromo.accommodationId
+                accommodationId: activePromo.entityId
             });
             expect(event?.timestamp).toBeInstanceOf(Date);
         });
@@ -141,13 +144,13 @@ describe('OwnerPromotionService lifecycle events (SPEC-285 T-004)', () => {
             const ownerWidePromo = createMockOwnerPromotion({
                 id: promotionId,
                 ownerId,
-                accommodationId: undefined,
+                entityId: null,
                 slug: 'owner-wide-promo',
                 lifecycleState: LifecycleStatusEnum.ACTIVE
             });
             const createInput = createMockOwnerPromotionCreateInput({
                 ownerId,
-                accommodationId: undefined,
+                entityId: null,
                 slug: 'owner-wide-promo'
             });
             modelMock.create.mockResolvedValue(ownerWidePromo);

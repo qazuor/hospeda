@@ -8,7 +8,8 @@ export interface OwnerPromotion {
     id: string;
     slug: string;
     ownerId: string;
-    accommodationId: string;
+    entityType: 'accommodation' | 'venue' | 'experience';
+    entityId: string | null;
     title: string;
     description: string | null;
     discountType: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_NIGHT' | 'SPECIAL_PRICE';

@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { LifecycleStatusEnum } from '../../src/enums/lifecycle-state.enum.js';
+import { OwnerPromotionEntityTypeEnum } from '../../src/enums/owner-promotion-entity-type.enum.js';
 import {
     ACCOMMODATION_PROMOTION_DISCOUNT_TYPES,
     OwnerPromotionDiscountTypeEnum
@@ -36,7 +37,8 @@ const createOwnerPromotionEntityFields = () => {
     return {
         slug: `promo-${faker.lorem.slug(3)}`,
         ownerId: faker.string.uuid(),
-        accommodationId: faker.helpers.maybe(() => faker.string.uuid(), { probability: 0.8 }),
+        entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+        entityId: faker.helpers.maybe(() => faker.string.uuid(), { probability: 0.8 }),
         title: faker.lorem.words({ min: 3, max: 8 }).slice(0, 100),
         description: faker.helpers.maybe(() => faker.lorem.paragraph().slice(0, 500), {
             probability: 0.7
@@ -101,7 +103,8 @@ export const createOwnerPromotionCreateInput = () => {
 
     return {
         ownerId: faker.string.uuid(),
-        accommodationId: faker.helpers.maybe(() => faker.string.uuid(), { probability: 0.8 }),
+        entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
+        entityId: faker.helpers.maybe(() => faker.string.uuid(), { probability: 0.8 }),
         title: faker.lorem.words({ min: 3, max: 6 }).slice(0, 100),
         description: faker.helpers.maybe(() => faker.lorem.paragraph().slice(0, 500), {
             probability: 0.6

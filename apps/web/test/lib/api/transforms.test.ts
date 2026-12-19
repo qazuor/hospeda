@@ -1446,7 +1446,8 @@ describe('transformOwnerPromotion', () => {
         id: 'promo-uuid-1',
         slug: 'summer-deal',
         ownerId: 'owner-uuid-1',
-        accommodationId: 'acc-uuid-1',
+        entityType: 'accommodation',
+        entityId: 'acc-uuid-1',
         title: 'Summer Deal',
         description: 'Get 10% off this summer',
         discountType: 'percentage',
@@ -1467,7 +1468,8 @@ describe('transformOwnerPromotion', () => {
         expect(result.id).toBe('promo-uuid-1');
         expect(result.slug).toBe('summer-deal');
         expect(result.ownerId).toBe('owner-uuid-1');
-        expect(result.accommodationId).toBe('acc-uuid-1');
+        expect(result.entityType).toBe('accommodation');
+        expect(result.entityId).toBe('acc-uuid-1');
         expect(result.title).toBe('Summer Deal');
         expect(result.description).toBe('Get 10% off this summer');
         expect(result.discountType).toBe('percentage');
@@ -1482,10 +1484,10 @@ describe('transformOwnerPromotion', () => {
         expect(result.updatedAt).toBe('2026-06-10T12:00:00.000Z');
     });
 
-    it('should coerce null optional fields: accommodationId, description, validUntil, minNights, maxRedemptions', () => {
+    it('should coerce null optional fields: entityId, description, validUntil, minNights, maxRedemptions', () => {
         const item = {
             ...fullItem,
-            accommodationId: null,
+            entityId: null,
             description: null,
             validUntil: null,
             minNights: null,
@@ -1493,7 +1495,7 @@ describe('transformOwnerPromotion', () => {
         };
         const result = transformOwnerPromotion({ item });
 
-        expect(result.accommodationId).toBeNull();
+        expect(result.entityId).toBeNull();
         expect(result.description).toBeNull();
         expect(result.validUntil).toBeNull();
         expect(result.minNights).toBeNull();
@@ -1516,7 +1518,7 @@ describe('transformOwnerPromotion', () => {
         };
         const result = transformOwnerPromotion({ item });
 
-        expect(result.accommodationId).toBeNull();
+        expect(result.entityId).toBeNull();
         expect(result.description).toBeNull();
         expect(result.validUntil).toBeNull();
         expect(result.minNights).toBeNull();
@@ -1571,7 +1573,8 @@ describe('transformOwnerPromotionList', () => {
                 id: 'p1',
                 slug: 'deal-1',
                 ownerId: 'o1',
-                accommodationId: null,
+                entityType: 'accommodation',
+                entityId: null,
                 title: 'Deal 1',
                 description: null,
                 discountType: 'percentage',
@@ -1589,7 +1592,8 @@ describe('transformOwnerPromotionList', () => {
                 id: 'p2',
                 slug: 'deal-2',
                 ownerId: 'o1',
-                accommodationId: 'acc-1',
+                entityType: 'accommodation',
+                entityId: 'acc-1',
                 title: 'Deal 2',
                 description: 'A fixed discount',
                 discountType: 'fixed',
@@ -1608,9 +1612,9 @@ describe('transformOwnerPromotionList', () => {
 
         expect(result).toHaveLength(2);
         expect(result[0].id).toBe('p1');
-        expect(result[0].accommodationId).toBeNull();
+        expect(result[0].entityId).toBeNull();
         expect(result[1].id).toBe('p2');
-        expect(result[1].accommodationId).toBe('acc-1');
+        expect(result[1].entityId).toBe('acc-1');
         expect(result[1].minNights).toBe(2);
     });
 

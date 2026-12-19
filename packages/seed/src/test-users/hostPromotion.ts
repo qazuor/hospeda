@@ -81,7 +81,7 @@ export interface BuildHostPromotionInputsInput {
     /** Real DB id of the owning user. */
     readonly ownerId: string;
     /** Real DB id of the owner's seeded accommodation these promotions attach to. */
-    readonly accommodationId: string;
+    readonly entityId: string;
     /** UTC-midnight anchor date ("today") the validity windows are offset from. */
     readonly today: Date;
 }
@@ -103,7 +103,7 @@ export interface BuildHostPromotionInputsInput {
  * const { active, expired } = buildHostPromotionInputs({
  *   spec: { email: 'host-pro@local.test', displayName: 'Host Pro' },
  *   ownerId: 'uuid-owner',
- *   accommodationId: 'uuid-accommodation',
+ *   entityId: 'uuid-accommodation',
  *   today: todayAtUtcMidnight()
  * });
  * ```
@@ -112,16 +112,14 @@ export function buildHostPromotionInputs(input: BuildHostPromotionInputsInput): 
     active: OwnerPromotionCreateInput;
     expired: OwnerPromotionCreateInput;
 } {
-    const { spec, ownerId, accommodationId, today } = input;
+    const { spec, ownerId, entityId, today } = input;
     const slugSuffix = emailLocalPart(spec.email);
 
     const active: OwnerPromotionCreateInput = {
         slug: `promo-activa-${slugSuffix}`,
         ownerId,
-        accommodationId,
-        // HOS-2270: dual write, both pairs name the same accommodation.
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
-        entityId: accommodationId,
+        entityId,
         title: `20% de descuento — ${spec.displayName}`,
         description:
             'Promoción de prueba (seed) actualmente vigente, generada automáticamente para ejercitar el listado de promociones del propietario (BETA-89). No representa una oferta real.',
@@ -138,9 +136,8 @@ export function buildHostPromotionInputs(input: BuildHostPromotionInputsInput): 
     const expired: OwnerPromotionCreateInput = {
         slug: `promo-vencida-${slugSuffix}`,
         ownerId,
-        accommodationId,
         entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION,
-        entityId: accommodationId,
+        entityId,
         title: `Descuento de temporada — ${spec.displayName}`,
         description:
             'Promoción de prueba (seed) vencida y archivada, generada automáticamente para ejercitar los distintos estados del listado de promociones del propietario (BETA-89). No representa una oferta real.',
@@ -233,7 +230,7 @@ export async function ensureHostPromotion(params: {
         return 'skipped';
     }
 
-    const accommodationId = await resolveOwnerAccommodationId(userId, spec.email);
+    const entityId = await resolveOwnerAccommodationId(userId, spec.email);
 
     const actor: Actor = {
         id: userId,
@@ -245,7 +242,7 @@ export async function ensureHostPromotion(params: {
     const { active, expired } = buildHostPromotionInputs({
         spec,
         ownerId: userId,
-        accommodationId,
+        entityId,
         today: todayAtUtcMidnight()
     });
 

@@ -33,7 +33,6 @@ const promotionRow = {
     ownerId: USER_ID,
     entityType: 'accommodation',
     entityId: ACCOMMODATION_ID,
-    accommodationId: ACCOMMODATION_ID,
     title: '20% en temporada baja',
     description: null,
     discountType: 'percentage',
