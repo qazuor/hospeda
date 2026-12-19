@@ -32,6 +32,7 @@ import { rAccommodationAmenity } from '../../schemas/accommodation/r_accommodati
 import { rAccommodationFeature } from '../../schemas/accommodation/r_accommodation_feature.dbschema.ts';
 import { safeIlike } from '../../utils/drizzle-helpers.ts';
 import { buildJsonbCoordinateExprs, buildWithinRadiusClause } from '../../utils/geo.ts';
+import { buildDestinationSubtreeCondition } from '../destination/destination-subtree.ts';
 
 /**
  * Build WHERE-clause conditions for `minPrice` / `maxPrice` filters. Operates
@@ -278,6 +279,17 @@ export function buildAccommodationSearchConditions({
     } else if (params.destinationId) {
         clauses.push(eq(accommodations.destinationId, params.destinationId));
     }
+    // HOS-3154: the listings of a destination's whole subtree (a department
+    // lists its cities' accommodations). AND-ed with `destinationId(s)` when
+    // both are sent, so the pair means their intersection.
+    if (params.ancestorId) {
+        clauses.push(
+            buildDestinationSubtreeCondition({
+                column: accommodations.destinationId,
+                ancestorId: params.ancestorId
+            })
+        );
+    }
     if (params.publishedOnly) {
         clauses.push(eq(accommodations.publicationStatus, 'PUBLISHED'));
     }
@@ -442,6 +454,10 @@ export const ACCOMMODATION_SEARCH_FILTER_HANDLING: Readonly<
     destinationIds: {
         kind: 'builder',
         sample: { destinationIds: ['11111111-1111-4111-8111-111111111111'] }
+    },
+    ancestorId: {
+        kind: 'builder',
+        sample: { ancestorId: '11111111-1111-4111-8111-111111111111' }
     },
     latitude: { kind: 'builder', sample: { latitude: -32.4, longitude: -58.2, radius: 5 } },
     longitude: { kind: 'builder', sample: { latitude: -32.4, longitude: -58.2, radius: 5 } },

@@ -50,6 +50,12 @@ export const AccommodationFiltersSchema = z.object({
     // Location filters
     destinationId: z.string().uuid().optional(),
     destinationIds: z.array(z.string()).optional(),
+    /**
+     * HOS-3154: restrict to the subtree of this destination (the ancestor
+     * included). AND-ed with `destinationId`, so both together are their
+     * intersection.
+     */
+    ancestorId: z.string().uuid().optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
     radius: z.number().positive().optional(), // in kilometers
@@ -110,6 +116,12 @@ export const AccommodationSearchSchema = BaseSearchSchema.extend({
     createdBefore: z.date().optional(),
     destinationId: z.string().uuid().optional(),
     destinationIds: z.array(z.string()).optional(),
+    /**
+     * HOS-3154: restrict to the subtree of this destination (the ancestor
+     * included). AND-ed with `destinationId`, so both together are their
+     * intersection.
+     */
+    ancestorId: z.string().uuid().optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
     radius: z.number().positive().optional(),
