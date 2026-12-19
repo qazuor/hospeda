@@ -91,6 +91,7 @@
         "freeProductNotFound": "Não encontramos esse complemento.",
         "freeTargetNotFound": "Não encontramos esse destino.",
         "freeNoTitle": "Você não tem um benefício ativo para escolher este complemento grátis.",
+        "freeNotEligible": "Seu plano atual não inclui o necessário para escolher este complemento.",
         "freeVersionChanged": "A versão do complemento mudou. Tente novamente.",
         "freeAlreadyActive": "Este complemento já está ativo para você.",
         "freePendingElsewhere": "Outra compra deste complemento está em andamento.",
