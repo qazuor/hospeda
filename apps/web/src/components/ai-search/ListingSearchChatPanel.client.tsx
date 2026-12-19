@@ -245,7 +245,7 @@ export function ListingSearchChatPanel({
                     <SearchResultsPreview
                         locale={locale}
                         href={chat.resultsHref}
-                        state={preview}
+                        state={preview.state}
                     />
                     {chat.resultsHref !== null && chat.unappliedTerms.length > 0 && (
                         <p
