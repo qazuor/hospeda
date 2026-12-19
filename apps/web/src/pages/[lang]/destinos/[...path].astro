@@ -6,7 +6,8 @@
  * NOTE: this page is over the 500-line limit. That is a pre-existing, tracked
  * exception; HOS-1386 only moved the count/noindex decision out to
  * `@/lib/seo/destination-noindex`, it did not split the page.
- * Handles paths like /destinos/entre-rios/ and /destinos/entre-rios/colon/.
+ * Renders the flat /destinos/<slug>/ URL only; every multi-segment path
+ * (/destinos/entre-rios/colon/) answers 301 to its flat URL or 404 (HOS-3161).
  * @route /{lang}/destinos/{...path}/
  * @rendering SSR + Cloudflare edge cache — TTL from the `detail` cache class
  *   (see `lib/cache/cache-classes.ts`), purged by cache tag. Eligibility is
@@ -26,6 +27,7 @@ import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { readDepartmentCityCounts, resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
 import { resolveHierarchicalDestinationRedirect, respondToMissingDetail } from '@/lib/seo/slug-redirect';
+import { redirectResolvedDestinationPath, splitDestinationSubroute } from '@/lib/seo/destination-path-redirect';
 import type { DestinationCountReads } from '@/lib/seo/destination-noindex';
 import type { DestinationCounts } from '@/lib/seo/thin-destination';
 import { LocationMap } from '@/components/maps/LocationMap.client';
@@ -91,11 +93,16 @@ const { path } = Astro.params;
 
 if (!path) return new Response(null, { status: 404 });
 
-// Single segment = slug lookup, multi-segment = hierarchical path lookup
-const segments = path.split('/').filter(Boolean);
+// Single segment = slug lookup, multi-segment = hierarchical path lookup.
+// HOS-3161: a hierarchical path may carry a listing subroute (`/alojamientos/`,
+// `/eventos/`, ...); it is split off first so the destination part is looked up
+// and the subroute survives the 301 to the flat URL below.
+const { segments, subroute } = splitDestinationSubroute({
+	segments: path.split('/').filter(Boolean)
+});
 const result = segments.length === 1
 	? await destinationsApi.getBySlug({ slug: segments[0] })
-	: await destinationsApi.getByPath({ path: `/${path}` });
+	: await destinationsApi.getByPath({ path: `/${segments.join('/')}` });
 
 // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers deindex
 // the URL fast (HOS-117 T-022); any other failure (never existed) stays 404.
@@ -107,6 +114,7 @@ if (!result.ok) {
 	const flatRedirect = await resolveHierarchicalDestinationRedirect({
 		status: result.error.status,
 		segments,
+		subroute,
 		fetchBySlug: (params) => destinationsApi.getBySlug({ slug: params.slug }),
 		locale,
 		locals: Astro.locals,
@@ -124,6 +132,21 @@ if (!result.ok) {
 		search: Astro.url.search
 	});
 }
+
+// HOS-3161: a destination lives at ONE URL, the flat /destinos/<slug>/. A
+// hierarchical path that resolves (or a hierarchical path + listing subroute)
+// answers 301 there before anything renders or is declared cacheable, so the
+// hierarchical URL is never indexable nor self-canonical.
+const hierarchicalRedirect = redirectResolvedDestinationPath({
+	segments,
+	subroute,
+	destination: result.data,
+	locale,
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	search: Astro.url.search
+});
+if (hierarchicalRedirect) return hierarchicalRedirect;
 
 const dest = result.data as Record<string, unknown>;
 // HOS-3081: an /en/ or /pt/ page is indexable only when the destination prose
@@ -696,7 +719,13 @@ const isThinContent = resolveDestinationNoindex({
 		<FAQPageJsonLd slot="head-extra" sections={faqSections} inLanguage={faqSetInLanguage(faqs, locale)} />
 	)}
 
-	<Breadcrumbs slot="breadcrumbs" locale={locale} jsonLd={!isThinContent} items={breadcrumbItems} />
+	<Breadcrumbs
+		slot="breadcrumbs"
+		locale={locale}
+		jsonLd={!isThinContent}
+		items={breadcrumbItems}
+		canonicalPath={slug ? buildUrl({ locale, path: `destinos/${slug}` }) : undefined}
+	/>
 
 	<Fragment slot="page-header">
 		<DestinationDetailHeader
@@ -854,7 +883,7 @@ const isThinContent = resolveDestinationNoindex({
 						<DestinationReviewSignInCta
 							variant="inline"
 							locale={locale}
-							returnPath={`destinos/${path}`}
+							returnPath={`destinos/${slug}`}
 						/>
 					</DestinationReviewSidebarCard>
 				</Fragment>
@@ -1050,7 +1079,7 @@ const isThinContent = resolveDestinationNoindex({
 		>
 			<DestinationReviewSignInCta
 				locale={locale}
-				returnPath={`destinos/${path}`}
+				returnPath={`destinos/${slug}`}
 			/>
 		</DestinationReviewSidebarCard>
 	</div>
