@@ -15,6 +15,7 @@ import { EntitlementKeyEnum, LimitKeyEnum } from './key-enums.js';
  */
 export const LIMIT_KEY_CAPABILITY: Readonly<Partial<Record<LimitKeyEnum, EntitlementKeyEnum>>> = {
     [LimitKeyEnum.MAX_VENUE_ACTIVE_EVENTS]: EntitlementKeyEnum.MANAGE_VENUE_EVENTS,
+    [LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES]: EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES,
     [LimitKeyEnum.MAX_ACTIVE_PROMOTIONS]: EntitlementKeyEnum.CREATE_PROMOTIONS,
     [LimitKeyEnum.MAX_VENUE_GUEST_LIST_SIZE]: EntitlementKeyEnum.VENUE_GUEST_LIST,
     [LimitKeyEnum.MAX_VENUE_EVENT_NOTIFICATIONS_PER_MONTH]:

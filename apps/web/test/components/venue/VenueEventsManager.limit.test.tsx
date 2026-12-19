@@ -16,12 +16,33 @@ vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
 vi.mock('../../../src/lib/api/client', () => ({
     apiClient: { get: vi.fn(), getProtected: vi.fn(), put: vi.fn(), delete: vi.fn() }
 }));
+const offersMock = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: offersMock }
+}));
 
 import { apiClient } from '../../../src/lib/api/client';
 
 const mockGet = vi.mocked(apiClient.getProtected);
 const mockPut = vi.mocked(apiClient.put);
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const EVENT_OFFER = {
+    productId: '11111111-1111-4111-8111-111111111111',
+    addonVersionId: '22222222-2222-4222-8222-222222222222',
+    slug: 'venue-events',
+    name: 'Event Pack',
+    description: null,
+    chargeKind: 'PERIODICO',
+    cycle: 'monthly',
+    price: 250000,
+    currency: 'ARS',
+    compatibleVerticals: ['venue'],
+    grantedKeys: ['max_venue_active_events'],
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    validity: 'WHILE_SUBSCRIPTION_ALIVE',
+    validityDays: null,
+    freeUnderGrantVerticals: []
+};
 
 function row(index: number, overrides: Record<string, unknown> = {}) {
     return {
@@ -80,6 +101,7 @@ function load(
 
 beforeEach(() => {
     vi.clearAllMocks();
+    offersMock.mockResolvedValue({ ok: true, data: { items: [] } });
 });
 
 describe('VenueEventsManager active-event limit', () => {
@@ -101,14 +123,23 @@ describe('VenueEventsManager active-event limit', () => {
         expect(document.body.textContent).not.toContain(String(UNLIMITED_LIMIT_VALUE));
     });
 
-    it('disables adding at the cap and shows quedan 0 with the catalog upsell', async () => {
-        // Arrange / Act
+    it('disables adding at the cap and shows a buy panel without plan names', async () => {
+        // Arrange
+        offersMock.mockResolvedValue({ ok: true, data: { items: [EVENT_OFFER] } });
+
+        // Act
         load({ maxActiveEvents: 1 });
 
         // Assert
         expect(await screen.findByRole('button', { name: 'Agregar evento' })).toBeDisabled();
         expect(screen.getByText(/quedan 0/)).toBeTruthy();
-        expect(screen.getByText(/El plan Plan X permite más eventos activos./)).toBeTruthy();
+        const addon = await screen.findByRole('link', { name: /Event Pack/ });
+        expect(addon).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/complementos/?product=venue-events#addons-venue'
+        );
+        expect(screen.getByRole('link', { name: 'Ver mi suscripción' })).toBeInTheDocument();
+        expect(document.body.textContent).not.toContain('Plan X');
     });
 
     it('blocks reactivation at the cap while still allowing deactivation', async () => {
@@ -165,10 +196,11 @@ describe('VenueEventsManager active-event limit', () => {
 
         // Assert
         expect(
-            await screen.findAllByText(
+            await screen.findByText(
                 'Ya tenés 1 de 1 evento activo en tu local. Para agregar otro, terminá uno o cambiá de plan.'
             )
-        ).toHaveLength(2);
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ver mi suscripción' })).toBeInTheDocument();
         expect(screen.queryByText(/Mantener una agenda de eventos está disponible/)).toBeNull();
         expect(screen.queryByTestId('venue-section-locked-notice')).toBeNull();
     });

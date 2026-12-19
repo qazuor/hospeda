@@ -1,12 +1,33 @@
 /** Minimal draft creation: four fields, kit semantics, validation and redirects. */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingCreateForm } from '@/components/listing/ListingCreateForm.client';
 import { createOwnerListing, type ListingDetail } from '@/lib/listing/owner-listings';
 
 vi.mock('@/lib/listing/owner-listings', () => ({ createOwnerListing: vi.fn() }));
+const offersMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: offersMock }
+}));
 const create = vi.mocked(createOwnerListing);
 const destinations = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Colón' }];
+const EXPERIENCE_OFFER = {
+    productId: '11111111-1111-4111-8111-111111111111',
+    addonVersionId: '22222222-2222-4222-8222-222222222222',
+    slug: 'extra-experience',
+    name: 'Experience Slot',
+    description: null,
+    chargeKind: 'PERIODICO',
+    cycle: 'monthly',
+    price: 400000,
+    currency: 'ARS',
+    compatibleVerticals: ['experience'],
+    grantedKeys: ['max_experiences'],
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    validity: 'WHILE_SUBSCRIPTION_ALIVE',
+    validityDays: null,
+    freeUnderGrantVerticals: []
+};
 const field = (label: string) => screen.getByLabelText(new RegExp(`^${label}`));
 const change = (label: string, value: string) =>
     fireEvent.change(field(label), { target: { value } });
@@ -20,6 +41,8 @@ function fill(vertical: 'venue' | 'experience' = 'venue') {
 
 beforeEach(() => {
     create.mockReset();
+    offersMock.mockReset();
+    offersMock.mockResolvedValue({ ok: true, data: { items: [] } });
     create.mockResolvedValue({ ok: true, data: { id: 'listing-1' } as ListingDetail });
     Object.defineProperty(window, 'location', { value: { href: '' }, configurable: true });
 });
@@ -167,6 +190,46 @@ describe('ListingCreateForm', () => {
         fireEvent.click(screen.getByTestId('listing-create-submit'));
         expect(create).not.toHaveBeenCalled();
         expect(field('Ciudad / Destino')).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('shows an immediate plan action and then the experience add-on on max_experiences', async () => {
+        // Arrange
+        let resolveOffers: ((value: unknown) => void) | undefined;
+        offersMock.mockReturnValue(
+            new Promise((resolve) => {
+                resolveOffers = resolve;
+            })
+        );
+        create.mockResolvedValueOnce({
+            ok: false,
+            error: {
+                code: 'LIMIT_REACHED',
+                message: 'raw',
+                details: { limitKey: 'max_experiences', currentCount: 1, maxAllowed: 1 }
+            }
+        });
+        render(
+            <ListingCreateForm
+                locale="es"
+                vertical="experience"
+                destinations={destinations}
+            />
+        );
+        fill('experience');
+
+        // Act
+        fireEvent.click(screen.getByTestId('listing-create-submit'));
+
+        // Assert: the plan-only action does not wait for the catalog.
+        expect(await screen.findByRole('link', { name: 'Ver mi suscripción' })).toBeInTheDocument();
+        await act(async () => {
+            resolveOffers?.({ ok: true, data: { items: [EXPERIENCE_OFFER] } });
+        });
+        expect(await screen.findByRole('link', { name: /Experience Slot/ })).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/complementos/?product=extra-experience#addons-experience'
+        );
+        expect(screen.getByRole('link', { name: 'Ver mi suscripción' })).toBeInTheDocument();
     });
 
     it('shows API errors and retires the old banner before a retry', async () => {

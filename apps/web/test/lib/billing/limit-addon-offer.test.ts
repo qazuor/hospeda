@@ -89,7 +89,9 @@ describe('applyLimitAddonOffer', () => {
             locale: 'es'
         });
         expect(result.action.label).toMatch(/^Ampliar con .*Pack de fotos|^Ampliar con /);
-        expect(result.action.href).toBe('/es/mi-cuenta/complementos/#addons-accommodation');
+        expect(result.action.href).toBe(
+            '/es/mi-cuenta/complementos/?product=photo-pack#addons-accommodation'
+        );
         expect(result.secondaryAction).toEqual(PLAN.action);
     });
 
@@ -157,5 +159,43 @@ describe('withLimitAddonOffer', () => {
         });
         expect(result).toBe(PLAN);
         expect(fetchOffers).not.toHaveBeenCalled();
+    });
+
+    it('does not touch the network for shared promotions without a call-site vertical', async () => {
+        const fetchOffers = vi.fn();
+        const result = await withLimitAddonOffer({
+            payload: PLAN,
+            details: { limitKey: 'max_active_promotions' },
+            locale: 'es',
+            fetchOffers
+        });
+        expect(result).toBe(PLAN);
+        expect(fetchOffers).not.toHaveBeenCalled();
+    });
+
+    it('passes the call-site vertical through to a shared promotion offer', async () => {
+        const result = await withLimitAddonOffer({
+            payload: PLAN,
+            details: { limitKey: 'max_active_promotions' },
+            locale: 'es',
+            vertical: 'venue',
+            fetchOffers: () =>
+                Promise.resolve({
+                    ok: true,
+                    data: {
+                        items: [
+                            offer({
+                                slug: 'venue-promotions',
+                                compatibleVerticals: ['venue'],
+                                grantedKeys: ['max_active_promotions']
+                            })
+                        ]
+                    }
+                }) as never
+        });
+        expect(result.action.href).toBe(
+            '/es/mi-cuenta/complementos/?product=venue-promotions#addons-venue'
+        );
+        expect(result.secondaryAction).toEqual(PLAN.action);
     });
 });

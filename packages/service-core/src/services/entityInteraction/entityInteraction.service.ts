@@ -265,13 +265,17 @@ export class EntityInteractionService {
             // Batch impression (HOS-2265): one beacon carries the events shown. Only
             // this venue's own live events are recorded; the rest are silently dropped
             // and never fail the batch.
-            if (
-                kind === EntityInteractionKindEnum.EVENT_IMPRESSION &&
-                input.eventIds !== undefined
-            ) {
+            // A lone `eventId` is the same thing as a batch of one: every impression
+            // goes through the deduplicating insert (per event, visitor and Argentina
+            // day), so a client cannot inflate counts by re-posting the single form.
+            const impressionEventIds: readonly string[] | undefined =
+                kind === EntityInteractionKindEnum.EVENT_IMPRESSION
+                    ? (input.eventIds ?? (input.eventId ? [input.eventId] : undefined))
+                    : undefined;
+            if (impressionEventIds !== undefined) {
                 const liveIds = await this.resolveLiveVenueEventIds({
                     venueId: entityId,
-                    eventIds: input.eventIds
+                    eventIds: impressionEventIds
                 });
                 if (liveIds.length === 0) {
                     return { recorded: false, reason: 'EVENT_NOT_OF_LISTING' };
@@ -300,11 +304,6 @@ export class EntityInteractionService {
                         resolveSafeExternalUrl(event.ticketUrl) === undefined
                     ) {
                         return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
-                    }
-                } else if (kind === EntityInteractionKindEnum.EVENT_IMPRESSION) {
-                    // A single impression still requires the event to be live.
-                    if (!isVenueEventLive({ event, now: new Date() })) {
-                        return { recorded: false, reason: 'EVENT_NOT_OF_LISTING' };
                     }
                 }
             }

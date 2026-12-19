@@ -18,6 +18,8 @@
 
 import type { JSX } from 'react';
 import { Disclosure } from '@/components/account/ui/Disclosure';
+import { TextLink } from '@/components/account/ui/TextLink';
+import { capAddonHref } from '@/lib/billing/addon-cap-offer';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import styles from './VenueMenuManager.module.css';
@@ -65,7 +67,6 @@ export function VenueMenuTranslationFields({
     hasDescription,
     locked,
     locale,
-    planName,
     onChange
 }: MenuTranslationFieldsProps): JSX.Element {
     const { t } = createTranslations(locale);
@@ -78,16 +79,19 @@ export function VenueMenuTranslationFields({
         >
             {locked && (
                 <p className={styles.translationsLockedHint}>
-                    {planName
-                        ? t(
-                              'venue.owner.editor.menuManager.translationLockedHint',
-                              'Disponible desde el plan {{plan}}. Borrá el inglés y el portugués para guardar la carta en español.',
-                              { plan: planName }
-                          )
-                        : t(
-                              'venue.owner.editor.menuManager.translationLockedHintNoPlan',
-                              'Disponible en un plan pago. Borrá el inglés y el portugués para guardar la carta en español.'
-                          )}
+                    {t(
+                        'venue.owner.editor.menuManager.translationLockedHintNoPlan',
+                        'Disponible en un plan pago. Borrá el inglés y el portugués para guardar la carta en español.'
+                    )}{' '}
+                    <TextLink
+                        href={capAddonHref({
+                            locale,
+                            vertical: 'venue',
+                            slug: 'venue-menu-translations'
+                        })}
+                    >
+                        {t('billing.addons.viewAvailable')}
+                    </TextLink>
                 </p>
             )}
             <div className={styles.translationsGrid}>
