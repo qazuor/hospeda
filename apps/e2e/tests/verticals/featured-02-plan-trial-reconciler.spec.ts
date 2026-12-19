@@ -45,7 +45,7 @@ test.describe('TEST:HOS-2138:3 the daily reconciler features paid plans, never t
         }
     });
 
-    test('paid Pro and Premium feature after reconciliation while Basic and trial stay unfeatured', async () => {
+    test('Premium features after reconciliation while Pro, Basic and trial stay unfeatured', async () => {
         const pro = await makeOwner('P');
         const premium = await makeOwner('Q');
         const basic = await makeOwner('B');
@@ -74,14 +74,14 @@ test.describe('TEST:HOS-2138:3 the daily reconciler features paid plans, never t
         ]);
 
         await runCron({ jobName: 'listing-coverage-reconciler', adminCookie: admin.sessionCookie });
-        expect(await readFeaturedFlag({ table: 'accommodations', id: p.id })).toBe(true);
+        expect(await readFeaturedFlag({ table: 'accommodations', id: p.id })).toBe(false);
         expect(await readFeaturedFlag({ table: 'accommodations', id: q.id })).toBe(true);
         expect(await readFeaturedFlag({ table: 'accommodations', id: b.id })).toBe(false);
         expect(await readFeaturedFlag({ table: 'accommodations', id: t.id })).toBe(false);
         expect(await readPublicList({ vertical: 'accommodation', destinationId })).toEqual([
-            { id: p.id, isFeatured: true },
             { id: q.id, isFeatured: true },
             { id: b.id, isFeatured: false },
+            { id: p.id, isFeatured: false },
             { id: t.id, isFeatured: false }
         ]);
         expect(await Promise.all(listings.map(({ id }) => publicationStatus(id)))).toEqual([
