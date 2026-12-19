@@ -30,11 +30,21 @@ import { deterministicFixtureId } from '../utils/deterministicFixtureId.js';
 import payload from './data/0240-hos-3151-stale-facts.json';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
-/** Ledger identity: a non-destructive `required` text correction. */
+/**
+ * Ledger identity: a non-destructive `required` text correction.
+ *
+ * `contentOnly: true` because the Liebig Rural Tour event has NO fixture baseline: 0028 is the
+ * only source of its text and still writes the old claim. On a fresh database
+ * `--baseline-stamp` would otherwise ledger this migration as applied without running it, and
+ * the content-only 0028 would then leave the false text in place. Left pending, it runs for real
+ * after 0025/0028 (numeric order). The post, point-of-interest and destination fragments are
+ * already corrected in the baseline there, so their `from` text is not found and they write nothing.
+ */
 export const meta = {
     name: '0240-hos-3151-stale-facts',
     group: 'required',
-    destructive: false
+    destructive: false,
+    contentOnly: true
 } as const satisfies SeedMigrationModule['meta'];
 
 /** Tables and fields this migration may patch. */

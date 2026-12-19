@@ -27,7 +27,8 @@ const BLOG_FILES: Readonly<Record<string, string>> = {
 const POI_FILES: Readonly<Record<string, string>> = {
     cooperativa_arrocera: '282-point-of-interest-cooperativa_arrocera.json',
     museo_del_arroz: '531-point-of-interest-museo_del_arroz.json',
-    primera_administracion_colonia: '729-point-of-interest-primera_administracion_colonia.json'
+    primera_administracion_colonia: '729-point-of-interest-primera_administracion_colonia.json',
+    parroquia_nuestra_senora_dolores: '611-point-of-interest-parroquia_nuestra_senora_dolores.json'
 };
 
 function readJson<T>(file: string): T {
@@ -89,7 +90,8 @@ describe('HOS-3151 stale facts: baseline parity', () => {
         expect(meta).toEqual({
             name: '0240-hos-3151-stale-facts',
             group: 'required',
-            destructive: false
+            destructive: false,
+            contentOnly: true
         });
         expect(staleFactFixes.length).toBeGreaterThan(0);
     });
@@ -120,29 +122,50 @@ describe('HOS-3151 stale facts: baseline parity', () => {
         expect(fix.to).not.toContain(fix.from);
     });
 
-    it('keeps the baseline free of the claims HOS-3151 removed', () => {
+    it('keeps every touched baseline file (blog, POIs, demo posts, Chajarí stays, destination) free of the removed claims', () => {
         // Arrange
+        const files = [
+            ...Object.values(BLOG_FILES).map((f) => path.join(POSTS_DIR, f)),
+            ...Object.values(POI_FILES).map((f) => path.join(SRC, 'data/pointOfInterest', f)),
+            ...[
+                '001-tourism-destinos-imperdibles-entre-rios.json',
+                '008-events-eventos-culturales-concordia-agenda.json',
+                '009-culture-museos-y-patrimonio-cultural-de-entre-rios.json',
+                '010-festivals-festivales-de-musica-y-arte-en-entre-rios.json',
+                '018-general-guia-completa-para-visitar-entre-rios.json'
+            ].map((f) => path.join(SRC, 'data/post', f)),
+            ...[
+                '001-accommodation-chajari-cabin-retiro-soleado-cabana-chajari.json',
+                '003-accommodation-chajari-country-house-sendero-natural-country-house-chajari.json'
+            ].map((f) => path.join(SRC, 'data/accommodation/chajari', f)),
+            path.join(SRC, 'data/destination/009-destination-san-jose.json')
+        ];
         const forbidden = [
             'Fiesta Nacional de la Citricultura* en Chajarí',
+            'Fiesta Nacional de la Citricultura (Chajarí y Concordia)',
+            'Su Fiesta Nacional de la Citricultura, en mayo',
             'capital de la citricultura, tiene',
             'primera cooperativa arrocera',
             'único en su tipo',
-            "Capital Nacional de la Citricultura'"
-        ];
-        const texts = [
-            ...Object.values(BLOG_FILES).map(
-                (f) => readJson<{ content: string }>(path.join(POSTS_DIR, f)).content
-            ),
-            ...Object.values(POI_FILES).map(
-                (f) =>
-                    readJson<{ description: string }>(path.join(SRC, 'data/pointOfInterest', f))
-                        .description
-            )
+            "Capital Nacional de la Citricultura'",
+            'cocina más grande del mundo',
+            'vuelos diarios al aeropuerto',
+            'aeropuerto con servicios reducidos',
+            'hay aeropuerto, pero',
+            'Bien Industrial de la Nación',
+            'Primera colonia agrícola',
+            'mandado construir en 1887'
         ];
 
+        // Act
+        const texts = files.map((file) => [path.basename(file), readFileSync(file, 'utf-8')]);
+
         // Assert
-        for (const text of texts) {
-            for (const claim of forbidden) expect(text).not.toContain(claim);
+        expect(texts.length).toBe(files.length);
+        for (const [name, text] of texts) {
+            for (const claim of forbidden) {
+                expect(text, `${name} still has: ${claim}`).not.toContain(claim);
+            }
         }
     });
 });
@@ -369,5 +392,55 @@ describe('HOS-3151 stale facts: up()', () => {
         // Assert
         expect(update).not.toHaveBeenCalled();
         expect(result.counts).toEqual({ fragmentsUpdated: 0 });
+    });
+});
+
+describe('HOS-3151 stale facts: fresh database (baseline-stamp leaves 0240 pending)', () => {
+    it('only the event needs fixing: every baseline-corrected row is a no-op', async () => {
+        // Arrange: posts, POIs and the destination already hold the corrected baseline text;
+        // the event holds what content-only 0028 just wrote.
+        const rows: Rows = {
+            events: new Map(),
+            posts: new Map(),
+            pois: new Map(),
+            destinations: new Map()
+        };
+        for (const fix of staleFactFixes) {
+            if (fix.table === 'events') {
+                rows.events.set(fix.key, { description: eventSeeded(fix.key) });
+            } else if (fix.table === 'posts') {
+                rows.posts.set(fix.key, { content: baselineValue(fix) });
+            } else if (fix.table === 'pointsOfInterest') {
+                const description = baselineValue(fix);
+                rows.pois.set(fix.key, { description, descriptionI18n: { es: description } });
+            } else {
+                rows.destinations.set(
+                    deterministicFixtureId({ seedKey: `destination:${fix.key}` }),
+                    {
+                        summary: readJson<{ summary: string }>(
+                            path.join(SRC, 'data/destination', `${fix.key}.json`)
+                        ).summary,
+                        seo: {
+                            title: readJson<{ seo: { title: string } }>(
+                                path.join(SRC, 'data/destination', `${fix.key}.json`)
+                            ).seo.title,
+                            description: 'untouched seo description'
+                        }
+                    }
+                );
+            }
+        }
+        const eventFixes = staleFactFixes.filter((fix) => fix.table === 'events');
+        const { ctx, writes } = buildCtx(rows);
+
+        // Act
+        const result = await up(ctx);
+
+        // Assert
+        expect(writes).toEqual(['liebig-rural-tour-2026']);
+        expect(rows.events.get('liebig-rural-tour-2026')?.description).toBe(
+            eventExpected('liebig-rural-tour-2026')
+        );
+        expect(result.counts).toEqual({ fragmentsUpdated: eventFixes.length });
     });
 });
