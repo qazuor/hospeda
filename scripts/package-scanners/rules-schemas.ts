@@ -31,7 +31,10 @@ const mediaAssetUrl: ScannerRule = {
             'common/content-media.schema.ts',
             'common/listing-media.schema.ts',
             'entities/accommodation/subtypes/accommodation.media.schema.ts',
-            'entities/accommodation/accommodation.http.schema.ts',
+            // HOS-3160 moved the accommodation HTTP media shapes (the only
+            // remaining `mediaAssetUrl` users on this entity) into their own
+            // sibling module; the host schema no longer declares a media URL.
+            'entities/accommodation/accommodation.media.http.schema.ts',
             'entities/experience/subtypes/experience.media.schema.ts',
             'entities/venue/subtypes/venue.media.schema.ts'
         ].flatMap((rel) => {
