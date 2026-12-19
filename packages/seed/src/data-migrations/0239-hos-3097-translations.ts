@@ -8,6 +8,12 @@
  * matches the reviewed source is skipped. Every pair written by this migration
  * is marked AUTOMATIC with agent provenance and the source hash.
  *
+ * Owner review (R2) also reworded the Spanish source of some fields (no «pueblo» or
+ * «pueblito» describing a locality). Spanish already lives in deployed databases, so
+ * each reworded field carries its exact previous text in
+ * `data/0239-hos-3097-source-corrections.json`: the live Spanish is replaced only while
+ * it still equals that previous text, so an editor's later change is never overwritten.
+ *
  * `contentOnly` is required because the real posts/events were introduced by
  * earlier content-only migrations and have no baseline fixture. A fresh database
  * therefore runs this migration after creating them; destination updates then
@@ -20,6 +26,7 @@ import { computeTranslationSourceHash } from '@repo/service-core';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { deterministicFixtureId } from '../utils/deterministicFixtureId.js';
+import sourceCorrectionList from './data/0239-hos-3097-source-corrections.json';
 import payload from './data/0239-hos-3097-translations.json';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
@@ -71,11 +78,44 @@ export const translationPayload = payload as unknown as {
     readonly events: readonly EventTranslation[];
 };
 
+/** One reworded Spanish source: the exact text it replaces in live databases. */
+export interface SourceCorrection {
+    readonly kind: 'destination' | 'post';
+    readonly slug: string;
+    /** `summary`, `description`, `content`, ... or `faqs[N].question` / `faqs[N].answer`. */
+    readonly field: string;
+    readonly previousEs: string;
+}
+
+/** Frozen list of Spanish sources reworded by the owner review (R2). */
+export const sourceCorrections = sourceCorrectionList as readonly SourceCorrection[];
+
+const previousSourceByKey = new Map(
+    sourceCorrections.map(({ kind, slug, field, previousEs }) => [
+        `${kind}:${slug}:${field}`,
+        previousEs
+    ])
+);
+
+function previousSource({
+    kind,
+    slug,
+    field
+}: {
+    readonly kind: SourceCorrection['kind'];
+    readonly slug: string;
+    readonly field: string;
+}): string | undefined {
+    return previousSourceByKey.get(`${kind}:${slug}:${field}`);
+}
+
 interface FieldMapping {
     readonly field: string;
     readonly sourceColumn: string;
     readonly i18nColumn: string;
     readonly value: I18nText;
+    /** Reviewed Spanish text this field replaces while the live source still equals it. */
+    readonly previousSource?: string;
 }
 
 interface CurrentField extends FieldMapping {
@@ -84,9 +124,10 @@ interface CurrentField extends FieldMapping {
 }
 
 interface TranslationPatch {
-    readonly columns: Readonly<Record<string, I18nText>>;
+    readonly columns: Readonly<Record<string, I18nText | string>>;
     readonly translationMeta: TranslationMeta;
     readonly pairsWritten: number;
+    readonly sourcesCorrected: number;
 }
 
 type TranslationTable = PgTable & {
@@ -121,9 +162,13 @@ function cloneMeta(value: unknown): TranslationMeta {
 /**
  * Builds an additive patch without overwriting an edited source or translation.
  *
+ * A Spanish source is rewritten only when the field declares a `previousSource` and the
+ * live source still equals it exactly. Any other Spanish (an editor's change) skips the
+ * field entirely, as for fields without a correction.
+ *
  * @param input.fields - Current database values and their reviewed translations.
  * @param input.currentMeta - Existing provenance, preserved pair by pair.
- * @returns New i18n columns, merged metadata and the number of pairs to write.
+ * @returns New columns, merged metadata, pairs to write and Spanish sources corrected.
  */
 export function buildTranslationPatch({
     fields,
@@ -132,13 +177,18 @@ export function buildTranslationPatch({
     readonly fields: readonly CurrentField[];
     readonly currentMeta: unknown;
 }): TranslationPatch {
-    const columns: Record<string, I18nText> = {};
+    const columns: Record<string, I18nText | string> = {};
     const translationMeta = cloneMeta(currentMeta);
     let pairsWritten = 0;
+    let sourcesCorrected = 0;
 
     for (const field of fields) {
         const source = asText(field.currentSource);
-        if (!source || source !== field.value.es) continue;
+        const correctsSource =
+            field.previousSource !== undefined &&
+            source === field.previousSource &&
+            source !== field.value.es;
+        if (!source || (source !== field.value.es && !correctsSource)) continue;
         const current = asObject(field.currentI18n);
         const next: I18nText = {
             es: field.value.es,
@@ -158,11 +208,16 @@ export function buildTranslationPatch({
                 translatedAt: TRANSLATED_AT,
                 provider: 'agent',
                 model: 'kimi-k3.1-pro',
-                sourceHash: computeTranslationSourceHash({ text: source }).hash
+                sourceHash: computeTranslationSourceHash({ text: field.value.es }).hash
             };
             pairsWritten += 1;
         }
 
+        if (correctsSource) {
+            columns[field.sourceColumn] = field.value.es;
+            columns[field.i18nColumn] = I18nTextSchema.parse(next);
+            sourcesCorrected += 1;
+        }
         if (Object.keys(writtenMeta).length === 0) continue;
         columns[field.i18nColumn] = I18nTextSchema.parse(next);
         translationMeta[field.field] = {
@@ -174,8 +229,16 @@ export function buildTranslationPatch({
     return {
         columns,
         translationMeta: TranslationMetaSchema.parse(translationMeta),
-        pairsWritten
+        pairsWritten,
+        sourcesCorrected
     };
+}
+
+interface TranslateRowResult {
+    readonly found: boolean;
+    readonly updated: boolean;
+    readonly pairsWritten: number;
+    readonly sourcesCorrected: number;
 }
 
 /** Applies one row patch and reports missing rows separately from idempotent no-ops. */
@@ -193,7 +256,7 @@ async function translateRow({
     readonly matchValue: string;
     readonly fields: readonly FieldMapping[];
     readonly includeMetadata: boolean;
-}): Promise<{ readonly found: boolean; readonly updated: boolean; readonly pairsWritten: number }> {
+}): Promise<TranslateRowResult> {
     const table = asTable(inputTable);
     const match = column(table, matchColumn);
     const selection: Record<string, PgColumn> = {};
@@ -212,7 +275,7 @@ async function translateRow({
         .where(and(eq(match, matchValue), isNull(table.deletedAt)))
         .for('update');
     const row = rows[0] as unknown as Readonly<Record<string, unknown>> | undefined;
-    if (!row) return { found: false, updated: false, pairsWritten: 0 };
+    if (!row) return { found: false, updated: false, pairsWritten: 0, sourcesCorrected: 0 };
 
     const patch = buildTranslationPatch({
         currentMeta: row.translationMeta,
@@ -222,8 +285,8 @@ async function translateRow({
             currentI18n: row[field.i18nColumn]
         }))
     });
-    if (patch.pairsWritten === 0) {
-        return { found: true, updated: false, pairsWritten: 0 };
+    if (patch.pairsWritten === 0 && patch.sourcesCorrected === 0) {
+        return { found: true, updated: false, pairsWritten: 0, sourcesCorrected: 0 };
     }
 
     const updated = await ctx.db
@@ -236,7 +299,12 @@ async function translateRow({
         })
         .where(eq(match, matchValue))
         .returning({ id: table.id });
-    return { found: true, updated: updated.length > 0, pairsWritten: patch.pairsWritten };
+    return {
+        found: true,
+        updated: updated.length > 0,
+        pairsWritten: patch.pairsWritten,
+        sourcesCorrected: patch.sourcesCorrected
+    };
 }
 
 function destinationFields(item: DestinationTranslation): readonly FieldMapping[] {
@@ -245,13 +313,23 @@ function destinationFields(item: DestinationTranslation): readonly FieldMapping[
             field: 'summary',
             sourceColumn: 'summary',
             i18nColumn: 'summaryI18n',
-            value: item.summary
+            value: item.summary,
+            previousSource: previousSource({
+                kind: 'destination',
+                slug: item.slug,
+                field: 'summary'
+            })
         },
         {
             field: 'description',
             sourceColumn: 'description',
             i18nColumn: 'descriptionI18n',
-            value: item.description
+            value: item.description,
+            previousSource: previousSource({
+                kind: 'destination',
+                slug: item.slug,
+                field: 'description'
+            })
         }
     ];
 }
@@ -262,16 +340,14 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
         contentRowsUpdated: 0,
         destinationFaqsUpdated: 0,
         pairsWritten: 0,
+        sourcesCorrected: 0,
         missingRows: 0
     };
-    const apply = async (result: {
-        readonly found: boolean;
-        readonly updated: boolean;
-        readonly pairsWritten: number;
-    }) => {
+    const apply = async (result: TranslateRowResult) => {
         if (!result.found) counts.missingRows += 1;
         if (result.updated) counts.contentRowsUpdated += 1;
         counts.pairsWritten += result.updated ? result.pairsWritten : 0;
+        counts.sourcesCorrected += result.updated ? result.sourcesCorrected : 0;
     };
 
     for (const item of translationPayload.destinations) {
@@ -294,20 +370,17 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
                 matchValue: deterministicFixtureId({
                     seedKey: `destinationFaq:${item.seedKey}:${faq.index}`
                 }),
-                fields: [
-                    {
-                        field: 'question',
-                        sourceColumn: 'question',
-                        i18nColumn: 'questionI18n',
-                        value: faq.question
-                    },
-                    {
-                        field: 'answer',
-                        sourceColumn: 'answer',
-                        i18nColumn: 'answerI18n',
-                        value: faq.answer
-                    }
-                ],
+                fields: (['question', 'answer'] as const).map((field) => ({
+                    field,
+                    sourceColumn: field,
+                    i18nColumn: `${field}I18n`,
+                    value: faq[field],
+                    previousSource: previousSource({
+                        kind: 'destination',
+                        slug: item.slug,
+                        field: `faqs[${faq.index}].${field}`
+                    })
+                })),
                 includeMetadata: false
             });
             const before = counts.contentRowsUpdated;
@@ -326,26 +399,13 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
                 table: posts,
                 matchColumn: 'slug',
                 matchValue: item.slug,
-                fields: [
-                    {
-                        field: 'title',
-                        sourceColumn: 'title',
-                        i18nColumn: 'titleI18n',
-                        value: item.title
-                    },
-                    {
-                        field: 'summary',
-                        sourceColumn: 'summary',
-                        i18nColumn: 'summaryI18n',
-                        value: item.summary
-                    },
-                    {
-                        field: 'content',
-                        sourceColumn: 'content',
-                        i18nColumn: 'contentI18n',
-                        value: item.content
-                    }
-                ],
+                fields: (['title', 'summary', 'content'] as const).map((field) => ({
+                    field,
+                    sourceColumn: field,
+                    i18nColumn: `${field}I18n`,
+                    value: item[field],
+                    previousSource: previousSource({ kind: 'post', slug: item.slug, field })
+                })),
                 includeMetadata: true
             })
         );
@@ -384,7 +444,7 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
     }
 
     return {
-        summary: `Translated ${counts.contentRowsUpdated} content rows and ${counts.destinationFaqsUpdated} destination FAQs (${counts.pairsWritten} locale pairs); ${counts.missingRows} rows were absent`,
+        summary: `Translated ${counts.contentRowsUpdated} content rows and ${counts.destinationFaqsUpdated} destination FAQs (${counts.pairsWritten} locale pairs, ${counts.sourcesCorrected} Spanish sources corrected); ${counts.missingRows} rows were absent`,
         counts
     };
 }

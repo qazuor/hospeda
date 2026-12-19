@@ -3,11 +3,11 @@
     "id": "006-destination-ibicuy",
     "slug": "ibicuy",
     "name": "Ibicuy",
-    "summary": "Pueblo del delta entrerriano en el Departamento Islas del Ibicuy, rodeado de humedales, canales y naturaleza preservada.",
+    "summary": "Localidad del delta entrerriano en el Departamento Islas del Ibicuy, rodeada de humedales, canales y naturaleza preservada.",
     "summaryI18n": {
-        "es": "Pueblo del delta entrerriano en el Departamento Islas del Ibicuy, rodeado de humedales, canales y naturaleza preservada.",
-        "pt": "Vila do delta entrerriano no Departamento Islas del Ibicuy, cercada por zonas úmidas, canais e natureza preservada.",
-        "en": "Village in the Entre Ríos delta, in Islas del Ibicuy Department, surrounded by wetlands, channels and preserved nature."
+        "es": "Localidad del delta entrerriano en el Departamento Islas del Ibicuy, rodeada de humedales, canales y naturaleza preservada.",
+        "pt": "Localidade do delta entrerriano no Departamento Islas del Ibicuy, cercada por zonas úmidas, canais e natureza preservada.",
+        "en": "Town in the Entre Ríos delta, in Islas del Ibicuy Department, surrounded by wetlands, channels and preserved nature."
     },
     "description": "## Ibicuy, naturaleza pura en el delta entrerriano\n\nIbicuy es una localidad del sureste de Entre Ríos, en el corazón del Departamento Islas del Ibicuy, donde el gran Paraná se abre en un laberinto de islas, arroyos y bañados antes de internarse en el Delta. Su nombre proviene del guaraní y significa **arena**, una pista del paisaje fluvial que la rodea. Es un destino para quienes buscan la belleza autóctona, el silencio y una aventura tranquila, lejos del turismo masivo.\n\nEl entorno natural está conformado por humedales, vegetación selvática y bosques en galería. Las **Islas Lechiguanas**, con sus arroyos y bañados, cubren buena parte de este sector y son uno de los ambientes más ricos en biodiversidad del Litoral argentino. Es zona ideal para el avistaje de aves y fauna autóctona, y los parajes rurales de Mazaruca, La Argentina y La Arenera funcionan como puntos clásicos de pesca y camping.\n\n## Qué ofrece\n\n- **Pesca deportiva**: tarariras, patíes, surubíes, sábalos, bogas, bagres amarillos y blancos, rayas y carpas.\n- **Navegación** en lancha y kayak por el río Paraná y sus brazos deltaicos.\n- **Caminatas, cicloturismo y fotografía** de naturaleza por senderos entre humedales.\n- **Safaris fotográficos** y observación de flora y fauna.\n\nEl acceso fluvial es protagonista, con embarcaderos y muelles que conectan la localidad con las islas circundantes. La oferta de alojamiento se apoya sobre todo en campings preparados para pescadores, bungalows y cabañas, ideales para una estadía sencilla en plena naturaleza.",
     "descriptionI18n": {
@@ -22,14 +22,14 @@
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "863e066eaa906149fe522596d4c2002524364fb17ae4b14134fecbee24818140"
+                "sourceHash": "920fe4d93a9eada658b9997427a9fd9875238faef94c5d8585ff42752e371cde"
             },
             "en": {
                 "autoTranslated": true,
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "863e066eaa906149fe522596d4c2002524364fb17ae4b14134fecbee24818140"
+                "sourceHash": "920fe4d93a9eada658b9997427a9fd9875238faef94c5d8585ff42752e371cde"
             }
         },
         "description": {

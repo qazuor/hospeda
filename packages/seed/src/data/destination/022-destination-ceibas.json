@@ -3,11 +3,11 @@
     "id": "022-destination-ceibas",
     "slug": "ceibas",
     "name": "Ceibas",
-    "summary": "Pueblito del sur entrerriano sobre la RN12, célebre parada gastronómica camino a Buenos Aires y puerta de acceso al delta del Ibicuy.",
+    "summary": "Pequeña localidad del sur entrerriano sobre la RN12, célebre parada gastronómica camino a Buenos Aires y puerta de acceso al delta del Ibicuy.",
     "summaryI18n": {
-        "es": "Pueblito del sur entrerriano sobre la RN12, célebre parada gastronómica camino a Buenos Aires y puerta de acceso al delta del Ibicuy.",
-        "pt": "Pequeno povoado do sul de Entre Ríos sobre a RN12, célebre parada gastronômica a caminho de Buenos Aires e porta de acesso ao delta do Ibicuy.",
-        "en": "Small town in southern Entre Ríos on RN12, a renowned food stop on the way to Buenos Aires and gateway to the Ibicuy delta."
+        "es": "Pequeña localidad del sur entrerriano sobre la RN12, célebre parada gastronómica camino a Buenos Aires y puerta de acceso al delta del Ibicuy.",
+        "pt": "Pequena localidade do sul de Entre Ríos sobre a RN12, célebre parada gastronômica a caminho de Buenos Aires e porta de acesso ao delta do Ibicuy.",
+        "en": "Small community in southern Entre Ríos on RN12, a renowned food stop on the way to Buenos Aires and gateway to the Ibicuy delta."
     },
     "description": "## Ceibas, parada clásica y puerta al delta\n\nCeibas es una pequeña localidad del Departamento Islas del Ibicuy, en el sur de Entre Ríos, atravesada por la Ruta Nacional 12 y punto donde se conecta con la Ruta Nacional 14. Su ubicación estratégica, a unos 150 km de Buenos Aires por el complejo Zárate-Brazo Largo, la convirtió en una **clásica parada gastronómica** para quienes recorren el corredor mesopotámico, con parrillas y casas de comidas que ofrecen asados, guisos, empanadas y platos típicos de la región junto a la ruta.\n\n## Naturaleza y observación de aves\n\nMás allá de la mesa, Ceibas funciona como **puerta de acceso al delta entrerriano** y a humedales de gran riqueza. Es un punto muy valorado para el avistaje de aves, con una gran variedad de especies registradas, entre ellas pajonaleras de pico recto y curvo y el federal. En los caminos rurales que se extienden entre Ceibas y Gualeguay, a la vera de la Ruta 12, se accede a lagunas y arroyos, y en los montes y bañados pueden verse zorros, tortugas, coipos y carpinchos.\n\n## Qué hacer\n\nLa propuesta se completa con pesca deportiva, paseos en lancha y kayak por canales del Paraná, caminatas, cicloturismo, safaris fotográficos y turismo rural. Es un destino tranquilo y auténtico, ideal tanto para una escapada corta como para una pausa prolongada en el viaje hacia el Litoral.",
     "descriptionI18n": {
@@ -22,14 +22,14 @@
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "4f3af75f9ec51a692ed2ad88a959117ff6aeea411a4ffaa8940560a7cd90df0b"
+                "sourceHash": "a5e5d9fc3b2023771db2004ce92bc31fdff6f0fefa76b3f1eb79edcb6bfcc525"
             },
             "en": {
                 "autoTranslated": true,
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "4f3af75f9ec51a692ed2ad88a959117ff6aeea411a4ffaa8940560a7cd90df0b"
+                "sourceHash": "a5e5d9fc3b2023771db2004ce92bc31fdff6f0fefa76b3f1eb79edcb6bfcc525"
             }
         },
         "description": {
@@ -288,11 +288,11 @@
                 "pt": "Quais serviços Ceibas oferece ao viajante?",
                 "en": "What services does Ceibas offer travelers?"
             },
-            "answer": "Ceibas cuenta con paradores, parrillas y casas de comidas junto a la ruta, ideales para una pausa en el viaje. En materia de alojamiento hay posadas y estancias turísticas en la zona, y opciones complementarias de cabañas, bungalows y campings en localidades cercanas como Villa Paranacito y Gualeguay. Al ser un pueblo pequeño, conviene prever combustible y provisiones.",
+            "answer": "Ceibas cuenta con paradores, parrillas y casas de comidas junto a la ruta, ideales para una pausa en el viaje. En materia de alojamiento hay posadas y estancias turísticas en la zona, y opciones complementarias de cabañas, bungalows y campings en localidades cercanas como Villa Paranacito y Gualeguay. Al ser una localidad pequeña, conviene prever combustible y provisiones.",
             "answerI18n": {
-                "es": "Ceibas cuenta con paradores, parrillas y casas de comidas junto a la ruta, ideales para una pausa en el viaje. En materia de alojamiento hay posadas y estancias turísticas en la zona, y opciones complementarias de cabañas, bungalows y campings en localidades cercanas como Villa Paranacito y Gualeguay. Al ser un pueblo pequeño, conviene prever combustible y provisiones.",
-                "pt": "Ceibas conta com pontos de parada, churrascarias e casas de comida junto à estrada, ideais para uma pausa na viagem. Quanto à hospedagem, há pousadas e estâncias turísticas na região, além de opções complementares de chalés, bangalôs e campings em localidades próximas, como Villa Paranacito e Gualeguay. Por ser um povoado pequeno, é conveniente planejar o abastecimento de combustível e suprimentos.",
-                "en": "Ceibas has roadside rest stops, steakhouses and eateries beside the road, ideal for a break on a journey. Accommodation includes inns and tourist estancias in the area, with additional cabins, bungalows and campsites in nearby towns such as Villa Paranacito and Gualeguay. As it is a small town, it is advisable to plan ahead for fuel and supplies."
+                "es": "Ceibas cuenta con paradores, parrillas y casas de comidas junto a la ruta, ideales para una pausa en el viaje. En materia de alojamiento hay posadas y estancias turísticas en la zona, y opciones complementarias de cabañas, bungalows y campings en localidades cercanas como Villa Paranacito y Gualeguay. Al ser una localidad pequeña, conviene prever combustible y provisiones.",
+                "pt": "Ceibas conta com pontos de parada, churrascarias e casas de comida junto à estrada, ideais para uma pausa na viagem. Quanto à hospedagem, há pousadas e estâncias turísticas na região, além de opções complementares de chalés, bangalôs e campings em localidades próximas, como Villa Paranacito e Gualeguay. Por ser uma localidade pequena, é conveniente planejar o abastecimento de combustível e suprimentos.",
+                "en": "Ceibas has roadside rest stops, steakhouses and eateries beside the road, ideal for a break on a journey. Accommodation includes inns and tourist estancias in the area, with additional cabins, bungalows and campsites in nearby towns such as Villa Paranacito and Gualeguay. As it is a small community, it is advisable to plan ahead for fuel and supplies."
             },
             "category": "Servicios"
         }

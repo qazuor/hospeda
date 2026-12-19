@@ -8,7 +8,13 @@ import { PgDialect, type PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import { EVENTS as CONFIRMED_EVENTS } from '../../src/data-migrations/0027-add-confirmed-events-entre-rios-2026';
 import { EVENTS as ESTIMATED_EVENTS } from '../../src/data-migrations/0028-add-estimated-events-entre-rios';
-import { meta, translationPayload, up } from '../../src/data-migrations/0239-hos-3097-translations';
+import {
+    meta,
+    type SourceCorrection,
+    sourceCorrections,
+    translationPayload,
+    up
+} from '../../src/data-migrations/0239-hos-3097-translations';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 
@@ -145,6 +151,33 @@ function snapshot(live: Live): Live {
     return structuredClone(live);
 }
 
+function previousEs(kind: SourceCorrection['kind'], slug: string, field: string): string {
+    const correction = sourceCorrections.find(
+        (entry) => entry.kind === kind && entry.slug === slug && entry.field === field
+    );
+    if (!correction) throw new Error(`Missing correction ${kind}/${slug}/${field}`);
+    return correction.previousEs;
+}
+
+function payloadEs(correction: SourceCorrection): string | undefined {
+    if (correction.kind === 'post') {
+        const post = translationPayload.posts.find(({ slug }) => slug === correction.slug);
+        const field = correction.field as 'title' | 'summary' | 'content';
+        return post?.[field]?.es;
+    }
+    const destination = translationPayload.destinations.find(
+        ({ slug }) => slug === correction.slug
+    );
+    if (!destination) return undefined;
+    const faqMatch = /^faqs\[(\d+)]\.(question|answer)$/.exec(correction.field);
+    if (faqMatch) {
+        const faq = destination.faqs.find(({ index }) => index === Number(faqMatch[1]));
+        return faq?.[faqMatch[2] as 'question' | 'answer'].es;
+    }
+    const field = correction.field as 'summary' | 'description';
+    return destination[field]?.es;
+}
+
 describe('0239 HOS-3097 payload and baseline', () => {
     it('is a non-destructive required content-only migration with the exact measured scope', () => {
         expect(meta).toEqual({
@@ -242,6 +275,23 @@ describe('0239 HOS-3097 payload and baseline', () => {
             expect(item.name.es, `${item.slug} name`).toBe(source.name);
             expect(item.summary.es, `${item.slug} summary`).toBe(source.summary);
             expect(item.description.es, `${item.slug} description`).toBe(source.description);
+        }
+    });
+
+    it('declares the previous Spanish of every source the owner review reworded', () => {
+        // Arrange
+        const keys = sourceCorrections.map(({ kind, slug, field }) => `${kind}:${slug}:${field}`);
+
+        // Assert
+        expect(sourceCorrections).toHaveLength(38);
+        expect(new Set(keys).size).toBe(keys.length);
+        for (const correction of sourceCorrections) {
+            const current = payloadEs(correction);
+            const label = `${correction.kind}/${correction.slug}/${correction.field}`;
+            expect(current, label).toBeTypeOf('string');
+            expect(correction.previousEs, label).not.toBe(current);
+            // R2 only removed «pueblo» wording: every correction drops at least one.
+            expect(correction.previousEs, label).toMatch(/\bpueblo|\bpueblito|\bpueblerino/i);
         }
     });
 
@@ -414,6 +464,104 @@ describe('0239 HOS-3097 up()', () => {
         expect(postRow).toMatchObject({
             summaryI18n: post?.summary,
             contentI18n: post?.content
+        });
+    });
+
+    it('rewrites a Spanish source that still holds the reviewed original, then is idempotent', async () => {
+        // Arrange: a live DB seeded before the owner review (R2) still holds the old Spanish.
+        const live = liveFixture();
+        const destination = translationPayload.destinations.find(({ slug }) => slug === 'ceibas');
+        const faq = destination?.faqs.find(({ index }) => index === 4);
+        const post = translationPayload.posts.find(
+            ({ slug }) => slug === 'colonias-inmigrantes-del-litoral'
+        );
+        if (!destination || !faq || !post) throw new Error('Missing corrected payload items');
+        const oldSummary = previousEs('destination', 'ceibas', 'summary');
+        const oldAnswer = previousEs('destination', 'ceibas', 'faqs[4].answer');
+        const oldContent = previousEs('post', 'colonias-inmigrantes-del-litoral', 'content');
+        const destinationRow = [...live.destinations.values()][0];
+        if (!destinationRow) throw new Error('Missing destination row');
+        destinationRow.summary = oldSummary;
+        destinationRow.summaryI18n = { es: oldSummary, pt: oldSummary, en: '' };
+        live.faqs.set(
+            deterministicFixtureId({ seedKey: `destinationFaq:${destination.seedKey}:4` }),
+            sourceRow({ question: faq.question.es, answer: oldAnswer })
+        );
+        live.posts.set(
+            post.slug,
+            sourceRow({ title: post.title.es, summary: post.summary.es, content: oldContent })
+        );
+
+        // Act
+        const first = await up(buildCtx(live));
+        const afterFirst = snapshot(live);
+        const second = await up(buildCtx(live));
+
+        // Assert
+        expect(first.counts).toMatchObject({ sourcesCorrected: 3 });
+        expect(destinationRow).toMatchObject({
+            summary: destination.summary.es,
+            summaryI18n: destination.summary
+        });
+        expect(destinationRow.translationMeta).toMatchObject({
+            summary: {
+                pt: {
+                    sourceHash: computeTranslationSourceHash({ text: destination.summary.es }).hash
+                }
+            }
+        });
+        const faqRow = live.faqs.get(
+            deterministicFixtureId({ seedKey: `destinationFaq:${destination.seedKey}:4` })
+        );
+        expect(faqRow).toMatchObject({ answer: faq.answer.es, answerI18n: faq.answer });
+        expect(live.posts.get(post.slug)).toMatchObject({
+            content: post.content.es,
+            contentI18n: post.content
+        });
+        expect(second.counts).toMatchObject({
+            contentRowsUpdated: 0,
+            destinationFaqsUpdated: 0,
+            pairsWritten: 0,
+            sourcesCorrected: 0
+        });
+        expect(snapshot(live)).toEqual(afterFirst);
+    });
+
+    it('never rewrites a Spanish source an editor changed, and keeps edited translations', async () => {
+        // Arrange
+        const live = liveFixture();
+        const destination = translationPayload.destinations.find(({ slug }) => slug === 'ceibas');
+        if (!destination) throw new Error('Missing Ceibas');
+        const oldSummary = previousEs('destination', 'ceibas', 'summary');
+        const row = [...live.destinations.values()][0];
+        if (!row) throw new Error('Missing destination row');
+        row.summary = `${oldSummary} Editado por un operador.`;
+        row.description = destination.description.es;
+        const edited = row.summary;
+        const faqId = deterministicFixtureId({
+            seedKey: `destinationFaq:${destination.seedKey}:4`
+        });
+        const oldAnswer = previousEs('destination', 'ceibas', 'faqs[4].answer');
+        const faq = destination.faqs.find(({ index }) => index === 4);
+        if (!faq) throw new Error('Missing Ceibas FAQ 4');
+        live.faqs.set(faqId, {
+            ...sourceRow({ question: faq.question.es, answer: oldAnswer }),
+            answerI18n: { es: oldAnswer, pt: 'Resposta revisada por uma pessoa', en: '' }
+        });
+
+        // Act
+        await up(buildCtx(live));
+
+        // Assert
+        expect(row.summary).toBe(edited);
+        expect(row.summaryI18n).toBeNull();
+        expect(live.faqs.get(faqId)).toMatchObject({
+            answer: faq.answer.es,
+            answerI18n: {
+                es: faq.answer.es,
+                pt: 'Resposta revisada por uma pessoa',
+                en: faq.answer.en
+            }
         });
     });
 
