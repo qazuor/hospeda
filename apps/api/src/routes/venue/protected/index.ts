@@ -32,6 +32,7 @@ import { protectedCreateVenueReviewRoute } from './createReview';
 import { protectedDeleteVenueMenuFileRoute } from './deleteMenuFile';
 import { protectedDeleteVenuePromotionRoute } from './deletePromotion';
 import { protectedVenueEngagementRoute } from './engagement';
+import { protectedGetVenueEventStatsRoute } from './eventStats';
 import { protectedGetVenueByIdRoute } from './getById';
 import { protectedGetVenueDailySpecialsRoute } from './getDailySpecials';
 import { protectedGetVenueEventsRoute } from './getEvents';
@@ -196,6 +197,11 @@ app.route('/', protectedPutVenueDailySpecialsRoute);
 // GET /{id}/events — read the agenda. NOT entitlement-gated: an owner whose
 // plan no longer grants it still owns the rows, and only writing is paid.
 app.route('/', protectedGetVenueEventsRoute);
+
+// GET /{id}/events/stats — per-event statistics (HOS-2265). Gated on
+// venue_event_stats (venue premium, or the advanced-stats add-on). Three
+// literal segments, so ordering relative to /{id}/events is defensive only.
+app.route('/', protectedGetVenueEventStatsRoute);
 
 // PUT /{id}/events — replace the agenda. Gated on MANAGE_VENUE_EVENTS
 // (venue-pro and above).

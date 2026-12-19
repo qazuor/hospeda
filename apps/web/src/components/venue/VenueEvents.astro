@@ -147,7 +147,7 @@ const entries = venueEvents.map((event) => ({
 
     <ul class="venue-venue-events__list">
         {entries.map(({ event, schedule, ticketHref }) => (
-            <li class="venue-venue-events__item">
+            <li class="venue-venue-events__item" data-venue-event-id={event.id}>
                 <div class="venue-venue-events__item-main">
                     <span class="venue-venue-events__item-title">{event.title}</span>
                     <span class="venue-venue-events__item-schedule">{schedule}</span>
