@@ -157,6 +157,36 @@ export function isVenueEventLive(input: {
 }
 
 /**
+ * Counts the agenda entries that consume the venue's active-event plan slots.
+ *
+ * A switched-on weekly consumes one slot only when recurrence is allowed by the
+ * owner's plan. A switched-on one-off consumes one while it is live; the shared
+ * lifecycle helpers remain the only definition of "past". Inactive entries and
+ * weeklies parked by plan consume none.
+ *
+ * @param input.events - Events of ONE venue, either stored or the resulting draft.
+ * @param input.now - Clock used for every event in this count.
+ * @param input.recurrenceAllowed - Whether the effective plan grants weekly events.
+ * @returns The number of active events in that venue.
+ */
+export function countActiveVenueEvents(input: {
+    readonly events: readonly (VenueEventTiming & { readonly isActive: boolean })[];
+    readonly now: Date;
+    readonly recurrenceAllowed: boolean;
+}): number {
+    let count = 0;
+    for (const event of input.events) {
+        if (!event.isActive) continue;
+        if (event.recurrence === 'weekly') {
+            if (input.recurrenceAllowed) count += 1;
+            continue;
+        }
+        if (isVenueEventLive({ event, now: input.now })) count += 1;
+    }
+    return count;
+}
+
+/**
  * Splits an agenda into the entries that are not past and the ones that are.
  * Order is preserved inside each side.
  *
