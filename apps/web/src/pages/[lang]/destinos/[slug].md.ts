@@ -25,11 +25,19 @@ export const GET: APIRoute = ({ params, request }) =>
         fetchDetail: ({ slug }) => destinationsApi.getBySlug({ slug }),
         loadSupplement: createDestinationSupplement({
             fetchers: {
-                // The same three reads, with the same arguments, as the page.
+                // The same reads, with the same arguments, as the page.
                 getAccommodations: ({ destinationId }) =>
                     accommodationsApi.getByDestination({ destinationId }),
                 listEvents: ({ destinationId }) => eventsApi.list({ pageSize: 3, destinationId }),
-                getStats: ({ id }) => destinationsApi.getStats({ id })
+                getStats: ({ id }) => destinationsApi.getStats({ id }),
+                // HOS-3154: a department's child cities, the read its page makes.
+                listDepartmentCities: ({ ancestorId }) =>
+                    destinationsApi.list({
+                        ancestorId,
+                        destinationType: 'CITY',
+                        includeEventCount: true,
+                        pageSize: 100
+                    })
             }
         })
     });

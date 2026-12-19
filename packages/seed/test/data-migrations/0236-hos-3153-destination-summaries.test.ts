@@ -32,6 +32,21 @@ function writeField(row: Row, field: string, value: string) {
     else throw new Error(`Cannot write ${field}`);
 }
 
+/**
+ * The baseline as 0236 leaves it. HOS-3154's data-migration 0237 later rewrites
+ * the Departamento Uruguay fixture, so for that one row the baseline no longer
+ * equals 0236's output; every other row must still match the baseline exactly.
+ */
+const supersededByLaterMigration = new Set([departamentoUruguay.id]);
+
+function expectedAfter0236(fixture: (typeof fixtures)[number]) {
+    const row = structuredClone(fixture);
+    for (const { seedKey, field, to } of fieldChanges) {
+        if (seedKey === fixture.id) writeField(row, field, to);
+    }
+    return row;
+}
+
 function seedRows() {
     const rows = new Map(fixtures.map((fixture) => [fixture.id, structuredClone(fixture)]));
     for (const { seedKey, field, from } of fieldChanges) {
@@ -115,7 +130,9 @@ describe('0236 HOS-3153 destination summaries', () => {
             destructive: false
         });
         expect(result.counts).toEqual({ fieldsUpdated: 6 });
-        expect(fixtures.map(({ id }) => rows.get(id))).toEqual(fixtures);
+        expect(fixtures.map(({ id }) => rows.get(id))).toEqual(fixtures.map(expectedAfter0236));
+        const current = fixtures.filter(({ id }) => !supersededByLaterMigration.has(id));
+        expect(current.map(expectedAfter0236)).toEqual(current);
         expect(rows.get(unrelatedKey)).toEqual(unrelated);
     });
 

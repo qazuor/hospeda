@@ -1,0 +1,69 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "111-destination-departamento-tala",
+    "slug": "departamento-tala",
+    "name": "Departamento Tala",
+    "summary": "El departamento Tala tiene su cabecera en Rosario del Tala, donde hay un parque balneario sobre el río Gualeguay, la Casa de Martiniano Leguizamón y un carnaval con más de un siglo de historia.",
+    "description": "## El departamento Tala\n\nEl departamento Tala está en la provincia de Entre Ríos y su cabecera es Rosario del Tala. Tiene una superficie de 2.663 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 31.309 habitantes según los resultados definitivos del Censo 2022 del INDEC. El departamento se llama Tala, no «Rosario del Tala».\n\n## Localidades\n\nAdemás de Rosario del Tala, son municipios del departamento Maciá y Gobernador Mansilla. En Hospeda podés buscar alojamiento en Rosario del Tala.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14.\n\nDesde Rosario del Tala, la cabecera, hay unos 90 km hasta Concepción del Uruguay por la Ruta Provincial 39, unos 170 km hasta Paraná por la Ruta Nacional 12 y unos 340 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nSobre el río Gualeguay está el parque balneario municipal, con camping, proveeduría, cantina y espacios para practicar deportes náuticos. En Rosario del Tala también podés recorrer el Museo Municipal, la histórica Casa de Martiniano Leguizamón y la Vieja Calera.\n\n## Fiestas\n\nEl tradicional Carnaval de Rosario del Tala tiene más de un siglo de historia.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-32.3167",
+            "long": "-59.1500"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1779178111/hospeda/seed/required/destinations/016-destination-rosario-del-tala/featured.webp",
+            "caption": "Paisajes rurales de Rosario del Tala",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Tala, Entre Ríos: Rosario del Tala | Hospeda",
+        "description": "Conocé el departamento Tala, en Entre Ríos: el balneario sobre el río Gualeguay, su museo y el carnaval de Rosario del Tala. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Tala",
+            "Entre Ríos",
+            "Rosario del Tala",
+            "Maciá",
+            "Gobernador Mansilla"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Cuál es la cabecera del departamento Tala?",
+            "answer": "Rosario del Tala. El departamento se llama Tala, no «Rosario del Tala».",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué otras localidades tiene el departamento Tala?",
+            "answer": "Además de Rosario del Tala, son municipios Maciá y Gobernador Mansilla.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué se puede hacer en Rosario del Tala?",
+            "answer": "Ir al parque balneario municipal sobre el río Gualeguay, con camping y deportes náuticos, y recorrer el Museo Municipal y la Casa de Martiniano Leguizamón.",
+            "category": "Qué hacer"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

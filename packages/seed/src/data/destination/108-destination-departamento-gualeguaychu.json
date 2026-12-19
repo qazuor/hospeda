@@ -1,0 +1,75 @@
+{
+    "$schema": "../../schemas/destination.schema.json",
+    "id": "108-destination-departamento-gualeguaychu",
+    "slug": "departamento-gualeguaychu",
+    "name": "Departamento Gualeguaychú",
+    "summary": "El departamento Gualeguaychú tiene su cabecera en Gualeguaychú, la Capital del Carnaval del País, y suma las Termas del Guaychú y los municipios de Urdinarrain y Larroque.",
+    "description": "## El departamento Gualeguaychú\n\nEl departamento Gualeguaychú está en la provincia de Entre Ríos y su cabecera es la ciudad de Gualeguaychú. Tiene una superficie de 7.086 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 126.147 habitantes según los resultados definitivos del Censo 2022 del INDEC.\n\n## Localidades\n\nSus municipios son Gualeguaychú, Urdinarrain, Larroque, Pueblo General Belgrano, Aldea San Antonio, Enrique Carbó y Gilbert. En Hospeda podés buscar alojamiento en Gualeguaychú, Urdinarrain y Larroque.\n\n## Rutas y distancias\n\nLa Ruta Nacional 14 tiene varios accesos a Gualeguaychú. La Ruta Nacional 136 está dentro del departamento y llega al puente Libertador General San Martín, que cruza a Fray Bentos.\n\nDesde Gualeguaychú, la cabecera, hay unos 70 km hasta Concepción del Uruguay por la Ruta Nacional 14, unos 290 km hasta Paraná por la Ruta Provincial 20 y la Ruta Nacional 12, y unos 230 km hasta Buenos Aires por las rutas nacionales 14, 12 y 9.\n\n## Qué conocer\n\nGualeguaychú es conocida como la Capital del Carnaval del País, y su corsódromo fue el primero de la Argentina. Las Termas del Guaychú tienen piscinas al aire libre y cubiertas. En el casco histórico están el Museo Azotea Lapalma, la Casa de Haedo, Monumento Histórico Nacional, y la Catedral San José.\n\nEn 2024, Urdinarrain fue uno de los 8 pueblos argentinos seleccionados para Best Tourism Villages de ONU Turismo. En Larroque están el Museo La Tera, casa de la escritora María Esther de Miguel, y Paso Corralito.\n\n## Fiestas\n\nAdemás del carnaval de Gualeguaychú, Urdinarrain celebra la Fiesta Provincial del Caballo, el Encuentro del Acordeón y la Fiesta Regional de la Cerveza.",
+    "isFeatured": false,
+    "moderationState": "APPROVED",
+    "reviewsCount": 0,
+    "averageRating": 0,
+    "destinationType": "DEPARTMENT",
+    "parentDestinationId": "102-destination-entre-rios",
+    "location": {
+        "state": "Entre Ríos",
+        "zipCode": null,
+        "country": "Argentina",
+        "city": null,
+        "coordinates": {
+            "lat": "-33.0095",
+            "long": "-58.5123"
+        }
+    },
+    "media": {
+        "featuredImage": {
+            "url": "https://res.cloudinary.com/djqdu6u93/image/upload/v1778001489/hospeda/seed/required/destinations/005-destination-gualeguaychu/featured.webp",
+            "caption": "Vista panorámica de Gualeguaychú y su carnaval",
+            "attribution": {
+                "photographer": "qazuor",
+                "license": "Owned"
+            },
+            "moderationState": "APPROVED"
+        },
+        "gallery": []
+    },
+    "seo": {
+        "title": "Departamento Gualeguaychú, Entre Ríos: carnaval | Hospeda",
+        "description": "Conocé el departamento Gualeguaychú, en Entre Ríos: el Carnaval del País, las Termas del Guaychú, Urdinarrain y Larroque. Encontrá dónde alojarte.",
+        "keywords": [
+            "Departamento Gualeguaychú",
+            "Entre Ríos",
+            "Gualeguaychú",
+            "Urdinarrain",
+            "Larroque",
+            "carnaval"
+        ]
+    },
+    "tagIds": ["016-tag-entre-rios"],
+    "faqs": [
+        {
+            "question": "¿Qué ciudades tiene el departamento Gualeguaychú?",
+            "answer": "Gualeguaychú (la cabecera), Urdinarrain, Larroque, Pueblo General Belgrano, Aldea San Antonio, Enrique Carbó y Gilbert son sus municipios.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿A cuántos kilómetros de Buenos Aires está Gualeguaychú?",
+            "answer": "230 km por las rutas nacionales 14, 12 y 9, según el portal de turismo de la Nación.",
+            "category": "Cómo llegar"
+        },
+        {
+            "question": "¿Cuántos habitantes tiene el departamento Gualeguaychú?",
+            "answer": "126.147 según los resultados definitivos del Censo 2022 del INDEC.",
+            "category": "Ubicación"
+        },
+        {
+            "question": "¿Qué reconocimiento tiene Urdinarrain?",
+            "answer": "En 2024 fue uno de los 8 pueblos argentinos seleccionados para Best Tourism Villages de ONU Turismo.",
+            "category": "Cultura"
+        }
+    ],
+    "attractionIds": [],
+    "visibility": "PUBLIC",
+    "accommodationsCount": 0,
+    "lifecycleState": "ACTIVE"
+}

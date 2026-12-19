@@ -21,16 +21,19 @@ const failed = { ok: false, error: { status: 500 } };
 function fetchers({
     accommodations = okList([]),
     events = okList([], 0),
-    stats = okStats({ accommodationsCount: 0, attractionsCount: 0, eventsCount: 0 })
+    stats = okStats({ accommodationsCount: 0, attractionsCount: 0, eventsCount: 0 }),
+    departmentCities = okList([], 0)
 }: {
     readonly accommodations?: unknown;
     readonly events?: unknown;
     readonly stats?: unknown;
+    readonly departmentCities?: unknown;
 } = {}) {
     return {
         getAccommodations: vi.fn(async () => accommodations),
         listEvents: vi.fn(async () => events),
-        getStats: vi.fn(async () => stats)
+        getStats: vi.fn(async () => stats),
+        listDepartmentCities: vi.fn(async () => departmentCities)
     };
 }
 
@@ -48,6 +51,7 @@ describe('createDestinationSupplement — the page noindex decision (resolveDest
         expect(deps.getAccommodations).toHaveBeenCalledWith({ destinationId: DEST_ID });
         expect(deps.listEvents).toHaveBeenCalledWith({ destinationId: DEST_ID });
         expect(deps.getStats).toHaveBeenCalledWith({ id: DEST_ID });
+        expect(deps.listDepartmentCities).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -86,6 +90,46 @@ describe('createDestinationSupplement — the page noindex decision (resolveDest
         const supplement = await load({ payload: { id: DEST_ID, attractions: [] } });
 
         expect(supplement).toEqual({ contentNoindex: false, degraded: true });
+    });
+});
+
+describe('createDestinationSupplement — departments (HOS-3154)', () => {
+    const payload = { id: DEST_ID, destinationType: 'DEPARTMENT', attractions: [] };
+
+    it('is indexable when a child city is, reading the cities the page reads', async () => {
+        const deps = fetchers({
+            departmentCities: okList(
+                [{ accommodationsCount: 0, attractions: [], eventsCount: 2 }],
+                1
+            )
+        });
+        const load = createDestinationSupplement({ fetchers: deps });
+
+        const supplement = await load({ payload });
+
+        expect(supplement).toEqual({ contentNoindex: false, degraded: false });
+        expect(deps.listDepartmentCities).toHaveBeenCalledWith({ ancestorId: DEST_ID });
+    });
+
+    it('is noindex when every child city is thin', async () => {
+        const load = createDestinationSupplement({
+            fetchers: fetchers({
+                departmentCities: okList(
+                    [{ accommodationsCount: 0, attractions: [], eventsCount: 0 }],
+                    1
+                )
+            })
+        });
+
+        expect(await load({ payload })).toEqual({ contentNoindex: true, degraded: false });
+    });
+
+    it('a failed child-city read fails open and degrades the twin', async () => {
+        const load = createDestinationSupplement({
+            fetchers: fetchers({ departmentCities: failed })
+        });
+
+        expect(await load({ payload })).toEqual({ contentNoindex: false, degraded: true });
     });
 });
 

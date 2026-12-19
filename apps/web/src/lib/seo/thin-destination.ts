@@ -22,6 +22,14 @@ export interface DestinationCounts {
 }
 
 /**
+ * `DestinationTypeEnum.DEPARTMENT` — hierarchy level 3 (see
+ * `packages/schemas/src/enums/destination-type.enum.ts`). A department holds no
+ * listings of its own (its cities do), so its own counts are always zero and the
+ * thin predicate must look at its child cities instead (HOS-3154).
+ */
+export const DESTINATION_TYPE_DEPARTMENT = 'DEPARTMENT' as const;
+
+/**
  * Decide whether a destination is thin/empty (no accommodations, events, or
  * attractions) and therefore must be `noindex`ed and excluded from the sitemap.
  *
@@ -41,6 +49,40 @@ export function isThinDestination(counts: DestinationCounts): boolean {
 }
 
 /**
+ * The shared thin predicate with the department exception (HOS-3154).
+ *
+ * A department's own counts are always zero (it holds no listings itself), so
+ * the plain {@link isThinDestination} would de-index all ten departments. A
+ * department is instead indexable when at least one of its child cities is
+ * indexable (not thin). Every other level (country, region, province, city,
+ * town, neighborhood) keeps the own-counts rule — this is never widened.
+ *
+ * The destination detail page and the dynamic sitemap both call THIS function,
+ * so they cannot drift apart on the rule (the same guarantee HOS-3082 gave
+ * {@link isThinDestination}).
+ *
+ * @param params.counts - The destination's own counts (ignored for a department).
+ * @param params.destinationType - The destination's hierarchy type.
+ * @param params.childCityCounts - Counts of the department's child cities, when
+ *   the caller resolved them. Empty when the destination has none.
+ * @returns `true` when the destination must be `noindex`ed and sitemap-excluded.
+ */
+export function isThinDestinationWithChildren({
+    counts,
+    destinationType,
+    childCityCounts
+}: {
+    readonly counts: DestinationCounts;
+    readonly destinationType?: string | null;
+    readonly childCityCounts?: readonly DestinationCounts[];
+}): boolean {
+    if (destinationType === DESTINATION_TYPE_DEPARTMENT) {
+        return (childCityCounts ?? []).every((city) => isThinDestination(city));
+    }
+    return isThinDestination(counts);
+}
+
+/**
  * Outage-aware wrapper of {@link isThinDestination} for the detail page (HOS-1386).
  * Takes an object and returns a primitive on purpose (RO-RO on input only).
  *
@@ -55,13 +97,17 @@ export function isThinDestination(counts: DestinationCounts): boolean {
  */
 export function shouldNoindexThinDestination({
     counts,
-    countsUnavailable
+    countsUnavailable,
+    destinationType,
+    childCityCounts
 }: {
     readonly counts: DestinationCounts;
     readonly countsUnavailable: boolean;
+    readonly destinationType?: string | null;
+    readonly childCityCounts?: readonly DestinationCounts[];
 }): boolean {
     if (countsUnavailable) return false;
-    return isThinDestination(counts);
+    return isThinDestinationWithChildren({ counts, destinationType, childCityCounts });
 }
 
 /**
@@ -93,4 +139,48 @@ export function destinationListItemCounts(item: DestinationListItem): Destinatio
         attractionsCount: Array.isArray(item.attractions) ? item.attractions.length : undefined,
         eventsCount: item.eventsCount ?? undefined
     };
+}
+
+/** The hierarchy fields {@link groupDepartmentChildCities} reads from a catalog row. */
+export interface DestinationHierarchyRow {
+    readonly id?: string | null;
+    readonly destinationType?: string | null;
+    readonly path?: string | null;
+}
+
+/**
+ * Groups the CITY rows of a destination catalog under each DEPARTMENT row whose
+ * materialized `path` they sit under (HOS-3154). The public list exposes no
+ * `parentDestinationId`, so the match is by path, with the separator included
+ * in the prefix: `…/departamento-colon/` never matches `…/departamento-colonia/x`.
+ *
+ * It matches every CITY descendant, as the detail page's `ancestorId` read does,
+ * so the sitemap and `llms.txt` (which hold the whole catalog) feed
+ * {@link isThinDestinationWithChildren} the same set of cities the page reads.
+ *
+ * @param params.rows - The whole public destination catalog.
+ * @returns The child-city rows keyed by department id (an empty array for a
+ *   department with none).
+ */
+export function groupDepartmentChildCities<T extends DestinationHierarchyRow>({
+    rows
+}: {
+    readonly rows: readonly T[];
+}): ReadonlyMap<string, readonly T[]> {
+    const byDepartment = new Map<string, readonly T[]>();
+    for (const department of rows) {
+        if (department.destinationType !== DESTINATION_TYPE_DEPARTMENT) continue;
+        if (!department.id || !department.path) continue;
+        const prefix = `${department.path.replace(/\/+$/, '')}/`;
+        byDepartment.set(
+            department.id,
+            rows.filter(
+                (row) =>
+                    row.destinationType === 'CITY' &&
+                    typeof row.path === 'string' &&
+                    row.path.startsWith(prefix)
+            )
+        );
+    }
+    return byDepartment;
 }

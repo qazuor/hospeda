@@ -18,7 +18,12 @@ import {
     latestSitemapLastmod,
     sitemapUnavailable
 } from './sitemap-xml';
-import { destinationListItemCounts, isThinDestination } from './thin-destination';
+import {
+    type DestinationCounts,
+    destinationListItemCounts,
+    groupDepartmentChildCities,
+    isThinDestinationWithChildren
+} from './thin-destination';
 import { resolveTranslatedLocales } from './translation-indexability';
 import { fetchVenueSitemapCollections } from './venue-collection-sitemap';
 
@@ -96,6 +101,26 @@ function imageUrls({ item, siteUrl }: { item: SitemapCatalogItem; siteUrl: strin
     return [...images];
 }
 
+/**
+ * Resolves, for every DEPARTMENT in the list, the counts of its child cities
+ * (HOS-3154), via the shared {@link groupDepartmentChildCities} (path match with
+ * the separator included). The thin predicate uses this to index a department
+ * that holds no listings of its own but has an indexable city.
+ *
+ * @param items - The full public destination catalog (fetched with
+ *   `includeEventCount=true`).
+ * @returns Counts of child cities keyed by department id.
+ */
+export function departmentChildCityCounts(
+    items: readonly SitemapCatalogItem[]
+): ReadonlyMap<string, readonly DestinationCounts[]> {
+    const counts = new Map<string, readonly DestinationCounts[]>();
+    for (const [id, cities] of groupDepartmentChildCities({ rows: items })) {
+        counts.set(id, cities.map(destinationListItemCounts));
+    }
+    return counts;
+}
+
 function buildGroupEntries({
     siteUrl,
     apiUrl,
@@ -159,9 +184,20 @@ function buildGroupEntries({
 
         const { kind: entityKind } = config;
         const entries = listing(config.listing, items);
+        const departmentCities =
+            entityKind === 'destination'
+                ? departmentChildCityCounts(items)
+                : new Map<string, readonly DestinationCounts[]>();
         for (const item of eventDetails ?? items) {
             if (!item.slug) continue;
-            if (entityKind === 'destination' && isThinDestination(destinationListItemCounts(item)))
+            if (
+                entityKind === 'destination' &&
+                isThinDestinationWithChildren({
+                    counts: destinationListItemCounts(item),
+                    destinationType: item.destinationType,
+                    childCityCounts: departmentCities.get(item.id ?? '')
+                })
+            )
                 continue;
             // HOS-3086: a superseded edition answers 301 to its successor, so it is not canonical.
             if (entityKind === 'event' && isSupersededEvent({ event: item })) continue;
