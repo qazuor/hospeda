@@ -15,7 +15,8 @@ import {
 } from '@repo/db';
 import {
     OWNER_PLAN_REMOVED_TOURIST_ENTITLEMENT_KEYS,
-    OWNER_PLAN_REMOVED_TOURIST_LIMIT_KEYS
+    OWNER_PLAN_REMOVED_TOURIST_LIMIT_KEYS,
+    PRODUCTION_PLAN_FEATURED_LISTING_REMOVALS
 } from '../../catalog/next-version-entitlements.js';
 import { logger } from '../../utils/logger.js';
 
@@ -27,6 +28,8 @@ export interface ReanchorVersionSnapshot {
     readonly planId: string;
     /** Vertical both versions belong to. */
     readonly vertical: string;
+    /** Slug of the plan both versions belong to. */
+    readonly planSlug: string;
     /** Whether the version grants Tourist VIP by inheritance (`plan_version.inherits_tourist_vip`). */
     readonly inheritsTouristVip: boolean;
     /** Billing options (one per cycle) of the version. */
@@ -84,6 +87,28 @@ function mayDropTouristKey(input: {
 }
 
 /**
+ * Whether the target may deliberately omit `featured_listing` under HOS-2943 D8.
+ * The exception is tied to both snapshots being the exact Pro plan named by the
+ * owner decision; it never extends to another key, plan, or to reducing a kept key.
+ */
+function mayDropFeaturedListing(input: {
+    readonly from: ReanchorVersionSnapshot;
+    readonly to: ReanchorVersionSnapshot;
+    readonly key: string;
+}): boolean {
+    return (
+        input.key === 'featured_listing' &&
+        input.from.planSlug === input.to.planSlug &&
+        PRODUCTION_PLAN_FEATURED_LISTING_REMOVALS.some(
+            ({ vertical, slug }) =>
+                input.from.vertical === vertical &&
+                input.to.vertical === vertical &&
+                input.from.planSlug === slug
+        )
+    );
+}
+
+/**
  * Throws unless `to` can safely replace `from` under live subscriptions: same
  * plan, same vertical, identical price per cycle, and a superset of
  * entitlements (no quota shrunk) and limits (no value reduced).
@@ -91,8 +116,10 @@ function mayDropTouristKey(input: {
  * One explicit exception (HOS-2398, owner option B): on an owner vertical, when
  * both versions inherit Tourist VIP, the target may OMIT the tourist keys listed
  * in `OWNER_PLAN_REMOVED_TOURIST_ENTITLEMENT_KEYS` / `OWNER_PLAN_REMOVED_TOURIST_LIMIT_KEYS`,
- * because the subscriber keeps receiving them through the inheritance. Any other
- * removal or reduction still refuses, and a kept tourist limit may not shrink.
+ * because the subscriber keeps receiving them through the inheritance. A second,
+ * independent exception (HOS-2943 D8) lets only the three declared Pro plans omit
+ * `featured_listing`, because the owner deliberately moved that capability to
+ * Premium. Any other removal or reduction still refuses, and a kept key may not shrink.
  *
  * @param input - The two version snapshots.
  * @throws Error naming the first violated rule.
@@ -119,12 +146,14 @@ export function assertReanchorCompatible(input: {
         from.entitlements.some((old) => {
             const next = byEntitlement.get(old.key);
             if (!next)
-                return !mayDropTouristKey({
-                    from,
-                    to,
-                    key: old.key,
-                    removable: REMOVABLE_ENTITLEMENT_KEYS
-                });
+                return (
+                    !mayDropTouristKey({
+                        from,
+                        to,
+                        key: old.key,
+                        removable: REMOVABLE_ENTITLEMENT_KEYS
+                    }) && !mayDropFeaturedListing({ from, to, key: old.key })
+                );
             const quotaShrunk = (before: number | null, after: number | null) =>
                 before === null ? after !== null : after !== null && after < before;
             return (
@@ -256,7 +285,7 @@ export async function reanchorSubscriptionsToVersion(input: {
         .limit(1);
     if (!from || !to) throw new Error('Both plan versions must exist');
     const [plan] = await db
-        .select({ vertical: plans.vertical })
+        .select({ vertical: plans.vertical, slug: plans.slug })
         .from(plans)
         .where(eq(plans.id, from.planId))
         .limit(1);
@@ -300,6 +329,7 @@ export async function reanchorSubscriptionsToVersion(input: {
         from: {
             planId: from.planId,
             vertical: from.vertical,
+            planSlug: plan.slug,
             inheritsTouristVip: from.inheritsTouristVip,
             options: fromOptions,
             entitlements: oldEntitlements,
@@ -308,6 +338,7 @@ export async function reanchorSubscriptionsToVersion(input: {
         to: {
             planId: to.planId,
             vertical: to.vertical,
+            planSlug: plan.slug,
             inheritsTouristVip: to.inheritsTouristVip,
             options: toOptions,
             entitlements: newEntitlements,

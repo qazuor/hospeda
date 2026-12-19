@@ -27,7 +27,7 @@ import { PostalAddressReadSchema } from '../../common/postal-address.schema.js';
 import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { VenueDailySpecialPublicSchema } from './subtypes/venue.daily-special.schema.js';
-import { VenueEventPublicSchema } from './subtypes/venue.event.schema.js';
+import { VenueEventPublicFeaturedSchema } from './subtypes/venue.event.schema.js';
 import { VenueMenuSectionPublicSchema } from './subtypes/venue.menu.schema.js';
 import { VenueSchema } from './venue.schema.js';
 
@@ -346,7 +346,7 @@ export const VenuePublicSchema = VenueSchema.pick({
      * venue payload carrying a field by that name would read, to every
      * consumer that already knows the other one, as the wrong thing.
      */
-    venueEvents: z.array(VenueEventPublicSchema).optional(),
+    venueEvents: z.array(VenueEventPublicFeaturedSchema).optional(),
     /** Presence-only card badge; reveals neither promotion titles nor benefits. */
     promoBadge: VenuePromoBadgeSchema.optional()
 });

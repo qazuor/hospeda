@@ -619,11 +619,11 @@
         },
         "owner-pro": {
             "name": "Profissional",
-            "description": "Anúncio em destaque, conteúdo mais completo para sua hospedagem e mais espaço para fazer seu negócio crescer."
+            "description": "Conteúdo mais completo para sua hospedagem e mais espaço para fazer seu negócio crescer."
         },
         "owner-premium": {
             "name": "Premium",
-            "description": "Tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
+            "description": "Anúncio em destaque, tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
         },
         "tourist-free": {
             "name": "Grátis",

@@ -54,6 +54,9 @@
         "promo": "Deal",
         "promoNow": "Now"
     },
+    "events": {
+        "featured": "Featured"
+    },
     "detail": {
         "address": {
             "title": "Find us",

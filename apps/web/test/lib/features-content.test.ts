@@ -152,12 +152,12 @@ describe('features-content — brochure cupo spot-checks', () => {
         expect(row?.cells.map(cellDisplayValue)).toEqual(['no', '10', '25']);
     });
 
-    it('Anfitriones "listado destacado" (featuredListing): Básico=addon, Pro=yes, Premium=yes', () => {
+    it('Anfitriones "listado destacado" (featuredListing): Básico=addon, Pro=addon, Premium=yes', () => {
         const row = ANFITRIONES_TABLE_ROWS.find(
             (r) => r.labelKey === 'features.anfitriones.table.rows.featuredListing.label'
         );
         expect(row).toBeDefined();
-        expect(row?.cells.map((c) => c.kind)).toEqual(['addon', 'yes', 'yes']);
+        expect(row?.cells.map((c) => c.kind)).toEqual(['addon', 'addon', 'yes']);
     });
 });
 

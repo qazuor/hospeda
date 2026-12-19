@@ -186,6 +186,59 @@ describe('GET /public/venues/slug/:slug: ticket link (HOS-2255)', () => {
     });
 });
 
+describe('GET /public/venues/slug/:slug: featured mark per event (HOS-2279)', () => {
+    async function getEvents(): Promise<Array<{ title: string; isFeatured: boolean }>> {
+        const res = await app.request('/api/v1/public/venues/slug/boliche', {
+            headers: PUBLIC_HEADERS
+        });
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as {
+            data: { venueEvents: Array<{ title: string; isFeatured: boolean }> };
+        };
+        return body.data.venueEvents;
+    }
+
+    it('marks every event isFeatured:true when the venue is featured', async () => {
+        venueSvc.getBySlug.mockResolvedValue({
+            data: { ...makeVenue(), featuredByEntitlement: true }
+        });
+        serve([
+            event({ title: 'Uno', date: '2026-11-18' }),
+            event({ title: 'Dos', date: '2026-11-19' })
+        ]);
+
+        const result = await getEvents();
+
+        expect(result.map((e) => [e.title, e.isFeatured])).toEqual([
+            ['Uno', true],
+            ['Dos', true]
+        ]);
+    });
+
+    it('marks events isFeatured:false, and keeps them, when the venue is not featured', async () => {
+        serve([
+            event({ title: 'Uno', date: '2026-11-18' }),
+            event({ title: 'Dos', date: '2026-11-19' })
+        ]);
+
+        const result = await getEvents();
+
+        expect(result.map((e) => [e.title, e.isFeatured])).toEqual([
+            ['Uno', false],
+            ['Dos', false]
+        ]);
+    });
+
+    it('treats a null featuredByEntitlement as not featured', async () => {
+        venueSvc.getBySlug.mockResolvedValue({
+            data: { ...makeVenue(), featuredByEntitlement: null }
+        });
+        serve([event({ title: 'Uno', date: '2026-11-18' })]);
+
+        expect((await getEvents()).map((e) => e.isFeatured)).toEqual([false]);
+    });
+});
+
 describe('GET /public/venues/slug/:slug: past one-off events (HOS-2254)', () => {
     it('TEST:AC-1 hides a one-off event that ended yesterday and keeps a future one', async () => {
         serve([
