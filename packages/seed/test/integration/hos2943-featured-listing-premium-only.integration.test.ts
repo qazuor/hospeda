@@ -1,5 +1,5 @@
 /**
- * HOS-2943 migration 0241 against a real, migrated PostgreSQL scratch database.
+ * HOS-2943 migration 0242 against a real, migrated PostgreSQL scratch database.
  * The SQL baseline supplies accommodation's historical grants and 0194 supplies the
  * venue/experience ones, exactly as on a fresh database running the content migrations.
  * The suite proves Premium-only publication, live and queued re-anchoring, idempotence,
@@ -24,7 +24,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PRODUCTION_PLAN_FEATURED_LISTING_REMOVALS } from '../../src/catalog/next-version-entitlements.js';
 import { up as up0194 } from '../../src/data-migrations/0194-hos-2180-featured-listing-venue-experience-grant.js';
-import { up } from '../../src/data-migrations/0241-hos-2943-featured-listing-premium-only.js';
+import { up } from '../../src/data-migrations/0242-hos-2943-featured-listing-premium-only.js';
 import { scratchDatabase } from './support/scratch-database.js';
 
 const database = scratchDatabase({ name: 'hospeda_it_hos2943_pro' });
@@ -118,7 +118,7 @@ async function anchor(input: {
 const rowKey = (row: { key: string; planQuota: number | null; trialQuota: number | null }) =>
     `${row.key}:${row.planQuota}:${row.trialQuota}`;
 
-describe('HOS-2943 migration 0241 (real database)', () => {
+describe('HOS-2943 migration 0242 (real database)', () => {
     it('converges a fresh baseline to Premium-only, moves live and queued rows, and is idempotent', async () => {
         // Arrange
         const before = new Map<string, Awaited<ReturnType<typeof currentVersion>>>();
