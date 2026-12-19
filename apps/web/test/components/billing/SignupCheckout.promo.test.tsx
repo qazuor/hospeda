@@ -39,7 +39,7 @@ const text = (el: HTMLElement) => (el.textContent ?? '').replace(/\s+/g, ' ');
 beforeEach(() => vi.resetAllMocks());
 
 describe('HOS-2382 checkout confirmation with a promo', () => {
-    it('shows the amount that will be charged, the list price and the promo line', () => {
+    it('shows the amount that will be charged and the list price, without a repeated promo line', () => {
         render(
             <SignupCheckout
                 {...props}
@@ -54,31 +54,32 @@ describe('HOS-2382 checkout confirmation with a promo', () => {
         );
         expect(within(summary).getByText('por mes', { exact: true })).toBeInTheDocument();
         expect(text(within(summary).getByTestId('signup-checkout-list-price'))).toBe('$ 18.000');
-        expect(text(screen.getByTestId('signup-checkout-promo'))).toBe(
-            'Con el código SMOKES23: $ 14.400 por mes durante 3 cobros (después $ 18.000).'
-        );
+        // HOS-3143: the rows already say it; the summary no longer repeats it in a bold line.
+        expect(screen.queryByTestId('signup-checkout-promo')).toBeNull();
     });
 
-    it('uses the singular for one charge', () => {
+    it('does not render the promo line for one charge either', () => {
         render(
             <SignupCheckout
                 {...props}
                 planSummary={{ ...basePlan, promo: promo(1) }}
             />
         );
-        expect(text(screen.getByTestId('signup-checkout-promo'))).toContain('durante 1 cobro (');
+        expect(text(screen.getByTestId('signup-checkout-first-charge'))).toContain('$ 14.400');
+        expect(screen.queryByTestId('signup-checkout-promo')).toBeNull();
     });
 
-    it('omits the duration when the promo lasts forever', () => {
+    it('shows the discounted total and no promo line when the promo lasts forever', () => {
         render(
             <SignupCheckout
                 {...props}
                 planSummary={{ ...basePlan, promo: promo(null) }}
             />
         );
-        expect(text(screen.getByTestId('signup-checkout-promo'))).toBe(
-            'Con el código SMOKES23: $ 14.400 por mes.'
-        );
+        const summary = screen.getByTestId('signup-checkout-plan-summary');
+        expect(text(summary)).toContain('$ 14.400');
+        expect(text(within(summary).getByTestId('signup-checkout-list-price'))).toBe('$ 18.000');
+        expect(screen.queryByTestId('signup-checkout-promo')).toBeNull();
     });
 
     it('leaves the confirmation unchanged without a promo', () => {
