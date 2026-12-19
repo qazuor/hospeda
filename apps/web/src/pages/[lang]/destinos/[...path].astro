@@ -719,13 +719,7 @@ const isThinContent = resolveDestinationNoindex({
 		<FAQPageJsonLd slot="head-extra" sections={faqSections} inLanguage={faqSetInLanguage(faqs, locale)} />
 	)}
 
-	<Breadcrumbs
-		slot="breadcrumbs"
-		locale={locale}
-		jsonLd={!isThinContent}
-		items={breadcrumbItems}
-		canonicalPath={slug ? buildUrl({ locale, path: `destinos/${slug}` }) : undefined}
-	/>
+	<Breadcrumbs slot="breadcrumbs" locale={locale} jsonLd={!isThinContent} items={breadcrumbItems} />
 
 	<Fragment slot="page-header">
 		<DestinationDetailHeader

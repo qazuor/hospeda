@@ -192,10 +192,15 @@ describe('destination detail breadcrumb names (HOS-3154: ancestor chain, flat UR
         );
     });
 
-    it('HOS-3161: pins the BreadcrumbList current item to the flat URL, never the request path', () => {
-        // A regex: a plain string holding `${...}` trips biome's noTemplateCurlyInString.
-        expect(source).toMatch(
-            /canonicalPath=\{slug \? buildUrl\(\{ locale, path: `destinos\/\$\{slug\}` \}\) : undefined\}/
-        );
+    it('HOS-3161: the BreadcrumbList current item is the request path, which can only be flat', () => {
+        // No override: the page renders only after the hierarchical 301
+        // (`redirectResolvedDestinationPath`), so the pathname is /destinos/<slug>/.
+        expect(source).not.toMatch(/<Breadcrumbs[^>]*canonicalPath=/);
+        expect(
+            source.indexOf('if (hierarchicalRedirect) return hierarchicalRedirect;')
+        ).toBeLessThan(source.indexOf('<Breadcrumbs'));
+        expect(
+            source.indexOf('if (hierarchicalRedirect) return hierarchicalRedirect;')
+        ).toBeGreaterThan(-1);
     });
 });
