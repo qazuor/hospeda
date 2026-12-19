@@ -223,8 +223,8 @@ export const COMMUNITY_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
         return VipPromotionsPaused({
             recipientName,
             locale: p.locale,
-            promotionTitles: p.promotionTitles,
-            promotionsUrl: p.promotionsUrl
+            promotions: p.promotions,
+            addonsUrl: p.addonsUrl
         });
     }
 };
