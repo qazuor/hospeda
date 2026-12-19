@@ -95,7 +95,7 @@ export const captureInteractionRoute = createSimpleRoute({
             );
         }
 
-        const { entityType, entityId, kind, eventId } = parsed.data;
+        const { entityType, entityId, kind, eventId, eventIds } = parsed.data;
 
         // 3. Visitor hash, server-side. NO userId: see the file header.
         const visitorHash = computeVisitorHash({
@@ -113,6 +113,7 @@ export const captureInteractionRoute = createSimpleRoute({
             entityId,
             kind,
             eventId,
+            eventIds,
             visitorHash,
             actorUserId
         });

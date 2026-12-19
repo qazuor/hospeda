@@ -1,0 +1,82 @@
+.toggle {
+    display: flex;
+    gap: var(--space-2, 8px);
+    margin: 0 0 var(--space-4, 16px);
+    padding: 0;
+    border: none;
+}
+
+.toggleButton,
+.toggleActive {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill, 9999px);
+    border: 1px solid var(--core-muted-foreground);
+    background: transparent;
+    color: var(--core-foreground);
+    cursor: pointer;
+}
+
+.toggleActive {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: var(--primary-foreground);
+}
+
+.tableWrap {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+}
+
+.th {
+    text-align: left;
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    border-bottom: 1px solid var(--border, #ddd);
+    color: var(--core-muted-foreground);
+}
+
+.sortButton {
+    all: unset;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.sortButton:hover,
+.sortButton:focus-visible {
+    color: var(--brand-primary);
+}
+
+.table td {
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    border-bottom: 1px solid var(--border, #ddd);
+    color: var(--core-foreground);
+}
+
+.event {
+    font-weight: 600;
+}
+
+.unique {
+    font-size: 0.8rem;
+    color: var(--core-muted-foreground);
+}
+
+.empty,
+.error,
+.locked {
+    font-family: var(--font-sans);
+    color: var(--core-muted-foreground);
+    margin: var(--space-4, 16px) 0;
+}
+
+.error {
+    color: var(--brand-accent);
+}
