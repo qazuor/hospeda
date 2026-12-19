@@ -3,8 +3,8 @@
     "id": "100-destination-argentina",
     "slug": "argentina",
     "name": "Argentina",
-    "summary": "Pais sudamericano con diversidad geografica, cultural y turistica unica",
-    "description": "Argentina es un pais de America del Sur conocido por su increible diversidad geografica que abarca desde las cumbres andinas hasta las llanuras pampeanas, desde los glaciares patagonicos hasta las cataratas del Iguazu. Con una rica herencia cultural que mezcla influencias europeas e indigenas, Argentina ofrece experiencias turisticas unicas: tango en Buenos Aires, vinos en Mendoza, naturaleza en la Patagonia y termas en el Litoral.",
+    "summary": "País sudamericano con diversidad geográfica, cultural y turística única.",
+    "description": "Argentina es un país de América del Sur conocido por su increíble diversidad geográfica que abarca desde las cumbres andinas hasta las llanuras pampeanas, desde los glaciares patagónicos hasta las cataratas del Iguazú. Con una rica herencia cultural que mezcla influencias europeas e indígenas, Argentina ofrece experiencias turísticas únicas: tango en Buenos Aires, vinos en Mendoza, naturaleza en la Patagonia y termas en el Litoral.",
     "isFeatured": true,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -30,7 +30,7 @@
     },
     "seo": {
         "title": "Argentina - Turismo y Alojamiento",
-        "description": "Descubre Argentina: turismo, alojamiento y experiencias unicas en todo el pais.",
+        "description": "Descubrí Argentina: turismo, alojamiento y experiencias únicas en todo el país.",
         "keywords": ["Argentina", "turismo", "alojamiento", "viajes"]
     },
     "tagIds": [],
