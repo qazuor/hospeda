@@ -12,6 +12,7 @@ import {
 import { PermissionEnum, RoleEnum, VerticalEnum } from '@repo/schemas';
 import { grantPermanentGrant, retireAddonProduct, unretireAddonProduct } from '@repo/service-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { injectAddonEligibilityForTests } from '../../../src/utils/addon-eligibility';
 import { testDb } from '../../e2e/setup/test-database';
 import {
     makePayingPrincipal,
@@ -162,6 +163,7 @@ describe('AC:B10:11 TEST:B10:13 owner addon offers and return URL', () => {
         const second = await catalog({
             grants: { limits: [{ key: 'max_photos_per_accommodation', value: 1 }] }
         });
+        injectAddonEligibilityForTests({ addonEligibility: async () => ({ eligible: true }) });
         const { app } = purchaseApp();
         const response = await app.request(offersPath, { headers: ownerHeaders(first.ownerId) });
         expect(response.status).toBe(200);

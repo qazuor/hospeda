@@ -23,6 +23,7 @@ const refusals: Readonly<
     },
     TARGET_NOT_FOUND: { status: 404, code: 'ADDON_TARGET_NOT_FOUND', copy: 'freeTargetNotFound' },
     NO_FREE_TITLE: { status: 409, code: 'ADDON_NO_FREE_TITLE', copy: 'freeNoTitle' },
+    NOT_ELIGIBLE: { status: 409, code: 'ADDON_NOT_ELIGIBLE', copy: 'freeNotEligible' },
     ADDON_VERSION_NOT_CURRENT: {
         status: 409,
         code: 'ADDON_VERSION_NOT_CURRENT',
@@ -55,7 +56,7 @@ export const protectedAddonFreeChoiceRoute = createProtectedRoute({
     handler: async (ctx, _params, body) => {
         const actor = getActorFromContext(ctx);
         const parsed = AddonFreeChoiceRequestSchema.parse(body);
-        const { clock, addonPolicy, listing, coverageNotices, billingFacts } =
+        const { clock, addonPolicy, addonEligibility, listing, coverageNotices, billingFacts } =
             buildAddonPurchasePorts();
         const result = await chooseFreeAddon(
             {
@@ -65,7 +66,7 @@ export const protectedAddonFreeChoiceRoute = createProtectedRoute({
                 orderRequestId: parsed.orderRequestId,
                 expectedAddonVersionId: parsed.addonVersionId
             },
-            { clock, addonPolicy, listing, coverageNotices, billingFacts }
+            { clock, addonPolicy, addonEligibility, listing, coverageNotices, billingFacts }
         );
         if (result.outcome !== 'REFUSED') return result;
         const answer = refusals[result.reason];

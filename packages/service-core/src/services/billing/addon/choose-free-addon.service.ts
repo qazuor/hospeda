@@ -9,6 +9,7 @@ import {
     isNull,
     type SelectAddonInstance
 } from '@repo/db';
+import type { VerticalEnum } from '@repo/schemas';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import type { CoverageNotices } from '../payment/payment-ports';
@@ -23,7 +24,10 @@ import { findIncludesAddonsAnchor } from './includes-addons-anchor';
 import { resolvePurchaseTarget } from './purchase-addon-eligibility';
 import type { PurchaseAddonPorts } from './purchase-addon-ports';
 
-type FreePorts = Pick<PurchaseAddonPorts, 'clock' | 'addonPolicy' | 'listing'> & {
+type FreePorts = Pick<
+    PurchaseAddonPorts,
+    'clock' | 'addonPolicy' | 'addonEligibility' | 'listing'
+> & {
     readonly coverageNotices?: CoverageNotices;
     /**
      * HOS-1883: where `addon_granted_free{FREE_CHOICE}` goes. Required (T-5), and emitted
@@ -107,6 +111,7 @@ export async function chooseFreeAddon(
             const verticals =
                 target.vertical === null ? product.compatibleVerticals : [target.vertical];
             let anchorId: string | undefined;
+            let anchorVertical: string | undefined;
             for (const vertical of verticals) {
                 const anchor = await findIncludesAddonsAnchor({
                     tx,
@@ -115,10 +120,18 @@ export async function chooseFreeAddon(
                 });
                 if (anchor) {
                     anchorId = anchor.anchorId;
+                    anchorVertical = vertical;
                     break;
                 }
             }
-            if (!anchorId) return { outcome: 'REFUSED', reason: 'NO_FREE_TITLE' };
+            if (!anchorId || anchorVertical === undefined)
+                return { outcome: 'REFUSED', reason: 'NO_FREE_TITLE' };
+            const eligibility = await ports.addonEligibility({
+                userId: request.ownerId,
+                addonVersionId: product.versionId,
+                vertical: anchorVertical as VerticalEnum
+            });
+            if (!eligibility.eligible) return { outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' };
             const [prior] = await tx
                 .select()
                 .from(addonInstances)

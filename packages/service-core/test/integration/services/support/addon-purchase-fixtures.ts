@@ -76,9 +76,12 @@ export async function purchaseFixture(
                 addonId: row.addonId,
                 validity: row.validity,
                 validityDays: row.validityDays,
-                scopeType: row.scopeType
+                scopeType: row.scopeType,
+                entitlementKeys: [],
+                limitKeys: []
             };
         },
+        addonEligibility: async () => ({ eligible: true }),
         listing: async ({ listingId }) => {
             const listing = listings.get(listingId);
             if (listing) return listing;

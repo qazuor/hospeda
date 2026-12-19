@@ -24,7 +24,7 @@ import {
 } from '@repo/billing-verticals-contract';
 import type { PlanCatalogReader, PlanVersionEffectsRow } from './catalog-reader';
 import { decideChangeDirection } from './change-direction';
-import { CatalogVersionNotFoundError } from './errors';
+import { AddonEffectsUnavailableError, CatalogVersionNotFoundError } from './errors';
 
 /** The plan catalog's part of {@link VerticalsForBilling}. */
 export type PlanCatalogInverse = Pick<
@@ -83,8 +83,11 @@ export function createPlanCatalogInverse(args: {
         },
 
         /**
-         * `políticaDeAddon`: the addon, its validity, its validity days and
-         * its scope type, read from `addon_version`; never what it grants.
+         * `políticaDeAddon`: the addon, its validity, its validity days, its
+         * scope type, and the two key lists it grants, read from
+         * `addon_version` and its effects (HOS-2292). A reader that does not
+         * read the effects refuses rather than answer an empty list that would
+         * read as "this addon grants nothing".
          */
         async addonPolicy(input: AddonPolicyArgs): Promise<AddonPolicyResponse> {
             const { addonVersionId } = AddonPolicyArgsSchema.parse(input);
@@ -95,11 +98,19 @@ export function createPlanCatalogInverse(args: {
                     id: addonVersionId
                 });
             }
+            if (!reader.findAddonVersionEffects) throw new AddonEffectsUnavailableError();
+            const effects = await reader.findAddonVersionEffects({ id: addonVersionId });
+            const entitlementKeys = [
+                ...new Set(effects.entitlements.map((effect) => effect.key))
+            ].sort();
+            const limitKeys = [...new Set(effects.limits.map((effect) => effect.key))].sort();
             return AddonPolicyResponseSchema.parse({
                 addonId: version.addonId,
                 validity: version.validity,
                 validityDays: version.validityDays,
-                scopeType: version.scopeType
+                scopeType: version.scopeType,
+                entitlementKeys,
+                limitKeys
             });
         }
     };

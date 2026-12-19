@@ -14,7 +14,11 @@ import {
 import { describe, expect, it } from 'vitest';
 import { CatalogVersionNotFoundError } from '../../src/plan-catalog/errors';
 import { createPlanCatalogInverse } from '../../src/plan-catalog/plan-catalog-inverse';
-import { createInMemoryCatalog, planVersionRow } from './in-memory-catalog-reader';
+import {
+    addonVersionRowFromPolicy,
+    createInMemoryCatalog,
+    planVersionRow
+} from './in-memory-catalog-reader';
 
 describe('TEST:V2:4 — planPolicy answers its four fields and never a capability', () => {
     planPolicyCaseSet({
@@ -133,17 +137,13 @@ describe('TEST:V2:7 — addonPolicy answers its four fields and never what the a
             return {
                 subject: createPlanCatalogInverse({ reader: catalog.reader }),
                 arrangeAddonVersion: async ({ policy }) => ({
-                    addonVersionId: catalog.addAddonVersion({
-                        ...policy,
-                        entitlements: [],
-                        limits: []
-                    })
+                    addonVersionId: catalog.addAddonVersion(addonVersionRowFromPolicy(policy))
                 })
             };
         }
     });
 
-    it('an addon version that grants an entitlement and a limit answers only the policy', async () => {
+    it('an addon version that grants an entitlement and a limit answers the policy and its keys', async () => {
         const catalog = createInMemoryCatalog();
         const addonVersionId = catalog.addAddonVersion({
             addonId: 'f5f0d7a4-3a49-4c63-9f0b-5f6e8d2d1c11',
@@ -161,11 +161,13 @@ describe('TEST:V2:7 — addonPolicy answers its four fields and never what the a
             addonId: 'f5f0d7a4-3a49-4c63-9f0b-5f6e8d2d1c11',
             validity: 'WHILE_SUBSCRIPTION_ALIVE',
             validityDays: null,
-            scopeType: 'VERTICAL_SUBSCRIPTION'
+            scopeType: 'VERTICAL_SUBSCRIPTION',
+            entitlementKeys: ['featured_listing'],
+            limitKeys: ['max_photos_per_accommodation']
         });
     });
 
-    it('a fixed-days version answers its own number of days', async () => {
+    it('a fixed-days version answers its own number of days and no keys', async () => {
         const catalog = createInMemoryCatalog();
         const addonVersionId = catalog.addAddonVersion({
             addonId: '0d7b2a51-8f43-4e1a-9a7e-2c4b6d8e0f12',
@@ -183,7 +185,9 @@ describe('TEST:V2:7 — addonPolicy answers its four fields and never what the a
             addonId: '0d7b2a51-8f43-4e1a-9a7e-2c4b6d8e0f12',
             validity: 'FIXED_DAYS',
             validityDays: 7,
-            scopeType: 'USER'
+            scopeType: 'USER',
+            entitlementKeys: [],
+            limitKeys: []
         });
     });
 

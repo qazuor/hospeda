@@ -10,6 +10,7 @@ export interface PurchaseAddonPorts {
     readonly provider: PaymentProvider;
     readonly clock: Clock;
     readonly addonPolicy: VerticalsForBilling['addonPolicy'];
+    readonly addonEligibility: VerticalsForBilling['addonEligibility'];
     readonly listing: VerticalsForBilling['listing'];
     readonly liveAnchors?: LiveAnchorReader;
     readonly payments?: SubscriptionPayments;
