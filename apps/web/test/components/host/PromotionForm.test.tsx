@@ -259,6 +259,11 @@ describe('PromotionForm — audience (HOS-2589)', () => {
         expect(note.querySelector('a')?.getAttribute('href')).toContain(
             PRICING_PAGE_PATH_BY_AUDIENCE.owner
         );
+        // HOS-2706: it also offers the «Solo VIP» add-on, in the add-ons store of the vertical.
+        expect(note.textContent).toContain('host.promotions.audience.vipLockedAddonLink');
+        expect(note.querySelectorAll('a')[1]?.getAttribute('href')).toBe(
+            '/es/mi-cuenta/complementos/?vertical=accommodation'
+        );
     });
 
     it('AC-25: with vip_only_promotions «Solo VIP» can be chosen', async () => {
