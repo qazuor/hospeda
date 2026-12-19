@@ -3037,7 +3037,7 @@
         "people": "Pessoas",
         "at": "{{date}}, {{time}}",
         "cancel": "Cancelar",
-        "cancelling": "Cancelando…",
+        "cancelling": "Cancelando inscrição…",
         "cancelTitle": "Cancelar a inscrição",
         "cancelMessage": "Você vai sair da lista. O local recebe um aviso por e-mail.",
         "cancelConfirm": "Cancelar inscrição",
