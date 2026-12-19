@@ -8,6 +8,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET as child } from '../../src/pages/sitemap-[kind].xml';
 import { GET as aggregate } from '../../src/pages/sitemap-dynamic.xml';
+import {
+    HIDDEN_DESTINATION_STATES,
+    PUBLIC_DESTINATION_STATE,
+    servePublicDestinations
+} from '../fixtures/public-destination-floor';
 
 vi.mock('../../src/lib/env', () => ({
     getApiUrl: () => 'https://api.hospeda.test',
@@ -83,15 +88,45 @@ describe('sitemap — destination subtree (HOS-3154)', () => {
         expect(targets.filter((target) => target.includes('/destinations'))).toHaveLength(1);
     });
 
-    it('drops a province whose only content sits under a non-public department', async () => {
-        // Arrange: the department is not in the public catalog.
-        stubCatalog({ destinations: DESTINATIONS.filter(({ id }) => id !== 'dept') });
+    describe('a province whose only content sits under a hidden department', () => {
+        // The hidden department stays IN the fixture with its hidden state; the
+        // stub serves it the way the public list does (HOS-3154).
+        const withDepartmentState = (state: object) =>
+            DESTINATIONS.map((row) => ({
+                ...row,
+                ...PUBLIC_DESTINATION_STATE,
+                ...(row.id === 'dept' ? state : {})
+            }));
 
-        // Act
-        const xml = await (await child({ params: { kind: 'destinations' } } as never)).text();
+        it.each(HIDDEN_DESTINATION_STATES)('is left out when the department is $label', async ({
+            state
+        }) => {
+            // Arrange
+            stubCatalog({
+                destinations: servePublicDestinations({ rows: withDepartmentState(state) })
+            });
 
-        // Assert
-        expect(xml).not.toContain(url('/destinos/entre-rios/'));
+            // Act
+            const xml = await (await child({ params: { kind: 'destinations' } } as never)).text();
+
+            // Assert
+            expect(xml).not.toContain(url('/destinos/entre-rios/'));
+            expect(xml).not.toContain(url('/destinos/departamento-uruguay/'));
+            expect(xml).toContain(url('/destinos/colon/'));
+        });
+
+        it('would be listed if the hidden department leaked past the floor (control)', async () => {
+            // Arrange: the same fixture, served without the floor.
+            stubCatalog({
+                destinations: withDepartmentState(HIDDEN_DESTINATION_STATES[0].state)
+            });
+
+            // Act
+            const xml = await (await child({ params: { kind: 'destinations' } } as never)).text();
+
+            // Assert
+            expect(xml).toContain(url('/destinos/entre-rios/'));
+        });
     });
 
     it('lists the /alojamientos/ and /eventos/ of a department and a province with results only in descendants', async () => {
