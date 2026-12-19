@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+    ExperienceDraftCreateInputSchema,
+    ExperienceOwnerCreateInputSchema,
+    ExperienceOwnerUpdateInputSchema,
     LISTING_VIDEOS_MAX,
     ListingVideoInputSchema,
     ListingVideosInputSchema,
+    VenueDraftCreateInputSchema,
     VenueOwnerCreateInputSchema,
     VenueOwnerUpdateInputSchema
 } from '../../src/index.js';
@@ -88,5 +92,75 @@ describe('ListingVideosInputSchema (HOS-2258)', () => {
             videos: [{ url: YT, moderationState: 'REJECTED' }]
         });
         expect(ok.data?.videos?.[0]?.moderationState).toBe('APPROVED');
+    });
+});
+
+describe('owner videos reject links outside YouTube, Vimeo and Dailymotion (HOS-3168)', () => {
+    const FOREIGN = 'https://evil.example.com/clip.mp4';
+    const PROVIDER_KEY = 'zodError.common.media.video.url.providerNotAllowed';
+
+    it('rejects a foreign URL on the shared video input with the provider key', () => {
+        const result = ListingVideoInputSchema.safeParse({ url: FOREIGN });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.message).toBe(PROVIDER_KEY);
+    });
+
+    it.each([
+        'https://vimeo.com/123456789',
+        'https://player.vimeo.com/video/123456789',
+        'https://www.dailymotion.com/video/x7tgad0',
+        'https://dai.ly/x7tgad0',
+        'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        'https://youtu.be/dQw4w9WgXcQ'
+    ])('accepts %s', (url) => {
+        expect(ListingVideoInputSchema.safeParse({ url }).success).toBe(true);
+    });
+
+    it('rejects venue owner update and create with a foreign video', () => {
+        const base = {
+            name: 'Local',
+            summary: 'A good local venue summary.',
+            description: 'A detailed description of this local venue for visitors.',
+            type: 'CAFE'
+        };
+
+        expect(VenueOwnerUpdateInputSchema.safeParse({ videos: [{ url: FOREIGN }] }).success).toBe(
+            false
+        );
+        expect(
+            VenueOwnerCreateInputSchema.safeParse({ ...base, videos: [{ url: FOREIGN }] }).success
+        ).toBe(false);
+    });
+
+    it('rejects experience owner update and create with a foreign video', () => {
+        expect(
+            ExperienceOwnerUpdateInputSchema.safeParse({ videos: [{ url: FOREIGN }] }).success
+        ).toBe(false);
+        const create = ExperienceOwnerCreateInputSchema.safeParse({ videos: [{ url: FOREIGN }] });
+        expect(create.error?.issues.some((issue) => issue.message === PROVIDER_KEY)).toBe(true);
+    });
+
+    it('accepts a YouTube link on the experience owner update and stamps APPROVED', () => {
+        const parsed = ExperienceOwnerUpdateInputSchema.parse({
+            videos: [{ url: YT, moderationState: 'REJECTED' }]
+        });
+
+        expect(parsed.videos?.[0]?.moderationState).toBe('APPROVED');
+    });
+});
+
+describe('owner draft schemas omit media on the re-parse (HOS-3168)', () => {
+    it('VenueDraftCreateInputSchema declares no media key', () => {
+        expect(Object.keys(VenueDraftCreateInputSchema.shape)).not.toContain('media');
+    });
+
+    it('ExperienceDraftCreateInputSchema declares no media key', () => {
+        expect(Object.keys(ExperienceDraftCreateInputSchema.shape)).not.toContain('media');
+    });
+
+    it('both drafts still declare videos (only media is omitted)', () => {
+        expect(Object.keys(VenueDraftCreateInputSchema.shape)).toContain('videos');
+        expect(Object.keys(ExperienceDraftCreateInputSchema.shape)).toContain('videos');
     });
 });

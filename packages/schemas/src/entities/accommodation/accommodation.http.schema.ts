@@ -756,14 +756,13 @@ function normaliseHttpMedia(httpMedia: HttpMedia): NormalisedMediaObject | null 
         url: string;
         caption?: string;
         description?: string;
-        moderationState?: string;
     }): NormalisedMediaObject['videos'] extends Array<infer T> ? T : never =>
         ({
             url: v.url,
             ...(v.caption === undefined ? {} : { caption: v.caption }),
             ...(v.description === undefined ? {} : { description: v.description }),
-            moderationState: (v.moderationState ??
-                ModerationStatusEnum.APPROVED) as ModerationStatusEnum
+            // HOS-3168: the server always sets the state; a caller's is ignored.
+            moderationState: ModerationStatusEnum.APPROVED
         }) as NormalisedMediaObject['videos'] extends Array<infer T> ? T : never;
 
     const result: NormalisedMediaObject = {};

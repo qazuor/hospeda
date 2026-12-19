@@ -1902,7 +1902,8 @@
                     "max": "Podés cargar hasta 6 videos"
                 },
                 "url": {
-                    "invalid": "La URL no es válida"
+                    "invalid": "La URL no es válida",
+                    "providerNotAllowed": "Solo se aceptan links de YouTube, Vimeo o Dailymotion"
                 }
             }
         },

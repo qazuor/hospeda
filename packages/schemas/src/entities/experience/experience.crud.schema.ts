@@ -240,11 +240,16 @@ export const ExperienceAdminCreateInputCheckedSchema = ExperienceAdminCreateInpu
 export type ExperienceAdminCreateInput = z.infer<typeof ExperienceAdminCreateInputSchema>;
 
 /** Owner draft persistence permits unfinished content; admin create stays strict. */
-export const ExperienceDraftCreateInputSchema = ExperienceAdminCreateInputSchema.extend({
-    description: z.string().max(2000, { message: 'zodError.listing.description.max' }),
-    priceFrom: ExperienceSchema.shape.priceFrom.default(null),
-    priceUnit: ExperienceSchema.shape.priceUnit.default(null)
-}).superRefine(requirePriceUnitWhenPriced);
+export const ExperienceDraftCreateInputSchema = ExperienceAdminCreateInputSchema.omit({
+    // HOS-3168: `media` is not part of an owner draft; see the venue twin.
+    media: true
+})
+    .extend({
+        description: z.string().max(2000, { message: 'zodError.listing.description.max' }),
+        priceFrom: ExperienceSchema.shape.priceFrom.default(null),
+        priceUnit: ExperienceSchema.shape.priceUnit.default(null)
+    })
+    .superRefine(requirePriceUnitWhenPriced);
 
 /** TypeScript type for owner draft persistence. */
 export type ExperienceDraftCreateInput = z.infer<typeof ExperienceDraftCreateInputSchema>;
