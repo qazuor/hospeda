@@ -1,0 +1,42 @@
+---
+/**
+ * @file mi-cuenta/reservas/index.astro
+ * @description "Mis reservas": the user's venue guest list sign-ups, with cancel
+ * (HOS-2274). A thin SSR shell; the list and the cancel action belong to the
+ * `MyGuestListEntries` island, which reads `GET /protected/me/guest-list-entries`.
+ *
+ * Auth protection: middleware redirects unauthenticated visitors. The in-page
+ * guard is a safety net for SSR edge cases (mirrors `alertas/index.astro`).
+ *
+ * @route    /[lang]/mi-cuenta/reservas/
+ * @rendering SSR (prerender = false — requires authenticated user)
+ */
+
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { PageHeader } from '@/components/account/ui';
+import { MyGuestListEntries } from '@/components/account/MyGuestListEntries.client';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const user = Astro.locals.user;
+
+// Auth guard — middleware should have redirected already, this is the safety net.
+if (!user) {
+    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+const { t } = createTranslations(locale);
+const title = t('account.reservations.title', 'Mis reservas');
+const description = t('account.reservations.description', 'Tus anotaciones en listas de invitados de locales.');
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection="reservas" template="list">
+    <PageHeader title={title} description={description} locale={locale}>
+        <PageHelpLink slot="help" locale={locale} />
+    </PageHeader>
+
+    <MyGuestListEntries client:load locale={locale} />
+</AccountLayout>

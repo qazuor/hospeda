@@ -104,6 +104,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'account.recommendations',
     'account.listingReviews',
     'account.receivedReviews',
+    // HOS-2274 — named by `MyGuestListEntries.client.tsx`.
+    'account.reservations',
     // HOS-3058 — named by `ReferralsPanel.client.tsx`.
     'account.referrals',
     'account.reviews',
@@ -345,6 +347,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // the guard derives from a literal under that subtree; the three-segment
     // entry keeps the declaration honest about the only subtree the editor names.
     'venue.detail',
+    // HOS-2274 — the guest list island, the owner panel and the status labels the reservations page reuses.
+    'venue.guestList',
     // HOS-2271: the venue promotions editor resolves this subtree in a client island.
     'venue.owner.editor',
     'venue.detail.nightInfo',
