@@ -1081,6 +1081,10 @@
         "extra-experience-departures-5": {
             "name": "Extra departures (+5)",
             "description": "Adds 5 upcoming visible departures to your plan cap. Renews monthly."
+        },
+        "solo-vip": {
+            "name": "Solo VIP promotions",
+            "description": "Publish promotions reserved for your VIP guests in every vertical you list. Renews monthly."
         }
     },
     "addonPurchase": {

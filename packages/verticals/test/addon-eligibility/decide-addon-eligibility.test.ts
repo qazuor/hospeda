@@ -83,6 +83,23 @@ describe('decideAddonEligibility (HOS-2292)', () => {
         });
     });
 
+    it.each([
+        'accommodation',
+        'venue',
+        'experience'
+    ])('solo-vip (vip_only_promotions) is offered to Basico/Pro and not to Premium in %s (HOS-2706)', (vertical) => {
+        // Arrange: Premium carries the key in its plan, Basico/Pro do not.
+        const premium = new Map([['vip_only_promotions', 1]]);
+
+        // Act / Assert
+        expect(
+            decide({ vertical, entitlementKeys: ['vip_only_promotions'], planOnly: new Map() })
+        ).toEqual({ eligible: true });
+        expect(
+            decide({ vertical, entitlementKeys: ['vip_only_promotions'], planOnly: premium })
+        ).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+    });
+
     it('a trait key whose section capability is missing answers NO_BASE_CAPACITY', () => {
         expect(
             decide({
