@@ -10,13 +10,11 @@ import {
 export type { ResolvePromoOfferAudienceScope };
 
 /**
- * The single accommodation a promotion targets, or `null` when it is owner-wide
- * (D-4 of SPEC-285). Dual read (HOS-2270, release N): the new `entityId` first, the
- * legacy `accommodationId` as a fallback so a row whose `entityId` has not been
- * copied yet is not mistaken for an owner-wide one.
+ * The single accommodation a promotion targets (its polymorphic `entityId`), or
+ * `null` when it is owner-wide (D-4 of SPEC-285).
  */
 function promotionTargetAccommodationId(promotion: OwnerPromotion): string | null {
-    return promotion.entityId ?? promotion.accommodationId ?? null;
+    return promotion.entityId ?? null;
 }
 
 /**
@@ -222,9 +220,9 @@ export function buildPromoOfferMatch({
  *    group it by `accommodationId` — this is the single batched read that
  *    avoids one query per promotion per accommodation.
  * 3. For each qualifying promotion, resolve its "relevant accommodation set":
- *    - Targeted promotion (`accommodationId` set): the set is just that one
+ *    - Targeted promotion (`entityId` set): the set is just that one
  *      accommodation.
- *    - Owner-wide promotion (`accommodationId` is `null` — SPEC-285 D-4):
+ *    - Owner-wide promotion (`entityId` is `null` — SPEC-285 D-4):
  *      the set is EVERY accommodation owned by `promotion.ownerId`, fetched
  *      once per distinct owner and cached, not once per promotion.
  * 4. For each accommodation in that set, look up matching alerts from the
@@ -317,7 +315,7 @@ export class PromoOfferEvaluatorService {
             targetedAccommodations.map((accommodation) => [accommodation.id, accommodation])
         );
 
-        // Owner-wide promotions (accommodationId IS NULL, SPEC-285 D-4) expand
+        // Owner-wide promotions (entityId IS NULL, SPEC-285 D-4) expand
         // to every accommodation the owner has. Fetch once per distinct owner
         // (not once per promotion) and cache both the per-owner list and the
         // individual accommodations, so a later targeted promotion for the
@@ -455,7 +453,7 @@ export class PromoOfferEvaluatorService {
      * Pages through every non-soft-deleted accommodation owned by `ownerId`.
      *
      * Used exclusively to expand an owner-wide promotion
-     * (`accommodationId: null`, SPEC-285 D-4) into the concrete set of
+     * (`entityId: null`, SPEC-285 D-4) into the concrete set of
      * accommodations it applies to. Called at most once per distinct
      * `ownerId` per {@link evaluatePromoOffers} run (see the caching in that
      * method), never once per promotion.

@@ -25,8 +25,10 @@ export const OwnerPromotionPublicSchema = OwnerPromotionObjectSchema.pick({
     id: true,
     slug: true,
 
-    // Relation (which accommodation)
-    accommodationId: true,
+    // Target (HOS-2270): which listing the promotion hangs from. An accommodation
+    // promotion with `entityId = null` is owner-wide.
+    entityType: true,
+    entityId: true,
 
     // Promotion content
     title: true,
@@ -46,8 +48,8 @@ export const OwnerPromotionPublicSchema = OwnerPromotionObjectSchema.pick({
     /**
      * Resolved accommodation data (public tier). Available when the API joins the
      * record. Nullable because a promotion can target ALL of the owner's
-     * accommodations (`accommodationId` is null), in which case the relation
-     * loader returns `null` — `.optional()` alone rejects null and 500s the list.
+     * accommodations (`entityId` is null), in which case the relation loader
+     * returns `null` — `.optional()` alone rejects null and 500s the list.
      *
      * CARD tier, not `AccommodationPublicSchema`: the public `getById` route eager-loads
      * this relation (default relations) with no column allowlist, and the premium
@@ -71,8 +73,7 @@ export const OwnerPromotionProtectedSchema = OwnerPromotionObjectSchema.pick({
     // All public fields
     id: true,
     slug: true,
-    accommodationId: true,
-    // HOS-2270: the promotion target (dual read with `accommodationId` in release N).
+    // HOS-2270: the promotion target.
     entityType: true,
     entityId: true,
     title: true,
@@ -108,8 +109,8 @@ export const OwnerPromotionProtectedSchema = OwnerPromotionObjectSchema.pick({
     /**
      * Resolved accommodation data (protected tier). Available when the API joins
      * the record. Nullable because a promotion can target ALL of the owner's
-     * accommodations (`accommodationId` is null), in which case the relation
-     * loader returns `null` — `.optional()` alone rejects null and 500s the list
+     * accommodations (`entityId` is null), in which case the relation loader
+     * returns `null` — `.optional()` alone rejects null and 500s the list
      * (the same fix the admin tier already carries).
      */
     accommodation: AccommodationProtectedCardSchema.nullable().optional()
@@ -132,9 +133,9 @@ export const OwnerPromotionAdminSchema = OwnerPromotionObjectSchema.extend({
     /**
      * Resolved accommodation data (admin tier). Available when the API joins the
      * record. Nullable because a promotion can target ALL of the owner's
-     * accommodations (`accommodationId` is null), in which case the relation
-     * loader returns `null` — `.optional()` alone rejects null and 500s the
-     * admin list (SPEC-143 smoke F-ADMIN-OWNERPROMO).
+     * accommodations (`entityId` is null), in which case the relation loader
+     * returns `null` — `.optional()` alone rejects null and 500s the admin list
+     * (SPEC-143 smoke F-ADMIN-OWNERPROMO).
      */
     accommodation: AccommodationAdminSchema.nullable().optional()
 });
