@@ -153,7 +153,15 @@ describe('Entre Ríos cover dual-write', () => {
             }
         });
         const { name, summary, description, location, seo } = fixture;
-        expect(current).toMatchObject({ name, summary, description, location, seo });
+        // This migration predates HOS-3153: it writes the summary without the
+        // final period, which data-migration 0236 adds afterwards.
+        expect(current).toMatchObject({
+            name,
+            summary: summary.replace(/\.$/, ''),
+            description,
+            location,
+            seo
+        });
     });
 
     it('corrects unedited fields without discarding edited text, SEO or location fields', async () => {
