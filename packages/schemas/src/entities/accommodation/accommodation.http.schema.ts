@@ -19,6 +19,7 @@ import { AccommodationTypeEnumSchema, PriceCurrencyEnumSchema } from '../../enum
 import { phoneNumberSchema, stripShapeDefaults } from '../../utils/utils.js';
 import { AccommodationAmenityAttributesListSchema } from '../amenity/amenity.schema.js';
 import { clearablePostalField } from './accommodation.location.schema.js';
+import { HttpMediaCreateSchema, HttpMediaUpdateSchema } from './accommodation.media.http.schema.js';
 import { DRAFT_DESCRIPTION_PLACEHOLDER } from './accommodation.publish-requirements.js';
 import { AccommodationPoliciesSchema } from './subtypes/accommodation.policies.schema.js';
 
@@ -168,107 +169,14 @@ export const AccommodationSearchHttpSchema = BaseHttpSearchSchema.extend({
 export type AccommodationSearchHttp = z.infer<typeof AccommodationSearchHttpSchema>;
 
 /**
- * HTTP-compatible image shape accepted from web clients.
+ * HTTP-compatible accommodation media write contracts.
  *
- * Client uploads return `{ url, publicId, width, height, moderationState }` but
- * only `url` is required. The converter applies `moderationState: 'APPROVED'`
- * when the client omits it (SPEC-208). Extra fields (publicId, width, height)
- * are stripped during domain conversion via the media normaliser.
+ * The image/video shapes and the two write-boundary media schemas
+ * (`HttpMediaUpdateSchema` for UPDATE / PATCH, `HttpMediaCreateSchema` for
+ * CREATE — both reject photos) live in
+ * `accommodation.media.http.schema.ts`, extracted there to keep this file
+ * under the 500-line ceiling (HOS-372, HOS-3160).
  */
-const HttpImageSchema = z.object({
-    url: mediaAssetUrl('zodError.common.media.image.url.invalid'),
-    caption: z
-        .string()
-        .min(3, { message: 'zodError.common.media.image.caption.min' })
-        .max(100, { message: 'zodError.common.media.image.caption.max' })
-        .optional(),
-    description: z
-        .string()
-        .min(10, { message: 'zodError.common.media.image.description.min' })
-        .max(300, { message: 'zodError.common.media.image.description.max' })
-        .optional(),
-    alt: z
-        .string()
-        .min(1, { message: 'zodError.common.media.image.alt.min' })
-        .max(200, { message: 'zodError.common.media.image.alt.max' })
-        .optional(),
-    /** Optional — converter defaults to APPROVED when absent (SPEC-208). */
-    moderationState: z.string().optional(),
-    /** Cloudinary public_id — stripped during domain conversion. */
-    publicId: z.string().optional(),
-    width: z.number().int().positive().optional(),
-    height: z.number().int().positive().optional()
-});
-
-/**
- * HTTP-compatible media shape accepted from web clients (SPEC-208).
- *
- * Matches the domain `BaseMediaObjectSchema` structurally but accepts images
- * without `moderationState` — the converter supplies `APPROVED` by default.
- */
-/** Embedded video shape accepted from web clients. */
-const HttpVideoSchema = z.object({
-    url: mediaAssetUrl('zodError.common.media.video.url.invalid'),
-    caption: z.string().optional(),
-    description: z.string().optional(),
-    moderationState: z.string().optional()
-});
-
-const HttpMediaSchema = z
-    .object({
-        featuredImage: HttpImageSchema.optional().nullable(),
-        gallery: z.array(HttpImageSchema).optional(),
-        videos: z.array(HttpVideoSchema).optional()
-    })
-    .nullable();
-
-/** Media keys that carry photos, all managed relationally since HOS-372. */
-const UPDATE_REJECTED_PHOTO_KEYS = ['featuredImage', 'gallery'] as const;
-
-/**
- * Media shape accepted on UPDATE / PATCH — videos only (HOS-372).
- *
- * Photos live in the relational `accommodation_media` table and are managed
- * exclusively through the granular media endpoints
- * (`POST|DELETE|PATCH /accommodations/{id}/media/...`). The bulk update path
- * never wrote them: `AccommodationService.update` strips `featuredImage`,
- * `gallery` and `archivedGallery` from the payload before touching the DB.
- *
- * Until now that strip was SILENT — a client could send a full gallery, receive
- * HTTP 200, and have every photo discarded before the write. The response
- * claimed success for work that never happened. Rejecting at the edge turns
- * that lie into an explicit, actionable error.
- *
- * `.strict()` covers the rest of the shape, including `archivedGallery`, which
- * the service also strips but this HTTP schema never declared.
- *
- * The photo keys stay DECLARED with their real types and are rejected by a
- * whole-object `superRefine` rather than per-field. Rejecting per-field would
- * narrow each key's inferred type to `undefined`, which reads as a nicer
- * compile-time signal but rewrites the exported `AccommodationUpdateHttp` type
- * and breaks every consumer that still names those fields — including the pure
- * `httpToDomainAccommodationUpdate` converter's own tests. The runtime rejection
- * is what an HTTP boundary actually needs; its clients are not TypeScript.
- */
-const HttpMediaUpdateSchema = z
-    .object({
-        featuredImage: HttpImageSchema.optional().nullable(),
-        gallery: z.array(HttpImageSchema).optional(),
-        videos: z.array(HttpVideoSchema).optional()
-    })
-    .strict()
-    .superRefine((value, ctx) => {
-        for (const key of UPDATE_REJECTED_PHOTO_KEYS) {
-            if (value[key] !== undefined) {
-                ctx.addIssue({
-                    code: z.ZodIssueCode.custom,
-                    path: [key],
-                    message: 'zodError.accommodation.media.photosNotUpdatable'
-                });
-            }
-        }
-    })
-    .nullable();
 
 /**
  * HTTP-compatible accommodation creation schema
@@ -367,11 +275,13 @@ export const AccommodationCreateHttpSchema = z.object({
         .optional(),
 
     /**
-     * Media (SPEC-208 additive).
-     * Client supplies images with optional moderationState; converter defaults
-     * missing moderationState to APPROVED for immediate host publication.
+     * Media (HOS-3160): videos only. Photos are REJECTED on create with
+     * `zodError.accommodation.media.photosNotCreatable` — see
+     * `HttpMediaCreateSchema` in `accommodation.media.http.schema.ts`. A photo
+     * can only be born through OUR upload endpoint, which needs the listing id
+     * a create does not have yet, so no create body may carry photos.
      */
-    media: HttpMediaSchema.optional(),
+    media: HttpMediaCreateSchema.optional(),
 
     // Contact information (flat fields mapped to ContactInfoSchema in converter)
     phone: phoneNumberSchema('zodError.accommodation.contactInfo.phone.argentina')
@@ -541,9 +451,10 @@ export const AccommodationUpdateHttpSchema = z
          * Videos only (HOS-372). Photo fields are rejected here instead of being
          * silently discarded by the service — see `HttpMediaUpdateSchema`.
          *
-         * CREATE deliberately keeps the full `HttpMediaSchema`: `_afterCreate`
-         * shadow-writes that payload into `accommodation_media`, so photos on
-         * create do reach the table and are NOT discarded.
+         * CREATE rejects photos the same way since HOS-3160 (its own
+         * `HttpMediaCreateSchema`, message key `photosNotCreatable`): a photo is
+         * born approved only through OUR upload endpoint, which needs the
+         * listing id a create does not have yet.
          */
         media: HttpMediaUpdateSchema.optional(),
         /**
@@ -720,7 +631,6 @@ export const httpToDomainAccommodationSearch = (
 });
 
 import { httpBodyBoolean } from '../../common/boolean-params.js';
-import { mediaAssetUrl } from '../../common/media.schema.js';
 import { ModerationStatusEnum } from '../../enums/moderation-status.enum.js';
 
 // ---------------------------------------------------------------------------
@@ -866,6 +776,30 @@ function normaliseHttpMedia(httpMedia: HttpMedia): NormalisedMediaObject | null 
 }
 
 /**
+ * Drops the photo keys from a normalised media object, keeping the explicit
+ * `null` clear-signal and `videos` (HOS-3160).
+ *
+ * Defensive belt-and-braces: the HTTP boundary (`HttpMediaCreateSchema`)
+ * already rejects photos on create, but this converter is also called with
+ * hand-built domain inputs by future callers that may bypass the HTTP schema.
+ * Before HOS-3160 a photo that slipped through here reached
+ * `AccommodationService._afterCreate` → `syncAccommodationMedia`, which wrote
+ * it into `accommodation_media` with the caller's `moderationState` or the
+ * default `APPROVED` — the moderation bypass this closes. After the strip the
+ * only payload left is one the shadow-write cannot turn into photo rows.
+ *
+ * @param media - The normalised media object, or `null` (explicit clear).
+ * @returns The same object with `featuredImage` / `gallery` removed.
+ */
+function stripNormalisedMediaPhotos(
+    media: NormalisedMediaObject | null
+): NormalisedMediaObject | null {
+    if (media === null) return null;
+    const { featuredImage: _featured, gallery: _gallery, ...withoutPhotos } = media;
+    return withoutPhotos;
+}
+
+/**
  * Convert HTTP create data to domain create input
  * Transforms HTTP form/JSON data to domain object with proper nested structures
  */
@@ -963,15 +897,22 @@ export const httpToDomainAccommodationCreate = (
     ...(httpData.amenityIds === undefined ? {} : { amenityIds: httpData.amenityIds }),
     ...(httpData.featureIds === undefined ? {} : { featureIds: httpData.featureIds }),
 
-    // Media (SPEC-208 additive): normalise images to domain shape with APPROVED default.
-    // Cast is safe: the domain JSONB column accepts null for featuredImage at runtime;
-    // `null` here is the clear-signal (host removed the image). The Zod type models
-    // featuredImage as `Image | undefined` — the null-as-clear convention is a
-    // service-layer protocol not reflected in the static schema type.
+    // Media (HOS-3160): photos are DROPPED defensively — see
+    // `stripNormalisedMediaPhotos`. The HTTP boundary rejects them
+    // (`zodError.accommodation.media.photosNotCreatable`); this strip keeps a
+    // caller that bypasses the HTTP schema from ever reaching the
+    // `_afterCreate` photo fan-out with a caller-chosen URL / state.
+    // `null` here stays the explicit clear-signal; `{}` and video-only media
+    // pass through unchanged (the shadow-write inserts no rows for them).
+    // The Zod type models featuredImage as `Image | undefined` — the
+    // null-as-clear convention is a service-layer protocol not reflected in
+    // the static schema type.
     ...(httpData.media === undefined
         ? {}
         : {
-              media: normaliseHttpMedia(httpData.media) as AccommodationCreateInput['media']
+              media: stripNormalisedMediaPhotos(
+                  normaliseHttpMedia(httpData.media)
+              ) as AccommodationCreateInput['media']
           }),
 
     // HOS-372: `media` above survives on CREATE because `_afterCreate` fans its

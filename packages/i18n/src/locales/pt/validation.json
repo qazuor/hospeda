@@ -155,6 +155,7 @@
             }
         },
         "media": {
+            "photosNotCreatable": "As fotos não são carregadas ao criar a acomodação. Adicione-as depois pelo editor de fotos.",
             "photosNotUpdatable": "As fotos não são atualizadas por aqui: use os endpoints de mídia da acomodação",
             "reorder": {
                 "orderedIds": {

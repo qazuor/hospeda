@@ -716,13 +716,125 @@ describe('AccommodationCreateHttpSchema — summary, amenityIds, featureIds, med
         expect(result.success).toBe(true);
     });
 
-    it('should accept media with featuredImage in create schema', () => {
+    // ── HOS-3160: photos are rejected on CREATE too ──
+    //
+    // This previously asserted `success: true`: `_afterCreate` fanned the
+    // photos out into `accommodation_media` with the caller's `moderationState`
+    // (or the default APPROVED), so any caller could register an arbitrary URL
+    // as a public, approved photo and skip image moderation entirely. See the
+    // HOS-3160 describe block below for the full create-media contract.
+
+    it('should reject media.featuredImage in create schema', () => {
         const result = AccommodationCreateHttpSchema.safeParse({
             ...baseCreatePayload,
-            media: {
-                featuredImage: { url: 'https://example.com/img.jpg' },
-                gallery: []
+            media: { featuredImage: { url: 'https://example.com/img.jpg' } }
+        });
+        expect(result.success).toBe(false);
+        const issue = result.error?.issues[0];
+        expect(issue?.message).toBe('zodError.accommodation.media.photosNotCreatable');
+        expect(issue?.path).toEqual(['media', 'featuredImage']);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-3160: the CREATE media boundary — photos rejected, videos accepted.
+//
+// At CREATE there is no listing id yet, so no URL can live inside the future
+// listing's Cloudinary folder (`buildEntityFolder(entityType, entityId)`);
+// `_afterCreate` used to fan any photo out into `accommodation_media` with the
+// caller's `moderationState` or the default APPROVED. The whole
+// photo-carrying media object is now refused with the same mechanics the
+// UPDATE boundary has used since HOS-372 (declared keys + whole-object
+// `superRefine`), with its own message key.
+// ---------------------------------------------------------------------------
+
+describe('AccommodationCreateHttpSchema — create media rejects photos (HOS-3160)', () => {
+    const createWithMedia = (media: Record<string, unknown> | null) =>
+        AccommodationCreateHttpSchema.safeParse({ ...baseCreatePayload, media });
+
+    it('rejects media.featuredImage at path [media, featuredImage] with the create key', () => {
+        const result = createWithMedia({
+            featuredImage: { url: 'https://example.com/hero.jpg', moderationState: 'APPROVED' }
+        });
+        expect(result.success).toBe(false);
+        const issue = result.error?.issues.find((i) => i.message.includes('photosNotCreatable'));
+        expect(issue?.message).toBe('zodError.accommodation.media.photosNotCreatable');
+        expect(issue?.path).toEqual(['media', 'featuredImage']);
+    });
+
+    it('rejects media.gallery at path [media, gallery] with the create key', () => {
+        const result = createWithMedia({
+            gallery: [{ url: 'https://example.com/g1.jpg', moderationState: 'APPROVED' }]
+        });
+        expect(result.success).toBe(false);
+        const issue = result.error?.issues.find((i) => i.message.includes('photosNotCreatable'));
+        expect(issue?.message).toBe('zodError.accommodation.media.photosNotCreatable');
+        expect(issue?.path).toEqual(['media', 'gallery']);
+    });
+
+    it('rejects an own-looking Cloudinary URL just the same (no listing id at create)', () => {
+        const result = createWithMedia({
+            featuredImage: {
+                url: 'https://res.cloudinary.com/hospeda/image/upload/v1/hospeda/test/accommodations/x/gallery/a.jpg',
+                moderationState: 'APPROVED'
             }
+        });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.message).toBe(
+            'zodError.accommodation.media.photosNotCreatable'
+        );
+    });
+
+    it('rejects an explicit clear (featuredImage: null) — this boundary writes no media at all', () => {
+        const result = createWithMedia({ featuredImage: null });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['media', 'featuredImage']);
+    });
+
+    it('rejects an empty gallery array the same way, mirroring the update boundary', () => {
+        const result = createWithMedia({ gallery: [] });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['media', 'gallery']);
+    });
+
+    it('accepts a videos-only media object', () => {
+        const result = createWithMedia({ videos: [{ url: 'https://youtu.be/abc' }] });
+        expect(result.success).toBe(true);
+    });
+
+    it('accepts media: {} (no keys at all)', () => {
+        const result = createWithMedia({});
+        expect(result.success).toBe(true);
+    });
+
+    it('accepts media: null (kept nullable, as before)', () => {
+        const result = createWithMedia(null);
+        expect(result.success).toBe(true);
+    });
+
+    it('accepts a create payload with no media key at all', () => {
+        const result = AccommodationCreateHttpSchema.safeParse(baseCreatePayload);
+        expect(result.success).toBe(true);
+    });
+
+    it('rejects an undeclared media key (archivedGallery) via .strict(), like update', () => {
+        const result = createWithMedia({ archivedGallery: [{ url: 'https://example.com/a.jpg' }] });
+        expect(result.success).toBe(false);
+    });
+
+    it('leaves the UPDATE schema unchanged: photos still rejected with the update key', () => {
+        const result = AccommodationUpdateHttpSchema.safeParse({
+            media: { featuredImage: { url: 'https://example.com/img.jpg' } }
+        });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.message).toBe(
+            'zodError.accommodation.media.photosNotUpdatable'
+        );
+    });
+
+    it('keeps videos accepted on UPDATE (guard against a cross-boundary drift)', () => {
+        const result = AccommodationUpdateHttpSchema.safeParse({
+            media: { videos: [{ url: 'https://youtu.be/abc' }] }
         });
         expect(result.success).toBe(true);
     });
@@ -769,8 +881,8 @@ describe('httpToDomainAccommodationUpdate — amenityIds, featureIds (SPEC-208)'
 // all — the JSONB column is gone, photos live in `accommodation_media`, and the
 // photo keys are already rejected at the edge by `HttpMediaUpdateSchema`.
 //
-// CREATE is unaffected and still converts a full media object: `_afterCreate`
-// shadow-writes it into the relational rows. Its coverage lives above.
+// HOS-3160: CREATE no longer accepts photos either (`HttpMediaCreateSchema`),
+// and its converter strips them defensively — coverage lives above.
 // ---------------------------------------------------------------------------
 
 describe('httpToDomainAccommodationUpdate — media maps to top-level videos (HOS-372)', () => {
@@ -843,23 +955,71 @@ describe('httpToDomainAccommodationCreate — videos reach their own column (HOS
         expect(result.videos?.[0]?.moderationState).toBe('APPROVED');
     });
 
-    it('still emits media so the photo shadow-write keeps working', () => {
-        const result = httpToDomainAccommodationCreate({
-            ...baseCreate,
-            media: { featuredImage: { url: 'https://example.com/hero.jpg' } }
-        });
-
-        const media = result.media as { featuredImage?: { url: string } } | undefined;
-        expect(media?.featuredImage?.url).toBe('https://example.com/hero.jpg');
-    });
-
     it('leaves videos undefined when media carries no videos key', () => {
         const result = httpToDomainAccommodationCreate({
             ...baseCreate,
-            media: { featuredImage: { url: 'https://example.com/hero.jpg' } }
+            media: {}
         });
 
         expect(result.videos).toBeUndefined();
+    });
+});
+
+describe('httpToDomainAccommodationCreate — photos dropped defensively (HOS-3160)', () => {
+    // Belt and braces: the HTTP boundary rejects photos on create, but the
+    // converter is a pure function any future caller can reach with a
+    // hand-built input. It must never turn a photo into domain media — before
+    // this change `_afterCreate` fanned such a photo out into
+    // `accommodation_media` with a caller-chosen moderationState (default
+    // APPROVED).
+
+    it('drops featuredImage from the emitted media object', () => {
+        const result = httpToDomainAccommodationCreate({
+            ...baseCreatePayload,
+            media: { featuredImage: { url: 'https://example.com/hero.jpg' } }
+        });
+
+        const media = result.media as Record<string, unknown> | undefined;
+        expect(media).toBeDefined();
+        expect(media).not.toHaveProperty('featuredImage');
+        expect(media).not.toHaveProperty('gallery');
+    });
+
+    it('drops gallery from the emitted media object', () => {
+        const result = httpToDomainAccommodationCreate({
+            ...baseCreatePayload,
+            media: {
+                gallery: [{ url: 'https://example.com/g1.jpg', moderationState: 'APPROVED' }]
+            }
+        });
+
+        const media = result.media as Record<string, unknown> | undefined;
+        expect(media).not.toHaveProperty('gallery');
+        expect(media).not.toHaveProperty('featuredImage');
+    });
+
+    it('keeps videos inside the media object and on the top-level column', () => {
+        const result = httpToDomainAccommodationCreate({
+            ...baseCreatePayload,
+            media: { videos: [{ url: 'https://youtu.be/abc' }] }
+        });
+
+        const media = result.media as { videos?: Array<{ url: string }> } | undefined;
+        expect(media?.videos?.[0]?.url).toBe('https://youtu.be/abc');
+        expect(result.videos?.[0]?.url).toBe('https://youtu.be/abc');
+    });
+
+    it('passes media: null through as the explicit clear-signal', () => {
+        const result = httpToDomainAccommodationCreate({
+            ...baseCreatePayload,
+            media: null
+        });
+        expect(result.media).toBeNull();
+    });
+
+    it('emits no media key at all when none was sent', () => {
+        const result = httpToDomainAccommodationCreate(baseCreatePayload);
+        expect(result).not.toHaveProperty('media');
     });
 });
 

@@ -197,4 +197,35 @@ describe('handleCreateExperienceListing (HOS-166 §7.2, D-3)', () => {
         });
         expect(mockCreateForOwner).not.toHaveBeenCalled();
     });
+
+    it('strips a caller media blob before the service, so no media row can be born (HOS-3160)', async () => {
+        // Same pipeline simulation as the venue twin: the guarantee lives at the
+        // ROUTE level, where `requestBody: ExperienceOwnerCreateInputCheckedSchema`
+        // (which omits `media`) runs BEFORE the handler ever sees the body. The
+        // draft re-parse inside the handler (`ExperienceDraftCreateInputSchema`)
+        // still tolerates a media key, so only the route strip — pinned here —
+        // keeps `media` out of `createForOwner`.
+        const validatedBody = ExperienceOwnerCreateInputCheckedSchema.parse({
+            ...VALID_EXPERIENCE_BODY,
+            media: {
+                featuredImage: {
+                    url: 'https://images.unsplash.com/photo-1234567890',
+                    moderationState: 'APPROVED'
+                },
+                gallery: [
+                    { url: 'https://images.unsplash.com/photo-987', moderationState: 'APPROVED' }
+                ]
+            }
+        });
+        const ctx = createMockContext();
+
+        await handleCreateExperienceListing(ctx as never, validatedBody);
+
+        const [, createInput] = mockCreateForOwner.mock.calls[0] as [
+            unknown,
+            Record<string, unknown>
+        ];
+        expect(createInput).not.toHaveProperty('media');
+        expect(mockCreateForOwner).toHaveBeenCalledTimes(1);
+    });
 });
