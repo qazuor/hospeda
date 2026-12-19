@@ -65,6 +65,12 @@ export const EventFiltersSchema = z.object({
     organizerId: z.string().uuid().optional(),
     /** Filter by destination UUID (via event location). */
     destinationId: z.string().uuid().optional(),
+    /**
+     * HOS-3154: restrict to the subtree of this destination (the ancestor
+     * included). AND-ed with `destinationId`, so both together are their
+     * intersection.
+     */
+    ancestorId: z.string().uuid().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
     country: z.string().optional(),
@@ -144,6 +150,12 @@ export const EventSearchSchema = BaseSearchSchema.extend({
     organizerId: z.string().uuid().optional(),
     /** Filter by destination UUID (via event location). */
     destinationId: z.string().uuid().optional(),
+    /**
+     * HOS-3154: restrict to the subtree of this destination (the ancestor
+     * included). AND-ed with `destinationId`, so both together are their
+     * intersection.
+     */
+    ancestorId: z.string().uuid().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
     country: z.string().optional(),

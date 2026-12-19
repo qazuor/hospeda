@@ -82,6 +82,7 @@ import type {
 } from '../../types';
 import { ServiceError } from '../../types';
 import { checkCanFindOptions, serviceLogger } from '../../utils';
+import { applyPublicReadFloor, PUBLIC_READ_FLOOR } from '../moderation/public-read-floor';
 import { generateDestinationSlug } from './destination.helpers';
 import {
     computeHierarchyLevel,
@@ -443,8 +444,16 @@ export class DestinationService extends BaseCrudService<
             const descendants = await this.model.findDescendants(ancestorId, {
                 destinationType
             });
+            // `findDescendants` already drops soft-deleted rows; the public read
+            // floor (HOS-3154) is applied here because this branch filters in memory.
+            let filtered = descendants.filter(
+                (d) =>
+                    d.moderationState === PUBLIC_READ_FLOOR.moderationState &&
+                    d.visibility === PUBLIC_READ_FLOOR.visibility &&
+                    d.lifecycleState === PUBLIC_READ_FLOOR.lifecycleState &&
+                    !d.deletedAt
+            );
             // Apply remaining equality filters manually
-            let filtered = descendants;
             if (parentDestinationId) {
                 filtered = filtered.filter((d) => d.parentDestinationId === parentDestinationId);
             }
@@ -476,9 +485,19 @@ export class DestinationService extends BaseCrudService<
             return { items, total };
         }
 
+        // This hook backs the PUBLIC list (`adminList` is a separate code path),
+        // so the public read floor is applied LAST, on top of the caller's
+        // filters, together with `deletedAt IS NULL`: `DestinationModel.findAll`
+        // does not exclude soft-deleted rows on its own (HOS-3154). Mirrors the
+        // event and post public searches.
+        const flooredWhere = applyPublicReadFloor({ ...where, deletedAt: null });
         return additionalConditions
-            ? this.model.findAll(where, { page, pageSize, sortBy, sortOrder }, additionalConditions)
-            : this.model.findAll(where, { page, pageSize, sortBy, sortOrder });
+            ? this.model.findAll(
+                  flooredWhere,
+                  { page, pageSize, sortBy, sortOrder },
+                  additionalConditions
+              )
+            : this.model.findAll(flooredWhere, { page, pageSize, sortBy, sortOrder });
     }
 
     /**
@@ -503,8 +522,10 @@ export class DestinationService extends BaseCrudService<
 
         // state/city live in the `location` jsonb column (HOS-1899).
         const locationConditions = buildDestinationLocationConditions({ state, city });
+        // Mirror the `_executeSearch` public read floor so `total` stays
+        // consistent with the items actually returned (HOS-3154).
         const count = await this.model.count(
-            where,
+            applyPublicReadFloor({ ...where, deletedAt: null }),
             locationConditions.length > 0
                 ? { additionalConditions: [...locationConditions] }
                 : undefined

@@ -145,6 +145,13 @@ export const httpToDomainDestinationSearch = (
     // form's city autocomplete).
     destinationType: httpParams.destinationType,
 
+    // HOS-3154: forward the remaining hierarchy filters. They were declared in
+    // the HTTP schema but dropped here, so `?ancestorId=` (the department
+    // scope) was silently ignored and every destination came back.
+    ancestorId: httpParams.ancestorId,
+    parentDestinationId: httpParams.parentDestinationId,
+    level: httpParams.level,
+
     // Forward the search scope so the picker can restrict `q` to the name
     // column only (default is name + description).
     searchScope: httpParams.searchScope
