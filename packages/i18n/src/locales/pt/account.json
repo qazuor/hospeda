@@ -316,7 +316,8 @@
         "addons": "Complementos",
         "receivedReviews": "Avaliações recebidas",
         "referrals": "Indicações",
-        "reservations": "Minhas reservas"
+        "reservations": "Minhas reservas",
+        "venueNotifications": "Avisos de locais"
     },
     "doors": {
         "sectionLabel": "Descubra mais",
@@ -1628,6 +1629,28 @@
                 "DRAFT": "Não publicada",
                 "REVOKED": "Desativada"
             }
+        },
+        "venueNotifications": {
+            "title": "Avisos de locais",
+            "description": "Os locais que você segue e os eventos dos quais pediu aviso.",
+            "empty": "Você ainda não segue nenhum local nem pediu avisos de eventos.",
+            "loadError": "Não conseguimos carregar seus avisos. Tente de novo mais tarde.",
+            "followsHeading": "Locais que você segue",
+            "eventsHeading": "Eventos com aviso",
+            "paused": "Em pausa",
+            "unfollow": "Deixar de seguir",
+            "unfollowTitle": "Deixar de seguir",
+            "unfollowMessage": "Você vai deixar de receber avisos de eventos novos de {{venue}}.",
+            "unfollowed": "Você deixou de seguir o local.",
+            "cancel": "Cancelar o aviso",
+            "cancelTitle": "Cancelar o aviso",
+            "cancelMessage": "Você vai deixar de receber avisos de {{event}}.",
+            "cancelled": "O aviso foi cancelado.",
+            "keep": "Manter",
+            "actionError": "Não conseguimos salvar a alteração. Tente de novo.",
+            "eventNotify": "Aviso do evento",
+            "weeklyAt": "Toda {{weekday}}, {{time}}",
+            "onceAt": "{{date}}, {{time}}"
         }
     },
     "newsletter": {
@@ -3106,5 +3129,15 @@
             "CANCELLED_BY_VENUE": "Cancelado pelo local",
             "CANCELLED_BY_ORGANIZER": "Cancelado por quem organizou"
         }
+    },
+    "venueFollowers": {
+        "title": "Seguidores",
+        "loading": "Carregando…",
+        "error": "Não conseguimos carregar os seguidores. Tente de novo mais tarde.",
+        "followersLabel": "Seguem o local",
+        "subscribersLabel": "Pediram aviso de um evento",
+        "privacy": "É só o número: não vemos nem mostramos quem é cada pessoa.",
+        "locked": "Com o seu plano atual você ainda não pode avisar seus seguidores. Melhore seu plano para ver quantas pessoas seguem você.",
+        "seePlans": "Ver planos"
     }
 }

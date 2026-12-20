@@ -316,7 +316,8 @@
         "addons": "Add-ons",
         "receivedReviews": "Received reviews",
         "referrals": "Referrals",
-        "reservations": "My reservations"
+        "reservations": "My reservations",
+        "venueNotifications": "Venue notices"
     },
     "doors": {
         "sectionLabel": "Discover more",
@@ -1628,6 +1629,28 @@
                 "DRAFT": "Not published",
                 "REVOKED": "Taken down"
             }
+        },
+        "venueNotifications": {
+            "title": "Venue notices",
+            "description": "The places you follow and the events you asked to hear about.",
+            "empty": "You do not follow any place yet and have not asked for any event notice.",
+            "loadError": "We could not load your notices. Please try again later.",
+            "followsHeading": "Places you follow",
+            "eventsHeading": "Events with a notice",
+            "paused": "Paused",
+            "unfollow": "Unfollow",
+            "unfollowTitle": "Unfollow",
+            "unfollowMessage": "You will stop receiving notices about new events from {{venue}}.",
+            "unfollowed": "You stopped following the place.",
+            "cancel": "Cancel notice",
+            "cancelTitle": "Cancel the notice",
+            "cancelMessage": "You will stop receiving notices about {{event}}.",
+            "cancelled": "Notice cancelled.",
+            "keep": "Keep",
+            "actionError": "We could not save the change. Please try again.",
+            "eventNotify": "Event notice",
+            "weeklyAt": "Every {{weekday}}, {{time}}",
+            "onceAt": "{{date}}, {{time}}"
         }
     },
     "newsletter": {
@@ -3106,5 +3129,15 @@
             "CANCELLED_BY_VENUE": "Cancelled by the venue",
             "CANCELLED_BY_ORGANIZER": "Cancelled by the organizer"
         }
+    },
+    "venueFollowers": {
+        "title": "Followers",
+        "loading": "Loading…",
+        "error": "We could not load the followers. Please try again later.",
+        "followersLabel": "Follow the place",
+        "subscribersLabel": "Asked for an event notice",
+        "privacy": "It is only the number: we do not see or show who each person is.",
+        "locked": "Your current plan does not let you notify your followers yet. Upgrade your plan to see how many people follow you.",
+        "seePlans": "See plans"
     }
 }
