@@ -25,20 +25,27 @@ export interface SendInteractionBeaconInput {
     readonly entityId: string;
     /** What the visitor did. */
     readonly kind: EntityInteractionKind;
-    /** UUID of the venue event, for `TICKET_CLICK` and `EVENT_IMPRESSION` only. */
+    /** UUID of the venue event, for `TICKET_CLICK` and single `EVENT_IMPRESSION` only. */
     readonly eventId?: string | undefined;
+    /**
+     * Batch of venue event ids for an `EVENT_IMPRESSION` (HOS-2265): the agenda
+     * section sends ONE beacon per page, not one per event. Mutually exclusive
+     * with `eventId`.
+     */
+    readonly eventIds?: readonly string[] | undefined;
 }
 
 /**
  * Send one interaction to `POST /api/v1/public/interactions`. Never throws.
  *
- * @param input - Listing vertical and id, interaction kind and, for event kinds, the event id.
+ * @param input - Listing vertical and id, interaction kind and, for event kinds, the event id(s).
  */
 export function sendInteractionBeacon({
     entityType = 'VENUE',
     entityId,
     kind,
-    eventId
+    eventId,
+    eventIds
 }: SendInteractionBeaconInput): void {
     postBeacon({
         path: '/api/v1/public/interactions',
@@ -46,7 +53,8 @@ export function sendInteractionBeacon({
             entityType,
             entityId,
             kind,
-            ...(eventId ? { eventId } : {})
+            ...(eventId ? { eventId } : {}),
+            ...(eventIds && eventIds.length > 0 ? { eventIds } : {})
         }),
         label: 'interaction-capture',
         withCredentials: true

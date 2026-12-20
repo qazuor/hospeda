@@ -21,6 +21,7 @@ import {
     resetDestinationHierarchyCache
 } from '../../../src/required/destinations.seed.js';
 import type { SeedContext } from '../../../src/utils/seedContext.js';
+import { fixtureBeforeHos3097 } from './hos-3097-source-corrections';
 
 const SEED_SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../../src');
 export const URUGUAY_KEY = '103-destination-departamento-uruguay';
@@ -50,8 +51,11 @@ const manifestFiles = (
         string[]
     >
 ).destinations as string[];
+// 0237 parity is with the Spanish the baseline held before 0239 reworded it (HOS-3097 R2).
 const loadFixture = (file: string): Fixture =>
-    JSON.parse(readFileSync(join(SEED_SRC_DIR, 'data/destination', file), 'utf-8'));
+    fixtureBeforeHos3097(
+        JSON.parse(readFileSync(join(SEED_SRC_DIR, 'data/destination', file), 'utf-8')) as Fixture
+    );
 export const baseline = new Map(
     manifestFiles.map((file) => [loadFixture(file).id, loadFixture(file)])
 );

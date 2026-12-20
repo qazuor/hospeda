@@ -45,47 +45,42 @@ test.describe('TEST:HOS-2138:3 the daily reconciler features paid plans, never t
         }
     });
 
-    test('paid Pro and Premium feature after reconciliation while Basic and trial stay unfeatured', async () => {
-        const pro = await makeOwner('P');
+    test('Premium features after reconciliation while Basic and trial stay unfeatured', async () => {
         const premium = await makeOwner('Q');
         const basic = await makeOwner('B');
         const trial = await makeOwner('T');
-        await seedActivePlanHolder({ userId: pro.id, slug: 'owner-pro' });
         await seedActivePlanHolder({ userId: premium.id, slug: 'owner-premium' });
         await seedActivePlanHolder({ userId: basic.id, slug: 'owner-basico' });
 
         const listings = await Promise.all([
-            listing({ user: pro, label: '2-P' }),
             listing({ user: premium, label: '3-Q' }),
             listing({ user: basic, label: '1-B' }),
             listing({ user: trial, label: '4-T', withTrial: true })
         ]);
-        const [p, q, b, t] = listings;
+        // Pro is not asserted here: HOS-2943 removes featured_listing from it through seed
+        // data-migration 0242, and this database only carries the SQL baseline.
+        const [q, b, t] = listings;
         expect(
             await Promise.all(
                 listings.map(({ id }) => readFeaturedFlag({ table: 'accommodations', id }))
             )
-        ).toEqual([false, false, false, false]);
+        ).toEqual([false, false, false]);
         expect(await readPublicList({ vertical: 'accommodation', destinationId })).toEqual([
             { id: b.id, isFeatured: false },
-            { id: p.id, isFeatured: false },
             { id: q.id, isFeatured: false },
             { id: t.id, isFeatured: false }
         ]);
 
         await runCron({ jobName: 'listing-coverage-reconciler', adminCookie: admin.sessionCookie });
-        expect(await readFeaturedFlag({ table: 'accommodations', id: p.id })).toBe(true);
         expect(await readFeaturedFlag({ table: 'accommodations', id: q.id })).toBe(true);
         expect(await readFeaturedFlag({ table: 'accommodations', id: b.id })).toBe(false);
         expect(await readFeaturedFlag({ table: 'accommodations', id: t.id })).toBe(false);
         expect(await readPublicList({ vertical: 'accommodation', destinationId })).toEqual([
-            { id: p.id, isFeatured: true },
             { id: q.id, isFeatured: true },
             { id: b.id, isFeatured: false },
             { id: t.id, isFeatured: false }
         ]);
         expect(await Promise.all(listings.map(({ id }) => publicationStatus(id)))).toEqual([
-            'PUBLISHED',
             'PUBLISHED',
             'PUBLISHED',
             'PUBLISHED'

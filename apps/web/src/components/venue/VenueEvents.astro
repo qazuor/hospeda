@@ -31,6 +31,13 @@ import { ExternalLinkIcon } from '@repo/icons';
  * recorded by the shared `ListingInteractionTracker`, which reads the
  * `data-interaction-*` attributes; this component adds no script of its own.
  *
+ * ## Featured mark (HOS-2279)
+ *
+ * An event inherits the featured state of its venue (`isFeatured`, computed by
+ * the API), so the badge is the same on every entry of one venue and the
+ * agenda order does not change: the "featured first" sort would be a no-op by
+ * construction and is deliberately not implemented. The label never names a plan.
+ *
  * ## Recurrence rendering
  *
  * Two shapes only (mirrors `VenueEventRecurrenceSchema`):
@@ -132,6 +139,7 @@ function resolveSchedule(event: VenueEvent): string {
 
 const title = t('venue.detail.venueEvents.title', 'Agenda del local');
 const buyTicketLabel = t('venue.detail.venueEvents.buyTicket', 'Comprar entrada');
+const featuredLabel = t('venue.events.featured', 'Destacado');
 
 const entries = venueEvents.map((event) => ({
     event,
@@ -147,9 +155,14 @@ const entries = venueEvents.map((event) => ({
 
     <ul class="venue-venue-events__list">
         {entries.map(({ event, schedule, ticketHref }) => (
-            <li class="venue-venue-events__item">
+            <li class="venue-venue-events__item" data-venue-event-id={event.id}>
                 <div class="venue-venue-events__item-main">
                     <span class="venue-venue-events__item-title">{event.title}</span>
+                    {event.isFeatured && (
+                        <span class="venue-venue-events__featured" data-venue-event-featured>
+                            {featuredLabel}
+                        </span>
+                    )}
                     <span class="venue-venue-events__item-schedule">{schedule}</span>
                 </div>
                 {event.description && (
@@ -221,6 +234,19 @@ const entries = venueEvents.map((event) => ({
     .venue-venue-events__item-title {
         font-weight: 600;
         color: var(--core-foreground);
+    }
+
+    .venue-venue-events__featured {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: var(--radius-pill);
+        background: var(--brand-primary);
+        color: var(--core-background, #fff);
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.4;
     }
 
     .venue-venue-events__item-schedule {

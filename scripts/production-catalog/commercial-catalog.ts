@@ -110,10 +110,26 @@ export interface AddonCatalogDefinition {
      * billing cannot sell it until a later migration adds the priced product.
      */
     readonly product: {
+        /**
+         * Product number on the add-on's version (default 1). A re-price publishes the
+         * next number on the SAME version and retires the earlier ones (HOS-2742): the
+         * price lives on the product, so a buyer's instance keeps pointing at the
+         * product, and the price, they contracted.
+         */
+        readonly number?: number;
         readonly price: number;
         readonly chargeKind: 'UNA_VEZ' | 'PERIODICO';
         readonly cycle: 'monthly' | null;
         readonly compatibleVerticals: readonly ('accommodation' | 'venue' | 'experience')[];
+        /**
+         * Earlier products of this add-on, retired by the migration that publishes the
+         * current one. They stay here so the generated rows keep matching the rows the
+         * migrations already inserted (G18 reads the cumulative history).
+         */
+        readonly retiredProducts?: readonly {
+            readonly number: number;
+            readonly price: number;
+        }[];
     } | null;
 }
 
@@ -126,6 +142,8 @@ const limitPack = (input: {
     readonly value: number;
     readonly monthlyPesos: number;
     readonly vertical: 'accommodation' | 'venue' | 'experience';
+    /** The monthly price of the product this one replaces (HOS-2742), when it is a re-price. */
+    readonly previousMonthlyPesos?: number;
 }): AddonCatalogDefinition => ({
     slug: input.slug,
     name: input.name,
@@ -138,10 +156,51 @@ const limitPack = (input: {
         limits: [{ key: input.key, value: input.value }]
     },
     product: {
+        ...(input.previousMonthlyPesos === undefined
+            ? {}
+            : {
+                  number: 2,
+                  retiredProducts: [
+                      { number: 1, price: ars({ pesos: input.previousMonthlyPesos }) }
+                  ]
+              }),
         price: ars({ pesos: input.monthlyPesos }),
         chargeKind: 'PERIODICO',
         cycle: 'monthly',
         compatibleVerticals: [input.vertical]
+    }
+});
+
+/**
+ * A recurring add-on that grants entitlements and limits together while the vertical
+ * subscription lives (HOS-2287 .. HOS-3156). Same shape as `limitPack`, any grants.
+ */
+const recurringAddon = (input: {
+    readonly slug: string;
+    readonly name: string;
+    readonly description: string;
+    readonly entitlements: readonly string[];
+    readonly limits: readonly { readonly key: string; readonly value: number }[];
+    readonly monthlyPesos: number;
+    /** One vertical, or several for an add-on compatible with more than one (HOS-2706). */
+    readonly vertical?: 'accommodation' | 'venue' | 'experience';
+    readonly verticals?: readonly ('accommodation' | 'venue' | 'experience')[];
+}): AddonCatalogDefinition => ({
+    slug: input.slug,
+    name: input.name,
+    description: input.description,
+    version: {
+        validity: 'WHILE_SUBSCRIPTION_ALIVE',
+        validityDays: null,
+        scopeType: 'VERTICAL_SUBSCRIPTION',
+        entitlements: input.entitlements,
+        limits: input.limits
+    },
+    product: {
+        price: ars({ pesos: input.monthlyPesos }),
+        chargeKind: 'PERIODICO',
+        cycle: 'monthly',
+        compatibleVerticals: input.verticals ?? (input.vertical ? [input.vertical] : [])
     }
 });
 
@@ -214,7 +273,17 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         description: 'Adds 5 additional accommodations to your plan. Renews monthly.',
         key: 'max_accommodations',
         value: 5,
-        monthlyPesos: 13_000,
+        monthlyPesos: 30_000,
+        previousMonthlyPesos: 13_000,
+        vertical: 'accommodation'
+    }),
+    limitPack({
+        slug: 'extra-accommodations-1',
+        name: 'Extra Accommodation (+1)',
+        description: 'Adds 1 additional accommodation to your plan. Renews monthly.',
+        key: 'max_accommodations',
+        value: 1,
+        monthlyPesos: 8_000,
         vertical: 'accommodation'
     }),
     limitPack({
@@ -260,7 +329,133 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         description: 'Adds 1 additional experience listing to your plan. Renews monthly.',
         key: 'max_experiences',
         value: 1,
-        monthlyPesos: 15_000,
+        monthlyPesos: 8_000,
+        previousMonthlyPesos: 15_000,
+        vertical: 'experience'
+    }),
+    limitPack({
+        slug: 'extra-experiences-2',
+        name: 'Extra Experience Listings (+2)',
+        description: 'Adds 2 additional experience listings to your plan. Renews monthly.',
+        key: 'max_experiences',
+        value: 2,
+        monthlyPesos: 14_000,
+        vertical: 'experience'
+    }),
+    limitPack({
+        slug: 'extra-experiences-10',
+        name: 'Extra Experience Listings (+10)',
+        description: 'Adds 10 additional experience listings to your plan. Renews monthly.',
+        key: 'max_experiences',
+        value: 10,
+        monthlyPesos: 50_000,
+        vertical: 'experience'
+    }),
+    // HOS-2738 (owner decision 2026-11-30): the +50 photo packs. HOS-2738 D20b: ARS 10.000 is
+    // PROVISIONAL, the owner reviews every price before production (HOS-3155).
+    limitPack({
+        slug: 'extra-photos-50',
+        name: 'Extra Photos Pack (+50 photos)',
+        description: 'Adds 50 additional photos to each accommodation. Renews monthly.',
+        key: 'max_photos_per_accommodation',
+        value: 50,
+        monthlyPesos: 10_000,
+        vertical: 'accommodation'
+    }),
+    limitPack({
+        slug: 'extra-photos-venue-50',
+        name: 'Extra Venue Photos Pack (+50 photos)',
+        description: 'Adds 50 additional gallery photos to each venue listing. Renews monthly.',
+        key: 'max_photos_per_venue',
+        value: 50,
+        monthlyPesos: 10_000,
+        vertical: 'venue'
+    }),
+    limitPack({
+        slug: 'extra-photos-experience-50',
+        name: 'Extra Experience Photos Pack (+50 photos)',
+        description:
+            'Adds 50 additional gallery photos to each experience listing. Renews monthly.',
+        key: 'max_photos_per_experience',
+        value: 50,
+        monthlyPesos: 10_000,
+        vertical: 'experience'
+    }),
+    // HOS-2285 / HOS-2287 (D6, D20b): venue event and promotion packs. PROVISIONAL prices
+    // (HOS-3155 reviews them before production): +5 events ARS 5.000, +3 promotions ARS 7.000.
+    limitPack({
+        slug: 'extra-venue-events-5',
+        name: 'Extra Venue Events Pack (+5)',
+        description: 'Adds 5 active events to your plan for each venue. Renews monthly.',
+        key: 'max_venue_active_events',
+        value: 5,
+        monthlyPesos: 5_000,
+        vertical: 'venue'
+    }),
+    limitPack({
+        slug: 'extra-venue-promotions-3',
+        name: 'Extra Venue Promotions Pack (+3)',
+        description: 'Adds 3 active promotions to your plan. Renews monthly.',
+        key: 'max_active_promotions',
+        value: 3,
+        monthlyPesos: 7_000,
+        vertical: 'venue'
+    }),
+    // HOS-2289 (D20b, PROVISIONAL ARS 9.000): the translated menu for venues that have a menu.
+    recurringAddon({
+        slug: 'venue-menu-translations',
+        name: 'Multilingual Menu',
+        description:
+            'Show your menu in English and Portuguese. Available to venues with a menu. Renews monthly.',
+        entitlements: ['multilingual_venue_menu'],
+        limits: [],
+        monthlyPesos: 9_000,
+        vertical: 'venue'
+    }),
+    // HOS-2737 (D15, D20b PROVISIONAL ARS 7.000): manual named PDF certificates with QR for
+    // the experience plan that does not carry them. Automatic issuance is out of scope.
+    recurringAddon({
+        slug: 'experience-certificates',
+        name: 'Experience Certificates',
+        description:
+            'Issue named PDF certificates with a QR code to the people who took your experience. Renews monthly.',
+        entitlements: ['issue_experience_certificate'],
+        limits: [],
+        monthlyPesos: 7_000,
+        vertical: 'experience'
+    }),
+    // HOS-3156 (D23, PROVISIONAL ARS 7.000 each; the quota values 5 and +5 are provisional too):
+    // the two phase 2 departure add-ons. The quota is per owner, not per listing.
+    recurringAddon({
+        slug: 'experience-departures',
+        name: 'Experience Departures',
+        description:
+            'Publish scheduled departures with capacity on your experience listings. Renews monthly.',
+        entitlements: ['manage_experience_departures'],
+        limits: [{ key: 'max_experience_departures', value: 5 }],
+        monthlyPesos: 7_000,
+        vertical: 'experience'
+    }),
+    // HOS-2706 (owner 2026-12-18): «Solo VIP» is in Premium only; Basico and Pro get it with this
+    // add-on, in the three verticals. PROVISIONAL price ARS 7.000 / month (D20b, HOS-3155 reviews
+    // it before production).
+    recurringAddon({
+        slug: 'solo-vip',
+        name: 'Solo VIP promotions',
+        description:
+            'Publish promotions reserved for your VIP guests in every vertical you list. Renews monthly.',
+        entitlements: ['vip_only_promotions'],
+        limits: [],
+        monthlyPesos: 7_000,
+        verticals: ['accommodation', 'venue', 'experience']
+    }),
+    limitPack({
+        slug: 'extra-experience-departures-5',
+        name: 'Extra Experience Departures (+5)',
+        description: 'Adds 5 upcoming departures to your plan. Renews monthly.',
+        key: 'max_experience_departures',
+        value: 5,
+        monthlyPesos: 7_000,
         vertical: 'experience'
     }),
     visibilityBoost({

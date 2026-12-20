@@ -1,23 +1,26 @@
 /**
  * The pure eligibility decision for an addon (HOS-2292): given the keys the
- * addon version grants and the owner's PLAN-ONLY effective set, it answers
- * whether the owner may buy it. No I/O, no catalog reader, no billing: the
- * caller resolves the plan-only set and the owner's business lines.
+ * addon version grants and the owner's PLAN-ONLY and full effective sets, it
+ * answers whether the owner may buy it. No I/O, no catalog reader, no billing:
+ * the caller resolves both sets and the owner's business lines.
  *
  * The rules (owner decision, HOS-2252 round 1, #3): an add-on is offered when
  * the plan already has the base capacity, never by plan name.
  *
  * - Entitlement key `e`: when `e` is a trait of a section that declares its own
  *   `entitlementKey` (derived from `LISTING_SECTIONS`), that section capability
- *   must be > 0 in the plan-only set (`NO_BASE_CAPACITY`). When `e` is a trait
+ *   must be > 0 in the full effective set (`NO_BASE_CAPACITY`). When `e` is a trait
  *   of a section owned by business lines, the owner must have at least one live
  *   listing of the vertical with one of those lines (`RUBRO_MISMATCH`). A key
  *   that is not a trait asks for neither: it is "already granted" when its
  *   plan-only value is > 0, otherwise eligible.
- * - Limit key `l`: the plan-only base value must be > 0 (`NO_BASE_CAPACITY`);
- *   when the catalog declares a capability entitlement for the limit
- *   (`LIMIT_KEY_CAPABILITY`), that capability must be > 0 too. `l` is "already
- *   granted" when the plan-only value is unlimited.
+ * - Limit key `l`: the full effective base value must be > 0
+ *   (`NO_BASE_CAPACITY`); when the catalog declares a capability entitlement
+ *   for the limit (`LIMIT_KEY_CAPABILITY`), that capability must be > 0 too.
+ *   `l` is "already granted" when the plan-only value is unlimited.
+ * - A base-feature bundle grants a limit and its declared capability together.
+ *   It supplies its own base capacity, and is "already granted" only when the
+ *   plan-only set has both a positive capability and a positive limit.
  * - An add-on that grants no keys is eligible.
  * - Check order: `RUBRO_MISMATCH`, then `NO_BASE_CAPACITY`, then `ALREADY_GRANTED`
  *   (when EVERY key is already granted).
@@ -85,6 +88,17 @@ function sectionBusinessLines(vertical: string, sectionId: string): readonly str
     }).map((line) => String(line.value));
 }
 
+/** The capability co-granted with a limit in the same addon, when the pair forms a base-feature bundle. */
+function coGrantedCapability(
+    entitlementKeys: readonly string[],
+    limitKey: string
+): string | undefined {
+    const capability = getLimitKeyCapability({ key: limitKey });
+    return capability !== undefined && entitlementKeys.includes(capability)
+        ? capability
+        : undefined;
+}
+
 /** The input of {@link decideAddonEligibility}. */
 export interface DecideAddonEligibilityArgs {
     readonly vertical: string;
@@ -92,6 +106,8 @@ export interface DecideAddonEligibilityArgs {
     readonly limitKeys: readonly string[];
     /** The owner's plan-only effective set, folded (no ADDON sources). */
     readonly planOnly: ReadonlyMap<string, number>;
+    /** The owner's full effective set, folded (plan and addon sources). */
+    readonly effective: ReadonlyMap<string, number>;
     /** The business lines of the owner's live listings of the vertical. */
     readonly ownerBusinessLines: readonly string[];
 }
@@ -99,11 +115,11 @@ export interface DecideAddonEligibilityArgs {
 /**
  * Decides whether an owner may buy an addon version in a vertical.
  *
- * @param args - The addon keys, the plan-only set and the owner's business lines.
+ * @param args - The addon keys, both effective sets and the owner's business lines.
  * @returns `{ eligible: true }` or `{ eligible: false, reason }`.
  */
 export function decideAddonEligibility(args: DecideAddonEligibilityArgs): AddonEligibilityResponse {
-    const { vertical, entitlementKeys, limitKeys, planOnly, ownerBusinessLines } = args;
+    const { vertical, entitlementKeys, limitKeys, planOnly, effective, ownerBusinessLines } = args;
     if (entitlementKeys.length === 0 && limitKeys.length === 0) return { eligible: true };
 
     let rubroMismatch = false;
@@ -114,7 +130,7 @@ export function decideAddonEligibility(args: DecideAddonEligibilityArgs): AddonE
         const requirement = entitlementRequirement(vertical, key);
         if (
             requirement.sectionCapability !== undefined &&
-            (planOnly.get(requirement.sectionCapability) ?? 0) <= 0
+            (effective.get(requirement.sectionCapability) ?? 0) <= 0
         )
             capacityMissing = true;
         if (requirement.sectionId !== undefined) {
@@ -125,16 +141,33 @@ export function decideAddonEligibility(args: DecideAddonEligibilityArgs): AddonE
             )
                 rubroMismatch = true;
         }
-        if ((planOnly.get(key) ?? 0) > 0) alreadyGranted += 1;
+        const bundleLimits = limitKeys.filter(
+            (limitKey) => coGrantedCapability(entitlementKeys, limitKey) === key
+        );
+        if (bundleLimits.length > 0) {
+            const bundleGranted =
+                (planOnly.get(key) ?? 0) > 0 &&
+                bundleLimits.every((limitKey) => (planOnly.get(limitKey) ?? 0) > 0);
+            if (bundleGranted) alreadyGranted += 1;
+        } else if ((planOnly.get(key) ?? 0) > 0) {
+            alreadyGranted += 1;
+        }
     }
 
     for (const key of limitKeys) {
-        const value = planOnly.get(key) ?? 0;
-        if (value <= 0) capacityMissing = true;
         const capability = getLimitKeyCapability({ key });
-        if (capability !== undefined && (planOnly.get(capability) ?? 0) <= 0)
-            capacityMissing = true;
-        if (isUnlimitedLimit({ value })) alreadyGranted += 1;
+        const bundledCapability = coGrantedCapability(entitlementKeys, key);
+        if (bundledCapability === undefined) {
+            if ((effective.get(key) ?? 0) <= 0) capacityMissing = true;
+            if (capability !== undefined && (effective.get(capability) ?? 0) <= 0)
+                capacityMissing = true;
+        }
+        const planValue = planOnly.get(key) ?? 0;
+        if (bundledCapability !== undefined) {
+            if (planValue > 0 && (planOnly.get(bundledCapability) ?? 0) > 0) alreadyGranted += 1;
+        } else if (isUnlimitedLimit({ value: planValue })) {
+            alreadyGranted += 1;
+        }
     }
 
     if (rubroMismatch) return { eligible: false, reason: 'RUBRO_MISMATCH' };

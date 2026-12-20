@@ -7,6 +7,8 @@ export * from './venue.daily-special.schema.js';
 // Venue events schemas (HOS-1042 — the venue's own agenda, with recurrence)
 export * from './venue.event.lifecycle.js';
 export * from './venue.event.schema.js';
+// Per-event statistics (HOS-2265 — the premium agenda comparison panel)
+export * from './venue.event-stats.schema.js';
 
 // FAQ schemas
 export * from './venue.faq.schema.js';

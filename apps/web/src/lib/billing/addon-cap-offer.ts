@@ -41,16 +41,36 @@ export const PUBLISH_CAP_LIMIT_KEY: Readonly<Record<CapVertical, string>> = {
 };
 
 /**
- * The vertical each per-vertical limit key belongs to (HOS-2677): the publishing caps and the
- * photo caps. Keys, not values: which add-on grants one is still the catalog's call. A limit key
- * absent here has no vertical to buy on, so it is never offered an add-on.
+ * The vertical each unambiguous limit key belongs to: publishing, photos, venue events and
+ * experience departures. Shared promotion limits deliberately stay out of this table and require
+ * the call-site vertical. Which add-on grants a key is still the catalog's call.
  */
-export const LIMIT_KEY_VERTICAL: Readonly<Record<string, CapVertical>> = Object.fromEntries(
-    (['accommodation', 'venue', 'experience'] as const).flatMap((vertical) => [
-        [PUBLISH_CAP_LIMIT_KEY[vertical], vertical],
-        [LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[vertical], vertical]
-    ])
-);
+export const LIMIT_KEY_VERTICAL: Readonly<Record<string, CapVertical>> = {
+    ...Object.fromEntries(
+        (['accommodation', 'venue', 'experience'] as const).flatMap((vertical) => [
+            [PUBLISH_CAP_LIMIT_KEY[vertical], vertical],
+            [LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[vertical], vertical]
+        ])
+    ),
+    [LimitKeyEnum.MAX_VENUE_ACTIVE_EVENTS]: 'venue',
+    [LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES]: 'experience'
+};
+
+/** Resolve the vertical a limit offer may use. Shared limits require the call-site vertical. */
+export function resolveLimitAddonVertical(input: {
+    readonly limitKey: string;
+    readonly vertical?: CapVertical;
+}): CapVertical | null {
+    const mapped = LIMIT_KEY_VERTICAL[input.limitKey];
+    if (mapped) return input.vertical && input.vertical !== mapped ? null : mapped;
+    if (
+        input.limitKey === LimitKeyEnum.MAX_ACTIVE_PROMOTIONS &&
+        (input.vertical === 'venue' || input.vertical === 'experience')
+    ) {
+        return input.vertical;
+    }
+    return null;
+}
 
 /** A catalog offer the limit hit can be raised with, plus the vertical it is bought on. */
 export interface LimitAddonOffer extends CapAddonOffer {
@@ -65,14 +85,16 @@ export interface LimitAddonOffer extends CapAddonOffer {
  *
  * @param input.offers - The catalog offers (`billingAddonApi.offers()` items).
  * @param input.limitKey - The limit key the API reported.
+ * @param input.vertical - Call-site vertical; required for limits shared by verticals.
  * @returns The add-on to offer, or `null`.
  */
 export function findLimitAddonOffer(input: {
     readonly offers: readonly CapAddonCatalogOffer[];
     readonly limitKey: string;
+    readonly vertical?: CapVertical;
 }): LimitAddonOffer | null {
     const { offers, limitKey } = input;
-    const vertical = LIMIT_KEY_VERTICAL[limitKey];
+    const vertical = resolveLimitAddonVertical({ limitKey, vertical: input.vertical });
     if (!vertical) return null;
     const [best] = purchasableOffers(offers)
         .filter(
@@ -105,7 +127,8 @@ export function findCapAddonOffer(input: {
 }): CapAddonOffer | null {
     const found = findLimitAddonOffer({
         offers: input.offers,
-        limitKey: PUBLISH_CAP_LIMIT_KEY[input.vertical]
+        limitKey: PUBLISH_CAP_LIMIT_KEY[input.vertical],
+        vertical: input.vertical
     });
     return found
         ? { slug: found.slug, name: found.name, price: found.price, currency: found.currency }
@@ -118,11 +141,15 @@ export function findCapAddonOffer(input: {
  *
  * @param input.locale - The page locale.
  * @param input.vertical - The vertical.
- * @returns The URL with the section anchor.
+ * @param input.slug - Optional catalog slug to preselect on the purchase screen.
+ * @returns The URL with the optional product query and section anchor.
  */
 export function capAddonHref(input: {
     readonly locale: SupportedLocale;
     readonly vertical: CapVertical;
+    readonly slug?: string;
 }): string {
-    return `${buildUrl({ locale: input.locale, path: 'mi-cuenta/complementos' })}#addons-${input.vertical}`;
+    const base = buildUrl({ locale: input.locale, path: 'mi-cuenta/complementos' });
+    const query = input.slug ? `?product=${encodeURIComponent(input.slug)}` : '';
+    return `${base}${query}#addons-${input.vertical}`;
 }

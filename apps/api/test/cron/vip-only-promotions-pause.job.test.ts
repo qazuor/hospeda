@@ -84,10 +84,67 @@ describe('runVipOnlyPromotionsPause', () => {
             type: NotificationType.VIP_PROMOTIONS_PAUSED,
             userId: 'lost',
             locale: 'es',
-            promotionsUrl: 'https://hospeda.test/es/mi-cuenta/promociones/',
             pausedSubject: 'Pausamos 2 promociones «Solo VIP»'
         });
-        expect([...(sent[0]?.promotionTitles ?? [])].sort()).toEqual(['Cena VIP', 'Finde largo']);
+        expect((sent[0]?.promotions ?? []).map((promotion) => promotion.title).sort()).toEqual([
+            'Cena VIP',
+            'Finde largo'
+        ]);
+    });
+
+    it('HOS-2706: links each promotion to the promotions page of its own vertical', async () => {
+        // Arrange: one owner with promotions in accommodation, venue and experience.
+        const { deps, sent } = world({ holders: new Set(), failing: 'outage' });
+        const base = await deps.findActiveVipPromotions();
+        const rows: ActiveVipPromotionRow[] = [
+            ...base,
+            { id: 'x1', ownerId: 'lost', entityType: 'experience', title: 'Salida VIP' }
+        ];
+        const withExperience: VipOnlyPauseDeps = {
+            ...deps,
+            findActiveVipPromotions: vi.fn(async () => rows),
+            pause: vi.fn(async ({ ids }: { readonly ids: readonly string[] }) => [...ids])
+        };
+
+        // Act
+        await runVipOnlyPromotionsPause({ now: NOW, deps: withExperience });
+
+        // Assert
+        const lost = sent.find((payload) => payload.userId === 'lost');
+        const urlOf = (title: string) =>
+            lost?.promotions.find((promotion) => promotion.title === title)?.url;
+        expect(urlOf('Finde largo')).toBe('https://hospeda.test/es/mi-cuenta/promociones/');
+        expect(urlOf('Cena VIP')).toBe('https://hospeda.test/es/mi-cuenta/comercio/promociones/');
+        expect(urlOf('Salida VIP')).toBe(
+            'https://hospeda.test/es/mi-cuenta/comercio/promociones-experiencias/'
+        );
+        expect(sent.filter((payload) => payload.userId === 'lost')).toHaveLength(1);
+        // Several verticals: the whole add-ons store, unfiltered.
+        expect(lost?.addonsUrl).toBe('https://hospeda.test/es/mi-cuenta/complementos/');
+    });
+
+    it('HOS-2706: an owner paused in a single vertical gets the add-ons store filtered on it', async () => {
+        const { deps, sent } = world({ holders: new Set(['keeps', 'lost']), failing: 'outage' });
+        const venueOnly: VipOnlyPauseDeps = {
+            ...deps,
+            findActiveVipPromotions: vi.fn(async () => [
+                { id: 'v9', ownerId: 'solo', entityType: 'venue' as const, title: 'Brindis VIP' }
+            ]),
+            holdsVipOnlyKey: vi.fn(async () => false),
+            pause: vi.fn(async ({ ids }: { readonly ids: readonly string[] }) => [...ids])
+        };
+
+        await runVipOnlyPromotionsPause({ now: NOW, deps: venueOnly });
+
+        expect(sent[0]?.promotions).toEqual([
+            {
+                title: 'Brindis VIP',
+                url: 'https://hospeda.test/es/mi-cuenta/comercio/promociones/'
+            }
+        ]);
+        expect(sent[0]?.addonsUrl).toBe(
+            'https://hospeda.test/es/mi-cuenta/complementos/?vertical=venue'
+        );
     });
 
     it('AC-39: a second run changes nothing and sends nothing', async () => {

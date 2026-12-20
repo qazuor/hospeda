@@ -619,11 +619,11 @@
         },
         "owner-pro": {
             "name": "Profissional",
-            "description": "Anúncio em destaque, conteúdo mais completo para sua hospedagem e mais espaço para fazer seu negócio crescer."
+            "description": "Conteúdo mais completo para sua hospedagem e mais espaço para fazer seu negócio crescer."
         },
         "owner-premium": {
             "name": "Premium",
-            "description": "Tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
+            "description": "Anúncio em destaque, tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
         },
         "tourist-free": {
             "name": "Grátis",
@@ -1033,6 +1033,58 @@
         "advanced-stats-experience": {
             "name": "Estatísticas avançadas para experiências",
             "description": "Veja quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram cada uma das suas experiências. Renovação mensal."
+        },
+        "extra-accommodations-1": {
+            "name": "Hospedagem extra (+1)",
+            "description": "Adiciona mais 1 hospedagem ao seu plano. Renovação mensal."
+        },
+        "extra-experiences-2": {
+            "name": "Fichas extras de experiência (+2)",
+            "description": "Adiciona mais 2 fichas de experiência ao seu plano. Renovação mensal."
+        },
+        "extra-experiences-10": {
+            "name": "Fichas extras de experiência (+10)",
+            "description": "Adiciona mais 10 fichas de experiência ao seu plano. Renovação mensal."
+        },
+        "extra-photos-50": {
+            "name": "Pacote de fotos extra (+50 fotos)",
+            "description": "Adiciona mais 50 fotos a cada hospedagem. Renovação mensal."
+        },
+        "extra-photos-venue-50": {
+            "name": "Pacote de fotos para estabelecimentos (+50)",
+            "description": "Adiciona 50 fotos à galeria de cada estabelecimento. Renovação mensal."
+        },
+        "extra-photos-experience-50": {
+            "name": "Pacote de fotos para experiências (+50)",
+            "description": "Adiciona 50 fotos à galeria de cada experiência. Renovação mensal."
+        },
+        "extra-venue-events-5": {
+            "name": "Pacote de eventos extra (+5)",
+            "description": "Adiciona 5 eventos ativos ao limite do seu plano em cada estabelecimento. Se você não renovar, o limite volta ao do plano e nenhum evento é apagado. Renovação mensal."
+        },
+        "extra-venue-promotions-3": {
+            "name": "Pacote de promoções extra (+3)",
+            "description": "Adiciona 3 promoções ativas ao limite do seu plano. Se você não renovar, o limite volta ao do plano e nenhuma promoção é apagada. Renovação mensal."
+        },
+        "venue-menu-translations": {
+            "name": "Cardápio em vários idiomas",
+            "description": "Mostre seu cardápio em inglês e português. Disponível para estabelecimentos com cardápio. Renovação mensal."
+        },
+        "experience-certificates": {
+            "name": "Certificados de experiência",
+            "description": "Emita certificados nominais, em PDF com código QR, para quem fez a sua experiência. Renovação mensal."
+        },
+        "experience-departures": {
+            "name": "Saídas com vagas",
+            "description": "Publique saídas com data, horário e vagas nas suas experiências. Renovação mensal."
+        },
+        "extra-experience-departures-5": {
+            "name": "Saídas extras (+5)",
+            "description": "Adiciona 5 saídas futuras visíveis ao limite do seu plano. Renovação mensal."
+        },
+        "solo-vip": {
+            "name": "Promoções Só VIP",
+            "description": "Publique promoções reservadas aos seus hóspedes VIP em cada vertical que você tiver. Renova todo mês."
         }
     },
     "addonPurchase": {

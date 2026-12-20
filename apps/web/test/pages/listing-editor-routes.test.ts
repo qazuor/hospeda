@@ -75,7 +75,9 @@ const SECTION_COMPONENTS: Readonly<Record<string, string>> = {
     // HOS-1042 — the mirror of `VenueMenuManager` above, for the venue's
     // own agenda: it fetches `.../events` on mount, so a stray re-import onto
     // another route puts that request on a page that never shows the agenda.
-    VenueEventsManager: 'eventos.astro',
+    // HOS-2265 mounts it through `VenueEventsSection` (the Agenda/Estadísticas
+    // tab pair), which is the component now pinned to `eventos.astro`.
+    VenueEventsSection: 'eventos.astro',
     ListingHub: 'index.astro'
 };
 

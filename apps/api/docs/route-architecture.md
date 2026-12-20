@@ -643,11 +643,13 @@ are never stored. See the privacy note in `docs/guides/view-tracking-privacy.md`
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp, experience phone/website/WhatsApp). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
+| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`, `EVENT_IMPRESSION`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp, experience phone/website/WhatsApp). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
 
-Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid }`. `eventId` is required
-for `TICKET_CLICK` / `EVENT_IMPRESSION` and forbidden for the rest. A listing that does not exist or
-is not published, an `eventId` of another listing, the owner's own tap and a DB error all answer
+Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid, eventIds?: uuid[] }`. `eventId` is required
+for `TICKET_CLICK`; `EVENT_IMPRESSION` accepts either one `eventId` or a batch of `eventIds` (1..30, deduplicated,
+venue-only, HOS-2265 — the agenda section emits ONE beacon per page). `eventId` and `eventIds` are mutually
+exclusive; `eventIds` is only valid for `EVENT_IMPRESSION`. A listing that does not exist or
+is not published, an `eventId`/`eventIds` of another listing, the owner's own tap and a DB error all answer
 202 without inserting (no existence oracle). The visitor hash never uses the user id.
 Rows live in `entity_interactions`, never in `entity_views`.
 

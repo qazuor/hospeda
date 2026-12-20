@@ -128,11 +128,12 @@ describe('httpToDomainOwnerPromotionSearch', () => {
         expect(result.pageSize).toBe(25);
     });
 
-    it('should map ownerId and accommodationId to domain search', () => {
+    it('should map ownerId, entityType and entityId to domain search', () => {
         // Arrange
         const parsed = OwnerPromotionSearchHttpSchema.parse({
             ownerId: OWNER_UUID,
-            accommodationId: ACCOMMODATION_UUID
+            entityType: 'accommodation',
+            entityId: ACCOMMODATION_UUID
         });
 
         // Act
@@ -140,7 +141,8 @@ describe('httpToDomainOwnerPromotionSearch', () => {
 
         // Assert
         expect(result.ownerId).toBe(OWNER_UUID);
-        expect(result.accommodationId).toBe(ACCOMMODATION_UUID);
+        expect(result.entityType).toBe('accommodation');
+        expect(result.entityId).toBe(ACCOMMODATION_UUID);
     });
 
     it('should map discountType filter to domain search', () => {
@@ -277,7 +279,7 @@ describe('httpToDomainOwnerPromotionCreate', () => {
         expect(result.discountValue).toBe(20);
     });
 
-    it('should coerce optional accommodationId to null when absent', () => {
+    it('should coerce optional entityId to null when absent', () => {
         // Arrange
         const httpData = {
             ownerId: OWNER_UUID,
@@ -293,14 +295,14 @@ describe('httpToDomainOwnerPromotionCreate', () => {
         const result = httpToDomainOwnerPromotionCreate(httpData);
 
         // Assert
-        expect(result.accommodationId).toBeNull();
+        expect(result.entityId).toBeNull();
     });
 
-    it('should include accommodationId when provided', () => {
+    it('should include entityId when provided', () => {
         // Arrange
         const httpData = {
             ownerId: OWNER_UUID,
-            accommodationId: ACCOMMODATION_UUID,
+            entityId: ACCOMMODATION_UUID,
             title: 'Property Deal',
             discountType: OwnerPromotionDiscountTypeEnum.FIXED,
             discountValue: 1000,
@@ -313,7 +315,7 @@ describe('httpToDomainOwnerPromotionCreate', () => {
         const result = httpToDomainOwnerPromotionCreate(httpData);
 
         // Assert
-        expect(result.accommodationId).toBe(ACCOMMODATION_UUID);
+        expect(result.entityId).toBe(ACCOMMODATION_UUID);
     });
 
     it('should coerce optional description to null when absent', () => {
@@ -431,26 +433,26 @@ describe('httpToDomainOwnerPromotionUpdate', () => {
         expect(result.discountValue).toBe(30);
     });
 
-    it('should coerce undefined accommodationId to null in update', () => {
+    it('should leave an undefined entityId out of the update', () => {
         // Arrange
-        const httpData = { accommodationId: undefined };
+        const httpData = { entityId: undefined };
 
         // Act
         const result = httpToDomainOwnerPromotionUpdate(httpData);
 
         // Assert — undefined key should not appear in result
-        expect('accommodationId' in result).toBe(false);
+        expect('entityId' in result).toBe(false);
     });
 
-    it('should include accommodationId as null when explicitly set to null', () => {
-        // Arrange — use null explicitly (accommodationId can be cleared)
-        const httpData = { accommodationId: null as unknown as string };
+    it('should include entityId as null when explicitly set to null', () => {
+        // Arrange — use null explicitly (entityId can be cleared)
+        const httpData = { entityId: null as unknown as string };
 
         // Act
         const result = httpToDomainOwnerPromotionUpdate(httpData);
 
         // Assert
-        expect(result.accommodationId).toBeNull();
+        expect(result.entityId).toBeNull();
     });
 
     it('should include lifecycleState when provided', () => {

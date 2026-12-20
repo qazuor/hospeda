@@ -4,7 +4,51 @@
     "slug": "villa-elisa",
     "name": "Villa Elisa",
     "summary": "Ciudad termal y agroturística del Departamento Colón, Entre Ríos, fundada en 1890 por inmigrantes suizos del Valais y saboyanos.",
-    "description": "## Villa Elisa, bienestar termal y vida rural\n\nVilla Elisa es una ciudad del Departamento Colón, en el este de Entre Ríos, fundada en 1890 con familias de inmigrantes suizos del Valais, saboyanos y piamonteses que se habían asentado previamente en la Colonia San José. Hoy se distingue por su concepto de bienestar, su historia inmigrante y su entorno natural, y fue reconocida en 2025 entre los **Best Tourism Villages** por ONU Turismo, distinción que la ubica entre los mejores pueblos turísticos del mundo.\n\n## Termas de Villa Elisa\n\nSu principal atractivo son las **Termas de Villa Elisa**, un complejo de más de 40 hectáreas con diez piscinas de distintos usos y temperaturas, spa, alojamiento, gastronomía, espacios recreativos, deportes y un lago artificial rodeado de amplias áreas verdes. Es considerado uno de los complejos termales de mayor calidad del país y funciona durante todo el año, con aguas mineromedicinales que brotan calientes.\n\n## Historia, molino y agroturismo\n\nA unos 30 km, cerca de San José, se encuentra el **Molino Forclaz**, Monumento Histórico Nacional desde 1985, emplazado en un predio con la antigua vivienda de la familia Forclaz y su molino de viento, testimonio del esfuerzo de los colonos. La identidad rural se vive también a través del **Camino de los Colonos**, un circuito de unos 20 kilómetros vinculado a la producción regional, la gastronomía tradicional y la cultura inmigrante, que incluye estancias, queserías, granjas y emprendimientos como la producción de miel y de nuez pecán.\n\n## Cerca del río y del Palmar\n\nVilla Elisa está a unos 30 kilómetros de Colón, a corta distancia del **río Uruguay** y a menos de una hora en auto del **Parque Nacional El Palmar**, lo que permite combinar el descanso termal y el turismo rural con playas y naturaleza. Su tranquilidad, sus paisajes de campo y su raíz colona la convierten en un destino ideal para quienes buscan relax y autenticidad en el litoral entrerriano.",
+    "summaryI18n": {
+        "es": "Ciudad termal y agroturística del Departamento Colón, Entre Ríos, fundada en 1890 por inmigrantes suizos del Valais y saboyanos.",
+        "pt": "Cidade termal e agroturística do Departamento Colón, Entre Ríos, fundada em 1890 por imigrantes suíços do Valais e saboianos.",
+        "en": "Thermal and agrotourism city in Colón Department, Entre Ríos, founded in 1890 by Swiss immigrants from Valais and Savoyards."
+    },
+    "description": "## Villa Elisa, bienestar termal y vida rural\n\nVilla Elisa es una ciudad del Departamento Colón, en el este de Entre Ríos, fundada en 1890 con familias de inmigrantes suizos del Valais, saboyanos y piamonteses que se habían asentado previamente en la Colonia San José. Hoy se distingue por su concepto de bienestar, su historia inmigrante y su entorno natural, y fue reconocida en 2025 entre los **Best Tourism Villages** por ONU Turismo, distinción que la ubica entre las mejores localidades turísticas rurales del mundo.\n\n## Termas de Villa Elisa\n\nSu principal atractivo son las **Termas de Villa Elisa**, un complejo de más de 40 hectáreas con diez piscinas de distintos usos y temperaturas, spa, alojamiento, gastronomía, espacios recreativos, deportes y un lago artificial rodeado de amplias áreas verdes. Es considerado uno de los complejos termales de mayor calidad del país y funciona durante todo el año, con aguas mineromedicinales que brotan calientes.\n\n## Historia, molino y agroturismo\n\nA unos 30 km, cerca de San José, se encuentra el **Molino Forclaz**, Monumento Histórico Nacional desde 1985, emplazado en un predio con la antigua vivienda de la familia Forclaz y su molino de viento, testimonio del esfuerzo de los colonos. La identidad rural se vive también a través del **Camino de los Colonos**, un circuito de unos 20 kilómetros vinculado a la producción regional, la gastronomía tradicional y la cultura inmigrante, que incluye estancias, queserías, granjas y emprendimientos como la producción de miel y de nuez pecán.\n\n## Cerca del río y del Palmar\n\nVilla Elisa está a unos 30 kilómetros de Colón, a corta distancia del **río Uruguay** y a menos de una hora en auto del **Parque Nacional El Palmar**, lo que permite combinar el descanso termal y el turismo rural con playas y naturaleza. Su tranquilidad, sus paisajes de campo y su raíz colona la convierten en un destino ideal para quienes buscan relax y autenticidad en el litoral entrerriano.",
+    "descriptionI18n": {
+        "es": "## Villa Elisa, bienestar termal y vida rural\n\nVilla Elisa es una ciudad del Departamento Colón, en el este de Entre Ríos, fundada en 1890 con familias de inmigrantes suizos del Valais, saboyanos y piamonteses que se habían asentado previamente en la Colonia San José. Hoy se distingue por su concepto de bienestar, su historia inmigrante y su entorno natural, y fue reconocida en 2025 entre los **Best Tourism Villages** por ONU Turismo, distinción que la ubica entre las mejores localidades turísticas rurales del mundo.\n\n## Termas de Villa Elisa\n\nSu principal atractivo son las **Termas de Villa Elisa**, un complejo de más de 40 hectáreas con diez piscinas de distintos usos y temperaturas, spa, alojamiento, gastronomía, espacios recreativos, deportes y un lago artificial rodeado de amplias áreas verdes. Es considerado uno de los complejos termales de mayor calidad del país y funciona durante todo el año, con aguas mineromedicinales que brotan calientes.\n\n## Historia, molino y agroturismo\n\nA unos 30 km, cerca de San José, se encuentra el **Molino Forclaz**, Monumento Histórico Nacional desde 1985, emplazado en un predio con la antigua vivienda de la familia Forclaz y su molino de viento, testimonio del esfuerzo de los colonos. La identidad rural se vive también a través del **Camino de los Colonos**, un circuito de unos 20 kilómetros vinculado a la producción regional, la gastronomía tradicional y la cultura inmigrante, que incluye estancias, queserías, granjas y emprendimientos como la producción de miel y de nuez pecán.\n\n## Cerca del río y del Palmar\n\nVilla Elisa está a unos 30 kilómetros de Colón, a corta distancia del **río Uruguay** y a menos de una hora en auto del **Parque Nacional El Palmar**, lo que permite combinar el descanso termal y el turismo rural con playas y naturaleza. Su tranquilidad, sus paisajes de campo y su raíz colona la convierten en un destino ideal para quienes buscan relax y autenticidad en el litoral entrerriano.",
+        "pt": "## Villa Elisa, bem-estar termal e vida rural\n\nVilla Elisa é uma cidade do Departamento Colón, no leste de Entre Ríos, fundada em 1890 por famílias de imigrantes suíços do Valais, saboianos e piemonteses que haviam se estabelecido previamente na Colonia San José. Hoje se destaca por seu conceito de bem-estar, sua história de imigração e seu entorno natural, e foi reconhecida em 2025 entre os **Best Tourism Villages** pela ONU Turismo, distinção que a coloca entre as melhores localidades turísticas rurais do mundo.\n\n## Termas de Villa Elisa\n\nSua principal atração são as **Termas de Villa Elisa**, um complexo de mais de 40 hectares com dez piscinas de diferentes usos e temperaturas, spa, hospedagem, gastronomia, espaços recreativos, esportes e um lago artificial cercado por amplas áreas verdes. É considerado um dos complexos termais de maior qualidade do país e funciona durante todo o ano, com águas mineromedicinais que brotam quentes.\n\n## História, moinho e agroturismo\n\nA cerca de 30 km, perto de San José, encontra-se o **Molino Forclaz**, Monumento Histórico Nacional desde 1985, situado em uma propriedade com a antiga residência da família Forclaz e seu moinho de vento, testemunho do esforço dos colonos. A identidade rural também é vivenciada por meio do **Camino de los Colonos**, um circuito de cerca de 20 quilômetros vinculado à produção regional, à gastronomia tradicional e à cultura dos imigrantes, que inclui estâncias, queijarias, granjas e empreendimentos como a produção de mel e de noz-pecã.\n\n## Perto do rio e do Palmar\n\nVilla Elisa está a cerca de 30 quilômetros de Colón, a curta distância do **rio Uruguai** e a menos de uma hora de carro do **Parque Nacional El Palmar**, o que permite combinar o descanso termal e o turismo rural com praias e natureza. Sua tranquilidade, suas paisagens de campo e suas raízes de colônia a convertem em um destino ideal para quem busca relaxamento e autenticidade no litoral entrerriano.",
+        "en": "## Villa Elisa, thermal wellbeing and rural life\n\nVilla Elisa is a city in Colón Department, in eastern Entre Ríos, founded in 1890 by families of Swiss immigrants from Valais, Savoyards and Piedmontese who had previously settled in Colonia San José. Today it is distinguished by its focus on wellbeing, its immigrant history and its natural surroundings, and was recognized in 2025 among the **Best Tourism Villages** by ONU Turismo, a distinction that places it among the world's best rural tourism destinations.\n\n## Termas de Villa Elisa\n\nIts main attraction is **Termas de Villa Elisa**, a complex covering more than 40 hectares with ten pools for different uses and at different temperatures, a spa, accommodation, dining, recreational areas, sports and an artificial lake surrounded by extensive green spaces. It is considered one of the highest-quality thermal complexes in the country and operates all year round, with medicinal mineral waters that emerge hot.\n\n## History, mill and agrotourism\n\nAbout 30 km away, near San José, is **Molino Forclaz**, a Monumento Histórico Nacional since 1985, set on a property with the Forclaz family's former home and their windmill, testimony to the settlers' efforts. Rural identity can also be experienced through the **Camino de los Colonos**, a circuit of about 20 kilometers linked to regional production, traditional dining and immigrant culture, which includes estancias, cheese dairies, farms and enterprises producing honey and pecan nuts.\n\n## Close to the river and El Palmar\n\nVilla Elisa is about 30 kilometers from Colón, a short distance from the **Uruguay River** and less than an hour's drive from **Parque Nacional El Palmar**, making it possible to combine thermal relaxation and rural tourism with beaches and nature. Its tranquility, rural landscapes and settler roots make it an ideal destination for those seeking relaxation and authenticity in the coastal region of Entre Ríos."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "1883dfc5e3e755e62aa005fa4bdec7c024e74984a7edf1bf1b21b289cf6473f8"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "1883dfc5e3e755e62aa005fa4bdec7c024e74984a7edf1bf1b21b289cf6473f8"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "ec5783659417a6933589d57fb49dd5fa0450e6dc887fac97cead29f9abbe127f"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "ec5783659417a6933589d57fb49dd5fa0450e6dc887fac97cead29f9abbe127f"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -352,32 +396,92 @@
     "faqs": [
         {
             "question": "¿Cómo llego a Villa Elisa en Entre Ríos?",
+            "questionI18n": {
+                "es": "¿Cómo llego a Villa Elisa en Entre Ríos?",
+                "pt": "Como chego a Villa Elisa em Entre Ríos?",
+                "en": "How do I get to Villa Elisa in Entre Ríos?"
+            },
             "answer": "Villa Elisa se encuentra en el Departamento Colón, próxima a la Ruta Nacional 14 y a la Ruta Provincial 130. Desde Buenos Aires se accede por la Ruta Nacional 14 cruzando el complejo Zárate–Brazo Largo; desde Rosario, por el puente Rosario–Victoria y luego rutas provinciales hasta empalmar con la Ruta 14. Está a unos 30 kilómetros de la ciudad de Colón.",
+            "answerI18n": {
+                "es": "Villa Elisa se encuentra en el Departamento Colón, próxima a la Ruta Nacional 14 y a la Ruta Provincial 130. Desde Buenos Aires se accede por la Ruta Nacional 14 cruzando el complejo Zárate–Brazo Largo; desde Rosario, por el puente Rosario–Victoria y luego rutas provinciales hasta empalmar con la Ruta 14. Está a unos 30 kilómetros de la ciudad de Colón.",
+                "pt": "Villa Elisa fica no Departamento Colón, próxima à Ruta Nacional 14 e à Ruta Provincial 130. De Buenos Aires, o acesso é pela Ruta Nacional 14 cruzando o complexo Zárate–Brazo Largo; de Rosario, pela ponte Rosario–Victoria e depois por rotas provinciais até conectar com a Ruta 14. Está a cerca de 30 quilômetros da cidade de Colón.",
+                "en": "Villa Elisa is in Colón Department, close to Ruta Nacional 14 and Ruta Provincial 130. From Buenos Aires, access is via Ruta Nacional 14 across the Zárate–Brazo Largo complex; from Rosario, via the Rosario–Victoria bridge and then provincial roads to connect with Ruta 14. It is about 30 kilometers from the city of Colón."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Villa Elisa?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Villa Elisa?",
+                "pt": "O que se pode fazer em Villa Elisa?",
+                "en": "What can you do in Villa Elisa?"
+            },
             "answer": "El gran atractivo son las Termas de Villa Elisa, con sus piscinas, spa y áreas verdes. Además, a unos 30 km, cerca de San José, se puede visitar el Molino Forclaz (Monumento Histórico Nacional), recorrer el Camino de los Colonos con sus estancias, queserías y granjas, conocer el Museo de la Colonización y disfrutar del agroturismo y la gastronomía de raíz inmigrante.",
+            "answerI18n": {
+                "es": "El gran atractivo son las Termas de Villa Elisa, con sus piscinas, spa y áreas verdes. Además, a unos 30 km, cerca de San José, se puede visitar el Molino Forclaz (Monumento Histórico Nacional), recorrer el Camino de los Colonos con sus estancias, queserías y granjas, conocer el Museo de la Colonización y disfrutar del agroturismo y la gastronomía de raíz inmigrante.",
+                "pt": "A grande atração são as Termas de Villa Elisa, com suas piscinas, spa e áreas verdes. Além disso, a cerca de 30 km, perto de San José, é possível visitar o Molino Forclaz (Monumento Histórico Nacional), percorrer o Camino de los Colonos com suas estâncias, queijarias e granjas, conhecer o Museo de la Colonización e desfrutar do agroturismo e da gastronomia de raiz imigrante.",
+                "en": "The main attraction is Termas de Villa Elisa, with its pools, spa and green areas. In addition, about 30 km away near San José, you can visit Molino Forclaz (Monumento Histórico Nacional), explore the Camino de los Colonos with its estancias, cheese dairies and farms, visit the Museo de la Colonización and enjoy agrotourism and cuisine rooted in immigrant traditions."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar Villa Elisa?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar Villa Elisa?",
+                "pt": "Qual é a melhor época para visitar Villa Elisa?",
+                "en": "When is the best time to visit Villa Elisa?"
+            },
             "answer": "Las termas se disfrutan durante todo el año porque sus aguas brotan calientes. El verano suma el atractivo del sector de playa y las actividades al aire libre, mientras que la primavera y el otoño son ideales para el turismo rural y los circuitos por el campo, con clima agradable y menos afluencia de visitantes.",
+            "answerI18n": {
+                "es": "Las termas se disfrutan durante todo el año porque sus aguas brotan calientes. El verano suma el atractivo del sector de playa y las actividades al aire libre, mientras que la primavera y el otoño son ideales para el turismo rural y los circuitos por el campo, con clima agradable y menos afluencia de visitantes.",
+                "pt": "As termas podem ser aproveitadas durante todo o ano porque suas águas brotam quentes. O verão acrescenta o atrativo da área de praia e das atividades ao ar livre, enquanto a primavera e o outono são ideais para o turismo rural e os circuitos pelo campo, com clima agradável e menor fluxo de visitantes.",
+                "en": "The thermal baths can be enjoyed all year round because their waters emerge hot. Summer adds the appeal of the beach area and outdoor activities, while spring and autumn are ideal for rural tourism and countryside circuits, with pleasant weather and fewer visitors."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios ofrece Villa Elisa al turista?",
+            "questionI18n": {
+                "es": "¿Qué servicios ofrece Villa Elisa al turista?",
+                "pt": "Quais serviços Villa Elisa oferece ao turista?",
+                "en": "What services does Villa Elisa offer tourists?"
+            },
             "answer": "Villa Elisa cuenta con alojamiento dentro y fuera del complejo termal, hoteles, cabañas y propuestas de turismo rural, además de gastronomía regional, spa y comercios. El complejo termal ofrece servicios de hotelería, restaurantes y recreación, y la ciudad dispone de oficina de informes turísticos para organizar las visitas a los atractivos de la zona.",
+            "answerI18n": {
+                "es": "Villa Elisa cuenta con alojamiento dentro y fuera del complejo termal, hoteles, cabañas y propuestas de turismo rural, además de gastronomía regional, spa y comercios. El complejo termal ofrece servicios de hotelería, restaurantes y recreación, y la ciudad dispone de oficina de informes turísticos para organizar las visitas a los atractivos de la zona.",
+                "pt": "Villa Elisa conta com hospedagem dentro e fora do complexo termal, hotéis, cabanas e propostas de turismo rural, além de gastronomia regional, spa e comércios. O complexo termal oferece serviços de hotelaria, restaurantes e recreação, e a cidade dispõe de um escritório de informações turísticas para organizar as visitas às atrações da região.",
+                "en": "Villa Elisa has accommodation inside and outside the thermal complex, hotels, cabins and rural tourism options, as well as regional cuisine, a spa and shops. The thermal complex offers hotel, restaurant and recreation services, and the city has a tourist information office to help organize visits to attractions in the area."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Qué es el Molino Forclaz?",
+            "questionI18n": {
+                "es": "¿Qué es el Molino Forclaz?",
+                "pt": "O que é o Molino Forclaz?",
+                "en": "What is Molino Forclaz?"
+            },
             "answer": "Es un molino de viento construido por el inmigrante Juan Bautista Forclaz para producir harina, hoy Monumento Histórico Nacional. Está a unos 30 km de Villa Elisa, entre Colón y San José, en un predio que conserva la vivienda familiar y el sistema de molienda, y funciona como museo. Es uno de los principales testimonios del esfuerzo de los colonos suizos y franceses que poblaron la región.",
+            "answerI18n": {
+                "es": "Es un molino de viento construido por el inmigrante Juan Bautista Forclaz para producir harina, hoy Monumento Histórico Nacional. Está a unos 30 km de Villa Elisa, entre Colón y San José, en un predio que conserva la vivienda familiar y el sistema de molienda, y funciona como museo. Es uno de los principales testimonios del esfuerzo de los colonos suizos y franceses que poblaron la región.",
+                "pt": "É um moinho de vento construído pelo imigrante Juan Bautista Forclaz para produzir farinha, hoje Monumento Histórico Nacional. Está a cerca de 30 km de Villa Elisa, entre Colón e San José, em uma propriedade que conserva a residência familiar e o sistema de moagem, e funciona como museu. É um dos principais testemunhos do esforço dos colonos suíços e franceses que povoaram a região.",
+                "en": "It is a windmill built by immigrant Juan Bautista Forclaz to produce flour, now a Monumento Histórico Nacional. It is about 30 km from Villa Elisa, between Colón and San José, on a property that preserves the family home and the milling system, and operates as a museum. It is one of the main testimonies to the efforts of the Swiss and French settlers who populated the region."
+            },
             "category": "Historia"
         },
         {
             "question": "¿Está cerca del Parque Nacional El Palmar?",
+            "questionI18n": {
+                "es": "¿Está cerca del Parque Nacional El Palmar?",
+                "pt": "Fica perto do Parque Nacional El Palmar?",
+                "en": "Is it close to Parque Nacional El Palmar?"
+            },
             "answer": "Sí. Villa Elisa está a menos de una hora en auto del Parque Nacional El Palmar, sobre la Ruta Nacional 14, que protege uno de los palmares de yatay más importantes del país. Muchos visitantes combinan el descanso termal en Villa Elisa con una excursión de día completo al parque y con las playas del río Uruguay en Colón.",
+            "answerI18n": {
+                "es": "Sí. Villa Elisa está a menos de una hora en auto del Parque Nacional El Palmar, sobre la Ruta Nacional 14, que protege uno de los palmares de yatay más importantes del país. Muchos visitantes combinan el descanso termal en Villa Elisa con una excursión de día completo al parque y con las playas del río Uruguay en Colón.",
+                "pt": "Sim. Villa Elisa está a menos de uma hora de carro do Parque Nacional El Palmar, sobre a Ruta Nacional 14, que protege um dos palmares de yatay mais importantes do país. Muitos visitantes combinam o descanso termal em Villa Elisa com uma excursão de dia inteiro ao parque e com as praias do rio Uruguai em Colón.",
+                "en": "Yes. Villa Elisa is less than an hour's drive from Parque Nacional El Palmar, on Ruta Nacional 14, which protects one of the country's most important yatay palm groves. Many visitors combine thermal relaxation in Villa Elisa with a full-day trip to the park and the beaches of the Uruguay River in Colón."
+            },
             "category": "Excursiones"
         }
     ],

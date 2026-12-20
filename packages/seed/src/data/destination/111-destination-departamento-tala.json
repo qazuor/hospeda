@@ -4,7 +4,51 @@
     "slug": "departamento-tala",
     "name": "Departamento Tala",
     "summary": "El departamento Tala tiene su cabecera en Rosario del Tala, donde hay un parque balneario sobre el río Gualeguay, la Casa de Martiniano Leguizamón y un carnaval con más de un siglo de historia.",
+    "summaryI18n": {
+        "es": "El departamento Tala tiene su cabecera en Rosario del Tala, donde hay un parque balneario sobre el río Gualeguay, la Casa de Martiniano Leguizamón y un carnaval con más de un siglo de historia.",
+        "pt": "O Departamento Tala tem sua sede em Rosario del Tala, onde há um parque balneário sobre o rio Gualeguay, a Casa de Martiniano Leguizamón e um carnaval com mais de um século de história.",
+        "en": "The Tala Department has its administrative seat in Rosario del Tala, home to a riverside resort park on the Gualeguay River, the Casa de Martiniano Leguizamón and a carnival with more than a century of history."
+    },
     "description": "## El departamento Tala\n\nEl departamento Tala está en la provincia de Entre Ríos y su cabecera es Rosario del Tala. Tiene una superficie de 2.663 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 31.309 habitantes según los resultados definitivos del Censo 2022 del INDEC. El departamento se llama Tala, no «Rosario del Tala».\n\n## Localidades\n\nAdemás de Rosario del Tala, son municipios del departamento Maciá y Gobernador Mansilla. En Hospeda podés buscar alojamiento en Rosario del Tala.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14.\n\nDesde Rosario del Tala, la cabecera, hay unos 90 km hasta Concepción del Uruguay por la Ruta Provincial 39, unos 170 km hasta Paraná por la Ruta Nacional 12 y unos 340 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nSobre el río Gualeguay está el parque balneario municipal, con camping, proveeduría, cantina y espacios para practicar deportes náuticos. En Rosario del Tala también podés recorrer el Museo Municipal, la histórica Casa de Martiniano Leguizamón y la Vieja Calera.\n\n## Fiestas\n\nEl tradicional Carnaval de Rosario del Tala tiene más de un siglo de historia.",
+    "descriptionI18n": {
+        "es": "## El departamento Tala\n\nEl departamento Tala está en la provincia de Entre Ríos y su cabecera es Rosario del Tala. Tiene una superficie de 2.663 km², según los datos del IGN que publica la Dirección de Estadística de Entre Ríos, y 31.309 habitantes según los resultados definitivos del Censo 2022 del INDEC. El departamento se llama Tala, no «Rosario del Tala».\n\n## Localidades\n\nAdemás de Rosario del Tala, son municipios del departamento Maciá y Gobernador Mansilla. En Hospeda podés buscar alojamiento en Rosario del Tala.\n\n## Rutas y distancias\n\nLa Ruta Nacional 12 cruza el departamento. La Ruta Provincial 39, entre los departamentos Tala y Uruguay, se extiende desde la Ruta Provincial 6 hasta la autovía de la Ruta Nacional 14.\n\nDesde Rosario del Tala, la cabecera, hay unos 90 km hasta Concepción del Uruguay por la Ruta Provincial 39, unos 170 km hasta Paraná por la Ruta Nacional 12 y unos 340 km hasta Buenos Aires por la Ruta Nacional 12.\n\n## Qué conocer\n\nSobre el río Gualeguay está el parque balneario municipal, con camping, proveeduría, cantina y espacios para practicar deportes náuticos. En Rosario del Tala también podés recorrer el Museo Municipal, la histórica Casa de Martiniano Leguizamón y la Vieja Calera.\n\n## Fiestas\n\nEl tradicional Carnaval de Rosario del Tala tiene más de un siglo de historia.",
+        "pt": "## O Departamento Tala\n\nO Departamento Tala fica na província de Entre Ríos e sua sede é Rosario del Tala. Tem uma área de 2.663 km², segundo os dados do IGN publicados pela Dirección de Estadística de Entre Ríos, e 31.309 habitantes, segundo os resultados definitivos do Censo 2022 do INDEC. O departamento se chama Tala, não «Rosario del Tala».\n\n## Localidades\n\nAlém de Rosario del Tala, Maciá e Gobernador Mansilla são municípios do departamento. Na Hospeda, você pode buscar hospedagem em Rosario del Tala.\n\n## Rotas e distâncias\n\nA Ruta Nacional 12 atravessa o departamento. A Ruta Provincial 39, entre os departamentos Tala e Uruguay, se estende desde a Ruta Provincial 6 até a rodovia de pista dupla da Ruta Nacional 14.\n\nDesde Rosario del Tala, a sede, são cerca de 90 km até Concepción del Uruguay pela Ruta Provincial 39, cerca de 170 km até Paraná pela Ruta Nacional 12 e cerca de 340 km até Buenos Aires pela Ruta Nacional 12.\n\n## O que conhecer\n\nÀs margens do rio Gualeguay está o parque balneário municipal, com camping, loja de suprimentos, cantina e espaços para praticar esportes náuticos. Em Rosario del Tala, você também pode percorrer o Museo Municipal, a histórica Casa de Martiniano Leguizamón e a Vieja Calera.\n\n## Festas\n\nO tradicional Carnaval de Rosario del Tala tem mais de um século de história.",
+        "en": "## The Tala Department\n\nThe Tala Department is in the province of Entre Ríos and its administrative seat is Rosario del Tala. It covers 2,663 km², according to IGN data published by the Dirección de Estadística de Entre Ríos, and has 31,309 inhabitants according to the definitive results of INDEC's Censo 2022. The department is called Tala, not «Rosario del Tala».\n\n## Localities\n\nIn addition to Rosario del Tala, Maciá and Gobernador Mansilla are municipalities in the department. On Hospeda, you can search for accommodation in Rosario del Tala.\n\n## Routes and distances\n\nRuta Nacional 12 crosses the department. Ruta Provincial 39, between the Tala and Uruguay Departments, extends from Ruta Provincial 6 to the dual-carriageway section of Ruta Nacional 14.\n\nFrom Rosario del Tala, the administrative seat, it is about 90 km to Concepción del Uruguay via Ruta Provincial 39, about 170 km to Paraná via Ruta Nacional 12 and about 340 km to Buenos Aires via Ruta Nacional 12.\n\n## What to see\n\nOn the Gualeguay River is the municipal riverside resort park, with a campsite, supply shop, canteen and areas for water sports. In Rosario del Tala, you can also visit the Museo Municipal, the historic Casa de Martiniano Leguizamón and the Vieja Calera.\n\n## Festivals\n\nThe traditional Carnaval de Rosario del Tala has more than a century of history."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "2419325d4d328655d916637732a98733ef73a20f9e24ff22707e1d32186a4ba4"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "2419325d4d328655d916637732a98733ef73a20f9e24ff22707e1d32186a4ba4"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "568d44a618baf865a4e2aa511f517656f1228a4a1cf662dd4bbb0f7b7307aa70"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "568d44a618baf865a4e2aa511f517656f1228a4a1cf662dd4bbb0f7b7307aa70"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "reviewsCount": 0,
@@ -48,17 +92,47 @@
     "faqs": [
         {
             "question": "¿Cuál es la cabecera del departamento Tala?",
+            "questionI18n": {
+                "es": "¿Cuál es la cabecera del departamento Tala?",
+                "pt": "Qual é a sede do Departamento Tala?",
+                "en": "What is the administrative seat of the Tala Department?"
+            },
             "answer": "Rosario del Tala. El departamento se llama Tala, no «Rosario del Tala».",
+            "answerI18n": {
+                "es": "Rosario del Tala. El departamento se llama Tala, no «Rosario del Tala».",
+                "pt": "Rosario del Tala. O departamento se chama Tala, não «Rosario del Tala».",
+                "en": "Rosario del Tala. The department is called Tala, not «Rosario del Tala»."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Qué otras localidades tiene el departamento Tala?",
+            "questionI18n": {
+                "es": "¿Qué otras localidades tiene el departamento Tala?",
+                "pt": "Que outras localidades tem o Departamento Tala?",
+                "en": "What other localities does the Tala Department have?"
+            },
             "answer": "Además de Rosario del Tala, son municipios Maciá y Gobernador Mansilla.",
+            "answerI18n": {
+                "es": "Además de Rosario del Tala, son municipios Maciá y Gobernador Mansilla.",
+                "pt": "Além de Rosario del Tala, Maciá e Gobernador Mansilla são municípios.",
+                "en": "In addition to Rosario del Tala, the municipalities are Maciá and Gobernador Mansilla."
+            },
             "category": "Ubicación"
         },
         {
             "question": "¿Qué se puede hacer en Rosario del Tala?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Rosario del Tala?",
+                "pt": "O que se pode fazer em Rosario del Tala?",
+                "en": "What can you do in Rosario del Tala?"
+            },
             "answer": "Ir al parque balneario municipal sobre el río Gualeguay, con camping y deportes náuticos, y recorrer el Museo Municipal y la Casa de Martiniano Leguizamón.",
+            "answerI18n": {
+                "es": "Ir al parque balneario municipal sobre el río Gualeguay, con camping y deportes náuticos, y recorrer el Museo Municipal y la Casa de Martiniano Leguizamón.",
+                "pt": "Visitar o parque balneário municipal às margens do rio Gualeguay, com camping e esportes náuticos, e percorrer o Museo Municipal e a Casa de Martiniano Leguizamón.",
+                "en": "Visit the municipal riverside resort park on the Gualeguay River, with a campsite and water sports, and tour the Museo Municipal and the Casa de Martiniano Leguizamón."
+            },
             "category": "Qué hacer"
         }
     ],

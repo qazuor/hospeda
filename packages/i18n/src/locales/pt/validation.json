@@ -512,8 +512,8 @@
                 }
             },
             "ownerPromotion": {
-                "accommodationId": {
-                    "uuid": "El accommodation id debe ser un UUID válido"
+                "entityId": {
+                    "uuid": "El id de la entidad debe ser un UUID válido"
                 },
                 "ownerId": {
                     "uuid": "El ID del propietario debe ser un UUID válido"
@@ -1902,7 +1902,8 @@
                     "max": "Você pode adicionar até 6 vídeos"
                 },
                 "url": {
-                    "invalid": "La URL no es válida"
+                    "invalid": "La URL no es válida",
+                    "providerNotAllowed": "Apenas links do YouTube, Vimeo ou Dailymotion são aceitos"
                 }
             }
         },
@@ -3530,6 +3531,11 @@
             "title": {
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
+            }
+        },
+        "eventStats": {
+            "window": {
+                "invalid": "A janela deve ser de 7, 30 ou 90 dias"
             }
         }
     },
@@ -5409,6 +5415,12 @@
             "window": {
                 "invalid": "O período deve ser de 7, 30 ou 90 dias"
             }
+        },
+        "eventIds": {
+            "exclusiveWithEventId": "Use eventId ou eventIds, não ambos",
+            "max": "São permitidos no máximo 30 eventos por registro",
+            "min": "Informe pelo menos um evento",
+            "notForKind": "eventIds só se aplica a impressões de eventos"
         }
     },
     "listingEngagement": {

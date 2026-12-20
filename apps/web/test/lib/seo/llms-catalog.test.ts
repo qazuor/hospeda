@@ -7,7 +7,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isPubliclyListed, isSafeSlug, loadLlmsCatalog } from '../../../src/lib/seo/llms-catalog';
-import { stubLlmsFetch } from '../../fixtures/llms-api-payloads';
+import { renderLlmsFull, renderLlmsIndex } from '../../../src/lib/seo/llms-markdown';
+import { LLMS_PAYLOADS, stubLlmsFetch } from '../../fixtures/llms-api-payloads';
 
 const API = 'https://api.hospeda.test';
 
@@ -97,5 +98,33 @@ describe('isSafeSlug', () => {
         ['', false]
     ])('%j → %s', (slug, expected) => {
         expect(isSafeSlug(slug)).toBe(expected);
+    });
+});
+
+describe('destination URLs (HOS-3161)', () => {
+    it('writes the flat /destinos/<slug>/ URL even when the row carries a hierarchical path', async () => {
+        // Arrange: every destination row carries its materialized path.
+        const destinations = (LLMS_PAYLOADS['/api/v1/public/destinations'] ?? []).map((row) => ({
+            ...row,
+            path: `/argentina/litoral/entre-rios/departamento-x/${String(row.slug)}`
+        }));
+        stubLlmsFetch({
+            payloads: { ...LLMS_PAYLOADS, '/api/v1/public/destinations': destinations }
+        });
+
+        // Act
+        const catalog = await loadLlmsCatalog({ apiUrl: API, scope: 'full', deadlineMs: 2_000 });
+        const site = 'https://hospeda.test';
+        const bodies = [
+            renderLlmsIndex({ catalog, siteUrl: site, now: new Date('2026-12-16T12:00:00Z') }),
+            renderLlmsFull({ catalog, siteUrl: site })
+        ];
+
+        // Assert
+        for (const body of bodies) {
+            expect(body).toContain(`${site}/es/destinos/colon/`);
+            expect(body).not.toContain('/destinos/argentina/');
+            expect(body).not.toContain('departamento-x');
+        }
     });
 });

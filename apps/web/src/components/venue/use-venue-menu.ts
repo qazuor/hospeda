@@ -281,7 +281,7 @@ export function useVenueMenu({ listingId, locale, menuUrl, upsellPlans }: UseVen
                 setMessage(
                     translateUpsell({
                         t,
-                        planName: upsellPlans?.translations,
+                        planName: null,
                         ...TRANSLATION_UPSELL_COPY
                     })
                 );
@@ -297,7 +297,7 @@ export function useVenueMenu({ listingId, locale, menuUrl, upsellPlans }: UseVen
             ok: false,
             message: t('venue.owner.editor.menuManager.saveError', 'No se pudo guardar la carta.')
         };
-    }, [basePath, lockToGate, sections, t, upsellPlans?.itemPhotos, upsellPlans?.translations]);
+    }, [basePath, lockToGate, sections, t, upsellPlans?.itemPhotos]);
 
     const saveMenu = useCallback(async (): Promise<SaveOutcome> => {
         setState('saving');

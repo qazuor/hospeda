@@ -27,7 +27,7 @@
  */
 
 import SectionUnpublishedNotice from '@/components/listing/SectionUnpublishedNotice.astro';
-import { VenueEventsManager } from '@/components/venue/VenueEventsManager.client';
+import { VenueEventsSection } from '@/components/venue/VenueEventsSection.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { WEEKDAY_I18N_KEYS } from '@/lib/venue/venue-event-draft';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
@@ -108,7 +108,7 @@ const weekdayLabels = WEEKDAY_I18N_KEYS.map((dayKey) =>
 		/>
 	)}
 
-	<VenueEventsManager
+	<VenueEventsSection
 		client:load
 		listingId={listingId}
 		locale={locale}
@@ -117,5 +117,6 @@ const weekdayLabels = WEEKDAY_I18N_KEYS.map((dayKey) =>
 		upsellPlanName={upsellPlans.venueEvents}
 		recurrenceUpsellPlanName={upsellPlans.venueEventRecurrence}
 		activeLimitOptions={activeLimitOptions}
+		eventStatsUpsellPlanName={upsellPlans.venueEventStats}
 	/>
 </ListingEditorSectionLayout>

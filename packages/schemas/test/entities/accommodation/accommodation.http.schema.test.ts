@@ -896,12 +896,14 @@ describe('httpToDomainAccommodationUpdate — media maps to top-level videos (HO
         expect(result.videos?.[0]?.moderationState).toBe('APPROVED');
     });
 
-    it('preserves a client-supplied moderationState on a video', () => {
-        const result = httpToDomainAccommodationUpdate({
-            media: { videos: [{ url: 'https://youtu.be/abc', moderationState: 'PENDING' }] }
-        });
+    it('ignores a client-supplied moderationState on a video (HOS-3168: the server sets it)', () => {
+        // A hand-built input (not a parsed body) that still carries the key:
+        // the converter must not read it. Built as a variable so the excess
+        // property is not a type error.
+        const handBuiltVideo = { url: 'https://youtu.be/abc', moderationState: 'PENDING' };
+        const result = httpToDomainAccommodationUpdate({ media: { videos: [handBuiltVideo] } });
 
-        expect(result.videos?.[0]?.moderationState).toBe('PENDING');
+        expect(result.videos?.[0]?.moderationState).toBe('APPROVED');
     });
 
     it('never emits a media field', () => {
@@ -1411,5 +1413,64 @@ describe('AccommodationUpdateHttpSchema — undeclared fields still silently dro
         });
         expect(result.success).toBe(true);
         expect(result.data && 'thisFieldWasNeverDeclared' in result.data).toBe(false);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-3168: owner videos accept only YouTube / Vimeo / Dailymotion
+// ---------------------------------------------------------------------------
+describe('Accommodation owner videos — provider allowlist (HOS-3168)', () => {
+    const FOREIGN_VIDEO = 'https://evil.example.com/video.mp4';
+    const ALLOWED = [
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        'https://youtu.be/dQw4w9WgXcQ',
+        'https://vimeo.com/123456789',
+        'https://www.dailymotion.com/video/x7tgad0'
+    ];
+
+    const createWith = (media: unknown) =>
+        AccommodationCreateHttpSchema.safeParse({ ...baseCreatePayload, media });
+    const updateWith = (media: unknown) => AccommodationUpdateHttpSchema.safeParse({ media });
+
+    it.each(ALLOWED)('accepts %s on create and update', (url) => {
+        expect(createWith({ videos: [{ url }] }).success).toBe(true);
+        expect(updateWith({ videos: [{ url }] }).success).toBe(true);
+    });
+
+    it('rejects a foreign video URL on CREATE with the provider message key', () => {
+        const result = createWith({ videos: [{ url: FOREIGN_VIDEO }] });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['media', 'videos', 0, 'url']);
+        expect(result.error?.issues[0]?.message).toBe(
+            'zodError.common.media.video.url.providerNotAllowed'
+        );
+    });
+
+    it('rejects a foreign video URL on UPDATE', () => {
+        const result = updateWith({ videos: [{ url: FOREIGN_VIDEO }] });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.message).toBe(
+            'zodError.common.media.video.url.providerNotAllowed'
+        );
+    });
+
+    it('rejects a non-http(s) video URL with the generic invalid key', () => {
+        const result = updateWith({ videos: [{ url: 'javascript:alert(1)' }] });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.message).toBe('zodError.common.media.video.url.invalid');
+    });
+
+    it('drops a caller moderationState and the converter stamps APPROVED', () => {
+        const parsed = AccommodationUpdateHttpSchema.parse({
+            media: { videos: [{ url: ALLOWED[0], moderationState: 'REJECTED' }] }
+        });
+
+        expect(parsed.media?.videos?.[0]).not.toHaveProperty('moderationState');
+        expect(httpToDomainAccommodationUpdate(parsed).videos?.[0]?.moderationState).toBe(
+            'APPROVED'
+        );
     });
 });

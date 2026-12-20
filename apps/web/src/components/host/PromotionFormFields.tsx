@@ -228,17 +228,17 @@ export function PromotionFormFields({
                     </div>
                     <Field
                         locale={locale}
-                        idParts={idFor('accommodationId')}
+                        idParts={idFor('entityId')}
                         label={t('host.promotions.fields.accommodationId', 'Propiedad')}
                         hint={t(
                             'host.promotions.fields.accommodationIdHint',
                             "Elegí una propiedad o dejá 'Todas mis propiedades' para aplicar la promoción a todas."
                         )}
-                        error={errors.accommodationId}
+                        error={errors.entityId}
                     >
                         <Select
-                            name="accommodationId"
-                            value={fields.accommodationId}
+                            name="entityId"
+                            value={fields.entityId}
                             onChange={onFieldChange}
                             disabled={accommodationsLoad.status === 'loading'}
                         >

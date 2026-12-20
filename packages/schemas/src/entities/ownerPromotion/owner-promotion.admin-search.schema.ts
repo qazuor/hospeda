@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
-import { OwnerPromotionDiscountTypeEnumSchema } from '../../enums/index.js';
+import {
+    OwnerPromotionDiscountTypeEnumSchema,
+    OwnerPromotionEntityTypeEnumSchema
+} from '../../enums/index.js';
 
 /**
  * Admin search schema for owner promotions.
@@ -10,12 +13,14 @@ import { OwnerPromotionDiscountTypeEnumSchema } from '../../enums/index.js';
  * which the base `adminList()` maps to the `lifecycleState` column.
  */
 export const OwnerPromotionAdminSearchSchema = AdminSearchBaseSchema.extend({
-    /** Filter by accommodation UUID */
-    accommodationId: z
+    /** Filter by target type (HOS-2361: replaces the retired `accommodationId` alias) */
+    entityType: OwnerPromotionEntityTypeEnumSchema.optional().describe('Filter by target type'),
+    /** Filter by target listing UUID, used with `entityType` */
+    entityId: z
         .string()
-        .uuid({ message: 'zodError.admin.search.ownerPromotion.accommodationId.uuid' })
+        .uuid({ message: 'zodError.admin.search.ownerPromotion.entityId.uuid' })
         .optional()
-        .describe('Filter by accommodation'),
+        .describe('Filter by target listing'),
     /** Filter by owner UUID */
     ownerId: z
         .string()

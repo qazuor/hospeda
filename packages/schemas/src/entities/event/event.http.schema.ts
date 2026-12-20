@@ -61,6 +61,12 @@ export const EventSearchHttpSchema = BaseHttpSearchSchema.extend({
     organizerId: z.string().uuid().optional(),
     /** Filter events by destination UUID (resolved via event_locations.destination_id). */
     destinationId: z.string().uuid().optional(),
+    /**
+     * HOS-3154: every destination in the subtree of this one, the ancestor
+     * included. A department lists its cities' rows this way. Combined with
+     * `destinationId` the two narrow together (intersection).
+     */
+    ancestorId: z.string().uuid().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
     country: z.string().optional(),
@@ -280,6 +286,7 @@ export const httpToDomainEventSearch = (httpParams: EventSearchHttp): EventSearc
     locationId: httpParams.locationId,
     organizerId: httpParams.organizerId,
     destinationId: httpParams.destinationId,
+    ancestorId: httpParams.ancestorId,
     city: httpParams.city,
     state: httpParams.state,
     country: httpParams.country,

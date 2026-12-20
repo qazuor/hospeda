@@ -619,11 +619,11 @@
         },
         "owner-pro": {
             "name": "Profesional",
-            "description": "Listado destacado, contenido más completo para tu alojamiento y más margen para hacer crecer tu negocio."
+            "description": "Contenido más completo para tu alojamiento y más margen para hacer crecer tu negocio."
         },
         "owner-premium": {
             "name": "Premium",
-            "description": "Todo lo del plan Profesional, branding personalizado (próximamente), sello de verificación y promociones ilimitadas."
+            "description": "Listado destacado, todo lo del plan Profesional, branding personalizado (próximamente), sello de verificación y promociones ilimitadas."
         },
         "tourist-free": {
             "name": "Gratis",
@@ -1033,6 +1033,58 @@
         "advanced-stats-experience": {
             "name": "Estadísticas avanzadas para experiencias",
             "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada una de tus experiencias. Se renueva cada mes."
+        },
+        "extra-accommodations-1": {
+            "name": "Alojamiento extra (+1)",
+            "description": "Suma 1 alojamiento más a tu plan. Se renueva todos los meses."
+        },
+        "extra-experiences-2": {
+            "name": "Fichas extra de experiencia (+2)",
+            "description": "Suma 2 fichas más de experiencia a tu plan. Se renueva todos los meses."
+        },
+        "extra-experiences-10": {
+            "name": "Fichas extra de experiencia (+10)",
+            "description": "Suma 10 fichas más de experiencia a tu plan. Se renueva todos los meses."
+        },
+        "extra-photos-50": {
+            "name": "Pack de fotos extra (+50 fotos)",
+            "description": "Suma 50 fotos más a cada alojamiento. Se renueva todos los meses."
+        },
+        "extra-photos-venue-50": {
+            "name": "Pack de fotos para Comer y salir (+50)",
+            "description": "Sumá 50 fotos a la galería de cada ficha de Comer y salir. Se renueva cada mes."
+        },
+        "extra-photos-experience-50": {
+            "name": "Pack de fotos para experiencias (+50)",
+            "description": "Sumá 50 fotos a la galería de cada experiencia. Se renueva cada mes."
+        },
+        "extra-venue-events-5": {
+            "name": "Pack de eventos extra (+5)",
+            "description": "Suma 5 eventos activos al tope de tu plan en cada local. Si no lo renovás, el tope vuelve al del plan y no se borra ningún evento. Se renueva cada mes."
+        },
+        "extra-venue-promotions-3": {
+            "name": "Pack de promos extra (+3)",
+            "description": "Suma 3 promos activas al tope de tu plan. Si no lo renovás, el tope vuelve al del plan y no se borra ninguna promo. Se renueva cada mes."
+        },
+        "venue-menu-translations": {
+            "name": "Carta en varios idiomas",
+            "description": "Mostrá tu carta en inglés y portugués. Disponible para locales con carta. Se renueva cada mes."
+        },
+        "experience-certificates": {
+            "name": "Certificados de experiencia",
+            "description": "Emití certificados con nombre, en PDF con código QR, para quienes hicieron tu experiencia. Se renueva cada mes."
+        },
+        "experience-departures": {
+            "name": "Salidas con cupo",
+            "description": "Publicá salidas con fecha, hora y cupo en tus experiencias. Se renueva cada mes."
+        },
+        "extra-experience-departures-5": {
+            "name": "Salidas extra (+5)",
+            "description": "Suma 5 salidas futuras visibles al tope de tu plan. Se renueva cada mes."
+        },
+        "solo-vip": {
+            "name": "Promos Solo VIP",
+            "description": "Publicá promociones reservadas a tus huéspedes VIP en cada vertical que tengas. Se renueva cada mes."
         }
     },
     "addonPurchase": {

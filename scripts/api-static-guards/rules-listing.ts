@@ -287,9 +287,9 @@ const emailUnverifiedDeclarations: ApiStaticRule = {
             violations.push(`expected 3 DELETE routes, found ${count('DELETE', false)}`);
         // HOS-3066: +2 (venue|experience/protected/getVideoUpload.ts).
         // HOS-2705: +1 (experience/protected/listPromotions.ts, as the venue one).
-        // HOS-2275: +2 (venue/protected/getReservationSettings.ts and getReservations.ts).
-        if (count('READ_OWN', true) !== 27)
-            violations.push(`expected 27 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
+        // HOS-2265: +1 (venue/protected/eventStats.ts). HOS-2275: +2 (getReservationSettings.ts and getReservations.ts).
+        if (count('READ_OWN', true) !== 28)
+            violations.push(`expected 28 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
         const readOwn = rows
             .filter(({ text }) => isGet(text) && access(text) === 'READ_OWN')
             .map(({ file }) => file);

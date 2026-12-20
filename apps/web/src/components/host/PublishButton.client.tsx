@@ -480,7 +480,7 @@ export function PublishButton({
                 {capAddon && (
                     <LinkButton
                         variant="secondary"
-                        href={capAddonHref({ locale, vertical })}
+                        href={capAddonHref({ locale, vertical, slug: capAddon.slug })}
                         data-testid="publish-limit-reached-addon"
                     >
                         {t(CAP_ADDON_CTA_KEY, undefined, {

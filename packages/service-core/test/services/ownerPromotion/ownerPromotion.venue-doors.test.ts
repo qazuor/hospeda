@@ -58,9 +58,9 @@ describe('OwnerPromotionService accommodation doors (HOS-2270)', () => {
     });
 
     it('the exclusive-deals list is an accommodation list, and its accommodation filter reads entity_id', async () => {
-        const accommodationId = getMockId('accommodation', 'deal-accommodation');
+        const entityId = getMockId('accommodation', 'deal-accommodation');
 
-        await service.findExclusiveDeals(guest, { page: 1, pageSize: 20, accommodationId }, [
+        await service.findExclusiveDeals(guest, { page: 1, pageSize: 20, entityId }, [
             TouristAudienceEnum.PLUS
         ]);
 

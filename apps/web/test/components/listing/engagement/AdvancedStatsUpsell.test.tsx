@@ -66,7 +66,10 @@ describe('AdvancedStatsUpsell (HOS-2938)', () => {
         const addon = await screen.findByTestId('advanced-stats-upsell-addon');
         expect(addon).toHaveTextContent('Estadísticas avanzadas');
         expect(addon.textContent).toMatch(/8\.000/);
-        expect(addon).toHaveAttribute('href', expect.stringContaining('#addons-venue'));
+        expect(addon).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/complementos/?product=advanced-stats-venue#addons-venue'
+        );
         expect(screen.getByTestId('advanced-stats-upsell-plan')).toHaveTextContent(
             'Pasarte a Premium'
         );

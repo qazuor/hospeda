@@ -6,9 +6,10 @@ import {
 } from '../../src/catalog/limit-key-capability.js';
 
 describe('LIMIT_KEY_CAPABILITY (HOS-2292)', () => {
-    it('seeds exactly the six limit→capability pairs the spec names', () => {
+    it('seeds exactly the seven limit→capability pairs the spec names', () => {
         expect(LIMIT_KEY_CAPABILITY).toEqual({
             max_venue_active_events: 'manage_venue_events',
+            max_experience_departures: 'manage_experience_departures',
             max_active_promotions: 'create_promotions',
             max_venue_guest_list_size: 'venue_guest_list',
             max_venue_event_notifications_per_month: 'venue_event_notifications',
@@ -24,11 +25,23 @@ describe('LIMIT_KEY_CAPABILITY (HOS-2292)', () => {
         }
     });
 
-    it('answers the capability of a declared limit and undefined for a limit without one', () => {
+    it('answers the capability of a declared limit and undefined for an unknown key', () => {
         expect(getLimitKeyCapability({ key: 'max_venue_active_events' })).toBe(
             'manage_venue_events'
         );
-        expect(getLimitKeyCapability({ key: 'max_accommodations' })).toBeUndefined();
+        expect(getLimitKeyCapability({ key: 'max_experience_departures' })).toBe(
+            'manage_experience_departures'
+        );
         expect(getLimitKeyCapability({ key: 'not_a_key' })).toBeUndefined();
+    });
+
+    it.each([
+        'max_experiences',
+        'max_photos_per_accommodation',
+        'max_photos_per_venue',
+        'max_photos_per_experience',
+        'max_accommodations'
+    ])('leaves %s without a capability', (key) => {
+        expect(getLimitKeyCapability({ key })).toBeUndefined();
     });
 });

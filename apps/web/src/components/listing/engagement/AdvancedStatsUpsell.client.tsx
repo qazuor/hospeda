@@ -86,7 +86,7 @@ export function AdvancedStatsUpsell({
             {addon && (
                 <li>
                     <a
-                        href={capAddonHref({ locale, vertical })}
+                        href={capAddonHref({ locale, vertical, slug: addon.slug })}
                         data-testid="advanced-stats-upsell-addon"
                     >
                         {t(

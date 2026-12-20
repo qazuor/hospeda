@@ -53,7 +53,9 @@ async function createOwnerPromotion(data: CreateOwnerPromotionInput) {
     const result = await fetchApi<{ success: boolean; data: Record<string, unknown> }>({
         path: '/api/v1/admin/owner-promotions',
         method: 'POST',
-        body: data
+        // HOS-2361: the target travels as `entityType` + `entityId`; this admin form
+        // only creates accommodation promotions.
+        body: { entityType: 'accommodation', ...data }
     });
     return result.data.data;
 }

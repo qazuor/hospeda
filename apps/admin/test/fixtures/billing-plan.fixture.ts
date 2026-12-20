@@ -65,7 +65,6 @@ export const mockBillingPlanList = [
             'view_basic_stats',
             'view_advanced_stats',
             'respond_reviews',
-            'featured_listing',
             'create_promotions'
         ],
         limits: [

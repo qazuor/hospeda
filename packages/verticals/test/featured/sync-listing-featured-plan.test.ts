@@ -12,6 +12,13 @@ import type {
     PlanVersionEffectsRow
 } from '../../src/plan-catalog/catalog-reader';
 
+const listingVerticals = [
+    VerticalEnum.ACCOMMODATION,
+    VerticalEnum.VENUE,
+    VerticalEnum.EXPERIENCE
+] as const;
+type ListingVertical = (typeof listingVerticals)[number];
+
 const sub = (id: string) =>
     CoverageSourceSchema.parse({
         type: 'SUBSCRIPTION',
@@ -41,8 +48,10 @@ function setup(
         sources?: ReturnType<typeof sub>[];
         rowSet?: ListingFeaturedRow[];
         unresolved?: boolean;
+        vertical?: ListingVertical;
     } = {}
 ) {
+    const vertical = options.vertical ?? VerticalEnum.ACCOMMODATION;
     const writes = vi.fn(async () => true);
     const revalidate = vi.fn(async () => {});
     const coverage = vi.fn(async () => ({ covered: true, sources: [...(options.sources ?? [])] }));
@@ -69,30 +78,30 @@ function setup(
         async findPlanVersionEffects({ id }) {
             const addonVersionEffects = this.addonEffects.get(id);
             if (addonVersionEffects) return addonVersionEffects;
-            return id === 'trial-v1' || id === 'floor-v1'
-                ? { entitlements: [], limits: [] }
-                : id === 'pro-v1' || id === 'premium-v1'
-                  ? {
-                        entitlements: [
-                            {
-                                key: EntitlementKeyEnum.FEATURED_LISTING,
-                                planQuota: null,
-                                aggregationStrategy: 'MAX'
-                            },
-                            { key: 'write_reviews', planQuota: null, aggregationStrategy: 'MAX' }
-                        ],
-                        limits: [
-                            { key: 'max_accommodations', value: 5, aggregationStrategy: 'MAX' }
-                        ]
+            if (id === 'trial-v1' || id === 'floor-v1') return { entitlements: [], limits: [] };
+            const featured =
+                id === 'premium-v1'
+                    ? [
+                          {
+                              key: EntitlementKeyEnum.FEATURED_LISTING,
+                              planQuota: null,
+                              aggregationStrategy: 'MAX' as const
+                          }
+                      ]
+                    : [];
+            return {
+                entitlements: [
+                    ...featured,
+                    { key: 'write_reviews', planQuota: null, aggregationStrategy: 'MAX' as const }
+                ],
+                limits: [
+                    {
+                        key: 'max_accommodations',
+                        value: id === 'basic-v1' ? 2 : 5,
+                        aggregationStrategy: 'MAX' as const
                     }
-                  : {
-                        entitlements: [
-                            { key: 'write_reviews', planQuota: null, aggregationStrategy: 'MAX' }
-                        ],
-                        limits: [
-                            { key: 'max_accommodations', value: 2, aggregationStrategy: 'MAX' }
-                        ]
-                    };
+                ]
+            };
         },
         async findPlanVersionSummary({ id }) {
             return options.unresolved && id === 'broken-v1'
@@ -100,7 +109,7 @@ function setup(
                 : {
                       id,
                       planId: id,
-                      vertical: VerticalEnum.ACCOMMODATION,
+                      vertical,
                       rank: 1,
                       sellable: true,
                       current: true
@@ -111,7 +120,7 @@ function setup(
                 {
                     id: 'premium-v1',
                     planId: 'premium',
-                    vertical: VerticalEnum.ACCOMMODATION,
+                    vertical,
                     rank: 3,
                     sellable: true,
                     current: true
@@ -123,7 +132,7 @@ function setup(
                 ? {
                       id: 'trial-v1',
                       planId,
-                      vertical: VerticalEnum.ACCOMMODATION,
+                      vertical,
                       rank: 1,
                       sellable: false,
                       current: true
@@ -152,12 +161,14 @@ function setup(
     return { ports, writes, revalidate, coverage, reader };
 }
 
-const sync = (ports: ListingFeaturedPorts) =>
-    syncListingFeatured({ ports, userId: 'owner', vertical: VerticalEnum.ACCOMMODATION });
+const sync = (
+    ports: ListingFeaturedPorts,
+    vertical: ListingVertical = VerticalEnum.ACCOMMODATION
+) => syncListingFeatured({ ports, userId: 'owner', vertical });
 
 describe('HOS-1718 a plan that grants featured_listing features every listing of the owner', () => {
     it("a live subscription to a plan with featured_listing features all the owner's listings", async () => {
-        const h = setup({ sources: [sub('pro-v1')] });
+        const h = setup({ sources: [sub('premium-v1')] });
         const result = await sync(h.ports);
         expect(result.featuredOn).toEqual(['A', 'B', 'C']);
         expect(h.revalidate).toHaveBeenCalledWith({
@@ -170,6 +181,41 @@ describe('HOS-1718 a plan that grants featured_listing features every listing of
         await sync(h.ports);
         expect(h.writes).toHaveBeenCalledTimes(0);
     });
+    it.each(
+        listingVerticals
+    )('an active Pro subscription without featured_listing clears every stale flag: %s', async (vertical) => {
+        // Arrange
+        const h = setup({
+            vertical,
+            sources: [sub('pro-v1')],
+            rowSet: ['A', 'B', 'C'].map((id) => ({ id, featured: true }))
+        });
+        // Act
+        const result = await sync(h.ports, vertical);
+        // Assert
+        expect(result).toEqual({ featuredOn: [], featuredOff: ['A', 'B', 'C'] });
+        expect(h.writes).toHaveBeenCalledTimes(3);
+        expect(h.revalidate).toHaveBeenCalledWith({
+            vertical,
+            listingIds: ['A', 'B', 'C']
+        });
+    });
+    it.each(
+        listingVerticals
+    )('a visibility add-on keeps its Pro listing featured while the others clear: %s', async (vertical) => {
+        // Arrange
+        const h = setup({
+            vertical,
+            sources: [sub('pro-v1'), addon('B')],
+            rowSet: ['A', 'B', 'C'].map((id) => ({ id, featured: true }))
+        });
+        // Act
+        const result = await sync(h.ports, vertical);
+        // Assert
+        expect(result).toEqual({ featuredOn: [], featuredOff: ['A', 'C'] });
+        expect(h.writes).toHaveBeenCalledTimes(2);
+        expect(h.writes).not.toHaveBeenCalledWith(expect.objectContaining({ listingId: 'B' }));
+    });
     it('when the plan lapses only the boosted listing stays featured', async () => {
         const h = setup({
             sources: [addon('B')],
@@ -180,7 +226,7 @@ describe('HOS-1718 a plan that grants featured_listing features every listing of
         expect(h.writes).toHaveBeenCalledTimes(2);
     });
     it('plan and boost read coverage once', async () => {
-        const h = setup({ sources: [sub('pro-v1'), addon('A')] });
+        const h = setup({ sources: [sub('premium-v1'), addon('A')] });
         await sync(h.ports);
         expect(h.coverage).toHaveBeenCalledTimes(1);
         expect(h.writes).toHaveBeenCalledTimes(3);
@@ -199,9 +245,9 @@ describe('HOS-1718 a plan that grants featured_listing features every listing of
         const withTrial = setup({ sources: [source] });
         await expect(sync(withTrial.ports)).resolves.toEqual({ featuredOn: [], featuredOff: [] });
         expect(withTrial.writes).toHaveBeenCalledTimes(0);
-        const withPro = setup({ sources: [source, sub('pro-v1')] });
-        await sync(withPro.ports);
-        expect(withPro.writes).toHaveBeenCalledTimes(3);
+        const withPremium = setup({ sources: [source, sub('premium-v1')] });
+        await sync(withPremium.ports);
+        expect(withPremium.writes).toHaveBeenCalledTimes(3);
     });
     it('a plan that cannot be resolved fails the sync and writes nothing', async () => {
         const h = setup({ sources: [sub('broken-v1')], unresolved: true });

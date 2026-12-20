@@ -12,6 +12,10 @@ export interface SeedPublicDestinationsResult {
  * list routes have real rows to serve. Call it per test: `testDb.clean()`
  * truncates between tests.
  *
+ * The rows clear the whole public read floor (APPROVED, PUBLIC, ACTIVE). The
+ * `moderation_state` column defaults to PENDING, which the public list leaves
+ * out (HOS-3154), so it is set explicitly.
+ *
  * @param input - Seeding options.
  * @param input.count - How many destinations to insert. Zero inserts nothing.
  * @param input.city - Optional `location.city` stamped on every inserted row.
@@ -43,6 +47,9 @@ export async function seedPublicDestinations({
                 path: `/seed-dest-${index}-${suffix}`,
                 pathIds: '',
                 level: 4,
+                moderationState: 'APPROVED' as const,
+                visibility: 'PUBLIC' as const,
+                lifecycleState: 'ACTIVE' as const,
                 location: {
                     country: 'Argentina',
                     state: 'ER',

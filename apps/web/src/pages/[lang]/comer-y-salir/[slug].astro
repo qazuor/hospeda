@@ -59,6 +59,7 @@ import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
 import FaqAccordion from '@/components/accommodation/FaqAccordion.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
+import { VenueEventsImpressionTracker } from '@/components/analytics/VenueEventsImpressionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { faqsInPageLanguage, toVenueDetailPageProps } from '@/lib/api/transforms';
@@ -800,6 +801,13 @@ const headerProps = {
              The `.astro` components only carry `data-interaction-kind`; this
              island does the listening, so the page stays session-blind. -->
         <ListingInteractionTracker
+            client:idle
+            entityType="VENUE"
+            entityId={venue.id}
+        />
+        <!-- One impression beacon per page load for the agenda section (HOS-2265).
+             Reads the ids from the already-rendered agenda, never a new fetch. -->
+        <VenueEventsImpressionTracker
             client:idle
             entityType="VENUE"
             entityId={venue.id}

@@ -1,4 +1,4 @@
-import { LISTING_SECTIONS } from '@repo/schemas';
+import { EntitlementKeyEnum, LISTING_SECTIONS } from '@repo/schemas';
 import { isUnlimitedLimit } from '@/components/billing/plan-card-delta';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import { getPlanName } from '@/lib/billing/plan-name';
@@ -87,6 +87,8 @@ export interface VenueUpsellPlans {
     readonly videos: string | null;
     /** HOS-2275: `venue_reservations`; `null` while no plan grants it (HOS-2283 grants it). */
     readonly reservations: string | null;
+    /** HOS-2265: the per-event statistics panel. `null` while no plan grants it. */
+    readonly venueEventStats: string | null;
 }
 
 /**
@@ -161,6 +163,10 @@ export function resolveVenueUpsellPlans(input: {
         venueEventRecurrence: resolve(traitEntitlement('venueEvents', 'recurrence')),
         promotions: resolve(sectionEntitlement('promotions')),
         videos: resolve(traitEntitlement('media', 'videos')),
-        reservations: resolve(sectionEntitlement('reservations'))
+        reservations: resolve(sectionEntitlement('reservations')),
+        // The per-event stats panel is gated by a catalog key of its own, not by a
+        // section or trait: resolve the plan that grants it directly (never a
+        // hardcoded plan name — the venue-editor-upsell guard pins that).
+        venueEventStats: resolve(EntitlementKeyEnum.VENUE_EVENT_STATS)
     };
 }

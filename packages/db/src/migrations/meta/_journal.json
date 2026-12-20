@@ -2203,8 +2203,22 @@
     {
       "idx": 315,
       "version": "7",
-      "when": 1797697066973,
-      "tag": "0315_dazzling_banshee",
+      "when": 1797696085587,
+      "tag": "0315_hos2738_addon_catalog_batch",
+      "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1797782485587,
+      "tag": "0316_hos2706_solo_vip_addon",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1797782485588,
+      "tag": "0317_whole_firebrand",
       "breakpoints": true
     }
   ]

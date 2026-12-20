@@ -4,7 +4,51 @@
     "slug": "san-justo",
     "name": "San Justo",
     "summary": "Villa San Justo es una pequeña colonia agrícola del Departamento Uruguay, Entre Ríos, fundada por impulso de Dolores Costa de Urquiza cerca del Palacio San José.",
-    "description": "## San Justo, una colonia agrícola junto al Palacio\n\n**Villa San Justo** es una tranquila localidad rural del **Departamento Uruguay**, en la provincia de Entre Ríos, situada a unos **25 km de Concepción del Uruguay** y muy próxima al célebre **Palacio San José**. Pequeña y de aire pueblerino, conserva hasta hoy el perfil agropecuario con el que nació y forma parte del circuito turístico regional conocido como **Caminos del Palacio**.\n\n## Una historia ligada a Urquiza\n\nLa villa nació como colonia agrícola impulsada por **Dolores Costa de Urquiza**, viuda del general **Justo José de Urquiza**, sobre tierras lindantes con su residencia, el Palacio San José. Tras el asesinato de Urquiza en 1870, la región había quedado empobrecida, y la colonia se pobló con **inmigrantes italianos y franceses** que llegaban en oleadas a los puertos de Buenos Aires y Montevideo. Su trazado original, de 23 manzanas, se ordenó a ambos lados del **Boulevard o Camino Real**. En 1889 la colonia se convirtió en pueblo y, ya en el siglo XX, se constituyó como municipio, hoy una pequeña comunidad de algo más de mil setecientos habitantes.\n\n## Qué ver\n\nEl principal atractivo es la **Parroquia Nuestra Señora de los Dolores**, mandada a construir alrededor de 1887 por la propia Dolores Costa, que preside la plaza central junto al entorno rural característico de la microrregión del Palacio San José. Por su cercanía, San Justo se recorre cómodamente combinándola con la visita al Palacio y a la ciudad de Concepción del Uruguay, en un paseo que une historia, campo y patrimonio entrerriano.",
+    "summaryI18n": {
+        "es": "Villa San Justo es una pequeña colonia agrícola del Departamento Uruguay, Entre Ríos, fundada por impulso de Dolores Costa de Urquiza cerca del Palacio San José.",
+        "pt": "Villa San Justo é uma pequena colônia agrícola do Departamento Uruguay, Entre Ríos, fundada por iniciativa de Dolores Costa de Urquiza perto do Palacio San José.",
+        "en": "Villa San Justo is a small agricultural colony in Uruguay Department, Entre Ríos, founded at the initiative of Dolores Costa de Urquiza near Palacio San José."
+    },
+    "description": "## San Justo, una colonia agrícola junto al Palacio\n\n**Villa San Justo** es una tranquila localidad rural del **Departamento Uruguay**, en la provincia de Entre Ríos, situada a unos **25 km de Concepción del Uruguay** y muy próxima al célebre **Palacio San José**. Pequeña y de ritmo apacible, conserva hasta hoy el perfil agropecuario con el que nació y forma parte del circuito turístico regional conocido como **Caminos del Palacio**.\n\n## Una historia ligada a Urquiza\n\nLa villa nació como colonia agrícola impulsada por **Dolores Costa de Urquiza**, viuda del general **Justo José de Urquiza**, sobre tierras lindantes con su residencia, el Palacio San José. Tras el asesinato de Urquiza en 1870, la región había quedado empobrecida, y la colonia se pobló con **inmigrantes italianos y franceses** que llegaban en oleadas a los puertos de Buenos Aires y Montevideo. Su trazado original, de 23 manzanas, se ordenó a ambos lados del **Boulevard o Camino Real**. En 1889 la colonia pasó a ser una localidad y, ya en el siglo XX, se constituyó como municipio, hoy una pequeña comunidad de algo más de mil setecientos habitantes.\n\n## Qué ver\n\nEl principal atractivo es la **Parroquia Nuestra Señora de los Dolores**, mandada a construir alrededor de 1887 por la propia Dolores Costa, que preside la plaza central junto al entorno rural característico de la microrregión del Palacio San José. Por su cercanía, San Justo se recorre cómodamente combinándola con la visita al Palacio y a la ciudad de Concepción del Uruguay, en un paseo que une historia, campo y patrimonio entrerriano.",
+    "descriptionI18n": {
+        "es": "## San Justo, una colonia agrícola junto al Palacio\n\n**Villa San Justo** es una tranquila localidad rural del **Departamento Uruguay**, en la provincia de Entre Ríos, situada a unos **25 km de Concepción del Uruguay** y muy próxima al célebre **Palacio San José**. Pequeña y de ritmo apacible, conserva hasta hoy el perfil agropecuario con el que nació y forma parte del circuito turístico regional conocido como **Caminos del Palacio**.\n\n## Una historia ligada a Urquiza\n\nLa villa nació como colonia agrícola impulsada por **Dolores Costa de Urquiza**, viuda del general **Justo José de Urquiza**, sobre tierras lindantes con su residencia, el Palacio San José. Tras el asesinato de Urquiza en 1870, la región había quedado empobrecida, y la colonia se pobló con **inmigrantes italianos y franceses** que llegaban en oleadas a los puertos de Buenos Aires y Montevideo. Su trazado original, de 23 manzanas, se ordenó a ambos lados del **Boulevard o Camino Real**. En 1889 la colonia pasó a ser una localidad y, ya en el siglo XX, se constituyó como municipio, hoy una pequeña comunidad de algo más de mil setecientos habitantes.\n\n## Qué ver\n\nEl principal atractivo es la **Parroquia Nuestra Señora de los Dolores**, mandada a construir alrededor de 1887 por la propia Dolores Costa, que preside la plaza central junto al entorno rural característico de la microrregión del Palacio San José. Por su cercanía, San Justo se recorre cómodamente combinándola con la visita al Palacio y a la ciudad de Concepción del Uruguay, en un paseo que une historia, campo y patrimonio entrerriano.",
+        "pt": "## San Justo, uma colônia agrícola junto ao Palacio\n\n**Villa San Justo** é uma tranquila localidade rural do **Departamento Uruguay**, na província de Entre Ríos, situada a cerca de **25 km de Concepción del Uruguay** e muito próxima do célebre **Palacio San José**. Pequena e de ritmo tranquilo, conserva até hoje o perfil agropecuário com o qual nasceu e faz parte do circuito turístico regional conhecido como **Caminos del Palacio**.\n\n## Uma história ligada a Urquiza\n\nA localidade nasceu como colônia agrícola impulsionada por **Dolores Costa de Urquiza**, viúva do general **Justo José de Urquiza**, em terras adjacentes à sua residência, o Palacio San José. Após o assassinato de Urquiza em 1870, a região havia empobrecido, e a colônia foi habitada por **imigrantes italianos e franceses** que chegavam em ondas aos portos de Buenos Aires e Montevideo. Seu traçado original, de 23 quarteirões, foi organizado nos dois lados do **Boulevard o Camino Real**. Em 1889, a colônia passou a ser uma localidade e, já no século XX, constituiu-se como município, hoje uma pequena comunidade com pouco mais de mil e setecentos habitantes.\n\n## O que ver\n\nO principal atrativo é a **Parroquia Nuestra Señora de los Dolores**, mandada construir por volta de 1887 pela própria Dolores Costa, que preside a praça central junto ao entorno rural característico da microrregião do Palacio San José. Por sua proximidade, San Justo pode ser percorrida confortavelmente combinando-se com a visita ao Palacio e à cidade de Concepción del Uruguay, em um passeio que une história, campo e patrimônio de Entre Ríos.",
+        "en": "## San Justo, an agricultural colony next to the Palacio\n\n**Villa San Justo** is a peaceful rural town in **Uruguay Department**, in the province of Entre Ríos, located about **25 km from Concepción del Uruguay** and very close to the renowned **Palacio San José**. Small and slow-paced, it still retains the agricultural character with which it was established and forms part of the regional tourist circuit known as **Caminos del Palacio**.\n\n## A history linked to Urquiza\n\nThe town began as an agricultural colony promoted by **Dolores Costa de Urquiza**, widow of General **Justo José de Urquiza**, on land adjoining her residence, Palacio San José. After Urquiza's assassination in 1870, the region had become impoverished, and the colony was populated by **Italian and French immigrants** arriving in waves at the ports of Buenos Aires and Montevideo. Its original layout, comprising 23 blocks, was arranged on both sides of **Boulevard o Camino Real**. In 1889 the colony became a town and, in the 20th century, it was constituted as a municipality, today a small community of just over one thousand seven hundred inhabitants.\n\n## What to see\n\nThe main attraction is **Parroquia Nuestra Señora de los Dolores**, commissioned around 1887 by Dolores Costa herself, which presides over the central square alongside the characteristic rural surroundings of the Palacio San José microregion. Its proximity makes it easy to explore San Justo in combination with a visit to the Palacio and the city of Concepción del Uruguay, on an outing that brings together history, countryside and the heritage of Entre Ríos."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "1a78422dbe5698b8c6da08f43520bcd447c9240b05eb45facafee868eb6e853e"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "1a78422dbe5698b8c6da08f43520bcd447c9240b05eb45facafee868eb6e853e"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "03f56512e9c3c5ef7b4486cbde5fb891cf3b011009528558c7e85cbc16d6259e"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "03f56512e9c3c5ef7b4486cbde5fb891cf3b011009528558c7e85cbc16d6259e"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -228,7 +272,7 @@
     },
     "seo": {
         "title": "Villa San Justo, Entre Ríos | Caminos del Palacio",
-        "description": "Descubrí Villa San Justo, pueblo rural del Departamento Uruguay (Entre Ríos) fundado por Dolores Costa de Urquiza, en los Caminos del Palacio San José.",
+        "description": "Descubrí Villa San Justo, localidad rural del Departamento Uruguay (Entre Ríos) fundada por Dolores Costa de Urquiza, en los Caminos del Palacio San José.",
         "keywords": [
             "Villa San Justo",
             "San Justo Entre Ríos",
@@ -258,32 +302,92 @@
     "faqs": [
         {
             "question": "¿Cómo se llega a San Justo en Entre Ríos?",
+            "questionI18n": {
+                "es": "¿Cómo se llega a San Justo en Entre Ríos?",
+                "pt": "Como chegar a San Justo em Entre Ríos?",
+                "en": "How do you get to San Justo in Entre Ríos?"
+            },
             "answer": "Villa San Justo se ubica en el Departamento Uruguay, a unos 25 km de Concepción del Uruguay y muy cerca de localidades como Caseros y Pronunciamiento. Lo más habitual es llegar en auto desde Concepción del Uruguay por la red vial de la zona, en un trayecto corto que la integra al circuito Caminos del Palacio.",
+            "answerI18n": {
+                "es": "Villa San Justo se ubica en el Departamento Uruguay, a unos 25 km de Concepción del Uruguay y muy cerca de localidades como Caseros y Pronunciamiento. Lo más habitual es llegar en auto desde Concepción del Uruguay por la red vial de la zona, en un trayecto corto que la integra al circuito Caminos del Palacio.",
+                "pt": "Villa San Justo fica no Departamento Uruguay, a cerca de 25 km de Concepción del Uruguay e muito perto de localidades como Caseros e Pronunciamiento. O mais habitual é chegar de carro desde Concepción del Uruguay pela rede viária da região, em um trajeto curto que a integra ao circuito Caminos del Palacio.",
+                "en": "Villa San Justo is in Uruguay Department, about 25 km from Concepción del Uruguay and very close to towns such as Caseros and Pronunciamiento. The most usual way to arrive is by car from Concepción del Uruguay via the local road network, on a short journey that places it within the Caminos del Palacio circuit."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Es esta San Justo de Entre Ríos o la de Buenos Aires?",
+            "questionI18n": {
+                "es": "¿Es esta San Justo de Entre Ríos o la de Buenos Aires?",
+                "pt": "Esta é San Justo de Entre Ríos ou a de Buenos Aires?",
+                "en": "Is this San Justo in Entre Ríos or the one in Buenos Aires?"
+            },
             "answer": "Esta es Villa San Justo, en el Departamento Uruguay de la provincia de Entre Ríos, fundada por impulso de Dolores Costa de Urquiza junto al Palacio San José. No debe confundirse con San Justo de La Matanza (Buenos Aires) ni con San Justo de la provincia de Santa Fe: son localidades distintas y sin relación entre sí.",
+            "answerI18n": {
+                "es": "Esta es Villa San Justo, en el Departamento Uruguay de la provincia de Entre Ríos, fundada por impulso de Dolores Costa de Urquiza junto al Palacio San José. No debe confundirse con San Justo de La Matanza (Buenos Aires) ni con San Justo de la provincia de Santa Fe: son localidades distintas y sin relación entre sí.",
+                "pt": "Esta é Villa San Justo, no Departamento Uruguay da província de Entre Ríos, fundada por iniciativa de Dolores Costa de Urquiza junto ao Palacio San José. Não deve ser confundida com San Justo de La Matanza (Buenos Aires) nem com San Justo da província de Santa Fe: são localidades distintas e sem relação entre si.",
+                "en": "This is Villa San Justo, in Uruguay Department in the province of Entre Ríos, founded at the initiative of Dolores Costa de Urquiza next to Palacio San José. It should not be confused with San Justo de La Matanza (Buenos Aires) or San Justo in the province of Santa Fe: they are different towns and are unrelated."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer y ver en San Justo?",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer y ver en San Justo?",
+                "pt": "O que se pode fazer e ver em San Justo?",
+                "en": "What can you do and see in San Justo?"
+            },
             "answer": "El principal atractivo es la Parroquia Nuestra Señora de los Dolores, mandada a construir alrededor de 1887, frente a la plaza central. Por su cercanía al Palacio San José, San Justo se suele recorrer dentro del circuito Caminos del Palacio, combinando su casco rural con la visita al palacio y a Concepción del Uruguay.",
+            "answerI18n": {
+                "es": "El principal atractivo es la Parroquia Nuestra Señora de los Dolores, mandada a construir alrededor de 1887, frente a la plaza central. Por su cercanía al Palacio San José, San Justo se suele recorrer dentro del circuito Caminos del Palacio, combinando su casco rural con la visita al palacio y a Concepción del Uruguay.",
+                "pt": "O principal atrativo é a Parroquia Nuestra Señora de los Dolores, mandada construir por volta de 1887, em frente à praça central. Por sua proximidade ao Palacio San José, San Justo costuma ser percorrida dentro do circuito Caminos del Palacio, combinando seu núcleo rural com a visita ao palácio e a Concepción del Uruguay.",
+                "en": "The main attraction is Parroquia Nuestra Señora de los Dolores, commissioned around 1887, opposite the central square. Because of its proximity to Palacio San José, San Justo is usually explored as part of the Caminos del Palacio circuit, combining its rural center with a visit to the palace and Concepción del Uruguay."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuál es la mejor época para visitar San Justo?",
+            "questionI18n": {
+                "es": "¿Cuál es la mejor época para visitar San Justo?",
+                "pt": "Qual é a melhor época para visitar San Justo?",
+                "en": "What is the best time to visit San Justo?"
+            },
             "answer": "Al tratarse de una localidad rural para recorrer a paso tranquilo, la primavera y el otoño son ideales por su clima templado. El verano puede ser caluroso, propio del campo entrerriano. Conviene planificar la visita junto con el Palacio San José y Concepción del Uruguay para aprovechar mejor el día.",
+            "answerI18n": {
+                "es": "Al tratarse de una localidad rural para recorrer a paso tranquilo, la primavera y el otoño son ideales por su clima templado. El verano puede ser caluroso, propio del campo entrerriano. Conviene planificar la visita junto con el Palacio San José y Concepción del Uruguay para aprovechar mejor el día.",
+                "pt": "Por ser uma localidade rural para explorar em ritmo tranquilo, a primavera e o outono são ideais por seu clima ameno. O verão pode ser quente, como é próprio do campo de Entre Ríos. Vale a pena planejar a visita junto com o Palacio San José e Concepción del Uruguay para aproveitar melhor o dia.",
+                "en": "San Justo is a rural town best explored at a leisurely pace; spring and autumn are ideal because of their mild weather. Summer can be hot, as is typical of the Entre Ríos countryside. It is best to plan the visit together with Palacio San José and Concepción del Uruguay to make the most of the day."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios encuentro en San Justo?",
-            "answer": "San Justo es un pueblo pequeño de perfil agropecuario, con servicios básicos para el visitante. Para una oferta más amplia de alojamiento, gastronomía y comercios conviene apoyarse en la cercana Concepción del Uruguay, a unos 25 km, que funciona como base para recorrer la microrregión del Palacio San José.",
+            "questionI18n": {
+                "es": "¿Qué servicios encuentro en San Justo?",
+                "pt": "Quais serviços encontro em San Justo?",
+                "en": "What services will I find in San Justo?"
+            },
+            "answer": "San Justo es una localidad pequeña de perfil agropecuario, con servicios básicos para el visitante. Para una oferta más amplia de alojamiento, gastronomía y comercios conviene apoyarse en la cercana Concepción del Uruguay, a unos 25 km, que funciona como base para recorrer la microrregión del Palacio San José.",
+            "answerI18n": {
+                "es": "San Justo es una localidad pequeña de perfil agropecuario, con servicios básicos para el visitante. Para una oferta más amplia de alojamiento, gastronomía y comercios conviene apoyarse en la cercana Concepción del Uruguay, a unos 25 km, que funciona como base para recorrer la microrregión del Palacio San José.",
+                "pt": "San Justo é uma localidade pequena de perfil agropecuário, com serviços básicos para o visitante. Para uma oferta mais ampla de hospedagem, gastronomia e comércios, vale a pena recorrer à vizinha Concepción del Uruguay, a cerca de 25 km, que funciona como base para explorar a microrregião do Palacio San José.",
+                "en": "San Justo is a small farming town with basic services for visitors. For a wider range of accommodation, dining and shops, it is best to rely on nearby Concepción del Uruguay, about 25 km away, which serves as a base for exploring the Palacio San José microregion."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Por qué San Justo está ligada al Palacio San José?",
-            "answer": "Porque la colonia fue fundada por impulso de Dolores Costa de Urquiza sobre tierras lindantes con el Palacio San José, su residencia. Los primeros colonos italianos y franceses fueron alojados en construcciones próximas al palacio, y ese vínculo histórico hace que hoy el pueblo integre el circuito turístico Caminos del Palacio.",
+            "questionI18n": {
+                "es": "¿Por qué San Justo está ligada al Palacio San José?",
+                "pt": "Por que San Justo está ligada ao Palacio San José?",
+                "en": "Why is San Justo linked to Palacio San José?"
+            },
+            "answer": "Porque la colonia fue fundada por impulso de Dolores Costa de Urquiza sobre tierras lindantes con el Palacio San José, su residencia. Los primeros colonos italianos y franceses fueron alojados en construcciones próximas al palacio, y ese vínculo histórico hace que hoy la localidad integre el circuito turístico Caminos del Palacio.",
+            "answerI18n": {
+                "es": "Porque la colonia fue fundada por impulso de Dolores Costa de Urquiza sobre tierras lindantes con el Palacio San José, su residencia. Los primeros colonos italianos y franceses fueron alojados en construcciones próximas al palacio, y ese vínculo histórico hace que hoy la localidad integre el circuito turístico Caminos del Palacio.",
+                "pt": "Porque a colônia foi fundada por iniciativa de Dolores Costa de Urquiza em terras adjacentes ao Palacio San José, sua residência. Os primeiros colonos italianos e franceses foram acomodados em construções próximas ao palácio, e esse vínculo histórico faz com que hoje a localidade integre o circuito turístico Caminos del Palacio.",
+                "en": "Because the colony was founded at the initiative of Dolores Costa de Urquiza on land adjoining Palacio San José, her residence. The first Italian and French settlers were housed in buildings near the palace, and this historical link means that the town now forms part of the Caminos del Palacio tourist circuit."
+            },
             "category": "Qué hacer"
         }
     ],

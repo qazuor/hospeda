@@ -1165,10 +1165,10 @@ export interface VipPromotionsPausedPayload extends BaseNotificationPayload {
     readonly locale: 'es' | 'en' | 'pt';
     /** Localised subject, built by `buildVipPromotionsPausedSubject`. */
     readonly pausedSubject: string;
-    /** Titles of the paused promotions, never empty. */
-    readonly promotionTitles: readonly string[];
-    /** Absolute link to the owner's promotions page. */
-    readonly promotionsUrl: string;
+    /** The paused promotions with the link to their own vertical's promotions page, never empty. */
+    readonly promotions: readonly { readonly title: string; readonly url: string }[];
+    /** Absolute link to the owner's add-ons page, filtered by vertical when only one is involved (HOS-2706). */
+    readonly addonsUrl: string;
 }
 
 /**

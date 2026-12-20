@@ -9,10 +9,35 @@ import {
 
 vi.mock('../../../src/lib/api/experience-departures', async (original) => ({
     ...(await original<typeof import('../../../src/lib/api/experience-departures')>()),
-    experienceDeparturesApi: { list: vi.fn(), patch: vi.fn() }
+    experienceDeparturesApi: { list: vi.fn(), create: vi.fn(), patch: vi.fn() }
+}));
+const offersMock = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: offersMock }
 }));
 
-beforeEach(() => vi.resetAllMocks());
+const DEPARTURE_OFFER = {
+    productId: '11111111-1111-4111-8111-111111111111',
+    addonVersionId: '22222222-2222-4222-8222-222222222222',
+    slug: 'fixture-departure-pack',
+    name: 'Departure Pack',
+    description: null,
+    chargeKind: 'PERIODICO',
+    cycle: 'monthly',
+    price: 300000,
+    currency: 'ARS',
+    compatibleVerticals: ['experience'],
+    grantedKeys: ['max_experience_departures'],
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    validity: 'WHILE_SUBSCRIPTION_ALIVE',
+    validityDays: null,
+    freeUnderGrantVerticals: []
+};
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    offersMock.mockResolvedValue({ ok: true, data: { items: [] } });
+});
 
 it('renders the upsell and offers no create action without an entitlement', async () => {
     vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
@@ -30,7 +55,9 @@ it('renders the upsell and offers no create action without an entitlement', asyn
     expect(screen.queryByRole('button', { name: 'Add departure' })).not.toBeInTheDocument();
 });
 
-it('shows effective usage and cancels a full departure', async () => {
+it('shows effective usage, a catalog buy panel at the cap, and cancels a full departure', async () => {
+    // Arrange
+    offersMock.mockResolvedValue({ ok: true, data: { items: [DEPARTURE_OFFER] } });
     const data = {
         enabled: true,
         count: 5,
@@ -58,13 +85,62 @@ it('shows effective usage and cancels a full departure', async () => {
     );
     expect(await screen.findByText('5 of 5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add departure' })).toBeDisabled();
+    const addon = await screen.findByRole('link', { name: /Departure Pack/ });
+    expect(addon).toHaveAttribute(
+        'href',
+        '/en/mi-cuenta/complementos/?product=fixture-departure-pack#addons-experience'
+    );
+    expect(screen.getByRole('link', { name: 'View my subscription' })).toBeInTheDocument();
+
+    // Act
     fireEvent.click(screen.getByRole('button', { name: 'Cancel departure' }));
+
+    // Assert
     expect(await screen.findByText('4 of 5')).toBeInTheDocument();
     expect(experienceDeparturesApi.patch).toHaveBeenCalledWith({
         id: 'listing',
         departureId: 'out',
         body: { status: 'CANCELLED' }
     });
+});
+
+it('shows the catalog add-on and secondary plan action after a create limit error', async () => {
+    // Arrange
+    offersMock.mockResolvedValue({ ok: true, data: { items: [DEPARTURE_OFFER] } });
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+        ok: true,
+        data: { enabled: true, count: 1, limit: 5, items: [] }
+    });
+    vi.mocked(experienceDeparturesApi.create).mockResolvedValue({
+        ok: false,
+        error: {
+            status: 403,
+            code: 'LIMIT_REACHED',
+            message: 'raw',
+            details: { limitKey: 'max_experience_departures', currentCount: 5, maxAllowed: 5 }
+        }
+    });
+    const { container } = render(
+        <ExperienceDeparturesEditor
+            id="listing"
+            locale="en"
+            plans={[]}
+        />
+    );
+
+    // Act
+    fireEvent.click(await screen.findByRole('button', { name: 'Add departure' }));
+    fireEvent.change(container.querySelector('input[name="startsAt"]') as HTMLInputElement, {
+        target: { value: '2099-01-01T12:00' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save departure' }));
+
+    // Assert
+    expect(await screen.findByRole('link', { name: /Departure Pack/ })).toHaveAttribute(
+        'href',
+        '/en/mi-cuenta/complementos/?product=fixture-departure-pack#addons-experience'
+    );
+    expect(screen.getByRole('link', { name: 'View my subscription' })).toBeInTheDocument();
 });
 
 it('renders only a nonempty public block and marks full departures without a client island', () => {

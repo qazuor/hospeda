@@ -3007,7 +3007,8 @@ function mapVenueEvents(raw: unknown): readonly VenueEvent[] {
             weekday: typeof event.weekday === 'number' ? event.weekday : null,
             startTime: String(event.startTime ?? ''),
             endTime: event.endTime == null ? null : String(event.endTime),
-            ticketUrl: typeof event.ticketUrl === 'string' ? event.ticketUrl : null
+            ticketUrl: typeof event.ticketUrl === 'string' ? event.ticketUrl : null,
+            isFeatured: event.isFeatured === true
         }))
         .filter((event) => event.id.length > 0 && event.title.length > 0);
 }

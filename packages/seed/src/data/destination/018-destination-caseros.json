@@ -3,8 +3,52 @@
     "id": "018-destination-caseros",
     "slug": "caseros",
     "name": "Caseros",
-    "summary": "Pueblo ferroviario del departamento Uruguay, puerta de entrada al Palacio San José, residencia histórica del general Justo José de Urquiza.",
-    "description": "## Caseros, puerta de entrada al Palacio San José\n\nCaseros es una pequeña localidad del departamento Uruguay, en Entre Ríos, ubicada sobre la **Ruta Provincial 39**, a pocos kilómetros de Concepción del Uruguay y muy próxima al **Palacio San José**, Museo y Monumento Histórico Nacional que fuera residencia del general **Justo José de Urquiza**, primer presidente constitucional argentino. Esa cercanía hace de Caseros la puerta de entrada natural a uno de los sitios históricos más relevantes del país.\n\n## El Palacio San José\n\nEl **Palacio San José** fue la residencia de Urquiza y su esposa Dolores Costa, en una estancia que originalmente abarcaba miles de hectáreas, con parques, jardines y una gran huerta frutal. Hoy es un museo que ofrece visitas guiadas y conserva sus patios, habitaciones y el entorno de campo entrerriano. Es una visita imprescindible para comprender la historia de la organización nacional argentina.\n\n## Impronta ferroviaria y rural\n\nEl origen de Caseros está ligado a la estación del ferrocarril y al impulso de inmigrantes que instalaron almacenes de ramos generales y un molino harinero. El pueblo conserva esa impronta ferroviaria y rural, con su antiguo predio del ferrocarril, la parroquia, plazas arboladas y un entorno de campo dedicado a la actividad agrícola. Es un destino tranquilo, ideal para una escapada que combina historia y vida de pueblo en el corazón agrícola del departamento Uruguay.",
+    "summary": "Localidad ferroviaria del departamento Uruguay, puerta de entrada al Palacio San José, residencia histórica del general Justo José de Urquiza.",
+    "summaryI18n": {
+        "es": "Localidad ferroviaria del departamento Uruguay, puerta de entrada al Palacio San José, residencia histórica del general Justo José de Urquiza.",
+        "pt": "Localidade ferroviária do Departamento Uruguay, porta de entrada para o Palacio San José, residência histórica do general Justo José de Urquiza.",
+        "en": "Railway town in Uruguay Department, gateway to Palacio San José, the historic residence of General Justo José de Urquiza."
+    },
+    "description": "## Caseros, puerta de entrada al Palacio San José\n\nCaseros es una pequeña localidad del departamento Uruguay, en Entre Ríos, ubicada sobre la **Ruta Provincial 39**, a pocos kilómetros de Concepción del Uruguay y muy próxima al **Palacio San José**, Museo y Monumento Histórico Nacional que fuera residencia del general **Justo José de Urquiza**, primer presidente constitucional argentino. Esa cercanía hace de Caseros la puerta de entrada natural a uno de los sitios históricos más relevantes del país.\n\n## El Palacio San José\n\nEl **Palacio San José** fue la residencia de Urquiza y su esposa Dolores Costa, en una estancia que originalmente abarcaba miles de hectáreas, con parques, jardines y una gran huerta frutal. Hoy es un museo que ofrece visitas guiadas y conserva sus patios, habitaciones y el entorno de campo entrerriano. Es una visita imprescindible para comprender la historia de la organización nacional argentina.\n\n## Impronta ferroviaria y rural\n\nEl origen de Caseros está ligado a la estación del ferrocarril y al impulso de inmigrantes que instalaron almacenes de ramos generales y un molino harinero. La localidad conserva esa impronta ferroviaria y rural, con su antiguo predio del ferrocarril, la parroquia, plazas arboladas y un entorno de campo dedicado a la actividad agrícola. Es un destino tranquilo, ideal para una escapada que combina historia y vida local en el corazón agrícola del departamento Uruguay.",
+    "descriptionI18n": {
+        "es": "## Caseros, puerta de entrada al Palacio San José\n\nCaseros es una pequeña localidad del departamento Uruguay, en Entre Ríos, ubicada sobre la **Ruta Provincial 39**, a pocos kilómetros de Concepción del Uruguay y muy próxima al **Palacio San José**, Museo y Monumento Histórico Nacional que fuera residencia del general **Justo José de Urquiza**, primer presidente constitucional argentino. Esa cercanía hace de Caseros la puerta de entrada natural a uno de los sitios históricos más relevantes del país.\n\n## El Palacio San José\n\nEl **Palacio San José** fue la residencia de Urquiza y su esposa Dolores Costa, en una estancia que originalmente abarcaba miles de hectáreas, con parques, jardines y una gran huerta frutal. Hoy es un museo que ofrece visitas guiadas y conserva sus patios, habitaciones y el entorno de campo entrerriano. Es una visita imprescindible para comprender la historia de la organización nacional argentina.\n\n## Impronta ferroviaria y rural\n\nEl origen de Caseros está ligado a la estación del ferrocarril y al impulso de inmigrantes que instalaron almacenes de ramos generales y un molino harinero. La localidad conserva esa impronta ferroviaria y rural, con su antiguo predio del ferrocarril, la parroquia, plazas arboladas y un entorno de campo dedicado a la actividad agrícola. Es un destino tranquilo, ideal para una escapada que combina historia y vida local en el corazón agrícola del departamento Uruguay.",
+        "pt": "## Caseros, porta de entrada para o Palacio San José\n\nCaseros é uma pequena localidade do Departamento Uruguay, em Entre Ríos, situada sobre a **Ruta Provincial 39**, a poucos quilômetros de Concepción del Uruguay e muito próxima ao **Palacio San José**, Museo y Monumento Histórico Nacional que foi residência do general **Justo José de Urquiza**, primeiro presidente constitucional argentino. Essa proximidade faz de Caseros a porta de entrada natural para um dos sítios históricos mais relevantes do país.\n\n## O Palacio San José\n\nO **Palacio San José** foi a residência de Urquiza e de sua esposa Dolores Costa, em uma estância que originalmente abrangia milhares de hectares, com parques, jardins e um grande pomar. Hoje é um museu que oferece visitas guiadas e conserva seus pátios, cômodos e o entorno rural entrerriano. É uma visita imprescindível para compreender a história da organização nacional argentina.\n\n## Identidade ferroviária e rural\n\nA origem de Caseros está ligada à estação ferroviária e ao impulso de imigrantes que instalaram lojas de artigos gerais e um moinho de farinha. A localidade conserva essa identidade ferroviária e rural, com seu antigo pátio ferroviário, a igreja paroquial, praças arborizadas e um entorno rural dedicado à atividade agrícola. É um destino tranquilo, ideal para uma escapada que combina história e vida local no coração agrícola do Departamento Uruguay.",
+        "en": "## Caseros, gateway to Palacio San José\n\nCaseros is a small town in Uruguay Department, in Entre Ríos, located on **Ruta Provincial 39**, a few kilometers from Concepción del Uruguay and very close to **Palacio San José**, Museo y Monumento Histórico Nacional and the former residence of General **Justo José de Urquiza**, Argentina's first constitutional president. This proximity makes Caseros the natural gateway to one of the country's most significant historic sites.\n\n## Palacio San José\n\n**Palacio San José** was the residence of Urquiza and his wife Dolores Costa, on an estate that originally covered thousands of hectares, with parks, gardens and a large fruit orchard. Today it is a museum offering guided tours and preserving its courtyards, rooms and the surrounding Entre Ríos countryside. It is an essential visit for understanding the history of Argentina's national organization.\n\n## Railway and rural heritage\n\nThe origins of Caseros are linked to the railway station and to the immigrants who opened general stores and a flour mill. The town retains this railway and rural heritage, with its old railway grounds, parish church, leafy squares and surrounding farmland devoted to agriculture. It is a quiet destination, ideal for a getaway combining history and local life in the agricultural heartland of Uruguay Department."
+    },
+    "translationMeta": {
+        "summary": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "7947e1f5876ce169407b5906f8106228b4f92f8580288c8c4c4e1f0c6100ff40"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "7947e1f5876ce169407b5906f8106228b4f92f8580288c8c4c4e1f0c6100ff40"
+            }
+        },
+        "description": {
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "6b948531412989e5a9b4fcbc60a1593f0e07b0082ca1db97685aec5e4fb0a368"
+            },
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-19T00:00:00.000Z",
+                "provider": "agent",
+                "model": "kimi-k3.1-pro",
+                "sourceHash": "6b948531412989e5a9b4fcbc60a1593f0e07b0082ca1db97685aec5e4fb0a368"
+            }
+        }
+    },
     "isFeatured": false,
     "moderationState": "APPROVED",
     "destinationType": "CITY",
@@ -128,8 +172,8 @@
         ]
     },
     "seo": {
-        "title": "Caseros, Entre Ríos: pueblo del Palacio San José",
-        "description": "Visita Caseros, Entre Ríos: pueblo ferroviario del departamento Uruguay, a 6 km del Palacio San José, residencia histórica del general Urquiza.",
+        "title": "Caseros, Entre Ríos: localidad del Palacio San José",
+        "description": "Visita Caseros, Entre Ríos: localidad ferroviaria del departamento Uruguay, a 6 km del Palacio San José, residencia histórica del general Urquiza.",
         "keywords": [
             "Caseros",
             "Entre Ríos",
@@ -137,7 +181,7 @@
             "Urquiza",
             "departamento Uruguay",
             "turismo histórico",
-            "pueblos entrerrianos"
+            "localidades entrerrianas"
         ]
     },
     "tagIds": [
@@ -160,32 +204,92 @@
     "faqs": [
         {
             "question": "¿Cómo llego a Caseros y al Palacio San José?",
-            "answer": "Caseros se ubica sobre la Ruta Provincial 39, en el departamento Uruguay, a pocos kilómetros de Concepción del Uruguay. Desde Buenos Aires se accede por la Ruta Nacional 14 hasta Concepción del Uruguay y luego por la Ruta Provincial 39. El Palacio San José queda en las cercanías del pueblo: para llegar, seguí la señalización desde la Ruta Provincial 39.",
+            "questionI18n": {
+                "es": "¿Cómo llego a Caseros y al Palacio San José?",
+                "pt": "Como chego a Caseros e ao Palacio San José?",
+                "en": "How do I get to Caseros and Palacio San José?"
+            },
+            "answer": "Caseros se ubica sobre la Ruta Provincial 39, en el departamento Uruguay, a pocos kilómetros de Concepción del Uruguay. Desde Buenos Aires se accede por la Ruta Nacional 14 hasta Concepción del Uruguay y luego por la Ruta Provincial 39. El Palacio San José queda en las cercanías de la localidad: para llegar, seguí la señalización desde la Ruta Provincial 39.",
+            "answerI18n": {
+                "es": "Caseros se ubica sobre la Ruta Provincial 39, en el departamento Uruguay, a pocos kilómetros de Concepción del Uruguay. Desde Buenos Aires se accede por la Ruta Nacional 14 hasta Concepción del Uruguay y luego por la Ruta Provincial 39. El Palacio San José queda en las cercanías de la localidad: para llegar, seguí la señalización desde la Ruta Provincial 39.",
+                "pt": "Caseros fica sobre a Ruta Provincial 39, no Departamento Uruguay, a poucos quilômetros de Concepción del Uruguay. Quem vem de Buenos Aires acessa pela Ruta Nacional 14 até Concepción del Uruguay e depois pela Ruta Provincial 39. O Palacio San José fica nas proximidades da localidade: para chegar, siga a sinalização a partir da Ruta Provincial 39.",
+                "en": "Caseros is located on Ruta Provincial 39, in Uruguay Department, a few kilometers from Concepción del Uruguay. From Buenos Aires, take Ruta Nacional 14 to Concepción del Uruguay and then Ruta Provincial 39. Palacio San José is near the town: to get there, follow the signs from Ruta Provincial 39."
+            },
             "category": "Cómo llegar"
         },
         {
             "question": "¿Qué se puede hacer en Caseros?",
-            "answer": "La visita principal es el Palacio San José, residencia histórica del general Urquiza, con sus patios, jardines y salas museo. En el pueblo se puede recorrer el antiguo predio del ferrocarril, la parroquia, las plazas arboladas y disfrutar del entorno rural. Es una escapada tranquila que combina historia, naturaleza y vida de pueblo entrerriano.",
+            "questionI18n": {
+                "es": "¿Qué se puede hacer en Caseros?",
+                "pt": "O que se pode fazer em Caseros?",
+                "en": "What can you do in Caseros?"
+            },
+            "answer": "La visita principal es el Palacio San José, residencia histórica del general Urquiza, con sus patios, jardines y salas museo. En Caseros se puede recorrer el antiguo predio del ferrocarril, la parroquia, las plazas arboladas y disfrutar del entorno rural. Es una escapada tranquila que combina historia, naturaleza y la calma del interior entrerriano.",
+            "answerI18n": {
+                "es": "La visita principal es el Palacio San José, residencia histórica del general Urquiza, con sus patios, jardines y salas museo. En Caseros se puede recorrer el antiguo predio del ferrocarril, la parroquia, las plazas arboladas y disfrutar del entorno rural. Es una escapada tranquila que combina historia, naturaleza y la calma del interior entrerriano.",
+                "pt": "A principal visita é o Palacio San José, residência histórica do general Urquiza, com seus pátios, jardins e salas de museu. Em Caseros, é possível percorrer o antigo pátio ferroviário, a igreja paroquial e as praças arborizadas, além de desfrutar do entorno rural. É uma escapada tranquila que combina história, natureza e a calma do interior entrerriano.",
+                "en": "The main attraction is Palacio San José, the historic residence of General Urquiza, with its courtyards, gardens and museum rooms. In Caseros, you can explore the old railway grounds, the parish church and the leafy squares, and enjoy the rural surroundings. It is a quiet getaway combining history, nature and the calm of rural Entre Ríos."
+            },
             "category": "Qué hacer"
         },
         {
             "question": "¿Cuándo conviene visitar Caseros?",
+            "questionI18n": {
+                "es": "¿Cuándo conviene visitar Caseros?",
+                "pt": "Quando é melhor visitar Caseros?",
+                "en": "When is the best time to visit Caseros?"
+            },
             "answer": "La primavera y el otoño son ideales para recorrer el Palacio San José y los alrededores con un clima templado y agradable. El verano puede ser caluroso, propio del campo entrerriano, aunque sigue siendo posible visitar el sitio. Conviene tener en cuenta que el museo cierra los lunes, por lo que es mejor planificar la visita de martes a domingo.",
+            "answerI18n": {
+                "es": "La primavera y el otoño son ideales para recorrer el Palacio San José y los alrededores con un clima templado y agradable. El verano puede ser caluroso, propio del campo entrerriano, aunque sigue siendo posible visitar el sitio. Conviene tener en cuenta que el museo cierra los lunes, por lo que es mejor planificar la visita de martes a domingo.",
+                "pt": "A primavera e o outono são ideais para percorrer o Palacio San José e seus arredores com clima ameno e agradável. O verão pode ser quente, típico do campo entrerriano, embora ainda seja possível visitar o local. Vale lembrar que o museu fecha às segundas-feiras, portanto é melhor planejar a visita de terça a domingo.",
+                "en": "Spring and autumn are ideal for exploring Palacio San José and its surroundings in mild, pleasant weather. Summer can be hot, as is typical of the Entre Ríos countryside, although visiting the site is still possible. Bear in mind that the museum is closed on Mondays, so it is best to plan your visit from Tuesday to Sunday."
+            },
             "category": "Cuándo visitar"
         },
         {
             "question": "¿Qué servicios para el turista hay en Caseros?",
+            "questionI18n": {
+                "es": "¿Qué servicios para el turista hay en Caseros?",
+                "pt": "Quais serviços para turistas existem em Caseros?",
+                "en": "What tourist services are available in Caseros?"
+            },
             "answer": "Al ser una localidad pequeña, Caseros ofrece servicios acotados de alojamiento y gastronomía. La cercana Concepción del Uruguay aporta una infraestructura turística más amplia con hoteles, restaurantes y comercios, por lo que muchos visitantes se alojan allí y se acercan a Caseros y al Palacio San José en el día.",
+            "answerI18n": {
+                "es": "Al ser una localidad pequeña, Caseros ofrece servicios acotados de alojamiento y gastronomía. La cercana Concepción del Uruguay aporta una infraestructura turística más amplia con hoteles, restaurantes y comercios, por lo que muchos visitantes se alojan allí y se acercan a Caseros y al Palacio San José en el día.",
+                "pt": "Por ser uma localidade pequena, Caseros oferece serviços limitados de hospedagem e gastronomia. A vizinha Concepción del Uruguay conta com uma infraestrutura turística mais ampla, com hotéis, restaurantes e comércios, por isso muitos visitantes se hospedam lá e visitam Caseros e o Palacio San José durante o dia.",
+                "en": "As it is a small town, Caseros offers limited accommodation and dining services. Nearby Concepción del Uruguay has broader tourist infrastructure, with hotels, restaurants and shops, so many visitors stay there and visit Caseros and Palacio San José during the day."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Cuáles son los horarios y el costo del Palacio San José?",
+            "questionI18n": {
+                "es": "¿Cuáles son los horarios y el costo del Palacio San José?",
+                "pt": "Quais são os horários e o preço do Palacio San José?",
+                "en": "What are the opening hours and admission price for Palacio San José?"
+            },
             "answer": "El Palacio San José funciona como museo. Abre de martes a viernes y los fines de semana y feriados en horario diurno, permaneciendo cerrado los lunes. Ofrece visitas guiadas sin necesidad de inscripción previa. Conviene verificar los horarios y el valor de la entrada vigentes antes de viajar, ya que pueden ajustarse según la temporada.",
+            "answerI18n": {
+                "es": "El Palacio San José funciona como museo. Abre de martes a viernes y los fines de semana y feriados en horario diurno, permaneciendo cerrado los lunes. Ofrece visitas guiadas sin necesidad de inscripción previa. Conviene verificar los horarios y el valor de la entrada vigentes antes de viajar, ya que pueden ajustarse según la temporada.",
+                "pt": "O Palacio San José funciona como museu. Abre de terça a sexta-feira e nos fins de semana e feriados, em horário diurno, permanecendo fechado às segundas-feiras. Oferece visitas guiadas sem necessidade de inscrição prévia. Convém verificar os horários e o valor do ingresso vigentes antes de viajar, pois podem ser ajustados conforme a temporada.",
+                "en": "Palacio San José operates as a museum. It opens Tuesday to Friday and on weekends and public holidays during daylight hours, and remains closed on Mondays. It offers guided tours without prior registration. Check the current opening hours and admission price before traveling, as they may change according to the season."
+            },
             "category": "Servicios"
         },
         {
             "question": "¿Quién fue Justo José de Urquiza?",
+            "questionI18n": {
+                "es": "¿Quién fue Justo José de Urquiza?",
+                "pt": "Quem foi Justo José de Urquiza?",
+                "en": "Who was Justo José de Urquiza?"
+            },
             "answer": "Fue gobernador de Entre Ríos y el primer presidente constitucional de la Argentina, figura central de la organización nacional tras la batalla de Caseros de 1852. El Palacio San José fue su residencia y refleja su poder e influencia: una estancia con parques y jardines que en su época abarcaba miles de hectáreas y que hoy se conserva como Museo y Monumento Histórico Nacional.",
+            "answerI18n": {
+                "es": "Fue gobernador de Entre Ríos y el primer presidente constitucional de la Argentina, figura central de la organización nacional tras la batalla de Caseros de 1852. El Palacio San José fue su residencia y refleja su poder e influencia: una estancia con parques y jardines que en su época abarcaba miles de hectáreas y que hoy se conserva como Museo y Monumento Histórico Nacional.",
+                "pt": "Foi governador de Entre Ríos e o primeiro presidente constitucional da Argentina, figura central da organização nacional após a batalha de Caseros de 1852. O Palacio San José foi sua residência e reflete seu poder e influência: uma estância com parques e jardins que, em sua época, abrangia milhares de hectares e que hoje se conserva como Museo y Monumento Histórico Nacional.",
+                "en": "He was governor of Entre Ríos and Argentina's first constitutional president, a central figure in the national organization following the battle of Caseros in 1852. Palacio San José was his residence and reflects his power and influence: an estate with parks and gardens that covered thousands of hectares in his time and is now preserved as a Museo y Monumento Histórico Nacional."
+            },
             "category": "Historia"
         }
     ],

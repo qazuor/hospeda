@@ -43,6 +43,12 @@ const upperCasedAccommodationType = z
 export const AccommodationSearchHttpSchema = BaseHttpSearchSchema.extend({
     // Location filters with HTTP coercion
     destinationId: z.string().uuid().optional(),
+    /**
+     * HOS-3154: every destination in the subtree of this one, the ancestor
+     * included. A department lists its cities' rows this way. Combined with
+     * `destinationId` the two narrow together (intersection).
+     */
+    ancestorId: z.string().uuid().optional(),
     latitude: z.coerce.number().min(-90).max(90).optional(),
     longitude: z.coerce.number().min(-180).max(180).optional(),
     radius: z.coerce.number().positive().optional(),
@@ -600,6 +606,7 @@ export const httpToDomainAccommodationSearch = (
     createdBefore: httpParams.createdBefore,
     destinationId: httpParams.destinationId,
     destinationIds: httpParams.destinationIds,
+    ancestorId: httpParams.ancestorId,
     latitude: httpParams.latitude,
     longitude: httpParams.longitude,
     radius: httpParams.radius,
@@ -749,14 +756,13 @@ function normaliseHttpMedia(httpMedia: HttpMedia): NormalisedMediaObject | null 
         url: string;
         caption?: string;
         description?: string;
-        moderationState?: string;
     }): NormalisedMediaObject['videos'] extends Array<infer T> ? T : never =>
         ({
             url: v.url,
             ...(v.caption === undefined ? {} : { caption: v.caption }),
             ...(v.description === undefined ? {} : { description: v.description }),
-            moderationState: (v.moderationState ??
-                ModerationStatusEnum.APPROVED) as ModerationStatusEnum
+            // HOS-3168: the server always sets the state; a caller's is ignored.
+            moderationState: ModerationStatusEnum.APPROVED
         }) as NormalisedMediaObject['videos'] extends Array<infer T> ? T : never;
 
     const result: NormalisedMediaObject = {};

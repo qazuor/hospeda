@@ -1254,6 +1254,11 @@ export interface VenueEvent {
     readonly endTime: string | null;
     /** External «Comprar entrada» link (`https`), or `null` (HOS-2255). */
     readonly ticketUrl: string | null;
+    /**
+     * True when the venue is featured (HOS-2279). Computed by the API from the
+     * venue, identical on every event of a venue. Never names a plan.
+     */
+    readonly isFeatured: boolean;
 }
 
 /**
