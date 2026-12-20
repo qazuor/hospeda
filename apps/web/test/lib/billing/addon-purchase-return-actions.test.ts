@@ -13,6 +13,7 @@ const read = {
     processing: true,
     productId: id,
     targetId: null,
+    eventId: null,
     addonVersionId: id
 };
 
@@ -50,6 +51,17 @@ describe('HOS-2680 return actions of an add-on purchase', () => {
             orderRequestId: 'fresh'
         });
         expect(body).not.toHaveProperty('payerEmail');
+    });
+
+    it('the retry body carries the event of a featured event purchase (HOS-2288)', () => {
+        // Act
+        const body = returnPurchaseBody({
+            read: { ...read, eventId: id },
+            orderRequestId: 'fresh'
+        });
+
+        // Assert
+        expect(body).toMatchObject({ eventId: id });
     });
 
     it('a new checkout body carries the payer email', () => {

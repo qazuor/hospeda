@@ -4,7 +4,7 @@ import { type AutoTargetLabel, stripVerticalFromPlanName } from '@/lib/billing/a
 import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import type { createTranslations, SupportedLocale } from '@/lib/i18n';
 import styles from './AddonPurchase.module.css';
-import { ADDON_PURCHASE_STEP_INDEX, type AddonPurchaseView } from './use-addon-purchase-back';
+import { type AddonPurchaseView, addonPurchaseStepIndex } from './use-addon-purchase-back';
 
 type Translate = ReturnType<typeof createTranslations>['t'];
 
@@ -44,6 +44,8 @@ export function autoTargetText(input: {
 export function AddonPurchaseStepper(input: {
     readonly view: AddonPurchaseView;
     readonly autoTarget: AutoTargetLabel | null;
+    /** HOS-2288: the offer asks for an event, so a fourth step sits before the confirmation. */
+    readonly withEventStep?: boolean;
     readonly canGoBack: boolean;
     readonly busy: boolean;
     readonly onBack: () => void;
@@ -51,9 +53,13 @@ export function AddonPurchaseStepper(input: {
     readonly t: Translate;
 }) {
     const { t, autoTarget } = input;
-    const stepIndex = ADDON_PURCHASE_STEP_INDEX[input.view];
+    const withEventStep = input.withEventStep === true;
+    const stepIndex = addonPurchaseStepIndex({ view: input.view, withEventStep });
     if (stepIndex === undefined) return null;
-    const steps = (['offer', 'target', 'confirm'] as const).map((id) => ({
+    const stepIds = withEventStep
+        ? (['offer', 'target', 'event', 'confirm'] as const)
+        : (['offer', 'target', 'confirm'] as const);
+    const steps = stepIds.map((id) => ({
         id,
         label:
             id === 'target' && autoTarget && input.view === 'SUMMARY' ? (

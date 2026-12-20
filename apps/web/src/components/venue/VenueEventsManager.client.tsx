@@ -22,6 +22,7 @@ import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { buildUrl } from '@/lib/urls';
 import type { VenueEventLimitPlanOption } from '@/lib/venue/section-upsell-plan';
+import { boostedRemovalConfirm, entryHasLiveBoost } from '@/lib/venue/venue-event-boost';
 import {
     buildAgendaPayload,
     countCurrent,
@@ -193,6 +194,7 @@ export function VenueEventsManager({
                 id: _id,
                 isPast: _isPast,
                 suspendedForDate: _suspendedForDate,
+                hasLiveBoost: _hasLiveBoost,
                 ...rest
             } = source;
             setEntries([...entries, { ...rest, date: '', isActive: true }]);
@@ -628,6 +630,13 @@ export function VenueEventsManager({
                                 const entryIndex = liveIndexes[position];
                                 if (entryIndex !== undefined) removeEntry(entryIndex);
                             }}
+                            // HOS-2288 (AC-15): an event with a live paid boost loses it, without
+                            // refund, when removed: say so in the Repeater's own confirmation.
+                            getRemoveConfirm={(entryIndex) =>
+                                entryHasLiveBoost({ entry: entries[entryIndex] })
+                                    ? boostedRemovalConfirm({ t })
+                                    : undefined
+                            }
                             onAdd={addEntry}
                             canAdd={canAddEntry}
                             addLabel={t(

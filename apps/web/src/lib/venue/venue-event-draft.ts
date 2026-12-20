@@ -53,6 +53,12 @@ export interface EventDraft {
      * keeps it as it is.
      */
     suspendedForDate?: string | null;
+    /**
+     * HOS-2288: the stored event holds a LIVE paid featured-event boost, as the owner's agenda
+     * read reports it. Read-only: never part of the agenda PUT body. Removing the event loses the
+     * boost without refund, so the editor asks first.
+     */
+    hasLiveBoost?: boolean;
 }
 
 /**
@@ -103,6 +109,8 @@ export interface VenueEventRow {
     readonly isDraftByPlan?: boolean;
     /** Day the event is suspended for, or `null` (HOS-2269). */
     readonly suspendedForDate?: string | null;
+    /** True only while the event holds a live PAID boost (HOS-2288); not the plan's featured state. */
+    readonly isBoosted?: boolean;
 }
 
 /**
@@ -126,7 +134,8 @@ export function draftFromRow(event: VenueEventRow): EventDraft {
         isActive: event.isActive,
         isPast: event.isPast === true,
         isDraftByPlan: event.isDraftByPlan === true,
-        suspendedForDate: event.suspendedForDate ?? null
+        suspendedForDate: event.suspendedForDate ?? null,
+        hasLiveBoost: event.isBoosted === true
     };
 }
 

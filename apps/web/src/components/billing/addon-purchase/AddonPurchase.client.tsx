@@ -1,7 +1,6 @@
 import type { AddonOffersResponse } from '@repo/schemas';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
-import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { type ApiErrorShape, translateApiError, visibleApiMessage } from '@/lib/api-errors';
 import {
@@ -10,12 +9,11 @@ import {
     type ResolvedAutoTarget,
     resolveAutoSelectedTarget
 } from '@/lib/billing/addon-auto-target';
+import { type AddonEventChoice, isFeaturedEventOffer } from '@/lib/billing/addon-featured-event';
 import {
-    type ActiveAddonInstance,
     type AddonSubscriptionTarget,
     addonPlansPath,
     closedCopyKey,
-    eligibleSubscriptionTargets,
     isAddonActiveOnTarget,
     isOfferFullyActive,
     mintOrderRequestId,
@@ -24,10 +22,10 @@ import {
     purchaseStateFrom
 } from '@/lib/billing/addon-purchase';
 import { announceAddonPurchaseSettled } from '@/lib/billing/addon-purchase-settled';
-import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-email';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import stylesNotice from '../PaidSignupsPausedNotice.module.css';
+import { AddonEventPicker } from './AddonEventPicker';
 import { AddonOfferList } from './AddonOfferList';
 import styles from './AddonPurchase.module.css';
 import { AddonPurchaseAddAnother } from './AddonPurchaseAddAnother';
@@ -38,7 +36,11 @@ import { AddonPurchaseSummary } from './AddonPurchaseSummary';
 import { AddonSubscriptionPicker } from './AddonSubscriptionPicker';
 import { type AddonTarget, AddonTargetPicker } from './AddonTargetPicker';
 import { loadListingTargets, loadSubscriptionTargets } from './load-addon-targets';
+import { useActiveAddons } from './use-active-addons';
+import { useAddonEventStep } from './use-addon-event-step';
 import { useAddonOffers } from './use-addon-offers';
+import { useAddonPayerEmail } from './use-addon-payer-email';
+import { useAddonProductPreselection } from './use-addon-product-preselection';
 import { type AddonPurchaseView, useAddonPurchaseBack } from './use-addon-purchase-back';
 import { useAddonPurchasePoll } from './use-addon-purchase-poll';
 
@@ -61,7 +63,6 @@ export function AddonPurchase(input: {
 }) {
     const accountVerticals = input.accountVerticals ?? null;
     const { t } = useMemo(() => createTranslations(input.locale), [input.locale]);
-    const productPreselectionAttempted = useRef(false);
     const [offer, setOffer] = useState<Offer | null>(null);
     const [targets, setTargets] = useState<readonly AddonTarget[]>([]);
     const [target, setTarget] = useState<AddonTarget | null>(null);
@@ -79,27 +80,20 @@ export function AddonPurchase(input: {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [purchasesPaused, setPurchasesPaused] = useState(false);
-    const [payerEmail, setPayerEmail] = useState(input.accountEmail);
-    // HOS-2616: the email declared on the last approved charge prefills the purchase until the
-    // payer types another one or asks to change it. It is declared, never confirmed.
-    const { rememberedEmail } = useRememberedPayerEmail();
-    const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
-    const [payerEmailEdited, setPayerEmailEdited] = useState(false);
-    useEffect(() => {
-        if (!rememberedEmail || payerEmailEdited) return;
-        setPayerEmail(rememberedEmail);
-        setUsingRememberedEmail(true);
-    }, [rememberedEmail, payerEmailEdited]);
+    const eventStep = useAddonEventStep({
+        loadError: t('billing.addonPurchase.loadError'),
+        setError,
+        setView
+    });
+    const withEventStep = !!offer && isFeaturedEventOffer({ offer });
+    const payer = useAddonPayerEmail({ accountEmail: input.accountEmail });
     // The purchase the screen waits on: the one the owner came back for, or the one a replay
     // answered without a link. A purchase another screen holds is not ours to read.
     const [pollOrderRequestId, setPollOrderRequestId] = useState(input.returnOrderRequestId);
     // A purchase another screen holds (PENDING_ELSEWHERE) carries no order id this screen can
     // read, so nothing would ever end its wait: it shows the "come back later" ending at once.
     const [waitingElsewhere, setWaitingElsewhere] = useState(false);
-    const [activeInstances, setActiveInstances] = useState<readonly ActiveAddonInstance[]>([]);
-    const [liveSubscriptions, setLiveSubscriptions] = useState<
-        readonly AddonSubscriptionTarget[] | null
-    >(null);
+    const { activeInstances, liveSubscriptions, refreshActive } = useActiveAddons();
     const targetVertical = target?.vertical ?? subscriptionTarget?.vertical ?? null;
     const free =
         !!offer &&
@@ -116,32 +110,6 @@ export function AddonPurchase(input: {
         setView,
         setError
     });
-
-    // HOS-2362: what the account already holds, so a bought addon shows as active instead of
-    // inviting a purchase the API refuses. Best effort: if the read fails the screen simply
-    // behaves as before and the server stays the authority.
-    const refreshActive = useCallback(async () => {
-        try {
-            const result = await billingAddonApi.listRecurringAddons();
-            if (!result.ok) return;
-            setActiveInstances(result.data.items);
-            if (!result.data.items.some((item) => item.status === 'ACTIVE')) return;
-            const subs = await billingSubscriptionApi.listMine({});
-            if (subs.ok)
-                setLiveSubscriptions(
-                    eligibleSubscriptionTargets({
-                        subscriptions: subs.data.subscriptions,
-                        compatibleVerticals: subs.data.subscriptions.map((item) => item.vertical)
-                    })
-                );
-        } catch {
-            // Leave the screen on its pre-read behavior.
-        }
-    }, []);
-
-    useEffect(() => {
-        void refreshActive();
-    }, [refreshActive]);
 
     const poll = useAddonPurchasePoll({
         orderRequestId: pollOrderRequestId,
@@ -168,13 +136,21 @@ export function AddonPurchase(input: {
     }, [input.returnOrderRequestId, returnWaitEnded, view, poll.read?.instanceId]);
 
     /** Enter the summary with a destination the owner did not have to choose (D-2, D-4). */
-    const enterSummaryAutomatically = useCallback((resolved: ResolvedAutoTarget<AddonTarget>) => {
-        if (resolved.kind === 'subscription') setSubscriptionTarget(resolved.target);
-        if (resolved.kind === 'listing') setTarget(resolved.target);
-        setAutoTarget(describeAutoTarget({ selected: resolved }));
-        setOrderRequestId(mintOrderRequestId());
-        setView('SUMMARY');
-    }, []);
+    const enterSummaryAutomatically = useCallback(
+        (resolved: ResolvedAutoTarget<AddonTarget>, selected: Offer) => {
+            if (resolved.kind === 'subscription') setSubscriptionTarget(resolved.target);
+            if (resolved.kind === 'listing') setTarget(resolved.target);
+            setAutoTarget(describeAutoTarget({ selected: resolved }));
+            // HOS-2288: a featured event add-on still needs the event before the summary.
+            if (resolved.kind === 'listing' && isFeaturedEventOffer({ offer: selected })) {
+                void eventStep.open({ listingId: resolved.target.listingId });
+                return;
+            }
+            setOrderRequestId(mintOrderRequestId());
+            setView('SUMMARY');
+        },
+        [eventStep.open]
+    );
 
     const selectOffer = useCallback(
         async (selected: Offer) => {
@@ -182,6 +158,7 @@ export function AddonPurchase(input: {
             setTarget(null);
             setSubscriptionTarget(null);
             setAutoTarget(null);
+            eventStep.reset(true);
             setOrderRequestId(null);
             setError(null);
             setPurchasesPaused(false);
@@ -192,7 +169,7 @@ export function AddonPurchase(input: {
                     subscriptionTargets: [],
                     listingTargets: []
                 });
-                if (resolved.auto) enterSummaryAutomatically(resolved);
+                if (resolved.auto) enterSummaryAutomatically(resolved, selected);
                 return;
             }
             setView('LOADING');
@@ -210,7 +187,7 @@ export function AddonPurchase(input: {
                         subscriptionTargets: items,
                         listingTargets: []
                     });
-                    if (resolved.auto) enterSummaryAutomatically(resolved);
+                    if (resolved.auto) enterSummaryAutomatically(resolved, selected);
                     else setView('SUBSCRIPTIONS');
                     return;
                 }
@@ -221,7 +198,7 @@ export function AddonPurchase(input: {
                     subscriptionTargets: [],
                     listingTargets: items
                 });
-                if (resolved.auto) enterSummaryAutomatically(resolved);
+                if (resolved.auto) enterSummaryAutomatically(resolved, selected);
                 else setView('TARGETS');
             } catch (cause) {
                 setError(
@@ -230,24 +207,15 @@ export function AddonPurchase(input: {
                 setView('OFFERS');
             }
         },
-        [activeInstances, enterSummaryAutomatically, t]
+        [activeInstances, enterSummaryAutomatically, eventStep.reset, t]
     );
 
-    useEffect(() => {
-        if (
-            productPreselectionAttempted.current ||
-            input.returnOrderRequestId ||
-            view !== 'OFFERS' ||
-            offers.length === 0
-        ) {
-            return;
-        }
-        productPreselectionAttempted.current = true;
-        const slug = new URLSearchParams(window.location.search).get('product');
-        if (!slug) return;
-        const selected = offers.find((candidate) => candidate.slug === slug);
-        if (selected) void selectOffer(selected);
-    }, [input.returnOrderRequestId, offers, selectOffer, view]);
+    useAddonProductPreselection({
+        returnOrderRequestId: input.returnOrderRequestId,
+        offers,
+        view,
+        selectOffer
+    });
 
     const selectSubscription = (selected: AddonSubscriptionTarget) => {
         setSubscriptionTarget(selected);
@@ -257,6 +225,16 @@ export function AddonPurchase(input: {
 
     const selectTarget = (selected: AddonTarget) => {
         setTarget(selected);
+        if (withEventStep) {
+            void eventStep.open({ listingId: selected.listingId });
+            return;
+        }
+        setOrderRequestId(mintOrderRequestId());
+        setView('SUMMARY');
+    };
+
+    const selectEvent = (selected: AddonEventChoice) => {
+        eventStep.pick(selected);
         setOrderRequestId(mintOrderRequestId());
         setView('SUMMARY');
     };
@@ -267,6 +245,7 @@ export function AddonPurchase(input: {
         subscriptionTarget,
         subscriptionTargetCount: subscriptionTargets.length,
         autoSelected: autoTarget !== null,
+        eventStep: withEventStep,
         busy,
         setError,
         setPurchasesPaused,
@@ -275,6 +254,7 @@ export function AddonPurchase(input: {
         setSubscriptionTarget,
         setOrderRequestId,
         setAutoTarget,
+        resetEvent: eventStep.reset,
         setView
     });
 
@@ -296,6 +276,7 @@ export function AddonPurchase(input: {
             productId: offer.productId,
             addonVersionId: offer.addonVersionId,
             targetId: target?.listingId ?? subscriptionTarget?.id ?? null,
+            ...(eventStep.selected ? { eventId: eventStep.selected.id } : {}),
             orderRequestId
         };
         try {
@@ -305,16 +286,16 @@ export function AddonPurchase(input: {
                 else setError(purchaseErrorMessage({ error: result.error }));
             } else {
                 // A one-time addon neither asks for the payer email nor sends it (P-8).
-                let payer: { payerEmail?: string } = {};
+                let payerBody: { payerEmail?: string } = {};
                 if (offer.chargeKind === 'PERIODICO') {
-                    const email = z.email().safeParse(payerEmail);
+                    const email = z.email().safeParse(payer.payerEmail);
                     if (!email.success) {
                         setError(t('billing.addonPurchase.payerEmailInvalid'));
                         return;
                     }
-                    payer = { payerEmail: email.data };
+                    payerBody = { payerEmail: email.data };
                 }
-                const result = await billingAddonApi.purchase({ body: { ...body, ...payer } });
+                const result = await billingAddonApi.purchase({ body: { ...body, ...payerBody } });
                 if (result.ok) {
                     const state = purchaseStateFrom({ response: result.data });
                     if (state === 'REDIRECT' && result.data.checkoutUrl)
@@ -337,8 +318,15 @@ export function AddonPurchase(input: {
                     setError(
                         result.error.code === 'ADDON_ORDER_REQUEST_ABANDONED'
                             ? t('billing.addonPurchase.attemptExpired')
-                            : purchaseErrorMessage({ error: result.error })
+                            : result.error.code === 'ADDON_EVENT_ALREADY_FEATURED'
+                              ? t('billing.addonPurchase.event.alreadyFeatured')
+                              : purchaseErrorMessage({ error: result.error })
                     );
+                    // HOS-2288: that event holds a live boost; send the owner to pick another.
+                    if (result.error.code === 'ADDON_EVENT_ALREADY_FEATURED') {
+                        eventStep.dropSelected();
+                        setView('EVENTS');
+                    }
                     // HOS-2362: lost a race with another purchase; re-read so the addon shows
                     // as active and send the owner back to the offers.
                     if (result.error.code === 'ADDON_ALREADY_ACTIVE') {
@@ -377,6 +365,7 @@ export function AddonPurchase(input: {
             <AddonPurchaseStepper
                 view={view}
                 autoTarget={autoTarget}
+                withEventStep={withEventStep}
                 canGoBack={backView !== null}
                 busy={busy}
                 onBack={goBack}
@@ -440,21 +429,25 @@ export function AddonPurchase(input: {
                     t={t}
                 />
             )}
+            {view === 'EVENTS' && eventStep.listingId && (
+                <AddonEventPicker
+                    events={eventStep.events}
+                    listingId={eventStep.listingId}
+                    locale={input.locale}
+                    onSelect={selectEvent}
+                    t={t}
+                />
+            )}
             {view === 'SUMMARY' && offer && (
                 <AddonPurchaseSummary
                     offer={offer}
                     target={target}
                     subscriptionTarget={subscriptionTarget}
-                    payerEmail={payerEmail}
-                    onPayerEmailChange={(value) => {
-                        setPayerEmailEdited(true);
-                        setPayerEmail(value);
-                    }}
-                    usingRememberedEmail={usingRememberedEmail}
-                    onUseAnotherEmail={() => {
-                        setPayerEmailEdited(true);
-                        setUsingRememberedEmail(false);
-                    }}
+                    payerEmail={payer.payerEmail}
+                    event={eventStep.selected}
+                    onPayerEmailChange={payer.change}
+                    usingRememberedEmail={payer.usingRememberedEmail}
+                    onUseAnotherEmail={payer.useAnother}
                     free={free}
                     busy={busy}
                     locale={input.locale}
@@ -490,7 +483,7 @@ export function AddonPurchase(input: {
             <AddonPurchaseReturnActions
                 view={view}
                 read={poll.read}
-                defaultEmail={payerEmail}
+                defaultEmail={payer.payerEmail}
                 locale={input.locale}
                 navigateToCheckout={input.navigateToCheckout}
                 t={t}

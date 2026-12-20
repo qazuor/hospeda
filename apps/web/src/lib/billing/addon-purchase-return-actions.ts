@@ -69,7 +69,8 @@ export function addAnotherOfferedFor(input: {
  * @returns The request body
  */
 export function returnPurchaseBody(input: {
-    readonly read: Pick<PurchaseRead, 'productId' | 'targetId' | 'addonVersionId'>;
+    readonly read: Pick<PurchaseRead, 'productId' | 'targetId' | 'addonVersionId'> &
+        Partial<Pick<PurchaseRead, 'eventId'>>;
     readonly orderRequestId: string;
     readonly payerEmail?: string;
 }): PurchaseRequest {
@@ -77,6 +78,8 @@ export function returnPurchaseBody(input: {
         productId: input.read.productId,
         targetId: input.read.targetId,
         addonVersionId: input.read.addonVersionId,
+        // HOS-2288: the event is part of the purchase identity of a featured event add-on.
+        ...(input.read.eventId ? { eventId: input.read.eventId } : {}),
         orderRequestId: input.orderRequestId,
         ...(input.payerEmail ? { payerEmail: input.payerEmail } : {})
     };
