@@ -47,6 +47,7 @@
         "notPublishedYet": "Você poderá ver o seu anúncio depois de publicá-lo.",
         "tool": {
             "qr": "Código QR",
+            "badge": "Selo para o site",
             "promotions": "Promoções",
             "hostPanel": "Painel do anfitrião",
             "venueBoard": "Painel de locais",

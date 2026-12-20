@@ -47,6 +47,7 @@
         "notPublishedYet": "Vas a poder ver tu ficha cuando la publiques.",
         "tool": {
             "qr": "Código QR",
+            "badge": "Badge para tu web",
             "promotions": "Promociones",
             "hostPanel": "Panel del anfitrión",
             "venueBoard": "Tablero de locales",
