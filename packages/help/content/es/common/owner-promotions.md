@@ -44,6 +44,7 @@ public: true
 related:
   - change-plan
   - pause-resume
+  - venue-reservations
 covers:
   - "entitlement:create_promotions"
   - "entitlement:vip_only_promotions"
