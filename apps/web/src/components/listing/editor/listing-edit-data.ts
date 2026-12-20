@@ -78,6 +78,12 @@ export const LOCATION_ADDRESS_KEYS = ['street', 'number', 'floor', 'apartment'] 
 export interface ListingEditData {
     readonly name: string;
     readonly destinationId: string;
+    /**
+     * Ids of the ADDITIONAL destinations of an experience (HOS-2640), never
+     * including the primary {@link destinationId}. Empty for every other
+     * vertical. Order is the order the owner added them.
+     */
+    readonly additionalDestinationIds: readonly string[];
     readonly description: string;
     readonly listingType: string;
     /**

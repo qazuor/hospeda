@@ -139,9 +139,13 @@ const CLAIMED_POLICY_KEYS: ReadonlySet<string> = new Set(
  * does not classify it by section, so the catalog has no home for it. The owner
  * selector lives on the basic-info page and that is the save that persists it
  * (HOS-1787 leaf 5.6).
+ *
+ * `additionalDestinationIds` (HOS-2640) is the experience's write-only list of
+ * extra destinations. It rides with `destinationId` on the basic-info page; it
+ * is inert for venue, whose diff never carries it.
  */
 const UI_ONLY_FIELDS_BY_SECTION: Readonly<Record<string, readonly string[]>> = {
-    basicInfo: ['businessLines']
+    basicInfo: ['businessLines', 'additionalDestinationIds']
 };
 
 const derivedEntries = FORM_SECTION_IDS.map((sectionId) => [
