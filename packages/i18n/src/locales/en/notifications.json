@@ -191,6 +191,8 @@
             "suspendedWeeklyNote": "The event returns to its usual schedule the following week.",
             "rescheduledBody": "{{venue}} has changed when {{event}} takes place.",
             "resumedBody": "{{venue}} has resumed {{event}}, which had been suspended.",
+            "rearmCta": "Notify me for the next date",
+            "rearmNote": "If you do not tap the button, we understand you do not want more notices and we close your notice for this event.",
             "cta": "See the event",
             "unsubscribe": "Stop receiving notices about this event",
             "footer": "You are getting this email because you asked to be notified about an event at {{venue}}."

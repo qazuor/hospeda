@@ -191,6 +191,8 @@
             "suspendedWeeklyNote": "El evento vuelve a su horario habitual la semana siguiente.",
             "rescheduledBody": "{{venue}} cambió cuándo es {{event}}.",
             "resumedBody": "{{venue}} reanudó {{event}}, que estaba suspendido.",
+            "rearmCta": "Avisame para la próxima fecha",
+            "rearmNote": "Si no tocás el botón, entendemos que no querés más avisos y cerramos tu aviso de este evento.",
             "cta": "Ver el evento",
             "unsubscribe": "Dejar de recibir avisos de este evento",
             "footer": "Recibís este correo porque pediste que te avisemos sobre un evento de {{venue}}."

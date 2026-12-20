@@ -184,7 +184,8 @@ export const OUTBOX_VENUE_EVENTS_ENTRIES: readonly EmailCatalogEntry[] = [
                         kind: 'suspended',
                         before: WEEKLY,
                         after: WEEKLY,
-                        suspendedForDate: '2026-12-25'
+                        suspendedForDate: '2026-12-25',
+                        rearmToken: TOKEN
                     }
                 }
             },
