@@ -2,7 +2,11 @@ import { createFileRoute } from '@tanstack/react-router';
 import { eventTabs, PageTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { SeoEditor } from '@/components/seo/SeoEditor';
-import { buildSeoPreviewUrl, SEO_DEFAULT_LOCALE } from '@/components/seo/seo-editor.utils';
+import {
+    buildSeoLocaleFallbacks,
+    buildSeoPreviewUrl,
+    SEO_DEFAULT_LOCALE
+} from '@/components/seo/seo-editor.utils';
 import { env } from '@/env';
 import { useEventQuery, useUpdateEventMutation } from '@/features/events/hooks/useEventQuery';
 
@@ -51,6 +55,19 @@ function EventSeoPage() {
                                 : undefined
                         }
                         onSave={(seo) => updateEvent.mutateAsync({ seo })}
+                        translations={{
+                            seoI18n: event?.seoI18n,
+                            fallbacks: buildSeoLocaleFallbacks({
+                                siteUrl: env.VITE_SITE_URL,
+                                pathSegment: 'eventos',
+                                slug: event?.slug,
+                                title: event?.name,
+                                titleI18n: event?.nameI18n,
+                                description: event?.summary,
+                                descriptionI18n: event?.summaryI18n
+                            }),
+                            onSave: (seoI18n) => updateEvent.mutateAsync({ seoI18n })
+                        }}
                     />
                 )}
             </div>
