@@ -1,12 +1,12 @@
 import { relations, sql } from 'drizzle-orm';
 import {
     check,
+    customType,
     index,
     integer,
     pgTable,
     smallint,
     text,
-    time,
     timestamp,
     uuid
 } from 'drizzle-orm/pg-core';
@@ -18,6 +18,25 @@ import {
     TouristAudiencePgEnum
 } from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
+
+/**
+ * `time(0)` column that reads back as `HH:MM`.
+ *
+ * Postgres returns a `time(0)` as `HH:MM:SS` (`22:00:00`), but every response schema
+ * carrying a promotion window validates `HH:MM` (`VenueEventTimeSchema`), so one row
+ * with a happy-hour window made the whole list answer 500 (HOS-3176). Normalising
+ * here, at the column, fixes every read path at once. The SQL type is unchanged, so
+ * no migration is involved, and writes go through untouched (the input schemas stay
+ * strict `HH:MM`).
+ */
+const timeOfDay = customType<{ data: string; driverData: string }>({
+    dataType() {
+        return 'time(0)';
+    },
+    fromDriver(value) {
+        return value.slice(0, 5);
+    }
+});
 
 /**
  * Owner promotions: a benefit an owner offers on one of their listings.
@@ -69,8 +88,8 @@ export const ownerPromotions = pgTable(
         validFrom: timestamp('valid_from', { withTimezone: true }).notNull(),
         validUntil: timestamp('valid_until', { withTimezone: true }),
         windowWeekdays: smallint('window_weekdays').array(),
-        windowStart: time('window_start', { precision: 0 }),
-        windowEnd: time('window_end', { precision: 0 }),
+        windowStart: timeOfDay('window_start'),
+        windowEnd: timeOfDay('window_end'),
         maxRedemptions: integer('max_redemptions'),
         currentRedemptions: integer('current_redemptions').notNull().default(0),
         lifecycleState: LifecycleStatusPgEnum('lifecycle_state').notNull().default('ACTIVE'),
