@@ -48,6 +48,8 @@ const NEW_ROWS = [
     ['venue', 'venueEventStats'],
     ['venue', 'venueEventNotifications'],
     ['venue', 'venueEventNotificationsLimit'],
+    ['venue', 'venueGuestList'],
+    ['venue', 'venueGuestListLimit'],
     ['venue', 'vipOnlyPromotions'],
     ['experience', 'vipOnlyPromotions']
 ] as const;
@@ -69,6 +71,29 @@ describe('HOS-2262 - the epic rows read their key from the catalog', () => {
         ['venueEventNotificationsLimit', LimitKeyEnum.MAX_VENUE_EVENT_NOTIFICATIONS_PER_MONTH]
     ] as const)('%s is a limit row for %s', (id, key) => {
         expect(findRow('venue', id).cell).toEqual({ kind: 'limit', key });
+    });
+});
+
+describe('HOS-2262 - the guest list is marked nightlife-only', () => {
+    it.each([
+        'venueGuestList',
+        'venueGuestListLimit'
+    ])('%s carries the nightlife mark and stays hidden until granted', (id) => {
+        const row = findRow('venue', id);
+
+        expect(row.lineMarks?.map((mark) => mark.value)).toEqual(['nightlife']);
+        expect(row.hideUntilGranted).toBe(true);
+    });
+
+    it('reads the guest list entitlement and cap from the catalog keys', () => {
+        expect(findRow('venue', 'venueGuestList').cell).toMatchObject({
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.VENUE_GUEST_LIST
+        });
+        expect(findRow('venue', 'venueGuestListLimit').cell).toEqual({
+            kind: 'limit',
+            key: LimitKeyEnum.MAX_VENUE_GUEST_LIST_SIZE
+        });
     });
 });
 

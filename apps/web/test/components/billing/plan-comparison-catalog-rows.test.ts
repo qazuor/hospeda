@@ -72,7 +72,9 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             // HOS-2264: the `recurrence` trait of the events section.
             EntitlementKeyEnum.VENUE_EVENT_RECURRENCE,
             // HOS-2262: the promotions section stopped being `unreleased`.
-            EntitlementKeyEnum.CREATE_PROMOTIONS
+            EntitlementKeyEnum.CREATE_PROMOTIONS,
+            // HOS-2274 / HOS-2262: the nightlife-only guest list section closes the catalog.
+            EntitlementKeyEnum.VENUE_GUEST_LIST
         ]);
         // `qr` and `qrMetrics` share one entitlement: it must appear once.
         expect(
