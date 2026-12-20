@@ -1,0 +1,55 @@
+---
+/**
+ * @file [lang]/avisos/reactivar/index.astro
+ * @description Confirmation page of «Avisame para la próxima fecha» (HOS-2267 OQ-6).
+ *
+ * Target of `GET /api/v1/public/venue-notifications/rearm`, the button of the suspension mail
+ * of a weekly event. Opening it NEVER changes anything: mail scanners prefetch links. The
+ * VenueNoticeRearmConfirm island POSTs to the API only when the person clicks, and shows the
+ * outcome in place.
+ *
+ * Session-blind (reads no session, no cookies), noindex. Text lives in `venue.noticeRearm.*`.
+ */
+
+import StripNewsletterToken from '@/components/newsletter/StripNewsletterToken.astro';
+import StatusPage from '@/components/shared/StatusPage.astro';
+import {
+    VENUE_NOTICE_REARM_TOKEN_KEY,
+    VenueNoticeRearmConfirm
+} from '@/components/venue/VenueNoticeRearmConfirm.client';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { MailIcon } from '@repo/icons';
+
+const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
+const { t } = createTranslations(lang);
+
+const token = (Astro.url.searchParams.get('token') ?? '').trim();
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const pageTitle = t('venue.noticeRearm.title');
+const pageDescription = t('venue.noticeRearm.description');
+---
+
+<DefaultLayout
+    locale={lang}
+    title={pageTitle}
+    description={pageDescription}
+    noindex={true}
+>
+    <StripNewsletterToken slot="head-early" storageKey={VENUE_NOTICE_REARM_TOKEN_KEY} />
+    <StatusPage
+        variant="info"
+        Icon={MailIcon}
+        title={pageTitle}
+        description={pageDescription}
+        hideBlob
+    >
+        <div slot="actions">
+            <VenueNoticeRearmConfirm client:load token={token} locale={lang} />
+        </div>
+        <a slot="footer" href={`/${lang}/`}>{t('venue.noticeRearm.homeLink')}</a>
+    </StatusPage>
+</DefaultLayout>

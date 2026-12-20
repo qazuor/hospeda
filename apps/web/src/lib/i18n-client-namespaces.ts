@@ -366,6 +366,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'venue.birthday',
     // HOS-2267: the venue-notice unsubscribe confirmation island (button + error copy).
     'venue.noticeUnsubscribe',
+    // HOS-2267 OQ-6: the next-date confirmation island resolves its states in the browser.
+    'venue.noticeRearm',
     // HOS-822 — venue half of the shared listing-type source above.
     'venue.types',
     // HOS-1828 — the create form and the owner's editor show the selected

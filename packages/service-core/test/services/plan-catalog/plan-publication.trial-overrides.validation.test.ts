@@ -29,7 +29,8 @@ const ALL_TEST_KEYS = [
     'max_whatsapp_interactions_per_trial',
     'max_photos_per_accommodation',
     'max_venue_active_events',
-    'max_venue_guest_list_size'
+    'max_venue_guest_list_size',
+    'max_venue_event_notifications_per_month'
 ];
 
 /** Build a keyClasses map from the catalog for a subset of keys. */
@@ -319,6 +320,42 @@ describe('HOS-2283 — the venue trial guest-list override', () => {
             role: 'trial',
             entitlements: [],
             limits: [{ key: 'max_venue_guest_list_size', value: 10 }]
+        });
+
+        // Act / Assert
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides
+        );
+    });
+});
+
+describe('HOS-2281 follow-up — the venue trial follower-notice cap override', () => {
+    it('venue trial accepts the 2-notice monthly cap next to its other overrides', () => {
+        // Arrange
+        const ctx = contextOf({
+            vertical: 'venue',
+            role: 'trial',
+            entitlements: [],
+            limits: [
+                { key: 'max_venues', value: 1 },
+                { key: 'max_venue_event_notifications_per_month', value: 2 }
+            ]
+        });
+
+        // Act / Assert
+        expect(() => validatePublication({ context: ctx })).not.toThrow();
+    });
+
+    it.each([
+        'accommodation',
+        'experience'
+    ])('%s trial rejects the venue-only notice cap key', (vertical) => {
+        // Arrange
+        const ctx = contextOf({
+            vertical,
+            role: 'trial',
+            entitlements: [],
+            limits: [{ key: 'max_venue_event_notifications_per_month', value: 2 }]
         });
 
         // Act / Assert

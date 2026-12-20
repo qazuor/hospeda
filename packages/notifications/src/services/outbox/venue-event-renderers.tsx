@@ -9,6 +9,9 @@ import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 export const VENUE_NOTIFICATIONS_UNSUBSCRIBE_PATH =
     '/api/v1/public/venue-notifications/unsubscribe';
 
+/** Path of the public «Avisame para la próxima fecha» route of the suspension notice (HOS-2267 OQ-6). */
+export const VENUE_NOTIFICATIONS_REARM_PATH = '/api/v1/public/venue-notifications/rearm';
+
 /** Anchor of the events section of the venue page (`VenueEvents.astro`). */
 export const VENUE_EVENTS_ANCHOR = 'venue-venue-events';
 
@@ -108,7 +111,12 @@ export const VenueEventChangedPayloadSchema = z
         after: VenueEventScheduleSchema,
         /** The suspended date, `YYYY-MM-DD`; required when `kind` is `suspended`. */
         suspendedForDate: DATE.nullable(),
-        unsubscribeToken: z.string().min(1)
+        unsubscribeToken: z.string().min(1),
+        /**
+         * Signed, expiring token of the «Avisame para la próxima fecha» button (HOS-2267 OQ-6).
+         * Only a suspension of a weekly event carries one.
+         */
+        rearmToken: z.string().min(1).optional()
     })
     .refine((value) => value.kind !== 'suspended' || value.suspendedForDate !== null, {
         message: 'A suspension notice needs the suspended date'
@@ -210,6 +218,10 @@ export interface VenueEventChangedCopy {
         readonly after: string;
     } | null;
     readonly cta: string;
+    /** Label of the re-arm button; shown only when the payload carries a `rearmToken`. */
+    readonly rearmCta: string;
+    /** One line under the re-arm button: no answer means no more notices. */
+    readonly rearmNote: string;
     readonly unsubscribe: string;
     readonly footer: string;
 }
@@ -253,6 +265,23 @@ export function buildVenueUnsubscribeUrl(input: {
 }): string {
     const query = new URLSearchParams({ token: input.token, locale: input.locale });
     return `${trimSlash(input.apiUrl)}${VENUE_NOTIFICATIONS_UNSUBSCRIBE_PATH}?${query.toString()}`;
+}
+
+/**
+ * Builds the absolute URL of the «Avisame para la próxima fecha» link.
+ *
+ * @param input.apiUrl - API origin
+ * @param input.token - Signed re-arm token
+ * @param input.locale - Locale the confirmation page is shown in
+ * @returns The absolute URL
+ */
+export function buildVenueRearmUrl(input: {
+    readonly apiUrl: string;
+    readonly token: string;
+    readonly locale: VenueEventMailLocale;
+}): string {
+    const query = new URLSearchParams({ token: input.token, locale: input.locale });
+    return `${trimSlash(input.apiUrl)}${VENUE_NOTIFICATIONS_REARM_PATH}?${query.toString()}`;
 }
 
 function parseOrThrow<T>(schema: z.ZodType<T>, payload: unknown, name: string): T {
@@ -372,6 +401,15 @@ export function createVenueEventRenderers(
                     <VenueEventChanged
                         {...copy}
                         ctaUrl={venueEventsUrl(data.locale, data.venueSlug)}
+                        rearmUrl={
+                            data.rearmToken
+                                ? buildVenueRearmUrl({
+                                      apiUrl,
+                                      token: data.rearmToken,
+                                      locale: data.locale
+                                  })
+                                : null
+                        }
                         unsubscribeUrl={buildVenueUnsubscribeUrl({
                             apiUrl,
                             token: data.unsubscribeToken,

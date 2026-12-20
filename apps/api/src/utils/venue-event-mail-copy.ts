@@ -182,6 +182,8 @@ function resolveChanged(input: VenueEventChangedCopyInput): VenueEventChangedCop
                   }
                 : null,
         cta: t('changed.cta'),
+        rearmCta: t('changed.rearmCta'),
+        rearmNote: t('changed.rearmNote'),
         unsubscribe: t('changed.unsubscribe'),
         footer: t('changed.footer')
     };
