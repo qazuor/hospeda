@@ -129,7 +129,18 @@
             "weekly": "Todos los {{weekday}}",
             "range": "{{when}}, {{start}} a {{end}}",
             "fromOnly": "{{when}}, desde las {{start}}",
-            "buyTicket": "Comprar entrada"
+            "buyTicket": "Comprar entrada",
+            "notify": {
+                "cta": "Avisame",
+                "subscribed": "Te avisamos",
+                "cancel": "Cancelar el aviso",
+                "loginRequired": "Ingresá para pedir el aviso",
+                "past": "Este evento ya no está disponible.",
+                "limitReached": "Llegaste al máximo de avisos activos. Cancelá alguno para pedir otro.",
+                "emailNotVerified": "Para pedir un aviso tenés que verificar tu email primero.",
+                "unavailable": "Este local ya no ofrece avisos.",
+                "error": "No pudimos guardar el aviso. Probá de nuevo."
+            }
         },
         "nightInfo": {
             "headingMultiLine": "De noche",
@@ -185,7 +196,25 @@
                 "now": "Ahora"
             }
         },
-        "priceRangeLabel": "Rango de precios"
+        "priceRangeLabel": "Rango de precios",
+        "follow": {
+            "follow": "Seguir",
+            "following": "Siguiendo",
+            "unfollow": "Dejar de seguir",
+            "hint": "Te avisamos por email cuando este local sume eventos nuevos.",
+            "loginRequired": "Ingresá para seguir este local",
+            "limitReached": "Llegaste al máximo de locales que podés seguir. Dejá de seguir alguno para sumar otro.",
+            "unavailable": "Este local ya no ofrece avisos.",
+            "emailNotVerified": "Para seguir un local tenés que verificar tu email primero.",
+            "error": "No pudimos guardar el cambio. Probá de nuevo."
+        },
+        "followPrompt": {
+            "question": "¿Querés también seguir a este local para enterarte de los eventos nuevos?",
+            "yes": "Seguir al local",
+            "no": "No, gracias",
+            "done": "Listo, ahora seguís a este local.",
+            "error": "No pudimos seguir al local, pero tu aviso quedó guardado."
+        }
     },
     "types": {
         "RESTAURANT": "Restaurante",

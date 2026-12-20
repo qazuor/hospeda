@@ -1,0 +1,63 @@
+/* VenueFollowersCard.module.css — owner «Seguidores» card of the venue events editor (HOS-2266). */
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+    padding: var(--space-4, 16px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 8px);
+    background: var(--surface-warm);
+    font-family: var(--font-sans);
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--core-foreground);
+}
+
+.numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6, 24px);
+    margin: 0;
+}
+
+.numbers dd {
+    margin: 0;
+}
+
+.label {
+    font-size: 0.8125rem;
+    color: var(--core-muted-foreground);
+}
+
+.value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--core-foreground);
+}
+
+.muted {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--core-muted-foreground);
+}
+
+.locked {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2, 8px);
+    color: var(--core-muted-foreground);
+}
+
+.link {
+    font-weight: 600;
+    color: var(--brand-primary);
+}

@@ -36,6 +36,7 @@ import VenueSummary from '@/components/venue/VenueSummary.astro';
 import VenueDailySpecials from '@/components/venue/VenueDailySpecials.astro';
 import VenueMenu from '@/components/venue/VenueMenu.astro';
 import VenueEvents from '@/components/venue/VenueEvents.astro';
+import { VenueFollowButton } from '@/components/venue/VenueFollowButton.client';
 import VenuePromotions from '@/components/venue/VenuePromotions.astro';
 import VenueNightInfo from '@/components/venue/VenueNightInfo.astro';
 import ListingHouseRules from '@/components/listing/ListingHouseRules.astro';
@@ -472,7 +473,7 @@ const venueDetailSectionBlocks: Readonly<
         }
     ],
     venueEvents: [
-        { Component: VenueEvents, props: { venueEvents: venue.venueEvents, locale, venueId: venue.id, signInHref: reviewSignInHref } },
+        { Component: VenueEvents, props: { venueEvents: venue.venueEvents, locale, venueId: venue.id, signInHref: reviewSignInHref, notificationsEnabled: venue.notificationsEnabled === true } },
         // HOS-2579 D-3: the CTA sits next to the agenda it promotes, in «Lo que ofrece».
         ...(showEventsCta ? [{ Component: VenueEventsCta, props: { locale } }] : [])
     ],
@@ -619,6 +620,14 @@ const headerProps = {
          ListingDetailSlot wrappers is guarded by
          listing-detail-section-order.guard.test.ts. -->
     <div class="venue-detail">
+        <!-- HOS-2266: «Seguir», right under the header. The public flag decides the
+             mount; the island resolves the visitor's state itself, so the page stays
+             session-blind. -->
+        {venue.notificationsEnabled === true && (
+            <div class="venue-detail__follow">
+                <VenueFollowButton client:visible venueId={venue.id} locale={locale} signInHref={reviewSignInHref} />
+            </div>
+        )}
         <!-- Slot 1: the gallery (the listing's cover) and the videos (HOS-2258:
              linked videos, lazy facade, already gated by the owner's plan
              `can_embed_video` and moderation-filtered). -->
@@ -913,6 +922,11 @@ const headerProps = {
         display: flex;
         flex-direction: column;
         gap: var(--space-8, 32px);
+    }
+
+    .venue-detail__follow {
+        display: flex;
+        justify-content: flex-end;
     }
 
     .venue-detail__gallery {

@@ -1398,6 +1398,13 @@ export interface VenueDetailData extends VenueCardData {
      * before the field existed shows no button.
      */
     readonly reservationsEnabled?: boolean;
+    /**
+     * HOS-2266: whether the page shows the «Seguir» and «Avisame» buttons. A bare boolean
+     * published by the API (the owner's plan carries `venue_event_notifications` and the
+     * venue is published), never the plan. `false` when absent: a payload cached before
+     * the field existed shows no button.
+     */
+    readonly notificationsEnabled?: boolean;
     /** HOS-2275: the kinds the booking form offers (`TABLE` food, `VIP` nightlife). */
     readonly reservationKinds?: readonly ('TABLE' | 'VIP')[];
     /**

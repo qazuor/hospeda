@@ -6,6 +6,7 @@ export * from './venue_daily_special.dbschema.ts';
 export * from './venue_event.dbschema.ts';
 export * from './venue_event_guest_list.dbschema.ts';
 export * from './venue_faq.dbschema.ts';
+export * from './venue_follow.dbschema.ts';
 export * from './venue_media.dbschema.ts';
 export * from './venue_menu_item.dbschema.ts';
 export * from './venue_menu_section.dbschema.ts';

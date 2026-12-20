@@ -16,7 +16,7 @@
  * ## What this guard proves, and what it does not
  *
  * It reads LITERAL weights only: `weight="thin"`, `weight={'thin'}`,
- * `weight: 'thin'`. It CANNOT resolve `weight={expression}`. There are 15 such
+ * `weight: 'thin'`. It CANNOT resolve `weight={expression}`. There are 17 such
  * call sites in `apps/web/src` today (star ratings in six card/header
  * components, the compare and favorite toggles, the toast viewport, the
  * destinations island, and the host photo gallery's promote-to-portada
@@ -125,12 +125,12 @@ describe('what this guard cannot see', () => {
         expect(
             dynamic,
             "the number of unresolvable `weight={…}` call sites changed — re-read them and update this guard's docstring, which currently claims they are all fill/regular ternaries"
-        ).toBe(15);
-        // 15 (HOS-2756 added one fill/regular ternary: the active state of the tab bar
+        ).toBe(17);
+        // 17 (HOS-2266 added two fill/regular ternaries: the follow and notify-me toggles), then 15 (HOS-2756 added one fill/regular ternary: the active state of the tab bar
         // icon), previously 14, recounted call site by call site on HOS-2579 PR 2: the rating stars of
         // ExperienceHero.astro and VenueDetailHeader.astro left with those files
         // (the shared ListingHeader uses a literal weight="fill"); the summary-row
-        // stars in ExternalReputationSummaryRow.astro are still counted. All 15
+        // stars in ExternalReputationSummaryRow.astro are still counted. All 17
         // are fill/regular ternaries.
     });
 });

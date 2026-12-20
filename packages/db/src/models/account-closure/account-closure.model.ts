@@ -224,6 +224,7 @@ export const accountClosureModel = {
      *     (`packages/service-core/src/services/user/user.session-revocation.ts:42-55`);
      * (e) deletes its `account` rows: the password and every external provider link (AUT-015);
      * (f) clears its declared payer emails from subscription authorization attempts;
+     * (f2) soft-closes its venue follows and event subscriptions (HOS-2266);
      * (g) pseudonymises the `users` row: mailbox, display, first and last name, slug (a copy of
      *     the name), and every phone and mailbox in `contact_info`; writes `deleted_at` and
      *     `deleted_by_id`. Writing `deleted_at` fires `trg_softdelete_bookmarks_on_users`
@@ -274,6 +275,17 @@ export const accountClosureModel = {
             UPDATE subscription
             SET declared_payer_email = NULL
             WHERE user_id = ${userId} AND declared_payer_email IS NOT NULL`);
+
+        // HOS-2266: the account is closed, so its follows and "Avisame" rows are closed with it
+        // (soft: `deleted_at`). A notice to a pseudonymised mailbox would only bounce.
+        await tx.execute(sql`
+            UPDATE venue_follow
+            SET deleted_at = ${at}, deleted_by_id = ${actorId}, updated_at = ${at}
+            WHERE user_id = ${userId} AND deleted_at IS NULL`);
+        await tx.execute(sql`
+            UPDATE venue_event_subscription
+            SET deleted_at = ${at}, deleted_by_id = ${actorId}, updated_at = ${at}
+            WHERE user_id = ${userId} AND deleted_at IS NULL`);
 
         const nulledContactKeys = sql.join(
             ACCOUNT_CLOSURE_CONTACT_KEYS.map((key) => sql`${key}::text, NULL`),

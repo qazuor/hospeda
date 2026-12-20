@@ -1,5 +1,5 @@
 {
-  "contentHash": "f6ba63c734f40cf115da7685a3328694567e2478f27917fdd41c43c61ae1a0f0",
+  "contentHash": "6bf795096930ee5cc299c6ce3e7006d713b117895046164dc9dccbdb3e844849",
   "locales": {
     "es": [
       {
@@ -2244,6 +2244,77 @@
           "venue"
         ],
         "covers": [
+          "entitlement:venue_event_notifications",
+          "file:apps/web/src/components/venue/VenueEventNotifyButton.client.tsx",
+          "file:apps/web/src/components/venue/VenueFollowButton.client.tsx",
+          "file:apps/web/src/components/venue/VenueFollowersCard.client.tsx"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Agenda de tu comercio",
+            "section": "venueEvents",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownerListings",
+            "label": "Mi comercio",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [],
+        "folder": "venue",
+        "id": "venue-followers",
+        "keywords": [
+          "seguidores",
+          "seguir un comercio",
+          "seguir un local",
+          "boton seguir",
+          "avisame",
+          "avisos de eventos",
+          "recordatorio de evento",
+          "cuanta gente me sigue",
+          "contador de seguidores"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "venue-guest-list",
+          "change-plan",
+          "free-trial"
+        ],
+        "reviewedAt": "2026-12-20",
+        "sections": {
+          "canDo": "Dejar que tus clientes te sigan y que pidan un aviso de cada evento de tu agenda, y ver cuánta gente lo hizo. Es una función de tu plan: si la tenés, tu ficha muestra el botón «Seguir» arriba y el botón «Avisame» en cada evento.\n\n- **Seguir:** quien sigue tu comercio recibe un aviso por email cuando sumás eventos nuevos.\n- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame».\n\nLas dos cosas son independientes: alguien puede pedir el aviso de un evento sin seguir el comercio. Cuando lo hace, la ficha le pregunta si también quiere seguirte, y puede decir que no.",
+          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a {{link:section:venue:eventos|la agenda de tu comercio}}.",
+              "Arriba de la agenda está la tarjeta «Seguidores».",
+              "Mirá los dos números exactos: cuántas personas siguen tu comercio y cuántas pidieron aviso de algún evento."
+            ]
+          },
+          "notExpect": "- Ver quién te sigue: nunca se muestran nombres, emails ni teléfonos, solo la cantidad.\n- Que el botón aparezca en tu ficha sin la función: sin ella, la ficha no muestra «Seguir» ni «Avisame».\n- Que el aviso salga solo porque alguien te sigue: los avisos salen únicamente mientras tu plan incluya la función.",
+          "troubleshooting": "### La tarjeta «Seguidores» aparece con un candado {#bloqueada}\n\nTu plan actual no incluye los avisos a seguidores. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Bajé de plan y mis seguidores desaparecieron {#baja-de-plan}\n\nNo desaparecieron. Quienes te seguían o pidieron un aviso conservan su registro, pero mientras tu plan no incluya la función no sale ningún aviso, tu ficha deja de mostrar los botones y ellos ven tu comercio «En pausa» en su cuenta. Si volvés a un plan que la incluye, todo se reactiva sin que ellos hagan nada.\n\n### El número no coincide con lo que esperaba {#numero}\n\nLa tarjeta cuenta personas distintas, no toques. Alguien que sigue tu comercio y además pidió aviso de tres eventos cuenta una vez como seguidor y una vez entre quienes pidieron aviso."
+        },
+        "summary": "Qué es seguir un comercio y el botón «Avisame» de cada evento, qué número ves en tu agenda, qué datos no ves nunca y qué pasa si tu plan deja de incluir los avisos.",
+        "title": "Ver cuánta gente sigue tu comercio y pide avisos de tus eventos",
+        "translation": null,
+        "verticals": [
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
           "entitlement:venue_group_reservations"
         ],
         "destinations": [
@@ -2365,7 +2436,8 @@
         "related": [
           "change-plan",
           "free-trial",
-          "listing-stats"
+          "listing-stats",
+          "venue-followers"
         ],
         "reviewedAt": "2026-12-19",
         "sections": {

@@ -129,7 +129,18 @@
             "weekly": "Every {{weekday}}",
             "range": "{{when}}, {{start}} to {{end}}",
             "fromOnly": "{{when}}, from {{start}}",
-            "buyTicket": "Buy tickets"
+            "buyTicket": "Buy tickets",
+            "notify": {
+                "cta": "Notify me",
+                "subscribed": "We will notify you",
+                "cancel": "Cancel the notice",
+                "loginRequired": "Sign in to ask for the notice",
+                "past": "This event is no longer available.",
+                "limitReached": "You reached the maximum number of active notices. Cancel one to ask for another.",
+                "emailNotVerified": "You need to verify your email before asking for a notice.",
+                "unavailable": "This place no longer offers notices.",
+                "error": "We could not save the notice. Please try again."
+            }
         },
         "nightInfo": {
             "headingMultiLine": "At night",
@@ -185,7 +196,25 @@
                 "now": "Now"
             }
         },
-        "priceRangeLabel": "Price range"
+        "priceRangeLabel": "Price range",
+        "follow": {
+            "follow": "Follow",
+            "following": "Following",
+            "unfollow": "Unfollow",
+            "hint": "We email you when this place adds new events.",
+            "loginRequired": "Sign in to follow this place",
+            "limitReached": "You reached the maximum number of places you can follow. Unfollow one to add another.",
+            "unavailable": "This place no longer offers notices.",
+            "emailNotVerified": "You need to verify your email before following a place.",
+            "error": "We could not save the change. Please try again."
+        },
+        "followPrompt": {
+            "question": "Do you also want to follow this place to hear about its new events?",
+            "yes": "Follow this place",
+            "no": "No, thanks",
+            "done": "Done, you now follow this place.",
+            "error": "We could not follow the place, but your notice is saved."
+        }
     },
     "types": {
         "RESTAURANT": "Restaurant",
