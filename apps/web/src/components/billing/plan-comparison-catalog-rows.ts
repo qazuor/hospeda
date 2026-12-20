@@ -195,6 +195,17 @@ const VENUE_CATALOG_PRESENTATION = {
             hideUntilGranted: true
         }
     },
+    // HOS-2277 / HOS-2278: group reservations and the birthday benefit share ONE key, so one
+    // row. Hidden until a plan grants it (HOS-2283).
+    birthday: {
+        section: {
+            rowId: 'venueGroupReservations',
+            labelKey: 'billing.comparison.row.venueGroupReservations',
+            descKey: 'billing.comparison.rowDesc.venueGroupReservations',
+            icon: COMPARISON_ROW_ICONS.venueGroupReservations,
+            hideUntilGranted: true
+        }
+    },
     faqs: {},
     nightInfo: {},
     // HOS-2274 / HOS-2262: the guest list is night-only; its «solo para locales de noche»
