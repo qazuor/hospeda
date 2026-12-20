@@ -87,6 +87,7 @@ function event(over: Partial<ChangeCandidateEvent> = {}): ChangeCandidateEvent {
         startTime: '22:00:00', // moved from 21:00
         endTime: null,
         suspendedForDate: null,
+        isActive: true,
         notifiedSnapshot: { ...SNAPSHOT },
         changeTouchedAt: new Date(NOW.getTime() - 20 * MIN),
         lastChangeNoticeAt: null,
@@ -205,6 +206,27 @@ describe('runVenueEventChangeNotices: when a notice leaves', () => {
         expect(VENUE_EVENT_CHANGE_DEBOUNCE_MS).toBe(15 * MIN);
         expect(h.listCandidateEventIds).toHaveBeenCalledWith({ cutoff, limit: expect.any(Number) });
         expect(h.lockCutoffs).toStrictEqual([cutoff]);
+    });
+
+    it('HOS-2269: a PARKED event announces nothing and advances the snapshot in silence', async () => {
+        const h = harness([event({ isActive: false })]);
+
+        const result = await run(h);
+
+        expect(result).toMatchObject({ parked: 1, notified: 0, enqueued: 0, errors: 0 });
+        expect(h.enqueued).toStrictEqual([]);
+        expect(h.readGate).not.toHaveBeenCalled();
+        expect(h.settled).toStrictEqual([
+            { snapshot: expect.objectContaining({ startTime: '22:00' }), lastChangeNoticeAt: null }
+        ]);
+    });
+
+    it('HOS-2269: the same change on an active event is announced (control)', async () => {
+        const h = harness([event({ isActive: true })]);
+
+        const result = await run(h);
+
+        expect(result).toMatchObject({ parked: 0, notified: 1, enqueued: 3 });
     });
 
     it('AC-4: back at the snapshot sends nothing and clears the stamp', async () => {

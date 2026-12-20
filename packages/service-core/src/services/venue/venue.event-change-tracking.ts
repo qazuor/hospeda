@@ -15,7 +15,10 @@
  *   15 minute window);
  * - going back to the snapshot clears it, so a mistake fixed in time sends
  *   nothing (AC-4, AC-17);
- * - an edit that is not material leaves a pending stamp alone (AC-2).
+ * - an edit that is not material leaves a pending stamp alone (AC-2);
+ * - an event that is PARKED (`is_active = false`) after the write announces nothing:
+ *   the snapshot advances to the current state and the stamp is cleared, so
+ *   reactivating it never flushes what changed meanwhile (owner, 20/12/2026).
  *
  * @module venue.event-change-tracking
  */
@@ -43,6 +46,8 @@ export interface BuildChangeTrackingInput {
     /** The material fields AFTER this write. */
     readonly next: VenueEventMaterialSource;
     readonly now: Date;
+    /** `true` when the event is parked (`is_active = false`) AFTER this write. */
+    readonly parked?: boolean;
 }
 
 /** The columns to add to the event's own update. Absent key = leave as stored. */
@@ -60,7 +65,8 @@ export interface ChangeTrackingPatch {
 export function buildChangeTracking({
     stored,
     next,
-    now
+    now,
+    parked = false
 }: BuildChangeTrackingInput): ChangeTrackingPatch {
     const today = getLocalDateString({ instant: now });
     const previous = materialState({ event: stored, today });
@@ -69,6 +75,11 @@ export function buildChangeTracking({
     const snapshot: VenueEventMaterialState = knownSnapshot ?? previous;
 
     const patch: { -readonly [K in keyof ChangeTrackingPatch]: ChangeTrackingPatch[K] } = {};
+    if (parked) {
+        patch.notifiedSnapshot = { ...current };
+        patch.changeTouchedAt = null;
+        return patch;
+    }
     // An event from before this feature: what subscribers saw is what it was
     // before this very edit.
     if (knownSnapshot === null) patch.notifiedSnapshot = { ...snapshot };

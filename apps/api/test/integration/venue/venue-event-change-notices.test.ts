@@ -78,7 +78,7 @@ async function makeFixture(): Promise<Fixture> {
     return { ownerId: owner.id, venueId, eventId, subscriberIds };
 }
 
-async function edit(fixture: Fixture, startTime: string, at: Date) {
+async function edit(fixture: Fixture, startTime: string, at: Date, isActive = true) {
     vi.setSystemTime(at);
     const result = await replaceVenueEvents(new VenueModel(), actorOf(fixture.ownerId), {
         venueId: fixture.venueId,
@@ -90,7 +90,7 @@ async function edit(fixture: Fixture, startTime: string, at: Date) {
                     recurrence: 'weekly',
                     weekday: 5,
                     startTime,
-                    isActive: true
+                    isActive
                 }
             ]
         }
@@ -208,6 +208,39 @@ describe('venue-event-change-notices (real Postgres)', () => {
         });
 
         expect(result).toMatchObject({ noGate: 1, enqueued: 0 });
+        expect(await outboxRows(fixture)).toHaveLength(0);
+        const event = await readEvent(fixture);
+        expect(event?.changeTouchedAt).toBeNull();
+        expect(event?.notifiedSnapshot).toMatchObject({ startTime: '22:00' });
+    });
+
+    it('HOS-2269: edits made while parked are never announced, not even after reactivating', async () => {
+        const fixture = await makeFixture();
+        await edit(fixture, '22:00', new Date(T0.getTime() + 1 * MIN), false);
+        await edit(fixture, '23:00', new Date(T0.getTime() + 2 * MIN), false);
+        const parked = await readEvent(fixture);
+        expect(parked?.changeTouchedAt).toBeNull();
+        expect(parked?.notifiedSnapshot).toMatchObject({ startTime: '23:00' });
+
+        // Reactivated with the hour it already had: nothing to announce.
+        await edit(fixture, '23:00', new Date(T0.getTime() + 3 * MIN), true);
+        const result = await runJob(new Date(T0.getTime() + 30 * MIN));
+
+        expect(result).toMatchObject({ considered: 0, enqueued: 0 });
+        expect(await outboxRows(fixture)).toHaveLength(0);
+    });
+
+    it('HOS-2269: the job absorbs a stamp left on an event that is parked when it runs', async () => {
+        const fixture = await makeFixture();
+        await edit(fixture, '22:00', new Date(T0.getTime() + 1 * MIN));
+        await getDb()
+            .update(venueEvents)
+            .set({ isActive: false })
+            .where(eq(venueEvents.id, fixture.eventId));
+
+        const result = await runJob(new Date(T0.getTime() + 20 * MIN));
+
+        expect(result).toMatchObject({ parked: 1, enqueued: 0 });
         expect(await outboxRows(fixture)).toHaveLength(0);
         const event = await readEvent(fixture);
         expect(event?.changeTouchedAt).toBeNull();

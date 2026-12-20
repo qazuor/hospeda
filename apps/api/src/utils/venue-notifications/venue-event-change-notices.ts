@@ -15,6 +15,9 @@
  * - silence window {@link VENUE_EVENT_CHANGE_DEBOUNCE_MS}: every edit restarts it;
  * - cooldown {@link VENUE_EVENT_CHANGE_COOLDOWN_MS} between notices of one event,
  *   ONLY for a pure `rescheduled`: a suspension and a resumption always notify;
+ * - a PARKED event (`is_active = false`) generates no notice: the snapshot advances in
+ *   silence, so reactivating it never flushes changes made while it was parked
+ *   (owner, 20/12/2026, HOS-2269);
  * - a finished event advances the snapshot in silence;
  * - the plan gate is read right before enqueueing, and anything but an explicit
  *   `true` (including a missing entry) advances the snapshot in silence: no
@@ -62,6 +65,8 @@ export interface ChangeCandidateEvent {
     readonly startTime: string;
     readonly endTime: string | null;
     readonly suspendedForDate: string | null;
+    /** `false` while the owner has the event parked: nothing is announced then. */
+    readonly isActive: boolean;
     /** The jsonb `notified_snapshot` column, unvalidated. */
     readonly notifiedSnapshot: unknown;
     readonly changeTouchedAt: Date;
@@ -162,6 +167,8 @@ export interface VenueEventChangeNoticesResult {
     readonly finished: number;
     /** The plan does not hold the key: snapshot advanced in silence. */
     readonly noGate: number;
+    /** The event is parked (`is_active = false`): snapshot advanced in silence. */
+    readonly parked: number;
     /** Candidate without a readable snapshot: it is set to the current state. */
     readonly noSnapshot: number;
     readonly skippedOptOut: number;
@@ -184,6 +191,7 @@ type EventOutcome = Partial<
         | 'coolingDown'
         | 'finished'
         | 'noGate'
+        | 'parked'
         | 'noSnapshot'
         | 'skippedOptOut'
         | 'skippedNoRecipient',
@@ -226,6 +234,11 @@ async function processEvent(input: {
     const today = getLocalDateString({ instant: now });
     const current = materialState({ event, today });
     const previous = parseMaterialSnapshot(event.notifiedSnapshot);
+    if (!event.isActive) {
+        // Parked: the change is absorbed, never announced, and no cooldown starts.
+        await tx.settle({ snapshot: current, lastChangeNoticeAt: null });
+        return { parked: 1 };
+    }
     if (previous === null) {
         await tx.settle({ snapshot: current, lastChangeNoticeAt: null });
         return { noSnapshot: 1 };
@@ -347,6 +360,7 @@ export async function runVenueEventChangeNotices({
         coolingDown: 0,
         finished: 0,
         noGate: 0,
+        parked: 0,
         noSnapshot: 0,
         skippedOptOut: 0,
         skippedNoRecipient: 0,

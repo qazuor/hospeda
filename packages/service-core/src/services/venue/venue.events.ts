@@ -408,7 +408,8 @@ export async function replaceVenueEvents(
                         ? buildChangeTracking({
                               stored: before,
                               next: { ...fields, suspendedForDate: before.suspendedForDate },
-                              now
+                              now,
+                              parked: !event.isActive
                           })
                         : {};
                     // `createdAt` and `createdById` are deliberately not written.

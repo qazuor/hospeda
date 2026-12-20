@@ -172,14 +172,35 @@ describe('replaceVenueEvents: change tracking (HOS-2269)', () => {
     it.each([
         ['title', { title: 'Viernes de blues' }],
         ['description', { description: 'Con invitados' }],
-        ['ticket link', { ticketUrl: 'https://www.passline.com/e/jazz' }],
-        ['is_active', { isActive: false }]
+        ['ticket link', { ticketUrl: 'https://www.passline.com/e/jazz' }]
     ])('a %s edit does not touch change_touched_at (AC-2)', async (_label, over) => {
         seed();
 
         await save([entry(over)]);
 
         expect(updates[0]).not.toHaveProperty('changeTouchedAt');
+    });
+
+    it('a material edit on a PARKED event advances the snapshot and stamps nothing (HOS-2269)', async () => {
+        seed({ isActive: false });
+
+        await save([entry({ startTime: '22:00', isActive: false })]);
+
+        expect(updates[0]).toMatchObject({
+            changeTouchedAt: null,
+            notifiedSnapshot: { ...SNAPSHOT, startTime: '22:00' }
+        });
+    });
+
+    it('parking an event with a pending change clears it and absorbs it in the snapshot', async () => {
+        seed({ startTime: '22:00:00', changeTouchedAt: new Date('2026-12-20T14:55:00Z') });
+
+        await save([entry({ startTime: '22:00', isActive: false })]);
+
+        expect(updates[0]).toMatchObject({
+            changeTouchedAt: null,
+            notifiedSnapshot: { ...SNAPSHOT, startTime: '22:00' }
+        });
     });
 
     it('a title edit does not clear a change that is already pending', async () => {
