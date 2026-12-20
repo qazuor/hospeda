@@ -13,6 +13,7 @@ import type { CreateAddonRequest, CreateAddonVersionRequest } from '@repo/schema
 import {
     CreateAddonRequestSchema,
     CreateAddonVersionRequestSchema,
+    checkAddonScopeCombination,
     ServiceErrorCode
 } from '@repo/schemas';
 import { isAdministrativeActionPermitted } from '@repo/verticals';
@@ -43,6 +44,21 @@ async function insertVersion(args: {
     readonly content: Omit<CreateAddonVersionRequest, 'addonId'>;
 }): Promise<SelectAddonVersion> {
     const { tx, addonId, content } = args;
+    const combination = checkAddonScopeCombination({
+        scopeType: content.scopeType,
+        entitlements: content.entitlements,
+        limits: content.limits
+    });
+    if (!combination.supported) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            combination.key === null
+                ? 'A per-listing addon must grant at least one key'
+                : `Addon scope ${content.scopeType} cannot grant key ${combination.key}`,
+            undefined,
+            'ADDON_SCOPE_KEY_UNSUPPORTED'
+        );
+    }
     const keys = [
         ...content.entitlements.map((key) => ({ key, kind: 'entitlement' })),
         ...content.limits.map(({ key }) => ({ key, kind: 'limit' }))

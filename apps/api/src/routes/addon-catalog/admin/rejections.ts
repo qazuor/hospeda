@@ -9,6 +9,7 @@ const answers = {
     INVALID_ADDON_CREATION_INPUT: { status: 400, code: ServiceErrorCode.VALIDATION_ERROR },
     INVALID_ADDON_VERSION_CREATION_INPUT: { status: 400, code: ServiceErrorCode.VALIDATION_ERROR },
     ADDON_CATALOG_KEY_INVALID: { status: 400, code: ServiceErrorCode.VALIDATION_ERROR },
+    ADDON_SCOPE_KEY_UNSUPPORTED: { status: 400, code: ServiceErrorCode.VALIDATION_ERROR },
     ADDON_VERSION_DUPLICATE_KEY: { status: 409, code: ServiceErrorCode.ALREADY_EXISTS },
     ADDON_ALREADY_EXISTS: { status: 409, code: ServiceErrorCode.ALREADY_EXISTS }
 } as const;

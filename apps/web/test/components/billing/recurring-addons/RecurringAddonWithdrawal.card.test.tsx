@@ -76,8 +76,8 @@ describe('active add-ons as cards (HOS-2988)', () => {
             }
         ]);
         const [subscriptionCard, accountCard] = within(list).getAllByRole('listitem');
-        expect(subscriptionCard).toHaveTextContent('Tu suscripción de Alojamiento');
-        expect(accountCard).toHaveTextContent('Toda tu cuenta');
+        expect(subscriptionCard).toHaveTextContent('Para todas tus fichas de Alojamiento');
+        expect(accountCard).toHaveTextContent('Para tu cuenta');
         expect(
             within(accountCard as HTMLElement).getByTestId('addon-scope-applies')
         ).toHaveTextContent('Todas las verticales');

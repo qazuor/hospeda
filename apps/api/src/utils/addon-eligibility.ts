@@ -25,7 +25,11 @@ import { type AddonEligibilityBusinessLinesPort, createAddonEligibility } from '
 import { getListingAccessPorts } from './listing-access/ports';
 
 /** The business lines of the owner's live (non-deleted) listings of one vertical. */
-async function ownerBusinessLines(userId: string, vertical: string): Promise<readonly string[]> {
+async function ownerBusinessLines(
+    userId: string,
+    vertical: string,
+    listingId?: string
+): Promise<readonly string[]> {
     const db = getDb();
     const rows: readonly (readonly string[])[] =
         vertical === VerticalEnum.ACCOMMODATION
@@ -34,7 +38,11 @@ async function ownerBusinessLines(userId: string, vertical: string): Promise<rea
                       .select({ lines: accommodations.businessLines })
                       .from(accommodations)
                       .where(
-                          and(eq(accommodations.ownerId, userId), isNull(accommodations.deletedAt))
+                          and(
+                              eq(accommodations.ownerId, userId),
+                              isNull(accommodations.deletedAt),
+                              ...(listingId ? [eq(accommodations.id, listingId)] : [])
+                          )
                       )
               ).map((row) => row.lines)
             : vertical === VerticalEnum.VENUE
@@ -42,7 +50,13 @@ async function ownerBusinessLines(userId: string, vertical: string): Promise<rea
                     await db
                         .select({ lines: venues.businessLines })
                         .from(venues)
-                        .where(and(eq(venues.ownerId, userId), isNull(venues.deletedAt)))
+                        .where(
+                            and(
+                                eq(venues.ownerId, userId),
+                                isNull(venues.deletedAt),
+                                ...(listingId ? [eq(venues.id, listingId)] : [])
+                            )
+                        )
                 ).map((row) => row.lines)
               : vertical === VerticalEnum.EXPERIENCE
                 ? (
@@ -50,7 +64,11 @@ async function ownerBusinessLines(userId: string, vertical: string): Promise<rea
                           .select({ lines: experiences.businessLines })
                           .from(experiences)
                           .where(
-                              and(eq(experiences.ownerId, userId), isNull(experiences.deletedAt))
+                              and(
+                                  eq(experiences.ownerId, userId),
+                                  isNull(experiences.deletedAt),
+                                  ...(listingId ? [eq(experiences.id, listingId)] : [])
+                              )
                           )
                   ).map((row) => row.lines)
                 : [];
@@ -58,7 +76,8 @@ async function ownerBusinessLines(userId: string, vertical: string): Promise<rea
 }
 
 const businessLinesPort: AddonEligibilityBusinessLinesPort = {
-    findOwnerBusinessLines: async ({ userId, vertical }) => ownerBusinessLines(userId, vertical)
+    findOwnerBusinessLines: async ({ userId, vertical, listingId }) =>
+        ownerBusinessLines(userId, vertical, listingId)
 };
 
 let testEligibility: VerticalsForBilling['addonEligibility'] | undefined;
