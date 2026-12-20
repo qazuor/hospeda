@@ -184,6 +184,17 @@ const VENUE_CATALOG_PRESENTATION = {
             hideUntilGranted: true
         }
     },
+    // HOS-2275 / HOS-2262: table and VIP reservations apply to every venue line, so the
+    // night-only mark does not apply. Hidden until a plan grants the key (HOS-2283).
+    reservations: {
+        section: {
+            rowId: 'venueReservations',
+            labelKey: 'billing.comparison.row.venueReservations',
+            descKey: 'billing.comparison.rowDesc.venueReservations',
+            icon: COMPARISON_ROW_ICONS.venueReservations,
+            hideUntilGranted: true
+        }
+    },
     faqs: {},
     nightInfo: {},
     // HOS-2274 / HOS-2262: the guest list is night-only; its «solo para locales de noche»

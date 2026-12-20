@@ -1,0 +1,97 @@
+/* VenueReservationsPanel.module.css — layout of the owner's reservation day view
+   (HOS-2275). Pills, alerts, buttons and states come from the account kit. */
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.dayBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.dayLabel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.dayInput {
+    min-height: 40px;
+}
+
+.live {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: baseline;
+}
+
+.feedback {
+    color: var(--status-danger-fg);
+}
+
+.privacy {
+    margin: 0;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.groupTitle {
+    margin: 0;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+}
+
+.itemHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.meta,
+.noShows {
+    margin: 0;
+}
+
+.noShows {
+    color: var(--status-warning-fg);
+}
+
+.reason {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}

@@ -74,7 +74,9 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             // HOS-2262: the promotions section stopped being `unreleased`.
             EntitlementKeyEnum.CREATE_PROMOTIONS,
             // HOS-2274 / HOS-2262: the nightlife-only guest list section closes the catalog.
-            EntitlementKeyEnum.VENUE_GUEST_LIST
+            EntitlementKeyEnum.VENUE_GUEST_LIST,
+            // HOS-2275 / HOS-2262: the reservations section closes the catalog.
+            EntitlementKeyEnum.VENUE_RESERVATIONS
         ]);
         // `qr` and `qrMetrics` share one entitlement: it must appear once.
         expect(

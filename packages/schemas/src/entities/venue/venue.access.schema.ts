@@ -348,7 +348,22 @@ export const VenuePublicSchema = VenueSchema.pick({
      */
     venueEvents: z.array(VenueEventPublicFeaturedSchema).optional(),
     /** Presence-only card badge; reveals neither promotion titles nor benefits. */
-    promoBadge: VenuePromoBadgeSchema.optional()
+    promoBadge: VenuePromoBadgeSchema.optional(),
+    /**
+     * HOS-2275: whether the public page shows the "Reservar" button. True only when
+     * the owner's plan grants `venue_reservations`, the venue offers the section for
+     * its business lines AND the owner has reservations switched on. A bare boolean:
+     * it never says which of those held, so it cannot reveal the plan. Optional
+     * because a payload cached before this field shipped never carries it.
+     */
+    reservationsEnabled: z.boolean().optional(),
+    /**
+     * HOS-2275: the reservation kinds the venue offers (`TABLE` for a food line, `VIP`
+     * for a nightlife line), in that order. Empty unless the plan half of
+     * `reservationsEnabled` holds, so it never reveals the plan either. Optional for the
+     * same reason as `reservationsEnabled`.
+     */
+    reservationKinds: z.array(z.enum(['TABLE', 'VIP'])).optional()
 });
 
 /**

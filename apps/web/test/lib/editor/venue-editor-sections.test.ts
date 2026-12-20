@@ -57,7 +57,15 @@ describe('buildVenueEditorSections: the vertical split', () => {
         // Asserted as an exact list rather than N `toContain`s so a FOURTH cannot
         // be added without this failing and someone deciding whether an
         // experience should have it. `promotions` is shared since HOS-2705.
-        expect(extra).toEqual(['location', 'menu', 'dailySpecials', 'venueEvents', 'nightInfo']);
+        // HOS-2275: `reservations` (venue only, last in the catalog order).
+        expect(extra).toEqual([
+            'location',
+            'menu',
+            'dailySpecials',
+            'venueEvents',
+            'nightInfo',
+            'reservations'
+        ]);
     });
 
     it('should place the venue-only run in order, ending at the FAQ page', () => {

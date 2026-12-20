@@ -3,6 +3,7 @@ import {
     LISTING_SECTIONS,
     partitionGalleryByCap,
     REVIEW_RULES,
+    VENUE_RESERVATION_KIND_BY_BUSINESS_LINE,
     VerticalEnum
 } from '@repo/schemas';
 import {
@@ -350,7 +351,24 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
             {
                 ...projected,
                 multiLine: resolved.multiLine,
-                reviewSectionStates: projectVenueReviewSectionStates(resolved.sections)
+                reviewSectionStates: projectVenueReviewSectionStates(resolved.sections),
+                // HOS-2275: the plan half of "can the public book here". It is a bare
+                // boolean (never the plan, never the key) and is narrowed again by
+                // `withReservationsSwitch`, which adds the owner's own on/off switch.
+                reservationsEnabled: resolved.sections.get('reservations')?.state === 'available',
+                // The kinds the booking form may offer, from the same lines the section reads.
+                reservationKinds:
+                    resolved.sections.get('reservations')?.state === 'available'
+                        ? businessLines.flatMap((line) =>
+                              line in VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
+                                  ? [
+                                        VENUE_RESERVATION_KIND_BY_BUSINESS_LINE[
+                                            line as keyof typeof VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
+                                        ]
+                                    ]
+                                  : []
+                          )
+                        : []
             },
             resolved.sections
         ) as T;

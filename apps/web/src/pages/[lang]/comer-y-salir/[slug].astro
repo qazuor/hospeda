@@ -51,6 +51,7 @@ import { hasVenuePublicContact } from '@/lib/venue-contact';
 import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import VenueEventsCta from '@/components/venue/VenueEventsCta.astro';
+import { VenueReservationButton } from '@/components/venue/reservations/VenueReservationButton.client';
 import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
 import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
 import { getListingExternalReputation } from '@/lib/api/endpoints';
@@ -500,7 +501,11 @@ const hasDescriptionSection = hasListingDescription({
     richDescription: venue.richDescription
 });
 const hasOffersSection = hasVenueOffersContent({ venue, showEventsCta });
-const hasSummarySection = Boolean(venue.priceRange || barPhoneHref || venue.contactInfo?.workEmail) || contactMode.kind !== 'none';
+// HOS-2275: the booking button is an island that reads the session in the browser; the page
+// only needs the public boolean and the kinds the venue offers, so it stays session-blind.
+const reservationKinds = venue.reservationKinds ?? [];
+const showReservations = venue.reservationsEnabled === true && reservationKinds.length > 0;
+const hasSummarySection = Boolean(venue.priceRange || barPhoneHref || venue.contactInfo?.workEmail) || contactMode.kind !== 'none' || showReservations;
 const hasPoliciesSection = hasHouseRules({ policies: houseRulePolicies, locale });
 const sectionTabs = buildListingSectionTabs({
     present: {
@@ -678,6 +683,16 @@ const headerProps = {
                     hasWhatsapp={false} panelId={contactPanelId}
                     primaryLabelKey="accommodations.detail.listingContact.bar.contact"
                     fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
+            )}
+            {showReservations && (
+                <VenueReservationButton
+                    client:visible
+                    venueId={venue.id}
+                    venueName={venue.name}
+                    locale={locale}
+                    kinds={reservationKinds}
+                    signInHref={reviewSignInHref}
+                />
             )}
         </ListingDetailSlot>
         )}

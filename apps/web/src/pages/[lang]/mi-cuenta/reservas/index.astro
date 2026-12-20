@@ -1,42 +1,97 @@
 ---
 /**
  * @file mi-cuenta/reservas/index.astro
- * @description "Mis reservas": the user's venue guest list sign-ups, with cancel
- * (HOS-2274). A thin SSR shell; the list and the cancel action belong to the
- * `MyGuestListEntries` island, which reads `GET /protected/me/guest-list-entries`.
+ * @description "Mis reservas": the signed-in user's reservations, in two sections.
+ * The guest-list sign-ups with cancel (HOS-2274, the `MyGuestListEntries` island, which
+ * reads `GET /protected/me/guest-list-entries`) and the table and VIP reservations
+ * (HOS-2275, the `MyReservationsList` island). Any signed-in account may open it: a
+ * reservation needs no role and no plan, only a verified email at the moment of asking.
  *
- * Auth protection: middleware redirects unauthenticated visitors. The in-page
- * guard is a safety net for SSR edge cases (mirrors `alertas/index.astro`).
+ * The table and VIP list is read here with the visitor's cookie, so it is complete
+ * before any JavaScript runs. A failed read renders the section with an explicit error
+ * and a retry (never an empty list: "no reservations" and "could not load" must not
+ * look alike). Cancelling is each island's job.
  *
- * @route    /[lang]/mi-cuenta/reservas/
- * @rendering SSR (prerender = false — requires authenticated user)
+ * Auth protection: middleware redirects unauthenticated visitors. The in-page guard is
+ * a safety net for SSR edge cases (mirrors `alertas/index.astro`).
+ *
+ * @route     /[lang]/mi-cuenta/reservas/
+ * @rendering SSR (prerender = false: authenticated, per-user data)
  */
 
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { MyGuestListEntries } from '@/components/account/MyGuestListEntries.client';
+import { MyReservationsList } from '@/components/account/reservations/MyReservationsList.client';
+import { PageHeader } from '@/components/account/ui';
+import AccountLayout from '@/layouts/AccountLayout.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { webLogger as logger } from '@/lib/logger';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
-import AccountLayout from '@/layouts/AccountLayout.astro';
-import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
-import { PageHeader } from '@/components/account/ui';
-import { MyGuestListEntries } from '@/components/account/MyGuestListEntries.client';
+import type { GuestReservation } from '@/lib/venue-reservations/reservation-view';
+import { listMyReservations } from '@/lib/venue-reservations/reservations-api';
+
+export const prerender = false;
 
 const locale = Astro.locals.locale as SupportedLocale;
-const user = Astro.locals.user;
 
-// Auth guard — middleware should have redirected already, this is the safety net.
+// Safety net: middleware already protects /mi-cuenta/* and returns here.
+const user = Astro.locals.user;
 if (!user) {
-    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+    return Astro.redirect(
+        buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search })
+    );
+}
+
+const result = await listMyReservations({
+    cookieHeader: Astro.request.headers.get('cookie') ?? undefined
+});
+
+let items: readonly GuestReservation[] = [];
+let loadFailed = false;
+if (result.ok) {
+    items = result.data.items;
+} else {
+    loadFailed = true;
+    logger.error(
+        '[reservas] Could not load the guest reservations',
+        `status=${result.error.status} code=${result.error.code ?? 'none'}`
+    );
 }
 
 const { t } = createTranslations(locale);
 const title = t('account.reservations.title', 'Mis reservas');
-const description = t('account.reservations.description', 'Tus anotaciones en listas de invitados de locales.');
+const description = t(
+    'account.reservations.description',
+    'Tus anotaciones en listas de invitados de locales.'
+);
+const guestListHeading = t('account.venueReservations.guestListHeading');
+const tableVipHeading = t('account.venueReservations.title');
 ---
 
-<AccountLayout locale={locale} title={title} description={description} activeSection="reservas" template="list">
+<AccountLayout
+    locale={locale}
+    title={title}
+    description={description}
+    activeSection="reservas"
+    template="list"
+>
     <PageHeader title={title} description={description} locale={locale}>
         <PageHelpLink slot="help" locale={locale} />
     </PageHeader>
 
-    <MyGuestListEntries client:load locale={locale} />
+    <section aria-labelledby="reservas-guest-list">
+        <h2 id="reservas-guest-list">{guestListHeading}</h2>
+        <MyGuestListEntries client:load locale={locale} />
+    </section>
+
+    <section aria-labelledby="reservas-table-vip">
+        <h2 id="reservas-table-vip">{tableVipHeading}</h2>
+        <MyReservationsList
+            client:load
+            locale={locale}
+            initialItems={items}
+            loadFailed={loadFailed}
+        />
+    </section>
 </AccountLayout>

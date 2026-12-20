@@ -72,7 +72,9 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
     // HOS-2274 added one more, `venue-guest-list/owner.ts` (57): its two owner GETs (the date table
     // and the CSV export) declare READ_OWN, listingAccess decides and no PermissionEnum value is
     // read in the file, so the six permissions hold. The tourist routes declare none (verified email).
-    it('instruments the current 57 declarations and six route-read permissions', () => {
+    // HOS-2275 added two more (59), `venue/protected/getReservationSettings.ts` and `getReservations.ts`:
+    // the owner reads declare READ_OWN, listingAccess decides and no PermissionEnum value is read.
+    it('instruments the current 59 declarations and six route-read permissions', () => {
         const permissions = [
             ...new Set(
                 closedListRows.flatMap(({ text }) =>
@@ -82,7 +84,7 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
                 )
             )
         ].sort();
-        expect(closedListRows).toHaveLength(57);
+        expect(closedListRows).toHaveLength(59);
         expect(closedListRows.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',

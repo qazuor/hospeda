@@ -73,6 +73,8 @@ import {
     unverifiedInquiryCleanupJob,
     venueEventsPastCleanupJob,
     venueGuestListRetentionJob,
+    venueReservationExpiryJob,
+    venueReservationRetentionJob,
     viewMonthlyRollupJob,
     vipOnlyPromotionsPauseJob,
     vipPromotionsWeeklyDigestJob,
@@ -166,6 +168,9 @@ export const cronJobs: CronJobDefinition[] = [
     venueEventsPastCleanupJob,
     // HOS-2274: guest-list entries are anonymized 90 days after the occurrence date.
     venueGuestListRetentionJob,
+    // HOS-2275: unanswered reservation requests expire; guest PII is anonymized at 90 days.
+    venueReservationExpiryJob,
+    venueReservationRetentionJob,
     // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
     vipPromotionsWeeklyDigestJob,
     vipOnlyPromotionsPauseJob,

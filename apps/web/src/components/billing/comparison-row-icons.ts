@@ -106,6 +106,7 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     vipOnlyPromotions: SparkleIcon,
     venueGuestList: UsersIcon,
     venueGuestListLimit: UsersIcon,
+    venueReservations: CalendarIcon,
     venueVideos: VideoIcon,
     menuItemPhotos: ImageIcon,
     multilingualMenu: GlobeIcon,

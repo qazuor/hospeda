@@ -97,6 +97,20 @@ describe('HOS-2262 - the guest list is marked nightlife-only', () => {
     });
 });
 
+describe('HOS-2275 - the reservations row', () => {
+    it('reads the reservations entitlement, stays hidden until granted and has no line mark', () => {
+        const row = findRow('venue', 'venueReservations');
+
+        expect(row.cell).toMatchObject({
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.VENUE_RESERVATIONS
+        });
+        expect(row.hideUntilGranted).toBe(true);
+        // Both venue lines carry it, so it is not marked as night-only.
+        expect(row.lineMarks?.map((mark) => mark.value).sort()).toEqual(['food', 'nightlife']);
+    });
+});
+
 describe('HOS-2262 - cap values come from the plan', () => {
     it.each([
         ['absent', {}, 'no'],

@@ -279,6 +279,25 @@ export enum NotificationType {
     LISTING_LOCATION_EXCEPTION_REJECTED = 'listing_location_exception_rejected',
 
     /**
+     * HOS-2275 — a guest asked for a table or VIP reservation. Sent to the GUEST,
+     * who is told the venue has up to 24 hours to answer. TRANSACTIONAL: it
+     * reports something the recipient did.
+     */
+    VENUE_RESERVATION_REQUESTED = 'venue_reservation_requested',
+    /** HOS-2275 — a new reservation request, sent to the venue owner. TRANSACTIONAL. */
+    VENUE_RESERVATION_NEW = 'venue_reservation_new',
+    /** HOS-2275 — the venue accepted; carries the short code. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_ACCEPTED = 'venue_reservation_accepted',
+    /** HOS-2275 — the venue rejected, with its reason if it gave one. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_REJECTED = 'venue_reservation_rejected',
+    /** HOS-2275 — nobody answered in time. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_EXPIRED = 'venue_reservation_expired',
+    /** HOS-2275 — the venue cancelled. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_CANCELLED_BY_VENUE = 'venue_reservation_cancelled_by_venue',
+    /** HOS-2275 — the guest cancelled. To the venue owner. TRANSACTIONAL. */
+    VENUE_RESERVATION_CANCELLED_BY_GUEST = 'venue_reservation_cancelled_by_guest',
+
+    /**
      * HOS-2589 — weekly email to a VIP tourist with the promotions first activated
      * in the previous week.
      *
@@ -1201,6 +1220,50 @@ export interface ListingLocationExceptionDecisionPayload extends BaseNotificatio
 }
 
 /**
+ * Payload of the seven VENUE_RESERVATION_* notifications (HOS-2275).
+ *
+ * One shape for all seven: they say the same thing about the same reservation
+ * to one of its two parties. The copy is localised inside the template (this
+ * package does not use `@repo/i18n`), so the payload carries the recipient's
+ * locale and the already-built subject.
+ *
+ * It never carries the guest's phone or email: the owner emails name the guest
+ * (`guestName`) and nothing else about them.
+ */
+export interface VenueReservationNoticePayload extends BaseNotificationPayload {
+    readonly type:
+        | NotificationType.VENUE_RESERVATION_REQUESTED
+        | NotificationType.VENUE_RESERVATION_NEW
+        | NotificationType.VENUE_RESERVATION_ACCEPTED
+        | NotificationType.VENUE_RESERVATION_REJECTED
+        | NotificationType.VENUE_RESERVATION_EXPIRED
+        | NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE
+        | NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST;
+    /** Recipient locale for the copy. */
+    readonly locale: 'es' | 'en' | 'pt';
+    /** Localised subject line, built by `buildVenueReservationNoticeSubject`. */
+    readonly noticeSubject: string;
+    /** Name of the venue. */
+    readonly venueName: string;
+    /** Service date, `YYYY-MM-DD`. */
+    readonly reservationDate: string;
+    /** Requested arrival time, `HH:MM`. */
+    readonly reservationTime: string;
+    /** People in the party. */
+    readonly partySize: number;
+    /** `TABLE` or `VIP`. */
+    readonly reservationKind: 'TABLE' | 'VIP';
+    /** The guest's name. Set on the emails addressed to the venue owner. */
+    readonly guestName?: string;
+    /** Short code the guest shows at the door. Set on the acceptance. */
+    readonly shortCode?: string;
+    /** The venue's reason (rejection, cancellation by the venue). Free text, not translated. */
+    readonly decisionNote?: string;
+    /** Absolute link: the guest's reservations, or the venue's panel. */
+    readonly actionUrl: string;
+}
+
+/**
  * Payload of the LISTING_REVIEW_RECEIVED notification (HOS-3050).
  *
  * Localised inside the template (this package does not use `@repo/i18n`), so the
@@ -1420,4 +1483,5 @@ export type NotificationPayload =
     | AiChatQuotaThresholdPayload
     | WhatsappLinkRevokedByReviewPayload
     | WhatsappLinkReviewResolvedPayload
-    | ListingReviewReceivedPayload;
+    | ListingReviewReceivedPayload
+    | VenueReservationNoticePayload;

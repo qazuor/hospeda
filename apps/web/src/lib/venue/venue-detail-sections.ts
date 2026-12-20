@@ -54,6 +54,8 @@ export const VENUE_DETAIL_SECTION_BODY = {
     dailySpecials: true,
     venueEvents: true,
     promotions: true,
+    // HOS-2275: painted by the booking island (a fixed block), not by the catalog-ordered body.
+    reservations: false,
     faqs: true,
     nightInfo: true,
     // HOS-2274: the public sign-up is a client island on the event card, not a catalog body block.

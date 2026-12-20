@@ -212,6 +212,36 @@ describe('Subject placeholders reach the inbox resolved (H-64 / H-75)', () => {
         });
     });
 
+    describe('venue reservations (HOS-2275)', () => {
+        const kinds = [
+            NotificationType.VENUE_RESERVATION_REQUESTED,
+            NotificationType.VENUE_RESERVATION_NEW,
+            NotificationType.VENUE_RESERVATION_ACCEPTED,
+            NotificationType.VENUE_RESERVATION_REJECTED,
+            NotificationType.VENUE_RESERVATION_EXPIRED,
+            NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE,
+            NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST
+        ] as const;
+
+        it.each(kinds)('%s sends the localised subject the payload carries', async (type) => {
+            const subject = await sentSubject({
+                type,
+                ...basePayload,
+                locale: 'pt',
+                noticeSubject: 'Seu pedido em Parrilla Don José',
+                venueName: 'Parrilla Don José',
+                reservationDate: '2026-12-26',
+                reservationTime: '21:30',
+                partySize: 2,
+                reservationKind: 'TABLE',
+                actionUrl: 'https://hospeda.com.ar/pt/mi-cuenta/reservas/'
+            });
+
+            expect(subject).toBe('Seu pedido em Parrilla Don José');
+            expect(subject).not.toMatch(UNRESOLVED_PLACEHOLDER);
+        });
+    });
+
     describe('partner program (HOS-278 / HOS-377)', () => {
         it('PARTNER_REVOKED resolves partnerName', async () => {
             const subject = await sentSubject({

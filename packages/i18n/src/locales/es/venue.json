@@ -698,6 +698,121 @@
             "hours": "Horarios"
         }
     },
+    "reservations": {
+        "button": "Reservar",
+        "signInCta": "Iniciá sesión para reservar",
+        "title": "Reservar en {{name}}",
+        "requestNotice": "Es una solicitud. El local te responde en hasta 24 horas.",
+        "close": "Cerrar",
+        "fields": {
+            "kind": "Tipo de reserva",
+            "date": "Fecha",
+            "dateHint": "Podés reservar desde dentro de 2 horas y hasta 60 días adelante.",
+            "time": "Hora de llegada",
+            "partySize": "Personas",
+            "phone": "Teléfono de contacto",
+            "phoneHint": "Con código de país, por ejemplo +54 9 3442 123456.",
+            "note": "Nota para el local (opcional)",
+            "notePlaceholder": "Alergias, una celebración, una preferencia de lugar..."
+        },
+        "kinds": {
+            "TABLE": "Mesa",
+            "VIP": "VIP"
+        },
+        "availability": {
+            "idle": "Elegí fecha y cantidad para ver si hay lugar.",
+            "checking": "Consultando disponibilidad...",
+            "available": "Hay lugar esa noche para esa cantidad.",
+            "unavailable": "No hay lugar esa noche para esa cantidad. Probá con otra fecha o con menos personas.",
+            "failed": "No pudimos consultar la disponibilidad. Igual podés enviar la solicitud."
+        },
+        "submit": "Enviar solicitud",
+        "submitting": "Enviando...",
+        "success": {
+            "title": "Solicitud enviada",
+            "body": "El local te responde en hasta 24 horas. Te avisamos por correo y la seguís desde Mi cuenta.",
+            "code": "Tu código: {{code}}",
+            "viewMine": "Ver mis reservas"
+        },
+        "errors": {
+            "emailNotVerified": "Verificá tu correo para poder reservar. Te enviamos un mensaje al registrarte.",
+            "phoneInvalid": "Ingresá el teléfono con código de país, por ejemplo +54 9 3442 123456.",
+            "dateInvalid": "Elegí una fecha entre dentro de 2 horas y 60 días.",
+            "timeRequired": "Indicá la hora de llegada.",
+            "partySizeInvalid": "Indicá cuántas personas son (de 1 a 50).",
+            "generic": "No pudimos enviar la solicitud. Probá de nuevo."
+        },
+        "status": {
+            "REQUESTED": "Pendiente",
+            "CONFIRMED": "Confirmada",
+            "REJECTED": "Rechazada",
+            "EXPIRED": "Vencida sin respuesta",
+            "CANCELLED_BY_GUEST": "Cancelada por el cliente",
+            "CANCELLED_BY_VENUE": "Cancelada por el local",
+            "CHECKED_IN": "Asistió",
+            "NO_SHOW": "No se presentó"
+        },
+        "panel": {
+            "title": "Reservas de {{name}}",
+            "description": "Respondé las solicitudes y marcá la asistencia de cada noche.",
+            "breadcrumb": "Reservas",
+            "errorTitle": "No pudimos cargar las reservas",
+            "errorDescription": "Probá de nuevo en unos minutos.",
+            "retry": "Reintentar",
+            "day": "Día",
+            "previousDay": "Día anterior",
+            "nextDay": "Día siguiente",
+            "loading": "Cargando reservas...",
+            "pendingCount_one": "{{count}} solicitud pendiente",
+            "pendingCount_other": "{{count}} solicitudes pendientes",
+            "empty": "No hay reservas para este día.",
+            "groupTime": "Llegada {{time}}",
+            "people_one": "{{count}} persona",
+            "people_other": "{{count}} personas",
+            "code": "Código {{code}}",
+            "phone": "Teléfono",
+            "note": "Nota",
+            "decisionNote": "Motivo",
+            "noShowCount_one": "{{count}} ausencia previa en este local",
+            "noShowCount_other": "{{count}} ausencias previas en este local",
+            "actions": {
+                "accept": "Aceptar",
+                "reject": "Rechazar",
+                "cancel": "Cancelar reserva",
+                "checkIn": "Marcar asistencia",
+                "noShow": "Marcar ausencia"
+            },
+            "reason": {
+                "label": "Motivo (opcional, lo ve el cliente)",
+                "confirmReject": "Confirmar rechazo",
+                "confirmCancel": "Confirmar cancelación",
+                "back": "Volver"
+            },
+            "actionFailed": "No pudimos aplicar la acción. Probá de nuevo.",
+            "readOnly": "Tu plan actual no incluye las reservas. Podés seguir atendiendo las que ya recibiste, pero no se aceptan pedidos nuevos.",
+            "passwordNotice": {
+                "title": "Cuidá el acceso a esta cuenta",
+                "body": "No compartas tu contraseña con el personal. Quien atiende las reservas debería usar su propio acceso, para que nadie más pueda cambiar tu local."
+            },
+            "noEmailNote": "Por privacidad, no mostramos el correo del cliente. Contactalo por el teléfono que dejó."
+        },
+        "settings": {
+            "title": "Reservas de mesa o VIP",
+            "description": "Definí cuántas personas podés recibir por noche. Las solicitudes pendientes también ocupan lugar.",
+            "enabled": "Recibir solicitudes de reserva",
+            "capacity": "Aforo por noche (personas)",
+            "capacityHint": "Un solo número para todo el local, de 1 a 5000.",
+            "save": "Guardar",
+            "saving": "Guardando...",
+            "saved": "Guardamos la configuración de reservas.",
+            "saveFailed": "No pudimos guardar. Probá de nuevo.",
+            "capacityInvalid": "Ingresá un número entero entre 1 y 5000.",
+            "lockedMessage": "Las reservas están disponibles desde el plan {{plan}}.",
+            "lockedMessageNoPlan": "Las reservas todavía no están incluidas en ningún plan.",
+            "openPanel": "Ver las reservas recibidas",
+            "loadFailed": "No pudimos cargar la configuración."
+        }
+    },
     "guestList": {
         "public": {
             "title": "Lista de invitados",

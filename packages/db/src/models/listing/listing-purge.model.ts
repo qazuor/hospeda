@@ -105,6 +105,10 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'venue_menu_sections', fk: 'venue_id' },
         { table: 'venue_daily_specials', fk: 'venue_id' },
         { table: 'venue_events', fk: 'venue_id' },
+        // HOS-2275: reservations hold a guest's name, phone and note, so the rows go
+        // with the content. The setting has no personal data; it goes too.
+        { table: 'venue_reservation', fk: 'venue_id' },
+        { table: 'venue_reservation_setting', fk: 'venue_id' },
         // HOS-2270: venue promotions hang from the polymorphic pair, no FK.
         { table: 'owner_promotions', fk: 'entity_id', entityType: 'venue' }
     ],

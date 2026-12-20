@@ -4070,6 +4070,14 @@
             "path": "/api/v1/protected/me/guest-list-entries/:id/cancel"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/me/venue-reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/venue-reservations/:id/cancel"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/protected/media/delete-entity"
         },
@@ -4451,6 +4459,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/venue-reservations"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/venues"
         },
         {
@@ -4668,6 +4680,38 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/reactivate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/reservation-settings"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/reservation-settings"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/accept"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/cancel"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/check-in"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/no-show"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/reject"
         },
         {
             "method": "GET",
@@ -5376,6 +5420,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/:venueId/promotions"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:venueId/reservation-availability"
         },
         {
             "method": "GET",

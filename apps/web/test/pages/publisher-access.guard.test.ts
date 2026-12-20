@@ -88,7 +88,7 @@ describe('publisher directory direct guards', () => {
             })
         ).toThrow();
     });
-    it('covers exactly 63 real publisher pages, including the departures editor', () => {
+    it('covers exactly 65 real publisher pages, including the departures editor', () => {
         // 56 = 54 + the two per-listing QR pages (HOS-2688):
         // propiedades/[id]/codigo-qr and comercio/[vertical]/[id]/codigo-qr.
         // 57 = 56 + the venue promotions entry, comercio/promociones (HOS-2770).
@@ -97,8 +97,10 @@ describe('publisher directory direct guards', () => {
         // + the account-wide reviews page, comercio/[vertical]/resenas (HOS-3050).
         // 63 = 60 + the owner reputation editor page (HOS-3048) + the experience promotions
         // entry (HOS-2705) + the experience departures editor, editar/salidas (HOS-1040).
+        // 65 = 63 + the venue reservations panel, comercio/[vertical]/[id]/reservas, and its
+        // capacity section, editar/reservas (HOS-2275).
         expect(inventory.length).toBeGreaterThan(0);
-        expect(inventory).toHaveLength(63);
+        expect(inventory).toHaveLength(65);
         expect(inventory).toContain(resolve(root, 'comercio/[vertical]/[id]/editar/salidas.astro'));
     });
     it.each([...legacyPublicRedirects])('keeps %s public and ungated', (relative) => {

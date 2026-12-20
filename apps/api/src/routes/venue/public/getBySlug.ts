@@ -25,6 +25,7 @@ import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
 import { withPublicEventIsFeatured } from '../../../utils/venue-event-featured';
+import { withReservationsSwitch } from '../../../utils/venue-reservations-switch';
 
 const venueService = new VenueService({ logger: apiLogger });
 
@@ -152,33 +153,36 @@ export const publicGetVenueBySlugRoute = createPublicRoute({
                   featuredByEntitlement: venue.featuredByEntitlement
               });
 
-        const [projected] = await projectPublicListings({
-            vertical: 'venue',
-            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store'),
-            listings: [
-                {
-                    ...withPublicVisibleFaqs(venue),
-                    // HOS-1286: PUBLIC tier derives `isFeatured` from `featuredByEntitlement`.
-                    isFeatured: resolvePublicIsFeatured(venue),
-                    // HOS-2709: the WhatsApp block is a number-free marker, whatever
-                    // the stored visibility; `contactInfo` is still narrowed by the
-                    // schema and never names the number.
-                    whatsapp: resolveVenuePublicWhatsapp({ contactInfo: venue.contactInfo }),
-                    amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
-                    features: featuresData.length > 0 ? featuresData : undefined,
-                    menuSections:
-                        menuResult.error || menuResult.data.sections.length === 0
-                            ? undefined
-                            : menuResult.data.sections,
-                    menuFileUrl: venue.menuFileUrl,
-                    menuFileKind: venue.menuFileKind,
-                    venueEvents: activeVenueEvents?.length ? activeVenueEvents : undefined,
-                    dailySpecials:
-                        dailySpecialsResult.error || dailySpecialsResult.data.specials.length === 0
-                            ? undefined
-                            : dailySpecialsResult.data.specials
-                }
-            ]
+        const [projected] = await withReservationsSwitch({
+            items: await projectPublicListings({
+                vertical: 'venue',
+                onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store'),
+                listings: [
+                    {
+                        ...withPublicVisibleFaqs(venue),
+                        // HOS-1286: PUBLIC tier derives `isFeatured` from `featuredByEntitlement`.
+                        isFeatured: resolvePublicIsFeatured(venue),
+                        // HOS-2709: the WhatsApp block is a number-free marker, whatever
+                        // the stored visibility; `contactInfo` is still narrowed by the
+                        // schema and never names the number.
+                        whatsapp: resolveVenuePublicWhatsapp({ contactInfo: venue.contactInfo }),
+                        amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
+                        features: featuresData.length > 0 ? featuresData : undefined,
+                        menuSections:
+                            menuResult.error || menuResult.data.sections.length === 0
+                                ? undefined
+                                : menuResult.data.sections,
+                        menuFileUrl: venue.menuFileUrl,
+                        menuFileKind: venue.menuFileKind,
+                        venueEvents: activeVenueEvents?.length ? activeVenueEvents : undefined,
+                        dailySpecials:
+                            dailySpecialsResult.error ||
+                            dailySpecialsResult.data.specials.length === 0
+                                ? undefined
+                                : dailySpecialsResult.data.specials
+                    }
+                ]
+            })
         });
         if (!projected) return projected;
         return hostedVideo ? { ...projected, hostedVideo } : projected;

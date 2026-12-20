@@ -3062,6 +3062,15 @@ function parseVenueWhatsapp(raw: unknown): VenueWhatsappState | null {
 }
 
 /**
+ * Reads the reservation kinds a venue offers (HOS-2275). Fail-closed: only the two
+ * known kinds survive, in catalog order, and anything else is "no kinds".
+ */
+function parseReservationKinds(raw: unknown): readonly ('TABLE' | 'VIP')[] {
+    if (!Array.isArray(raw)) return [];
+    return (['TABLE', 'VIP'] as const).filter((kind) => raw.includes(kind));
+}
+
+/**
  * Transforms a raw API venue item to VenueDetailData props.
  *
  * Used on the venue detail page where the full `VenuePublic` shape
@@ -3117,6 +3126,8 @@ export function toVenueDetailPageProps({
         policies: parseListingPolicyValues({ raw: item.policies }),
         rating: parsePublicDimensionRatings(item.rating),
         reviewSectionStates: parsePublicReviewSectionStates(item.reviewSectionStates),
+        reservationsEnabled: item.reservationsEnabled === true,
+        reservationKinds: parseReservationKinds(item.reservationKinds),
         socialNetworks: normalizeSocialNetworks(item.socialNetworks),
         seo: seoObj
             ? {

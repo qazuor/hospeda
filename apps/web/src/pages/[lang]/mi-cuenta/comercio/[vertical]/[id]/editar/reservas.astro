@@ -1,0 +1,65 @@
+---
+/**
+ * @file editar/reservas.astro
+ * @description The "Reservas" section of the venue editor (HOS-2275): the one
+ * number of people the venue can host per night and the switch that pauses new
+ * requests.
+ *
+ * Venue only: the section is absent from the experience registry, so
+ * `resolveListingEditorPage` sends an experience request for this slug to the hub
+ * (the same mechanism `eventos.astro` relies on). The form owns its endpoint
+ * (`GET`/`PUT .../reservation-settings`) and its own save button, so nothing
+ * here reaches the listing PATCH or its dirty tracking.
+ *
+ * The locked state comes from the resolver's section map: without the
+ * `venue_reservations` entitlement the form is replaced by the standard upsell.
+ * The reservations already received stay answerable from the panel.
+ *
+ * @route     /[lang]/mi-cuenta/comercio/[vertical]/[id]/editar/reservas/
+ * @rendering SSR (prerender = false: authenticated, owner-scoped data)
+ */
+
+import { VenueReservationSettingsForm } from '@/components/account/reservations/VenueReservationSettingsForm.client';
+import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
+import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
+import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
+import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
+import { createTranslations } from '@/lib/i18n';
+import { resolveVenueUpsellPlans } from '@/lib/venue/section-upsell-plan';
+import { buildUrl } from '@/lib/urls';
+
+export const prerender = false;
+const denied = guardVenueOrExperienceArea({ astro: Astro });
+if (denied) return denied;
+
+const resolution = await resolveListingEditorPage({ astro: Astro, sectionSlug: 'reservas' });
+
+if (resolution.redirect) return resolution.redirect;
+if (resolution.error) return resolution.error;
+
+const { detail, locale, listingId, sectionId, registry, sectionStates } = resolution;
+const { t } = createTranslations(locale);
+const plans = await fetchAudiencePlans({ audience: 'venue' });
+const upsellPlans = resolveVenueUpsellPlans({ plans, t });
+const sectionState = sectionId ? (sectionStates[sectionId]?.state ?? 'available') : 'available';
+const panelHref = buildUrl({ locale, path: `mi-cuenta/comercio/venue/${listingId}/reservas` });
+---
+
+<ListingEditorSectionLayout
+    locale={locale}
+    registry={registry}
+    listingId={listingId}
+    listingName={detail.name}
+    currentSectionId={sectionId}
+    currentSectionSlug="reservas"
+    title={t('listing.owner.editor.sectionNav.reservations')}
+>
+    <VenueReservationSettingsForm
+        client:load
+        venueId={listingId}
+        locale={locale}
+        sectionState={sectionState === 'locked' ? 'locked' : 'available'}
+        upsellPlanName={upsellPlans.reservations}
+        panelHref={panelHref}
+    />
+</ListingEditorSectionLayout>

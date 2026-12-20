@@ -23,5 +23,6 @@ export * from './promotions/index.js';
 export * from './subscription/index.js';
 export * from './trial/index.js';
 export * from './venue-guest-list/index.js';
+export * from './venue-reservation/index.js';
 export * from './verticals/index.js';
 export * from './whatsapp/index.js';

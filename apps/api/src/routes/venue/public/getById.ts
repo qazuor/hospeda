@@ -14,6 +14,7 @@ import { resolvePublicListingHostedVideo } from '../../../utils/listing-video/pu
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
+import { withReservationsSwitch } from '../../../utils/venue-reservations-switch';
 
 const venueService = new VenueService({ logger: apiLogger });
 
@@ -47,10 +48,12 @@ export const publicGetVenueByIdRoute = createPublicRoute({
             return null;
         }
         // HOS-1792: same menu-file projection as by-slug.
-        const [venue] = await projectPublicListings({
-            vertical: 'venue',
-            listings: [withPublicVisibleFaqs(result.data)],
-            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        const [venue] = await withReservationsSwitch({
+            items: await projectPublicListings({
+                vertical: 'venue',
+                listings: [withPublicVisibleFaqs(result.data)],
+                onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+            })
         });
         if (!venue) return null;
         // HOS-3066: the own MP4, owner-derived and fail-closed.

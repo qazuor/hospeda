@@ -26,6 +26,8 @@ import {
     UsageConfirmationRequest,
     UsageConfirmed,
     UsageRejected,
+    VenueReservationNotice,
+    type VenueReservationNoticeKind,
     VipPromotionsPaused,
     VipPromotionsWeeklyDigest
 } from '../../templates/index.js';
@@ -45,10 +47,32 @@ import type {
     ListingReviewReceivedPayload,
     PartnerMentionsLoggedPayload,
     PartnerRevokedPayload,
+    VenueReservationNoticePayload,
     VipPromotionsPausedPayload,
     VipPromotionsWeeklyDigestPayload
 } from '../../types/notification.types.js';
-import type { NotificationTemplateSelectors } from './types.js';
+import type { NotificationTemplateSelector, NotificationTemplateSelectors } from './types.js';
+
+/** Renders one of the seven reservation notices (HOS-2275). */
+const venueReservationSelector =
+    (kind: VenueReservationNoticeKind): NotificationTemplateSelector =>
+    ({ payload }) => {
+        const p = payload as VenueReservationNoticePayload;
+        return VenueReservationNotice({
+            kind,
+            locale: p.locale,
+            recipientName: payload.recipientName,
+            venueName: p.venueName,
+            reservationDate: p.reservationDate,
+            reservationTime: p.reservationTime,
+            partySize: p.partySize,
+            reservationKind: p.reservationKind,
+            guestName: p.guestName,
+            shortCode: p.shortCode,
+            decisionNote: p.decisionNote,
+            actionUrl: p.actionUrl
+        });
+    };
 
 /** Selectors of the community notification types. */
 export const COMMUNITY_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
@@ -184,6 +208,13 @@ export const COMMUNITY_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
             editorUrl: p.editorUrl
         });
     },
+    venue_reservation_requested: venueReservationSelector('requested'),
+    venue_reservation_new: venueReservationSelector('new'),
+    venue_reservation_accepted: venueReservationSelector('accepted'),
+    venue_reservation_rejected: venueReservationSelector('rejected'),
+    venue_reservation_expired: venueReservationSelector('expired'),
+    venue_reservation_cancelled_by_venue: venueReservationSelector('cancelledByVenue'),
+    venue_reservation_cancelled_by_guest: venueReservationSelector('cancelledByGuest'),
     listing_review_received: ({ payload }) => {
         const { recipientName } = payload;
         const p = payload as ListingReviewReceivedPayload;

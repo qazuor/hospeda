@@ -51,7 +51,8 @@
             "hostPanel": "Host panel",
             "venueBoard": "Venues board",
             "experienceBoard": "Experiences board",
-            "reviews": "Reviews"
+            "reviews": "Reviews",
+            "reservations": "Bookings"
         }
     },
     "editorHub": {
@@ -3046,5 +3047,33 @@
         "cannotCancel": "You can cancel up to 2 hours before the start.",
         "cancelled": "Sign-up cancelled.",
         "seeVenue": "See the venue"
+    },
+    "venueReservations": {
+        "title": "Tables and VIP",
+        "description": "Follow your table or VIP requests and cancel the ones you no longer need.",
+        "empty": "You have not made any bookings yet.",
+        "emptyHint": "When you ask for a table or a VIP spot from a venue page, you will see it here.",
+        "discover": "Browse eat and go out",
+        "loading": "Loading your bookings...",
+        "errorTitle": "We could not load your bookings",
+        "errorDescription": "Please try again in a few minutes.",
+        "retry": "Retry",
+        "code": "Code {{code}}",
+        "when": "{{date}} at {{time}}",
+        "people_one": "{{count}} guest",
+        "people_other": "{{count}} guests",
+        "cancel": "Cancel booking",
+        "cancelling": "Cancelling...",
+        "cancelConfirm": "Confirm cancellation",
+        "keep": "Keep it",
+        "cancelDeadline": "You can cancel up to 2 hours before arrival.",
+        "cancelClosed": "It can no longer be cancelled from here. Contact the venue.",
+        "cancelledNow": "We cancelled your booking.",
+        "cancelFailed": "We could not cancel. Please try again.",
+        "decisionNote": "Venue reason: {{note}}",
+        "yourNote": "Your note: {{note}}",
+        "pendingHint": "The venue replies within 24 hours.",
+        "viewVenue": "View the venue",
+        "guestListHeading": "Guest lists"
     }
 }

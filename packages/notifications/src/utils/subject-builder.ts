@@ -122,6 +122,14 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     // HOS-2192: localised in the template; the payload carries the built subject.
     [NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED]: '{decisionSubject}',
     [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: '{decisionSubject}',
+    // HOS-2275: localised in the template; the payload carries the built subject.
+    [NotificationType.VENUE_RESERVATION_REQUESTED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_NEW]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_ACCEPTED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_REJECTED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_EXPIRED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST]: '{noticeSubject}',
     // HOS-3050: localised in the template; the payload carries the built subject.
     [NotificationType.LISTING_REVIEW_RECEIVED]: '{reviewSubject}',
     // HOS-2589: localised in the template; the payload carries the built subject.

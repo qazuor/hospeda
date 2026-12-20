@@ -47,9 +47,12 @@ const ISLANDS: Readonly<Record<string, string>> = {
     VenuePromotionsManager: 'src/components/venue/VenuePromotionsManager.client.tsx',
     VenueMenuManager: 'src/components/venue/VenueMenuManager.client.tsx',
     VenueDailySpecialsManager: 'src/components/venue/VenueDailySpecialsManager.client.tsx',
+    VenueEventsManager: 'src/components/venue/VenueEventsManager.client.tsx',
     // HOS-2265 mounts the agenda editor through this tab pair (Agenda /
     // Estadísticas), so the save-bar signal is one hop down in `VenueEventsManager`.
-    VenueEventsSection: 'src/components/venue/VenueEventsSection.client.tsx'
+    VenueEventsSection: 'src/components/venue/VenueEventsSection.client.tsx',
+    VenueReservationSettingsForm:
+        'src/components/account/reservations/VenueReservationSettingsForm.client.tsx'
 };
 
 const EDITORS: readonly {
@@ -97,10 +100,11 @@ const PAGES = EDITORS.flatMap(({ dir, registries }) =>
 );
 
 describe('editor save signal per page (HOS-2487, AC-3)', () => {
-    it('covers all 33 section pages', () => {
+    it('covers all 34 section pages', () => {
         // 31 + `reputacion` (HOS-3048: venue/experience external reputation).
         // 32 + `salidas` (HOS-1040: experience scheduled departures).
-        expect(PAGES).toHaveLength(33);
+        // 34 = 33 + `reservas` (HOS-2275: venue table and VIP reservation capacity).
+        expect(PAGES).toHaveLength(34);
     });
 
     it('the shell mounts the shared chip for auto and bar sections, preserving SSR', () => {

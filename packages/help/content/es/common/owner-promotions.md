@@ -45,6 +45,7 @@ related:
   - change-plan
   - pause-resume
   - venue-guest-list
+  - venue-reservations
 covers:
   - "entitlement:create_promotions"
   - "entitlement:vip_only_promotions"

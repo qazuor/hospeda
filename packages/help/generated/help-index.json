@@ -1,5 +1,5 @@
 {
-  "contentHash": "c480558a30a66e9c0b9968fa233961925e103ca26003259de4f4cf755e697217",
+  "contentHash": "ce0db798f7668e0711a3667f7b03acdd14585a23e73f151aac8a0379c21d386e",
   "locales": {
     "es": [
       {
@@ -1594,7 +1594,8 @@
         "related": [
           "change-plan",
           "pause-resume",
-          "venue-guest-list"
+          "venue-guest-list",
+          "venue-reservations"
         ],
         "reviewedAt": "2026-12-19",
         "sections": {
@@ -2314,6 +2315,74 @@
         },
         "summary": "Cómo abrir una lista de invitados en un evento de tu comercio, qué ves de cada persona anotada y qué pasa con el cupo, la asistencia y los datos.",
         "title": "Armar una lista de invitados para un evento nocturno",
+        "translation": null,
+        "verticals": [
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
+          "entitlement:venue_reservations"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Reservas de tu comercio",
+            "section": "reservations",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [
+          "section:venue.reservas"
+        ],
+        "folder": "venue",
+        "id": "venue-reservations",
+        "keywords": [
+          "reserva de mesa",
+          "reservas de mesa",
+          "reserva de sector",
+          "reservas de sector",
+          "aforo por noche",
+          "solicitud de reserva",
+          "aceptar reserva",
+          "rechazar reserva",
+          "marcar asistencia",
+          "marcar ausencia",
+          "no show"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "change-plan",
+          "owner-promotions"
+        ],
+        "reviewedAt": "2026-12-19",
+        "sections": {
+          "canDo": "Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector reservado (si es de noche) y responderlos desde tu cuenta. Primero definís el aforo en {{link:section:venue:reservas|la sección «Reservas» del editor}}. Después atendés los pedidos en la página «Reservas» de tu local, que abrís desde las herramientas de la ficha.",
+          "expect": "- Es un pedido, no una confirmación automática: el cliente ve que tenés un día para responder. Si no respondés a tiempo, el pedido vence solo y el cliente recibe un correo.\n- Los pedidos pendientes también ocupan lugar en el aforo de esa noche, para que no te lleguen más personas de las que podés recibir.\n- Los clientes piden con unas horas de anticipación y hasta dos meses antes. Pueden cancelar hasta dos horas antes de la llegada, y vos podés cancelar cuando quieras.\n- De cada cliente ves el nombre y el teléfono que dejó, la cantidad de personas, una nota y un código corto. No ves su correo.\n- Junto a cada cliente ves cuántas veces se marcó su ausencia en tu local. Es solo informativo: no bloquea nada.\n- Las reservas ya recibidas siguen siendo tuyas aunque tu plan cambie: podés aceptarlas, cancelarlas o marcarlas.\n- Pasados unos tres meses de la fecha de la reserva, los datos personales del cliente se borran.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "En la sección «Reservas» del editor cargá cuántas personas podés recibir por noche (un solo número para todo el local) y dejá activado «Recibir solicitudes de reserva». Guardá.",
+              "Cuando entra un pedido te llega un correo. Abrí la página «Reservas» de tu local y elegí el día: ves los pedidos agrupados por hora de llegada y cuántos están pendientes.",
+              "En cada pedido pendiente tocá «Aceptar» o «Rechazar». Al rechazar podés escribir un motivo, que es opcional y lo ve el cliente.",
+              "Cuando el cliente llega, marcá «Marcar asistencia». Si no se presenta, marcá «Marcar ausencia».",
+              "Si necesitás anular una reserva, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo."
+            ]
+          },
+          "notExpect": "- Cargar vos mismo una reserva a mano: los pedidos entran solo desde tu ficha pública.\n- Cobrar o señar desde Hospeda: las reservas no incluyen pagos.\n- Que el aforo se descuente de una lista de invitados: son números separados.\n- Ver el correo del cliente. Hablá con él por el teléfono que dejó.",
+          "troubleshooting": "### No puedo editar el aforo y aparece un candado {#plan}\n\nTu plan no incluye las reservas. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}. Con el candado, los pedidos que ya recibiste siguen disponibles en la página «Reservas», pero la ficha deja de mostrar el botón «Reservar» y no entran pedidos nuevos.\n\n### El botón «Reservar» no aparece en mi ficha {#sin-boton}\n\nEl botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y si «Recibir solicitudes de reserva» está activado. Revisá esas tres cosas en la sección «Reservas».\n\n### Acepté un pedido y me dice que ya cambió de estado {#cambio}\n\nEl cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real.\n\n### Cuidá el acceso a tu cuenta {#clave}\n\nNo compartas tu contraseña con el personal. Quien atiende las reservas tiene que usar su propio acceso: así nadie más puede cambiar tu local."
+        },
+        "summary": "Cómo configurar el aforo por noche, responder las solicitudes de reserva y marcar la asistencia desde tu cuenta.",
+        "title": "Recibir reservas de mesa en tu local",
         "translation": null,
         "verticals": [
           "venue"

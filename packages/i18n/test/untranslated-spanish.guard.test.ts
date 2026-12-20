@@ -58,6 +58,10 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Publicar: ['pt'],
     // HOS-2589 promotion labels: loanwords and same-spelling Portuguese.
     VIP: ['en', 'pt'],
+    // HOS-2275 reservation kind: the same word in Brazilian Portuguese.
+    Mesa: ['pt'],
+    // HOS-2275 hub tool: the same spelling in Brazilian Portuguese.
+    Reservas: ['pt'],
     Promo: ['en', 'pt'],
     'Para todos': ['pt'],
     // HOS-2985 What's New section heading and filter chip: identical spelling in Brazilian Portuguese.

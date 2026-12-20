@@ -1,0 +1,269 @@
+/* ──────────────────────────────────────────────────────────────────────────
+ * "Reservar" entry point of the public venue page (HOS-2275): the trigger, the
+ * sign-in link and the native <dialog> with the request form. Same tokens and
+ * visual language as the venue review form, so the two feel like one family.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+.trigger,
+.signIn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    color: var(--accent-foreground, #fff);
+    background-color: var(--brand-accent);
+    border: none;
+    border-radius: var(--radius-button, 10px);
+    padding: var(--space-2, 8px) var(--space-5, 20px);
+    cursor: pointer;
+    text-decoration: none;
+    transition:
+        transform var(--duration-fast, 0.15s) ease,
+        filter var(--duration-fast, 0.15s) ease;
+}
+
+.trigger:hover,
+.signIn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+}
+
+.trigger:focus-visible,
+.signIn:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.dialog {
+    width: min(520px, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-card, 20px);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+    box-shadow:
+        0 10px 30px -5px rgba(0, 0, 0, 0.18),
+        0 4px 12px -2px rgba(0, 0, 0, 0.12);
+}
+
+.dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px);
+}
+
+.inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 16px);
+    padding: var(--space-5, 20px);
+}
+
+.header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+}
+
+.title {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.125rem;
+    color: var(--core-foreground);
+    margin: 0;
+    line-height: 1.25;
+}
+
+.close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md, 10px);
+    color: var(--core-muted-foreground);
+    cursor: pointer;
+}
+
+.close:hover {
+    background-color: var(--core-foreground-a05);
+    color: var(--core-foreground);
+}
+
+.close:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.notice {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--core-foreground);
+    margin: 0;
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    background: var(--brand-accent-a08);
+    border: 1px solid var(--brand-accent-a20);
+    border-radius: var(--radius-button, 10px);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3, 12px);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3, 12px);
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kindOption {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--core-foreground);
+}
+
+.label {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    color: var(--core-foreground);
+}
+
+.hint {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: var(--core-muted-foreground);
+}
+
+.input {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--core-foreground);
+    background-color: var(--core-background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 10px);
+    padding: 10px var(--space-3, 12px);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.input:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px var(--brand-primary-a15);
+}
+
+/* The availability line is text first; the colour only reinforces it. */
+.availability {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    margin: 0;
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    border-radius: var(--radius-md, 10px);
+    background-color: var(--core-foreground-a05);
+    color: var(--core-foreground);
+}
+
+.availability[data-state="available"] {
+    background-color: var(--brand-primary-a08);
+    color: var(--brand-primary-link);
+}
+
+.availability[data-state="unavailable"] {
+    background-color: var(--brand-accent-a08);
+    color: var(--brand-accent);
+}
+
+.error {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    color: var(--brand-accent);
+    background-color: var(--brand-accent-a08);
+    border: 1px solid var(--brand-accent-a25);
+    border-radius: var(--radius-md, 10px);
+    padding: 10px var(--space-3, 12px);
+    margin: 0;
+}
+
+.submit {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    color: var(--accent-foreground, #fff);
+    background-color: var(--brand-accent);
+    border: none;
+    border-radius: var(--radius-button, 10px);
+    padding: 12px var(--space-5, 20px);
+    cursor: pointer;
+}
+
+.submit:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.success {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    color: var(--core-foreground);
+}
+
+.success p {
+    margin: 0;
+}
+
+.successTitle {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    margin: 0;
+}
+
+.code {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.link {
+    color: var(--brand-primary-link);
+    font-weight: 600;
+}

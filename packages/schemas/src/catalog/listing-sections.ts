@@ -222,6 +222,22 @@ export const LISTING_SECTIONS = {
             readOnlyFields: [],
             order: 17,
             group: 'property'
+        },
+        {
+            // HOS-2275: table or VIP reservations. Like the promotions section it has NO
+            // venue-payload field: the routes are `/venues/{id}/reservation-settings` and
+            // `/venues/{id}/reservations`. It belongs to BOTH public business lines (food
+            // offers tables, nightlife offers VIP), so `common` stays false and the lines
+            // list it. Only writing the capacity needs the key; the transitions on rows
+            // that already exist stay allowed after a plan downgrade (`delete` intent).
+            id: 'reservations',
+            vertical: 'venue',
+            common: false,
+            entitlementKey: K.VENUE_RESERVATIONS,
+            fields: [],
+            readOnlyFields: [],
+            order: 18,
+            group: 'content'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
     experience: [

@@ -38,6 +38,8 @@ const verticalTables = {
         ['venue_menu_items', 'venue_id'],
         ['venue_daily_specials', 'venue_id'],
         ['venue_events', 'venue_id'],
+        ['venue_reservation', 'venue_id'],
+        ['venue_reservation_setting', 'venue_id'],
         // HOS-2270: no FK, deleted by (entity_type, entity_id).
         ['owner_promotions', 'entity_id']
     ],
@@ -119,6 +121,9 @@ async function insertRow(
         venue_menu_items: sql`WITH section AS (INSERT INTO venue_menu_sections (venue_id, name, display_order) VALUES (${listingId}, 'fixture item section', 0) RETURNING id) INSERT INTO venue_menu_items (section_id, venue_id, name, display_order) SELECT id, ${listingId}, 'fixture', 0 FROM section RETURNING id`,
         venue_daily_specials: sql`INSERT INTO venue_daily_specials (venue_id, title, valid_from, valid_until, display_order) VALUES (${listingId}, 'fixture', '2026-10-13', '2026-10-13', 0) RETURNING id`,
         venue_events: sql`INSERT INTO venue_events (venue_id, title, recurrence, date, start_time, display_order) VALUES (${listingId}, 'fixture', 'once', '2026-10-13', '12:00', 0) RETURNING id`,
+        // HOS-2275: a reservation carries a guest's PII and goes with the content.
+        venue_reservation: sql`INSERT INTO venue_reservation (venue_id, user_id, kind, reservation_date, reservation_time, party_size, contact_name, contact_phone, short_code, requested_at, expires_at) VALUES (${listingId}, ${ownerId}, 'TABLE', '2026-10-13', '21:00', 2, 'fixture', '+5493442123456', ${crypto.randomUUID().replaceAll('-', '').slice(0, 8)}, '2026-10-12T10:00:00Z', '2026-10-13T10:00:00Z') RETURNING id`,
+        venue_reservation_setting: sql`INSERT INTO venue_reservation_setting (venue_id, total_capacity) VALUES (${listingId}, 40) RETURNING id`,
         experience_certificates: sql`INSERT INTO experience_certificates (experience_id, recipient_name, completed_at) VALUES (${listingId}, 'fixture', '2026-10-12') RETURNING id`
     };
     const result = await tx.execute(sqlByTable[table]!);

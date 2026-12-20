@@ -926,6 +926,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `destination-weather-fetch` | content | `0 6,18 * * *` | `apps/api/src/cron/jobs/destination-weather-fetch.job.ts` |
 | `host-trade-stats-reconcile` | content | `0 5 * * 1` | `apps/api/src/cron/jobs/host-trade-stats-reconcile.job.ts` |
 | `host-trade-usage-expiry` | content | `15 4 * * *` | `apps/api/src/cron/jobs/host-trade-usage-expiry.job.ts` |
+| `venue-reservation-expiry` | content | `*/15 * * * *` | `apps/api/src/cron/jobs/venue-reservation-expiry.job.ts` (HOS-2275) |
 | `poll-apify-reputation-runs` | content | `*/2 * * * *` | `apps/api/src/cron/jobs/poll-apify-reputation-runs.job.ts` |
 | `refresh-external-reputation` | content | `0 2 * * 1` | `apps/api/src/cron/jobs/refresh-external-reputation.job.ts` |
 | `social-publish-dispatch` | content | `*/5 * * * *` | `apps/api/src/cron/jobs/social-publish-dispatch.job.ts` |
@@ -946,6 +947,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `page-revalidation` | search-cache | `0 * * * *` | `apps/api/src/cron/jobs/page-revalidation.job.ts` |
 | `search-index-refresh` | search-cache | `0 */6 * * *` | `apps/api/src/cron/jobs/search-index-refresh.job.ts` |
 | `ai-listing-questions-retention` | system | `45 3 * * *` | `apps/api/src/cron/jobs/ai-listing-questions-retention.job.ts` |
+| `venue-reservation-retention` | system | `30 4 * * *` | `apps/api/src/cron/jobs/venue-reservation-retention.job.ts` (HOS-2275) |
 | `app-log-purge` | system | `0 5 * * *` | `apps/api/src/cron/jobs/app-log-purge.job.ts` |
 | `conversation-token-cleanup` | system | `0 3 * * *` | `apps/api/src/cron/jobs/conversation-token-cleanup.job.ts` |
 | `db-timeouts-probe-budget` | system | manual only (`scheduled: false`) | `apps/api/src/cron/jobs/db-timeouts-probe-budget.job.ts` (HOS-2950: runs `pg_sleep` under `withStatementBudget` and expects SQLSTATE 57014, then an exhausted budget that refuses SQL. Touches no data. Dispatch: `hops --target=staging cron-trigger db-timeouts-probe-budget --yes`) |
