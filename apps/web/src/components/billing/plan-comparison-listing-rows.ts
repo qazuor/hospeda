@@ -5,7 +5,7 @@
  * 500-line budget; `plan-comparison-rows.ts` re-exports every name, so importers are unchanged.
  */
 
-import { EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
+import { EntitlementKeyEnum, LimitKeyEnum, resolveSectionBusinessLines } from '@repo/schemas';
 import { buildCatalogComparisonGroup } from './plan-comparison-catalog-rows';
 import type { GroupConfig, RowConfig } from './plan-comparison-rows';
 
@@ -50,6 +50,57 @@ export const VENUE_LISTING_ROWS: readonly RowConfig[] = [
         labelKey: 'billing.comparison.row.basicStats',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.VIEW_BASIC_STATS },
         status: 'available'
+    }
+];
+
+/**
+ * What a venue tier adds for the owner who runs events (HOS-2262). Every value comes from the
+ * plan's own limits and entitlements; the notice rows stay hidden until a plan grants them, so
+ * the table never advertises a tool nobody can buy yet.
+ */
+export const VENUE_EVENT_ROWS: readonly RowConfig[] = [
+    {
+        id: 'venueActiveEventsLimit',
+        labelKey: 'billing.comparison.row.venueActiveEventsLimit',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_VENUE_ACTIVE_EVENTS },
+        status: 'available'
+    },
+    {
+        id: 'venueEventStats',
+        labelKey: 'billing.comparison.row.venueEventStats',
+        // Sold on its own as the `advanced-stats-venue` add-on, so a plan without it reads
+        // «con complemento» instead of «no incluido».
+        cell: {
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.VENUE_EVENT_STATS,
+            addonOffered: true
+        },
+        status: 'available'
+    },
+    {
+        id: 'venueEventNotifications',
+        labelKey: 'billing.comparison.row.venueEventNotifications',
+        cell: { kind: 'entitlement', key: EntitlementKeyEnum.VENUE_EVENT_NOTIFICATIONS },
+        status: 'available',
+        hideUntilGranted: true
+    },
+    {
+        id: 'venueGuestListLimit',
+        labelKey: 'billing.comparison.row.venueGuestListLimit',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_VENUE_GUEST_LIST_SIZE },
+        status: 'available',
+        hideUntilGranted: true,
+        // Same «solo para locales de noche» mark as the guest list row, from the catalog.
+        lineMarks: resolveSectionBusinessLines({ vertical: 'venue', sectionId: 'guestList' }).map(
+            (line) => ({ value: line.value, urlSlug: line.urlSlug })
+        )
+    },
+    {
+        id: 'venueEventNotificationsLimit',
+        labelKey: 'billing.comparison.row.venueEventNotificationsLimit',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_VENUE_EVENT_NOTIFICATIONS_PER_MONTH },
+        status: 'available',
+        hideUntilGranted: true
     }
 ];
 
@@ -118,6 +169,17 @@ function listingExtrasRows({
 }): readonly RowConfig[] {
     return [
         {
+            id: 'vipOnlyPromotions',
+            labelKey: 'billing.comparison.row.vipOnlyPromotions',
+            // HOS-2706: included in Premium, sold as the `solo-vip` add-on for the other tiers.
+            cell: {
+                kind: 'entitlement',
+                key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS,
+                addonOffered: true
+            },
+            status: 'available'
+        },
+        {
             id: 'ownVideo',
             labelKey: 'billing.comparison.row.ownVideo',
             cell: { kind: 'entitlement', key: ownVideoKey, addonOffered: true },
@@ -141,6 +203,7 @@ function listingExtrasRows({
 export const VENUE_GROUPS: readonly GroupConfig[] = [
     { id: 'venueListing', rows: VENUE_LISTING_ROWS },
     buildCatalogComparisonGroup({ vertical: 'venue' }),
+    { id: 'venueEvents', rows: VENUE_EVENT_ROWS },
     {
         id: 'listingExtras',
         rows: listingExtrasRows({
