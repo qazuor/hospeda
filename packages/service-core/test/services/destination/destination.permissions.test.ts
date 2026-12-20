@@ -45,19 +45,55 @@ describe('Destination Permission Helpers', () => {
             const destination = createTestDestination({ visibility: VisibilityEnum.PUBLIC });
             expect(() => checkCanViewDestination(actor, destination)).not.toThrow();
         });
-        it('denies viewing a private destination without permission', () => {
+        // HOS-3169: every destination the public cannot see answers NOT_FOUND,
+        // never FORBIDDEN (a 403 confirms the id exists). The destination stays
+        // otherwise public, so each case isolates ONE hidden column.
+        it.each([
+            { label: 'PRIVATE visibility', patch: { visibility: VisibilityEnum.PRIVATE } },
+            { label: 'RESTRICTED visibility', patch: { visibility: VisibilityEnum.RESTRICTED } },
+            {
+                label: 'PENDING moderation',
+                patch: { moderationState: ModerationStatusEnum.PENDING }
+            },
+            {
+                label: 'REJECTED moderation',
+                patch: { moderationState: ModerationStatusEnum.REJECTED }
+            },
+            { label: 'DRAFT lifecycle', patch: { lifecycleState: LifecycleStatusEnum.DRAFT } },
+            {
+                label: 'INACTIVE lifecycle',
+                patch: { lifecycleState: LifecycleStatusEnum.INACTIVE }
+            },
+            { label: 'ARCHIVED lifecycle', patch: { lifecycleState: LifecycleStatusEnum.ARCHIVED } }
+        ] as const)('answers NOT_FOUND to a guest for a $label destination (HOS-3169)', ({
+            patch
+        }) => {
+            // Arrange
             const actor = createActor({ permissions: [] });
-            const destination = createTestDestination({ visibility: VisibilityEnum.PRIVATE });
-            try {
-                checkCanViewDestination(actor, destination);
-                throw new Error('Should have thrown');
-            } catch (err: unknown) {
-                expect(err).toBeInstanceOf(ServiceError);
-                if (err instanceof ServiceError) {
-                    expect(err.code).toBe(ServiceErrorCode.FORBIDDEN);
-                    expect(err.message).toBe('FORBIDDEN: Permission denied to view destination');
-                }
-            }
+            const destination = createTestDestination(patch);
+
+            // Act
+            const act = () => checkCanViewDestination(actor, destination);
+
+            // Assert
+            expect(act).toThrowError(expect.objectContaining({ code: ServiceErrorCode.NOT_FOUND }));
+        });
+
+        it.each([
+            PermissionEnum.DESTINATION_VIEW_ALL,
+            PermissionEnum.DESTINATION_VIEW_PRIVATE,
+            PermissionEnum.DESTINATION_VIEW_DRAFT
+        ])('lets an actor with %s read a PENDING + DRAFT + PRIVATE destination', (permission) => {
+            // Arrange
+            const actor = createActor({ permissions: [permission] });
+            const destination = createTestDestination({
+                visibility: VisibilityEnum.PRIVATE,
+                moderationState: ModerationStatusEnum.PENDING,
+                lifecycleState: LifecycleStatusEnum.DRAFT
+            });
+
+            // Act + Assert
+            expect(() => checkCanViewDestination(actor, destination)).not.toThrow();
         });
         it('allows viewing a private destination with permission', () => {
             const actor = createActor({ permissions: [PermissionEnum.DESTINATION_VIEW_PRIVATE] });

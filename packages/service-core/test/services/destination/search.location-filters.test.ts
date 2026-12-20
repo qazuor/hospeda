@@ -20,6 +20,15 @@ const mockLogger = createLoggerMock();
 /** Renders one condition to SQL text plus bound params. */
 const render = (condition: unknown) => new PgDialect().sqlToQuery(condition as SQL);
 
+/**
+ * HOS-3169: the public list always ends its conditions with the "no hidden
+ * ancestor" predicate. These helpers split it off the caller's conditions.
+ */
+const isPublicAncestry = (condition: unknown) =>
+    render(condition).sql.includes('"ancestry_destination"');
+const callerConditions = (conditions: SQL[] | undefined) =>
+    (conditions ?? []).filter((c) => !isPublicAncestry(c));
+
 describe('destination location filters (HOS-1899)', () => {
     let service: DestinationService;
     let model: ReturnType<typeof createModelMock>;
@@ -81,10 +90,11 @@ describe('destination location filters (HOS-1899)', () => {
             ];
             expect(where).not.toHaveProperty('city');
             expect(where).not.toHaveProperty('state');
-            expect(additional?.map((c) => render(c).params)).toEqual([
+            expect(callerConditions(additional).map((c) => render(c).params)).toEqual([
                 ['state', 'ER'],
                 ['city', 'CDU']
             ]);
+            expect(additional?.filter(isPublicAncestry)).toHaveLength(1);
         });
 
         it('keeps the text search condition next to the location conditions', async () => {
@@ -92,77 +102,53 @@ describe('destination location filters (HOS-1899)', () => {
 
             await service.search(actor, { q: 'rio', city: 'CDU', page: 1, pageSize: 10 });
 
-            const additional = (model.findAll as Mock).mock.calls[0]?.[2] as SQL[];
+            const additional = callerConditions((model.findAll as Mock).mock.calls[0]?.[2]);
             expect(additional).toHaveLength(2);
             expect(additional.map((c) => render(c).sql).join(' ')).toContain(
                 'lower("destinations"."location"->>$'
             );
         });
 
-        it('passes no additional conditions when no location filter is set', async () => {
+        it('passes only the public ancestry condition when no location filter is set', async () => {
             await service.search(actor, { isFeatured: true, page: 1, pageSize: 10 });
 
-            expect((model.findAll as Mock).mock.calls[0]?.[2]).toBeUndefined();
+            const additional = (model.findAll as Mock).mock.calls[0]?.[2] as SQL[];
+            expect(additional).toHaveLength(1);
+            expect(isPublicAncestry(additional[0])).toBe(true);
         });
     });
 
-    describe('search with ancestorId (in-memory branch)', () => {
-        const at = (id: string, city: string, isFeatured: boolean) => ({
-            id,
-            name: id,
-            isFeatured,
-            // Public rows: the branch also applies the public read floor (HOS-3154).
-            ...PUBLIC_READ_FLOOR,
-            location: { city, state: 'ER', country: 'Argentina' }
-        });
+    describe('search with ancestorId (SQL subtree, HOS-3169)', () => {
+        const ANCESTOR_ID = '00000000-0000-4000-8000-000000000001';
 
-        beforeEach(() => {
-            model.findDescendants = vi
-                .fn()
-                .mockResolvedValue([
-                    at('a', 'Colón', true),
-                    at('b', 'Concordia', false),
-                    at('c', 'colón', false)
-                ]);
-        });
-
-        it('filters descendants by city, trimmed and case-insensitive, with a matching total', async () => {
-            const result = await service.search(actor, {
-                ancestorId: '00000000-0000-4000-8000-000000000001',
+        it('keeps the location conditions next to the subtree conditions, in SQL', async () => {
+            await service.search(actor, {
+                ancestorId: ANCESTOR_ID,
                 city: ' COLÓN ',
+                isFeatured: true,
                 page: 1,
                 pageSize: 10
             });
 
-            expect(result.data?.items.map((d) => d.id)).toEqual(['a', 'c']);
-            expect(result.data?.total).toBe(2);
+            const [where, , additional] = (model.findAll as Mock).mock.calls[0] as [
+                Record<string, unknown>,
+                unknown,
+                SQL[]
+            ];
+            expect(where).toEqual({ isFeatured: true, deletedAt: null, ...PUBLIC_READ_FLOOR });
+            const rendered = callerConditions(additional).map((c) => render(c));
+            expect(rendered.some((r) => r.sql.includes('"subtree_destination"'))).toBe(true);
+            expect(rendered.some((r) => r.params.includes('COLÓN'))).toBe(true);
+            expect(additional.filter(isPublicAncestry)).toHaveLength(1);
         });
 
-        it('is accent-sensitive', async () => {
-            const result = await service.search(actor, {
-                ancestorId: '00000000-0000-4000-8000-000000000001',
-                city: 'colon',
-                page: 1,
-                pageSize: 10
-            });
+        it('no longer loads the descendants in memory', async () => {
+            model.findDescendants = vi.fn();
 
-            expect(result.data?.items).toHaveLength(0);
-            expect(result.data?.total).toBe(0);
-        });
+            await service.search(actor, { ancestorId: ANCESTOR_ID, page: 1, pageSize: 10 });
 
-        it.each([
-            [true, ['a']],
-            [false, ['b', 'c']]
-        ])('filters descendants by isFeatured=%s', async (isFeatured, ids) => {
-            const result = await service.search(actor, {
-                ancestorId: '00000000-0000-4000-8000-000000000001',
-                isFeatured,
-                page: 1,
-                pageSize: 10
-            });
-
-            expect(result.data?.items.map((d) => d.id)).toEqual(ids);
-            expect(result.data?.total).toBe(ids.length);
+            expect(model.findDescendants).not.toHaveBeenCalled();
+            expect(model.findAll).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -175,10 +161,13 @@ describe('destination location filters (HOS-1899)', () => {
                 { additionalConditions?: SQL[] } | undefined
             ];
             expect(where).toEqual({ deletedAt: null, ...PUBLIC_READ_FLOOR });
-            expect(options?.additionalConditions?.map((c) => render(c).params)).toEqual([
+            expect(
+                callerConditions(options?.additionalConditions).map((c) => render(c).params)
+            ).toEqual([
                 ['state', 'ER'],
                 ['city', 'CDU']
             ]);
+            expect(options?.additionalConditions?.filter(isPublicAncestry)).toHaveLength(1);
         });
     });
 

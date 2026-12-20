@@ -1,9 +1,13 @@
 import type { DrizzleClient } from '@repo/db';
 import {
     AccommodationModel,
+    buildDestinationSubtreeCondition,
+    buildPublicDestinationCondition,
     buildSearchCondition,
     DestinationFaqModel,
     DestinationModel,
+    destinations as destinationsTable,
+    ne,
     withTransaction
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
@@ -82,7 +86,7 @@ import type {
 } from '../../types';
 import { ServiceError } from '../../types';
 import { checkCanFindOptions, serviceLogger } from '../../utils';
-import { applyPublicReadFloor, PUBLIC_READ_FLOOR } from '../moderation/public-read-floor';
+import { applyPublicReadFloor } from '../moderation/public-read-floor';
 import { generateDestinationSlug } from './destination.helpers';
 import {
     computeHierarchyLevel,
@@ -90,10 +94,7 @@ import {
     computeHierarchyPathIds,
     isValidParentChildRelation
 } from './destination.hierarchy.helpers';
-import {
-    buildDestinationLocationConditions,
-    matchesDestinationLocation
-} from './destination.location-filters';
+import { buildDestinationLocationConditions } from './destination.location-filters';
 import {
     normalizeCreateInput,
     normalizeListInput,
@@ -101,6 +102,7 @@ import {
     normalizeViewInput
 } from './destination.normalizers';
 import {
+    canViewHiddenDestinations,
     checkCanAdminList,
     checkCanCountDestinations,
     checkCanCreateDestination,
@@ -272,8 +274,76 @@ export class DestinationService extends BaseCrudService<
     protected _canRestore(actor: Actor, entity: Destination): void {
         checkCanRestoreDestination(actor, entity);
     }
-    protected _canView(actor: Actor, entity: Destination): void {
-        checkCanViewDestination(actor, entity);
+    protected async _canView(actor: Actor, entity: Destination): Promise<void> {
+        await this._assertCanViewDestination({ actor, destination: entity });
+    }
+
+    /**
+     * The view gate of every single-destination read (detail by id, slug and
+     * path, and the reads built on one destination). The row must pass
+     * {@link checkCanViewDestination}; for an actor without a destination view
+     * permission, every ancestor must be public too, so a city under a hidden
+     * department answers NOT_FOUND like the department itself (HOS-3169).
+     *
+     * @param input - The actor, the loaded row and an optional transaction.
+     * @throws {ServiceError} NOT_FOUND / GONE when the actor may not see it.
+     */
+    private async _assertCanViewDestination({
+        actor,
+        destination,
+        tx
+    }: {
+        readonly actor: Actor;
+        readonly destination: Destination;
+        readonly tx?: ServiceContext['tx'];
+    }): Promise<void> {
+        checkCanViewDestination(actor, destination);
+        if (canViewHiddenDestinations(actor) || !destination.pathIds) return;
+        const visible = await this._isPubliclyVisible({ destinationId: destination.id, tx });
+        if (!visible) {
+            throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Destination not found');
+        }
+    }
+
+    /**
+     * Whether the public can see a destination: live, APPROVED + PUBLIC +
+     * ACTIVE, and no hidden ancestor (`buildPublicDestinationCondition`).
+     * One COUNT query, whatever the depth.
+     *
+     * @param input - The destination id and an optional transaction.
+     * @returns `true` when the destination is public.
+     */
+    private async _isPubliclyVisible({
+        destinationId,
+        tx
+    }: {
+        readonly destinationId: string;
+        readonly tx?: ServiceContext['tx'];
+    }): Promise<boolean> {
+        const count = await this.model.count(
+            { id: destinationId },
+            { additionalConditions: [buildPublicDestinationCondition()], tx }
+        );
+        return count > 0;
+    }
+
+    /**
+     * Throws NOT_FOUND unless the public can see the destination. The guard of
+     * the public hierarchy reads (HOS-3169).
+     *
+     * @param input - The destination id and an optional transaction.
+     * @throws {ServiceError} NOT_FOUND when the destination is not public.
+     */
+    private async _assertPubliclyVisible(input: {
+        readonly destinationId: string;
+        readonly tx?: ServiceContext['tx'];
+    }): Promise<void> {
+        if (!(await this._isPubliclyVisible(input))) {
+            throw new ServiceError(
+                ServiceErrorCode.NOT_FOUND,
+                `Destination not found: ${input.destinationId}`
+            );
+        }
     }
     protected _canList(actor: Actor): void {
         checkCanListDestinations(actor);
@@ -439,65 +509,36 @@ export class DestinationService extends BaseCrudService<
         ];
         const additionalConditions = allConditions.length > 0 ? allConditions : undefined;
 
-        // Special handling for ancestorId (requires LIKE query on pathIds)
-        if (ancestorId) {
-            const descendants = await this.model.findDescendants(ancestorId, {
-                destinationType
-            });
-            // `findDescendants` already drops soft-deleted rows; the public read
-            // floor (HOS-3154) is applied here because this branch filters in memory.
-            let filtered = descendants.filter(
-                (d) =>
-                    d.moderationState === PUBLIC_READ_FLOOR.moderationState &&
-                    d.visibility === PUBLIC_READ_FLOOR.visibility &&
-                    d.lifecycleState === PUBLIC_READ_FLOOR.lifecycleState &&
-                    !d.deletedAt
-            );
-            // Apply remaining equality filters manually
-            if (parentDestinationId) {
-                filtered = filtered.filter((d) => d.parentDestinationId === parentDestinationId);
-            }
-            if (level !== undefined) {
-                filtered = filtered.filter((d) => d.level === level);
-            }
-            if (isFeatured !== undefined) {
-                filtered = filtered.filter((d) => d.isFeatured === isFeatured);
-            }
-            if (locationConditions.length > 0) {
-                filtered = filtered.filter((d) =>
-                    matchesDestinationLocation({
-                        location: d.location,
-                        filters: { state, city }
-                    })
-                );
-            }
-            if (trimmedQ && trimmedQ.length > 0) {
-                const needle = trimmedQ.toLowerCase();
-                filtered = filtered.filter((d) => {
-                    if (d.name?.toLowerCase().includes(needle)) return true;
-                    if (searchScope === 'name') return false;
-                    return d.description?.toLowerCase().includes(needle) ?? false;
-                });
-            }
-            // Manual pagination
-            const total = filtered.length;
-            const items = filtered.slice((page - 1) * pageSize, page * pageSize);
-            return { items, total };
-        }
+        // ancestorId (HOS-3154, HOS-3169): the descendants of the ancestor, in
+        // SQL. `buildDestinationSubtreeCondition` keeps the subtree hierarchical
+        // (a hidden ancestor yields nothing, a row under a hidden destination
+        // between the two is left out); the ancestor itself is not one of its
+        // descendants, so it is excluded.
+        const subtreeConditions = ancestorId
+            ? [
+                  buildDestinationSubtreeCondition({
+                      column: destinationsTable.id,
+                      ancestorId
+                  }),
+                  ne(destinationsTable.id, ancestorId)
+              ]
+            : [];
 
         // This hook backs the PUBLIC list (`adminList` is a separate code path),
         // so the public read floor is applied LAST, on top of the caller's
         // filters, together with `deletedAt IS NULL`: `DestinationModel.findAll`
         // does not exclude soft-deleted rows on its own (HOS-3154). Mirrors the
         // event and post public searches.
+        // HOS-3169: on top of the row floor, no destination above the row may be
+        // hidden either (`buildPublicDestinationCondition`), so a city under a
+        // hidden department stays out and its `path` / `pathIds` never leak it.
         const flooredWhere = applyPublicReadFloor({ ...where, deletedAt: null });
-        return additionalConditions
-            ? this.model.findAll(
-                  flooredWhere,
-                  { page, pageSize, sortBy, sortOrder },
-                  additionalConditions
-              )
-            : this.model.findAll(flooredWhere, { page, pageSize, sortBy, sortOrder });
+        return this.model.findAll(flooredWhere, { page, pageSize, sortBy, sortOrder }, [
+            ...subtreeConditions,
+
+            ...(additionalConditions ?? []),
+            buildPublicDestinationCondition()
+        ]);
     }
 
     /**
@@ -524,12 +565,9 @@ export class DestinationService extends BaseCrudService<
         const locationConditions = buildDestinationLocationConditions({ state, city });
         // Mirror the `_executeSearch` public read floor so `total` stays
         // consistent with the items actually returned (HOS-3154).
-        const count = await this.model.count(
-            applyPublicReadFloor({ ...where, deletedAt: null }),
-            locationConditions.length > 0
-                ? { additionalConditions: [...locationConditions] }
-                : undefined
-        );
+        const count = await this.model.count(applyPublicReadFloor({ ...where, deletedAt: null }), {
+            additionalConditions: [...locationConditions, buildPublicDestinationCondition()]
+        });
         return { count };
     }
 
@@ -637,7 +675,11 @@ export class DestinationService extends BaseCrudService<
                         `Destination with id '${destinationId}' not found.`
                     );
                 }
-                checkCanViewDestination(actor, destination);
+                await this._assertCanViewDestination({
+                    actor,
+                    destination,
+                    tx: resolvedCtx.tx
+                });
                 // HOS-288: this is a genuinely PUBLIC read path
                 // (GET /public/destinations/:id/accommodations — `checkCanViewDestination`
                 // lets a guest through for PUBLIC destinations), so it must be restricted
@@ -692,7 +734,11 @@ export class DestinationService extends BaseCrudService<
                         `Destination with id '${destinationId}' not found.`
                     );
                 }
-                checkCanViewDestination(actor, destination);
+                await this._assertCanViewDestination({
+                    actor,
+                    destination,
+                    tx: resolvedCtx.tx
+                });
                 // findById does not load attractions; fetch the count separately
                 // so the stats card reflects the same number as the public list endpoint.
                 const attractionsMap = await this.model.getAttractionsMap(
@@ -740,7 +786,11 @@ export class DestinationService extends BaseCrudService<
                         `Destination with id '${destinationId}' not found.`
                     );
                 }
-                checkCanViewDestination(actor, destination);
+                await this._assertCanViewDestination({
+                    actor,
+                    destination,
+                    tx: resolvedCtx.tx
+                });
                 if (!destination.location) {
                     this.logger.warn(`Destination ${destination.id} has no location for summary.`);
                     throw new ServiceError(
@@ -805,7 +855,11 @@ export class DestinationService extends BaseCrudService<
                         `Destination with id '${destinationId}' not found.`
                     );
                 }
-                checkCanViewDestination(actor, destination);
+                await this._assertCanViewDestination({
+                    actor,
+                    destination,
+                    tx: resolvedCtx.tx
+                });
                 const map = await this.model.getPointsOfInterestMap(
                     [destinationId],
                     resolvedCtx.tx,
@@ -1495,6 +1549,108 @@ export class DestinationService extends BaseCrudService<
     }
 
     /**
+     * PUBLIC twin of {@link getChildren} (HOS-3169): the destination must be
+     * public (NOT_FOUND otherwise) and only children the public can see are
+     * returned. Public routes call this one; admin routes keep `getChildren`.
+     * @param actor - The actor performing the action
+     * @param params - Input containing destinationId
+     * @param ctx - Optional service context (transaction propagation)
+     */
+    public async getPublicChildren(
+        actor: Actor,
+        params: GetDestinationChildrenInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ children: Destination[] }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'getPublicChildren',
+            input: { actor, ...params },
+            schema: GetDestinationChildrenInputSchema,
+            ctx,
+            execute: async (validData, _actor, resolvedCtx) => {
+                await this._assertPubliclyVisible({
+                    destinationId: validData.destinationId,
+                    tx: resolvedCtx.tx
+                });
+                const children = await this.model.findChildren(
+                    validData.destinationId,
+                    resolvedCtx.tx,
+                    { publicOnly: true }
+                );
+                return { children };
+            }
+        });
+    }
+
+    /**
+     * PUBLIC twin of {@link getDescendants} (HOS-3169): the destination must be
+     * public (NOT_FOUND otherwise) and only descendants the public can see are
+     * returned, so nothing under a hidden destination leaks.
+     * @param actor - The actor performing the action
+     * @param params - Input containing destinationId and optional filters
+     * @param ctx - Optional service context (transaction propagation)
+     */
+    public async getPublicDescendants(
+        actor: Actor,
+        params: GetDestinationDescendantsInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ descendants: Destination[] }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'getPublicDescendants',
+            input: { actor, ...params },
+            schema: GetDestinationDescendantsInputSchema,
+            ctx,
+            execute: async (validData, _actor, resolvedCtx) => {
+                await this._assertPubliclyVisible({
+                    destinationId: validData.destinationId,
+                    tx: resolvedCtx.tx
+                });
+                const descendants = await this.model.findDescendants(
+                    validData.destinationId,
+                    {
+                        maxDepth: validData.maxDepth,
+                        destinationType: validData.destinationType,
+                        publicOnly: true
+                    },
+                    resolvedCtx.tx
+                );
+                return { descendants };
+            }
+        });
+    }
+
+    /**
+     * PUBLIC twin of {@link getAncestors} (HOS-3169): the destination must be
+     * public, which by definition makes every ancestor public; a destination
+     * with a hidden ancestor answers NOT_FOUND instead of exposing it.
+     * @param actor - The actor performing the action
+     * @param params - Input containing destinationId
+     * @param ctx - Optional service context (transaction propagation)
+     */
+    public async getPublicAncestors(
+        actor: Actor,
+        params: GetDestinationAncestorsInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ ancestors: Destination[] }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'getPublicAncestors',
+            input: { actor, ...params },
+            schema: GetDestinationAncestorsInputSchema,
+            ctx,
+            execute: async (validData, _actor, resolvedCtx) => {
+                await this._assertPubliclyVisible({
+                    destinationId: validData.destinationId,
+                    tx: resolvedCtx.tx
+                });
+                const ancestors = await this.model.findAncestors(
+                    validData.destinationId,
+                    resolvedCtx.tx
+                );
+                return { ancestors };
+            }
+        });
+    }
+
+    /**
      * Gets destinations geographically near an anchor destination (HOS-111
      * T-011 — backs the AI search chat's "y en destinos cercanos" follow-up).
      *
@@ -1550,7 +1706,7 @@ export class DestinationService extends BaseCrudService<
             input: { actor, ...params },
             schema: GetDestinationBreadcrumbInputSchema,
             ctx,
-            execute: async (validData, _actor, resolvedCtx) => {
+            execute: async (validData, actorFromRun, resolvedCtx) => {
                 const destination = await this.model.findOne(
                     { id: validData.destinationId },
                     resolvedCtx.tx
@@ -1561,6 +1717,13 @@ export class DestinationService extends BaseCrudService<
                         `Destination not found: ${validData.destinationId}`
                     );
                 }
+                // The breadcrumb names every ancestor, so it is served only when
+                // the actor may see the destination AND its ancestors (HOS-3169).
+                await this._assertCanViewDestination({
+                    actor: actorFromRun,
+                    destination,
+                    tx: resolvedCtx.tx
+                });
 
                 const ancestors = await this.model.findAncestors(
                     validData.destinationId,
@@ -1635,7 +1798,11 @@ export class DestinationService extends BaseCrudService<
                         `Destination not found at path: ${validData.path}`
                     );
                 }
-                checkCanViewDestination(actorFromRun, destination);
+                await this._assertCanViewDestination({
+                    actor: actorFromRun,
+                    destination,
+                    tx: resolvedCtx.tx
+                });
                 const withAttractions = await this._withAttractions(destination, resolvedCtx);
                 return this._withPointsOfInterest(withAttractions, resolvedCtx);
             }
@@ -1798,7 +1965,7 @@ export class DestinationService extends BaseCrudService<
                 if (!destination) {
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Destination not found');
                 }
-                this._canView(actorFromRun, destination);
+                await this._canView(actorFromRun, destination);
                 // FAQs are already loaded via the relation (ordered by the model — SPEC-177 T-012).
                 // TYPE-WORKAROUND: Drizzle relation result widens the entity type to include
                 // the joined `faqs` array which is not part of the base Destination type.

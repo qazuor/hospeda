@@ -257,7 +257,9 @@ describe('DestinationService.search and count', () => {
                 visibility: 'PUBLIC',
                 lifecycleState: 'ACTIVE'
             },
-            { page: 99, pageSize: 10, sortBy: undefined, sortOrder: 'asc' }
+            { page: 99, pageSize: 10, sortBy: undefined, sortOrder: 'asc' },
+            // HOS-3169: the "no hidden ancestor" condition is always appended.
+            [expect.anything()]
         );
     });
 });

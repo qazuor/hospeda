@@ -3,13 +3,40 @@ import { PermissionEnum, ServiceErrorCode, VisibilityEnum } from '@repo/schemas'
 import type { Actor } from '../../types';
 import { ServiceError } from '../../types';
 import { hasPermission } from '../../utils/permission';
+import { isContentStateApproved } from '../moderation/public-read-floor';
 
 /**
- * Checks if an actor has permission to view a destination.
- * Public destinations are always viewable. Private/Restricted require specific permissions.
+ * Whether the actor may read destinations the public cannot see: any of the
+ * destination view permissions (all, private, draft). Staff hold them; a guest
+ * or an ordinary user does not.
+ *
+ * @param actor - The actor performing the read.
+ * @returns `true` when hidden destinations are readable by this actor.
+ */
+export function canViewHiddenDestinations(actor: Actor): boolean {
+    return (
+        hasPermission(actor, PermissionEnum.DESTINATION_VIEW_ALL) ||
+        hasPermission(actor, PermissionEnum.DESTINATION_VIEW_PRIVATE) ||
+        hasPermission(actor, PermissionEnum.DESTINATION_VIEW_DRAFT)
+    );
+}
+
+/**
+ * Checks if an actor may view one already-loaded destination row.
+ *
+ * The public may read a destination only when it is APPROVED + PUBLIC + ACTIVE
+ * and not deleted (HOS-3169). Every other row answers NOT_FOUND (404), never
+ * FORBIDDEN (403): a 403 would confirm the id exists (error contract). A
+ * soft-deleted row that was PUBLIC answers GONE (410) instead, so crawlers drop
+ * the URL (HOS-117 T-022). Actors with a destination view permission
+ * ({@link canViewHiddenDestinations}) read every row.
+ *
+ * This checks the row only. Whether its ANCESTORS are public needs a query and
+ * is checked by `DestinationService` on top of this.
+ *
  * @param actor The actor performing the action.
  * @param entity The destination entity to be viewed.
- * @throws {ServiceError} If the permission check fails.
+ * @throws {ServiceError} NOT_FOUND / GONE when the actor may not see the row.
  */
 export function checkCanViewDestination(actor: Actor, entity: Destination): void {
     if (!actor) throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'FORBIDDEN: no actor');
@@ -35,23 +62,17 @@ export function checkCanViewDestination(actor: Actor, entity: Destination): void
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Destination not found');
     }
 
-    // PRIVATE/RESTRICTED: only with the relevant view permission.
-    // DESTINATION_VIEW_ALL is accepted here too so the soft-deleted exemption
-    // above is self-sufficient and does not silently rely on seed roles bundling
-    // DESTINATION_VIEW_ALL with DESTINATION_VIEW_PRIVATE/DESTINATION_VIEW_DRAFT
-    // (matches the isStaff pattern in venue/experience `_canView`).
-    if (
-        entity.visibility === VisibilityEnum.PUBLIC ||
-        hasPermission(actor, PermissionEnum.DESTINATION_VIEW_PRIVATE) ||
-        hasPermission(actor, PermissionEnum.DESTINATION_VIEW_DRAFT) ||
-        hasPermission(actor, PermissionEnum.DESTINATION_VIEW_ALL)
-    ) {
-        return;
+    // Staff read every state. DESTINATION_VIEW_ALL is accepted together with
+    // VIEW_PRIVATE/VIEW_DRAFT so the soft-deleted exemption above is
+    // self-sufficient (matches the isStaff pattern in venue/experience `_canView`).
+    if (canViewHiddenDestinations(actor)) return;
+
+    // Public read floor (HOS-374 §7.6.1, HOS-3169): the platform half
+    // (moderation + lifecycle, `isContentStateApproved`) and the author half
+    // (visibility). Either one failing is indistinguishable from a missing row.
+    if (!isContentStateApproved(entity) || entity.visibility !== VisibilityEnum.PUBLIC) {
+        throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Destination not found');
     }
-    throw new ServiceError(
-        ServiceErrorCode.FORBIDDEN,
-        'FORBIDDEN: Permission denied to view destination'
-    );
 }
 
 /**

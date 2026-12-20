@@ -46,27 +46,3 @@ export function buildDestinationLocationConditions(
     }
     return conditions;
 }
-
-/**
- * In-memory twin of {@link buildDestinationLocationConditions}, for code paths that
- * filter an already-loaded list (the `ancestorId` branch of destination search).
- * Same semantics: trimmed, case-insensitive, accent-sensitive, blank values ignored.
- *
- * @param input - The destination `location` JSON and the filters to apply.
- * @returns `true` when every non-blank filter equals its `location` key.
- */
-export function matchesDestinationLocation({
-    location,
-    filters
-}: {
-    readonly location: unknown;
-    readonly filters: DestinationLocationFilters;
-}): boolean {
-    const record = (location ?? {}) as Record<string, unknown>;
-    return LOCATION_KEYS.every((key) => {
-        const wanted = filters[key]?.trim();
-        if (!wanted) return true;
-        const actual = record[key];
-        return typeof actual === 'string' && actual.toLowerCase() === wanted.toLowerCase();
-    });
-}

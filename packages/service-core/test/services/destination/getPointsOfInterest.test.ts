@@ -12,12 +12,7 @@ import { DestinationService } from '../../../src/services/destination/destinatio
 import type { ServiceLogger } from '../../../src/utils/service-logger';
 import { DestinationFactoryBuilder } from '../../factories/destinationFactory';
 import { getMockId } from '../../factories/utilsFactory';
-import {
-    expectForbiddenError,
-    expectInternalError,
-    expectNotFoundError,
-    expectSuccess
-} from '../../helpers/assertions';
+import { expectInternalError, expectNotFoundError, expectSuccess } from '../../helpers/assertions';
 import { createServiceTestInstance } from '../../helpers/serviceTestFactory';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 
@@ -296,7 +291,7 @@ describe('DestinationService.getPointsOfInterest', () => {
         expectNotFoundError(result);
     });
 
-    it('should return FORBIDDEN if actor cannot view the destination', async () => {
+    it('should return NOT_FOUND (never FORBIDDEN) if actor cannot view the destination (HOS-3169)', async () => {
         // Arrange
         const destination = new DestinationFactoryBuilder()
             .with({ visibility: VisibilityEnum.PRIVATE })
@@ -311,7 +306,7 @@ describe('DestinationService.getPointsOfInterest', () => {
         const result = await service.getPointsOfInterest(actor, params);
 
         // Assert
-        expectForbiddenError(result);
+        expectNotFoundError(result);
     });
 
     it('should return INTERNAL_ERROR if the model throws', async () => {
