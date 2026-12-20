@@ -320,6 +320,23 @@
         "networkError": "Não conseguimos processar o cancelamento. Tente novamente em instantes.",
         "keepLink": "Não, quero continuar recebendo"
     },
+    "noticeRearm": {
+        "title": "Me avise na próxima data",
+        "description": "Se você confirmar, avisaremos sobre a próxima data deste evento. Se não confirmar, encerramos o seu aviso.",
+        "confirmButton": "Sim, me avise",
+        "confirming": "Processando...",
+        "doneTitle": "Pronto, avisaremos sobre a próxima data.",
+        "doneDescription": "Em {{date}} enviaremos o lembrete do evento.",
+        "invalidTitle": "Link inválido.",
+        "invalidDescription": "Este link não é válido ou está incompleto, então não alteramos nada.",
+        "expiredTitle": "Este link expirou.",
+        "expiredDescription": "O link valia até a próxima data do evento. Você pode tocar em «Me avise» novamente na página do local.",
+        "unavailableTitle": "Esse evento não está mais disponível.",
+        "unavailableDescription": "Não encontramos uma próxima data para avisar você. Veja a página do local para novidades.",
+        "networkError": "Não conseguimos processar o pedido. Tente novamente em instantes.",
+        "venueLink": "Ver a página do local",
+        "homeLink": "Ir para o início"
+    },
     "owner": {
         "businessLines": {
             "legend": "Segmentos",
