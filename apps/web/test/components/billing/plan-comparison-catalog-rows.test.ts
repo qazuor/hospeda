@@ -70,7 +70,9 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.MANAGE_VENUE_DAILY_SPECIAL,
             EntitlementKeyEnum.MANAGE_VENUE_EVENTS,
             // HOS-2264: the `recurrence` trait of the events section.
-            EntitlementKeyEnum.VENUE_EVENT_RECURRENCE
+            EntitlementKeyEnum.VENUE_EVENT_RECURRENCE,
+            // HOS-2262: the promotions section stopped being `unreleased`.
+            EntitlementKeyEnum.CREATE_PROMOTIONS
         ]);
         // `qr` and `qrMetrics` share one entitlement: it must appear once.
         expect(
@@ -88,6 +90,8 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.HAS_VERIFICATION_BADGE,
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS,
             EntitlementKeyEnum.CAN_EMBED_VIDEO,
+            // HOS-2262: the promotions section follows the contact one.
+            EntitlementKeyEnum.CREATE_PROMOTIONS,
             // HOS-1040: the `departures` section carries manage_experience_departures.
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES
         ]);
