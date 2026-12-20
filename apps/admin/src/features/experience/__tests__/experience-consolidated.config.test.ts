@@ -17,7 +17,12 @@
  * offered in create mode, because the create schema requires it (HOS-1385).
  */
 
-import { ExperienceTypeEnum, MAX_EXPERIENCE_DURATION_MINUTES, PermissionEnum } from '@repo/schemas';
+import {
+    EXPERIENCE_MAX_ADDITIONAL_DESTINATIONS,
+    ExperienceTypeEnum,
+    MAX_EXPERIENCE_DURATION_MINUTES,
+    PermissionEnum
+} from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { createExperienceConsolidatedConfig } from '../config/experience-consolidated.config';
@@ -312,5 +317,42 @@ describe('createExperienceConsolidatedConfig — practical-details section', () 
 
         expect(section?.permissions?.view).toEqual([PermissionEnum.EXPERIENCE_VIEW_ALL]);
         expect(section?.permissions?.edit).toEqual([PermissionEnum.EXPERIENCE_EDIT_ALL]);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-2640 — additional destinations
+// ---------------------------------------------------------------------------
+
+describe('createExperienceConsolidatedConfig — additional destinations (HOS-2640)', () => {
+    function getField() {
+        const config = createExperienceConsolidatedConfig(t as never);
+        return config.sections
+            .find((s) => s.id === 'experience-specific')
+            ?.fields.find((f) => f.id === 'additionalDestinationIds');
+    }
+
+    it('declares a multiple DESTINATION_SELECT capped at the schema maximum', () => {
+        const field = getField();
+        expect(field?.type).toBe(FieldTypeEnum.DESTINATION_SELECT);
+        expect(field?.required).toBe(false);
+        expect(field?.typeConfig).toMatchObject({
+            multiple: true,
+            maxItems: EXPERIENCE_MAX_ADDITIONAL_DESTINATIONS
+        });
+        expect(EXPERIENCE_MAX_ADDITIONAL_DESTINATIONS).toBe(4);
+    });
+
+    it('is offered in view, edit and create modes behind the experience permissions', () => {
+        const field = getField();
+        expect(field?.modes).toEqual(['view', 'edit', 'create']);
+        expect(field?.permissions?.edit).toEqual([PermissionEnum.EXPERIENCE_EDIT_ALL]);
+    });
+
+    it('takes label, description and placeholder from i18n keys', () => {
+        const field = getField();
+        expect(field?.label).toBe('fields.experienceAdditionalDestinationIds.label');
+        expect(field?.description).toContain('fields.experienceAdditionalDestinationIds');
+        expect(field?.placeholder).toBe('fields.experienceAdditionalDestinationIds.placeholder');
     });
 });
