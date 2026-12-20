@@ -47,6 +47,14 @@ export interface VenueReservationSettingsFormProps {
     readonly upsellPlanName: string | null;
     /** Where the owner answers the requests of this venue. */
     readonly panelHref: string;
+    /**
+     * HOS-2277: `locked` when the owner's plan lacks the group reservations key (the
+     * `birthday` section is not `available`); the switch is then shown disabled with the
+     * upsell. Optional so a caller that predates groups keeps working (`locked`).
+     */
+    readonly groupsState?: 'available' | 'locked';
+    /** Cheapest plan that includes group reservations, or `null` while no plan does. */
+    readonly groupsUpsellPlanName?: string | null;
 }
 
 type Status = 'loading' | 'ready' | 'saving' | 'saved' | 'error';
@@ -61,7 +69,9 @@ export function VenueReservationSettingsForm({
     locale,
     sectionState,
     upsellPlanName,
-    panelHref
+    panelHref,
+    groupsState = 'locked',
+    groupsUpsellPlanName = null
 }: VenueReservationSettingsFormProps) {
     const { t } = createTranslations(locale);
     const [capacity, setCapacity] = useState('');
@@ -70,6 +80,10 @@ export function VenueReservationSettingsForm({
     const [message, setMessage] = useState<string | null>(null);
     const [fieldError, setFieldError] = useState<string | null>(null);
     const [lockedByApi, setLockedByApi] = useState(false);
+    const [allowsGroups, setAllowsGroups] = useState(false);
+    /** What the venue had stored, to know whether a locked venue has something to turn off. */
+    const [storedAllowsGroups, setStoredAllowsGroups] = useState(false);
+    const [groupsLockedByApi, setGroupsLockedByApi] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -84,6 +98,8 @@ export function VenueReservationSettingsForm({
             if (result.data.settings) {
                 setCapacity(String(result.data.settings.totalCapacity));
                 setEnabled(result.data.settings.isEnabled);
+                setAllowsGroups(result.data.settings.allowsGroups === true);
+                setStoredAllowsGroups(result.data.settings.allowsGroups === true);
             }
             setStatus('ready');
         })();
@@ -93,6 +109,7 @@ export function VenueReservationSettingsForm({
     }, [venueId, t]);
 
     const locked = sectionState === 'locked' || lockedByApi;
+    const groupsLocked = groupsState === 'locked' || groupsLockedByApi;
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -112,7 +129,10 @@ export function VenueReservationSettingsForm({
         const result = await putReservationSettings({
             venueId,
             totalCapacity: value,
-            isEnabled: enabled
+            isEnabled: enabled,
+            // Turning groups OFF is always allowed, so a downgraded venue that still has them
+            // on can send `false`; a locked venue with nothing stored sends no value at all.
+            ...(groupsLocked && !storedAllowsGroups ? {} : { allowsGroups })
         });
         if (result.ok) {
             setStatus('saved');
@@ -121,6 +141,13 @@ export function VenueReservationSettingsForm({
         }
         setStatus('ready');
         if (result.error.status === 403 && result.error.code === 'ENTITLEMENT_REQUIRED') {
+            if (allowsGroups) {
+                // The reservations key is fine; it is the group key that is missing.
+                setGroupsLockedByApi(true);
+                setAllowsGroups(false);
+                setMessage(t('venue.group.settings.lockedMessageNoPlan'));
+                return;
+            }
             setLockedByApi(true);
             return;
         }
@@ -178,6 +205,29 @@ export function VenueReservationSettingsForm({
                     disabled={status === 'loading' || status === 'saving'}
                 />
                 <span aria-hidden="true">{t('venue.reservations.settings.enabled')}</span>
+            </div>
+
+            <div data-testid="reservations-allows-groups">
+                <Switch
+                    aria-label={t('venue.group.settings.allowsGroups')}
+                    checked={allowsGroups}
+                    onCheckedChange={setAllowsGroups}
+                    disabled={
+                        status === 'loading' ||
+                        status === 'saving' ||
+                        (groupsLocked && !allowsGroups)
+                    }
+                />
+                <span aria-hidden="true">{t('venue.group.settings.allowsGroups')}</span>
+                <p>
+                    {groupsLocked
+                        ? groupsUpsellPlanName
+                            ? t('venue.group.settings.lockedMessage', undefined, {
+                                  plan: groupsUpsellPlanName
+                              })
+                            : t('venue.group.settings.lockedMessageNoPlan')
+                        : t('venue.group.settings.allowsGroupsHint')}
+                </p>
             </div>
 
             <Field

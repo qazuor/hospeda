@@ -42,6 +42,9 @@ const { t } = createTranslations(locale);
 const plans = await fetchAudiencePlans({ audience: 'venue' });
 const upsellPlans = resolveVenueUpsellPlans({ plans, t });
 const sectionState = sectionId ? (sectionStates[sectionId]?.state ?? 'available') : 'available';
+// HOS-2277: the `birthday` section is available exactly when the owner's plan has the
+// group reservations key, so it is also the signal that unlocks the "groups" switch.
+const groupsState = sectionStates.birthday?.state === 'available' ? 'available' : 'locked';
 const panelHref = buildUrl({ locale, path: `mi-cuenta/comercio/venue/${listingId}/reservas` });
 ---
 
@@ -61,5 +64,7 @@ const panelHref = buildUrl({ locale, path: `mi-cuenta/comercio/venue/${listingId
         sectionState={sectionState === 'locked' ? 'locked' : 'available'}
         upsellPlanName={upsellPlans.reservations}
         panelHref={panelHref}
+        groupsState={groupsState}
+        groupsUpsellPlanName={upsellPlans.birthday}
     />
 </ListingEditorSectionLayout>
