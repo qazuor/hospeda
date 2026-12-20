@@ -138,6 +138,31 @@ describe('revalidateOwnerListingGalleries', () => {
 });
 
 describe('subscribeListingGalleryRevalidation', () => {
+    it('HOS-2288: an ADDED or REMOVED ADDON notice of a venue purges the owner venue pages', async () => {
+        // Arrange: the featured-event add-on page depends on this purge (spec 5.6).
+        const { ports, calls } = fakePorts(['venue-1']);
+        const unsubscribe = subscribeListingGalleryRevalidation({ ports });
+
+        // Act
+        for (const change of ['ADDED', 'REMOVED']) {
+            const notice = {
+                userId: 'owner',
+                vertical: 'venue',
+                sourceType: 'ADDON',
+                change
+            };
+            for (const listener of [...mocks.listeners]) listener(notice);
+        }
+        await drainListingGalleryRevalidations();
+        unsubscribe();
+
+        // Assert
+        expect(calls.filter((c) => c.startsWith('revalidate:'))).toEqual([
+            'revalidate:venue:venue-1',
+            'revalidate:venue:venue-1'
+        ]);
+    });
+
     it('handles the three listing verticals and ignores tourist and partner', async () => {
         // Arrange
         const { ports, calls } = fakePorts(['l-1']);
