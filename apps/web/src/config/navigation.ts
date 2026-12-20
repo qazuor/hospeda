@@ -20,6 +20,7 @@ import type { IconProps } from '@repo/icons';
 import {
     AlertsIcon,
     AskToAiIcon,
+    BellIcon,
     BuildingIcon,
     CalendarIcon,
     ChatIcon,
@@ -498,6 +499,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 i18nKey: 'account.nav.reservations',
                 href: 'mi-cuenta/reservas',
                 icon: CalendarIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
+                id: 'venueNotifications',
+                i18nKey: 'account.nav.venueNotifications',
+                href: 'mi-cuenta/avisos-de-locales',
+                icon: BellIcon,
                 surfaces: FULL_SURFACES
             },
             {

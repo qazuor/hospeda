@@ -4079,6 +4079,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/me/venue-notifications"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/me/venue-reservations"
         },
         {
@@ -4542,6 +4546,14 @@
             "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list.csv"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/subscription"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/subscription"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/venues/:id/events/stats"
         },
@@ -4592,6 +4604,18 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/fix-request/report-fixed"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/follow"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/follow"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/followers/summary"
         },
         {
             "method": "PATCH",
@@ -4660,6 +4684,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/menu/translations/ai"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/notification-state"
         },
         {
             "method": "GET",

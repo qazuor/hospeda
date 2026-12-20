@@ -87,3 +87,29 @@ describe('capacity section of the venue editor', () => {
         expect(UNRELEASED_EDITOR_SECTIONS.venue).toEqual(['guestList']);
     });
 });
+
+describe('Mi cuenta -> Avisos de locales page (HOS-2266)', () => {
+    const page = read('pages/[lang]/mi-cuenta/avisos-de-locales/index.astro');
+
+    it('is SSR, signed-in only and hands the list to its island', () => {
+        expect(page).toContain('export const prerender = false');
+        expect(page).toContain('Astro.locals.user');
+        expect(page).toMatch(/<MyVenueNotifications client:load/);
+        expect(page).toContain('activeSection="avisos-de-locales"');
+    });
+
+    it('is a section of the trips tab and has a nav entry', () => {
+        expect(ACCOUNT_TAB_FOR_SECTION['avisos-de-locales']).toBe('trips');
+        const tourist = ACCOUNT_NAV_GROUPS.find((group) => group.id === 'turista');
+        const entry = tourist?.items.find((item) => item.id === 'venueNotifications');
+        expect(entry?.href).toBe('mi-cuenta/avisos-de-locales');
+        expect(entry?.i18nKey).toBe('account.nav.venueNotifications');
+    });
+});
+
+describe('venue editor events page (HOS-2266)', () => {
+    it('mounts the owner followers card', () => {
+        const page = read('pages/[lang]/mi-cuenta/comercio/[vertical]/[id]/editar/eventos.astro');
+        expect(page).toMatch(/<VenueFollowersCard client:load listingId=\{listingId\}/);
+    });
+});

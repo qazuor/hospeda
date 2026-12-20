@@ -359,6 +359,13 @@ export const VenuePublicSchema = VenueSchema.pick({
      */
     reservationsEnabled: z.boolean().optional(),
     /**
+     * HOS-2266: whether the public page shows the "Seguir" and "Avisame" buttons. True
+     * only when the owner's plan grants `venue_event_notifications`. A bare boolean: it
+     * never names the plan nor the key, so it cannot reveal either. Optional because a
+     * payload cached before this field shipped never carries it.
+     */
+    notificationsEnabled: z.boolean().optional(),
+    /**
      * HOS-2275: the reservation kinds the venue offers (`TABLE` for a food line, `VIP`
      * for a nightlife line), in that order. Empty unless the plan half of
      * `reservationsEnabled` holds, so it never reveals the plan either. Optional for the

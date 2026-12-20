@@ -1,4 +1,5 @@
 import {
+    EntitlementKeyEnum,
     LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
     LISTING_SECTIONS,
     partitionGalleryByCap,
@@ -399,6 +400,15 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
         // HOS-2277 / HOS-2278: the `birthday` section is `available` exactly when the
         // owner's plan has `venue_group_reservations` (and the lines offer it).
         const groupPlan = resolved.sections.get('birthday')?.state === 'available';
+        // HOS-2266: whether the owner's plan holds `venue_event_notifications`. Read from the
+        // effective set this projector ALREADY loaded (no second lookup per owner), the same
+        // read `probeEffectiveKeys` does. A failed lookup came back as `deniedSet`, so it is false.
+        const notificationsPlan =
+            (effective.entitlements.get({
+                key: EntitlementKeyEnum.VENUE_EVENT_NOTIFICATIONS,
+                userId: listing.ownerId,
+                vertical: VERTICALS[args.vertical]
+            }) ?? 0) > 0;
         const result = projectVenueDimensionRatings(
             {
                 ...projected,
@@ -423,6 +433,10 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
                 // HOS-2277: the plan half of "can the booking form offer a group"; the
                 // venue's own `allows_groups` is added by `withReservationsSwitch`.
                 groupReservationsEnabled: reservationsPlan && groupPlan,
+                // HOS-2266: the "Seguir" / "Avisame" buttons. A bare boolean (never the plan,
+                // never the key), the same mechanism as `reservationsEnabled`. The endpoints
+                // re-check the gate on every follow, so a stale cached true is harmless.
+                notificationsEnabled: notificationsPlan,
                 // HOS-2278: always `null` here. `withReservationsSwitch` fills it, and
                 // only for the listings registered below.
                 birthdayBenefit: null

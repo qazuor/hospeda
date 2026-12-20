@@ -37,6 +37,7 @@ related:
   - change-plan
   - free-trial
   - listing-stats
+  - venue-followers
 covers:
   - "entitlement:venue_guest_list"
   - "limit:max_venue_guest_list_size"

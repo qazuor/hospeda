@@ -231,6 +231,34 @@ const DELETE_RESTRICTED_DEPENDENTS: Record<
     experience: async () => {}
 };
 
+/**
+ * Closes (soft: `deleted_at`) the venue notification subscriptions of a purged listing (HOS-2266).
+ * A purge is soft, so the `ON DELETE CASCADE` of `venue_follow` never fires: without this a follower
+ * of a purged venue would keep a live row. The subscriptions are also removed by the cascade of
+ * `venue_events` when the agenda is deleted; closing them first keeps the rule uniform.
+ */
+const CLOSE_NOTIFICATION_SUBSCRIPTIONS: Record<
+    ListingVertical,
+    (args: {
+        readonly tx: DrizzleClient;
+        readonly listingId: string;
+        readonly at: Date;
+    }) => Promise<void>
+> = {
+    accommodation: async () => {},
+    venue: async ({ tx, listingId, at }) => {
+        await tx.execute(sql`
+            UPDATE venue_event_subscription
+            SET deleted_at = ${at}, updated_at = ${at}
+            WHERE venue_id = ${listingId} AND deleted_at IS NULL`);
+        await tx.execute(sql`
+            UPDATE venue_follow
+            SET deleted_at = ${at}, updated_at = ${at}
+            WHERE venue_id = ${listingId} AND deleted_at IS NULL`);
+    },
+    experience: async () => {}
+};
+
 const CLOSE_PRICE_ALERTS: Record<
     ListingVertical,
     (args: {
@@ -274,6 +302,7 @@ export const listingPurgeModel = {
         const { tx, vertical, listingId, at } = args;
         await CARRY_REMOTE_ASSETS[vertical]({ tx, listingId });
         await DELETE_RESTRICTED_DEPENDENTS[vertical]({ tx, listingId });
+        await CLOSE_NOTIFICATION_SUBSCRIPTIONS[vertical]({ tx, listingId, at });
         for (const item of CONTENT_TABLES[vertical]) {
             const entityPredicate =
                 item.fk === 'entity_id'

@@ -64,6 +64,7 @@ export * from './userBookmarkCollection/index.js';
 export * from './userSearchHistory/index.js';
 export * from './venue/index.js';
 export * from './venue-guest-list/index.js';
+export * from './venue-notification/index.js';
 export * from './venue-reservation/index.js';
 export * from './whats-new/index.js';
 export * from './whatsapp/index.js';

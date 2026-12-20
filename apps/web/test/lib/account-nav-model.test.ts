@@ -266,6 +266,7 @@ describe('buildAccountNavModel: zoned shell (HOS-2551)', () => {
                 'favorites',
                 'searchHistory',
                 'reservations',
+                'venueNotifications',
                 'alerts',
                 'exclusiveDeals',
                 'recommendations',

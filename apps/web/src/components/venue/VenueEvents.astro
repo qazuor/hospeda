@@ -39,6 +39,14 @@ import { ExternalLinkIcon } from '@repo/icons';
  * (`cacheable-pages-are-session-blind.guard.test.ts`), so the island asks the
  * public status route itself and renders nothing for an event without a list.
  *
+ * ## «Avisame» (HOS-2266)
+ *
+ * Each entry mounts `VenueEventNotifyButton` (`client:visible`) only when the page
+ * passes `notificationsEnabled === true` (the public boolean the API derives from
+ * the owner's plan). Like the guest list, the island resolves the visitor's state
+ * itself, from the ONE `notification-state` call shared by every button of the page,
+ * so this component stays session-blind.
+ *
  * ## Featured mark (HOS-2279)
  *
  * An event inherits the featured state of its venue (`isFeatured`, computed by
@@ -68,6 +76,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import { VenueGuestListSignup } from '@/components/venue/VenueGuestListSignup.client';
+import { VenueEventNotifyButton } from '@/components/venue/VenueEventNotifyButton.client';
 
 interface Props {
     readonly venueEvents?: readonly VenueEvent[];
@@ -76,9 +85,14 @@ interface Props {
     readonly venueId?: string;
     /** Sign-in URL with the return path, handed to the guest-list island. */
     readonly signInHref?: string;
+    /**
+     * HOS-2266: the public flag that the venue plan carries notifications. Only
+     * `true` mounts the «Avisame» island (a bare boolean, never the plan).
+     */
+    readonly notificationsEnabled?: boolean;
 }
 
-const { venueEvents = [], locale, venueId, signInHref } = Astro.props;
+const { venueEvents = [], locale, venueId, signInHref, notificationsEnabled = false } = Astro.props;
 const { t } = createTranslations(locale);
 
 if (venueEvents.length === 0) {
@@ -194,6 +208,15 @@ const entries = venueEvents.map((event) => ({
                         {buyTicketLabel}
                         <ExternalLinkIcon size={16} aria-hidden="true" />
                     </a>
+                )}
+                {venueId && signInHref && notificationsEnabled === true && (
+                    <VenueEventNotifyButton
+                        client:visible
+                        venueId={venueId}
+                        eventId={event.id}
+                        locale={locale}
+                        signInHref={signInHref}
+                    />
                 )}
                 {venueId && signInHref && (
                     <VenueGuestListSignup

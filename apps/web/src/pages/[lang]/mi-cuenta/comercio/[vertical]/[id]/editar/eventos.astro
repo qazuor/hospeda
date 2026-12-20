@@ -28,6 +28,7 @@
 
 import SectionUnpublishedNotice from '@/components/listing/SectionUnpublishedNotice.astro';
 import { VenueEventsSection } from '@/components/venue/VenueEventsSection.client';
+import { VenueFollowersCard } from '@/components/venue/VenueFollowersCard.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { WEEKDAY_I18N_KEYS } from '@/lib/venue/venue-event-draft';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
@@ -121,6 +122,9 @@ const weekdayLabels = WEEKDAY_I18N_KEYS.map((dayKey) =>
 			sectionLabel={t('listing.owner.editor.sectionNav.venueEvents', 'Eventos')}
 		/>
 	)}
+
+	{/* HOS-2266: the exact follower counts, no personal data; locked without the key. */}
+	<VenueFollowersCard client:load listingId={listingId} locale={locale} />
 
 	<VenueEventsSection
 		client:load

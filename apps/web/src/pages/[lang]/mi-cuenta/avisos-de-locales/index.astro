@@ -1,0 +1,59 @@
+---
+/**
+ * @file mi-cuenta/avisos-de-locales/index.astro
+ * @description "Avisos de locales" (HOS-2266): the venues the signed-in user follows
+ * and the agenda events they asked to be reminded about («Avisame»), with unfollow and
+ * cancel. Any signed-in account may open it: following needs no role and no plan.
+ *
+ * The lists, the «En pausa» chip of a venue that dropped its plan and the unfollow /
+ * cancel actions are all owned by the `MyVenueNotifications` island, which reads
+ * `GET /protected/me/venue-notifications`. This page is a thin SSR shell.
+ *
+ * Auth protection: middleware redirects unauthenticated visitors. The in-page guard
+ * is a safety net for SSR edge cases (mirrors `alertas/index.astro`).
+ *
+ * @route     /[lang]/mi-cuenta/avisos-de-locales/
+ * @rendering SSR (prerender = false: authenticated, per-user data)
+ */
+
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { MyVenueNotifications } from '@/components/account/MyVenueNotifications.client';
+import { PageHeader } from '@/components/account/ui';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+
+export const prerender = false;
+
+const locale = Astro.locals.locale as SupportedLocale;
+
+// Safety net: middleware already protects /mi-cuenta/* and returns here.
+const user = Astro.locals.user;
+if (!user) {
+    return Astro.redirect(
+        buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search })
+    );
+}
+
+const { t } = createTranslations(locale);
+const title = t('account.pages.venueNotifications.title', 'Avisos de locales');
+const description = t(
+    'account.pages.venueNotifications.description',
+    'Los locales que seguís y los eventos de los que pediste aviso.'
+);
+---
+
+<AccountLayout
+    locale={locale}
+    title={title}
+    description={description}
+    activeSection="avisos-de-locales"
+    template="list"
+>
+    <PageHeader title={title} description={description} locale={locale}>
+        <PageHelpLink slot="help" locale={locale} />
+    </PageHeader>
+
+    <MyVenueNotifications client:load locale={locale} />
+</AccountLayout>
