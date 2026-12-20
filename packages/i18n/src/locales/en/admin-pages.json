@@ -1303,7 +1303,9 @@
         "metaDescriptionHint": "Recommended: 120-155 characters. Leave it empty to use the public summary.",
         "emptyFieldFallbackNote": "Empty fields fall back to the auto-generated public-page value.",
         "save": "Save changes",
-        "saving": "Saving..."
+        "saving": "Saving...",
+        "localeTabs": "SEO language",
+        "translatedLocaleNote": "This title and description only show on the page in this language. If you leave them empty, the page uses the text generated in this language, never the Spanish one."
     },
     "events": {
         "attendees": {
