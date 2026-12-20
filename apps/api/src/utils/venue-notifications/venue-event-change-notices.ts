@@ -22,7 +22,9 @@
  * - the plan gate is read right before enqueueing, and anything but an explicit
  *   `true` (including a missing entry) advances the snapshot in silence: no
  *   notice is ever delivered retroactively when the venue pays again;
- * - an opted-out user is skipped, not marked (the notice is per event, not per row).
+ * - an opted-out user is skipped, not marked (the notice is per event, not per row);
+ * - the suspension notice of a WEEKLY event carries a signed «Avisame para la próxima fecha»
+ *   link that dies when the next date starts (HOS-2267 OQ-6, owner, 20/12/2026).
  *
  * @module utils/venue-notifications/venue-event-change-notices
  */
@@ -33,12 +35,13 @@ import {
     deriveChangeKind,
     getLocalDateString,
     materialState,
+    occurrenceStartInstant,
     parseMaterialSnapshot,
     type VenueEventMaterialState
 } from '@repo/utils';
 import { apiLogger } from '../logger';
 import type { VenueNotificationGateVenue } from './gate';
-import { createVenueNotificationToken } from './unsubscribe-token';
+import { createVenueEventRearmToken, createVenueNotificationToken } from './unsubscribe-token';
 
 /** Silence needed after the last material edit before the notice goes out (owner, 16/11/2026). */
 export const VENUE_EVENT_CHANGE_DEBOUNCE_MS = 15 * 60_000;
@@ -224,6 +227,20 @@ function isOver(input: {
     return !hasNext(input.previous) && !hasNext(input.current);
 }
 
+/**
+ * When the «Avisame para la próxima fecha» link of a suspension notice stops working: the start
+ * of the date AFTER the suspended one (HOS-2267 OQ-6). `null` when the notice offers no link:
+ * only a weekly event has a next date to be notified about.
+ */
+function rearmLinkExpiry(state: VenueEventMaterialState): Date | null {
+    if (state.recurrence !== 'weekly' || state.suspendedForDate === null) return null;
+    const suspendedStart = occurrenceStartInstant({
+        date: state.suspendedForDate,
+        startTime: state.startTime
+    });
+    return computeNextOccurrence({ ...state, from: suspendedStart })?.startsAt ?? null;
+}
+
 async function processEvent(input: {
     readonly tx: VenueEventChangeTransaction;
     readonly now: Date;
@@ -280,6 +297,7 @@ async function processEvent(input: {
         skippedOptOut: 0,
         skippedNoRecipient: 0
     };
+    const rearmExpiry = kind === 'suspended' ? rearmLinkExpiry(current) : null;
     let afterId: string | undefined;
     do {
         const page = await tx.listSubscribers({
@@ -311,7 +329,15 @@ async function processEvent(input: {
                 unsubscribeToken: createVenueNotificationToken({
                     id: subscriber.subscriptionId,
                     kind: 'venue_event'
-                })
+                }),
+                ...(rearmExpiry
+                    ? {
+                          rearmToken: createVenueEventRearmToken({
+                              id: subscriber.subscriptionId,
+                              expiresAt: rearmExpiry
+                          })
+                      }
+                    : {})
             });
             const result = await tx.enqueue({
                 userId: subscriber.userId,

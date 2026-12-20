@@ -5459,6 +5459,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/venue-notifications/rearm"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/venue-notifications/rearm"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/venue-notifications/unsubscribe"
         },
         {
