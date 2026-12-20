@@ -16,6 +16,7 @@ import {
     type ListingDiscoveryQuery
 } from '../listing/listing-discovery.ts';
 import { LISTING_FAQS_RELATION } from '../listing/listing-faqs-relation.ts';
+import { buildExperienceDestinationCondition } from './experience-catalog-filters.ts';
 
 /**
  * Search input for experience listings (basic subset — expand as routes are built).
@@ -45,7 +46,13 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
     /** Reads public experience cards in discovery order with their destination. */
     public async findForDiscovery(query: ListingDiscoveryQuery, tx?: DrizzleClient) {
         return this.getClient(tx).query.experiences.findMany(
-            buildListingDiscoveryQuery({ columns: experiences, query })
+            buildListingDiscoveryQuery({
+                columns: experiences,
+                query,
+                destinationMatch: buildExperienceDestinationCondition({
+                    destinationId: query.destinationId
+                })
+            })
         );
     }
 
@@ -177,7 +184,9 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
             const whereClauses = [isNull(experiences.deletedAt)];
 
             if (params.destinationId) {
-                whereClauses.push(eq(experiences.destinationId, params.destinationId));
+                whereClauses.push(
+                    buildExperienceDestinationCondition({ destinationId: params.destinationId })
+                );
             }
             if (params.ownerId) {
                 whereClauses.push(eq(experiences.ownerId, params.ownerId));

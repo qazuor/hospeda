@@ -184,6 +184,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:797"
     },
     {
+        "table": "r_experience_destination",
+        "specTable": "r_experience_destination",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (the destinations the experience is offered in)",
+        "spec": ".specs/HOS-2640-experience-multi-destination/spec.md"
+    },
+    {
         "table": "r_experience_feature",
         "specTable": "r_experience_feature",
         "hangsBy": "fk",

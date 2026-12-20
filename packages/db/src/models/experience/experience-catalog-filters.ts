@@ -21,6 +21,7 @@
 import { type SQL, sql } from 'drizzle-orm';
 import { experiences } from '../../schemas/experience/experiences.dbschema.ts';
 import { rExperienceAmenity } from '../../schemas/experience/r_experience_amenity.dbschema.ts';
+import { rExperienceDestination } from '../../schemas/experience/r_experience_destination.dbschema.ts';
 import { rExperienceFeature } from '../../schemas/experience/r_experience_feature.dbschema.ts';
 
 /**
@@ -140,4 +141,26 @@ export function buildExperiencePriceConditions({
         conditions.push(sql<unknown>`${experiences.priceFrom} <= ${maxPrice}`);
     }
     return conditions;
+}
+
+/**
+ * Build the WHERE condition restricting experience listings to those offered in
+ * a destination: the experience's primary destination OR any additional one
+ * (HOS-2640, owner decision D16). The join table holds the primary too, so a
+ * single `EXISTS` covers both.
+ *
+ * @param params.destinationId - Destination UUID the listing must be offered in.
+ * @returns A SQL condition suitable for `additionalConditions` or a `where`.
+ */
+export function buildExperienceDestinationCondition({
+    destinationId
+}: {
+    readonly destinationId: string;
+}): SQL<unknown> {
+    return sql<unknown>`EXISTS (
+        SELECT 1
+        FROM ${rExperienceDestination}
+        WHERE "r_experience_destination"."experience_id" = ${experiences.id}
+        AND "r_experience_destination"."destination_id" = ${destinationId}
+    )`;
 }
