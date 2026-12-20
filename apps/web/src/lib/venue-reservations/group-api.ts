@@ -12,8 +12,6 @@ import type { ApiResult } from '@/lib/api/types';
 import type { BirthdayBenefitDraft } from './birthday-form';
 import type { GroupInvite, GroupMembership } from './group-view';
 
-const PUBLIC_INVITES = '/api/v1/public/venue-group-invites';
-const PROTECTED_INVITES = '/api/v1/protected/venue-group-invites';
 const PROTECTED_MEMBERSHIPS = '/api/v1/protected/me/venue-group-memberships';
 const PROTECTED_MINE = '/api/v1/protected/me/venue-reservations';
 const PROTECTED_VENUES = '/api/v1/protected/venues';
@@ -29,7 +27,9 @@ export function fetchGroupInvite({
 }: {
     readonly token: string;
 }): Promise<ApiResult<GroupInvite>> {
-    return apiClient.get<GroupInvite>({ path: `${PUBLIC_INVITES}/${encodeURIComponent(token)}` });
+    return apiClient.get<GroupInvite>({
+        path: `/api/v1/public/venue-group-invites/${encodeURIComponent(token)}`
+    });
 }
 
 /** Confirms the signed-in user in the group (`201`). */
@@ -39,7 +39,7 @@ export function joinGroup({
     readonly token: string;
 }): Promise<ApiResult<{ readonly membership: GroupMembership }>> {
     return apiClient.postProtected({
-        path: `${PROTECTED_INVITES}/${encodeURIComponent(token)}/join`,
+        path: `/api/v1/protected/venue-group-invites/${encodeURIComponent(token)}/join`,
         body: {}
     });
 }
