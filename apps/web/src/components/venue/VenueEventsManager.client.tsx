@@ -38,6 +38,10 @@ import {
     isActiveEventCapReached,
     resolveVenueEventActivationBlock
 } from '@/lib/venue/venue-event-plan';
+import {
+    classifySuspensionError,
+    readSuspendedDateFromResponse
+} from '@/lib/venue/venue-event-suspension';
 import { VenueEventEntryCard } from './VenueEventEntryCard.client';
 import styles from './VenueEventsManager.module.css';
 import { VenueEventsPastGroup, VenueEventsReadOnlyList } from './VenueEventsPastGroup.client';
@@ -116,6 +120,7 @@ export function VenueEventsManager({
     const [focusIndex, setFocusIndex] = useState<number | null>(null);
     const [maxActiveEvents, setMaxActiveEvents] = useState<number>(UNLIMITED_LIMIT_VALUE);
     const [recurrenceAllowed, setRecurrenceAllowed] = useState(true);
+    const [suspendBusy, setSuspendBusy] = useState(false);
     const { gate: readGate } = useListingPlanGate({
         vertical: 'venue',
         entitlementKey: VENUE_EVENTS_ENTITLEMENT
@@ -184,7 +189,12 @@ export function VenueEventsManager({
         (index: number) => {
             const source = entries[index];
             if (!source || !canAddEntry) return;
-            const { id: _id, isPast: _isPast, ...rest } = source;
+            const {
+                id: _id,
+                isPast: _isPast,
+                suspendedForDate: _suspendedForDate,
+                ...rest
+            } = source;
             setEntries([...entries, { ...rest, date: '', isActive: true }]);
             setFocusIndex(entries.length);
         },
@@ -288,6 +298,118 @@ export function VenueEventsManager({
             );
         },
         [patchEntry, recurrenceAllowed, recurrenceUpsellPlanName, t]
+    );
+
+    /**
+     * Suspends or resumes a SAVED event (HOS-2269). The route is a separate call
+     * from the agenda PUT, so the answer updates `suspendedForDate` on both the
+     * draft and the saved snapshot: the agenda does not turn dirty and saving it
+     * later does not send the field.
+     */
+    const changeSuspension = useCallback(
+        async (index: number, action: 'suspend' | 'resume') => {
+            const target = entries[index];
+            if (!target?.id) return;
+            const confirmed = await showConfirmationDialog({
+                title:
+                    action === 'suspend'
+                        ? t(
+                              'venue.owner.editor.venueEventsManager.suspendConfirmTitle',
+                              'Suspender evento'
+                          )
+                        : t(
+                              'venue.owner.editor.venueEventsManager.resumeConfirmTitle',
+                              'Reanudar evento'
+                          ),
+                message:
+                    action === 'suspend'
+                        ? t(
+                              'venue.owner.editor.venueEventsManager.suspendConfirm',
+                              'Se les avisa por correo a quienes tocaron Avisame. Afecta solo a la próxima fecha; el evento vuelve solo.'
+                          )
+                        : t(
+                              'venue.owner.editor.venueEventsManager.resumeConfirm',
+                              'Se les avisa por correo a quienes tocaron Avisame que el evento vuelve.'
+                          ),
+                confirmLabel:
+                    action === 'suspend'
+                        ? t(
+                              'venue.owner.editor.venueEventsManager.suspendConfirmButton',
+                              'Suspender'
+                          )
+                        : t(
+                              'venue.owner.editor.venueEventsManager.resumeConfirmButton',
+                              'Reanudar'
+                          ),
+                cancelLabel: t('common.cancel', 'Cancelar'),
+                locale
+            });
+            if (!confirmed) return;
+            setSuspendBusy(true);
+            setMessage(null);
+            const result = await apiClient.postProtected<unknown>({
+                path: `${basePath}/${target.id}/${action}`
+            });
+            setSuspendBusy(false);
+            if (!result.ok) {
+                const kind = classifySuspensionError(result.error.status);
+                setMessage(
+                    kind === 'conflict'
+                        ? t(
+                              'venue.owner.editor.venueEventsManager.suspendErrorConflict',
+                              'Este evento ya está suspendido o cambió. Recargá la agenda.'
+                          )
+                        : kind === 'noNext'
+                          ? t(
+                                'venue.owner.editor.venueEventsManager.suspendErrorNoNext',
+                                'Este evento no tiene una próxima fecha para suspender.'
+                            )
+                          : kind === 'forbidden'
+                            ? t(
+                                  'venue.owner.editor.venueEventsManager.suspendErrorForbidden',
+                                  'No tenés permiso para suspender este evento.'
+                              )
+                            : action === 'suspend'
+                              ? t(
+                                    'venue.owner.editor.venueEventsManager.suspendErrorGeneric',
+                                    'No se pudo suspender el evento. Probá de nuevo.'
+                                )
+                              : t(
+                                    'venue.owner.editor.venueEventsManager.resumeErrorGeneric',
+                                    'No se pudo reanudar el evento. Probá de nuevo.'
+                                )
+                );
+                return;
+            }
+            const answered = readSuspendedDateFromResponse(result.data);
+            const nextDate = action === 'resume' ? null : (answered ?? null);
+            const apply = <T extends EventDraft>(list: readonly T[]): T[] =>
+                list.map((entry) =>
+                    entry.id === target.id ? { ...entry, suspendedForDate: nextDate } : entry
+                );
+            setEntries((prev) => apply(prev));
+            setSavedEntries((prev) => apply(prev));
+            setMessage(
+                action === 'suspend'
+                    ? t(
+                          'venue.owner.editor.venueEventsManager.suspendedOk',
+                          'Evento suspendido. Avisamos a quienes tocaron Avisame.'
+                      )
+                    : t(
+                          'venue.owner.editor.venueEventsManager.resumedOk',
+                          'Evento reanudado. Avisamos a quienes tocaron Avisame.'
+                      )
+            );
+        },
+        [basePath, entries, locale, t]
+    );
+    const suspendEntry = useCallback(
+        (index: number) => changeSuspension(index, 'suspend'),
+        [changeSuspension]
+    );
+    const resumeEntry = useCallback(
+        (index: number) => changeSuspension(index, 'resume'),
+        [changeSuspension]
     );
 
     const isDirty = JSON.stringify(entries) !== JSON.stringify(savedEntries);
@@ -533,6 +655,9 @@ export function VenueEventsManager({
                                         recurrenceAllowed={recurrenceAllowed}
                                         recurrencePlanName={recurrenceUpsellPlanName}
                                         plansHref={plansHref}
+                                        onSuspend={suspendEntry}
+                                        onResume={resumeEntry}
+                                        suspendBusy={suspendBusy}
                                         activationDisabled={block !== null}
                                         activationHint={
                                             block === 'recurrence'

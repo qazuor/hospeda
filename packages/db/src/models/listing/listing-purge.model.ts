@@ -105,6 +105,15 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'venue_menu_sections', fk: 'venue_id' },
         { table: 'venue_daily_specials', fk: 'venue_id' },
         { table: 'venue_events', fk: 'venue_id' },
+        // HOS-2275: reservations hold a guest's name, phone and note, so the rows go
+        // with the content. The setting has no personal data; it goes too.
+        { table: 'venue_reservation', fk: 'venue_id' },
+        { table: 'venue_reservation_setting', fk: 'venue_id' },
+        // HOS-2277: group members hang from the reservation with ON DELETE CASCADE, so they
+        // go with the rows above and need no entry. HOS-2278: the birthday benefit is
+        // referenced by `venue_reservation.birthday_benefit_id` with RESTRICT, so it MUST
+        // come after `venue_reservation` in this list.
+        { table: 'venue_birthday_benefit', fk: 'venue_id' },
         // HOS-2270: venue promotions hang from the polymorphic pair, no FK.
         { table: 'owner_promotions', fk: 'entity_id', entityType: 'venue' }
     ],
@@ -197,6 +206,59 @@ const CARRY_REMOTE_ASSETS: Record<
     experience: async () => {}
 };
 
+/**
+ * Deletes the rows that hang from a listing content table by a RESTRICT foreign key, before that
+ * table is deleted. HOS-2274: the guest lists (and their entries, which are guest PII) hang from
+ * `venue_events` with `ON DELETE RESTRICT`, so they must go first or the `venue_events` delete
+ * aborts the whole purge. Entries go before lists for the same reason.
+ */
+const DELETE_RESTRICTED_DEPENDENTS: Record<
+    ListingVertical,
+    (args: { readonly tx: DrizzleClient; readonly listingId: string }) => Promise<void>
+> = {
+    accommodation: async () => {},
+    venue: async ({ tx, listingId }) => {
+        await tx.execute(sql`
+            DELETE FROM venue_guest_list_entry
+            WHERE guest_list_id IN (
+                SELECT gl.id FROM venue_event_guest_list gl
+                JOIN venue_events ev ON ev.id = gl.event_id
+                WHERE ev.venue_id = ${listingId})`);
+        await tx.execute(sql`
+            DELETE FROM venue_event_guest_list
+            WHERE event_id IN (SELECT id FROM venue_events WHERE venue_id = ${listingId})`);
+    },
+    experience: async () => {}
+};
+
+/**
+ * Closes (soft: `deleted_at`) the venue notification subscriptions of a purged listing (HOS-2266).
+ * A purge is soft, so the `ON DELETE CASCADE` of `venue_follow` never fires: without this a follower
+ * of a purged venue would keep a live row. The subscriptions are also removed by the cascade of
+ * `venue_events` when the agenda is deleted; closing them first keeps the rule uniform.
+ */
+const CLOSE_NOTIFICATION_SUBSCRIPTIONS: Record<
+    ListingVertical,
+    (args: {
+        readonly tx: DrizzleClient;
+        readonly listingId: string;
+        readonly at: Date;
+    }) => Promise<void>
+> = {
+    accommodation: async () => {},
+    venue: async ({ tx, listingId, at }) => {
+        await tx.execute(sql`
+            UPDATE venue_event_subscription
+            SET deleted_at = ${at}, updated_at = ${at}
+            WHERE venue_id = ${listingId} AND deleted_at IS NULL`);
+        await tx.execute(sql`
+            UPDATE venue_follow
+            SET deleted_at = ${at}, updated_at = ${at}
+            WHERE venue_id = ${listingId} AND deleted_at IS NULL`);
+    },
+    experience: async () => {}
+};
+
 const CLOSE_PRICE_ALERTS: Record<
     ListingVertical,
     (args: {
@@ -239,6 +301,8 @@ export const listingPurgeModel = {
     }): Promise<PurgeListingContentResult> {
         const { tx, vertical, listingId, at } = args;
         await CARRY_REMOTE_ASSETS[vertical]({ tx, listingId });
+        await DELETE_RESTRICTED_DEPENDENTS[vertical]({ tx, listingId });
+        await CLOSE_NOTIFICATION_SUBSCRIPTIONS[vertical]({ tx, listingId, at });
         for (const item of CONTENT_TABLES[vertical]) {
             const entityPredicate =
                 item.fk === 'entity_id'

@@ -38,7 +38,12 @@
  * @module venue.events
  */
 
-import { VenueEventModel, type VenueModel, withTransaction } from '@repo/db';
+import {
+    VenueEventModel,
+    VenueEventSubscriptionModel,
+    type VenueModel,
+    withTransaction
+} from '@repo/db';
 
 import {
     isVenueEventPast,
@@ -53,10 +58,13 @@ import {
     type VenueEventsReplaceInput,
     VenueEventsReplaceInputSchema
 } from '@repo/schemas';
+import { computeNextOccurrence } from '@repo/utils';
 import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { liveParentOrNull } from '../../utils/live-parent';
 import { recordListingSubEntityEdit } from '../listing/listing-owner-act';
+import { prepareEventsForDeletion } from '../venue-guest-list/venue-guest-list.event-guard';
+import { buildChangeTracking, initialSnapshot } from './venue.event-change-tracking';
 import { checkVenueCanEditFaqs } from './venue.permissions';
 
 /**
@@ -79,7 +87,7 @@ const EVENTS_READ_PAGE_SIZE = 500;
  * @returns The venue DB row.
  * @throws {ServiceError} NOT_FOUND when no matching row exists.
  */
-async function requireVenue(
+export async function requireVenue(
     model: VenueModel,
     venueId: string,
     tx?: ServiceContext['tx'],
@@ -151,6 +159,7 @@ export function projectEvent(row: StoredVenueEvent): VenueEventPublic {
         startTime: toClockTime(row.startTime),
         endTime: toClockTime(row.endTime),
         ticketUrl: row.ticketUrl,
+        suspendedForDate: row.suspendedForDate,
         isActive: row.isActive,
         displayOrder: row.displayOrder,
         createdAt: row.createdAt,
@@ -297,11 +306,12 @@ export async function replaceVenueEvents(
         }
 
         const eventModel = new VenueEventModel();
+        const subscriptionModel = new VenueEventSubscriptionModel();
 
         // ONE transaction for the whole document, same reason the carta's write
         // is one: an agenda half-written — the old entries gone and the new ones
         // not yet in — is a published page the owner never described.
-        const runInTx = async (tx: ServiceContext['tx']): Promise<void> => {
+        const runInTx = async (tx: NonNullable<ServiceContext['tx']>): Promise<void> => {
             const { items: stored } = await eventModel.findAll(
                 { venueId },
                 { pageSize: EVENTS_READ_PAGE_SIZE },
@@ -309,6 +319,7 @@ export async function replaceVenueEvents(
                 tx
             );
             const storedIds = new Set(stored.map((row) => row.id));
+            const storedById = new Map(stored.map((row) => [row.id, row] as const));
 
             // Ownership first, before any write: an id that is not one of THIS
             // venue's stored events (another venue's, or unknown) is a missing
@@ -341,10 +352,13 @@ export async function replaceVenueEvents(
                 sentIds.add(event.id);
             }
 
-            for (const row of stored) {
-                if (!sentIds.has(row.id)) {
-                    await eventModel.hardDelete({ id: row.id, venueId }, tx);
-                }
+            // HOS-2274: an event with active guest-list entries cannot go (409
+            // EVENT_HAS_ACTIVE_ENTRIES); one whose list holds nothing live has the
+            // list removed first, because the list's FK to the event is RESTRICT.
+            const removedIds = stored.filter((row) => !sentIds.has(row.id)).map((row) => row.id);
+            await prepareEventsForDeletion({ tx, eventIds: removedIds, now });
+            for (const id of removedIds) {
+                await eventModel.hardDelete({ id, venueId }, tx);
             }
 
             for (const [index, event] of validated.agenda.events.entries()) {
@@ -371,14 +385,53 @@ export async function replaceVenueEvents(
                     updatedById: actor.id
                 };
                 if (event.id === undefined) {
-                    await eventModel.create({ venueId, ...fields, createdById: actor.id }, tx);
+                    // HOS-2269: a new event is born "already communicated"; the
+                    // announcement of new events is the digest's job (HOS-2268).
+                    await eventModel.create(
+                        {
+                            venueId,
+                            ...fields,
+                            notifiedSnapshot: initialSnapshot({
+                                event: { ...fields, suspendedForDate: null },
+                                now
+                            }),
+                            changeTouchedAt: null,
+                            createdById: actor.id
+                        },
+                        tx
+                    );
                 } else {
+                    const before = storedById.get(event.id);
+                    // HOS-2269: `suspended_for_date` is NEVER part of this write
+                    // (suspend / resume own it); it only feeds the comparison.
+                    const tracking = before
+                        ? buildChangeTracking({
+                              stored: before,
+                              next: { ...fields, suspendedForDate: before.suspendedForDate },
+                              now
+                          })
+                        : {};
                     // `createdAt` and `createdById` are deliberately not written.
                     await eventModel.update(
                         { id: event.id, venueId },
-                        { ...fields, updatedAt: new Date() },
+                        { ...fields, ...tracking, updatedAt: new Date() },
                         tx
                     );
+                    if (before) {
+                        const nextBefore = computeNextOccurrence({ ...before, from: now });
+                        const nextAfter = computeNextOccurrence({ ...fields, from: now });
+                        // HOS-2269 6.3 rule 4: the reminder follows the next date.
+                        if (nextAfter && nextAfter.date !== nextBefore?.date) {
+                            await subscriptionModel.rearmForNewDate(
+                                {
+                                    venueEventId: event.id,
+                                    remindForDate: nextAfter.date,
+                                    now
+                                },
+                                tx
+                            );
+                        }
+                    }
                 }
             }
             // AC:V9a:7 — the owner act commits with the whole events document.
@@ -402,7 +455,14 @@ export async function replaceVenueEvents(
         return await getVenueEvents(model, { venueId }, ctx);
     } catch (err) {
         if (err instanceof ServiceError) {
-            return { error: { code: err.code, message: err.message } };
+            // The machine reason (HOS-2274: EVENT_HAS_ACTIVE_ENTRIES) travels with the error.
+            return {
+                error: {
+                    code: err.code,
+                    message: err.message,
+                    ...(err.reason ? { reason: err.reason, details: err.details } : {})
+                }
+            };
         }
         return {
             error: {

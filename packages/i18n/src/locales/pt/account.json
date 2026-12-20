@@ -51,7 +51,8 @@
             "hostPanel": "Painel do anfitrião",
             "venueBoard": "Painel de locais",
             "experienceBoard": "Painel de experiências",
-            "reviews": "Avaliações"
+            "reviews": "Avaliações",
+            "reservations": "Reservas"
         }
     },
     "editorHub": {
@@ -314,7 +315,9 @@
         "experienceDashboard": "Painel de experiências",
         "addons": "Complementos",
         "receivedReviews": "Avaliações recebidas",
-        "referrals": "Indicações"
+        "referrals": "Indicações",
+        "reservations": "Minhas reservas",
+        "venueNotifications": "Avisos de locais"
     },
     "doors": {
         "sectionLabel": "Descubra mais",
@@ -1626,6 +1629,28 @@
                 "DRAFT": "Não publicada",
                 "REVOKED": "Desativada"
             }
+        },
+        "venueNotifications": {
+            "title": "Avisos de locais",
+            "description": "Os locais que você segue e os eventos dos quais pediu aviso.",
+            "empty": "Você ainda não segue nenhum local nem pediu avisos de eventos.",
+            "loadError": "Não conseguimos carregar seus avisos. Tente de novo mais tarde.",
+            "followsHeading": "Locais que você segue",
+            "eventsHeading": "Eventos com aviso",
+            "paused": "Em pausa",
+            "unfollow": "Deixar de seguir",
+            "unfollowTitle": "Deixar de seguir",
+            "unfollowMessage": "Você vai deixar de receber avisos de eventos novos de {{venue}}.",
+            "unfollowed": "Você deixou de seguir o local.",
+            "cancel": "Cancelar o aviso",
+            "cancelTitle": "Cancelar o aviso",
+            "cancelMessage": "Você vai deixar de receber avisos de {{event}}.",
+            "cancelled": "O aviso foi cancelado.",
+            "keep": "Manter",
+            "actionError": "Não conseguimos salvar a alteração. Tente de novo.",
+            "eventNotify": "Aviso do evento",
+            "weeklyAt": "Toda {{weekday}}, {{time}}",
+            "onceAt": "{{date}}, {{time}}"
         }
     },
     "newsletter": {
@@ -3026,5 +3051,93 @@
         "errorTitle": "Não conseguimos carregar as avaliações",
         "errorDescription": "Tente novamente em alguns segundos.",
         "retry": "Tentar novamente"
+    },
+    "reservations": {
+        "title": "Minhas reservas",
+        "description": "Suas inscrições em listas de convidados de locais.",
+        "empty": "Você ainda não entrou em nenhuma lista.",
+        "loadError": "Não conseguimos carregar suas reservas. Tente novamente mais tarde.",
+        "code": "Código",
+        "people": "Pessoas",
+        "at": "{{date}}, {{time}}",
+        "cancel": "Cancelar",
+        "cancelling": "Cancelando inscrição…",
+        "cancelTitle": "Cancelar a inscrição",
+        "cancelMessage": "Você vai sair da lista. O local recebe um aviso por e-mail.",
+        "cancelConfirm": "Cancelar inscrição",
+        "keep": "Manter",
+        "cancelError": "Não conseguimos cancelar a inscrição.",
+        "cannotCancel": "Dá para cancelar até 2 horas antes do início.",
+        "cancelled": "Inscrição cancelada.",
+        "seeVenue": "Ver o local"
+    },
+    "venueReservations": {
+        "title": "Mesas e VIP",
+        "description": "Acompanhe suas solicitações de mesa ou VIP e cancele as que não precisar mais.",
+        "empty": "Você ainda não fez reservas.",
+        "emptyHint": "Quando você pedir uma mesa ou um VIP pela página de um local, vai ver aqui.",
+        "discover": "Ver comer e sair",
+        "loading": "Carregando suas reservas...",
+        "errorTitle": "Não conseguimos carregar suas reservas",
+        "errorDescription": "Tente novamente em alguns minutos.",
+        "retry": "Tentar novamente",
+        "code": "Código {{code}}",
+        "when": "{{date}} às {{time}}",
+        "people_one": "{{count}} pessoa",
+        "people_other": "{{count}} pessoas",
+        "cancel": "Cancelar a reserva",
+        "cancelling": "Cancelando reserva...",
+        "cancelConfirm": "Confirmar cancelamento",
+        "keep": "Manter",
+        "cancelDeadline": "Você pode cancelar até 2 horas antes da chegada.",
+        "cancelClosed": "Não é mais possível cancelar por aqui. Fale com o local.",
+        "cancelledNow": "Cancelamos a sua reserva.",
+        "cancelFailed": "Não conseguimos cancelar. Tente novamente.",
+        "decisionNote": "Motivo do local: {{note}}",
+        "yourNote": "Sua observação: {{note}}",
+        "pendingHint": "O local responde em até 24 horas.",
+        "viewVenue": "Ver o local",
+        "guestListHeading": "Listas de convidados",
+        "birthdayNotice": "Você avisou o local que é um aniversário.",
+        "group": {
+            "share": "Compartilhar link",
+            "copied": "Copiamos o link.",
+            "closeLink": "Fechar link",
+            "closedNow": "Fechamos o link. Ninguém mais pode entrar.",
+            "closeFailed": "Não conseguimos fechar o link. Tente novamente.",
+            "linkClosed": "O link está fechado.",
+            "linkLabel": "Link do grupo",
+            "membersLabel": "Pessoas que confirmaram",
+            "members_one": "{{count}} pessoa confirmou",
+            "members_other": "{{count}} pessoas confirmaram",
+            "noMembers": "Ninguém confirmou ainda.",
+            "shareText": "Entre em {{name}}: confirme que você vai."
+        }
+    },
+    "groups": {
+        "title": "Grupos em que entrei",
+        "loading": "Carregando seus grupos...",
+        "empty": "Você ainda não entrou em nenhum grupo.",
+        "errorTitle": "Não conseguimos carregar seus grupos",
+        "leave": "Sair do grupo",
+        "left": "Você saiu do grupo.",
+        "leaveFailed": "Não conseguimos tirar você do grupo. Tente novamente.",
+        "leaveTooLate": "Você não pode mais sair: faltam menos de 2 horas para a chegada.",
+        "status": {
+            "CONFIRMED": "Confirmado",
+            "LEFT": "Você saiu",
+            "CANCELLED_BY_VENUE": "Cancelado pelo local",
+            "CANCELLED_BY_ORGANIZER": "Cancelado por quem organizou"
+        }
+    },
+    "venueFollowers": {
+        "title": "Seguidores",
+        "loading": "Carregando…",
+        "error": "Não conseguimos carregar os seguidores. Tente de novo mais tarde.",
+        "followersLabel": "Seguem o local",
+        "subscribersLabel": "Pediram aviso de um evento",
+        "privacy": "É só o número: não vemos nem mostramos quem é cada pessoa.",
+        "locked": "Com o seu plano atual você ainda não pode avisar seus seguidores. Melhore seu plano para ver quantas pessoas seguem você.",
+        "seePlans": "Ver planos"
     }
 }

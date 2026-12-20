@@ -127,7 +127,7 @@ export const ANFITRIONES_TABLE_ROWS: readonly PlanTableRow[] = [
     },
     {
         labelKey: 'features.anfitriones.table.rows.featuredListing.label',
-        cells: [{ kind: 'addon' }, { kind: 'yes' }, { kind: 'yes' }]
+        cells: [{ kind: 'addon' }, { kind: 'addon' }, { kind: 'yes' }]
     },
     {
         labelKey: 'features.anfitriones.table.rows.verificationBadge.label',

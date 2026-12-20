@@ -35,6 +35,13 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Aplicar: ['pt'],
     'Aplicando…': ['pt'],
     'Código {{code}}': ['pt'],
+    // HOS-2266 «Seguir» / «Seguidores»: the same word in Brazilian Portuguese.
+    // HOS-2269 change mail label: "Antes:" is the same word in Brazilian Portuguese.
+    'Antes:': ['pt'],
+    // HOS-2269 editor actions: "Suspender" is the same verb in Brazilian Portuguese.
+    'Suspender evento': ['pt'],
+    Seguir: ['pt'],
+    Seguidores: ['pt'],
     // HOS-2756 menu labels: identical spelling in Brazilian Portuguese.
     Idioma: ['pt'],
     Tema: ['pt'],
@@ -58,6 +65,16 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Publicar: ['pt'],
     // HOS-2589 promotion labels: loanwords and same-spelling Portuguese.
     VIP: ['en', 'pt'],
+    // HOS-2275 reservation kind: the same word in Brazilian Portuguese.
+    Mesa: ['pt'],
+    // HOS-2277 / HOS-2278 group and birthday copy: identical spelling in Brazilian Portuguese
+    // (two weekday names, the participle «Válido» and the gerund «Confirmando»).
+    domingo: ['pt'],
+    sábado: ['pt'],
+    'Válido: {{days}}': ['pt'],
+    'Confirmando...': ['pt'],
+    // HOS-2275 hub tool: the same spelling in Brazilian Portuguese.
+    Reservas: ['pt'],
     Promo: ['en', 'pt'],
     'Para todos': ['pt'],
     // HOS-2985 What's New section heading and filter chip: identical spelling in Brazilian Portuguese.

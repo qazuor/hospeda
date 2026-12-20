@@ -54,6 +54,9 @@
         "promo": "Oferta",
         "promoNow": "Agora"
     },
+    "events": {
+        "featured": "Destaque"
+    },
     "detail": {
         "address": {
             "title": "Onde nos encontrar",
@@ -126,7 +129,19 @@
             "weekly": "Toda {{weekday}}",
             "range": "{{when}}, das {{start}} às {{end}}",
             "fromOnly": "{{when}}, a partir das {{start}}",
-            "buyTicket": "Comprar ingresso"
+            "buyTicket": "Comprar ingresso",
+            "suspended": "Suspenso",
+            "notify": {
+                "cta": "Me avise",
+                "subscribed": "Vamos te avisar",
+                "cancel": "Cancelar o aviso",
+                "loginRequired": "Entre para pedir o aviso",
+                "past": "Este evento não está mais disponível.",
+                "limitReached": "Você chegou ao máximo de avisos ativos. Cancele algum para pedir outro.",
+                "emailNotVerified": "Para pedir um aviso você precisa verificar seu email primeiro.",
+                "unavailable": "Este local não oferece mais avisos.",
+                "error": "Não conseguimos salvar o aviso. Tente de novo."
+            }
         },
         "nightInfo": {
             "headingMultiLine": "À noite",
@@ -182,7 +197,25 @@
                 "now": "Agora"
             }
         },
-        "priceRangeLabel": "Faixa de preço"
+        "priceRangeLabel": "Faixa de preço",
+        "follow": {
+            "follow": "Seguir",
+            "following": "Seguindo",
+            "unfollow": "Deixar de seguir",
+            "hint": "Avisamos por email quando este local tiver eventos novos.",
+            "loginRequired": "Entre para seguir este local",
+            "limitReached": "Você chegou ao máximo de locais que pode seguir. Deixe de seguir algum para adicionar outro.",
+            "unavailable": "Este local não oferece mais avisos.",
+            "emailNotVerified": "Para seguir um local você precisa verificar seu email primeiro.",
+            "error": "Não conseguimos salvar a alteração. Tente de novo."
+        },
+        "followPrompt": {
+            "question": "Quer também seguir este local para saber dos eventos novos?",
+            "yes": "Seguir o local",
+            "no": "Não, obrigado",
+            "done": "Pronto, agora você segue este local.",
+            "error": "Não conseguimos seguir o local, mas seu aviso ficou salvo."
+        }
     },
     "types": {
         "RESTAURANT": "Restaurante",
@@ -272,6 +305,20 @@
             "title": "Adicione seu negócio",
             "subtitle": "Crie sua conta, publique seu estabelecimento e alcance quem procura um lugar para comer ou sair na região."
         }
+    },
+    "noticeUnsubscribe": {
+        "title": "Pronto, você cancelou o aviso.",
+        "description": "Você não receberá mais estes avisos. Se foi um engano, pode reativá-los quando quiser.",
+        "invalidTitle": "Link inválido.",
+        "invalidDescription": "Este link de cancelamento não é válido ou está incompleto, então não alteramos nada. Você pode gerenciar seus avisos pela sua conta.",
+        "manageLink": "Gerenciar meus avisos de locais",
+        "homeLink": "Ir para o início",
+        "confirmTitle": "Deixar de receber estes avisos",
+        "confirmDescription": "Se você confirmar, deixará de receber estes avisos de locais. Pode reativá-los quando quiser.",
+        "confirmButton": "Confirmar cancelamento",
+        "confirming": "Processando...",
+        "networkError": "Não conseguimos processar o cancelamento. Tente novamente em instantes.",
+        "keepLink": "Não, quero continuar recebendo"
     },
     "owner": {
         "businessLines": {
@@ -408,6 +455,25 @@
             },
             "venueEventsManager": {
                 "title": "Agenda do local",
+                "suspend": "Suspender evento",
+                "resume": "Retomar",
+                "suspendedOn": "Suspenso em {{date}}",
+                "suspendConfirmTitle": "Suspender evento",
+                "suspendConfirm": "Quem tocou em Me avise é avisado por e-mail. Afeta apenas a próxima data; o evento volta sozinho.",
+                "suspendConfirmButton": "Sim, suspender",
+                "resumeConfirmTitle": "Retomar evento",
+                "resumeConfirm": "Quem tocou em Me avise é avisado por e-mail de que o evento voltou.",
+                "resumeConfirmButton": "Retomar",
+                "deleteWarning": "Apagar não avisa ninguém. Para avisar, use Suspender.",
+                "changeNoticeHelp": "Se você mudar a data ou o horário, avisamos por e-mail quem tocou em Me avise. As mudanças dos próximos 15 minutos são reunidas em um único aviso.",
+                "suspendNeedsSave": "Salve a agenda para poder suspender este evento.",
+                "suspendedOk": "Evento suspenso. Avisamos quem tocou em Me avise.",
+                "resumedOk": "Evento retomado. Avisamos quem tocou em Me avise.",
+                "suspendErrorConflict": "Este evento já está suspenso ou mudou. Recarregue a agenda.",
+                "suspendErrorNoNext": "Este evento não tem uma próxima data para suspender.",
+                "suspendErrorForbidden": "Você não tem permissão para suspender este evento.",
+                "suspendErrorGeneric": "Não foi possível suspender o evento. Tente novamente.",
+                "resumeErrorGeneric": "Não foi possível retomar o evento. Tente novamente.",
                 "intro": "Avise seus clientes quando algo acontece no seu local: música ao vivo, happy hour, a promoção de terça-feira.",
                 "newEntry": "Novo evento",
                 "entryTitle": "Título",
@@ -693,6 +759,298 @@
             "entryPaid": "Paga",
             "entryPaidFrom": "A partir de {{price}}",
             "hours": "Horários"
+        }
+    },
+    "reservations": {
+        "button": "Fazer reserva",
+        "signInCta": "Entre para reservar",
+        "title": "Reservar em {{name}}",
+        "requestNotice": "É uma solicitação. O local responde em até 24 horas.",
+        "close": "Fechar",
+        "fields": {
+            "kind": "Tipo da reserva",
+            "date": "Data",
+            "dateHint": "Você pode reservar a partir de 2 horas e até 60 dias à frente.",
+            "time": "Horário de chegada",
+            "partySize": "Pessoas",
+            "phone": "Telefone de contato",
+            "phoneHint": "Com código do país, por exemplo +54 9 3442 123456.",
+            "note": "Observação para o local (opcional)",
+            "notePlaceholder": "Alergias, uma comemoração, uma preferência de lugar..."
+        },
+        "kinds": {
+            "TABLE": "Mesa",
+            "VIP": "VIP"
+        },
+        "availability": {
+            "idle": "Escolha a data e a quantidade para ver se há lugar.",
+            "checking": "Consultando disponibilidade...",
+            "available": "Há lugar nessa noite para essa quantidade.",
+            "unavailable": "Não há lugar nessa noite para essa quantidade. Tente outra data ou menos pessoas.",
+            "failed": "Não conseguimos consultar a disponibilidade. Você ainda pode enviar a solicitação."
+        },
+        "submit": "Enviar solicitação",
+        "submitting": "Enviando solicitação...",
+        "success": {
+            "title": "Solicitação enviada",
+            "body": "O local responde em até 24 horas. Avisamos por e-mail e você acompanha em Minha conta.",
+            "code": "Seu código: {{code}}",
+            "viewMine": "Ver minhas reservas"
+        },
+        "errors": {
+            "emailNotVerified": "Verifique seu e-mail para reservar. Enviamos uma mensagem quando você se cadastrou.",
+            "phoneInvalid": "Informe o telefone com código do país, por exemplo +54 9 3442 123456.",
+            "dateInvalid": "Escolha uma data entre 2 horas e 60 dias à frente.",
+            "timeRequired": "Informe o horário de chegada.",
+            "partySizeInvalid": "Informe quantas pessoas (de 1 a 50).",
+            "generic": "Não conseguimos enviar a solicitação. Tente novamente."
+        },
+        "status": {
+            "REQUESTED": "Pendente",
+            "CONFIRMED": "Reserva confirmada",
+            "REJECTED": "Recusada",
+            "EXPIRED": "Expirada sem resposta",
+            "CANCELLED_BY_GUEST": "Cancelada pelo cliente",
+            "CANCELLED_BY_VENUE": "Cancelada pelo local",
+            "CHECKED_IN": "Compareceu",
+            "NO_SHOW": "Não compareceu"
+        },
+        "panel": {
+            "title": "Reservas em {{name}}",
+            "description": "Responda às solicitações e registre a presença de cada noite.",
+            "breadcrumb": "Reservas recebidas",
+            "errorTitle": "Não conseguimos carregar as reservas",
+            "errorDescription": "Tente novamente em alguns minutos.",
+            "retry": "Tentar novamente",
+            "day": "Dia",
+            "previousDay": "Dia anterior",
+            "nextDay": "Dia seguinte",
+            "loading": "Carregando reservas...",
+            "pendingCount_one": "{{count}} solicitação pendente",
+            "pendingCount_other": "{{count}} solicitações pendentes",
+            "empty": "Não há reservas para este dia.",
+            "groupTime": "Chegada {{time}}",
+            "people_one": "{{count}} pessoa",
+            "people_other": "{{count}} pessoas",
+            "code": "Código {{code}}",
+            "phone": "Telefone",
+            "note": "Observação",
+            "decisionNote": "Motivo da decisão",
+            "noShowCount_one": "{{count}} ausência anterior neste local",
+            "noShowCount_other": "{{count}} ausências anteriores neste local",
+            "actions": {
+                "accept": "Aceitar",
+                "reject": "Recusar",
+                "cancel": "Cancelar a reserva",
+                "checkIn": "Registrar presença",
+                "noShow": "Registrar ausência"
+            },
+            "reason": {
+                "label": "Motivo (opcional, o cliente vê)",
+                "confirmReject": "Confirmar recusa",
+                "confirmCancel": "Confirmar cancelamento",
+                "back": "Voltar"
+            },
+            "actionFailed": "Não conseguimos aplicar a ação. Tente novamente.",
+            "readOnly": "Seu plano atual não inclui reservas. Você pode continuar atendendo as que já recebeu, mas novos pedidos não são aceitos.",
+            "passwordNotice": {
+                "title": "Proteja o acesso a esta conta",
+                "body": "Não compartilhe sua senha com a equipe. Quem atende as reservas deve usar o próprio acesso, para que ninguém mais possa alterar o seu local."
+            },
+            "noEmailNote": "Por privacidade, não mostramos o e-mail do cliente. Entre em contato pelo telefone que ele deixou."
+        },
+        "settings": {
+            "title": "Reservas de mesa ou VIP",
+            "description": "Defina quantas pessoas você pode receber por noite. As solicitações pendentes também ocupam lugar.",
+            "enabled": "Receber solicitações de reserva",
+            "capacity": "Capacidade por noite (pessoas)",
+            "capacityHint": "Um único número para todo o local, de 1 a 5000.",
+            "save": "Salvar",
+            "saving": "Salvando...",
+            "saved": "Configuração de reservas salva.",
+            "saveFailed": "Não conseguimos salvar. Tente novamente.",
+            "capacityInvalid": "Informe um número inteiro entre 1 e 5000.",
+            "lockedMessage": "As reservas estão disponíveis a partir do plano {{plan}}.",
+            "lockedMessageNoPlan": "As reservas ainda não estão incluídas em nenhum plano.",
+            "openPanel": "Ver as reservas recebidas",
+            "loadFailed": "Não conseguimos carregar a configuração."
+        }
+    },
+    "guestList": {
+        "public": {
+            "title": "Lista de convidados",
+            "cta": "Entre na lista",
+            "dateLabel": "Data",
+            "companionsLabel": "Acompanhantes",
+            "companionsHelp": "Até {{max}} acompanhantes. A lista conta pessoas.",
+            "privacy": "O local vê seu nome e quantas pessoas vão, nunca seu e-mail. Apagamos seu nome {{count}} dias depois da data do evento.",
+            "privacy_one": "O local vê seu nome e quantas pessoas vão, nunca seu e-mail. Apagamos seu nome {{count}} dia depois da data do evento.",
+            "privacy_other": "O local vê seu nome e quantas pessoas vão, nunca seu e-mail. Apagamos seu nome {{count}} dias depois da data do evento.",
+            "submit": "Quero entrar",
+            "submitting": "Inscrevendo…",
+            "full": "Lista cheia",
+            "closed": "Lista fechada",
+            "signIn": "Entre para se inscrever",
+            "closesAt": "A lista fecha às {{time}}.",
+            "emailNotVerified": "Você precisa verificar seu e-mail antes de se inscrever.",
+            "resend": "Reenviar e-mail de verificação",
+            "resendSent": "Enviamos o e-mail de verificação.",
+            "resendError": "Não conseguimos enviar o e-mail. Tente de novo daqui a pouco.",
+            "success": "Pronto, você está na lista.",
+            "code": "Seu código: {{code}}",
+            "seeMine": "Ver minhas reservas",
+            "alreadyRegistered": "Você já está inscrito nesta data.",
+            "rateLimited": "Você fez tentativas demais. Tente novamente mais tarde.",
+            "error": "Não conseguimos inscrever você. Tente novamente."
+        },
+        "status": {
+            "CONFIRMED": "Confirmado",
+            "CHECKED_IN": "Entrou",
+            "NO_SHOW": "Não compareceu",
+            "CANCELLED_BY_GUEST": "Cancelada pelo convidado",
+            "CANCELLED_BY_VENUE": "Cancelada pelo local"
+        },
+        "owner": {
+            "tab": "Lista de convidados",
+            "intro": "Monte uma lista por evento: seus clientes se inscrevem pelo seu anúncio e você vê nome e quantidade de pessoas, nunca o e-mail.",
+            "noEvents": "Salve primeiro um evento na agenda para poder abrir uma lista para ele.",
+            "loadError": "Não conseguimos carregar a lista de convidados.",
+            "toggle": "Lista de convidados para este evento",
+            "capacity": "Capacidade (pessoas)",
+            "capacityHelp": "Conta pessoas, não inscrições. Em um evento semanal a capacidade vale por data.",
+            "closesBefore": "Fechar a lista (minutos antes do início)",
+            "maxCompanions": "Máximo de acompanhantes por pessoa",
+            "isOpen": "Lista aberta",
+            "save": "Salvar lista",
+            "saving": "Salvando…",
+            "saved": "Lista salva.",
+            "saveError": "Não conseguimos salvar a lista.",
+            "invalidCapacity": "A capacidade deve ser um número inteiro maior que zero.",
+            "disable": "Desativar lista",
+            "disableTitle": "Desativar a lista",
+            "disableMessage": "As inscrições ativas são canceladas e cada pessoa é avisada por e-mail. Esta ação não pode ser desfeita.",
+            "disableConfirm": "Desativar e avisar",
+            "disabled": "Lista desativada.",
+            "dateLabel": "Data",
+            "colName": "Nome",
+            "colPeople": "Pessoas",
+            "colStatus": "Situação",
+            "colRegistered": "Inscrito em",
+            "colActions": "Ações",
+            "checkIn": "Registrar entrada",
+            "noShow": "Não compareceu",
+            "cancel": "Cancelar",
+            "actionError": "Não conseguimos atualizar a inscrição.",
+            "empty": "Ainda não há inscritos para esta data.",
+            "noShowCount": "Ausências registradas no seu local: {{count}}. Só você as vê.",
+            "exportCsv": "Baixar CSV",
+            "exporting": "Gerando arquivo…",
+            "exportError": "Não conseguimos exportar a lista.",
+            "locked": "A lista de convidados está disponível a partir do plano {{plan}}.",
+            "lockedNoPlan": "A lista de convidados está disponível em um plano superior.",
+            "lockedPreTrial": "A lista de convidados é liberada quando você publicar seu anúncio.",
+            "readOnly": "Seu plano não inclui mais a lista de convidados. Você pode ver e exportar o que foi inscrito, mas não abrir novas listas nem aumentar a capacidade.",
+            "plansLink": "Ver planos"
+        }
+    },
+    "group": {
+        "booking": {
+            "isGroup": "É um grupo",
+            "name": "Nome do grupo",
+            "namePlaceholder": "Despedida da Sofi",
+            "nameHint": "Entre 3 e 80 caracteres, sem links.",
+            "successHint": "Quando o local aceitar, você poderá compartilhar o link do grupo em Minha conta para que seus amigos confirmem presença.",
+            "errors": {
+                "partyTooSmall": "Um grupo tem 2 pessoas ou mais.",
+                "nameInvalid": "O nome do grupo deve ter entre 3 e 80 caracteres e não pode incluir links."
+            }
+        },
+        "settings": {
+            "allowsGroups": "Aceitar reservas de grupo",
+            "allowsGroupsHint": "Quem reserva compartilha um link para que os amigos confirmem presença. O grupo ocupa lugar como qualquer reserva.",
+            "lockedMessage": "As reservas de grupo estão disponíveis a partir do plano {{plan}}.",
+            "lockedMessageNoPlan": "As reservas de grupo ainda não estão incluídas em nenhum plano."
+        },
+        "page": {
+            "metaTitle": "Convite para um grupo",
+            "metaDescription": "Confirme que você vai a uma reserva de grupo em um local.",
+            "at": "Em {{venue}}",
+            "when": "Data: {{when}}",
+            "confirm": "Confirmar que eu vou",
+            "joining": "Confirmando...",
+            "joined": "Pronto, você confirmou que vai.",
+            "viewMine": "Ver minhas reservas e grupos",
+            "alreadyMember": "Você já confirmou que vai a este grupo.",
+            "full": "Este grupo já está completo.",
+            "unavailable": "Este link não está mais disponível.",
+            "signInHint": "Se você não entrou na sua conta, vamos pedir que entre e você volta para cá.",
+            "error": "Não conseguimos confirmar. Tente novamente."
+        },
+        "panel": {
+            "confirmed": "{{name}}: {{confirmed}} de {{size}} confirmados"
+        }
+    },
+    "birthday": {
+        "block": {
+            "title": "Comemore seu aniversário aqui",
+            "minParty": "Para grupos de {{count}} ou mais",
+            "days": "Válido: {{days}}",
+            "requiresId": "Se você reservar com aniversário, vamos pedir seu documento na porta.",
+            "claimAtVenue": "O benefício é resgatado no local.",
+            "cta": "Reservar para meu aniversário"
+        },
+        "booking": {
+            "isBirthday": "É meu aniversário",
+            "warnMinParty": "O benefício é para grupos de {{count}} ou mais. Você pode reservar mesmo assim, mas pode não valer.",
+            "warnDay": "O benefício não vale nesse dia. Válido: {{days}}."
+        },
+        "weekdays": {
+            "0": "domingo",
+            "1": "segunda-feira",
+            "2": "terça-feira",
+            "3": "quarta-feira",
+            "4": "quinta-feira",
+            "5": "sexta-feira",
+            "6": "sábado"
+        },
+        "panel": {
+            "badge": "Aniversário",
+            "filter": "Só aniversários",
+            "benefit": "Benefício: {{title}}",
+            "requiresId": "Pedir documento"
+        },
+        "editor": {
+            "title": "Benefício de aniversário",
+            "description": "Um só benefício por local. Aparece na sua ficha como uma placa e é resgatado no local, sem precisar de uma reserva aceita.",
+            "active": "Benefício visível na ficha",
+            "language": {
+                "es": "Espanhol",
+                "en": "Inglês",
+                "pt": "Português"
+            },
+            "titleLabel": "Título",
+            "descriptionLabel": "Descrição",
+            "minParty": "Mínimo de pessoas",
+            "minPartyHint": "Deixe vazio se vale para qualquer quantidade. De 2 a 50.",
+            "weekdays": "Dias em que vale",
+            "weekdaysHint": "Se marcar todos, vale todos os dias.",
+            "requiresId": "Pedir documento na porta",
+            "save": "Salvar benefício",
+            "saving": "Salvando...",
+            "saved": "Salvamos o benefício de aniversário.",
+            "saveFailed": "Não conseguimos salvar. Tente novamente.",
+            "loadFailed": "Não conseguimos carregar o benefício.",
+            "deactivate": "Desativar benefício",
+            "deactivated": "Desativamos o benefício. Ele não aparece mais na sua ficha.",
+            "lockedMessage": "O benefício de aniversário está disponível a partir do plano {{plan}}.",
+            "lockedMessageNoPlan": "O benefício de aniversário ainda não está incluído em nenhum plano.",
+            "errors": {
+                "titleRequired": "Escreva o título em espanhol.",
+                "descriptionRequired": "Escreva a descrição em espanhol.",
+                "tooLong": "Um texto passa do limite: 80 caracteres no título e 300 na descrição.",
+                "minParty": "O mínimo de pessoas deve estar entre 2 e 50.",
+                "weekdays": "Escolha pelo menos um dia."
+            }
         }
     }
 }

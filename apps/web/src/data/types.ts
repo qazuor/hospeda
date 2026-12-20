@@ -19,6 +19,7 @@ import type {
     PublicDimensionRatings,
     PublicReviewSectionStates
 } from '../lib/venue/review-dimensions-view';
+import type { VenueBirthdayBenefitView } from '../lib/venue-reservations/birthday-benefit';
 
 // Re-export UI types from split file for backward compatibility
 export type {
@@ -1254,6 +1255,17 @@ export interface VenueEvent {
     readonly endTime: string | null;
     /** External «Comprar entrada» link (`https`), or `null` (HOS-2255). */
     readonly ticketUrl: string | null;
+    /**
+     * True when the venue is featured (HOS-2279). Computed by the API from the
+     * venue, identical on every event of a venue. Never names a plan.
+     */
+    readonly isFeatured: boolean;
+    /**
+     * Day (`YYYY-MM-DD`, market zone) the owner suspended this event for, or
+     * `null` (HOS-2269). Only the day: the public page decides whether it is
+     * still the event's next occurrence, so nothing has to clear it.
+     */
+    readonly suspendedForDate: string | null;
 }
 
 /**
@@ -1386,6 +1398,32 @@ export interface VenueDetailData extends VenueCardData {
      * payload), which the form reads as "offer every dimension".
      */
     readonly reviewSectionStates?: PublicReviewSectionStates;
+    /**
+     * HOS-2275: whether the page shows the "Reservar" button. The API publishes only this
+     * boolean (never the plan or the capacity). `false` when absent: a payload cached
+     * before the field existed shows no button.
+     */
+    readonly reservationsEnabled?: boolean;
+    /**
+     * HOS-2266: whether the page shows the «Seguir» and «Avisame» buttons. A bare boolean
+     * published by the API (the owner's plan carries `venue_event_notifications` and the
+     * venue is published), never the plan. `false` when absent: a payload cached before
+     * the field existed shows no button.
+     */
+    readonly notificationsEnabled?: boolean;
+    /** HOS-2275: the kinds the booking form offers (`TABLE` food, `VIP` nightlife). */
+    readonly reservationKinds?: readonly ('TABLE' | 'VIP')[];
+    /**
+     * HOS-2277: whether the booking form offers "Es un grupo". A bare boolean published by
+     * the API (reservations on, the venue accepts groups and its plan allows them); `false`
+     * when absent so a payload cached before the field existed offers nothing.
+     */
+    readonly groupReservationsEnabled?: boolean;
+    /**
+     * HOS-2278: the birthday benefit "sign", resolved to the page locale; `null` when the venue
+     * has none or the API withheld it. It renders the "Festejá tu cumple acá" block.
+     */
+    readonly birthdayBenefit?: VenueBirthdayBenefitView | null;
     /** Social network links provided by the owner. */
     readonly socialNetworks: VenueSocialNetworks | null;
     /** SEO metadata fields. */

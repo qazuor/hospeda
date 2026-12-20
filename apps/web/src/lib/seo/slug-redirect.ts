@@ -128,6 +128,11 @@ interface BuildSlugRedirectInput {
      * tags the target slug, since the old path is not a slug at all.
      */
     readonly tagSlug: string;
+    /**
+     * Path segments appended after the flat URL (HOS-3161: a destination listing
+     * subroute such as `['alojamientos', 'page', '2']`). Empty for the detail.
+     */
+    readonly subroute?: readonly string[];
     readonly locale: SupportedLocale;
     readonly locals: App.Locals;
     readonly headers: Headers;
@@ -151,6 +156,7 @@ function buildSlugRedirectResponse({
     currentSlug,
     entityId,
     tagSlug,
+    subroute = [],
     locale,
     locals,
     headers,
@@ -158,10 +164,12 @@ function buildSlugRedirectResponse({
 }: BuildSlugRedirectInput): Response {
     // Absolute and canonical (the public site origin), same language; the
     // query is appended after, because the canonical builder drops it.
+    const entityPath = ENTITY_PUBLIC_PATHS[entityType](encodeURIComponent(currentSlug));
+    const subroutePath = subroute.map((segment) => encodeURIComponent(segment)).join('/');
     const location = `${buildCanonicalUrl({
         path: buildUrl({
             locale,
-            path: ENTITY_PUBLIC_PATHS[entityType](encodeURIComponent(currentSlug))
+            path: subroutePath === '' ? entityPath : `${entityPath}${subroutePath}/`
         }),
         siteUrl: getSiteUrl()
     })}${search}`;
@@ -193,6 +201,11 @@ export interface BuildDestinationFlatRedirectInput {
     readonly slug: string;
     /** The destination's id (tags the redirect so a rename/unpublish purges it). */
     readonly entityId: string;
+    /**
+     * The listing subroute the request carried after the destination path
+     * (HOS-3161), kept on the flat target. Empty or absent for the detail page.
+     */
+    readonly subroute?: readonly string[];
     readonly locale: SupportedLocale;
     readonly locals: App.Locals;
     readonly headers: Headers;
@@ -200,8 +213,9 @@ export interface BuildDestinationFlatRedirectInput {
 }
 
 /**
- * The 301 a destination page answers for an old hierarchical path whose last
- * segment still resolves as a published destination (HOS-3154).
+ * The 301 a destination page answers for a hierarchical path whose destination
+ * still exists: an old path whose last segment still resolves as a published
+ * destination (HOS-3154), or a path that resolves as it is (HOS-3161).
  *
  * A reparented city's old URL `/es/destinos/…/departamento-uruguay/colon/` no
  * longer matches a live path, but `colon` is still the city's slug — so the
@@ -215,6 +229,7 @@ export interface BuildDestinationFlatRedirectInput {
 export function buildDestinationFlatRedirect({
     slug,
     entityId,
+    subroute = [],
     locale,
     locals,
     headers,
@@ -225,6 +240,7 @@ export function buildDestinationFlatRedirect({
         currentSlug: slug,
         entityId,
         tagSlug: slug,
+        subroute,
         locale,
         locals,
         headers,
@@ -238,7 +254,7 @@ export function buildDestinationFlatRedirect({
  * does not match (encoded slashes, dots, query characters) is never a
  * destination slug, so it answers 404 without a lookup.
  */
-const DESTINATION_SLUG_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const DESTINATION_SLUG_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** The minimal result of the destination slug read this resolver needs. */
 interface DestinationBySlugRead {
@@ -250,8 +266,13 @@ interface DestinationBySlugRead {
 export interface ResolveHierarchicalDestinationRedirectInput {
     /** HTTP status of the failed hierarchical (`getByPath`) fetch. */
     readonly status: number;
-    /** The request path's segments, after `/destinos/`. */
+    /**
+     * The destination part of the request path, after `/destinos/` and without
+     * a listing subroute (see `splitDestinationSubroute`).
+     */
     readonly segments: readonly string[];
+    /** The listing subroute split off the request (HOS-3161); kept on the target. */
+    readonly subroute?: readonly string[];
     /** The public destination-by-slug read. */
     readonly fetchBySlug: (params: { readonly slug: string }) => Promise<DestinationBySlugRead>;
     readonly locale: SupportedLocale;
@@ -277,6 +298,7 @@ export interface ResolveHierarchicalDestinationRedirectInput {
 export async function resolveHierarchicalDestinationRedirect({
     status,
     segments,
+    subroute = [],
     fetchBySlug,
     locale,
     locals,
@@ -296,7 +318,15 @@ export async function resolveHierarchicalDestinationRedirect({
     const slug = read.ok ? read.data?.slug : undefined;
     if (typeof id !== 'string' || id.length === 0) return null;
     if (typeof slug !== 'string' || !DESTINATION_SLUG_SHAPE.test(slug)) return null;
-    return buildDestinationFlatRedirect({ slug, entityId: id, locale, locals, headers, search });
+    return buildDestinationFlatRedirect({
+        slug,
+        entityId: id,
+        subroute,
+        locale,
+        locals,
+        headers,
+        search
+    });
 }
 
 /** Input of {@link respondToMissingDetail}. */

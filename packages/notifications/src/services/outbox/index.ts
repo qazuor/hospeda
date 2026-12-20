@@ -26,4 +26,6 @@ export * from './referral-progress-renderers.js';
 export * from './referral-referee-name.js';
 export * from './referral-reward-earned-renderers.js';
 export * from './trial-campaign-renderers.js';
+export * from './venue-event-renderers.js';
+export * from './venue-guest-list-renderers.js';
 export * from './vertical-listing-renderers.js';

@@ -1,0 +1,76 @@
+/* "Confirmar que voy" card of /grupo/[token]/ (HOS-2277). Same tokens as the booking island. */
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+    max-width: 520px;
+    margin: var(--space-8, 32px) auto;
+    padding: var(--space-6, 24px);
+    border-radius: var(--radius-card, 20px);
+    border: 1px solid var(--border);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+}
+
+.title {
+    margin: 0;
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+}
+
+.meta {
+    margin: 0;
+}
+
+.feedback {
+    min-height: 1.5rem;
+}
+
+.success,
+.notice,
+.error {
+    margin: 0;
+    font-weight: 600;
+}
+
+.error {
+    color: var(--status-danger-fg, #b91c1c);
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: var(--space-2, 8px) var(--space-5, 20px);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--accent-foreground, #fff);
+    background-color: var(--brand-accent);
+    border: none;
+    border-radius: var(--radius-button, 10px);
+    cursor: pointer;
+}
+
+.button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.button:focus-visible,
+.link:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.hint {
+    margin: 0;
+    font-size: 0.875rem;
+    opacity: 0.8;
+}
+
+.link {
+    color: var(--brand-primary);
+    font-weight: 600;
+}

@@ -512,8 +512,8 @@
                 }
             },
             "ownerPromotion": {
-                "accommodationId": {
-                    "uuid": "El accommodation id debe ser un UUID válido"
+                "entityId": {
+                    "uuid": "El id de la entidad debe ser un UUID válido"
                 },
                 "ownerId": {
                     "uuid": "El ID del propietario debe ser un UUID válido"
@@ -1902,7 +1902,8 @@
                     "max": "Podés cargar hasta 6 videos"
                 },
                 "url": {
-                    "invalid": "La URL no es válida"
+                    "invalid": "La URL no es válida",
+                    "providerNotAllowed": "Solo se aceptan links de YouTube, Vimeo o Dailymotion"
                 }
             }
         },
@@ -2467,6 +2468,12 @@
         "venueEntryKind": {
             "invalid": "El tipo de entrada no es válido"
         },
+        "venueReservationKind": {
+            "invalid": "El tipo de reserva no es válido"
+        },
+        "venueReservationStatus": {
+            "invalid": "El estado de la reserva no es válido"
+        },
         "venueDressCode": {
             "invalid": "El código de vestimenta no es válido"
         },
@@ -2689,6 +2696,9 @@
         },
         "slugRedirectEntityType": {
             "invalid": "El tipo de entidad de la redirección de slug no es válido"
+        },
+        "venueReservationMemberStatus": {
+            "invalid": "El estado del integrante no es válido"
         }
     },
     "event": {
@@ -3526,6 +3536,33 @@
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
         },
+        "guestList": {
+            "status": {
+                "invalid": "El estado de la anotación no es válido"
+            },
+            "errorReason": {
+                "invalid": "El motivo no es válido"
+            },
+            "action": {
+                "invalid": "La acción no es válida (check_in, no_show o cancel)"
+            },
+            "capacity": {
+                "int": "El cupo debe ser un número entero",
+                "range": "El cupo debe estar entre 1 y 2147483647 personas"
+            },
+            "closesBefore": {
+                "int": "El cierre debe ser un número entero de minutos",
+                "range": "El cierre debe estar entre 0 y 1440 minutos antes del inicio"
+            },
+            "maxCompanions": {
+                "int": "Los acompañantes deben ser un número entero",
+                "range": "Los acompañantes por anotado deben estar entre 0 y 10"
+            },
+            "companions": {
+                "int": "Los acompañantes deben ser un número entero",
+                "range": "Los acompañantes deben estar entre 0 y 10"
+            }
+        },
         "eventStats": {
             "window": {
                 "invalid": "La ventana debe ser de 7, 30 o 90 días"
@@ -3699,6 +3736,44 @@
         },
         "servicedAt": {
             "format": "La fecha del servicio debe tener el formato AAAA-MM-DD"
+        }
+    },
+    "venueReservation": {
+        "allowsGroups": {
+            "invalid": "El valor de grupos no es válido"
+        },
+        "contactName": {
+            "invalid": "El nombre no es válido"
+        },
+        "date": {
+            "format": "La fecha debe tener el formato AAAA-MM-DD"
+        },
+        "groupName": {
+            "invalid": "El nombre del grupo debe tener entre 3 y 80 caracteres",
+            "noUrl": "El nombre del grupo no puede incluir enlaces"
+        },
+        "isBirthday": {
+            "invalid": "El valor de cumpleaños no es válido"
+        },
+        "isEnabled": {
+            "invalid": "El valor de habilitación no es válido"
+        },
+        "note": {
+            "max": "La nota no puede superar los {{max}} caracteres"
+        },
+        "partySize": {
+            "invalid": "La cantidad de personas no es válida",
+            "range": "La cantidad de personas debe estar entre 1 y 50"
+        },
+        "phone": {
+            "invalid": "Ingresá un teléfono con código de país, por ejemplo +54 9 3442 123456"
+        },
+        "time": {
+            "format": "La hora debe tener el formato HH:MM"
+        },
+        "totalCapacity": {
+            "invalid": "El aforo no es válido",
+            "range": "El aforo debe estar entre 1 y 5000 personas"
         }
     },
     "location": {
@@ -5477,6 +5552,28 @@
         },
         "tagIds": {
             "max": "Demasiadas etiquetas para un código QR: el máximo es {{max}}"
+        }
+    },
+    "venueBirthdayBenefit": {
+        "description": {
+            "max": "La descripción no puede superar los {{max}} caracteres",
+            "required": "La descripción en español es obligatoria"
+        },
+        "isActive": {
+            "invalid": "El valor de activo no es válido"
+        },
+        "minPartySize": {
+            "range": "El mínimo de personas debe estar entre 2 y 50"
+        },
+        "requiresId": {
+            "invalid": "El valor de pedir DNI no es válido"
+        },
+        "title": {
+            "max": "El título no puede superar los {{max}} caracteres",
+            "required": "El título en español es obligatorio"
+        },
+        "validWeekdays": {
+            "invalid": "Los días no son válidos: elegí entre 1 y 7 días distintos"
         }
     }
 }

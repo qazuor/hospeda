@@ -2206,6 +2206,55 @@
       "when": 1797696085587,
       "tag": "0315_hos2738_addon_catalog_batch",
       "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1797782485587,
+      "tag": "0316_hos2706_solo_vip_addon",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1797790000000,
+      "tag": "0317_confused_darkstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 318,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0318_natural_johnny_blaze",
+      "breakpoints": true
+    },
+    {
+      "idx": 319,
+      "version": "7",
+      "when": 1797810000000,
+      "tag": "0319_hos2286_guest_list_pack",
+      "breakpoints": true
+    },
+    {
+      "idx": 320,
+      "version": "7",
+      "when": 1797820000000,
+      "tag": "0320_optimal_skullbuster",
+      "breakpoints": true
+    },
+    {
+      "idx": 321,
+      "version": "7",
+      "when": 1797830000000,
+      "tag": "0321_sweet_rhodey",
+      "breakpoints": true
+    },
+    {
+      "idx": 322,
+      "version": "7",
+      "when": 1797840000000,
+      "tag": "0322_funny_madripoor",
+      "breakpoints": true
     }
   ]
 }

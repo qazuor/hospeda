@@ -75,6 +75,15 @@ vi.mock('../../../src/services/listing/listing-owner-act', () => ({
     recordListingSubEntityEdit: vi.fn(async () => undefined)
 }));
 
+const prepareEventsForDeletionSpy = vi.fn(
+    async (_input: { eventIds: readonly string[] }) => undefined
+);
+
+vi.mock('../../../src/services/venue-guest-list/venue-guest-list.event-guard', () => ({
+    prepareEventsForDeletion: (input: { eventIds: readonly string[] }) =>
+        prepareEventsForDeletionSpy(input)
+}));
+
 vi.mock('../../../src/services/venue/venue.permissions', () => ({
     checkVenueCanEditFaqs: vi.fn()
 }));
@@ -442,5 +451,58 @@ describe('replaceVenueEvents: ticket link (HOS-2255)', () => {
         // Assert
         expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
         expect(store.size).toBe(0);
+    });
+});
+
+describe('replaceVenueEvents: guest list guard (HOS-2274)', () => {
+    beforeEach(() => {
+        store.clear();
+        calls.length = 0;
+        nextId = 1;
+        vi.clearAllMocks();
+    });
+
+    it('asks the guard about exactly the events the payload drops', async () => {
+        // Arrange
+        seed(A, VENUE_ID, 'Uno', 0);
+        seed(B, VENUE_ID, 'Dos', 1);
+
+        // Act
+        const result = await replaceVenueEvents(MODEL, ACTOR, {
+            venueId: VENUE_ID,
+            agenda: { events: [weekly('Uno', { id: A })] }
+        });
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(prepareEventsForDeletionSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ eventIds: [B] })
+        );
+    });
+
+    it('answers 409 EVENT_HAS_ACTIVE_ENTRIES with its reason and deletes nothing', async () => {
+        // Arrange
+        const { ServiceError } = await import('../../../src/types');
+        seed(A, VENUE_ID, 'Uno', 0);
+        prepareEventsForDeletionSpy.mockRejectedValueOnce(
+            new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                'blocked',
+                { reason: 'EVENT_HAS_ACTIVE_ENTRIES' },
+                'EVENT_HAS_ACTIVE_ENTRIES'
+            )
+        );
+
+        // Act
+        const result = await replaceVenueEvents(MODEL, ACTOR, {
+            venueId: VENUE_ID,
+            agenda: { events: [] }
+        });
+
+        // Assert
+        expect(result.error?.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(result.error?.reason).toBe('EVENT_HAS_ACTIVE_ENTRIES');
+        expect(calls).not.toContain('delete');
+        expect(store.has(A)).toBe(true);
     });
 });

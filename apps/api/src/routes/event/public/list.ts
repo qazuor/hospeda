@@ -2,6 +2,12 @@
  * Public event list endpoint
  * Returns paginated list of public events.
  *
+ * Destination filters (resolved to `event_locations` by `EventService`):
+ * - `destinationId`: events located in that exact destination.
+ * - `ancestorId`: events located anywhere in that destination's subtree,
+ *   itself included (HOS-3154: a department lists its cities' events). AND-ed
+ *   with `destinationId` when both are sent.
+ *
  * Sorting:
  * - `sortBy`/`sortOrder`: single-column sort whitelisted via {@link sanitizeSortBy}.
  *   Allowed fields: name, createdAt, isFeatured, mostSaved.

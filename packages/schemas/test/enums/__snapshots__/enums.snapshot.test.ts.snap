@@ -1710,6 +1710,11 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "fixed",
     "special_offer",
   ],
+  "VENUE_RESERVATION_CAPACITY_HOLDING_STATUSES": [
+    "REQUESTED",
+    "CONFIRMED",
+    "CHECKED_IN",
+  ],
   "VenueDressCodeEnum": {
     "CASUAL": "casual",
     "ELEGANT": "elegant",
@@ -1720,6 +1725,26 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "FREE": "free",
     "PAID": "paid",
     "VARIES": "varies",
+  },
+  "VenueReservationKindEnum": {
+    "TABLE": "TABLE",
+    "VIP": "VIP",
+  },
+  "VenueReservationMemberStatusEnum": {
+    "CANCELLED_BY_ORGANIZER": "CANCELLED_BY_ORGANIZER",
+    "CANCELLED_BY_VENUE": "CANCELLED_BY_VENUE",
+    "CONFIRMED": "CONFIRMED",
+    "LEFT": "LEFT",
+  },
+  "VenueReservationStatusEnum": {
+    "CANCELLED_BY_GUEST": "CANCELLED_BY_GUEST",
+    "CANCELLED_BY_VENUE": "CANCELLED_BY_VENUE",
+    "CHECKED_IN": "CHECKED_IN",
+    "CONFIRMED": "CONFIRMED",
+    "EXPIRED": "EXPIRED",
+    "NO_SHOW": "NO_SHOW",
+    "REJECTED": "REJECTED",
+    "REQUESTED": "REQUESTED",
   },
   "VenueTypeEnum": {
     "BAR": "BAR",
@@ -2318,6 +2343,24 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "enum": "VenueEntryKindEnum",
     "missingMessage": "zodError.enums.venueEntryKind.invalid",
     "unknownMessage": "zodError.enums.venueEntryKind.invalid",
+  },
+  "VenueReservationKindEnumSchema": {
+    "emptyMessage": "zodError.enums.venueReservationKind.invalid",
+    "enum": "VenueReservationKindEnum",
+    "missingMessage": "zodError.enums.venueReservationKind.invalid",
+    "unknownMessage": "zodError.enums.venueReservationKind.invalid",
+  },
+  "VenueReservationMemberStatusEnumSchema": {
+    "emptyMessage": "zodError.enums.venueReservationMemberStatus.invalid",
+    "enum": "VenueReservationMemberStatusEnum",
+    "missingMessage": "zodError.enums.venueReservationMemberStatus.invalid",
+    "unknownMessage": "zodError.enums.venueReservationMemberStatus.invalid",
+  },
+  "VenueReservationStatusEnumSchema": {
+    "emptyMessage": "zodError.enums.venueReservationStatus.invalid",
+    "enum": "VenueReservationStatusEnum",
+    "missingMessage": "zodError.enums.venueReservationStatus.invalid",
+    "unknownMessage": "zodError.enums.venueReservationStatus.invalid",
   },
   "VenueTypeEnumSchema": {
     "emptyMessage": "zodError.enums.venueType.required",

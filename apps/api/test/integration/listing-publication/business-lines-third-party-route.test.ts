@@ -214,7 +214,10 @@ describe('TEST:7.3:5 a third party changes business lines (AC:7:8)', () => {
         expect(emails).toHaveLength(1);
         expect(emails[0]?.payload).toMatchObject({
             addedLines: [trans.es['venue.owner.businessLines.nightlife.label']],
-            shownSections: [trans.es['listing.owner.editor.sectionNav.nightInfo']]
+            shownSections: [
+                trans.es['listing.owner.editor.sectionNav.nightInfo'],
+                trans.es['listing.owner.editor.sectionNav.guestList']
+            ]
         });
         expect(await supportEmails(owner)).toEqual([]);
 

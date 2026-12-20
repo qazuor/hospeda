@@ -87,17 +87,44 @@ describe('VipPromotionsPaused', () => {
     const props = {
         recipientName: 'Juan',
         locale: 'es' as const,
-        promotionTitles: ['Fin de semana largo', 'Cena para dos'],
-        promotionsUrl: 'https://hospeda.test/es/mi-cuenta/promociones/'
+        promotions: [
+            {
+                title: 'Fin de semana largo',
+                url: 'https://hospeda.test/es/mi-cuenta/promociones/'
+            },
+            {
+                title: 'Cena para dos',
+                url: 'https://hospeda.test/es/mi-cuenta/comercio/promociones/'
+            }
+        ],
+        addonsUrl: 'https://hospeda.test/es/mi-cuenta/complementos/?vertical=venue'
     };
 
-    it('names each paused promotion, the reason and the way back', () => {
+    it('names each paused promotion linking to its own vertical, the reason and the way back', () => {
         const html = renderToStaticMarkup(VipPromotionsPaused(props));
         expect(html).toContain('Fin de semana largo');
         expect(html).toContain('Cena para dos');
-        expect(html).toContain('ya no incluye la opción «Solo VIP»');
+        expect(html).toContain('Tu plan no incluye «Solo VIP»');
         expect(html).toContain('«Para todos»');
-        expect(html).toContain(props.promotionsUrl);
+        expect(html).toContain('href="https://hospeda.test/es/mi-cuenta/promociones/"');
+        expect(html).toContain('href="https://hospeda.test/es/mi-cuenta/comercio/promociones/"');
+    });
+
+    it('offers the Solo VIP add-on (or Premium) with a link to the add-ons page', () => {
+        const html = renderToStaticMarkup(VipPromotionsPaused(props));
+        expect(html).toContain('complemento «Solo VIP»');
+        expect(html).toContain('plan Premium');
+        expect(html).toContain(`href="${props.addonsUrl.replace('&', '&amp;')}"`);
+    });
+
+    it.each([
+        ['en', 'Get the «VIP only» add-on', 'Premium plan'],
+        ['pt', 'Obter o complemento «Só VIP»', 'plano Premium']
+    ] as const)('renders the add-on offer in %s', (locale, cta, premium) => {
+        const html = renderToStaticMarkup(VipPromotionsPaused({ ...props, locale }));
+        expect(html).toContain(cta);
+        expect(html).toContain(premium);
+        expect(html).not.toContain('Conseguir el complemento');
     });
 
     it('builds a pluralised subject per locale', () => {

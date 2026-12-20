@@ -19,7 +19,14 @@
  */
 
 import type { IconProps } from '@repo/icons';
-import { ChatIcon, DashboardIcon, MegaphoneIcon, QrCodeIcon, StarIcon } from '@repo/icons';
+import {
+    CalendarIcon,
+    ChatIcon,
+    DashboardIcon,
+    MegaphoneIcon,
+    QrCodeIcon,
+    StarIcon
+} from '@repo/icons';
 import type { ComponentType } from 'react';
 import type { StatusTone } from '@/components/account/ui/status-tone';
 import { VERTICAL_LABEL_KEYS } from '@/lib/account/business-page';
@@ -68,6 +75,18 @@ export function buildListingReviewsPagePath({
     return `mi-cuenta/comercio/${vertical}/${listingId}/resenas`;
 }
 
+/**
+ * Where the owner answers the table and VIP reservations of one venue (HOS-2275):
+ * `mi-cuenta/comercio/venue/{id}/reservas`, next to that listing's editor.
+ */
+export function buildListingReservationsPagePath({
+    listingId
+}: {
+    readonly listingId: string;
+}): string {
+    return `mi-cuenta/comercio/venue/${listingId}/reservas`;
+}
+
 /** How one vertical's hub differs: its inbox, its promotions and its dashboard. */
 interface ListingHubVerticalConfig {
     /** The vertical has an owner inbox. Venue and experience do not (NG-3). */
@@ -80,6 +99,11 @@ interface ListingHubVerticalConfig {
         | { readonly kind: 'page'; readonly path: string; readonly area: PublisherArea }
         | { readonly kind: 'section'; readonly sectionId: string }
         | null;
+    /**
+     * Catalog section whose presence in the registry shows the «Reservas» tool, or
+     * `null` when the vertical has no reservations (HOS-2275).
+     */
+    readonly reservationsSectionId: string | null;
     /** The area dashboard. */
     readonly dashboard: {
         readonly path: string;
@@ -93,6 +117,7 @@ export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubV
     accommodation: {
         hasInbox: true,
         promotions: { kind: 'page', path: 'mi-cuenta/promociones', area: 'promotions' },
+        reservationsSectionId: null,
         dashboard: {
             path: 'mi-cuenta/host-dashboard',
             area: 'host',
@@ -102,6 +127,7 @@ export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubV
     venue: {
         hasInbox: false,
         promotions: { kind: 'section', sectionId: 'promotions' },
+        reservationsSectionId: 'reservations',
         dashboard: {
             path: 'mi-cuenta/tablero-locales',
             area: 'venue',
@@ -111,6 +137,7 @@ export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubV
     experience: {
         hasInbox: false,
         promotions: { kind: 'section', sectionId: 'promotions' },
+        reservationsSectionId: null,
         dashboard: {
             path: 'mi-cuenta/tablero-experiencias',
             area: 'experience',
@@ -283,6 +310,23 @@ export function buildListingHubModel({
                 path: buildListingReviewsPagePath({ vertical, listingId: entityId })
             }),
             icon: StarIcon
+        });
+    }
+    // HOS-2275: the panel is the owner's, and it exists only for a venue whose business
+    // lines offer the section (the registry drops it otherwise).
+    if (
+        viewerOwnsListing &&
+        config.reservationsSectionId !== null &&
+        visible.some((entry) => entry.id === config.reservationsSectionId)
+    ) {
+        tools.push({
+            id: 'reservations',
+            labelKey: 'account.hub.tool.reservations',
+            href: buildUrl({
+                locale,
+                path: buildListingReservationsPagePath({ listingId: entityId })
+            }),
+            icon: CalendarIcon
         });
     }
     const promotions = config.promotions;

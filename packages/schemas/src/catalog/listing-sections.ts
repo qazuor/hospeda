@@ -207,6 +207,53 @@ export const LISTING_SECTIONS = {
             fields: [],
             order: 16,
             group: 'management'
+        },
+        {
+            // HOS-2274: the guest list of a nightlife event. Listed ONLY in the
+            // `nightlife` business line, so a food-only venue answers
+            // `SECTION_ABSENT` (409) by the existing mechanism. It owns no field of
+            // the venue payload: the list has its own routes under
+            // `/venues/{id}/events/{eventId}/guest-list`.
+            id: 'guestList',
+            vertical: 'venue',
+            common: false,
+            entitlementKey: K.VENUE_GUEST_LIST,
+            fields: [],
+            readOnlyFields: [],
+            order: 17,
+            group: 'property'
+        },
+        {
+            // HOS-2275: table or VIP reservations. Like the promotions section it has NO
+            // venue-payload field: the routes are `/venues/{id}/reservation-settings` and
+            // `/venues/{id}/reservations`. It belongs to BOTH public business lines (food
+            // offers tables, nightlife offers VIP), so `common` stays false and the lines
+            // list it. Only writing the capacity needs the key; the transitions on rows
+            // that already exist stay allowed after a plan downgrade (`delete` intent).
+            id: 'reservations',
+            vertical: 'venue',
+            common: false,
+            entitlementKey: K.VENUE_RESERVATIONS,
+            fields: [],
+            readOnlyFields: [],
+            order: 18,
+            group: 'content'
+        },
+        {
+            // HOS-2277 / HOS-2278: named group reservations and the birthday benefit. Like
+            // `reservations` it has NO venue-payload field; the routes are
+            // `/venues/{id}/birthday-benefit` and the `allowsGroups` switch of the reservation
+            // settings. Its resolved state is also the signal "the owner's plan has the group
+            // key" for the public projector and the web editor. Only writing needs the key:
+            // groups and benefit snapshots that already exist keep working after a downgrade.
+            id: 'birthday',
+            vertical: 'venue',
+            common: false,
+            entitlementKey: K.VENUE_GROUP_RESERVATIONS,
+            fields: [],
+            readOnlyFields: [],
+            order: 19,
+            group: 'content'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
     experience: [

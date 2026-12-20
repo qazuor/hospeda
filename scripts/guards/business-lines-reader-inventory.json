@@ -197,6 +197,20 @@
             "spec": "apps/api/docs/error-contract.md:42"
         },
         {
+            "file": "packages/service-core/src/services/venue-reservation/venue-reservation.service.ts",
+            "symbol": "businessLinesOf",
+            "count": 2,
+            "category": "eligibility",
+            "spec": ".specs/HOS-2275-reservas-mesa-o-vip/spec.md:165"
+        },
+        {
+            "file": "packages/service-core/src/services/venue-reservation/venue-reservation.service.ts",
+            "symbol": "assertKindAllowed",
+            "count": 1,
+            "category": "eligibility",
+            "spec": ".specs/HOS-2275-reservas-mesa-o-vip/spec.md:165"
+        },
+        {
             "file": "packages/service-core/src/services/venue/venue.service.ts",
             "symbol": "_beforeCreate",
             "count": 1,

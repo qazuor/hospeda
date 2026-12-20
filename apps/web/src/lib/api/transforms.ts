@@ -69,6 +69,7 @@ import {
     parsePublicDimensionRatings,
     parsePublicReviewSectionStates
 } from '../venue/review-dimensions-view';
+import { parseBirthdayBenefit } from '../venue-reservations/birthday-benefit';
 import { readHostedVideo } from './hosted-video';
 
 // Re-export types from canonical source for backward compatibility
@@ -3007,7 +3008,10 @@ function mapVenueEvents(raw: unknown): readonly VenueEvent[] {
             weekday: typeof event.weekday === 'number' ? event.weekday : null,
             startTime: String(event.startTime ?? ''),
             endTime: event.endTime == null ? null : String(event.endTime),
-            ticketUrl: typeof event.ticketUrl === 'string' ? event.ticketUrl : null
+            ticketUrl: typeof event.ticketUrl === 'string' ? event.ticketUrl : null,
+            isFeatured: event.isFeatured === true,
+            suspendedForDate:
+                typeof event.suspendedForDate === 'string' ? event.suspendedForDate : null
         }))
         .filter((event) => event.id.length > 0 && event.title.length > 0);
 }
@@ -3058,6 +3062,15 @@ function parseVenueWhatsapp(raw: unknown): VenueWhatsappState | null {
         return { mode: 'LOGGED_IN_ONLY' };
     }
     return null;
+}
+
+/**
+ * Reads the reservation kinds a venue offers (HOS-2275). Fail-closed: only the two
+ * known kinds survive, in catalog order, and anything else is "no kinds".
+ */
+function parseReservationKinds(raw: unknown): readonly ('TABLE' | 'VIP')[] {
+    if (!Array.isArray(raw)) return [];
+    return (['TABLE', 'VIP'] as const).filter((kind) => raw.includes(kind));
 }
 
 /**
@@ -3116,6 +3129,13 @@ export function toVenueDetailPageProps({
         policies: parseListingPolicyValues({ raw: item.policies }),
         rating: parsePublicDimensionRatings(item.rating),
         reviewSectionStates: parsePublicReviewSectionStates(item.reviewSectionStates),
+        reservationsEnabled: item.reservationsEnabled === true,
+        // HOS-2266: fail-closed. Only the API's `true` mounts the «Seguir»/«Avisame» islands.
+        notificationsEnabled: item.notificationsEnabled === true,
+        reservationKinds: parseReservationKinds(item.reservationKinds),
+        // HOS-2277 / HOS-2278: fail-closed, like the kinds above.
+        groupReservationsEnabled: item.groupReservationsEnabled === true,
+        birthdayBenefit: parseBirthdayBenefit({ raw: item.birthdayBenefit, locale }),
         socialNetworks: normalizeSocialNetworks(item.socialNetworks),
         seo: seoObj
             ? {

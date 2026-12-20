@@ -91,7 +91,10 @@ const NAMED_UNIQUE_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
     uq_venue_media_single_featured:
         'This listing already has a featured image. Unset the current one first.',
     uq_post_media_single_featured:
-        'This post already has a featured image. Unset the current one first.'
+        'This post already has a featured image. Unset the current one first.',
+    // HOS-2266: the follow and "Avisame" routes are idempotent, so these only fire on a race.
+    venueFollow_active_uniq: 'You already follow this venue',
+    venueEventSubscription_active_uniq: 'You already asked to be notified about this event'
 };
 
 /** Drizzle's default suffix for a generated unique constraint/index name. */

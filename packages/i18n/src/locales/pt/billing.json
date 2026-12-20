@@ -619,11 +619,11 @@
         },
         "owner-pro": {
             "name": "Profissional",
-            "description": "Anúncio em destaque, conteúdo mais completo para sua hospedagem e mais espaço para fazer seu negócio crescer."
+            "description": "Conteúdo mais completo para sua hospedagem e mais espaço para fazer seu negócio crescer."
         },
         "owner-premium": {
             "name": "Premium",
-            "description": "Tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
+            "description": "Anúncio em destaque, tudo do plano Profissional, identidade visual personalizada (em breve), selo de verificação e promoções ilimitadas."
         },
         "tourist-free": {
             "name": "Grátis",
@@ -768,6 +768,7 @@
             "asOwner": "Como anfitrião",
             "aiBusiness": "IA para o seu negócio",
             "venueListing": "Seu estabelecimento na Hospeda",
+            "venueEvents": "Eventos do seu estabelecimento",
             "venueMenu": "O cardápio",
             "experienceListing": "Sua experiência na Hospeda",
             "experienceService": "Antes e depois do passeio",
@@ -811,6 +812,15 @@
             "venueDailySpecial": "Prato do dia",
             "venueEvents": "Eventos do estabelecimento",
             "venueEventRecurrence": "Eventos semanais recorrentes",
+            "listingPromotions": "Promoções no seu anúncio",
+            "venueActiveEventsLimit": "Eventos ativos ao mesmo tempo",
+            "venueEventStats": "Estatísticas de cada evento",
+            "venueGuestList": "Lista de convidados por evento",
+            "venueGuestListLimit": "Convidados por lista",
+            "venueReservations": "Reservas de mesa ou VIP",
+            "venueEventNotifications": "Avisos de eventos aos seus seguidores",
+            "venueEventNotificationsLimit": "Avisos a seguidores por mês",
+            "vipOnlyPromotions": "Promoções «Só VIP»",
             "ownVideo": "Vídeo próprio (MP4)",
             "venueVideos": "Vídeos na ficha",
             "menuItemPhotos": "Fotos por prato",
@@ -825,7 +835,8 @@
             "experienceDepartures": "Saídas programadas",
             "experienceDepartureLimit": "Saídas futuras",
             "listingPdf": "Ficha para baixar em PDF",
-            "aiChatListing": "Consultas por chat com IA por mês"
+            "aiChatListing": "Consultas por chat com IA por mês",
+            "venueGroupReservations": "Reservas de grupo e benefício de aniversário"
         },
         "rowDesc": {
             "favorites": "Salve as acomodações de interesse para consultar mais tarde.",
@@ -865,6 +876,15 @@
             "venueDailySpecial": "Mostre o prato do dia na sua publicação e troque quando quiser.",
             "venueEvents": "Divulgue na página do seu estabelecimento os eventos que você organiza.",
             "venueEventRecurrence": "Cadastre eventos que se repetem toda semana, como «Toda quinta».",
+            "listingPromotions": "Publique promoções na página do seu anúncio.",
+            "venueActiveEventsLimit": "Quantos eventos você pode ter ativos ao mesmo tempo em cada local. Os eventos que já passaram não contam.",
+            "venueEventStats": "Compare quantas pessoas viram cada um dos seus eventos e quantas se interessaram.",
+            "venueGuestList": "Monte a lista de convidados de cada evento e controle quem entra.",
+            "venueGuestListLimit": "Quantos convidados você pode incluir em uma mesma lista de convidados.",
+            "venueReservations": "Receba pedidos de reserva de mesa ou VIP, aceite-os e acompanhe cada noite.",
+            "venueEventNotifications": "Avise quem segue o seu estabelecimento quando você publicar um novo evento.",
+            "venueEventNotificationsLimit": "Quantos avisos de eventos você pode enviar aos seguidores do seu estabelecimento por mês. O contador volta a zero todo mês.",
+            "vipOnlyPromotions": "Ofereça promoções que só os usuários VIP podem ver e usar.",
             "ownVideo": "Envie um vídeo MP4 próprio para o seu anúncio, além dos links de vídeo.",
             "venueVideos": "Adicione vídeos do YouTube, Vimeo ou Dailymotion à página do seu local.",
             "menuItemPhotos": "Adicione uma foto a cada prato do seu cardápio.",
@@ -878,7 +898,8 @@
             "experienceDepartures": "Anuncie na sua ficha as próximas datas em que sua experiência sai.",
             "experienceDepartureLimit": "Quantas saídas futuras você pode ter cadastradas entre todas as suas experiências.",
             "listingPdf": "Baixe a ficha da sua publicação em PDF para compartilhar ou imprimir.",
-            "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário."
+            "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário.",
+            "venueGroupReservations": "Aceite reservas de grupo com um link para compartilhar e mostre um benefício de aniversário na sua ficha."
         },
         "note": {
             "aiSearch": "Para usuários registrados. Por mês calendário.",
@@ -1062,6 +1083,10 @@
             "name": "Pacote de eventos extra (+5)",
             "description": "Adiciona 5 eventos ativos ao limite do seu plano em cada estabelecimento. Se você não renovar, o limite volta ao do plano e nenhum evento é apagado. Renovação mensal."
         },
+        "extra-guest-list-100": {
+            "name": "Pacote de lugares extras na lista (+100)",
+            "description": "Adiciona 100 lugares por evento à lista de convidados do seu plano. Se você não renovar, o limite volta ao do plano e ninguém sai de uma lista. Renovação mensal."
+        },
         "extra-venue-promotions-3": {
             "name": "Pacote de promoções extra (+3)",
             "description": "Adiciona 3 promoções ativas ao limite do seu plano. Se você não renovar, o limite volta ao do plano e nenhuma promoção é apagada. Renovação mensal."
@@ -1081,6 +1106,10 @@
         "extra-experience-departures-5": {
             "name": "Saídas extras (+5)",
             "description": "Adiciona 5 saídas futuras visíveis ao limite do seu plano. Renovação mensal."
+        },
+        "solo-vip": {
+            "name": "Promoções Só VIP",
+            "description": "Publique promoções reservadas aos seus hóspedes VIP em cada vertical que você tiver. Renova todo mês."
         }
     },
     "addonPurchase": {

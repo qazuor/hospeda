@@ -122,6 +122,18 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     // HOS-2192: localised in the template; the payload carries the built subject.
     [NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED]: '{decisionSubject}',
     [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: '{decisionSubject}',
+    // HOS-2275: localised in the template; the payload carries the built subject.
+    [NotificationType.VENUE_RESERVATION_REQUESTED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_NEW]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_ACCEPTED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_REJECTED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_EXPIRED]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE]: '{noticeSubject}',
+    [NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST]: '{noticeSubject}',
+    // HOS-2277: localised in the template; the payload carries the built subject.
+    [NotificationType.VENUE_GROUP_JOINED]: '{noticeSubject}',
+    [NotificationType.VENUE_GROUP_MEMBER_CONFIRMED]: '{noticeSubject}',
+    [NotificationType.VENUE_GROUP_CANCELLED]: '{noticeSubject}',
     // HOS-3050: localised in the template; the payload carries the built subject.
     [NotificationType.LISTING_REVIEW_RECEIVED]: '{reviewSubject}',
     // HOS-2589: localised in the template; the payload carries the built subject.
@@ -137,7 +149,12 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
         'Desvinculamos tu WhatsApp del asistente de Hospeda',
     [NotificationType.WHATSAPP_LINK_REVIEW_APPROVED]: 'Liberamos el número de WhatsApp que pediste',
     [NotificationType.WHATSAPP_LINK_REVIEW_REJECTED]:
-        'Revisamos tu pedido sobre el número de WhatsApp'
+        'Revisamos tu pedido sobre el número de WhatsApp',
+    // HOS-2267 / 2268 / 2269: outbox templates whose subject is localized by the API's
+    // copy resolver; these generic lines are only the fallback of a caller without it.
+    [NotificationType.VENUE_EVENT_REMINDER]: 'Te recordamos un evento',
+    [NotificationType.VENUE_NEW_EVENTS_DIGEST]: 'Novedades de los locales que seguís',
+    [NotificationType.VENUE_EVENT_CHANGED]: 'Cambio en un evento que te interesa'
 };
 
 /** What the owner calls each listing vertical in the quota subject, lowercase. */

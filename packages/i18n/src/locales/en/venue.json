@@ -54,6 +54,9 @@
         "promo": "Deal",
         "promoNow": "Now"
     },
+    "events": {
+        "featured": "Featured"
+    },
     "detail": {
         "address": {
             "title": "Find us",
@@ -126,7 +129,19 @@
             "weekly": "Every {{weekday}}",
             "range": "{{when}}, {{start}} to {{end}}",
             "fromOnly": "{{when}}, from {{start}}",
-            "buyTicket": "Buy tickets"
+            "buyTicket": "Buy tickets",
+            "suspended": "Suspended",
+            "notify": {
+                "cta": "Notify me",
+                "subscribed": "We will notify you",
+                "cancel": "Cancel the notice",
+                "loginRequired": "Sign in to ask for the notice",
+                "past": "This event is no longer available.",
+                "limitReached": "You reached the maximum number of active notices. Cancel one to ask for another.",
+                "emailNotVerified": "You need to verify your email before asking for a notice.",
+                "unavailable": "This place no longer offers notices.",
+                "error": "We could not save the notice. Please try again."
+            }
         },
         "nightInfo": {
             "headingMultiLine": "At night",
@@ -182,7 +197,25 @@
                 "now": "Now"
             }
         },
-        "priceRangeLabel": "Price range"
+        "priceRangeLabel": "Price range",
+        "follow": {
+            "follow": "Follow",
+            "following": "Following",
+            "unfollow": "Unfollow",
+            "hint": "We email you when this place adds new events.",
+            "loginRequired": "Sign in to follow this place",
+            "limitReached": "You reached the maximum number of places you can follow. Unfollow one to add another.",
+            "unavailable": "This place no longer offers notices.",
+            "emailNotVerified": "You need to verify your email before following a place.",
+            "error": "We could not save the change. Please try again."
+        },
+        "followPrompt": {
+            "question": "Do you also want to follow this place to hear about its new events?",
+            "yes": "Follow this place",
+            "no": "No, thanks",
+            "done": "Done, you now follow this place.",
+            "error": "We could not follow the place, but your notice is saved."
+        }
     },
     "types": {
         "RESTAURANT": "Restaurant",
@@ -272,6 +305,20 @@
             "title": "Add your business",
             "subtitle": "Create your account, list your venue and reach visitors looking for places to eat or go out nearby."
         }
+    },
+    "noticeUnsubscribe": {
+        "title": "Done, you are unsubscribed.",
+        "description": "You will not receive these notices anymore. If it was a mistake, you can turn them back on whenever you like.",
+        "invalidTitle": "Invalid link.",
+        "invalidDescription": "This unsubscribe link is not valid or is incomplete, so we changed nothing. You can manage your notices from your account.",
+        "manageLink": "Manage my venue notices",
+        "homeLink": "Back to home",
+        "confirmTitle": "Stop receiving these notices",
+        "confirmDescription": "If you confirm, you will stop receiving these venue notices. You can turn them back on whenever you like.",
+        "confirmButton": "Confirm unsubscribe",
+        "confirming": "Processing...",
+        "networkError": "We could not process the unsubscribe. Please try again in a moment.",
+        "keepLink": "No, keep sending me these notices"
     },
     "owner": {
         "businessLines": {
@@ -408,6 +455,25 @@
             },
             "venueEventsManager": {
                 "title": "Venue schedule",
+                "suspend": "Suspend event",
+                "resume": "Resume",
+                "suspendedOn": "Suspended on {{date}}",
+                "suspendConfirmTitle": "Suspend event",
+                "suspendConfirm": "Everyone who tapped Notify me is told by email. It only affects the next date; the event comes back on its own.",
+                "suspendConfirmButton": "Suspend",
+                "resumeConfirmTitle": "Resume event",
+                "resumeConfirm": "Everyone who tapped Notify me is told by email that the event is back.",
+                "resumeConfirmButton": "Resume",
+                "deleteWarning": "Deleting does not notify anyone. To notify people, use Suspend.",
+                "changeNoticeHelp": "If you change the date or the time, we email everyone who tapped Notify me. Changes made within 15 minutes are grouped into a single notice.",
+                "suspendNeedsSave": "Save the schedule to be able to suspend this event.",
+                "suspendedOk": "Event suspended. We notified everyone who tapped Notify me.",
+                "resumedOk": "Event resumed. We notified everyone who tapped Notify me.",
+                "suspendErrorConflict": "This event is already suspended or it changed. Reload the schedule.",
+                "suspendErrorNoNext": "This event has no upcoming date to suspend.",
+                "suspendErrorForbidden": "You do not have permission to suspend this event.",
+                "suspendErrorGeneric": "The event could not be suspended. Try again.",
+                "resumeErrorGeneric": "The event could not be resumed. Try again.",
                 "intro": "Let your diners know when something happens at your venue: live music, happy hour, the Tuesday deal.",
                 "newEntry": "New event",
                 "entryTitle": "Title",
@@ -693,6 +759,298 @@
             "entryPaid": "Paid",
             "entryPaidFrom": "From {{price}}",
             "hours": "Opening hours"
+        }
+    },
+    "reservations": {
+        "button": "Book",
+        "signInCta": "Sign in to book",
+        "title": "Book at {{name}}",
+        "requestNotice": "This is a request. The venue replies within 24 hours.",
+        "close": "Close",
+        "fields": {
+            "kind": "Booking type",
+            "date": "Date",
+            "dateHint": "You can book from 2 hours from now up to 60 days ahead.",
+            "time": "Arrival time",
+            "partySize": "Guests",
+            "phone": "Contact phone",
+            "phoneHint": "Include the country code, for example +54 9 3442 123456.",
+            "note": "Note for the venue (optional)",
+            "notePlaceholder": "Allergies, a celebration, a seating preference..."
+        },
+        "kinds": {
+            "TABLE": "Table",
+            "VIP": "VIP"
+        },
+        "availability": {
+            "idle": "Pick a date and party size to see if there is room.",
+            "checking": "Checking availability...",
+            "available": "There is room that night for that party.",
+            "unavailable": "There is no room that night for that party. Try another date or fewer guests.",
+            "failed": "We could not check availability. You can still send the request."
+        },
+        "submit": "Send request",
+        "submitting": "Sending...",
+        "success": {
+            "title": "Request sent",
+            "body": "The venue replies within 24 hours. We will email you and you can follow it in My account.",
+            "code": "Your code: {{code}}",
+            "viewMine": "View my bookings"
+        },
+        "errors": {
+            "emailNotVerified": "Verify your email to book. We sent you a message when you signed up.",
+            "phoneInvalid": "Enter the phone with its country code, for example +54 9 3442 123456.",
+            "dateInvalid": "Pick a date between 2 hours from now and 60 days ahead.",
+            "timeRequired": "Enter the arrival time.",
+            "partySizeInvalid": "Enter how many guests (1 to 50).",
+            "generic": "We could not send the request. Please try again."
+        },
+        "status": {
+            "REQUESTED": "Pending",
+            "CONFIRMED": "Confirmed",
+            "REJECTED": "Rejected",
+            "EXPIRED": "Expired without a reply",
+            "CANCELLED_BY_GUEST": "Cancelled by the guest",
+            "CANCELLED_BY_VENUE": "Cancelled by the venue",
+            "CHECKED_IN": "Attended",
+            "NO_SHOW": "No-show"
+        },
+        "panel": {
+            "title": "Bookings at {{name}}",
+            "description": "Reply to requests and mark attendance for each night.",
+            "breadcrumb": "Bookings",
+            "errorTitle": "We could not load the bookings",
+            "errorDescription": "Please try again in a few minutes.",
+            "retry": "Retry",
+            "day": "Day",
+            "previousDay": "Previous day",
+            "nextDay": "Next day",
+            "loading": "Loading bookings...",
+            "pendingCount_one": "{{count}} pending request",
+            "pendingCount_other": "{{count}} pending requests",
+            "empty": "There are no bookings for this day.",
+            "groupTime": "Arrival {{time}}",
+            "people_one": "{{count}} guest",
+            "people_other": "{{count}} guests",
+            "code": "Code {{code}}",
+            "phone": "Phone",
+            "note": "Note",
+            "decisionNote": "Reason",
+            "noShowCount_one": "{{count}} earlier no-show at this venue",
+            "noShowCount_other": "{{count}} earlier no-shows at this venue",
+            "actions": {
+                "accept": "Accept",
+                "reject": "Reject",
+                "cancel": "Cancel booking",
+                "checkIn": "Mark attended",
+                "noShow": "Mark no-show"
+            },
+            "reason": {
+                "label": "Reason (optional, the guest sees it)",
+                "confirmReject": "Confirm rejection",
+                "confirmCancel": "Confirm cancellation",
+                "back": "Back"
+            },
+            "actionFailed": "We could not apply the action. Please try again.",
+            "readOnly": "Your current plan does not include bookings. You can keep handling the ones you already received, but new requests are not accepted.",
+            "passwordNotice": {
+                "title": "Protect access to this account",
+                "body": "Do not share your password with your staff. Whoever handles bookings should use their own login, so nobody else can change your venue."
+            },
+            "noEmailNote": "For privacy we do not show the guest email. Contact them on the phone they left."
+        },
+        "settings": {
+            "title": "Table or VIP bookings",
+            "description": "Set how many people you can host per night. Pending requests also hold room.",
+            "enabled": "Receive booking requests",
+            "capacity": "Capacity per night (people)",
+            "capacityHint": "One number for the whole venue, from 1 to 5000.",
+            "save": "Save",
+            "saving": "Saving...",
+            "saved": "Booking settings saved.",
+            "saveFailed": "We could not save. Please try again.",
+            "capacityInvalid": "Enter a whole number between 1 and 5000.",
+            "lockedMessage": "Bookings are available from the {{plan}} plan.",
+            "lockedMessageNoPlan": "Bookings are not included in any plan yet.",
+            "openPanel": "View received bookings",
+            "loadFailed": "We could not load the settings."
+        }
+    },
+    "guestList": {
+        "public": {
+            "title": "Guest list",
+            "cta": "Join the guest list",
+            "dateLabel": "Date",
+            "companionsLabel": "Companions",
+            "companionsHelp": "Up to {{max}} companions. The list counts people.",
+            "privacy": "The venue sees your name and how many people are coming, never your email. We erase your name {{count}} days after the event date.",
+            "privacy_one": "The venue sees your name and how many people are coming, never your email. We erase your name {{count}} day after the event date.",
+            "privacy_other": "The venue sees your name and how many people are coming, never your email. We erase your name {{count}} days after the event date.",
+            "submit": "Sign me up",
+            "submitting": "Signing up…",
+            "full": "Guest list full",
+            "closed": "Guest list closed",
+            "signIn": "Sign in to join",
+            "closesAt": "The list closes at {{time}}.",
+            "emailNotVerified": "You need to verify your email before joining.",
+            "resend": "Resend verification email",
+            "resendSent": "We sent you the verification email.",
+            "resendError": "We could not send the email. Please try again in a while.",
+            "success": "Done, you are on the list.",
+            "code": "Your code: {{code}}",
+            "seeMine": "See my reservations",
+            "alreadyRegistered": "You are already on the list for this date.",
+            "rateLimited": "Too many attempts. Please try again later.",
+            "error": "We could not sign you up. Please try again."
+        },
+        "status": {
+            "CONFIRMED": "Confirmed",
+            "CHECKED_IN": "Checked in",
+            "NO_SHOW": "No-show",
+            "CANCELLED_BY_GUEST": "Cancelled by the guest",
+            "CANCELLED_BY_VENUE": "Cancelled by the venue"
+        },
+        "owner": {
+            "tab": "Guest list",
+            "intro": "Set up a list per event: your customers sign up from your listing and you see their name and party size, never their email.",
+            "noEvents": "Save an event in your agenda first so you can open a list for it.",
+            "loadError": "We could not load the guest list.",
+            "toggle": "Guest list for this event",
+            "capacity": "Capacity (people)",
+            "capacityHelp": "It counts people, not sign-ups. For a weekly event the capacity applies per date.",
+            "closesBefore": "Close the list (minutes before the start)",
+            "maxCompanions": "Maximum companions per person",
+            "isOpen": "List open",
+            "save": "Save list",
+            "saving": "Saving…",
+            "saved": "List saved.",
+            "saveError": "We could not save the list.",
+            "invalidCapacity": "The capacity must be a whole number greater than zero.",
+            "disable": "Turn off list",
+            "disableTitle": "Turn off the list",
+            "disableMessage": "Active sign-ups are cancelled and each person is notified by email. This cannot be undone.",
+            "disableConfirm": "Turn off and notify",
+            "disabled": "List turned off.",
+            "dateLabel": "Date",
+            "colName": "Name",
+            "colPeople": "People",
+            "colStatus": "Status",
+            "colRegistered": "Signed up",
+            "colActions": "Actions",
+            "checkIn": "Check in",
+            "noShow": "No-show",
+            "cancel": "Cancel",
+            "actionError": "We could not update the sign-up.",
+            "empty": "Nobody has signed up for this date yet.",
+            "noShowCount": "No-shows recorded at your venue: {{count}}. Only you can see them.",
+            "exportCsv": "Export CSV",
+            "exporting": "Exporting…",
+            "exportError": "We could not export the list.",
+            "locked": "The guest list is available from the {{plan}} plan.",
+            "lockedNoPlan": "The guest list is available on a higher plan.",
+            "lockedPreTrial": "The guest list unlocks when you publish your listing.",
+            "readOnly": "Your plan no longer includes the guest list. You can view and export what was signed up, but you cannot open new lists or raise the capacity.",
+            "plansLink": "See plans"
+        }
+    },
+    "group": {
+        "booking": {
+            "isGroup": "It's a group",
+            "name": "Group name",
+            "namePlaceholder": "Sofi's farewell party",
+            "nameHint": "Between 3 and 80 characters, no links.",
+            "successHint": "Once the venue accepts, you'll be able to share the group link from My account so your friends can confirm they're coming.",
+            "errors": {
+                "partyTooSmall": "A group is 2 people or more.",
+                "nameInvalid": "The group name must be between 3 and 80 characters and cannot include links."
+            }
+        },
+        "settings": {
+            "allowsGroups": "Accept group bookings",
+            "allowsGroupsHint": "The person who books shares a link so their friends can confirm they're coming. The group takes up room like any booking.",
+            "lockedMessage": "Group bookings are available from the {{plan}} plan.",
+            "lockedMessageNoPlan": "Group bookings are not included in any plan yet."
+        },
+        "page": {
+            "metaTitle": "Group invitation",
+            "metaDescription": "Confirm that you're coming to a group booking at a venue.",
+            "at": "At {{venue}}",
+            "when": "Date: {{when}}",
+            "confirm": "Confirm I'm coming",
+            "joining": "Confirming...",
+            "joined": "Done, you confirmed you're coming.",
+            "viewMine": "See my bookings and groups",
+            "alreadyMember": "You already confirmed you're coming to this group.",
+            "full": "This group is already full.",
+            "unavailable": "This link is no longer available.",
+            "signInHint": "If you're not signed in, we'll ask you to sign in and bring you back here.",
+            "error": "We couldn't confirm. Please try again."
+        },
+        "panel": {
+            "confirmed": "{{name}}, {{confirmed}} of {{size}} confirmed"
+        }
+    },
+    "birthday": {
+        "block": {
+            "title": "Celebrate your birthday here",
+            "minParty": "For groups of {{count}} or more",
+            "days": "Valid: {{days}}",
+            "requiresId": "If you book with a birthday, we'll ask for your ID at the door.",
+            "claimAtVenue": "The benefit is claimed at the venue.",
+            "cta": "Book for my birthday"
+        },
+        "booking": {
+            "isBirthday": "It's my birthday",
+            "warnMinParty": "The benefit is for groups of {{count}} or more. You can still book, but it may not apply.",
+            "warnDay": "The benefit does not apply that day. Valid: {{days}}."
+        },
+        "weekdays": {
+            "0": "Sunday",
+            "1": "Monday",
+            "2": "Tuesday",
+            "3": "Wednesday",
+            "4": "Thursday",
+            "5": "Friday",
+            "6": "Saturday"
+        },
+        "panel": {
+            "badge": "Birthday",
+            "filter": "Birthdays only",
+            "benefit": "Benefit: {{title}}",
+            "requiresId": "Ask for ID"
+        },
+        "editor": {
+            "title": "Birthday benefit",
+            "description": "One benefit per venue. It shows on your listing like a sign and is claimed at the venue, with no accepted booking needed.",
+            "active": "Benefit visible on the listing",
+            "language": {
+                "es": "Spanish",
+                "en": "English",
+                "pt": "Portuguese"
+            },
+            "titleLabel": "Title",
+            "descriptionLabel": "Description",
+            "minParty": "Minimum people",
+            "minPartyHint": "Leave it empty if it applies to any size. From 2 to 50.",
+            "weekdays": "Days it applies",
+            "weekdaysHint": "If you tick them all, it applies every day.",
+            "requiresId": "Ask for ID at the door",
+            "save": "Save benefit",
+            "saving": "Saving...",
+            "saved": "We saved the birthday benefit.",
+            "saveFailed": "We couldn't save. Please try again.",
+            "loadFailed": "We couldn't load the benefit.",
+            "deactivate": "Turn benefit off",
+            "deactivated": "We turned the benefit off. It no longer shows on your listing.",
+            "lockedMessage": "The birthday benefit is available from the {{plan}} plan.",
+            "lockedMessageNoPlan": "The birthday benefit is not included in any plan yet.",
+            "errors": {
+                "titleRequired": "Write the title in Spanish.",
+                "descriptionRequired": "Write the description in Spanish.",
+                "tooLong": "A text is over the limit: 80 characters for the title and 300 for the description.",
+                "minParty": "The minimum people must be between 2 and 50.",
+                "weekdays": "Pick at least one day."
+            }
         }
     }
 }

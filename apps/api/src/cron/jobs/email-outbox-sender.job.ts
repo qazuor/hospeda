@@ -155,6 +155,7 @@ function buildDefaultDeps(): EmailOutboxSenderDeps | null {
         isOptedOut: createOutboxOptOutReader({ preferenceService }),
         render: buildOutboxSenderRender({
             siteUrl: env.HOSPEDA_SITE_URL,
+            apiUrl: env.HOSPEDA_API_URL,
             adminUrl: env.HOSPEDA_ADMIN_URL,
             ...(getEmailEnvironmentLabel() ? { environmentLabel: getEmailEnvironmentLabel() } : {})
         }),

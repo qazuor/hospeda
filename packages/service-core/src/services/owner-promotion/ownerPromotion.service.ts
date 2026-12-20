@@ -24,13 +24,11 @@ import {
     TouristAudienceEnumSchema
 } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
-import { and, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
 import {
     type Actor,
-    type AdminSearchExecuteParams,
-    type PaginatedListOutput,
     type ServiceConfig,
     type ServiceContext,
     ServiceError,
@@ -97,6 +95,17 @@ export interface OwnerPromotionHookState {
 }
 
 /**
+ * Whether a search `entityType` names something other than an accommodation. The public
+ * search reads accommodation promotions only (HOS-2270), so such a value matches nothing.
+ *
+ * @param entityType - The `entityType` of a search input, when present.
+ * @returns `true` when the value is present and not `accommodation`.
+ */
+function isNonAccommodationType(entityType: OwnerPromotionEntityTypeEnum | undefined): boolean {
+    return entityType !== undefined && entityType !== OwnerPromotionEntityTypeEnum.ACCOMMODATION;
+}
+
+/**
  * Service for managing owner promotions (discounts for VIP tourists).
  * Only owners with Pro or Premium plans can create promotions.
  *
@@ -160,28 +169,6 @@ export class OwnerPromotionService extends BaseCrudService<
     }
 
     /**
-     * Maps the admin search input `accommodationId` to the polymorphic target pair,
-     * because the legacy column is gone (HOS-2361).
-     */
-    protected override async _executeAdminSearch(
-        params: AdminSearchExecuteParams
-    ): Promise<PaginatedListOutput<OwnerPromotion>> {
-        const { accommodationId, ...plainFilters } = params.entityFilters;
-        const extraConditions = [...(params.extraConditions ?? [])];
-        if (typeof accommodationId === 'string' && accommodationId.length > 0) {
-            extraConditions.push(
-                eq(ownerPromotions.entityType, OwnerPromotionEntityTypeEnum.ACCOMMODATION),
-                eq(ownerPromotions.entityId, accommodationId)
-            );
-        }
-        return super._executeAdminSearch({
-            ...params,
-            entityFilters: plainFilters,
-            extraConditions: extraConditions.length > 0 ? extraConditions : undefined
-        });
-    }
-
-    /**
      * Builds the G-3 active-window condition:
      * `validFrom <= now AND (validUntil IS NULL OR validUntil >= now)`.
      * A NULL `validUntil` means no expiry. The `?? sql\`1=1\`` fallback avoids an
@@ -202,8 +189,7 @@ export class OwnerPromotionService extends BaseCrudService<
 
     /**
      * Lifecycle hook before create. Validates the target (no FK: the listing must
-     * exist and be the owner's; the input `accommodationId` is mapped to `entityId`,
-     * HOS-2270/HOS-2361), checks the benefit (a `special_offer` text is moderated)
+     * exist and be the owner's; HOS-2270/HOS-2361), checks the benefit (a `special_offer` text is moderated)
      * and derives a unique slug (NOT NULL, no DB default) when none is supplied.
      */
     protected async _beforeCreate(
@@ -215,7 +201,6 @@ export class OwnerPromotionService extends BaseCrudService<
             ownerId: data.ownerId,
             entityType: data.entityType,
             entityId: data.entityId,
-            accommodationId: data.accommodationId,
             accommodationModel: this.accommodationModel,
             venueModel: this.venueModel,
             experienceModel: this.experienceModel,
@@ -232,8 +217,7 @@ export class OwnerPromotionService extends BaseCrudService<
             (data.lifecycleState ?? LifecycleStatusEnum.ACTIVE) === LifecycleStatusEnum.ACTIVE
                 ? new Date()
                 : null;
-        const { accommodationId: _inputAccommodationId, ...promotionData } = data;
-        return { ...promotionData, ...target, slug, firstActivatedAt };
+        return { ...data, ...target, slug, firstActivatedAt };
     }
 
     protected _canUpdate(actor: Actor, entity: OwnerPromotion): void {
@@ -317,17 +301,23 @@ export class OwnerPromotionService extends BaseCrudService<
         // HOS-2590: a VIP-only promotion reaches only a reader whose scope has `vip`.
         const { touristAudiences, audienceCondition } = resolvePublicAudienceFilter({ ctx });
 
-        // D-4 (SPEC-285): when the caller supplies accommodationId (HTTP input), use
+        // HOS-2361: this list holds accommodation promotions only, so another
+        // `entityType` matches nothing.
+        if (isNonAccommodationType(params.entityType)) {
+            return { items: [], total: 0 };
+        }
+
+        // D-4 (SPEC-285): when the caller supplies entityId (HTTP input), use
         // the OR query that includes owner-wide (entity_id IS NULL) promos for the
         // same owner — these would be silently invisible otherwise.
-        if (params.accommodationId) {
-            const accommodation = await this.accommodationModel.findById(params.accommodationId);
+        if (params.entityId) {
+            const accommodation = await this.accommodationModel.findById(params.entityId);
             if (!accommodation) {
                 return { items: [], total: 0 };
             }
             return this.model.findActiveForAccommodation(
                 {
-                    accommodationId: params.accommodationId,
+                    accommodationId: params.entityId,
                     ownerId: accommodation.ownerId,
                     touristAudiences
                 },
@@ -361,13 +351,16 @@ export class OwnerPromotionService extends BaseCrudService<
         // D-4: use a dedicated count query (SPEC-285 FIX 3) to avoid fetching and
         // discarding up to 20 rows just to read `.total`. The WHERE conditions in
         // `countActiveForAccommodation` are identical to `findActiveForAccommodation`.
-        if (params.accommodationId) {
-            const accommodation = await this.accommodationModel.findById(params.accommodationId);
+        if (isNonAccommodationType(params.entityType)) {
+            return { count: 0 };
+        }
+        if (params.entityId) {
+            const accommodation = await this.accommodationModel.findById(params.entityId);
             if (!accommodation) {
                 return { count: 0 };
             }
             const count = await this.model.countActiveForAccommodation({
-                accommodationId: params.accommodationId,
+                accommodationId: params.entityId,
                 ownerId: accommodation.ownerId,
                 touristAudiences: ALL_TOURIST_AUDIENCES
             });
@@ -443,9 +436,8 @@ export class OwnerPromotionService extends BaseCrudService<
                     experienceModel: this.experienceModel,
                     tx: ctx.tx
                 });
-                const { accommodationId: _inputAccommodationId, ...updateData } = data;
                 return {
-                    ...updateData,
+                    ...data,
                     ...extra,
                     ...resolveActivationStamps({
                         previous: prev,
@@ -456,8 +448,7 @@ export class OwnerPromotionService extends BaseCrudService<
                 } as Partial<OwnerPromotion>;
             }
         }
-        const { accommodationId: _inputAccommodationId, ...updateData } = data;
-        return updateData as Partial<OwnerPromotion>;
+        return data as Partial<OwnerPromotion>;
     }
 
     /** Emits `owner_promotion.created` after a promotion is persisted (G-4, SPEC-285). */
@@ -522,14 +513,14 @@ export class OwnerPromotionService extends BaseCrudService<
      * Same active-window / deletedAt / ACTIVE filtering as the public search.
      *
      * @param actor - The actor performing the read (public-view permission).
-     * @param params - Pagination and optional `accommodationId` filter.
+     * @param params - Pagination and optional `entityId` filter.
      * @param audienceScope - Server-computed tiers to include: `['plus']` for
      *   a plus tourist, `['plus', 'vip']` for a vip tourist (additive).
      * @param ctx - Optional service context.
      */
     public async findExclusiveDeals(
         actor: Actor,
-        params: Pick<OwnerPromotionSearchInput, 'page' | 'pageSize' | 'accommodationId'>,
+        params: Pick<OwnerPromotionSearchInput, 'page' | 'pageSize' | 'entityId'>,
         audienceScope: TouristAudienceEnum[],
         ctx?: ServiceContext
     ): Promise<ServiceOutput<{ items: OwnerPromotionWithAccommodationSlug[]; total: number }>> {
@@ -540,7 +531,7 @@ export class OwnerPromotionService extends BaseCrudService<
             schema: z.object({
                 page: z.coerce.number().int().min(1).default(1),
                 pageSize: z.coerce.number().int().min(1).max(100).default(20),
-                accommodationId: z.string().uuid().optional(),
+                entityId: z.string().uuid().optional(),
                 audienceScope: z.array(TouristAudienceEnumSchema).min(1)
             }),
             ctx: resolvedCtx,
@@ -564,8 +555,8 @@ export class OwnerPromotionService extends BaseCrudService<
                 });
                 const visibilityCondition = buildAccommodationVisibilityCondition();
                 const conditions = [windowCondition, audienceCondition, visibilityCondition];
-                if (validated.accommodationId) {
-                    conditions.push(accommodationTargetCondition(validated.accommodationId));
+                if (validated.entityId) {
+                    conditions.push(accommodationTargetCondition(validated.entityId));
                 }
 
                 const found = this.model.findAll(publicFilter, { page, pageSize }, conditions);

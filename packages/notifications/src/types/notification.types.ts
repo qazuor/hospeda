@@ -279,6 +279,32 @@ export enum NotificationType {
     LISTING_LOCATION_EXCEPTION_REJECTED = 'listing_location_exception_rejected',
 
     /**
+     * HOS-2275 — a guest asked for a table or VIP reservation. Sent to the GUEST,
+     * who is told the venue has up to 24 hours to answer. TRANSACTIONAL: it
+     * reports something the recipient did.
+     */
+    VENUE_RESERVATION_REQUESTED = 'venue_reservation_requested',
+    /** HOS-2275 — a new reservation request, sent to the venue owner. TRANSACTIONAL. */
+    VENUE_RESERVATION_NEW = 'venue_reservation_new',
+    /** HOS-2275 — the venue accepted; carries the short code. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_ACCEPTED = 'venue_reservation_accepted',
+    /** HOS-2275 — the venue rejected, with its reason if it gave one. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_REJECTED = 'venue_reservation_rejected',
+    /** HOS-2275 — nobody answered in time. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_EXPIRED = 'venue_reservation_expired',
+    /** HOS-2275 — the venue cancelled. To the guest. TRANSACTIONAL. */
+    VENUE_RESERVATION_CANCELLED_BY_VENUE = 'venue_reservation_cancelled_by_venue',
+    /** HOS-2275 — the guest cancelled. To the venue owner. TRANSACTIONAL. */
+    VENUE_RESERVATION_CANCELLED_BY_GUEST = 'venue_reservation_cancelled_by_guest',
+
+    /** HOS-2277 — a member confirmed they join the group. To the organizer. TRANSACTIONAL. */
+    VENUE_GROUP_JOINED = 'venue_group_joined',
+    /** HOS-2277 — you confirmed you join a group. To the member; no pass. TRANSACTIONAL. */
+    VENUE_GROUP_MEMBER_CONFIRMED = 'venue_group_member_confirmed',
+    /** HOS-2277 — the group's reservation was cancelled. To each member. TRANSACTIONAL. */
+    VENUE_GROUP_CANCELLED = 'venue_group_cancelled',
+
+    /**
      * HOS-2589 — weekly email to a VIP tourist with the promotions first activated
      * in the previous week.
      *
@@ -335,7 +361,36 @@ export enum NotificationType {
      * HOS-2939 D-5 — the requester's account learns that the request did not
      * prosper. Never carries the admin's reason. TRANSACTIONAL.
      */
-    WHATSAPP_LINK_REVIEW_REJECTED = 'whatsapp_link_review_rejected'
+    WHATSAPP_LINK_REVIEW_REJECTED = 'whatsapp_link_review_rejected',
+
+    /**
+     * HOS-2267 — reminder sent to a tourist who pressed "Avisame" on a venue event,
+     * before the occurrence. An OUTBOX template id (the API jobs enqueue it), so
+     * the id has to be a `NotificationType` for `createOutboxOptOutReader`.
+     *
+     * REMINDER category, `transactional` outbox class (never suppressed by the
+     * commercial daily cap); the producer consults the preferences when enqueuing.
+     */
+    VENUE_EVENT_REMINDER = 'venue_event_reminder',
+
+    /**
+     * HOS-2268 — daily digest of NEW events of the venues a tourist follows. An
+     * OUTBOX template id.
+     *
+     * REMINDER category, `transactional` outbox class. The producer does NOT
+     * consult the preferences (owner decision): the one-click unfollow link every
+     * mail carries per venue is the exit.
+     */
+    VENUE_NEW_EVENTS_DIGEST = 'venue_new_events_digest',
+
+    /**
+     * HOS-2269 — notice that an event the tourist asked to be reminded about was
+     * rescheduled, suspended or resumed. An OUTBOX template id.
+     *
+     * REMINDER category, `transactional` outbox class; the producer consults the
+     * preferences when enqueuing.
+     */
+    VENUE_EVENT_CHANGED = 'venue_event_changed'
 }
 
 /**
@@ -1146,10 +1201,10 @@ export interface VipPromotionsPausedPayload extends BaseNotificationPayload {
     readonly locale: 'es' | 'en' | 'pt';
     /** Localised subject, built by `buildVipPromotionsPausedSubject`. */
     readonly pausedSubject: string;
-    /** Titles of the paused promotions, never empty. */
-    readonly promotionTitles: readonly string[];
-    /** Absolute link to the owner's promotions page. */
-    readonly promotionsUrl: string;
+    /** The paused promotions with the link to their own vertical's promotions page, never empty. */
+    readonly promotions: readonly { readonly title: string; readonly url: string }[];
+    /** Absolute link to the owner's add-ons page, filtered by vertical when only one is involved (HOS-2706). */
+    readonly addonsUrl: string;
 }
 
 /**
@@ -1198,6 +1253,82 @@ export interface ListingLocationExceptionDecisionPayload extends BaseNotificatio
     readonly decisionReason?: string;
     /** Absolute link to the listing's location editor. */
     readonly editorUrl: string;
+}
+
+/**
+ * Payload of the seven VENUE_RESERVATION_* notifications (HOS-2275).
+ *
+ * One shape for all seven: they say the same thing about the same reservation
+ * to one of its two parties. The copy is localised inside the template (this
+ * package does not use `@repo/i18n`), so the payload carries the recipient's
+ * locale and the already-built subject.
+ *
+ * It never carries the guest's phone or email: the owner emails name the guest
+ * (`guestName`) and nothing else about them.
+ */
+export interface VenueReservationNoticePayload extends BaseNotificationPayload {
+    readonly type:
+        | NotificationType.VENUE_RESERVATION_REQUESTED
+        | NotificationType.VENUE_RESERVATION_NEW
+        | NotificationType.VENUE_RESERVATION_ACCEPTED
+        | NotificationType.VENUE_RESERVATION_REJECTED
+        | NotificationType.VENUE_RESERVATION_EXPIRED
+        | NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE
+        | NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST;
+    /** Recipient locale for the copy. */
+    readonly locale: 'es' | 'en' | 'pt';
+    /** Localised subject line, built by `buildVenueReservationNoticeSubject`. */
+    readonly noticeSubject: string;
+    /** Name of the venue. */
+    readonly venueName: string;
+    /** Service date, `YYYY-MM-DD`. */
+    readonly reservationDate: string;
+    /** Requested arrival time, `HH:MM`. */
+    readonly reservationTime: string;
+    /** People in the party. */
+    readonly partySize: number;
+    /** `TABLE` or `VIP`. */
+    readonly reservationKind: 'TABLE' | 'VIP';
+    /** The guest's name. Set on the emails addressed to the venue owner. */
+    readonly guestName?: string;
+    /** Short code the guest shows at the door. Set on the acceptance. */
+    readonly shortCode?: string;
+    /** The venue's reason (rejection, cancellation by the venue). Free text, not translated. */
+    readonly decisionNote?: string;
+    /** Absolute link: the guest's reservations, or the venue's panel. */
+    readonly actionUrl: string;
+}
+
+/**
+ * Payload of the three VENUE_GROUP_* notifications (HOS-2277).
+ *
+ * `groupName`, `venueName` and `memberName` are user-supplied text: the template
+ * renders them as text (React escapes them) and they must never be injected as
+ * HTML. The payload never carries an email, a phone or a pass code.
+ */
+export interface VenueGroupNoticePayload extends BaseNotificationPayload {
+    readonly type:
+        | NotificationType.VENUE_GROUP_JOINED
+        | NotificationType.VENUE_GROUP_MEMBER_CONFIRMED
+        | NotificationType.VENUE_GROUP_CANCELLED;
+    /** Recipient locale for the copy. */
+    readonly locale: 'es' | 'en' | 'pt';
+    /** Localised subject line, built by `buildVenueGroupNoticeSubject`. */
+    readonly noticeSubject: string;
+    /** Name of the group (user content). */
+    readonly groupName: string;
+    /** Name of the venue. */
+    readonly venueName: string;
+    /** Service date, `YYYY-MM-DD`. */
+    readonly serviceDate: string;
+    /** Arrival time, `HH:MM`. */
+    readonly arrivalTime: string;
+    /** Display name of the member who joined. Set on VENUE_GROUP_JOINED. */
+    readonly memberName?: string;
+    /** Who cancelled. Set on VENUE_GROUP_CANCELLED. */
+    readonly cancelledBy?: 'VENUE' | 'ORGANIZER';
+    /** Absolute link: the user's reservations page. */
+    readonly actionUrl: string;
 }
 
 /**
@@ -1420,4 +1551,6 @@ export type NotificationPayload =
     | AiChatQuotaThresholdPayload
     | WhatsappLinkRevokedByReviewPayload
     | WhatsappLinkReviewResolvedPayload
-    | ListingReviewReceivedPayload;
+    | ListingReviewReceivedPayload
+    | VenueReservationNoticePayload
+    | VenueGroupNoticePayload;

@@ -128,9 +128,12 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
     describe('GET / (list)', () => {
         it('scopes an anonymous reader to PLUS without reading an effective set', async () => {
             // Act
-            const res = await app.request(`${BASE}?accommodationId=${ACCOMMODATION_ID}`, {
-                headers: guestHeaders
-            });
+            const res = await app.request(
+                `${BASE}?entityType=accommodation&entityId=${ACCOMMODATION_ID}`,
+                {
+                    headers: guestHeaders
+                }
+            );
 
             // Assert
             expect(res.status).toBe(200);
@@ -140,9 +143,12 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
 
         it('scopes a signed-in tourist without vip_promotions_access to PLUS', async () => {
             // Act
-            const res = await app.request(`${BASE}?accommodationId=${ACCOMMODATION_ID}`, {
-                headers: userHeaders
-            });
+            const res = await app.request(
+                `${BASE}?entityType=accommodation&entityId=${ACCOMMODATION_ID}`,
+                {
+                    headers: userHeaders
+                }
+            );
 
             // Assert
             expect(res.status).toBe(200);
@@ -154,20 +160,56 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
             setVipAccess(true);
 
             // Act
-            const res = await app.request(`${BASE}?accommodationId=${ACCOMMODATION_ID}`, {
-                headers: userHeaders
-            });
+            const res = await app.request(
+                `${BASE}?entityType=accommodation&entityId=${ACCOMMODATION_ID}`,
+                {
+                    headers: userHeaders
+                }
+            );
 
             // Assert
             expect(res.status).toBe(200);
             expect(searchedScope()).toEqual([TouristAudienceEnum.PLUS, TouristAudienceEnum.VIP]);
         });
 
-        it('is never publicly cacheable, since the answer varies per actor', async () => {
+        it('rejects the retired accommodationId query alias with a 400 (HOS-2361)', async () => {
             // Act
             const res = await app.request(`${BASE}?accommodationId=${ACCOMMODATION_ID}`, {
                 headers: guestHeaders
             });
+
+            // Assert
+            expect(res.status).toBe(400);
+            expect(mocks.search).not.toHaveBeenCalled();
+        });
+
+        it('passes entityType + entityId through to the service search (HOS-2361)', async () => {
+            // Act
+            const res = await app.request(
+                `${BASE}?entityType=accommodation&entityId=${ACCOMMODATION_ID}`,
+                { headers: guestHeaders }
+            );
+
+            // Assert
+            expect(res.status).toBe(200);
+            expect(mocks.search).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({
+                    entityType: 'accommodation',
+                    entityId: ACCOMMODATION_ID
+                }),
+                expect.anything()
+            );
+        });
+
+        it('is never publicly cacheable, since the answer varies per actor', async () => {
+            // Act
+            const res = await app.request(
+                `${BASE}?entityType=accommodation&entityId=${ACCOMMODATION_ID}`,
+                {
+                    headers: guestHeaders
+                }
+            );
 
             // Assert
             expect(res.headers.get('cache-control')).toBe('private, no-store');

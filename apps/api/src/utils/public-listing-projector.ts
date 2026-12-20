@@ -1,8 +1,10 @@
 import {
+    EntitlementKeyEnum,
     LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
     LISTING_SECTIONS,
     partitionGalleryByCap,
     REVIEW_RULES,
+    VENUE_RESERVATION_KIND_BY_BUSINESS_LINE,
     VerticalEnum
 } from '@repo/schemas';
 import {
@@ -346,15 +348,77 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
         // HOS-1866 / 6.6: `reviewSectionStates` publishes only the sections a
         // review dimension is bound to, so the web can decide which dimensions
         // to offer without comparing business lines (G-FAC-03).
-        return projectVenueDimensionRatings(
+        const reservationsPlan = resolved.sections.get('reservations')?.state === 'available';
+        // HOS-2277 / HOS-2278: the `birthday` section is `available` exactly when the
+        // owner's plan has `venue_group_reservations` (and the lines offer it).
+        const groupPlan = resolved.sections.get('birthday')?.state === 'available';
+        // HOS-2266: whether the owner's plan holds `venue_event_notifications`. Read from the
+        // effective set this projector ALREADY loaded (no second lookup per owner), the same
+        // read `probeEffectiveKeys` does. A failed lookup came back as `deniedSet`, so it is false.
+        const notificationsPlan =
+            (effective.entitlements.get({
+                key: EntitlementKeyEnum.VENUE_EVENT_NOTIFICATIONS,
+                userId: listing.ownerId,
+                vertical: VERTICALS[args.vertical]
+            }) ?? 0) > 0;
+        const result = projectVenueDimensionRatings(
             {
                 ...projected,
                 multiLine: resolved.multiLine,
-                reviewSectionStates: projectVenueReviewSectionStates(resolved.sections)
+                reviewSectionStates: projectVenueReviewSectionStates(resolved.sections),
+                // HOS-2275: the plan half of "can the public book here". It is a bare
+                // boolean (never the plan, never the key) and is narrowed again by
+                // `withReservationsSwitch`, which adds the owner's own on/off switch.
+                reservationsEnabled: reservationsPlan,
+                // The kinds the booking form may offer, from the same lines the section reads.
+                reservationKinds: reservationsPlan
+                    ? businessLines.flatMap((line) =>
+                          line in VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
+                              ? [
+                                    VENUE_RESERVATION_KIND_BY_BUSINESS_LINE[
+                                        line as keyof typeof VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
+                                    ]
+                                ]
+                              : []
+                      )
+                    : [],
+                // HOS-2277: the plan half of "can the booking form offer a group"; the
+                // venue's own `allows_groups` is added by `withReservationsSwitch`.
+                groupReservationsEnabled: reservationsPlan && groupPlan,
+                // HOS-2266: the "Seguir" / "Avisame" buttons. A bare boolean (never the plan,
+                // never the key), the same mechanism as `reservationsEnabled`. The endpoints
+                // re-check the gate on every follow, so a stale cached true is harmless.
+                notificationsEnabled: notificationsPlan,
+                // HOS-2278: always `null` here. `withReservationsSwitch` fills it, and
+                // only for the listings registered below.
+                birthdayBenefit: null
             },
             resolved.sections
         ) as T;
+        if (groupPlan) BIRTHDAY_PLAN_HALF.add(result);
+        return result;
     });
+}
+
+/**
+ * The projected venues whose owner's plan holds the birthday benefit (HOS-2278).
+ *
+ * A WeakSet, not a payload field: a flag in the payload would travel to every
+ * public venue endpoint that does not go through `withReservationsSwitch`, and
+ * "this owner has the group key" must never be published. The switch asks
+ * {@link hasBirthdayPlanHalf} about the very object the projector returned; a
+ * copy that lost its identity is simply not a candidate (fail closed).
+ */
+const BIRTHDAY_PLAN_HALF = new WeakSet<object>();
+
+/**
+ * Whether the projector found the owner's plan holding the birthday benefit for
+ * this projected venue.
+ *
+ * @param params.item - An object returned by `projectPublicListings`, unchanged.
+ */
+export function hasBirthdayPlanHalf({ item }: { readonly item: object }): boolean {
+    return BIRTHDAY_PLAN_HALF.has(item);
 }
 
 /**

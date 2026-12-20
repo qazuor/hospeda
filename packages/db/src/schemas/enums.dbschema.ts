@@ -84,6 +84,9 @@ import {
     TagTypeEnum,
     TouristAudienceEnum,
     VenueEntryKindEnum,
+    VenueReservationKindEnum,
+    VenueReservationMemberStatusEnum,
+    VenueReservationStatusEnum,
     VenueTypeEnum,
     VenueWhatsappVisibilityEnum,
     VisibilityEnum
@@ -389,6 +392,24 @@ export const PriceRangePgEnum = pgEnum('price_range_enum', enumToTuple(PriceRang
 export const VenueEntryKindPgEnum = pgEnum(
     'venue_entry_kind_enum',
     enumToTuple(VenueEntryKindEnum)
+);
+
+/** What a venue reservation asks for (HOS-2275). Values: TABLE, VIP. */
+export const VenueReservationKindPgEnum = pgEnum(
+    'venue_reservation_kind',
+    enumToTuple(VenueReservationKindEnum)
+);
+
+/** Lifecycle of a venue reservation (HOS-2275). The eight states of HOS-2260 section 6.2. */
+export const VenueReservationStatusPgEnum = pgEnum(
+    'venue_reservation_status',
+    enumToTuple(VenueReservationStatusEnum)
+);
+
+/** Lifecycle of a member of a group reservation (HOS-2277). Values: CONFIRMED, LEFT, CANCELLED_BY_VENUE, CANCELLED_BY_ORGANIZER. */
+export const VenueReservationMemberStatusPgEnum = pgEnum(
+    'venue_reservation_member_status',
+    enumToTuple(VenueReservationMemberStatusEnum)
 );
 
 /** Who may see a venue's WhatsApp button (HOS-2256). */

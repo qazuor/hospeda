@@ -516,5 +516,8 @@ export * from './userBookmark/userBookmark.service';
 export * from './userBookmarkCollection/userBookmarkCollection.service';
 export * from './userSearchHistory/index.js';
 export * from './venue';
+export * from './venue-guest-list';
+export * from './venue-notification';
+export * from './venue-reservation';
 export * from './vertical-deadlines/vertical-deadlines.service.js';
 export * from './weather/index.js';

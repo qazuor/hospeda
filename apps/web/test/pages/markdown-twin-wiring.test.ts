@@ -71,9 +71,13 @@ describe('Markdown twin wiring (HOS-962)', () => {
                 'accommodationsApi.getByDestination({ destinationId })',
                 'accommodationsApi.getByDestination({ destinationId: destId })'
             ],
+            // HOS-3154: the page lists a department's events by `ancestorId`;
+            // for every other type `listingScope` is `{ destinationId: destId }`
+            // (buildDestinationListingScope), the twin's argument. A department's
+            // robots decision reads its child cities, not these counts.
             [
                 'eventsApi.list({ pageSize: 3, destinationId })',
-                'eventsApi.list({ pageSize: 3, destinationId: destId })'
+                'eventsApi.list({ pageSize: 3, ...listingScope })'
             ],
             ['destinationsApi.getStats({ id })', 'destinationsApi.getStats({ id: destId })']
         ] as const;

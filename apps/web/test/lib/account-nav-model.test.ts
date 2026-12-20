@@ -265,6 +265,8 @@ describe('buildAccountNavModel: zoned shell (HOS-2551)', () => {
             expect(itemsOf(shell, 'turista')).toEqual([
                 'favorites',
                 'searchHistory',
+                'reservations',
+                'venueNotifications',
                 'alerts',
                 'exclusiveDeals',
                 'recommendations',

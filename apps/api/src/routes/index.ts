@@ -256,6 +256,24 @@ import { adminUserRoutes, protectedUserRoutes, publicUserRoutes } from './user';
 import { protectedUserBookmarkRoutes, publicUserBookmarkRoutes } from './user-bookmark';
 import { protectedUserBookmarkCollectionRoutes } from './user-bookmark-collection';
 import { adminVenueRoutes, protectedVenueRoutes, publicVenueRoutes } from './venue';
+import {
+    protectedGuestListEntryRoutes,
+    protectedMyGuestListEntryRoutes,
+    protectedVenueGuestListOwnerRoutes,
+    publicVenueGuestListRoutes
+} from './venue-guest-list';
+import {
+    protectedMyVenueNotificationRoutes,
+    protectedVenueNotificationRoutes,
+    publicVenueNotificationRoutes
+} from './venue-notification';
+import {
+    protectedMyVenueGroupMembershipRoutes,
+    protectedMyVenueReservationRoutes,
+    protectedVenueGroupInviteRoutes,
+    protectedVenueReservationRoutes,
+    publicVenueGroupInviteRoutes
+} from './venue-reservation';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
 import {
@@ -399,6 +417,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/experiences', experienceReputation.public);
         // Venue listings (SPEC-239 T-042)
         app.route('/api/v1/public/venues', publicVenueRoutes);
+        // Venue event guest list public status (HOS-2274)
+        app.route('/api/v1/public/venues', publicVenueGuestListRoutes);
+        // Group reservation invite page read (HOS-2277)
+        app.route('/api/v1/public/venue-group-invites', publicVenueGroupInviteRoutes);
         // Experience listings (SPEC-240 T-019)
         app.route('/api/v1/public/experiences', publicExperienceRoutes);
         // Partners program public listing (SPEC-271)
@@ -456,6 +478,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public', contactRoutes);
         // SPEC-101 public newsletter — token-gated verify + unsubscribe redirects.
         app.route('/api/v1/public/newsletter', newsletterPublicRoutes);
+        // One-click unsubscribe of the venue notices, token-gated (HOS-2267 6.5)
+        app.route('/api/v1/public/venue-notifications', publicVenueNotificationRoutes);
         // Direct emails (HOS-2685): token-gated opt-out. GET never writes, POST suppresses.
         app.route('/api/v1/public/direct-emails', directEmailPublicRoutes);
         app.route('/api/v1/public/feedback', publicFeedbackRoutes);
@@ -585,6 +609,22 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/experiences', experienceReputation.owner);
         // Venue listings (SPEC-239 T-043 / T-044)
         app.route('/api/v1/protected/venues', protectedVenueRoutes);
+        // Venue event guest list: owner routes and the tourist's own entries (HOS-2274)
+        app.route('/api/v1/protected/venues', protectedVenueGuestListOwnerRoutes);
+        app.route('/api/v1/protected/guest-list-entries', protectedGuestListEntryRoutes);
+        app.route('/api/v1/protected/me/guest-list-entries', protectedMyGuestListEntryRoutes);
+        // Follow a venue and "Avisame" on an event, the tourist's side (HOS-2266)
+        app.route('/api/v1/protected/venues', protectedVenueNotificationRoutes);
+        app.route('/api/v1/protected/me/venue-notifications', protectedMyVenueNotificationRoutes);
+        // Table / VIP reservations, the guest's side (HOS-2275 T-5)
+        app.route('/api/v1/protected/venue-reservations', protectedVenueReservationRoutes);
+        app.route('/api/v1/protected/me/venue-reservations', protectedMyVenueReservationRoutes);
+        // Named group reservations: the invite join and the member's own groups (HOS-2277)
+        app.route('/api/v1/protected/venue-group-invites', protectedVenueGroupInviteRoutes);
+        app.route(
+            '/api/v1/protected/me/venue-group-memberships',
+            protectedMyVenueGroupMembershipRoutes
+        );
         // Experience listings (SPEC-240 T-020)
         app.route('/api/v1/protected/experiences', protectedExperienceRoutes);
         // Alliance applicant self-service: my own applications (HOS-278 AC-5)

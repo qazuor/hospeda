@@ -22,6 +22,7 @@ import {
     ClockIcon,
     ColumnIcon,
     CompassIcon,
+    ConfettiIcon,
     EditIcon,
     FavoriteIcon,
     FileTextIcon,
@@ -40,6 +41,7 @@ import {
     SparkleIcon,
     StarIcon,
     TrendingUpIcon,
+    UsersIcon,
     VenueIcon,
     VideoIcon
 } from '@repo/icons';
@@ -96,6 +98,17 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     venueDailySpecial: CalendarIcon,
     venueEvents: MegaphoneIcon,
     venueEventRecurrence: RefreshIcon,
+    // HOS-2262: the venue event tools and the VIP-only promotions row.
+    listingPromotions: MegaphoneIcon,
+    venueActiveEventsLimit: CalendarIcon,
+    venueEventStats: BarChartIcon,
+    venueEventNotifications: BellIcon,
+    venueEventNotificationsLimit: BellIcon,
+    vipOnlyPromotions: SparkleIcon,
+    venueGuestList: UsersIcon,
+    venueGuestListLimit: UsersIcon,
+    venueReservations: CalendarIcon,
+    venueGroupReservations: ConfettiIcon,
     venueVideos: VideoIcon,
     menuItemPhotos: ImageIcon,
     multilingualMenu: GlobeIcon,

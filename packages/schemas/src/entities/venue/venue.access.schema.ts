@@ -26,8 +26,9 @@ import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import { PostalAddressReadSchema } from '../../common/postal-address.schema.js';
 import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
+import { VenueBirthdayBenefitPublicSchema } from '../venue-reservation/venue-birthday-benefit.schema.js';
 import { VenueDailySpecialPublicSchema } from './subtypes/venue.daily-special.schema.js';
-import { VenueEventPublicSchema } from './subtypes/venue.event.schema.js';
+import { VenueEventPublicFeaturedSchema } from './subtypes/venue.event.schema.js';
 import { VenueMenuSectionPublicSchema } from './subtypes/venue.menu.schema.js';
 import { VenueSchema } from './venue.schema.js';
 
@@ -346,9 +347,44 @@ export const VenuePublicSchema = VenueSchema.pick({
      * venue payload carrying a field by that name would read, to every
      * consumer that already knows the other one, as the wrong thing.
      */
-    venueEvents: z.array(VenueEventPublicSchema).optional(),
+    venueEvents: z.array(VenueEventPublicFeaturedSchema).optional(),
     /** Presence-only card badge; reveals neither promotion titles nor benefits. */
-    promoBadge: VenuePromoBadgeSchema.optional()
+    promoBadge: VenuePromoBadgeSchema.optional(),
+    /**
+     * HOS-2275: whether the public page shows the "Reservar" button. True only when
+     * the owner's plan grants `venue_reservations`, the venue offers the section for
+     * its business lines AND the owner has reservations switched on. A bare boolean:
+     * it never says which of those held, so it cannot reveal the plan. Optional
+     * because a payload cached before this field shipped never carries it.
+     */
+    reservationsEnabled: z.boolean().optional(),
+    /**
+     * HOS-2266: whether the public page shows the "Seguir" and "Avisame" buttons. True
+     * only when the owner's plan grants `venue_event_notifications`. A bare boolean: it
+     * never names the plan nor the key, so it cannot reveal either. Optional because a
+     * payload cached before this field shipped never carries it.
+     */
+    notificationsEnabled: z.boolean().optional(),
+    /**
+     * HOS-2275: the reservation kinds the venue offers (`TABLE` for a food line, `VIP`
+     * for a nightlife line), in that order. Empty unless the plan half of
+     * `reservationsEnabled` holds, so it never reveals the plan either. Optional for the
+     * same reason as `reservationsEnabled`.
+     */
+    reservationKinds: z.array(z.enum(['TABLE', 'VIP'])).optional(),
+    /**
+     * HOS-2277: whether the booking form offers "Es un grupo". True only when
+     * `reservationsEnabled` holds AND the venue allows groups AND the owner's plan
+     * has the group key. A bare boolean, so it cannot reveal the plan. Optional for
+     * the same reason as `reservationsEnabled`.
+     */
+    groupReservationsEnabled: z.boolean().optional(),
+    /**
+     * HOS-2278: the "Festejá tu cumple acá" sign. Present only while the benefit is
+     * active and the owner's plan has the group key; `null` or absent otherwise, so
+     * it cannot reveal the plan. Optional for the same reason as `reservationsEnabled`.
+     */
+    birthdayBenefit: VenueBirthdayBenefitPublicSchema.nullable().optional()
 });
 
 /**

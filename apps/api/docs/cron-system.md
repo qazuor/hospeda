@@ -926,6 +926,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `destination-weather-fetch` | content | `0 6,18 * * *` | `apps/api/src/cron/jobs/destination-weather-fetch.job.ts` |
 | `host-trade-stats-reconcile` | content | `0 5 * * 1` | `apps/api/src/cron/jobs/host-trade-stats-reconcile.job.ts` |
 | `host-trade-usage-expiry` | content | `15 4 * * *` | `apps/api/src/cron/jobs/host-trade-usage-expiry.job.ts` |
+| `venue-reservation-expiry` | content | `*/15 * * * *` | `apps/api/src/cron/jobs/venue-reservation-expiry.job.ts` (HOS-2275) |
 | `poll-apify-reputation-runs` | content | `*/2 * * * *` | `apps/api/src/cron/jobs/poll-apify-reputation-runs.job.ts` |
 | `refresh-external-reputation` | content | `0 2 * * 1` | `apps/api/src/cron/jobs/refresh-external-reputation.job.ts` |
 | `social-publish-dispatch` | content | `*/5 * * * *` | `apps/api/src/cron/jobs/social-publish-dispatch.job.ts` |
@@ -946,6 +947,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `page-revalidation` | search-cache | `0 * * * *` | `apps/api/src/cron/jobs/page-revalidation.job.ts` |
 | `search-index-refresh` | search-cache | `0 */6 * * *` | `apps/api/src/cron/jobs/search-index-refresh.job.ts` |
 | `ai-listing-questions-retention` | system | `45 3 * * *` | `apps/api/src/cron/jobs/ai-listing-questions-retention.job.ts` |
+| `venue-reservation-retention` | system | `30 4 * * *` | `apps/api/src/cron/jobs/venue-reservation-retention.job.ts` (HOS-2275) |
 | `app-log-purge` | system | `0 5 * * *` | `apps/api/src/cron/jobs/app-log-purge.job.ts` |
 | `conversation-token-cleanup` | system | `0 3 * * *` | `apps/api/src/cron/jobs/conversation-token-cleanup.job.ts` |
 | `db-timeouts-probe-budget` | system | manual only (`scheduled: false`) | `apps/api/src/cron/jobs/db-timeouts-probe-budget.job.ts` (HOS-2950: runs `pg_sleep` under `withStatementBudget` and expects SQLSTATE 57014, then an exhausted budget that refuses SQL. Touches no data. Dispatch: `hops --target=staging cron-trigger db-timeouts-probe-budget --yes`) |
@@ -964,6 +966,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `view-monthly-rollup` | system | `10 4 * * *` | `apps/api/src/cron/jobs/view-monthly-rollup.job.ts` |
 | `session-recording-retention` | system | `25 4 * * *` | `apps/api/src/cron/jobs/session-recording-retention.job.ts` (HOS-2347: Umami replays (saved ones included), heatmaps and saved pointers older than the configured 14/30/60 days; needs `HOSPEDA_UMAMI_DATABASE_URL`: skips with a warning when unset, fails the run in production; skips when another purge holds the advisory lock) |
 | `venue-events-past-cleanup` | system | `15 4 * * *` | `apps/api/src/cron/jobs/venue-events-past-cleanup.job.ts` (HOS-2254) |
+| `venue-guest-list-retention` | system | `20 4 * * *` | `apps/api/src/cron/jobs/venue-guest-list-retention.job.ts` (HOS-2274: overwrites the guest's name with `-` and sets `anonymized_at` on every guest-list entry (any status, soft-deleted included) whose occurrence date is more than 90 days behind, in batches of 500 through the partial retention index. Idempotent: an anonymized row is never selected again. The rows stay for the venue headcount. A dry run changes nothing) |
 | `whatsapp-inbound-recovery` | system | `* * * * *` | `apps/api/src/cron/jobs/whatsapp-inbound-recovery.job.ts` (HOS-2185: backstop for the fire-and-forget processing of inbound WhatsApp messages. Re-runs rows left `pending` or stuck under an expired 2 minute lease, oldest first and one at a time, up to 5 attempts; past the cap it marks the row `failed` and sends ONE apology if the 24 h window is still open. Does nothing while `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` is off. See [whatsapp-assistant.md](whatsapp-assistant.md)) |
 | `whatsapp-message-retention` | system | `35 4 * * *` | `apps/api/src/cron/jobs/whatsapp-message-retention.job.ts` (HOS-2185: hard-deletes inbound and outbound messages and the assistant's conversation history (`ai_messages` of the WhatsApp channel, then the empty `ai_conversations` of its feature) older than 30 days, and link codes used or expired and pending actions resolved or expired more than 1 day ago. Never touches `whatsapp_link`, which is the consent record. A dry run deletes nothing) |
 

@@ -512,8 +512,8 @@
                 }
             },
             "ownerPromotion": {
-                "accommodationId": {
-                    "uuid": "El accommodation id debe ser un UUID válido"
+                "entityId": {
+                    "uuid": "El id de la entidad debe ser un UUID válido"
                 },
                 "ownerId": {
                     "uuid": "El ID del propietario debe ser un UUID válido"
@@ -1902,7 +1902,8 @@
                     "max": "You can add up to 6 videos"
                 },
                 "url": {
-                    "invalid": "La URL no es válida"
+                    "invalid": "La URL no es válida",
+                    "providerNotAllowed": "Only YouTube, Vimeo or Dailymotion links are accepted"
                 }
             }
         },
@@ -2467,6 +2468,12 @@
         "venueEntryKind": {
             "invalid": "The entry kind is not valid"
         },
+        "venueReservationKind": {
+            "invalid": "The reservation type is not valid"
+        },
+        "venueReservationStatus": {
+            "invalid": "The reservation status is not valid"
+        },
         "venueDressCode": {
             "invalid": "The dress code is not valid"
         },
@@ -2689,6 +2696,9 @@
         },
         "slugRedirectEntityType": {
             "invalid": "Invalid slug redirect entity type"
+        },
+        "venueReservationMemberStatus": {
+            "invalid": "The member status is not valid"
         }
     },
     "event": {
@@ -3526,6 +3536,33 @@
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
         },
+        "guestList": {
+            "status": {
+                "invalid": "The guest list entry status is not valid"
+            },
+            "errorReason": {
+                "invalid": "The reason is not valid"
+            },
+            "action": {
+                "invalid": "The action is not valid (check_in, no_show or cancel)"
+            },
+            "capacity": {
+                "int": "The capacity must be a whole number",
+                "range": "The capacity must be between 1 and 2147483647 people"
+            },
+            "closesBefore": {
+                "int": "The closing offset must be a whole number of minutes",
+                "range": "The closing offset must be between 0 and 1440 minutes before the start"
+            },
+            "maxCompanions": {
+                "int": "Companions must be a whole number",
+                "range": "Companions per guest must be between 0 and 10"
+            },
+            "companions": {
+                "int": "Companions must be a whole number",
+                "range": "Companions must be between 0 and 10"
+            }
+        },
         "eventStats": {
             "window": {
                 "invalid": "The window must be 7, 30 or 90 days"
@@ -3699,6 +3736,44 @@
         },
         "servicedAt": {
             "format": "The service date must use the YYYY-MM-DD format"
+        }
+    },
+    "venueReservation": {
+        "allowsGroups": {
+            "invalid": "The groups value is not valid"
+        },
+        "contactName": {
+            "invalid": "The name is not valid"
+        },
+        "date": {
+            "format": "The date must use the YYYY-MM-DD format"
+        },
+        "groupName": {
+            "invalid": "The group name must be between 3 and 80 characters",
+            "noUrl": "The group name cannot include links"
+        },
+        "isBirthday": {
+            "invalid": "The birthday value is not valid"
+        },
+        "isEnabled": {
+            "invalid": "The enabled value is not valid"
+        },
+        "note": {
+            "max": "The note cannot exceed {{max}} characters"
+        },
+        "partySize": {
+            "invalid": "The number of people is not valid",
+            "range": "The number of people must be between 1 and 50"
+        },
+        "phone": {
+            "invalid": "Enter a phone number with its country code, for example +54 9 3442 123456"
+        },
+        "time": {
+            "format": "The time must use the HH:MM format"
+        },
+        "totalCapacity": {
+            "invalid": "The capacity is not valid",
+            "range": "The capacity must be between 1 and 5000 people"
         }
     },
     "location": {
@@ -5477,6 +5552,28 @@
         },
         "tagIds": {
             "max": "Too many tags for one QR code: the limit is {{max}}"
+        }
+    },
+    "venueBirthdayBenefit": {
+        "description": {
+            "max": "The description cannot exceed {{max}} characters",
+            "required": "The Spanish description is required"
+        },
+        "isActive": {
+            "invalid": "The active value is not valid"
+        },
+        "minPartySize": {
+            "range": "The minimum party size must be between 2 and 50"
+        },
+        "requiresId": {
+            "invalid": "The ask-for-ID value is not valid"
+        },
+        "title": {
+            "max": "The title cannot exceed {{max}} characters",
+            "required": "The Spanish title is required"
+        },
+        "validWeekdays": {
+            "invalid": "The days are not valid: choose between 1 and 7 different days"
         }
     }
 }

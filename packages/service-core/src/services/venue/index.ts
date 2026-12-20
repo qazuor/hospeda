@@ -29,6 +29,14 @@ export {
     GetVenueEventStatsInputSchema,
     getVenueEventStats
 } from './venue.event-stats';
+// Venue event suspension (HOS-2269)
+export {
+    resumeVenueEvent,
+    suspendVenueEvent,
+    VENUE_EVENT_SUSPENSION_REASONS,
+    type VenueEventSuspensionInput,
+    type VenueEventSuspensionOutput
+} from './venue.event-suspension';
 // Venue events helpers (HOS-1042) — the agenda, read whole and written whole
 export { getVenueEvents, replaceVenueEvents } from './venue.events';
 // FAQ helpers

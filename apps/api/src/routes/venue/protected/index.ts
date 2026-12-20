@@ -29,16 +29,20 @@ import { compareVenuesRoute } from './compare';
 import { protectedCreateVenueListingRoute } from './create';
 import { protectedCreateVenuePromotionRoute } from './createPromotion';
 import { protectedCreateVenueReviewRoute } from './createReview';
+import { protectedDeleteVenueBirthdayBenefitRoute } from './deleteBirthdayBenefit';
 import { protectedDeleteVenueMenuFileRoute } from './deleteMenuFile';
 import { protectedDeleteVenuePromotionRoute } from './deletePromotion';
 import { protectedVenueEngagementRoute } from './engagement';
 import { protectedGetVenueEventStatsRoute } from './eventStats';
+import { protectedGetVenueBirthdayBenefitRoute } from './getBirthdayBenefit';
 import { protectedGetVenueByIdRoute } from './getById';
 import { protectedGetVenueDailySpecialsRoute } from './getDailySpecials';
 import { protectedGetVenueEventsRoute } from './getEvents';
 import { protectedGetVenueMediaRoute } from './getMedia';
 import { protectedGetVenueMenuRoute } from './getMenu';
 import { protectedGetVenuePhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetVenueReservationSettingsRoute } from './getReservationSettings';
+import { protectedListVenueReservationsRoute } from './getReservations';
 import { protectedGetVenueVideoRoute } from './getVideoUpload';
 import { protectedGetVenueWhatsappRoute } from './getWhatsapp';
 import { protectedListMyVenueRoute } from './listMine';
@@ -52,10 +56,12 @@ import { protectedProposeVenueMenuTranslationRoute } from './proposeMenuTranslat
 import { protectedPublishVenueRoute } from './publish';
 import { protectedPurgeVenueRoute } from './purge';
 import { protectedVenuePurgePreviewRoute } from './purgePreview';
+import { protectedPutVenueBirthdayBenefitRoute } from './putBirthdayBenefit';
 import { protectedPutVenueDailySpecialsRoute } from './putDailySpecials';
 import { protectedPutVenueEventsRoute } from './putEvents';
 import { protectedPutVenueMenuRoute } from './putMenu';
 import { protectedPutVenuePromotionRoute } from './putPromotion';
+import { protectedPutVenueReservationSettingsRoute } from './putReservationSettings';
 import { protectedGetVenueQrCodeRoute } from './qrCode';
 import { protectedGetVenueQrSheetRoute } from './qrSheet';
 import { protectedReactivateVenueRoute } from './reactivate';
@@ -64,6 +70,14 @@ import { protectedRemoveVenueMediaRoute } from './removeMedia';
 import { protectedReorderVenueFaqsRoute } from './reorderFaqs';
 import { protectedReorderVenueMediaRoute } from './reorderMedia';
 import { protectedVenueReportFixedRoute } from './reportFixed';
+import {
+    protectedAcceptVenueReservationRoute,
+    protectedCancelVenueReservationRoute,
+    protectedCheckInVenueReservationRoute,
+    protectedNoShowVenueReservationRoute,
+    protectedRejectVenueReservationRoute
+} from './reservationTransitions';
+import { protectedResumeVenueEventRoute } from './resumeEvent';
 import {
     protectedCreateVenueReviewReplyRoute,
     protectedDeleteVenueReviewReplyRoute,
@@ -74,6 +88,7 @@ import { protectedGetVenueSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedVenueMediaRoute } from './setFeaturedMedia';
 import { protectedGetVenueStatsRoute } from './stats';
 import { protectedVenueSupportEditsRoute } from './supportEdits';
+import { protectedSuspendVenueEventRoute } from './suspendEvent';
 import { protectedUnpublishVenueRoute } from './unpublish';
 import { protectedUpdateVenueFaqRoute } from './updateFaq';
 import { protectedUpdateVenueMediaRoute } from './updateMedia';
@@ -207,6 +222,12 @@ app.route('/', protectedGetVenueEventStatsRoute);
 // (venue-pro and above).
 app.route('/', protectedPutVenueEventsRoute);
 
+// POST /{id}/events/{eventId}/suspend and /resume (HOS-2269) — one event, same
+// gate as the agenda write. Distinct from the PUT so a client that does not know
+// the suspension can never overwrite it with the whole document.
+app.route('/', protectedSuspendVenueEventRoute);
+app.route('/', protectedResumeVenueEventRoute);
+
 // Promotions (HOS-2270) — the owner's promotions of the venue. Registered before
 // /{id} for the same DEFENSIVE reason as every static-segment entry above.
 //
@@ -219,6 +240,26 @@ app.route('/', protectedCreateVenuePromotionRoute);
 app.route('/', protectedPutVenuePromotionRoute);
 app.route('/', protectedPatchVenuePromotionRoute);
 app.route('/', protectedDeleteVenuePromotionRoute);
+
+// Table / VIP reservations (HOS-2275) — the owner's settings, panel and transitions.
+// Registered before /{id} for the same DEFENSIVE reason as every static-segment entry
+// above. The reads and the transitions carry NO venue_reservations key (a downgraded
+// owner keeps handling what exists); only PUT /reservation-settings does.
+app.route('/', protectedGetVenueReservationSettingsRoute);
+app.route('/', protectedPutVenueReservationSettingsRoute);
+app.route('/', protectedListVenueReservationsRoute);
+app.route('/', protectedAcceptVenueReservationRoute);
+app.route('/', protectedRejectVenueReservationRoute);
+app.route('/', protectedCancelVenueReservationRoute);
+app.route('/', protectedCheckInVenueReservationRoute);
+app.route('/', protectedNoShowVenueReservationRoute);
+
+// Birthday benefit (HOS-2278) — the venue's single "Festejá tu cumple acá" sign. The
+// read carries no key (a downgraded owner still sees it); PUT and DELETE need
+// venue_group_reservations through the `birthday` section.
+app.route('/', protectedGetVenueBirthdayBenefitRoute);
+app.route('/', protectedPutVenueBirthdayBenefitRoute);
+app.route('/', protectedDeleteVenueBirthdayBenefitRoute);
 
 // GET /{id} — Owner view (protected projection).
 app.route('/', protectedPublishVenueRoute);

@@ -104,8 +104,15 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'account.recommendations',
     'account.listingReviews',
     'account.receivedReviews',
+    // HOS-2274 — named by `MyGuestListEntries.client.tsx`.
+    'account.reservations',
     // HOS-3058 — named by `ReferralsPanel.client.tsx`.
     'account.referrals',
+    // HOS-2275 — named by `MyReservationsList.client.tsx`.
+    'account.venueFollowers',
+    'account.venueReservations',
+    // HOS-2277 — named by `MyGroupMemberships.client.tsx`.
+    'account.groups',
     'account.reviews',
     'account.searchHistory',
     'account.setPassword',
@@ -346,10 +353,19 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // the guard derives from a literal under that subtree; the three-segment
     // entry keeps the declaration honest about the only subtree the editor names.
     'venue.detail',
+    // HOS-2274 — the guest list island, the owner panel and the status labels the reservations page reuses.
+    'venue.guestList',
     // HOS-2271: the venue promotions editor resolves this subtree in a client island.
     'venue.owner.editor',
     'venue.detail.nightInfo',
     'venue.editOwn',
+    // HOS-2275: the booking island, the owner's panel and the capacity form.
+    'venue.reservations',
+    // HOS-2277 / HOS-2278: groups (booking, join page, settings, panel) and the birthday benefit.
+    'venue.group',
+    'venue.birthday',
+    // HOS-2267: the venue-notice unsubscribe confirmation island (button + error copy).
+    'venue.noticeUnsubscribe',
     // HOS-822 — venue half of the shared listing-type source above.
     'venue.types',
     // HOS-1828 — the create form and the owner's editor show the selected

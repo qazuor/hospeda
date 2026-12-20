@@ -71,7 +71,13 @@ import {
     subscriptionWindowExpiryJob,
     trialMachineExpiryJob,
     unverifiedInquiryCleanupJob,
+    venueEventChangeNoticesJob,
+    venueEventRemindersJob,
     venueEventsPastCleanupJob,
+    venueGuestListRetentionJob,
+    venueNewEventsDigestJob,
+    venueReservationExpiryJob,
+    venueReservationRetentionJob,
     viewMonthlyRollupJob,
     vipOnlyPromotionsPauseJob,
     vipPromotionsWeeklyDigestJob,
@@ -161,8 +167,19 @@ export const cronJobs: CronJobDefinition[] = [
     mcpAuditRetentionJob,
     // HOS-2347: Umami replays and heatmaps are purged after the configured retention.
     sessionRecordingRetentionJob,
+    // HOS-2267: hourly "Avisame" reminder of venue events.
+    venueEventRemindersJob,
+    // HOS-2269: five-minute change, suspension and resumption notices of venue events.
+    venueEventChangeNoticesJob,
     // HOS-2254: past one-off venue events are deleted after 60 days.
     venueEventsPastCleanupJob,
+    // HOS-2274: guest-list entries are anonymized 90 days after the occurrence date.
+    venueGuestListRetentionJob,
+    // HOS-2268: daily digest of new events to the followers of a venue.
+    venueNewEventsDigestJob,
+    // HOS-2275: unanswered reservation requests expire; guest PII is anonymized at 90 days.
+    venueReservationExpiryJob,
+    venueReservationRetentionJob,
     // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
     vipPromotionsWeeklyDigestJob,
     vipOnlyPromotionsPauseJob,

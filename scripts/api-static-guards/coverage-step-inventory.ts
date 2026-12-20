@@ -227,6 +227,14 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/protected/patch.ts': { operation: 'EDIT' },
     'venue/protected/putDailySpecials.ts': { operation: 'EDIT' },
     'venue/protected/putEvents.ts': { operation: 'EDIT' },
+    'venue/protected/suspendEvent.ts': { operation: 'EDIT' },
+    'venue/protected/resumeEvent.ts': { operation: 'EDIT' },
+    // HOS-2275: the capacity write (needs venue_reservations) and the five owner transitions (EDIT with the `delete` intent, no plan key).
+    'venue/protected/putReservationSettings.ts': { operation: 'EDIT' },
+    'venue/protected/reservationTransitions.ts': { operation: 'EDIT' },
+    // HOS-2278: the birthday benefit writes (PUT and DELETE, both EDIT with the `write` intent of the `birthday` section, which needs venue_group_reservations). The read sibling carries no write method.
+    'venue/protected/putBirthdayBenefit.ts': { operation: 'EDIT' },
+    'venue/protected/deleteBirthdayBenefit.ts': { operation: 'EDIT' },
     'venue/protected/putMenu.ts': { operation: 'EDIT' },
     'venue/protected/proposeMenuTranslation.ts': { operation: 'EDIT' },
     'venue/protected/putPromotion.ts': { operation: 'EDIT' },

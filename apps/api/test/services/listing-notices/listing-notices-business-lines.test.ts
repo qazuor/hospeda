@@ -74,7 +74,7 @@ describe('TEST:7.3:9 BUSINESS_LINES_CHANGED (HOS-1875, DEC-FAC-056)', () => {
             at: daysAgo(29).toISOString(),
             addedLines: ['nightlife'],
             removedLines: [],
-            shownSections: ['nightInfo'],
+            shownSections: ['nightInfo', 'guestList'],
             hiddenSections: []
         });
     });

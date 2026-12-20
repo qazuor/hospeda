@@ -259,6 +259,11 @@ describe('PromotionForm — audience (HOS-2589)', () => {
         expect(note.querySelector('a')?.getAttribute('href')).toContain(
             PRICING_PAGE_PATH_BY_AUDIENCE.owner
         );
+        // HOS-2706: it also offers the «Solo VIP» add-on, in the add-ons store of the vertical.
+        expect(note.textContent).toContain('host.promotions.audience.vipLockedAddonLink');
+        expect(note.querySelectorAll('a')[1]?.getAttribute('href')).toBe(
+            '/es/mi-cuenta/complementos/?vertical=accommodation'
+        );
     });
 
     it('AC-25: with vip_only_promotions «Solo VIP» can be chosen', async () => {
@@ -648,7 +653,7 @@ describe('PromotionForm — create mode', () => {
         expect(screen.getByRole('option', { name: 'Cabaña del bosque' })).toBeInTheDocument();
     });
 
-    it('sends selected accommodationId in create payload when one is chosen', async () => {
+    it('sends selected entityId in create payload when one is chosen', async () => {
         // Arrange — use a real UUID so Zod validation passes
         const ACC_UUID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
         mockListOwn.mockResolvedValueOnce({
@@ -689,10 +694,10 @@ describe('PromotionForm — create mode', () => {
         });
 
         const callArg = mockCreate.mock.calls[0][0] as { body: Record<string, unknown> };
-        expect(callArg.body.accommodationId).toBe(ACC_UUID);
+        expect(callArg.body.entityId).toBe(ACC_UUID);
     });
 
-    it('omits accommodationId from payload when "all properties" is selected', async () => {
+    it('omits entityId from payload when "all properties" is selected', async () => {
         // Arrange — default mock returns empty list (all properties selected = empty value)
         mockCreate.mockResolvedValueOnce({ ok: true, data: { id: 'new-promo-id' } });
 
@@ -720,7 +725,7 @@ describe('PromotionForm — create mode', () => {
 
         const callArg = mockCreate.mock.calls[0][0] as { body: Record<string, unknown> };
         // Empty string maps to undefined — should not be in the payload
-        expect(callArg.body.accommodationId).toBeUndefined();
+        expect(callArg.body.entityId).toBeUndefined();
     });
 
     it('falls back gracefully to "all properties" only when listOwn fails', async () => {

@@ -21,7 +21,7 @@
  *
  * @module test/services/venue/venue.events
  */
-import { VenueEventPublicSchema } from '@repo/schemas';
+import { VenueEventOwnerSchema, VenueEventPublicSchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { projectEvent, toClockTime } from '../../../src/services/venue/venue.events.js';
 
@@ -46,6 +46,16 @@ describe('toClockTime (HOS-1042)', () => {
     });
 });
 
+/** The notice-bookkeeping columns that must never reach a response (HOS-2268/2269). */
+const INTERNAL_NOTICE_COLUMNS = {
+    newNoticeAt: new Date('2026-12-01T00:00:00Z'),
+    newNoticeRecipients: 7,
+    notifiedSnapshot: { startTime: '22:00' },
+    changeTouchedAt: new Date('2026-12-02T00:00:00Z'),
+    lastChangeNoticeAt: new Date('2026-12-03T00:00:00Z')
+} as const;
+const INTERNAL_KEYS = Object.keys(INTERNAL_NOTICE_COLUMNS);
+
 describe('projectEvent (HOS-1042)', () => {
     /** A stored row exactly as Postgres hands it back. */
     const storedRow = {
@@ -59,6 +69,7 @@ describe('projectEvent (HOS-1042)', () => {
         startTime: '22:00:00',
         endTime: '02:00:00',
         ticketUrl: null,
+        suspendedForDate: null,
         isActive: true,
         displayOrder: 0,
         createdAt: new Date('2026-09-01T00:00:00Z'),
@@ -97,7 +108,8 @@ describe('projectEvent (HOS-1042)', () => {
             ...storedRow,
             createdById: '44444444-4444-4444-8444-444444444444',
             updatedById: '44444444-4444-4444-8444-444444444444',
-            internalFlag: 'secret'
+            internalFlag: 'secret',
+            ...INTERNAL_NOTICE_COLUMNS
         };
 
         expect(Object.keys(projectEvent(withInternals)).sort()).toStrictEqual(
@@ -112,11 +124,59 @@ describe('projectEvent (HOS-1042)', () => {
                 'startTime',
                 'endTime',
                 'ticketUrl',
+                'suspendedForDate',
                 'isActive',
                 'displayOrder',
                 'createdAt',
                 'updatedAt'
             ].sort()
         );
+    });
+});
+
+describe('internal notice columns never leave the server (HOS-2268 / HOS-2269)', () => {
+    const stored = {
+        id: '33333333-3333-4333-8333-333333333333',
+        venueId: '22222222-2222-4222-8222-222222222222',
+        title: 'Happy hour',
+        description: null,
+        recurrence: 'weekly' as const,
+        date: null,
+        weekday: 4,
+        startTime: '18:00:00',
+        endTime: null,
+        ticketUrl: null,
+        suspendedForDate: '2026-12-24',
+        isActive: true,
+        displayOrder: 0,
+        createdAt: new Date('2026-09-01T00:00:00Z'),
+        updatedAt: new Date('2026-09-01T00:00:00Z'),
+        ...INTERNAL_NOTICE_COLUMNS
+    };
+
+    it('the public projection carries none of the five internal keys', () => {
+        const projected = projectEvent(stored);
+
+        for (const key of INTERNAL_KEYS) {
+            expect(projected).not.toHaveProperty(key);
+        }
+        expect(projected.suspendedForDate).toBe('2026-12-24');
+    });
+
+    it('the owner projection (projection + isPast) carries none of the five internal keys', () => {
+        const owner = VenueEventOwnerSchema.parse({ ...projectEvent(stored), isPast: false });
+
+        for (const key of INTERNAL_KEYS) {
+            expect(owner).not.toHaveProperty(key);
+        }
+        expect(owner.suspendedForDate).toBe('2026-12-24');
+    });
+
+    it('the public schema strips the internal keys even from a raw stored row', () => {
+        const parsed = VenueEventPublicSchema.parse({ ...stored, startTime: '18:00' });
+
+        for (const key of INTERNAL_KEYS) {
+            expect(parsed).not.toHaveProperty(key);
+        }
     });
 });

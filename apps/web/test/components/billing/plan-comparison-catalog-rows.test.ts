@@ -70,7 +70,15 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.MANAGE_VENUE_DAILY_SPECIAL,
             EntitlementKeyEnum.MANAGE_VENUE_EVENTS,
             // HOS-2264: the `recurrence` trait of the events section.
-            EntitlementKeyEnum.VENUE_EVENT_RECURRENCE
+            EntitlementKeyEnum.VENUE_EVENT_RECURRENCE,
+            // HOS-2262: the promotions section stopped being `unreleased`.
+            EntitlementKeyEnum.CREATE_PROMOTIONS,
+            // HOS-2274 / HOS-2262: the nightlife-only guest list section closes the catalog.
+            EntitlementKeyEnum.VENUE_GUEST_LIST,
+            // HOS-2275 / HOS-2262: the reservations section follows it.
+            EntitlementKeyEnum.VENUE_RESERVATIONS,
+            // HOS-2277 / HOS-2278: the group and birthday section (one key) closes the catalog.
+            EntitlementKeyEnum.VENUE_GROUP_RESERVATIONS
         ]);
         // `qr` and `qrMetrics` share one entitlement: it must appear once.
         expect(
@@ -88,6 +96,8 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.HAS_VERIFICATION_BADGE,
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS,
             EntitlementKeyEnum.CAN_EMBED_VIDEO,
+            // HOS-2262: the promotions section follows the contact one.
+            EntitlementKeyEnum.CREATE_PROMOTIONS,
             // HOS-1040: the `departures` section carries manage_experience_departures.
             EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES
         ]);
@@ -313,16 +323,24 @@ describe('TEST:6.5:6 — the venue table still renders', () => {
 });
 
 describe('HOS-2271 venue promotions plans row (HOS-2262)', () => {
-    it('skips the venue promotions section: no venue plan grants create_promotions yet', () => {
+    it('shows the promotions row only once a loaded plan grants create_promotions', () => {
         const promotions = LISTING_SECTIONS.venue.find((section) => section.id === 'promotions');
+        const row = findRow(venueGroup.rows, 'listingPromotions');
+        const plan = (entitlements: string[]) =>
+            ({ entitlements, limits: {} }) as unknown as Parameters<
+                typeof getVisibleRows
+            >[0]['plans'][number];
 
         expect(promotions?.entitlementKey).toBe(EntitlementKeyEnum.CREATE_PROMOTIONS);
+        expect(row.cell).toEqual({
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.CREATE_PROMOTIONS
+        });
+        expect(row.hideUntilGranted).toBe(true);
+        expect(getVisibleRows({ rows: [row], plans: [plan([])] })).toHaveLength(0);
         expect(
-            venueGroup.rows.some(
-                (row) => row.cell.kind === 'entitlement' && row.cell.key === 'create_promotions'
-            )
-        ).toBe(false);
-        expect(venueGroup.rows.map((row) => row.id)).not.toContain('promotions');
+            getVisibleRows({ rows: [row], plans: [plan([EntitlementKeyEnum.CREATE_PROMOTIONS])] })
+        ).toHaveLength(1);
     });
 });
 

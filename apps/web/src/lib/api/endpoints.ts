@@ -165,6 +165,11 @@ export const accommodationsApi = {
         isFeatured?: boolean;
         destinationId?: string;
         destinationIds?: string;
+        /**
+         * HOS-3154: accommodations of every destination in this one's subtree
+         * (the destination itself included). A department lists its cities'.
+         */
+        ancestorId?: string;
         includeAmenities?: boolean;
         includeFeatures?: boolean;
         minPrice?: number;
@@ -848,7 +853,7 @@ export const destinationsApi = {
         id
     }: {
         readonly id: string;
-    }): Promise<ApiResult<readonly DestinationPublic[]>> {
+    }): Promise<ApiResult<{ readonly ancestors: readonly DestinationPublic[] }>> {
         return apiClient.get({ path: `${BASE}/destinations/${id}/ancestors` });
     },
 
@@ -971,6 +976,11 @@ export const eventsApi = {
         categories?: string;
         /** Filter events by destination UUID (resolved via event_locations.destination_id). */
         destinationId?: string;
+        /**
+         * HOS-3154: events located in any destination of this one's subtree
+         * (the destination itself included). A department lists its cities'.
+         */
+        ancestorId?: string;
         /** ISO date string — only return events starting on or after this date. */
         startDateAfter?: string;
         /** ISO date string — only return events starting on or before this date. */
@@ -1960,14 +1970,14 @@ export interface OwnerPromotionPublicItem {
  * Public owner-promotions API endpoints (SPEC-285).
  *
  * The API resolves owner-wide promotions (no target) server-side when an
- * accommodationId is provided — the client only passes one param.
+ * target `entityId` is provided — the client only passes the target pair.
  */
 export const ownerPromotionsApi = {
     /**
      * List active promotions for an accommodation, including owner-wide
      * promotions resolved via the accommodation's owner.
      *
-     * Maps to: GET /api/v1/public/owner-promotions?accommodationId=:id
+     * Maps to: GET /api/v1/public/owner-promotions?entityType=accommodation&entityId=:id
      *
      * Graceful degradation: returns an empty list on any fetch / HTTP error.
      *
@@ -1989,7 +1999,7 @@ export const ownerPromotionsApi = {
     }): Promise<ApiResult<PaginatedResponse<OwnerPromotionPublicItem>>> {
         return apiClient.getList({
             path: `${BASE}/owner-promotions`,
-            params: { accommodationId }
+            params: { entityType: 'accommodation', entityId: accommodationId }
         });
     }
 };

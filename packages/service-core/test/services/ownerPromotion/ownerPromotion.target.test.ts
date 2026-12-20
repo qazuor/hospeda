@@ -143,23 +143,17 @@ describe('resolvePromotionTarget', () => {
         ).rejects.toMatchObject({ code: ServiceErrorCode.VALIDATION_ERROR });
     });
 
-    it('maps the accommodation input id into entityId whichever field came', async () => {
-        const fromLegacy = await resolvePromotionTarget({
-            ownerId: OWNER,
-            accommodationId: LISTING,
-            ...models({ ownerId: OWNER })
-        });
-        const fromEntity = await resolvePromotionTarget({
+    it('resolves an owned accommodation id from entityId', async () => {
+        const target = await resolvePromotionTarget({
             ownerId: OWNER,
             entityId: LISTING,
             ...models({ ownerId: OWNER })
         });
 
-        expect(fromLegacy).toEqual({
+        expect(target).toEqual({
             entityType: 'accommodation',
             entityId: LISTING
         });
-        expect(fromEntity).toEqual(fromLegacy);
     });
 
     it('keeps the owner-wide accommodation promotion (no target) without reading anything', async () => {
@@ -178,21 +172,10 @@ describe('resolvePromotionTarget', () => {
         await expect(
             resolvePromotionTarget({
                 ownerId: OWNER,
-                accommodationId: LISTING,
+                entityId: LISTING,
                 ...models({ ownerId: STRANGER })
             })
         ).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
-    });
-
-    it('rejects two different accommodation ids', async () => {
-        await expect(
-            resolvePromotionTarget({
-                ownerId: OWNER,
-                accommodationId: LISTING,
-                entityId: getMockId('accommodation', 'other'),
-                ...models({ ownerId: OWNER })
-            })
-        ).rejects.toMatchObject({ code: ServiceErrorCode.VALIDATION_ERROR });
     });
 });
 
@@ -341,13 +324,13 @@ describe('validatePromotionUpdate', () => {
         expect(moderate).not.toHaveBeenCalled();
     });
 
-    it('re-targeting an accommodation promotion maps the input id to entityId', async () => {
+    it('re-targeting an accommodation promotion validates the new entityId', async () => {
         const extra = await validatePromotionUpdate({
             previous: {
                 ...previous,
                 entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION
             },
-            data: { accommodationId: LISTING },
+            data: { entityId: LISTING },
             ...models({ ownerId: OWNER })
         });
 

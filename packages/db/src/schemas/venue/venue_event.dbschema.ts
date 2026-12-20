@@ -1,9 +1,10 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
     date,
     index,
     integer,
+    jsonb,
     pgEnum,
     pgTable,
     text,
@@ -165,6 +166,41 @@ export const venueEvents = pgTable(
          * which assigns the index of every entry.
          */
         displayOrder: integer('display_order').notNull(),
+        /**
+         * When the new-event digest (HOS-2268) announced this event to the
+         * venue's followers. `NULL` = not announced yet. Existing rows are
+         * stamped by the migration so the first digest does not announce old
+         * events. INTERNAL: never exposed in a public or owner response.
+         */
+        newNoticeAt: timestamp('new_notice_at', { withTimezone: true }),
+        /**
+         * How many followers received the new-event notice (HOS-2268); `NULL`
+         * until announced. INTERNAL.
+         */
+        newNoticeRecipients: integer('new_notice_recipients'),
+        /**
+         * The calendar day this event is suspended for (HOS-2269): the date of
+         * the next occurrence at the moment of suspending. `NULL` = not
+         * suspended. A date in the past is inert. PUBLIC (the page shows
+         * "Suspendido").
+         */
+        suspendedForDate: date('suspended_for_date'),
+        /**
+         * The material state last communicated to followers (HOS-2269):
+         * `{ recurrence, date, weekday, startTime, endTime, suspendedForDate }`.
+         * `NULL` until the first comparison. INTERNAL.
+         */
+        notifiedSnapshot: jsonb('notified_snapshot'),
+        /**
+         * Set when a material edit happens (HOS-2269); the change job debounces
+         * on it and clears it when there is nothing to announce. INTERNAL.
+         */
+        changeTouchedAt: timestamp('change_touched_at', { withTimezone: true }),
+        /**
+         * When the last change notice was enqueued (HOS-2269); drives the
+         * cooldown for date/time changes. INTERNAL.
+         */
+        lastChangeNoticeAt: timestamp('last_change_notice_at', { withTimezone: true }),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
         createdById: uuid('created_by_id').references(() => users.id, { onDelete: 'set null' }),
@@ -180,7 +216,15 @@ export const venueEvents = pgTable(
         venueEvents_venueId_displayOrder_idx: index('venueEvents_venueId_displayOrder_idx').on(
             table.venueId,
             table.displayOrder
-        )
+        ),
+        /** Digest scan (HOS-2268): active events not yet announced to followers. */
+        venueEvents_newNoticePending_idx: index('venueEvents_newNoticePending_idx')
+            .on(table.venueId)
+            .where(sql`${table.newNoticeAt} IS NULL AND ${table.isActive}`),
+        /** Change scan (HOS-2269): events with a material edit pending a notice. */
+        venueEvents_changeTouched_idx: index('venueEvents_changeTouched_idx')
+            .on(table.changeTouchedAt)
+            .where(sql`${table.changeTouchedAt} IS NOT NULL`)
     })
 );
 

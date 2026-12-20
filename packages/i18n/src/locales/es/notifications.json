@@ -116,5 +116,84 @@
         "trialDetail_other": "Le sumamos {{count}} días a tu prueba, así tenés más tiempo para armar tu ficha.",
         "closing": "Podés ver todas tus recomendaciones desde tu cuenta.",
         "cta": "Ver mis recomendaciones"
+    },
+    "venueGuestList": {
+        "confirmedSubject": "Tu anotación en {{event}} está confirmada",
+        "confirmedHeading": "Tu anotación está confirmada",
+        "confirmedIntro": "Quedaste en la lista de invitados de {{event}}, en {{venue}}.",
+        "confirmedWhen": "Es el {{date}} a las {{start}}.",
+        "confirmedParty_one": "La anotación es para {{count}} persona.",
+        "confirmedParty_other": "La anotación es para {{count}} personas, vos y tus acompañantes.",
+        "confirmedCloses": "La lista cierra a las {{closesTime}}.",
+        "confirmedClosesEarlier": "La lista cierra el {{closesDate}} a las {{closesTime}}.",
+        "confirmedCode": "Mostrá este código en la puerta:",
+        "confirmedCancel_one": "Si no podés ir, cancelá tu anotación desde tu cuenta hasta {{count}} hora antes del evento.",
+        "confirmedCancel_other": "Si no podés ir, cancelá tu anotación desde tu cuenta hasta {{count}} horas antes del evento.",
+        "confirmedCta": "Ver mi anotación",
+        "cancelledByVenueSubject": "{{venue}} canceló tu anotación en {{event}}",
+        "cancelledByVenueHeading": "Tu anotación fue cancelada",
+        "cancelledByVenueIntro": "{{venue}} canceló tu anotación en la lista de invitados de {{event}}, que era el {{date}} a las {{start}}.",
+        "cancelledByVenueDetail": "Tu código ya no es válido y no tenés que hacer nada más.",
+        "cancelledByVenueClosing": "Lamentamos el inconveniente. Podés ver tus otras anotaciones desde tu cuenta.",
+        "cancelledByVenueCta": "Ver mis anotaciones",
+        "cancelledByGuestSubject": "{{guest}} canceló su anotación en {{event}}",
+        "cancelledByGuestHeading": "Se canceló una anotación",
+        "cancelledByGuestIntro_one": "{{guest}} canceló su anotación de {{count}} persona en la lista de invitados de {{event}}, del {{date}} a las {{start}}.",
+        "cancelledByGuestIntro_other": "{{guest}} canceló su anotación de {{count}} personas en la lista de invitados de {{event}}, del {{date}} a las {{start}}.",
+        "cancelledByGuestDetail": "El cupo ya quedó libre en tu lista.",
+        "cancelledByGuestCta": "Ver mis fichas"
+    },
+    "venueEvents": {
+        "when": {
+            "once": "{{date}} a las {{start}}",
+            "onceRange": "{{date}}, de {{start}} a {{end}}",
+            "weekly": "Cada semana, {{weekday}} a las {{start}}",
+            "weeklyRange": "Cada semana, {{weekday}}, de {{start}} a {{end}}"
+        },
+        "reminder": {
+            "subject": "Recordatorio: {{event}} en {{venue}}",
+            "preview": "{{event}} en {{venue}} es pronto",
+            "heading": "No te pierdas {{event}}",
+            "body": "{{venue}} tiene este evento pronto y pediste que te avisemos.",
+            "whenLine": "Es el {{date}} a las {{start}}.",
+            "whenLineRange": "Es el {{date}}, de {{start}} a {{end}}.",
+            "cta": "Ver el evento",
+            "ticketCta": "Comprar entrada",
+            "unsubscribe": "Dejar de recibir avisos de este evento",
+            "footer": "Recibís este correo porque tocaste «Avisame» en un evento de {{venue}}."
+        },
+        "digest": {
+            "subject": "Novedades de los locales que seguís",
+            "subjectOne": "Novedades de {{venue}}",
+            "preview": "Hay eventos nuevos en los locales que seguís",
+            "heading": "Eventos nuevos",
+            "intro": "Estos locales que seguís publicaron eventos nuevos.",
+            "venueHeading": "{{venue}}",
+            "more_one": "y {{count}} evento más",
+            "more_other": "y {{count}} eventos más",
+            "cta": "Ver todos los eventos",
+            "ticketCta": "Comprar entrada",
+            "unfollow": "Dejar de seguir a {{venue}}",
+            "manage": "Administrar mis avisos de locales",
+            "footer": "Recibís este resumen porque seguís estos locales en Hospeda. Podés dejar de seguir a cada uno desde su enlace."
+        },
+        "changed": {
+            "subject": {
+                "suspended": "Se suspendió {{event}}",
+                "rescheduled": "Cambio en {{event}}: {{when}}",
+                "resumed": "Se reanudó {{event}}"
+            },
+            "preview": "Hay novedades sobre {{event}}",
+            "heading": "Novedades sobre {{event}}",
+            "before": "Antes:",
+            "after": "Ahora:",
+            "suspendedBody": "{{venue}} suspendió {{event}} para el {{date}}.",
+            "suspendedWeeklyNote": "El evento vuelve a su horario habitual la semana siguiente.",
+            "rescheduledBody": "{{venue}} cambió cuándo es {{event}}.",
+            "resumedBody": "{{venue}} reanudó {{event}}, que estaba suspendido.",
+            "cta": "Ver el evento",
+            "unsubscribe": "Dejar de recibir avisos de este evento",
+            "footer": "Recibís este correo porque pediste que te avisemos sobre un evento de {{venue}}."
+        }
     }
 }

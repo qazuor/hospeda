@@ -33,13 +33,20 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
 // data-migration 0233, not through the frozen baseline in `catalog.ts`, so no catalog plan carries it.
 // venue_event_recurrence: HOS-2280 grants it to venue Pro and Premium through seed
 // data-migration 0236, not through the frozen baseline in `catalog.ts`.
+// venue_guest_list: HOS-2274 gates the nightlife `guestList` section before HOS-2283 grants the
+// key to the venue plans.
+// venue_reservations: HOS-2275 ships the venue reservations section before HOS-2283 grants it to a plan.
+// venue_group_reservations: HOS-2277 / HOS-2278 ship the `birthday` section before HOS-2283 grants it.
 const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
     'can_embed_video',
+    'venue_reservations',
+    'venue_group_reservations',
     'venue_event_recurrence',
     'create_promotions',
     'can_use_rich_description',
     'has_verification_badge',
-    'manage_experience_departures'
+    'manage_experience_departures',
+    'venue_guest_list'
 ];
 type Catalog = typeof LISTING_SECTIONS;
 type Section = {

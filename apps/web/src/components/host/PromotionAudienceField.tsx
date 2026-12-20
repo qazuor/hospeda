@@ -7,14 +7,17 @@
  *   catalog; «Solo VIP» explains the VIP-only reach (and names the VIP plan when the
  *   catalog has it). No number or plan name is written in code (G7, AC-1, AC-4).
  * - Without `vip_only_promotions` the «Solo VIP» radio is disabled with a lock, the
- *   «Disponible en planes superiores» text and a link to the plans page (AC-25). An
- *   existing «Solo VIP» promotion keeps its value (D-8); the API refuses a new one.
+ *   «Disponible en Premium o con el complemento» text, a link to the plans page (AC-25)
+ *   and a link to the «Complementos» store filtered on the vertical, where the «Solo VIP»
+ *   add-on is sold (HOS-2706). An existing «Solo VIP» promotion keeps its value (D-8); the
+ *   API refuses a new one.
  */
 
 import { LockIcon } from '@repo/icons';
 import { TouristAudienceEnum } from '@repo/schemas';
 import { Radio, RadioGroup } from '@/components/account/ui';
 import type { SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
 import styles from './PromotionAudienceField.module.css';
 
 /** Translator signature the forms use (`t(key, fallback, params)`). */
@@ -39,6 +42,11 @@ export interface PromotionAudienceFieldProps {
     readonly vipOnlyAllowed: boolean;
     /** The owner plans page, for the locked state's link. */
     readonly plansHref: string;
+    /**
+     * The vertical of the promotion. The locked state also links to the «Complementos» store
+     * filtered on it, where the «Solo VIP» add-on is sold (HOS-2706). Defaults to accommodation.
+     */
+    readonly vertical?: 'accommodation' | 'venue' | 'experience';
 }
 
 /**
@@ -56,7 +64,8 @@ export function PromotionAudienceField({
     freeQuota,
     vipPlanName,
     vipOnlyAllowed,
-    plansHref
+    plansHref,
+    vertical = 'accommodation'
 }: PromotionAudienceFieldProps) {
     const plusDescription =
         freeQuota === null
@@ -108,6 +117,14 @@ export function PromotionAudienceField({
                     />
                     <span>{t('host.promotions.audience.vipLocked')}</span>
                     <a href={plansHref}>{t('host.promotions.audience.vipLockedLink')}</a>
+                    <a
+                        href={buildUrl({
+                            locale,
+                            path: `mi-cuenta/complementos/?vertical=${vertical}`
+                        })}
+                    >
+                        {t('host.promotions.audience.vipLockedAddonLink')}
+                    </a>
                 </p>
             )}
         </RadioGroup>

@@ -178,8 +178,23 @@ describe('TEST:V8a:6 the listing notice mails of a purge leave through the produ
             expect(row.providerMessageId).toMatch(/^msg-/);
             expect(row.lastError).toBeNull();
         }
-        const alertMail = sent.find((mail) => mail.subject === 'Tu alerta de precio se cerró');
-        const purgeMail = sent.find((mail) => mail.subject === 'Se borró tu ficha');
+        // The batch drains every pending row of the shared database, so a leftover row of
+        // another suite (a support purge, same subject) must not be picked up: select by recipient.
+        const recipientRows = await getDb().execute(
+            sql`SELECT recipient_user_id AS "userId", recipient_email AS "email" FROM email_outbox
+                WHERE recipient_user_id = ANY(${sql.param([ownerId, touristId])}::uuid[])`
+        );
+        const emailOf = (id: string) =>
+            (recipientRows.rows as unknown as Array<{ userId: string; email: string }>).find(
+                (row) => row.userId === id
+            )?.email;
+        const alertMail = sent.find(
+            (mail) =>
+                mail.subject === 'Tu alerta de precio se cerró' && mail.to === emailOf(touristId)
+        );
+        const purgeMail = sent.find(
+            (mail) => mail.subject === 'Se borró tu ficha' && mail.to === emailOf(ownerId)
+        );
         expect(alertMail?.html).toContain(
             'La alerta de precio que tenías sobre Matrix listing se cerró porque esa ficha ya no existe.'
         );

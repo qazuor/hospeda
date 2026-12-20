@@ -1254,3 +1254,27 @@ describe('middleware onRequest — HOS-2359 /go/ is language-neutral', () => {
         expect(context.redirect).toHaveBeenCalledWith('/es/algo/go/aloj-wa/', 301);
     });
 });
+
+// ---------------------------------------------------------------------------
+// HOS-2277: `/grupo/<token>/` is the invite link of a named group reservation. It is shared
+// in chats, so it carries no locale and must not be redirected into `/es/grupo/...`.
+// ---------------------------------------------------------------------------
+describe('middleware onRequest — HOS-2277 /grupo/ is language-neutral', () => {
+    it('does NOT redirect /grupo/{token}/ into the locale tree', async () => {
+        const context = createContext({ pathname: '/grupo/0123456789abcdef0123456789abcdef/' });
+        const next = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+
+        await onRequest(context as any, next);
+
+        expect(context.redirect).not.toHaveBeenCalled();
+        expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it('control: a path merely CONTAINING /grupo/ is not exempt', async () => {
+        const context = createContext({ pathname: '/algo/grupo/abc/' });
+
+        await onRequest(context as any, vi.fn());
+
+        expect(context.redirect).toHaveBeenCalledWith('/es/algo/grupo/abc/', 301);
+    });
+});

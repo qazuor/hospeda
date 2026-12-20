@@ -24,6 +24,7 @@ import { apiLogger } from '../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicListRoute } from '../../../utils/route-factory';
+import { withReservationsSwitch } from '../../../utils/venue-reservations-switch';
 
 const venueService = new VenueService({ logger: apiLogger });
 
@@ -64,10 +65,12 @@ export const publicListVenuesRoute = createPublicListRoute({
         }
 
         // HOS-1792: withhold the menu file of unentitled owners.
-        const projectedItems = await projectPublicListings({
-            vertical: 'venue',
-            listings: result.data?.items || [],
-            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        const projectedItems = await withReservationsSwitch({
+            items: await projectPublicListings({
+                vertical: 'venue',
+                listings: result.data?.items || [],
+                onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+            })
         });
         const badges = await ownerPromotionModel.findVenueIdsWithActivePromo({
             venueIds: projectedItems.map((item) => item.id)

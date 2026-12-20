@@ -267,7 +267,10 @@ describe('TEST:7.3:3 recordListingOwnerAct under ACC_27', () => {
                 listingName: 'Parrilla',
                 addedLines: [trans.es['venue.owner.businessLines.nightlife.label']],
                 removedLines: [],
-                shownSections: [trans.es['listing.owner.editor.sectionNav.nightInfo']],
+                shownSections: [
+                    trans.es['listing.owner.editor.sectionNav.nightInfo'],
+                    trans.es['listing.owner.editor.sectionNav.guestList']
+                ],
                 hiddenSections: []
             }
         });
@@ -289,7 +292,10 @@ describe('TEST:7.3:3 recordListingOwnerAct under ACC_27', () => {
         );
         expect(outbox.calls[0]?.input.payload).toMatchObject({
             addedLines: [trans.en['venue.owner.businessLines.nightlife.label']],
-            shownSections: [trans.en['listing.owner.editor.sectionNav.nightInfo']]
+            shownSections: [
+                trans.en['listing.owner.editor.sectionNav.nightInfo'],
+                trans.en['listing.owner.editor.sectionNav.guestList']
+            ]
         });
 
         outbox.calls.length = 0;

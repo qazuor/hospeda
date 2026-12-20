@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import { BaseAuditFields } from '../../common/audit.schema.js';
-import {
-    AccommodationIdSchema,
-    OwnerPromotionIdSchema,
-    UserIdSchema
-} from '../../common/id.schema.js';
+import { OwnerPromotionIdSchema, UserIdSchema } from '../../common/id.schema.js';
 import { BaseLifecycleFields } from '../../common/lifecycle.schema.js';
 import { LifecycleStatusEnumSchema } from '../../enums/lifecycle-state.schema.js';
 import {
@@ -265,18 +261,15 @@ export const OwnerPromotionCreateInputBaseSchema = OwnerPromotionObjectSchema.om
         .optional(),
     // Absent means `accommodation` (the service fills it), so every pre-HOS-2270
     // caller of the create contract keeps compiling and working.
-    entityType: OwnerPromotionEntityTypeEnumSchema.optional(),
-    // HOS-2361: the accommodation door keeps the public input name
-    // `accommodationId`; the service maps it to `entityId`. The row/DB column is gone.
-    accommodationId: AccommodationIdSchema.nullable().optional()
+    entityType: OwnerPromotionEntityTypeEnumSchema.optional()
 });
 
 /**
  * Create input for owner promotion (service-level contract).
  */
-export const OwnerPromotionCreateInputSchema = OwnerPromotionCreateInputBaseSchema.superRefine(
-    refineOwnerPromotionTarget
-);
+// HOS-2361: `.strict()` so the retired `accommodationId` alias is a 400, not a silent drop.
+export const OwnerPromotionCreateInputSchema =
+    OwnerPromotionCreateInputBaseSchema.strict().superRefine(refineOwnerPromotionTarget);
 export type OwnerPromotionCreateInput = z.infer<typeof OwnerPromotionCreateInputBaseSchema>;
 
 /**
@@ -287,13 +280,13 @@ export type OwnerPromotionCreateInput = z.infer<typeof OwnerPromotionCreateInput
  * instead of being silently dropped by the Hono zValidator middleware.
  */
 // Zod 4 .partial() keeps .default(); strip them so absent keys = no change (SPEC-217).
-// The target (`entityType` / `entityId`) is fixed at creation and never changes: it
-// is not part of the update contract, so a body carrying it is a 400.
+// The target TYPE (`entityType`) is fixed at creation: a body carrying it is a 400. An
+// accommodation promotion may be re-pointed with `entityId` (HOS-2361: the only name
+// the target has; the `accommodationId` alias is a 400). The service refuses an
+// `entityId` on a venue or experience promotion.
 export const OwnerPromotionUpdateInputSchema = z
     .object(
-        stripShapeDefaults(
-            OwnerPromotionCreateInputBaseSchema.omit({ entityType: true, entityId: true }).shape
-        )
+        stripShapeDefaults(OwnerPromotionCreateInputBaseSchema.omit({ entityType: true }).shape)
     )
     .partial()
     .strict();
@@ -311,11 +304,11 @@ export const OwnerPromotionCreateRequestSchema = OwnerPromotionCreateInputBaseSc
     windowWeekdays: true,
     windowStart: true,
     windowEnd: true,
-    // The accommodation route fixes the target (HOS-2270): the type is its own and
-    // the id keeps travelling as `accommodationId` in the public contract input.
-    entityType: true,
-    entityId: true
+    // The accommodation route fixes the target type (HOS-2270); it is re-declared below
+    // as the accommodation literal. The id travels as `entityId` (HOS-2361).
+    entityType: true
 })
+    .extend({ entityType: z.literal(OwnerPromotionEntityTypeEnum.ACCOMMODATION).optional() })
     .strict()
     .superRefine((value, ctx) => {
         if (
@@ -338,7 +331,9 @@ export type OwnerPromotionCreateRequest = z.infer<typeof OwnerPromotionCreateReq
  */
 export const OwnerPromotionSearchSchema = z.object({
     ownerId: UserIdSchema.optional(),
-    accommodationId: AccommodationIdSchema.optional(),
+    // HOS-2361: the target travels as `entityType` + `entityId` only.
+    entityType: OwnerPromotionEntityTypeEnumSchema.optional(),
+    entityId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }).optional(),
     discountType: OwnerPromotionDiscountTypeEnumSchema.optional(),
     lifecycleState: LifecycleStatusEnumSchema.optional(),
     page: z.coerce.number().int().min(1).default(1),

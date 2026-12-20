@@ -182,7 +182,9 @@ const recurringAddon = (input: {
     readonly entitlements: readonly string[];
     readonly limits: readonly { readonly key: string; readonly value: number }[];
     readonly monthlyPesos: number;
-    readonly vertical: 'accommodation' | 'venue' | 'experience';
+    /** One vertical, or several for an add-on compatible with more than one (HOS-2706). */
+    readonly vertical?: 'accommodation' | 'venue' | 'experience';
+    readonly verticals?: readonly ('accommodation' | 'venue' | 'experience')[];
 }): AddonCatalogDefinition => ({
     slug: input.slug,
     name: input.name,
@@ -198,7 +200,7 @@ const recurringAddon = (input: {
         price: ars({ pesos: input.monthlyPesos }),
         chargeKind: 'PERIODICO',
         cycle: 'monthly',
-        compatibleVerticals: [input.vertical]
+        compatibleVerticals: input.verticals ?? (input.vertical ? [input.vertical] : [])
     }
 });
 
@@ -390,6 +392,17 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         monthlyPesos: 5_000,
         vertical: 'venue'
     }),
+    // HOS-2286 (D20b, PROVISIONAL ARS 7.000; HOS-3155 reviews it before production): +100 guest-list
+    // places per event for a Pro venue with a strong date. Monthly and not stackable, like every pack.
+    limitPack({
+        slug: 'extra-guest-list-100',
+        name: 'Extra Guest List Pack (+100)',
+        description: 'Adds 100 places per event to your guest list. Renews monthly.',
+        key: 'max_venue_guest_list_size',
+        value: 100,
+        monthlyPesos: 7_000,
+        vertical: 'venue'
+    }),
     limitPack({
         slug: 'extra-venue-promotions-3',
         name: 'Extra Venue Promotions Pack (+3)',
@@ -433,6 +446,19 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         limits: [{ key: 'max_experience_departures', value: 5 }],
         monthlyPesos: 7_000,
         vertical: 'experience'
+    }),
+    // HOS-2706 (owner 2026-12-18): «Solo VIP» is in Premium only; Basico and Pro get it with this
+    // add-on, in the three verticals. PROVISIONAL price ARS 7.000 / month (D20b, HOS-3155 reviews
+    // it before production).
+    recurringAddon({
+        slug: 'solo-vip',
+        name: 'Solo VIP promotions',
+        description:
+            'Publish promotions reserved for your VIP guests in every vertical you list. Renews monthly.',
+        entitlements: ['vip_only_promotions'],
+        limits: [],
+        monthlyPesos: 7_000,
+        verticals: ['accommodation', 'venue', 'experience']
     }),
     limitPack({
         slug: 'extra-experience-departures-5',

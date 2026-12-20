@@ -1,5 +1,5 @@
 {
-  "contentHash": "e507a8ab063359adfa3efc060c06c816406c0147356409a52cf97e562aba84f3",
+  "contentHash": "6bf795096930ee5cc299c6ce3e7006d713b117895046164dc9dccbdb3e844849",
   "locales": {
     "es": [
       {
@@ -929,7 +929,7 @@
           "change-plan",
           "photos"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-19",
         "sections": {
           "canDo": "Hacer que tu ficha aparezca destacada. En los listados públicos de alojamientos, comercios y experiencias, una ficha destacada se muestra antes que las que no lo están y lleva la insignia «Destacado» («Destacada» en las experiencias).",
           "expect": "- Tus fichas destacadas aparecen antes que las que no lo están, en los listados de alojamientos, comercios y experiencias.\n- Llevan la insignia «Destacado» («Destacada» en las experiencias).\n- El destacado dura mientras dura el plan o el complemento que lo da. Cuando el plan o el complemento termina o se da de baja, el destacado se apaga.",
@@ -1593,12 +1593,14 @@
         "public": true,
         "related": [
           "change-plan",
-          "pause-resume"
+          "pause-resume",
+          "venue-guest-list",
+          "venue-reservations"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-19",
         "sections": {
           "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}}, para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}} y para tus experiencias en {{link:section:experience:promociones|las promociones de tu experiencia}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
-          "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- En un comercio podés limitar la promoción a ciertos días y horas. Las promociones de experiencias no tienen franja semanal: valen en todo su período de fechas.\n- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
+          "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- En un comercio podés limitar la promoción a ciertos días y horas. Las promociones de experiencias no tienen franja semanal: valen en todo su período de fechas.\n- «Solo VIP» también depende de tu plan. Algunos planes la incluyen. En los demás la conseguís con el complemento «Solo VIP», que se compra en {{link:addons|Complementos}}. Si no la tenés, la opción aparece con un candado y enlaces a los planes y al complemento.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
           "howTo": {
             "after": "### «Para todos» y «Solo VIP» {#opciones}\n\n- «Para todos»: todos los turistas suscriptos la ven. Los turistas con el plan gratis ven una cantidad limitada de promociones por página, elegidas al azar, así que a veces la ven y a veces no.\n- «Solo VIP»: solo la ven los turistas suscriptos, y les avisamos por correo. Los turistas con el plan gratis la ven borrosa, con una invitación a suscribirse.",
             "steps": [
@@ -1608,8 +1610,8 @@
               "Guardá. Podés cambiar la opción cuando quieras editando la promoción."
             ]
           },
-          "notExpect": "- Elegir qué promociones «Para todos» ve cada turista gratis: la selección es al azar en cada visita.\n- Que una promoción «Solo VIP» pase sola a «Para todos». Si tu plan deja de incluir «Solo VIP», esas promociones se pausan y te avisamos por correo. Para reactivarlas, volvé a un plan que la incluya o cambialas a «Para todos».",
-          "troubleshooting": "### ¿Por qué un turista no vio mi promoción? {#no-la-vio}\n\nPuede pasar por varias razones:\n\n- Es «Para todos» y el turista tiene el plan gratis: ve una cantidad limitada por página, al azar. En otra visita puede verla.\n- Es «Solo VIP» y el turista tiene el plan gratis: la ve borrosa, sin el nombre del lugar.\n- La promoción no está activa: está pausada, todavía no empezó o ya terminó.\n\n### «Solo VIP» aparece con un candado {#opcion-bloqueada}\n\nTu plan no incluye promociones «Solo VIP». Mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}}, {{link:plans:experience|los planes para experiencias}}, o {{article:change-plan|cambiá de plan}}.\n\n### Mis promociones «Solo VIP» se pausaron {#pausadas}\n\nTu plan dejó de incluir «Solo VIP». Están pausadas, no borradas: editalas y elegí «Para todos», o volvé a un plan que incluya «Solo VIP»."
+          "notExpect": "- Elegir qué promociones «Para todos» ve cada turista gratis: la selección es al azar en cada visita.\n- Que una promoción «Solo VIP» pase sola a «Para todos». Si tu plan deja de incluir «Solo VIP», esas promociones se pausan y te avisamos por correo. Para reactivarlas, sumá el complemento «Solo VIP», pasate a un plan que la incluya o cambialas a «Para todos».",
+          "troubleshooting": "### ¿Por qué un turista no vio mi promoción? {#no-la-vio}\n\nPuede pasar por varias razones:\n\n- Es «Para todos» y el turista tiene el plan gratis: ve una cantidad limitada por página, al azar. En otra visita puede verla.\n- Es «Solo VIP» y el turista tiene el plan gratis: la ve borrosa, sin el nombre del lugar.\n- La promoción no está activa: está pausada, todavía no empezó o ya terminó.\n\n### «Solo VIP» aparece con un candado {#opcion-bloqueada}\n\nTu plan no incluye promociones «Solo VIP». Podés sumar el complemento «Solo VIP» en {{link:addons|Complementos}} ({{article:addons|cómo comprar un complemento}}) o pasarte a un plan que la incluya. Mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}}, {{link:plans:experience|los planes para experiencias}}, o {{article:change-plan|cambiá de plan}}.\n\n### Mis promociones «Solo VIP» se pausaron {#pausadas}\n\nTu plan dejó de incluir «Solo VIP». Están pausadas, no borradas: editalas y elegí «Para todos», o volvé a tenerla sumando el complemento «Solo VIP» en {{link:addons|Complementos}} o pasándote a un plan que la incluya."
         },
         "summary": "Cómo se crea una promoción, qué cambia entre «Para todos» y «Solo VIP» y por qué un turista puede no verla.",
         "title": "Crear promociones y elegir quién las ve",
@@ -1841,10 +1843,10 @@
           "create-listing",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-19",
         "sections": {
           "canDo": "Cargar la foto principal y sumar fotos a la galería desde la sección «Fotos» del editor:\n{{link:section:accommodation:fotos|Fotos de tu alojamiento}}, {{link:section:venue:fotos|Fotos de tu comercio}} o {{link:section:experience:fotos|Fotos de tu experiencia}}.\n\nEn los tres tipos de publicación podés reordenar la galería, elegir la portada y escribir el texto de cada foto.",
-          "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.\n- Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.\n- Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.\n- Video propio de un alojamiento, un comercio o una experiencia: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}), debajo de las fotos aparece el bloque «Video propio (MP4)». El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada publicación admite un solo video y podés eliminarlo cuando quieras.\n- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos» aparece el bloque para sumar el enlace de un video. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.\n- Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.",
+          "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.\n- Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.\n- Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.\n- Video propio de un alojamiento, un comercio o una experiencia: si tu plan lo incluye (o sumaste el complemento de video propio; mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}), debajo de las fotos aparece el bloque «Video propio (MP4)». El bloque te dice el largo y el peso máximos: ves el avance de la subida y después el estado «En revisión». Cuando el equipo de Hospeda lo aprueba, los visitantes ven una imagen de portada y lo reproducen cuando quieren, sin sonido automático. Cada publicación admite un solo video y podés eliminarlo cuando quieras.\n- Video de un comercio o de una experiencia: si tu plan lo incluye, en «Fotos» aparece el bloque para sumar el enlace de un video. Solo se aceptan enlaces de YouTube, Vimeo o Dailymotion; cualquier otro enlace se rechaza. Los visitantes lo ven en la ficha pública y podés quitarlo cuando quieras. Si tu plan no lo incluye, el editor te lo avisa.\n- Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.",
           "howTo": {
             "after": "",
             "steps": [
@@ -2234,6 +2236,300 @@
         "verticals": [
           "accommodation",
           "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
+          "entitlement:venue_event_notifications",
+          "file:apps/web/src/components/venue/VenueEventNotifyButton.client.tsx",
+          "file:apps/web/src/components/venue/VenueFollowButton.client.tsx",
+          "file:apps/web/src/components/venue/VenueFollowersCard.client.tsx"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Agenda de tu comercio",
+            "section": "venueEvents",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownerListings",
+            "label": "Mi comercio",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [],
+        "folder": "venue",
+        "id": "venue-followers",
+        "keywords": [
+          "seguidores",
+          "seguir un comercio",
+          "seguir un local",
+          "boton seguir",
+          "avisame",
+          "avisos de eventos",
+          "recordatorio de evento",
+          "cuanta gente me sigue",
+          "contador de seguidores"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "venue-guest-list",
+          "change-plan",
+          "free-trial"
+        ],
+        "reviewedAt": "2026-12-20",
+        "sections": {
+          "canDo": "Dejar que tus clientes te sigan y que pidan un aviso de cada evento de tu agenda, y ver cuánta gente lo hizo. Es una función de tu plan: si la tenés, tu ficha muestra el botón «Seguir» arriba y el botón «Avisame» en cada evento.\n\n- **Seguir:** quien sigue tu comercio recibe un aviso por email cuando sumás eventos nuevos.\n- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame».\n\nLas dos cosas son independientes: alguien puede pedir el aviso de un evento sin seguir el comercio. Cuando lo hace, la ficha le pregunta si también quiere seguirte, y puede decir que no.",
+          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a {{link:section:venue:eventos|la agenda de tu comercio}}.",
+              "Arriba de la agenda está la tarjeta «Seguidores».",
+              "Mirá los dos números exactos: cuántas personas siguen tu comercio y cuántas pidieron aviso de algún evento."
+            ]
+          },
+          "notExpect": "- Ver quién te sigue: nunca se muestran nombres, emails ni teléfonos, solo la cantidad.\n- Que el botón aparezca en tu ficha sin la función: sin ella, la ficha no muestra «Seguir» ni «Avisame».\n- Que el aviso salga solo porque alguien te sigue: los avisos salen únicamente mientras tu plan incluya la función.",
+          "troubleshooting": "### La tarjeta «Seguidores» aparece con un candado {#bloqueada}\n\nTu plan actual no incluye los avisos a seguidores. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Bajé de plan y mis seguidores desaparecieron {#baja-de-plan}\n\nNo desaparecieron. Quienes te seguían o pidieron un aviso conservan su registro, pero mientras tu plan no incluya la función no sale ningún aviso, tu ficha deja de mostrar los botones y ellos ven tu comercio «En pausa» en su cuenta. Si volvés a un plan que la incluye, todo se reactiva sin que ellos hagan nada.\n\n### El número no coincide con lo que esperaba {#numero}\n\nLa tarjeta cuenta personas distintas, no toques. Alguien que sigue tu comercio y además pidió aviso de tres eventos cuenta una vez como seguidor y una vez entre quienes pidieron aviso."
+        },
+        "summary": "Qué es seguir un comercio y el botón «Avisame» de cada evento, qué número ves en tu agenda, qué datos no ves nunca y qué pasa si tu plan deja de incluir los avisos.",
+        "title": "Ver cuánta gente sigue tu comercio y pide avisos de tus eventos",
+        "translation": null,
+        "verticals": [
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
+          "entitlement:venue_group_reservations"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Reservas de tu comercio",
+            "section": "reservations",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Cumpleaños de tu comercio",
+            "section": "birthday",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [
+          "section:venue.cumpleanos"
+        ],
+        "folder": "venue",
+        "id": "venue-groups-birthday",
+        "keywords": [
+          "reserva de grupo",
+          "reservas de grupo",
+          "grupo",
+          "link del grupo",
+          "confirmar que voy",
+          "despedida",
+          "beneficio de cumpleaños",
+          "cumpleaños",
+          "festejá tu cumple",
+          "festejo de cumpleaños",
+          "pedir dni"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "venue-reservations",
+          "change-plan"
+        ],
+        "reviewedAt": "2026-12-20",
+        "sections": {
+          "canDo": "Dos cosas que se suman a las reservas de tu local. Aceptar reservas de grupo: quien reserva les pone un nombre y comparte un link para que sus amigos confirmen que van. Y mostrar en tu ficha un beneficio de cumpleaños, en un bloque «Festejá tu cumple acá». El beneficio funciona como un cartel: se canjea en el local y no necesita una reserva aceptada.",
+          "expect": "- Un grupo es de 2 personas o más y ocupa lugar en el aforo como cualquier reserva. En tu página «Reservas» es una sola fila: el nombre del grupo y cuántos confirmaron, por ejemplo «Despedida de Sofi, 7 de 12 confirmados». No ves los nombres de las personas.\n- Cuando aceptás el pedido, quien organiza recibe un link para compartir. Cada amigo toca «Confirmar que voy». No hay entradas ni códigos QR: confirmar solo suma una persona al conteo.\n- Si cancelás la reserva, todos los que confirmaron reciben un correo. Si la cancela quien organizó, también.\n- Quien reserva puede marcar «Es mi cumpleaños». Es un aviso para vos: esa reserva se ve resaltada, con el beneficio que prometías cuando la pidió y, si corresponde, «Pedir DNI». Con «Solo cumpleaños» filtrás la lista del día.\n- Si después cambiás o desactivás el beneficio, las reservas que ya se hicieron conservan lo que se les prometió.\n- Si tu plan cambia, los grupos ya confirmados siguen funcionando y las reservas ya hechas conservan su beneficio. No se aceptan grupos nuevos y la ficha deja de mostrar el bloque de cumpleaños.\n- No guardamos fechas de nacimiento ni documentos: el DNI se pide en la puerta.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Para los grupos, abrí {{link:section:venue:reservas|la sección «Reservas» del editor}} y activá «Aceptar reservas de grupo». Guardá.",
+              "Para el cumpleaños, abrí {{link:section:venue:cumpleanos|la sección «Cumpleaños»}}. Escribí el título y la descripción en español (en inglés y portugués son opcionales), elegí desde cuántas personas vale, los días en que vale y si querés pedir el DNI en la puerta. Guardá.",
+              "Para sacar el beneficio de la ficha, tocá «Desactivar beneficio»."
+            ]
+          },
+          "notExpect": "- Entregar una entrada o un código QR a cada integrante del grupo.\n- Ver el correo ni el nombre de las personas de un grupo.\n- Cargar más de un beneficio de cumpleaños por local.\n- Que el beneficio se cobre o se descuente desde Hospeda: se canjea en el local.",
+          "troubleshooting": "### El interruptor de grupos o la sección «Cumpleaños» aparecen con un candado {#plan}\n\nTu plan no incluye esta función. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}.\n\n### El bloque «Festejá tu cumple acá» no aparece en mi ficha {#sin-bloque}\n\nAparece solo si tu plan incluye la función y el beneficio está activo. Revisá ambas cosas en la sección «Cumpleaños». El botón «Reservar para mi cumple» aparece además si tu local recibe reservas.\n\n### Un grupo ya está completo {#grupo-completo}\n\nUn grupo no puede tener más confirmados que las personas de su reserva. Quien organizó puede hacer una reserva nueva con más lugar."
+        },
+        "summary": "Cómo activar las reservas de grupo con link para compartir, cargar el beneficio de cumpleaños de tu local y qué ves en tu página de reservas.",
+        "title": "Aceptar reservas de grupo y ofrecer un beneficio de cumpleaños",
+        "translation": null,
+        "verticals": [
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
+          "entitlement:venue_guest_list",
+          "file:apps/web/src/components/venue/VenueGuestListEventCard.client.tsx",
+          "file:apps/web/src/components/venue/VenueGuestListManager.client.tsx",
+          "file:apps/web/src/components/venue/VenueGuestListSignup.client.tsx",
+          "file:apps/web/src/components/venue/VenueGuestListTable.client.tsx",
+          "limit:max_venue_guest_list_size"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Agenda de tu comercio",
+            "section": "venueEvents",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownerListings",
+            "label": "Mi comercio",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [],
+        "folder": "venue",
+        "id": "venue-guest-list",
+        "keywords": [
+          "lista de invitados",
+          "lista de nombres",
+          "anotar en la lista",
+          "anotarse en la lista",
+          "cupo de la lista",
+          "cupo del evento",
+          "acompanantes",
+          "exportar la lista",
+          "csv de la lista",
+          "no vino",
+          "marcar entrada",
+          "lista llena",
+          "lista cerrada",
+          "evento nocturno"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "change-plan",
+          "free-trial",
+          "listing-stats",
+          "venue-followers"
+        ],
+        "reviewedAt": "2026-12-19",
+        "sections": {
+          "canDo": "Abrir una lista de invitados en un evento de tu agenda, para que tus clientes se anoten desde la ficha de tu comercio. Es una función de los comercios de noche: no está disponible para los que solo son gastronómicos.\n\nVos ves el nombre y cuántas personas van. Nunca ves el email de nadie.",
+          "expect": "- El cupo cuenta personas, no anotaciones: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.\n- La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».\n- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.\n- La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.\n- Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.\n- Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.\n- La lista no descuenta lugares de tus reservas: tiene su propio cupo.\n- El contador de ausencias de tu comercio es solo tuyo y es informativo: no bloquea a nadie ni cambia nada solo.\n- Los nombres de las personas se borran noventa días después de la fecha del evento. Si exportás la lista, guardá el archivo por tu cuenta antes de ese plazo.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Guardá el evento en {{link:section:venue:eventos|la agenda de tu comercio}}. Solo los eventos ya guardados pueden tener lista.",
+              "En la misma página, abrí la pestaña «Lista de invitados» y activá la lista del evento.",
+              "Cargá el cupo en personas, cuántos minutos antes del comienzo se cierra la lista y el máximo de acompañantes por persona. Tocá «Guardar lista».",
+              "Cuando alguien se anota, aparece en la tabla de su fecha. En un evento semanal elegís la fecha que querés ver.",
+              "La noche del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una anotación.",
+              "Para llevar la lista a la puerta, tocá «Exportar CSV»."
+            ]
+          },
+          "notExpect": "- Ver el email o el teléfono de quien se anota: nunca se muestran, ni en la tabla ni en el archivo exportado.\n- Que el sistema marque ausencias solo: «No vino» lo marcás vos.\n- Un código QR para la puerta: por ahora cada anotación tiene un código corto de texto.\n- Que una lista siga abierta si tu plan deja de incluir la función: podés ver y exportar lo que ya se anotó y marcar asistencia, pero no abrir listas nuevas ni subir el cupo.",
+          "troubleshooting": "### No veo la pestaña «Lista de invitados» {#sin-pestana}\n\nTu comercio no tiene el rubro de noche activado. Sumalo desde la configuración de tu ficha y la pestaña aparece en la agenda.\n\n### La pestaña aparece con un candado {#bloqueada}\n\nTu plan no incluye la lista de invitados. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Dice que llegué al tope de mi plan al guardar {#tope}\n\nEl cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo, sumá el complemento de lugares extra para tu lista desde la página de complementos, o cambiá de plan. El aviso te ofrece el complemento cuando está disponible para vos.\n\n### Desactivé la lista y avisó a las personas {#desactivar}\n\nEs lo esperado: al desactivar una lista se cancelan las anotaciones activas y cada persona recibe un email. No se puede deshacer."
+        },
+        "summary": "Cómo abrir una lista de invitados en un evento de tu comercio, qué ves de cada persona anotada y qué pasa con el cupo, la asistencia y los datos.",
+        "title": "Armar una lista de invitados para un evento nocturno",
+        "translation": null,
+        "verticals": [
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
+          "entitlement:venue_reservations"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Reservas de tu comercio",
+            "section": "reservations",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [
+          "section:venue.reservas"
+        ],
+        "folder": "venue",
+        "id": "venue-reservations",
+        "keywords": [
+          "reserva de mesa",
+          "reservas de mesa",
+          "reserva de sector",
+          "reservas de sector",
+          "aforo por noche",
+          "solicitud de reserva",
+          "aceptar reserva",
+          "rechazar reserva",
+          "marcar asistencia",
+          "marcar ausencia",
+          "no show"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "change-plan",
+          "owner-promotions",
+          "venue-groups-birthday"
+        ],
+        "reviewedAt": "2026-12-20",
+        "sections": {
+          "canDo": "Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector reservado (si es de noche) y responderlos desde tu cuenta. Primero definís el aforo en {{link:section:venue:reservas|la sección «Reservas» del editor}}. Después atendés los pedidos en la página «Reservas» de tu local, que abrís desde las herramientas de la ficha.",
+          "expect": "- Es un pedido, no una confirmación automática: el cliente ve que tenés un día para responder. Si no respondés a tiempo, el pedido vence solo y el cliente recibe un correo.\n- Los pedidos pendientes también ocupan lugar en el aforo de esa noche, para que no te lleguen más personas de las que podés recibir.\n- Los clientes piden con unas horas de anticipación y hasta dos meses antes. Pueden cancelar hasta dos horas antes de la llegada, y vos podés cancelar cuando quieras.\n- De cada cliente ves el nombre y el teléfono que dejó, la cantidad de personas, una nota y un código corto. No ves su correo.\n- Junto a cada cliente ves cuántas veces se marcó su ausencia en tu local. Es solo informativo: no bloquea nada.\n- Las reservas ya recibidas siguen siendo tuyas aunque tu plan cambie: podés aceptarlas, cancelarlas o marcarlas.\n- Si tu plan lo incluye, también podés aceptar reservas de grupo y mostrar un beneficio de cumpleaños: mirá {{article:venue-groups-birthday|reservas de grupo y beneficio de cumpleaños}}.\n- Pasados unos tres meses de la fecha de la reserva, los datos personales del cliente se borran.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "En la sección «Reservas» del editor cargá cuántas personas podés recibir por noche (un solo número para todo el local) y dejá activado «Recibir solicitudes de reserva». Guardá.",
+              "Cuando entra un pedido te llega un correo. Abrí la página «Reservas» de tu local y elegí el día: ves los pedidos agrupados por hora de llegada y cuántos están pendientes.",
+              "En cada pedido pendiente tocá «Aceptar» o «Rechazar». Al rechazar podés escribir un motivo, que es opcional y lo ve el cliente.",
+              "Cuando el cliente llega, marcá «Marcar asistencia». Si no se presenta, marcá «Marcar ausencia».",
+              "Si necesitás anular una reserva, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo."
+            ]
+          },
+          "notExpect": "- Cargar vos mismo una reserva a mano: los pedidos entran solo desde tu ficha pública.\n- Cobrar o señar desde Hospeda: las reservas no incluyen pagos.\n- Que el aforo se descuente de una lista de invitados: son números separados.\n- Ver el correo del cliente. Hablá con él por el teléfono que dejó.",
+          "troubleshooting": "### No puedo editar el aforo y aparece un candado {#plan}\n\nTu plan no incluye las reservas. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}. Con el candado, los pedidos que ya recibiste siguen disponibles en la página «Reservas», pero la ficha deja de mostrar el botón «Reservar» y no entran pedidos nuevos.\n\n### El botón «Reservar» no aparece en mi ficha {#sin-boton}\n\nEl botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y si «Recibir solicitudes de reserva» está activado. Revisá esas tres cosas en la sección «Reservas».\n\n### Acepté un pedido y me dice que ya cambió de estado {#cambio}\n\nEl cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real.\n\n### Cuidá el acceso a tu cuenta {#clave}\n\nNo compartas tu contraseña con el personal. Quien atiende las reservas tiene que usar su propio acceso: así nadie más puede cambiar tu local."
+        },
+        "summary": "Cómo configurar el aforo por noche, responder las solicitudes de reserva y marcar la asistencia desde tu cuenta.",
+        "title": "Recibir reservas de mesa en tu local",
+        "translation": null,
+        "verticals": [
           "venue"
         ]
       }

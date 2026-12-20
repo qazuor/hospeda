@@ -119,7 +119,7 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
         }
     });
 
-    it('declares the non-Spanish scenarios the audit found (the spec lists nine, plus the HOS-3050 review notice)', () => {
+    it('declares the non-Spanish scenarios the audit found (the spec lists nine, plus the HOS-3050 review notice, the HOS-2275 reservation request and the HOS-2277 group join)', () => {
         // Arrange
         const nonSpanish = EMAIL_CATALOG.flatMap((entry) =>
             entry.scenarios
@@ -134,6 +134,10 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'notification.listing_location_exception_approved/en:en',
                 'notification.listing_review_received/en:en',
                 'notification.listing_review_received/pt:pt',
+                'notification.venue_reservation_requested/en:en',
+                'notification.venue_reservation_requested/pt:pt',
+                'notification.venue_group_joined/en:en',
+                'notification.venue_group_joined/pt:pt',
                 'notification.listing_location_exception_rejected/en-without-reason:en',
                 'alert-digest.alerts-digest/english-locale:en',
                 'outbox.billing.manual-installment-opened/en-first:en',
@@ -143,6 +147,16 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'outbox.referral.progress/pt-month-banked:pt',
                 'outbox.referral.progress/en-first-payment:en',
                 'outbox.referral.progress/pt-cap-reached:pt',
+                'outbox.venue.guest-list-confirmed/en:en',
+                'outbox.venue.guest-list-confirmed/pt-closes-day-before:pt',
+                'outbox.venue.guest-list-cancelled-by-venue/pt:pt',
+                'outbox.venue.guest-list-cancelled-by-guest/en-single:en',
+                'outbox.venue_event_changed/en-suspended:en',
+                'outbox.venue_event_changed/pt-resumed:pt',
+                'outbox.venue_event_reminder/en-no-ticket:en',
+                'outbox.venue_event_reminder/pt-ticket:pt',
+                'outbox.venue_new_events_digest/en-two-venues-more:en',
+                'outbox.venue_new_events_digest/pt-one-venue:pt',
                 'outbox.verticals.partner-claim-notice/application-en:en',
                 'outbox.verticals.partner-application-rejected/pt:pt'
             ].sort()

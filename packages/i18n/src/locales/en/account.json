@@ -51,7 +51,8 @@
             "hostPanel": "Host panel",
             "venueBoard": "Venues board",
             "experienceBoard": "Experiences board",
-            "reviews": "Reviews"
+            "reviews": "Reviews",
+            "reservations": "Bookings"
         }
     },
     "editorHub": {
@@ -314,7 +315,9 @@
         "experienceDashboard": "Experiences dashboard",
         "addons": "Add-ons",
         "receivedReviews": "Received reviews",
-        "referrals": "Referrals"
+        "referrals": "Referrals",
+        "reservations": "My reservations",
+        "venueNotifications": "Venue notices"
     },
     "doors": {
         "sectionLabel": "Discover more",
@@ -1626,6 +1629,28 @@
                 "DRAFT": "Not published",
                 "REVOKED": "Taken down"
             }
+        },
+        "venueNotifications": {
+            "title": "Venue notices",
+            "description": "The places you follow and the events you asked to hear about.",
+            "empty": "You do not follow any place yet and have not asked for any event notice.",
+            "loadError": "We could not load your notices. Please try again later.",
+            "followsHeading": "Places you follow",
+            "eventsHeading": "Events with a notice",
+            "paused": "Paused",
+            "unfollow": "Unfollow",
+            "unfollowTitle": "Unfollow",
+            "unfollowMessage": "You will stop receiving notices about new events from {{venue}}.",
+            "unfollowed": "You stopped following the place.",
+            "cancel": "Cancel notice",
+            "cancelTitle": "Cancel the notice",
+            "cancelMessage": "You will stop receiving notices about {{event}}.",
+            "cancelled": "Notice cancelled.",
+            "keep": "Keep",
+            "actionError": "We could not save the change. Please try again.",
+            "eventNotify": "Event notice",
+            "weeklyAt": "Every {{weekday}}, {{time}}",
+            "onceAt": "{{date}}, {{time}}"
         }
     },
     "newsletter": {
@@ -3026,5 +3051,93 @@
         "errorTitle": "We could not load the reviews",
         "errorDescription": "Try again in a few seconds.",
         "retry": "Retry"
+    },
+    "reservations": {
+        "title": "My reservations",
+        "description": "Your sign-ups to venue guest lists.",
+        "empty": "You have not joined any guest list yet.",
+        "loadError": "We could not load your reservations. Please try again later.",
+        "code": "Code",
+        "people": "People",
+        "at": "{{date}}, {{time}}",
+        "cancel": "Cancel",
+        "cancelling": "Cancelling…",
+        "cancelTitle": "Cancel the sign-up",
+        "cancelMessage": "You will leave the list. The venue gets an email notice.",
+        "cancelConfirm": "Cancel sign-up",
+        "keep": "Keep it",
+        "cancelError": "We could not cancel the sign-up.",
+        "cannotCancel": "You can cancel up to 2 hours before the start.",
+        "cancelled": "Sign-up cancelled.",
+        "seeVenue": "See the venue"
+    },
+    "venueReservations": {
+        "title": "Tables and VIP",
+        "description": "Follow your table or VIP requests and cancel the ones you no longer need.",
+        "empty": "You have not made any bookings yet.",
+        "emptyHint": "When you ask for a table or a VIP spot from a venue page, you will see it here.",
+        "discover": "Browse eat and go out",
+        "loading": "Loading your bookings...",
+        "errorTitle": "We could not load your bookings",
+        "errorDescription": "Please try again in a few minutes.",
+        "retry": "Retry",
+        "code": "Code {{code}}",
+        "when": "{{date}} at {{time}}",
+        "people_one": "{{count}} guest",
+        "people_other": "{{count}} guests",
+        "cancel": "Cancel booking",
+        "cancelling": "Cancelling...",
+        "cancelConfirm": "Confirm cancellation",
+        "keep": "Keep it",
+        "cancelDeadline": "You can cancel up to 2 hours before arrival.",
+        "cancelClosed": "It can no longer be cancelled from here. Contact the venue.",
+        "cancelledNow": "We cancelled your booking.",
+        "cancelFailed": "We could not cancel. Please try again.",
+        "decisionNote": "Venue reason: {{note}}",
+        "yourNote": "Your note: {{note}}",
+        "pendingHint": "The venue replies within 24 hours.",
+        "viewVenue": "View the venue",
+        "guestListHeading": "Guest lists",
+        "birthdayNotice": "You told the venue it's a birthday.",
+        "group": {
+            "share": "Share link",
+            "copied": "We copied the link.",
+            "closeLink": "Close link",
+            "closedNow": "We closed the link. Nobody else can join.",
+            "closeFailed": "We couldn't close the link. Please try again.",
+            "linkClosed": "The link is closed.",
+            "linkLabel": "Group link",
+            "membersLabel": "People who confirmed",
+            "members_one": "{{count}} person confirmed",
+            "members_other": "{{count}} people confirmed",
+            "noMembers": "Nobody has confirmed yet.",
+            "shareText": "Join {{name}}: confirm you're coming."
+        }
+    },
+    "groups": {
+        "title": "Groups I joined",
+        "loading": "Loading your groups...",
+        "empty": "You haven't joined any group yet.",
+        "errorTitle": "We couldn't load your groups",
+        "leave": "Leave group",
+        "left": "You left the group.",
+        "leaveFailed": "We couldn't take you out of the group. Please try again.",
+        "leaveTooLate": "You can no longer leave: arrival is less than 2 hours away.",
+        "status": {
+            "CONFIRMED": "Confirmed",
+            "LEFT": "You left",
+            "CANCELLED_BY_VENUE": "Cancelled by the venue",
+            "CANCELLED_BY_ORGANIZER": "Cancelled by the organizer"
+        }
+    },
+    "venueFollowers": {
+        "title": "Followers",
+        "loading": "Loading…",
+        "error": "We could not load the followers. Please try again later.",
+        "followersLabel": "Follow the place",
+        "subscribersLabel": "Asked for an event notice",
+        "privacy": "It is only the number: we do not see or show who each person is.",
+        "locked": "Your current plan does not let you notify your followers yet. Upgrade your plan to see how many people follow you.",
+        "seePlans": "See plans"
     }
 }

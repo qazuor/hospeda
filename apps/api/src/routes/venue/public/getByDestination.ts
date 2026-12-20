@@ -19,6 +19,7 @@ import { apiLogger } from '../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicListRoute } from '../../../utils/route-factory';
+import { withReservationsSwitch } from '../../../utils/venue-reservations-switch';
 
 const venueService = new VenueService({ logger: apiLogger });
 
@@ -53,10 +54,12 @@ export const publicGetVenuesByDestinationRoute = createPublicListRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        const projected = await projectPublicListings({
-            vertical: 'venue',
-            listings: result.data?.items || [],
-            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        const projected = await withReservationsSwitch({
+            items: await projectPublicListings({
+                vertical: 'venue',
+                listings: result.data?.items || [],
+                onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+            })
         });
         const badges = await ownerPromotionModel.findVenueIdsWithActivePromo({
             venueIds: projected.map((item) => item.id)

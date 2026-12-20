@@ -6,7 +6,8 @@
  * NOTE: this page is over the 500-line limit. That is a pre-existing, tracked
  * exception; HOS-1386 only moved the count/noindex decision out to
  * `@/lib/seo/destination-noindex`, it did not split the page.
- * Handles paths like /destinos/entre-rios/ and /destinos/entre-rios/colon/.
+ * Renders the flat /destinos/<slug>/ URL only; every multi-segment path
+ * (/destinos/entre-rios/colon/) answers 301 to its flat URL or 404 (HOS-3161).
  * @route /{lang}/destinos/{...path}/
  * @rendering SSR + Cloudflare edge cache — TTL from the `detail` cache class
  *   (see `lib/cache/cache-classes.ts`), purged by cache tag. Eligibility is
@@ -26,6 +27,7 @@ import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { readDepartmentCityCounts, resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
 import { resolveHierarchicalDestinationRedirect, respondToMissingDetail } from '@/lib/seo/slug-redirect';
+import { redirectResolvedDestinationPath, splitDestinationSubroute } from '@/lib/seo/destination-path-redirect';
 import type { DestinationCountReads } from '@/lib/seo/destination-noindex';
 import type { DestinationCounts } from '@/lib/seo/thin-destination';
 import { LocationMap } from '@/components/maps/LocationMap.client';
@@ -60,6 +62,8 @@ import DestinationReviewSignInCta from '@/components/destination/DestinationRevi
 import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { buildMarkdownUrl } from '@/lib/markdown-export/markdown-routes';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
+import { buildDestinationAncestorItems } from '@/lib/seo/destination-breadcrumb';
+import { buildDestinationListingScope } from '@/lib/destination-listing-scope';
 import { buildDestinationPlaceUrl, readJsonLdDate } from '@/lib/seo/entity-jsonld';
 import {
     faqSetInLanguage,
@@ -89,11 +93,16 @@ const { path } = Astro.params;
 
 if (!path) return new Response(null, { status: 404 });
 
-// Single segment = slug lookup, multi-segment = hierarchical path lookup
-const segments = path.split('/').filter(Boolean);
+// Single segment = slug lookup, multi-segment = hierarchical path lookup.
+// HOS-3161: a hierarchical path may carry a listing subroute (`/alojamientos/`,
+// `/eventos/`, ...); it is split off first so the destination part is looked up
+// and the subroute survives the 301 to the flat URL below.
+const { segments, subroute } = splitDestinationSubroute({
+	segments: path.split('/').filter(Boolean)
+});
 const result = segments.length === 1
 	? await destinationsApi.getBySlug({ slug: segments[0] })
-	: await destinationsApi.getByPath({ path: `/${path}` });
+	: await destinationsApi.getByPath({ path: `/${segments.join('/')}` });
 
 // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers deindex
 // the URL fast (HOS-117 T-022); any other failure (never existed) stays 404.
@@ -105,6 +114,7 @@ if (!result.ok) {
 	const flatRedirect = await resolveHierarchicalDestinationRedirect({
 		status: result.error.status,
 		segments,
+		subroute,
 		fetchBySlug: (params) => destinationsApi.getBySlug({ slug: params.slug }),
 		locale,
 		locals: Astro.locals,
@@ -122,6 +132,21 @@ if (!result.ok) {
 		search: Astro.url.search
 	});
 }
+
+// HOS-3161: a destination lives at ONE URL, the flat /destinos/<slug>/. A
+// hierarchical path that resolves (or a hierarchical path + listing subroute)
+// answers 301 there before anything renders or is declared cacheable, so the
+// hierarchical URL is never indexable nor self-canonical.
+const hierarchicalRedirect = redirectResolvedDestinationPath({
+	segments,
+	subroute,
+	destination: result.data,
+	locale,
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	search: Astro.url.search
+});
+if (hierarchicalRedirect) return hierarchicalRedirect;
 
 const dest = result.data as Record<string, unknown>;
 // HOS-3081: an /en/ or /pt/ page is indexable only when the destination prose
@@ -151,6 +176,11 @@ const slug = String(dest.slug || '');
 const destId = String(dest.id || '');
 const isProvince = dest.destinationType === 'PROVINCE';
 const isDepartment = dest.destinationType === 'DEPARTMENT';
+// HOS-3154: a department or a province lists its cities' accommodations and events (ancestorId).
+const listingScope = buildDestinationListingScope({
+	destinationId: destId,
+	destinationType: dest.destinationType as string | null | undefined
+});
 
 // --- Edge cacheability (HOS-369 W2-3) ---
 // After the 404/410 guards, so an error response is never marked shareable,
@@ -406,11 +436,15 @@ try {
 		// NOTE: getByDestination returns ALL accommodations for the destination in a
 		// single non-paginated payload — pageSize is not accepted. One call serves both
 		// the preview cards (sliced below) and the total count (array length).
-		accommodationsApi.getByDestination({ destinationId: destId }),
+		// HOS-3154: a department or a province has no accommodations of its own, so it
+		// lists its subtree's through the paginated list (pagination.total is the count).
+		listingScope.ancestorId
+			? accommodationsApi.list({ ancestorId: listingScope.ancestorId, pageSize: 3 })
+			: accommodationsApi.getByDestination({ destinationId: destId }),
 		// NOTE: eventsApi.list with pageSize:3 already carries pagination.total in its
 		// response. We derive eventsCount from that field via extractTotal() — no second
 		// pageSize:1 "count-only" call needed.
-		eventsApi.list({ pageSize: 3, destinationId: destId }),
+		eventsApi.list({ pageSize: 3, ...listingScope }),
 		destinationsApi.getStats({ id: destId }),
 		postsApi.getByRelatedDestination({ destinationId: destId }),
 		parentDestinationId
@@ -438,14 +472,19 @@ try {
 	}
 	if (isDepartment) {
 		departmentCityCounts = readDepartmentCityCounts({ settled: departmentCitiesResult });
+		// A department lists its child cities the way a province does (the same
+		// section), reusing the list read already made for the indexability counts.
+		if (departmentCitiesResult.status === 'fulfilled' && departmentCitiesResult.value.ok) {
+			provinceCities = departmentCitiesResult.value.data.items ?? [];
+		}
 	}
 
 	accCards = extractItems(accResult)
 		.slice(0, 3)
 		.map((item) => toAccommodationCardProps({ item, locale }));
 	accCount = extractTotal(accResult);
-	if (accResult.status === 'fulfilled' && accResult.value.ok && Array.isArray(accResult.value.data.accommodations)) {
-		seoAccommodationsCount = Math.max(seoAccommodationsCount ?? 0, accResult.value.data.accommodations.length);
+	if (!settledLoadFailed({ settled: accResult })) {
+		seoAccommodationsCount = Math.max(seoAccommodationsCount ?? 0, accCount);
 	}
 
 	eventCards = extractItems(eventsResult)
@@ -555,27 +594,16 @@ try {
 const discoveryPreviews = await discoveryPreviewsPromise;
 
 // --- Breadcrumbs ------------------------------------------------------------
-// Resolve URL ancestors through the same API as the detail lookup, preserving
-// proper names and accents. Missing ancestors are omitted, never slug-formatted.
-const ancestorResults = await Promise.allSettled(
-	segments.slice(0, -1).map((_, index) =>
-		index === 0
-			? destinationsApi.getBySlug({ slug: segments[0] })
-			: destinationsApi.getByPath({ path: `/${segments.slice(0, index + 1).join('/')}` })
+// Destination URLs are flat (HOS-3154), so the hierarchy cannot come from the URL
+// segments: read the ancestor chain of the destination itself (root to parent).
+// Links use the flat /destinos/<slug>/ form; canonical URLs are untouched.
+const ancestorBreadcrumb = buildDestinationAncestorItems({
+	settled: await Promise.allSettled([destinationsApi.getAncestors({ id: destId })]).then(
+		([settled]) => settled
 	)
-);
-const ancestorItems = ancestorResults.flatMap((ancestor, index) => {
-	if (ancestor.status === 'rejected' || !ancestor.value.ok) {
-		markResponseDegraded({ locals: Astro.locals });
-		return [];
-	}
-	const ancestorName = ancestor.value.data.name;
-	if (!ancestorName?.trim()) {
-		markResponseDegraded({ locals: Astro.locals });
-		return [];
-	}
-	return [{ label: ancestorName, path: `destinos/${segments.slice(0, index + 1).join('/')}` }];
 });
+if (ancestorBreadcrumb.degraded) markResponseDegraded({ locals: Astro.locals });
+const ancestorItems = ancestorBreadcrumb.items;
 const breadcrumbItems = [
 	{ label: breadcrumbLabel({ t, key: 'destinations' }), path: 'destinos' },
 	...ancestorItems,
@@ -850,7 +878,7 @@ const isThinContent = resolveDestinationNoindex({
 						<DestinationReviewSignInCta
 							variant="inline"
 							locale={locale}
-							returnPath={`destinos/${path}`}
+							returnPath={`destinos/${slug}`}
 						/>
 					</DestinationReviewSidebarCard>
 				</Fragment>
@@ -1046,7 +1074,7 @@ const isThinContent = resolveDestinationNoindex({
 		>
 			<DestinationReviewSignInCta
 				locale={locale}
-				returnPath={`destinos/${path}`}
+				returnPath={`destinos/${slug}`}
 			/>
 		</DestinationReviewSidebarCard>
 	</div>

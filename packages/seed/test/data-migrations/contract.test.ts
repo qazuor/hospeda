@@ -139,7 +139,11 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0238-hos-2280-venue-events-grants',
     '0239-hos-3097-translations',
     '0240-hos-3151-stale-facts',
-    '0241-hos-2265-advanced-stats-venue-new-version'
+    '0241-hos-2265-advanced-stats-venue-new-version',
+    '0242-hos-2943-featured-listing-premium-only',
+    '0243-hos-2706-solo-vip-premium-only',
+    '0244-hos-2283-venue-reservations-grants',
+    '0245-hos-2281-venue-event-notifications-grants'
 ];
 
 /**
@@ -156,6 +160,8 @@ const PRECONDITION_REFUSALS: Readonly<Record<string, RegExp>> = {
     '0135-hos1867-night-catalog-items': /already exists without the fixture vertical/,
     '0156-hos-2077-ai-chat-venue-experience-basic-pro': /^Missing plan venue\/venue-basico/,
     '0188-hos-2398-drop-tourist-keys-from-owner-plans': /^Missing plan accommodation\/owner-basico/,
+    '0242-hos-2943-featured-listing-premium-only': /^Missing plan accommodation\/owner-pro/,
+    '0243-hos-2706-solo-vip-premium-only': /^Missing plan accommodation\/owner-basico/,
     '0205-hos-2709-tourist-vip-drop-whatsapp-perk': /^Missing plan tourist\/tourist-vip/,
     '0225-hos-2730-ai-chat-quota-venue-experience': /^Missing plan venue\/venue-basico/,
     '0213-hos-2940-whats-new-template': /^Newsletter seed requires the system user/,

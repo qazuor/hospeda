@@ -1,23 +1,22 @@
 import { z } from 'zod';
 import { ModerationStatusEnum } from '../enums/index.js';
-import { mediaAssetUrl } from './media.schema.js';
+import { ownerVideoUrl } from './owner-video-url.schema.js';
 
 /** Most linked videos a listing may carry (HOS-2258, owner decision 2026-11-18). */
 export const LISTING_VIDEOS_MAX = 6;
 
 /**
- * One video link as an owner's client submits it (HOS-2258).
+ * One video link as an owner's client submits it (HOS-2258, HOS-3168).
  *
  * Deliberately has NO `moderationState`: the owner never decides whether their
  * own video is approved. Zod drops the key when a client sends it, and
  * {@link ListingVideosInputSchema} stamps the state on the way out.
  *
- * The provider is not validated here. As on accommodations, the server only
- * requires an http(s) URL; the list of known providers is applied when the
- * page renders (`resolveVideoEmbed`), so an unknown host is never embedded.
+ * The URL must be a YouTube, Vimeo or Dailymotion link (HOS-3168, owner
+ * decision D4); see {@link ownerVideoUrl}. Anything else is a 400.
  */
 export const ListingVideoInputSchema = z.object({
-    url: mediaAssetUrl('zodError.common.media.video.url.invalid'),
+    url: ownerVideoUrl('zodError.common.media.video.url.invalid'),
     caption: z
         .string({ message: 'zodError.common.media.video.caption.required' })
         .min(3, { message: 'zodError.common.media.video.caption.min' })

@@ -168,6 +168,26 @@ const EventAuthorFields = {
     updatedById: z.string().uuid().nullish()
 } as const;
 
+/**
+ * Notice-bookkeeping columns (HOS-2268 / HOS-2269): STORED, never serialised.
+ *
+ * Optional so a row built without them still parses; the public projection
+ * ({@link VenueEventPublicSchema}) omits all five, and `projectEvent` selects
+ * fields explicitly so they cannot leak into a public or owner response.
+ */
+const EventInternalNoticeFields = {
+    /** When the new-event digest announced the event; `null` = not yet. */
+    newNoticeAt: z.coerce.date().nullish(),
+    /** How many followers got the new-event notice. */
+    newNoticeRecipients: z.number().int().nonnegative().nullish(),
+    /** Last material state communicated to followers. */
+    notifiedSnapshot: z.record(z.string(), z.unknown()).nullish(),
+    /** Set on a material edit; debounce input of the change job. */
+    changeTouchedAt: z.coerce.date().nullish(),
+    /** When the last change notice was enqueued. */
+    lastChangeNoticeAt: z.coerce.date().nullish()
+} as const;
+
 /** One agenda entry, as stored. */
 export const VenueEventSchema = z.object({
     /** Event ID (UUID). */
@@ -190,22 +210,51 @@ export const VenueEventSchema = z.object({
     endTime: VenueEventTimeSchema.nullable(),
     /** External link to buy tickets, or `null` when the event has none (HOS-2255). */
     ticketUrl: VenueEventTicketUrlSchema.nullable(),
+    /**
+     * The day the event is suspended for (HOS-2269), `YYYY-MM-DD`, or `null`.
+     * PUBLIC: the listing shows a "Suspendido" chip. A past date is inert.
+     */
+    suspendedForDate: VenueEventDateSchema.nullable(),
     /** Whether the entry is currently shown. */
     isActive: z.boolean(),
     /** Position within the agenda. */
     displayOrder: z.number().int().min(0),
     createdAt: z.coerce.date(),
     updatedAt: z.coerce.date(),
-    ...EventAuthorFields
+    ...EventAuthorFields,
+    ...EventInternalNoticeFields
 });
 export type VenueEvent = z.infer<typeof VenueEventSchema>;
 
 /** An agenda entry as a reader sees it — the stored row minus its audit authors. */
 export const VenueEventPublicSchema = VenueEventSchema.omit({
     createdById: true,
-    updatedById: true
+    updatedById: true,
+    newNoticeAt: true,
+    newNoticeRecipients: true,
+    notifiedSnapshot: true,
+    changeTouchedAt: true,
+    lastChangeNoticeAt: true
 });
 export type VenueEventPublic = z.infer<typeof VenueEventPublicSchema>;
+
+/**
+ * An agenda entry as the PUBLIC venue detail payload carries it (HOS-2279): the
+ * read projection plus the computed `isFeatured`.
+ *
+ * `isFeatured` is the venue's own featured state, repeated on every event
+ * (`resolvePublicEventIsFeatured` in the API). It is never stored and never
+ * sent by a client, which is why it lives on this payload-only extension and
+ * NOT on {@link VenueEventPublicSchema}: that one is the base of
+ * {@link VenueEventsOutputSchema} and of the owner read shape, and putting a
+ * required field there would make every owner read and the editor's stored
+ * rows invalid. The write payload ({@link VenueEventInputSchema}) is untouched.
+ */
+export const VenueEventPublicFeaturedSchema = VenueEventPublicSchema.extend({
+    /** True when the venue the event belongs to is featured. Computed, never stored. */
+    isFeatured: z.boolean()
+});
+export type VenueEventPublicFeatured = z.infer<typeof VenueEventPublicFeaturedSchema>;
 
 // ----------------------------------------------------------------------------
 // Write payload

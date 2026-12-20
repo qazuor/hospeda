@@ -3946,6 +3946,10 @@
             "path": "/api/v1/protected/geocoding/reverse"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/guest-list-entries"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/host-onboarding/precheck"
         },
@@ -4056,6 +4060,38 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/host/dashboard"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/me/guest-list-entries"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/guest-list-entries/:id/cancel"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/me/venue-group-memberships"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/venue-group-memberships/:id/leave"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/me/venue-notifications"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/me/venue-reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/venue-reservations/:id/cancel"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/venue-reservations/:id/group-link/close"
         },
         {
             "method": "DELETE",
@@ -4439,6 +4475,14 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/venue-group-invites/:token/join"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venue-reservations"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/venues"
         },
         {
@@ -4448,6 +4492,18 @@
         {
             "method": "PATCH",
             "path": "/api/v1/protected/venues/:id"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/birthday-benefit"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/birthday-benefit"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/birthday-benefit"
         },
         {
             "method": "GET",
@@ -4472,6 +4528,38 @@
         {
             "method": "PUT",
             "path": "/api/v1/protected/venues/:id/events"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list.csv"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/resume"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/subscription"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/subscription"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/suspend"
         },
         {
             "method": "GET",
@@ -4524,6 +4612,22 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/fix-request/report-fixed"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/follow"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/follow"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/followers/summary"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:id/guest-list-entries/:entryId"
         },
         {
             "method": "POST",
@@ -4591,6 +4695,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/venues/:id/notification-state"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/venues/:id/photo-allowance"
         },
         {
@@ -4636,6 +4744,38 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/reactivate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/reservation-settings"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/reservation-settings"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/accept"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/cancel"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/check-in"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/no-show"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/reservations/:rid/reject"
         },
         {
             "method": "GET",
@@ -5315,11 +5455,27 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/venue-group-invites/:token"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venue-notifications/unsubscribe"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/venue-notifications/unsubscribe"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/venues"
         },
         {
             "method": "GET",
             "path": "/api/v1/public/venues/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:id/events/:eventId/guest-list-status"
         },
         {
             "method": "GET",
@@ -5340,6 +5496,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/:venueId/promotions"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:venueId/reservation-availability"
         },
         {
             "method": "GET",

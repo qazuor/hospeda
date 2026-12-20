@@ -28,7 +28,8 @@ const ALL_TEST_KEYS = [
     'save_favorites',
     'max_whatsapp_interactions_per_trial',
     'max_photos_per_accommodation',
-    'max_venue_active_events'
+    'max_venue_active_events',
+    'max_venue_guest_list_size'
 ];
 
 /** Build a keyClasses map from the catalog for a subset of keys. */
@@ -286,6 +287,43 @@ describe('HOS-2783 AC-6 — a trial_period key outside the trial plan is rejecte
 
         expect(() => validatePublication({ context: ctx })).toThrow(
             PLAN_PUBLICATION_REJECTIONS.trialWindowOutsideTrialPlan
+        );
+    });
+});
+
+describe('HOS-2283 — the venue trial guest-list override', () => {
+    it('venue trial accepts the 10-place guest-list limit next to its other overrides', () => {
+        // Arrange
+        const ctx = contextOf({
+            vertical: 'venue',
+            role: 'trial',
+            entitlements: [],
+            limits: [
+                { key: 'max_venues', value: 1 },
+                { key: 'max_venue_active_events', value: 1 },
+                { key: 'max_venue_guest_list_size', value: 10 }
+            ]
+        });
+
+        // Act / Assert
+        expect(() => validatePublication({ context: ctx })).not.toThrow();
+    });
+
+    it.each([
+        'accommodation',
+        'experience'
+    ])('%s trial rejects the venue-only guest-list key', (vertical) => {
+        // Arrange
+        const ctx = contextOf({
+            vertical,
+            role: 'trial',
+            entitlements: [],
+            limits: [{ key: 'max_venue_guest_list_size', value: 10 }]
+        });
+
+        // Act / Assert
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides
         );
     });
 });

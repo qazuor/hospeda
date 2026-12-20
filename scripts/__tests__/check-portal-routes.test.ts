@@ -386,14 +386,14 @@ describe('GUARD portal-routes', () => {
                 root,
                 file: path.join(
                     PORTAL_PAGES_DIR,
-                    'mi-cuenta/comercio/[vertical]/[id]/editar/reservas/index.astro'
+                    'mi-cuenta/comercio/[vertical]/[id]/editar/zona-secreta/index.astro'
                 )
             });
 
             const result = run({ root });
 
             expect(result.exitCode).toBe(1);
-            expect(result.output).toContain('editar/reservas (venue, experience)');
+            expect(result.output).toContain('editar/zona-secreta (venue, experience)');
         });
 
         it('accepts a comercio page only one of the two verticals lists, and the hub', () => {

@@ -116,5 +116,84 @@
         "trialDetail_other": "We added {{count}} days to your trial, so you have more time to set up your listing.",
         "closing": "You can see all your referrals from your account.",
         "cta": "See my referrals"
+    },
+    "venueGuestList": {
+        "confirmedSubject": "Your spot at {{event}} is confirmed",
+        "confirmedHeading": "Your spot is confirmed",
+        "confirmedIntro": "You are on the guest list for {{event}} at {{venue}}.",
+        "confirmedWhen": "It takes place on {{date}} at {{start}}.",
+        "confirmedParty_one": "The booking is for {{count}} person.",
+        "confirmedParty_other": "The booking is for {{count}} people, you and your companions.",
+        "confirmedCloses": "The list closes at {{closesTime}}.",
+        "confirmedClosesEarlier": "The list closes on {{closesDate}} at {{closesTime}}.",
+        "confirmedCode": "Show this code at the door:",
+        "confirmedCancel_one": "If you cannot make it, cancel from your account up to {{count}} hour before the event.",
+        "confirmedCancel_other": "If you cannot make it, cancel from your account up to {{count}} hours before the event.",
+        "confirmedCta": "See my booking",
+        "cancelledByVenueSubject": "{{venue}} cancelled your spot at {{event}}",
+        "cancelledByVenueHeading": "Your spot was cancelled",
+        "cancelledByVenueIntro": "{{venue}} cancelled your place on the guest list for {{event}}, which was on {{date}} at {{start}}.",
+        "cancelledByVenueDetail": "Your code is no longer valid and there is nothing else you need to do.",
+        "cancelledByVenueClosing": "We are sorry for the inconvenience. You can see your other bookings from your account.",
+        "cancelledByVenueCta": "See my bookings",
+        "cancelledByGuestSubject": "{{guest}} cancelled their spot at {{event}}",
+        "cancelledByGuestHeading": "A guest cancelled",
+        "cancelledByGuestIntro_one": "{{guest}} cancelled their booking for {{count}} person on the guest list for {{event}}, on {{date}} at {{start}}.",
+        "cancelledByGuestIntro_other": "{{guest}} cancelled their booking for {{count}} people on the guest list for {{event}}, on {{date}} at {{start}}.",
+        "cancelledByGuestDetail": "That space is free again on your list.",
+        "cancelledByGuestCta": "See my listings"
+    },
+    "venueEvents": {
+        "when": {
+            "once": "{{date}} at {{start}}",
+            "onceRange": "{{date}}, {{start}} to {{end}}",
+            "weekly": "Every week on {{weekday}} at {{start}}",
+            "weeklyRange": "Every week on {{weekday}}, {{start}} to {{end}}"
+        },
+        "reminder": {
+            "subject": "Reminder: {{event}} at {{venue}}",
+            "preview": "{{event}} at {{venue}} is coming up",
+            "heading": "Don't miss {{event}}",
+            "body": "{{venue}} has this event coming up, and you asked us to let you know.",
+            "whenLine": "It takes place on {{date}} at {{start}}.",
+            "whenLineRange": "It takes place on {{date}}, {{start}} to {{end}}.",
+            "cta": "See the event",
+            "ticketCta": "Buy tickets",
+            "unsubscribe": "Stop receiving notices about this event",
+            "footer": "You are getting this email because you tapped \"Notify me\" on an event at {{venue}}."
+        },
+        "digest": {
+            "subject": "News from the venues you follow",
+            "subjectOne": "News from {{venue}}",
+            "preview": "There are new events at the venues you follow",
+            "heading": "New events",
+            "intro": "These venues you follow have posted new events.",
+            "venueHeading": "{{venue}}",
+            "more_one": "and {{count}} more event",
+            "more_other": "and {{count}} more events",
+            "cta": "See all events",
+            "ticketCta": "Buy tickets",
+            "unfollow": "Unfollow {{venue}}",
+            "manage": "Manage my venue notices",
+            "footer": "You are getting this summary because you follow these venues on Hospeda. You can unfollow each one with its own link."
+        },
+        "changed": {
+            "subject": {
+                "suspended": "{{event}} has been suspended",
+                "rescheduled": "Change to {{event}}: {{when}}",
+                "resumed": "{{event}} is back on"
+            },
+            "preview": "There is news about {{event}}",
+            "heading": "News about {{event}}",
+            "before": "Before:",
+            "after": "Now:",
+            "suspendedBody": "{{venue}} has suspended {{event}} for {{date}}.",
+            "suspendedWeeklyNote": "The event returns to its usual schedule the following week.",
+            "rescheduledBody": "{{venue}} has changed when {{event}} takes place.",
+            "resumedBody": "{{venue}} has resumed {{event}}, which had been suspended.",
+            "cta": "See the event",
+            "unsubscribe": "Stop receiving notices about this event",
+            "footer": "You are getting this email because you asked to be notified about an event at {{venue}}."
+        }
     }
 }

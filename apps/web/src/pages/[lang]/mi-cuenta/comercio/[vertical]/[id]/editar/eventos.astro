@@ -28,6 +28,7 @@
 
 import SectionUnpublishedNotice from '@/components/listing/SectionUnpublishedNotice.astro';
 import { VenueEventsSection } from '@/components/venue/VenueEventsSection.client';
+import { VenueFollowersCard } from '@/components/venue/VenueFollowersCard.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { WEEKDAY_I18N_KEYS } from '@/lib/venue/venue-event-draft';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
@@ -73,6 +74,20 @@ const lockedCounts =
 const lockedCount = sectionId ? lockedCounts[sectionId] : null;
 
 /**
+ * HOS-2274: the guest list is a tab inside this page, not an editor page of its
+ * own (the section is `unreleased` in the registry). Its state comes from the
+ * same resolved map: `absent` for a venue without the nightlife line, `locked`
+ * when the plan lacks `venue_guest_list`.
+ */
+const guestListEntry = sectionStates.guestList;
+const guestListState: 'absent' | 'available' | 'locked' =
+	vertical === 'venue' && guestListEntry && guestListEntry.state !== 'absent'
+		? guestListEntry.state === 'locked'
+			? 'locked'
+			: 'available'
+		: 'absent';
+
+/**
  * The weekday picker's seven labels, resolved HERE and passed down.
  *
  * They live under `venue.detail.openingHours.*` — the set
@@ -108,6 +123,9 @@ const weekdayLabels = WEEKDAY_I18N_KEYS.map((dayKey) =>
 		/>
 	)}
 
+	{/* HOS-2266: the exact follower counts, no personal data; locked without the key. */}
+	<VenueFollowersCard client:load listingId={listingId} locale={locale} />
+
 	<VenueEventsSection
 		client:load
 		listingId={listingId}
@@ -118,5 +136,7 @@ const weekdayLabels = WEEKDAY_I18N_KEYS.map((dayKey) =>
 		recurrenceUpsellPlanName={upsellPlans.venueEventRecurrence}
 		activeLimitOptions={activeLimitOptions}
 		eventStatsUpsellPlanName={upsellPlans.venueEventStats}
+		guestListState={guestListState}
+		guestListUpsellPlanName={upsellPlans.venueGuestList}
 	/>
 </ListingEditorSectionLayout>

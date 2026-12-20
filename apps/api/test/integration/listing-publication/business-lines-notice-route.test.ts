@@ -143,7 +143,7 @@ describe('TEST:7.3:10 the business-lines change notice survives until the owner 
             kind: 'BUSINESS_LINES_CHANGED',
             addedLines: ['nightlife'],
             removedLines: [],
-            shownSections: ['nightInfo'],
+            shownSections: ['nightInfo', 'guestList'],
             hiddenSections: []
         });
         expect(notice && 'at' in notice ? notice.at : undefined).toEqual(expect.any(String));

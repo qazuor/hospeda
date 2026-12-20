@@ -619,11 +619,11 @@
         },
         "owner-pro": {
             "name": "Professional",
-            "description": "Featured listing, richer property content, and more room to grow your business."
+            "description": "Richer property content and more room to grow your business."
         },
         "owner-premium": {
             "name": "Premium",
-            "description": "Everything in Professional, plus custom branding (coming soon), a verification badge, and unlimited promotions."
+            "description": "Featured listing, everything in Professional, plus custom branding (coming soon), a verification badge, and unlimited promotions."
         },
         "tourist-free": {
             "name": "Free",
@@ -768,6 +768,7 @@
             "asOwner": "As an owner",
             "aiBusiness": "AI for your business",
             "venueListing": "Your venue on Hospeda",
+            "venueEvents": "Your venue events",
             "venueMenu": "The menu",
             "experienceListing": "Your experience on Hospeda",
             "experienceService": "Before and after the outing",
@@ -811,6 +812,15 @@
             "venueDailySpecial": "Dish of the day",
             "venueEvents": "Venue events",
             "venueEventRecurrence": "Weekly recurring events",
+            "listingPromotions": "Promotions on your listing",
+            "venueActiveEventsLimit": "Active events at once",
+            "venueEventStats": "Per-event statistics",
+            "venueGuestList": "Guest list per event",
+            "venueGuestListLimit": "Guests per list",
+            "venueReservations": "Table or VIP reservations",
+            "venueEventNotifications": "Event notices to your followers",
+            "venueEventNotificationsLimit": "Follower notices per month",
+            "vipOnlyPromotions": "\"VIP only\" promotions",
             "ownVideo": "Own video (MP4)",
             "venueVideos": "Videos on the listing",
             "menuItemPhotos": "Photos per dish",
@@ -825,7 +835,8 @@
             "experienceDepartures": "Scheduled departures",
             "experienceDepartureLimit": "Upcoming departures",
             "listingPdf": "Downloadable PDF listing",
-            "aiChatListing": "AI chat queries per month"
+            "aiChatListing": "AI chat queries per month",
+            "venueGroupReservations": "Group bookings and birthday benefit"
         },
         "rowDesc": {
             "favorites": "Save accommodations you like to revisit anytime.",
@@ -865,6 +876,15 @@
             "venueDailySpecial": "Show the dish of the day on your listing and change it whenever you like.",
             "venueEvents": "Announce the events you host on your venue's page.",
             "venueEventRecurrence": "Add events that repeat every week, like «Every Thursday».",
+            "listingPromotions": "Publish promotions on your listing page.",
+            "venueActiveEventsLimit": "How many events you can have active at the same time at each venue. Events that already took place don't count.",
+            "venueEventStats": "Compare how many people saw each of your events and how many showed interest.",
+            "venueGuestList": "Build the guest list for each event and keep track of who gets in.",
+            "venueGuestListLimit": "How many guests you can add to a single guest list.",
+            "venueReservations": "Receive table or VIP reservation requests, accept them and keep track of each night.",
+            "venueEventNotifications": "Let the people who follow your venue know when you publish a new event.",
+            "venueEventNotificationsLimit": "How many event notices you can send to your venue followers each month. The counter resets every month.",
+            "vipOnlyPromotions": "Offer promotions that only VIP users can see and use.",
             "ownVideo": "Upload your own MP4 video to your listing, on top of video links.",
             "venueVideos": "Add YouTube, Vimeo or Dailymotion videos to your venue page.",
             "menuItemPhotos": "Add a photo to every dish on your menu.",
@@ -878,7 +898,8 @@
             "experienceDepartures": "Announce on your listing the next dates your experience runs.",
             "experienceDepartureLimit": "How many upcoming departures you can have across all your experiences.",
             "listingPdf": "Download your listing as a PDF to share or print.",
-            "aiChatListing": "Number of AI queries available for your listing, per calendar month."
+            "aiChatListing": "Number of AI queries available for your listing, per calendar month.",
+            "venueGroupReservations": "Accept group bookings with a shareable link and show a birthday benefit on your listing."
         },
         "note": {
             "aiSearch": "For registered users. Per calendar month.",
@@ -1062,6 +1083,10 @@
             "name": "Extra events pack (+5)",
             "description": "Adds 5 active events to your plan cap for each venue. If you do not renew it, the cap goes back to your plan and no event is deleted. Renews monthly."
         },
+        "extra-guest-list-100": {
+            "name": "Extra guest list pack (+100)",
+            "description": "Adds 100 places per event to your plan's guest list. If you do not renew it, the cap goes back to your plan and nobody is removed from a list. Renews monthly."
+        },
         "extra-venue-promotions-3": {
             "name": "Extra promotions pack (+3)",
             "description": "Adds 3 active promotions to your plan cap. If you do not renew it, the cap goes back to your plan and no promotion is deleted. Renews monthly."
@@ -1081,6 +1106,10 @@
         "extra-experience-departures-5": {
             "name": "Extra departures (+5)",
             "description": "Adds 5 upcoming visible departures to your plan cap. Renews monthly."
+        },
+        "solo-vip": {
+            "name": "Solo VIP promotions",
+            "description": "Publish promotions reserved for your VIP guests in every vertical you list. Renews monthly."
         }
     },
     "addonPurchase": {

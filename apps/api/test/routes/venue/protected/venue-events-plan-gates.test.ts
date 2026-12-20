@@ -93,6 +93,7 @@ function stored(index: number, overrides: Partial<VenueEventPublic> = {}): Venue
         startTime: '20:00',
         endTime: '21:00',
         ticketUrl: null,
+        suspendedForDate: null,
         isActive: true,
         displayOrder: index,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),

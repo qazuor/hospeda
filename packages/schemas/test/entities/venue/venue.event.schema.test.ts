@@ -30,9 +30,13 @@ import {
     VENUE_EVENTS_MAX_ENTRIES,
     VENUE_EVENTS_MAX_TOTAL_ENTRIES,
     VenueEventInputSchema,
+    VenueEventOwnerSchema,
+    VenueEventPublicFeaturedSchema,
+    VenueEventPublicSchema,
     VenueEventsReplacePayloadSchema,
     VenueEventTicketUrlSchema
 } from '../../../src/entities/venue/subtypes/venue.event.schema.js';
+import { VenuePublicSchema } from '../../../src/entities/venue/venue.access.schema.js';
 
 /** A valid weekly happy hour, the shape most of these tests vary from. */
 const WEEKLY_HAPPY_HOUR = {
@@ -320,5 +324,55 @@ describe('VenueEventInputSchema: ticketUrl (HOS-2255)', () => {
     it('trims the link', () => {
         const parsed = parse('  https://example.com/e  ');
         expect(parsed.success && parsed.data.ticketUrl).toBe('https://example.com/e');
+    });
+});
+
+describe('VenueEventPublicFeaturedSchema (HOS-2279)', () => {
+    const storedRow = {
+        id: '11111111-1111-4111-8111-111111111111',
+        venueId: '22222222-2222-4222-8222-222222222222',
+        title: 'Happy hour',
+        description: null,
+        recurrence: 'weekly' as const,
+        date: null,
+        weekday: 4,
+        startTime: '18:00',
+        endTime: '20:00',
+        ticketUrl: null,
+        suspendedForDate: null,
+        isActive: true,
+        displayOrder: 0,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        updatedAt: new Date('2026-01-01T00:00:00Z')
+    };
+
+    it('requires the computed isFeatured on the public detail payload', () => {
+        expect(VenueEventPublicFeaturedSchema.safeParse(storedRow).success).toBe(false);
+        expect(
+            VenueEventPublicFeaturedSchema.safeParse({ ...storedRow, isFeatured: true }).success
+        ).toBe(true);
+        expect(
+            VenueEventPublicFeaturedSchema.safeParse({ ...storedRow, isFeatured: 'yes' }).success
+        ).toBe(false);
+    });
+
+    it('does not make isFeatured required on the stored/owner shapes', () => {
+        expect(VenueEventPublicSchema.safeParse(storedRow).success).toBe(true);
+        expect(VenueEventOwnerSchema.safeParse({ ...storedRow, isPast: false }).success).toBe(true);
+    });
+
+    it('does not require isFeatured on an owner write payload', () => {
+        const parsed = VenueEventsReplacePayloadSchema.safeParse({
+            events: [WEEKLY_HAPPY_HOUR]
+        });
+
+        expect(parsed.success).toBe(true);
+    });
+
+    it('is the element type of venueEvents on the access schema', () => {
+        const field = VenuePublicSchema.shape.venueEvents;
+
+        expect(field.safeParse([storedRow]).success).toBe(false);
+        expect(field.safeParse([{ ...storedRow, isFeatured: false }]).success).toBe(true);
     });
 });

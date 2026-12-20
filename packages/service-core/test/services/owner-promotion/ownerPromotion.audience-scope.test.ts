@@ -102,7 +102,7 @@ describe('OwnerPromotionService public search audience scope (HOS-2590)', () => 
 
     it('scopes the accommodation read to PLUS for a reader without a scope', async () => {
         // Act
-        await hooks._executeSearch({ accommodationId: ACCOMMODATION_ID }, guestActor, {});
+        await hooks._executeSearch({ entityId: ACCOMMODATION_ID }, guestActor, {});
 
         // Assert
         expect(model.findActiveForAccommodation).toHaveBeenCalledWith(
@@ -115,12 +115,25 @@ describe('OwnerPromotionService public search audience scope (HOS-2590)', () => 
         );
     });
 
+    it('matches nothing when entityType names another vertical (HOS-2361)', async () => {
+        // Act
+        const result = await hooks._executeSearch(
+            { entityType: 'venue', entityId: ACCOMMODATION_ID },
+            guestActor,
+            {}
+        );
+
+        // Assert
+        expect(result).toEqual({ items: [], total: 0 });
+        expect(model.findActiveForAccommodation).not.toHaveBeenCalled();
+    });
+
     it('lets a VIP scope read VIP promotions of the accommodation', async () => {
         // Arrange
         const ctx = buildOwnerPromotionAudienceContext({ audienceScope: VIP_SCOPE });
 
         // Act
-        await hooks._executeSearch({ accommodationId: ACCOMMODATION_ID }, guestActor, ctx);
+        await hooks._executeSearch({ entityId: ACCOMMODATION_ID }, guestActor, ctx);
 
         // Assert
         const [params] = model.findActiveForAccommodation.mock.calls[0] ?? [];
@@ -145,7 +158,7 @@ describe('OwnerPromotionService public search audience scope (HOS-2590)', () => 
 
         // Act
         const result = await service.count(guestActor, quotaParams as never);
-        await hooks._executeCount({ accommodationId: ACCOMMODATION_ID }, guestActor, {});
+        await hooks._executeCount({ entityId: ACCOMMODATION_ID }, guestActor, {});
 
         // Assert: no audience filter on the owner count, every audience on the D-4 count.
         expect(result.error).toBeUndefined();
@@ -165,7 +178,7 @@ describe('OwnerPromotionService public search audience scope (HOS-2590)', () => 
         // Act
         const result = await service.search(
             guestActor,
-            { accommodationId: ACCOMMODATION_ID, page: 1, pageSize: 20 },
+            { entityId: ACCOMMODATION_ID, page: 1, pageSize: 20 },
             buildOwnerPromotionAudienceContext({ audienceScope: VIP_SCOPE })
         );
 

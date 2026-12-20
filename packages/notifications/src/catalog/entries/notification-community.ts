@@ -27,6 +27,8 @@ import { defineNotificationEntry } from '../define-entry.js';
 import { SAMPLE_RECIPIENT, SAMPLE_SITE_URL } from '../sample-data.js';
 import type { EmailCatalogEntry } from '../types.js';
 import { NOTIFICATION_LISTING_REVIEW_ENTRIES } from './notification-listing-review.js';
+import { NOTIFICATION_VENUE_GROUP_ENTRIES } from './notification-venue-group.js';
+import { NOTIFICATION_VENUE_RESERVATION_ENTRIES } from './notification-venue-reservation.js';
 
 const SAMPLE_LEAD_ID = '00000000-0000-4000-8000-0000000000c1';
 const SAMPLE_USAGE_URL = `${SAMPLE_SITE_URL}/es/mi-cuenta/beneficios/ejemplo`;
@@ -315,6 +317,8 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         ]
     }),
     ...NOTIFICATION_LISTING_REVIEW_ENTRIES,
+    ...NOTIFICATION_VENUE_RESERVATION_ENTRIES,
+    ...NOTIFICATION_VENUE_GROUP_ENTRIES,
     defineNotificationEntry<ListingLocationExceptionDecisionPayload>({
         type: NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED,
         name: 'Excepción de ubicación aprobada',
@@ -463,8 +467,17 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
                     type: NotificationType.VIP_PROMOTIONS_PAUSED,
                     locale: 'es',
                     pausedSubject: 'Pausamos 2 promociones «Solo VIP»',
-                    promotionTitles: ['Fin de semana largo (ejemplo)', 'Cena para dos (ejemplo)'],
-                    promotionsUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/promociones/`
+                    promotions: [
+                        {
+                            title: 'Fin de semana largo (ejemplo)',
+                            url: `${SAMPLE_SITE_URL}/es/mi-cuenta/promociones/`
+                        },
+                        {
+                            title: 'Cena para dos (ejemplo)',
+                            url: `${SAMPLE_SITE_URL}/es/mi-cuenta/comercio/promociones/`
+                        }
+                    ],
+                    addonsUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/complementos/`
                 }
             }
         ]

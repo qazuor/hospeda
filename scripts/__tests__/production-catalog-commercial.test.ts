@@ -67,11 +67,13 @@ const LATER_ADDON_SLUGS: ReadonlySet<string> = new Set([
     'extra-photos-venue-50',
     'extra-photos-experience-50',
     'extra-venue-events-5',
+    'extra-guest-list-100',
     'extra-venue-promotions-3',
     'venue-menu-translations',
     'experience-certificates',
     'experience-departures',
-    'extra-experience-departures-5'
+    'extra-experience-departures-5',
+    'solo-vip'
 ]);
 
 describe('production catalog prices (billing_option)', () => {
@@ -127,7 +129,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads thirty-one add-ons, thirty of them sellable, and leaves the properties pack out', () => {
+    it('loads thirty-three add-ons, thirty-two of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -143,10 +145,12 @@ describe('production catalog add-ons', () => {
             'extra-photos-venue-50',
             'extra-photos-experience-50',
             'extra-venue-events-5',
+            'extra-guest-list-100',
             'extra-venue-promotions-3',
             'venue-menu-translations',
             'experience-certificates',
             'experience-departures',
+            'solo-vip',
             'extra-experience-departures-5',
             'visibility-boost-7d',
             'visibility-boost-30d',
@@ -163,11 +167,12 @@ describe('production catalog add-ons', () => {
             'advanced-stats-experience'
         ]);
         expect(addon.rows.some((row) => row[1] === 'extra-properties-5')).toBe(false);
-        expect(version.rows).toHaveLength(31);
+        expect(version.rows).toHaveLength(33);
         expect(entitlement.rows.map((row) => row[2])).toEqual([
             'multilingual_venue_menu',
             'issue_experience_certificate',
             'manage_experience_departures',
+            'vip_only_promotions',
             'featured_listing',
             'featured_listing',
             'featured_listing',
@@ -196,12 +201,13 @@ describe('production catalog add-ons', () => {
             'max_photos_per_venue+50',
             'max_photos_per_experience+50',
             'max_venue_active_events+5',
+            'max_venue_guest_list_size+100',
             'max_active_promotions+3',
             'max_experience_departures+5',
             'max_experience_departures+5',
             'max_whatsapp_interactions_per_month+300'
         ]);
-        // Two re-priced add-ons list their retired product first (HOS-2742): 30 sellable + 2 retired.
+        // Two re-priced add-ons list their retired product first (HOS-2742): 32 sellable + 2 retired.
         expect(product.rows.map((row) => `${row[3]} ${row[5]} ${row[6]} ${row[7]}`)).toEqual([
             '1300000 PERIODICO monthly {accommodation}',
             '3000000 PERIODICO monthly {accommodation}',
@@ -219,9 +225,11 @@ describe('production catalog add-ons', () => {
             '1000000 PERIODICO monthly {experience}',
             '500000 PERIODICO monthly {venue}',
             '700000 PERIODICO monthly {venue}',
+            '700000 PERIODICO monthly {venue}',
             '900000 PERIODICO monthly {venue}',
             '700000 PERIODICO monthly {experience}',
             '700000 PERIODICO monthly {experience}',
+            '700000 PERIODICO monthly {accommodation,venue,experience}',
             '700000 PERIODICO monthly {experience}',
             '500000 UNA_VEZ null {accommodation}',
             '1500000 UNA_VEZ null {accommodation}',
@@ -375,6 +383,7 @@ describe('HOS-2738 add-on batch (Ola 3)', () => {
         ['extra-photos-venue-50', 'venue', 'max_photos_per_venue', 50, 1_000_000],
         ['extra-photos-experience-50', 'experience', 'max_photos_per_experience', 50, 1_000_000],
         ['extra-venue-events-5', 'venue', 'max_venue_active_events', 5, 500_000],
+        ['extra-guest-list-100', 'venue', 'max_venue_guest_list_size', 100, 700_000],
         ['extra-venue-promotions-3', 'venue', 'max_active_promotions', 3, 700_000],
         ['extra-experience-departures-5', 'experience', 'max_experience_departures', 5, 700_000]
     ] as const)('%s raises %s limit %s in its own vertical only', (slug, vertical, key, value, price) => {
@@ -414,6 +423,23 @@ describe('HOS-2738 add-on batch (Ola 3)', () => {
         expect(definition?.version.limits).toEqual(limits);
         expect(definition?.product?.price).toBe(price);
         expect(definition?.product?.compatibleVerticals).toEqual([vertical]);
+    });
+
+    it('solo-vip grants vip_only_promotions at ARS 7.000 / month in the three verticals (HOS-2706)', () => {
+        // Arrange / Act
+        const definition = find('solo-vip');
+
+        // Assert
+        expect(definition?.version.entitlements).toEqual(['vip_only_promotions']);
+        expect(definition?.version.limits).toEqual([]);
+        expect(definition?.version.scopeType).toBe('VERTICAL_SUBSCRIPTION');
+        expect(definition?.product?.price).toBe(700_000);
+        expect(definition?.product?.chargeKind).toBe('PERIODICO');
+        expect(definition?.product?.compatibleVerticals).toEqual([
+            'accommodation',
+            'venue',
+            'experience'
+        ]);
     });
 
     it('re-prices +5 accommodations and +1 experience on the same version and retires the first product (HOS-2742)', () => {
@@ -471,6 +497,7 @@ describe('HOS-2738 add-on batch (Ola 3)', () => {
 
         expect(strategy('max_venue_active_events')).toBe('SUM');
         expect(strategy('max_experience_departures')).toBe('SUM');
+        expect(strategy('max_venue_guest_list_size')).toBe('SUM');
     });
 });
 
@@ -509,7 +536,7 @@ describe('migration 0176 and GUARD:G18', () => {
         const result = run();
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain('billing_option 24 row(s)');
-        expect(result.output).toContain('addon_product 32 row(s)');
+        expect(result.output).toContain('addon_product 34 row(s)');
     });
 
     it('mutation: without 0176 G18 is red and names every sellable plan option', () => {

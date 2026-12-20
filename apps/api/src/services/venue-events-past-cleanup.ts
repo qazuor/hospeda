@@ -17,7 +17,13 @@
  *   scan small; it can never select something the function would keep.
  * - References to an event are respected by the database, not by this job:
  *   `venue_interaction.event_id` (HOS-2256) is `ON DELETE SET NULL`, so clicks
- *   survive without the event. Nothing else points at `venue_events` today.
+ *   survive without the event.
+ * - An event that has a guest list (`venue_event_guest_list`, HOS-2274) is
+ *   SKIPPED, never deleted. The list references the event with `ON DELETE
+ *   RESTRICT`, so deleting it would raise and abort the whole batch; and the
+ *   owner decision is that anything confirmed is never removed behind the
+ *   guests' back. The list rows (and their anonymized entries, see the
+ *   guest-list retention job) keep the event row alive.
  *
  * Idempotent (a second run finds nothing), batched, and a failure only skips a
  * run: the public read never depends on this job (it filters past events
@@ -26,13 +32,13 @@
  * @module apps/api/services/venue-events-past-cleanup
  */
 
-import { getDb, venueEvents } from '@repo/db';
+import { getDb, venueEventGuestLists, venueEvents } from '@repo/db';
 import {
     getVenueEventZonedNow,
     isVenueEventPast,
     VENUE_EVENT_PAST_RETENTION_DAYS
 } from '@repo/schemas';
-import { and, asc, eq, gt, inArray, lte } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lte, notExists } from 'drizzle-orm';
 
 /** Rows read and deleted per statement: bounded locks and memory. */
 export const VENUE_EVENTS_CLEANUP_BATCH_SIZE = 500;
@@ -53,6 +59,8 @@ export interface VenueEventsCleanupPorts {
         readonly afterId: string | null;
         readonly limit: number;
     }) => Promise<readonly PastEventCandidate[]>;
+    /** Which of the given event ids have a guest list (those are never deleted). */
+    readonly findIdsWithGuestList: (ids: readonly string[]) => Promise<ReadonlySet<string>>;
     /** Hard-deletes the given ids; returns how many rows went away. */
     readonly deleteByIds: (ids: readonly string[]) => Promise<number>;
 }
@@ -108,11 +116,31 @@ export function createDrizzleCleanupPorts(): VenueEventsCleanupPorts {
                 .limit(limit);
             return rows;
         },
+        findIdsWithGuestList: async (ids) => {
+            if (ids.length === 0) return new Set();
+            const rows = await getDb()
+                .select({ eventId: venueEventGuestLists.eventId })
+                .from(venueEventGuestLists)
+                .where(inArray(venueEventGuestLists.eventId, [...ids]));
+            return new Set(rows.map((row) => row.eventId));
+        },
         deleteByIds: async (ids) => {
             if (ids.length === 0) return 0;
+            // The NOT EXISTS makes the guard atomic with the delete: a list created between
+            // the read above and this statement still cannot trip the RESTRICT foreign key.
             const deleted = await getDb()
                 .delete(venueEvents)
-                .where(inArray(venueEvents.id, [...ids]))
+                .where(
+                    and(
+                        inArray(venueEvents.id, [...ids]),
+                        notExists(
+                            getDb()
+                                .select({ one: venueEventGuestLists.id })
+                                .from(venueEventGuestLists)
+                                .where(eq(venueEventGuestLists.eventId, venueEvents.id))
+                        )
+                    )
+                )
                 .returning({ id: venueEvents.id });
             return deleted.length;
         }
@@ -162,7 +190,9 @@ export async function purgePastVenueEvents(
                 olderThanDays: VENUE_EVENT_PAST_RETENTION_DAYS
             })
         );
-        deleted += await ports.deleteByIds(expired.map((row) => row.id));
+        const withList = await ports.findIdsWithGuestList(expired.map((row) => row.id));
+        const deletable = expired.filter((row) => !withList.has(row.id));
+        deleted += await ports.deleteByIds(deletable.map((row) => row.id));
         if (page.length < batchSize) break;
     }
 
