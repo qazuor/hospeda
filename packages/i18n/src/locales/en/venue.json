@@ -673,5 +673,120 @@
             "entryPaidFrom": "From {{price}}",
             "hours": "Opening hours"
         }
+    },
+    "reservations": {
+        "button": "Book",
+        "signInCta": "Sign in to book",
+        "title": "Book at {{name}}",
+        "requestNotice": "This is a request. The venue replies within 24 hours.",
+        "close": "Close",
+        "fields": {
+            "kind": "Booking type",
+            "date": "Date",
+            "dateHint": "You can book from 2 hours from now up to 60 days ahead.",
+            "time": "Arrival time",
+            "partySize": "Guests",
+            "phone": "Contact phone",
+            "phoneHint": "Include the country code, for example +54 9 3442 123456.",
+            "note": "Note for the venue (optional)",
+            "notePlaceholder": "Allergies, a celebration, a seating preference..."
+        },
+        "kinds": {
+            "TABLE": "Table",
+            "VIP": "VIP"
+        },
+        "availability": {
+            "idle": "Pick a date and party size to see if there is room.",
+            "checking": "Checking availability...",
+            "available": "There is room that night for that party.",
+            "unavailable": "There is no room that night for that party. Try another date or fewer guests.",
+            "failed": "We could not check availability. You can still send the request."
+        },
+        "submit": "Send request",
+        "submitting": "Sending...",
+        "success": {
+            "title": "Request sent",
+            "body": "The venue replies within 24 hours. We will email you and you can follow it in My account.",
+            "code": "Your code: {{code}}",
+            "viewMine": "View my bookings"
+        },
+        "errors": {
+            "emailNotVerified": "Verify your email to book. We sent you a message when you signed up.",
+            "phoneInvalid": "Enter the phone with its country code, for example +54 9 3442 123456.",
+            "dateInvalid": "Pick a date between 2 hours from now and 60 days ahead.",
+            "timeRequired": "Enter the arrival time.",
+            "partySizeInvalid": "Enter how many guests (1 to 50).",
+            "generic": "We could not send the request. Please try again."
+        },
+        "status": {
+            "REQUESTED": "Pending",
+            "CONFIRMED": "Confirmed",
+            "REJECTED": "Rejected",
+            "EXPIRED": "Expired without a reply",
+            "CANCELLED_BY_GUEST": "Cancelled by the guest",
+            "CANCELLED_BY_VENUE": "Cancelled by the venue",
+            "CHECKED_IN": "Attended",
+            "NO_SHOW": "No-show"
+        },
+        "panel": {
+            "title": "Bookings at {{name}}",
+            "description": "Reply to requests and mark attendance for each night.",
+            "breadcrumb": "Bookings",
+            "errorTitle": "We could not load the bookings",
+            "errorDescription": "Please try again in a few minutes.",
+            "retry": "Retry",
+            "day": "Day",
+            "previousDay": "Previous day",
+            "nextDay": "Next day",
+            "loading": "Loading bookings...",
+            "pendingCount_one": "{{count}} pending request",
+            "pendingCount_other": "{{count}} pending requests",
+            "empty": "There are no bookings for this day.",
+            "groupTime": "Arrival {{time}}",
+            "people_one": "{{count}} guest",
+            "people_other": "{{count}} guests",
+            "code": "Code {{code}}",
+            "phone": "Phone",
+            "note": "Note",
+            "decisionNote": "Reason",
+            "noShowCount_one": "{{count}} earlier no-show at this venue",
+            "noShowCount_other": "{{count}} earlier no-shows at this venue",
+            "actions": {
+                "accept": "Accept",
+                "reject": "Reject",
+                "cancel": "Cancel booking",
+                "checkIn": "Mark attended",
+                "noShow": "Mark no-show"
+            },
+            "reason": {
+                "label": "Reason (optional, the guest sees it)",
+                "confirmReject": "Confirm rejection",
+                "confirmCancel": "Confirm cancellation",
+                "back": "Back"
+            },
+            "actionFailed": "We could not apply the action. Please try again.",
+            "readOnly": "Your current plan does not include bookings. You can keep handling the ones you already received, but new requests are not accepted.",
+            "passwordNotice": {
+                "title": "Protect access to this account",
+                "body": "Do not share your password with your staff. Whoever handles bookings should use their own login, so nobody else can change your venue."
+            },
+            "noEmailNote": "For privacy we do not show the guest email. Contact them on the phone they left."
+        },
+        "settings": {
+            "title": "Table or VIP bookings",
+            "description": "Set how many people you can host per night. Pending requests also hold room.",
+            "enabled": "Receive booking requests",
+            "capacity": "Capacity per night (people)",
+            "capacityHint": "One number for the whole venue, from 1 to 5000.",
+            "save": "Save",
+            "saving": "Saving...",
+            "saved": "Booking settings saved.",
+            "saveFailed": "We could not save. Please try again.",
+            "capacityInvalid": "Enter a whole number between 1 and 5000.",
+            "lockedMessage": "Bookings are available from the {{plan}} plan.",
+            "lockedMessageNoPlan": "Bookings are not included in any plan yet.",
+            "openPanel": "View received bookings",
+            "loadFailed": "We could not load the settings."
+        }
     }
 }

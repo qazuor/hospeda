@@ -51,7 +51,8 @@
             "hostPanel": "Painel do anfitrião",
             "venueBoard": "Painel de locais",
             "experienceBoard": "Painel de experiências",
-            "reviews": "Avaliações"
+            "reviews": "Avaliações",
+            "reservations": "Reservas"
         }
     },
     "editorHub": {
@@ -314,7 +315,8 @@
         "experienceDashboard": "Painel de experiências",
         "addons": "Complementos",
         "receivedReviews": "Avaliações recebidas",
-        "referrals": "Indicações"
+        "referrals": "Indicações",
+        "reservations": "Minhas reservas"
     },
     "doors": {
         "sectionLabel": "Descubra mais",
@@ -3026,5 +3028,32 @@
         "errorTitle": "Não conseguimos carregar as avaliações",
         "errorDescription": "Tente novamente em alguns segundos.",
         "retry": "Tentar novamente"
+    },
+    "reservations": {
+        "title": "Minhas reservas",
+        "description": "Acompanhe suas solicitações de mesa ou VIP e cancele as que não precisar mais.",
+        "empty": "Você ainda não fez reservas.",
+        "emptyHint": "Quando você pedir uma mesa ou um VIP pela página de um local, vai ver aqui.",
+        "discover": "Ver comer e sair",
+        "loading": "Carregando suas reservas...",
+        "errorTitle": "Não conseguimos carregar suas reservas",
+        "errorDescription": "Tente novamente em alguns minutos.",
+        "retry": "Tentar novamente",
+        "code": "Código {{code}}",
+        "when": "{{date}} às {{time}}",
+        "people_one": "{{count}} pessoa",
+        "people_other": "{{count}} pessoas",
+        "cancel": "Cancelar a reserva",
+        "cancelling": "Cancelando reserva...",
+        "cancelConfirm": "Confirmar cancelamento",
+        "keep": "Manter",
+        "cancelDeadline": "Você pode cancelar até 2 horas antes da chegada.",
+        "cancelClosed": "Não é mais possível cancelar por aqui. Fale com o local.",
+        "cancelledNow": "Cancelamos a sua reserva.",
+        "cancelFailed": "Não conseguimos cancelar. Tente novamente.",
+        "decisionNote": "Motivo do local: {{note}}",
+        "yourNote": "Sua observação: {{note}}",
+        "pendingHint": "O local responde em até 24 horas.",
+        "viewVenue": "Ver o local"
     }
 }

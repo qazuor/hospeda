@@ -2467,6 +2467,12 @@
         "venueEntryKind": {
             "invalid": "The entry kind is not valid"
         },
+        "venueReservationKind": {
+            "invalid": "The reservation type is not valid"
+        },
+        "venueReservationStatus": {
+            "invalid": "The reservation status is not valid"
+        },
         "venueDressCode": {
             "invalid": "The dress code is not valid"
         },
@@ -3694,6 +3700,34 @@
         },
         "servicedAt": {
             "format": "The service date must use the YYYY-MM-DD format"
+        }
+    },
+    "venueReservation": {
+        "contactName": {
+            "invalid": "The name is not valid"
+        },
+        "date": {
+            "format": "The date must use the YYYY-MM-DD format"
+        },
+        "isEnabled": {
+            "invalid": "The enabled value is not valid"
+        },
+        "note": {
+            "max": "The note cannot exceed {{max}} characters"
+        },
+        "partySize": {
+            "invalid": "The number of people is not valid",
+            "range": "The number of people must be between 1 and 50"
+        },
+        "phone": {
+            "invalid": "Enter a phone number with its country code, for example +54 9 3442 123456"
+        },
+        "time": {
+            "format": "The time must use the HH:MM format"
+        },
+        "totalCapacity": {
+            "invalid": "The capacity is not valid",
+            "range": "The capacity must be between 1 and 5000 people"
         }
     },
     "location": {

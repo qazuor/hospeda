@@ -51,7 +51,8 @@
             "hostPanel": "Panel del anfitrión",
             "venueBoard": "Tablero de locales",
             "experienceBoard": "Tablero de experiencias",
-            "reviews": "Reseñas"
+            "reviews": "Reseñas",
+            "reservations": "Reservas"
         }
     },
     "editorHub": {
@@ -314,7 +315,8 @@
         "experienceDashboard": "Tablero de experiencias",
         "addons": "Complementos",
         "receivedReviews": "Reseñas recibidas",
-        "referrals": "Referidos"
+        "referrals": "Referidos",
+        "reservations": "Mis reservas"
     },
     "doors": {
         "sectionLabel": "Descubrí más",
@@ -3026,5 +3028,32 @@
         "errorTitle": "No pudimos cargar las reseñas",
         "errorDescription": "Probá de nuevo en unos segundos.",
         "retry": "Reintentar"
+    },
+    "reservations": {
+        "title": "Mis reservas",
+        "description": "Seguí tus solicitudes de mesa o VIP y cancelá las que ya no necesites.",
+        "empty": "Todavía no hiciste reservas.",
+        "emptyHint": "Cuando pidas una mesa o un VIP desde la ficha de un local, la vas a ver acá.",
+        "discover": "Ver comer y salir",
+        "loading": "Cargando tus reservas...",
+        "errorTitle": "No pudimos cargar tus reservas",
+        "errorDescription": "Probá de nuevo en unos minutos.",
+        "retry": "Reintentar",
+        "code": "Código {{code}}",
+        "when": "{{date}} a las {{time}}",
+        "people_one": "{{count}} persona",
+        "people_other": "{{count}} personas",
+        "cancel": "Cancelar reserva",
+        "cancelling": "Cancelando...",
+        "cancelConfirm": "Confirmar cancelación",
+        "keep": "Mantener",
+        "cancelDeadline": "Podés cancelar hasta 2 horas antes de la llegada.",
+        "cancelClosed": "Ya no se puede cancelar desde acá. Comunicate con el local.",
+        "cancelledNow": "Cancelamos tu reserva.",
+        "cancelFailed": "No pudimos cancelar. Probá de nuevo.",
+        "decisionNote": "Motivo del local: {{note}}",
+        "yourNote": "Tu nota: {{note}}",
+        "pendingHint": "El local te responde en hasta 24 horas.",
+        "viewVenue": "Ver el local"
     }
 }

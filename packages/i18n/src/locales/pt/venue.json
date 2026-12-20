@@ -673,5 +673,120 @@
             "entryPaidFrom": "A partir de {{price}}",
             "hours": "Horários"
         }
+    },
+    "reservations": {
+        "button": "Fazer reserva",
+        "signInCta": "Entre para reservar",
+        "title": "Reservar em {{name}}",
+        "requestNotice": "É uma solicitação. O local responde em até 24 horas.",
+        "close": "Fechar",
+        "fields": {
+            "kind": "Tipo da reserva",
+            "date": "Data",
+            "dateHint": "Você pode reservar a partir de 2 horas e até 60 dias à frente.",
+            "time": "Horário de chegada",
+            "partySize": "Pessoas",
+            "phone": "Telefone de contato",
+            "phoneHint": "Com código do país, por exemplo +54 9 3442 123456.",
+            "note": "Observação para o local (opcional)",
+            "notePlaceholder": "Alergias, uma comemoração, uma preferência de lugar..."
+        },
+        "kinds": {
+            "TABLE": "Mesa",
+            "VIP": "VIP"
+        },
+        "availability": {
+            "idle": "Escolha a data e a quantidade para ver se há lugar.",
+            "checking": "Consultando disponibilidade...",
+            "available": "Há lugar nessa noite para essa quantidade.",
+            "unavailable": "Não há lugar nessa noite para essa quantidade. Tente outra data ou menos pessoas.",
+            "failed": "Não conseguimos consultar a disponibilidade. Você ainda pode enviar a solicitação."
+        },
+        "submit": "Enviar solicitação",
+        "submitting": "Enviando solicitação...",
+        "success": {
+            "title": "Solicitação enviada",
+            "body": "O local responde em até 24 horas. Avisamos por e-mail e você acompanha em Minha conta.",
+            "code": "Seu código: {{code}}",
+            "viewMine": "Ver minhas reservas"
+        },
+        "errors": {
+            "emailNotVerified": "Verifique seu e-mail para reservar. Enviamos uma mensagem quando você se cadastrou.",
+            "phoneInvalid": "Informe o telefone com código do país, por exemplo +54 9 3442 123456.",
+            "dateInvalid": "Escolha uma data entre 2 horas e 60 dias à frente.",
+            "timeRequired": "Informe o horário de chegada.",
+            "partySizeInvalid": "Informe quantas pessoas (de 1 a 50).",
+            "generic": "Não conseguimos enviar a solicitação. Tente novamente."
+        },
+        "status": {
+            "REQUESTED": "Pendente",
+            "CONFIRMED": "Reserva confirmada",
+            "REJECTED": "Recusada",
+            "EXPIRED": "Expirada sem resposta",
+            "CANCELLED_BY_GUEST": "Cancelada pelo cliente",
+            "CANCELLED_BY_VENUE": "Cancelada pelo local",
+            "CHECKED_IN": "Compareceu",
+            "NO_SHOW": "Não compareceu"
+        },
+        "panel": {
+            "title": "Reservas em {{name}}",
+            "description": "Responda às solicitações e registre a presença de cada noite.",
+            "breadcrumb": "Reservas recebidas",
+            "errorTitle": "Não conseguimos carregar as reservas",
+            "errorDescription": "Tente novamente em alguns minutos.",
+            "retry": "Tentar novamente",
+            "day": "Dia",
+            "previousDay": "Dia anterior",
+            "nextDay": "Dia seguinte",
+            "loading": "Carregando reservas...",
+            "pendingCount_one": "{{count}} solicitação pendente",
+            "pendingCount_other": "{{count}} solicitações pendentes",
+            "empty": "Não há reservas para este dia.",
+            "groupTime": "Chegada {{time}}",
+            "people_one": "{{count}} pessoa",
+            "people_other": "{{count}} pessoas",
+            "code": "Código {{code}}",
+            "phone": "Telefone",
+            "note": "Observação",
+            "decisionNote": "Motivo da decisão",
+            "noShowCount_one": "{{count}} ausência anterior neste local",
+            "noShowCount_other": "{{count}} ausências anteriores neste local",
+            "actions": {
+                "accept": "Aceitar",
+                "reject": "Recusar",
+                "cancel": "Cancelar a reserva",
+                "checkIn": "Registrar presença",
+                "noShow": "Registrar ausência"
+            },
+            "reason": {
+                "label": "Motivo (opcional, o cliente vê)",
+                "confirmReject": "Confirmar recusa",
+                "confirmCancel": "Confirmar cancelamento",
+                "back": "Voltar"
+            },
+            "actionFailed": "Não conseguimos aplicar a ação. Tente novamente.",
+            "readOnly": "Seu plano atual não inclui reservas. Você pode continuar atendendo as que já recebeu, mas novos pedidos não são aceitos.",
+            "passwordNotice": {
+                "title": "Proteja o acesso a esta conta",
+                "body": "Não compartilhe sua senha com a equipe. Quem atende as reservas deve usar o próprio acesso, para que ninguém mais possa alterar o seu local."
+            },
+            "noEmailNote": "Por privacidade, não mostramos o e-mail do cliente. Entre em contato pelo telefone que ele deixou."
+        },
+        "settings": {
+            "title": "Reservas de mesa ou VIP",
+            "description": "Defina quantas pessoas você pode receber por noite. As solicitações pendentes também ocupam lugar.",
+            "enabled": "Receber solicitações de reserva",
+            "capacity": "Capacidade por noite (pessoas)",
+            "capacityHint": "Um único número para todo o local, de 1 a 5000.",
+            "save": "Salvar",
+            "saving": "Salvando...",
+            "saved": "Configuração de reservas salva.",
+            "saveFailed": "Não conseguimos salvar. Tente novamente.",
+            "capacityInvalid": "Informe um número inteiro entre 1 e 5000.",
+            "lockedMessage": "As reservas estão disponíveis a partir do plano {{plan}}.",
+            "lockedMessageNoPlan": "As reservas ainda não estão incluídas em nenhum plano.",
+            "openPanel": "Ver as reservas recebidas",
+            "loadFailed": "Não conseguimos carregar a configuração."
+        }
     }
 }

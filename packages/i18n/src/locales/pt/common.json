@@ -183,7 +183,18 @@
         "TRIAL_ENDED": "Seu período de teste terminou.",
         "CEILING_REACHED": "Este código ultrapassa o limite de extensão do seu período de teste.",
         "REDEMPTION_KEY_CONFLICT": "Esta extensão conflita com um resgate anterior.",
-        "PURCHASE_IDENTITY_BUSY": "Outra compra deste complemento estava sendo atualizada agora. Tente novamente em alguns segundos."
+        "PURCHASE_IDENTITY_BUSY": "Outra compra deste complemento estava sendo atualizada agora. Tente novamente em alguns segundos.",
+        "NO_AVAILABILITY": "Não há mais lugar nessa noite para essa quantidade de pessoas.",
+        "INVALID_TRANSITION": "Essa reserva já mudou de estado. Atualize a lista.",
+        "TOO_LATE_TO_CANCEL": "Não é mais possível cancelar: faltam menos de 2 horas para a chegada.",
+        "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "Este local não oferece esse tipo de reserva.",
+        "OUTSIDE_BOOKING_WINDOW": "Essa data está fora do intervalo permitido (de 2 horas até 60 dias).",
+        "RESERVATIONS_DISABLED": "Este local não está recebendo reservas no momento.",
+        "PARTY_SIZE_EXCEEDS_CAPACITY": "Essa quantidade de pessoas supera a capacidade do local.",
+        "OUTSIDE_OPENING_HOURS": "O local está fechado nesse horário.",
+        "PENDING_LIMIT_REACHED": "Você já tem 3 solicitações pendentes neste local. Aguarde uma resposta.",
+        "DUPLICATE_REQUEST": "Você já enviou uma solicitação igual. Confira em Minhas reservas.",
+        "HAS_CONFIRMED_RESERVATIONS": "O local tem reservas confirmadas. Cancele-as antes de excluí-lo."
     },
     "filters": "Filtros",
     "filterChips": {
