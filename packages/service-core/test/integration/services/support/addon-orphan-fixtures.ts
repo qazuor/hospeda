@@ -42,7 +42,7 @@ export const ORPHAN_VERTICAL = 'accommodation';
 /** The instant every orphanhood test reads as "now". */
 export const orphanNow = new Date('2026-10-13T12:00:00.000Z');
 
-type ScopeType = 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+type ScopeType = 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
 
 /** A fresh owner. */
 export async function seedOrphanOwner(tx: DrizzleClient): Promise<{ readonly userId: string }> {

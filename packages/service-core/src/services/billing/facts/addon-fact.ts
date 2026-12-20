@@ -39,7 +39,7 @@ export interface AddonFactSubject {
     readonly addonVersionId: string;
     readonly addonProductId: string;
     readonly chargeKind: 'UNA_VEZ' | 'PERIODICO';
-    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
     readonly vertical?: VerticalEnum;
     readonly subscriptionId?: string;
 }

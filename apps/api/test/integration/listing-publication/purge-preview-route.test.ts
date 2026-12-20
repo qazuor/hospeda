@@ -167,15 +167,13 @@ describe('TEST:B13a:3a AC:B13a:4 the purge preview names what the listing loses'
                 name: `${status} add-on`
             });
         }
-        for (const scopeType of ['USER', 'GLOBAL'] as const) {
-            await seed({
-                ownerId: owner.id,
-                targetId: null,
-                scopeType,
-                vertical: VerticalEnum.ACCOMMODATION,
-                name: `${scopeType} add-on`
-            });
-        }
+        await seed({
+            ownerId: owner.id,
+            targetId: null,
+            scopeType: 'USER',
+            vertical: VerticalEnum.ACCOMMODATION,
+            name: 'USER add-on'
+        });
         await seed({
             ownerId: owner.id,
             targetId: listingId,

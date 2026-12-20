@@ -27,7 +27,7 @@ const principals: string[] = [];
 
 /** Create a real grant over a seeded paid addon, optionally cancelling a paid principal. */
 export async function createRevokeScenario(input: {
-    readonly scopeType?: 'USER' | 'GLOBAL';
+    readonly scopeType?: 'USER';
     readonly compatibleVerticals?: readonly string[];
     readonly withPrincipal?: boolean;
     readonly withAddon?: boolean;

@@ -64,7 +64,7 @@ import {
     ensureAccommodationCatalog,
     MATRIX_NOW
 } from '../listing-publication/publication-routes.helpers';
-import { deleteAddonInstances, seedUserAndGlobalAddons } from './real-coverage-addon-fixtures';
+import { deleteAddonInstances, seedUserAddons } from './real-coverage-addon-fixtures';
 import {
     G_R2_C_CASE,
     type RealCoverageCaseHarness,
@@ -212,7 +212,7 @@ async function makeDbHarness(args: {
             activeSubscription: seedActiveSubscription,
             // The bootstrap ignores these rows; that is why it fails the G-R2-C case.
             compatibleAddons: async (who) => {
-                const { instanceIds } = await seedUserAndGlobalAddons(who);
+                const { instanceIds } = await seedUserAddons(who);
                 createdAddonInstanceIds.push(...instanceIds);
             }
         },

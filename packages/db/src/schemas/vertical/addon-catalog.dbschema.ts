@@ -22,9 +22,10 @@ export type AddonValidity = (typeof ADDON_VALIDITIES)[number];
 
 /**
  * What an addon version applies to (contract §2.7, native scope names): one
- * listing, one vertical subscription, the person, or the whole platform.
+ * listing, one vertical subscription, or the person across every compatible vertical of its product. (HOS-2669: the former
+ * `GLOBAL` scope behaved exactly like `USER` and was removed.)
  */
-export const ADDON_SCOPE_TYPES = ['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL'] as const;
+export const ADDON_SCOPE_TYPES = ['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER'] as const;
 /** One addon scope type. */
 export type AddonScopeType = (typeof ADDON_SCOPE_TYPES)[number];
 

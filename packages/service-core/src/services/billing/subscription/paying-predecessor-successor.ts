@@ -157,7 +157,7 @@ async function readPredecessor({
  * «Pagando» of a principal (`NUCLEO/01` §2, B/16 §2.2, `03-maquinas` A1 and §3.2): it has a
  * credited payment of its own, or it is the successor of a predecessor that was paying. The
  * definition is recursive, so the succession chain is walked back until a row with a credited
- * payment (paying) or a row with no predecessor (not paying). A1, the USER/GLOBAL orphanhood
+ * payment (paying) or a row with no predecessor (not paying). A1, the USER orphanhood
  * read and the S4/S16 guards all read this one predicate (owner, HOS-2224).
  *
  * Each hop reads the predecessor by the row's `sucede_a` or, once the succession was closed,

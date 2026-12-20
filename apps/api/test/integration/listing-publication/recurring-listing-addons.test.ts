@@ -56,7 +56,7 @@ async function listing(ownerId: string): Promise<string> {
 async function seededSource(args: {
     ownerId: string;
     targetId: string | null;
-    scopeType: 'LISTING' | 'GLOBAL' | 'USER';
+    scopeType: 'LISTING' | 'USER';
     name: string;
     until: Date | 'NO_KNOWN_DATE';
 }) {
@@ -126,13 +126,6 @@ describe('TEST:B13b:1 TEST:B13b:2 AC:B13b:1 AC:B13b:2 the recurring features on 
             name: 'Una vez',
             until: new Date('2026-12-01T00:00:00.000Z')
         });
-        const global = await seededSource({
-            ownerId: owner.id,
-            targetId: null,
-            scopeType: 'GLOBAL',
-            name: 'Global',
-            until: 'NO_KNOWN_DATE'
-        });
         const user = await seededSource({
             ownerId: owner.id,
             targetId: null,
@@ -142,7 +135,7 @@ describe('TEST:B13b:1 TEST:B13b:2 AC:B13b:1 AC:B13b:2 the recurring features on 
         });
         coverageByOwner.set(owner.id, {
             covered: true,
-            sources: [bSource, once, global, aSource, user]
+            sources: [bSource, once, aSource, user]
         });
         const notices = await listListingNotices({
             userId: owner.id,

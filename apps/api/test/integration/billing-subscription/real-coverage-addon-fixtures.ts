@@ -28,13 +28,13 @@ const INSTANCE_STARTS_AT = new Date('2026-10-03T10:00:00.000Z');
  * given vertical.
  *
  * @param args.ownerId - The person who owns the instance
- * @param args.scopeType - `USER` or `GLOBAL`
+ * @param args.scopeType - `USER`
  * @param args.compatibleVertical - The only vertical the product declares compatible
  * @returns `{ instanceId }`, for cleanup
  */
 async function seedCompatibleAddonInstance(args: {
     readonly ownerId: string;
-    readonly scopeType: 'USER' | 'GLOBAL';
+    readonly scopeType: 'USER';
     readonly compatibleVertical: VerticalEnum;
 }): Promise<{ readonly instanceId: string }> {
     return getDb().transaction(async (tx) => {
@@ -84,19 +84,19 @@ async function seedCompatibleAddonInstance(args: {
 }
 
 /**
- * Seeds a `USER` and a `GLOBAL` addon instance of the person, both of products
+ * Seeds a `USER` addon instance of the person, of a product
  * compatible ONLY with `compatibleVertical`.
  *
- * @param args.userId - The person who owns both instances
- * @param args.compatibleVertical - The only vertical both products declare compatible
+ * @param args.userId - The person who owns the instance
+ * @param args.compatibleVertical - The only vertical the product declares compatible
  * @returns `{ instanceIds }`, for cleanup
  */
-export async function seedUserAndGlobalAddons(args: {
+export async function seedUserAddons(args: {
     readonly userId: string;
     readonly compatibleVertical: VerticalEnum;
 }): Promise<{ readonly instanceIds: readonly string[] }> {
     const instanceIds: string[] = [];
-    for (const scopeType of ['USER', 'GLOBAL'] as const) {
+    for (const scopeType of ['USER'] as const) {
         const { instanceId } = await seedCompatibleAddonInstance({
             ownerId: args.userId,
             scopeType,

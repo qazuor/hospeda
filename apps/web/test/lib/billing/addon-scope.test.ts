@@ -21,8 +21,7 @@ describe('describeAddonScope', () => {
     it.each([
         ['LISTING', 'listing'],
         ['VERTICAL_SUBSCRIPTION', 'subscription'],
-        ['USER', 'account'],
-        ['GLOBAL', 'account']
+        ['USER', 'account']
     ] as const)('maps %s to the «%s» way of attaching', (scopeType, how) => {
         // Act
         const result = describeAddonScope({
@@ -61,12 +60,6 @@ describe('describeAddonScope', () => {
                 verticals: ['experience', 'accommodation', 'venue'],
                 allVerticals: ALL
             }).appliesTo
-        ).toEqual({ kind: 'all' });
-    });
-
-    it('says «all» for a GLOBAL scope whatever its verticals', () => {
-        expect(
-            describeAddonScope({ scopeType: 'GLOBAL', verticals: [], allVerticals: ALL }).appliesTo
         ).toEqual({ kind: 'all' });
     });
 

@@ -677,7 +677,7 @@ describe('TEST:B9a:4 — S20 converts paid addons in grant order', () => {
         ['LISTING', ORPHAN_VERTICAL, true],
         ['LISTING', 'venue', false],
         ['USER', ORPHAN_VERTICAL, true],
-        ['GLOBAL', 'venue', false]
+        ['USER', 'venue', false]
     ] as const)('h — TEST:B9a:4 scope %s with compatible/target vertical %s converts=%s', async (scope, targetVertical, converts) =>
         withServiceTestTransaction(async (tx) => {
             const { userId } = await seedOrphanOwner(tx);

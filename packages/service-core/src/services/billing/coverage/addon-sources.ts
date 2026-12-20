@@ -2,7 +2,7 @@
  * The `ADDON` source of billing's real `coverage()` (contract §2.4, §2.6,
  * §2.7; AC:B4:7, AC:B4:8): one source per live addon instance of the person
  * that reaches the vertical asked about, read from `addon_instance` and
- * `addon_product`. Watched by `G-R2-C`: a `USER`/`GLOBAL` instance is emitted
+ * `addon_product`. Watched by `G-R2-C`: a `USER` instance is emitted
  * only in the compatible verticals of its product.
  */
 import type { CoverageArgs, CoverageSource } from '@repo/billing-verticals-contract';
@@ -56,7 +56,7 @@ function requiredTarget(args: { readonly instance: AddonInstanceRow }): string {
  *
  * Reads the person's `ACTIVE` instances; the scope type and validity come
  * from `políticaDeAddon` of the ANCHORED version (never from
- * `addon_product.version_id`, B/02 §2.4). By scope type: `USER`/`GLOBAL` are
+ * `addon_product.version_id`, B/02 §2.4). By scope type: `USER` are
  * emitted only when the product declares the vertical compatible (contract
  * §2.7); `VERTICAL_SUBSCRIPTION` travels as `VERTICAL` when the targeted
  * subscription is of this vertical; `LISTING` carries its listing when `ficha`
@@ -98,7 +98,6 @@ export async function resolveAddonSources(args: {
     ): Promise<Placement> => {
         switch (scopeType) {
             case 'USER':
-            case 'GLOBAL':
                 if (instance.product.compatibleVerticals.includes(args.vertical)) {
                     return { scope: scopeType, target: null };
                 }

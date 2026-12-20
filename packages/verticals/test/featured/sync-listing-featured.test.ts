@@ -19,7 +19,7 @@ const listingSource = (target: string, version = 'boost-v1') =>
         charged: null,
         floor: null
     });
-const scopedSource = (scope: 'VERTICAL' | 'USER' | 'GLOBAL') =>
+const scopedSource = (scope: 'VERTICAL' | 'USER') =>
     CoverageSourceSchema.parse({
         type: 'ADDON',
         reference: { kind: 'ADDON_VERSION', addonVersionId: 'boost-v1' },
@@ -197,8 +197,7 @@ describe('HOS-1718 a live LISTING boost features its listing and nothing else', 
 
     it.each([
         'VERTICAL',
-        'USER',
-        'GLOBAL'
+        'USER'
     ] as const)('a featured_listing grant with %s scope features no listing without a live title', async (scope) => {
         // Arrange
         const h = harness({ sources: [scopedSource(scope)] });

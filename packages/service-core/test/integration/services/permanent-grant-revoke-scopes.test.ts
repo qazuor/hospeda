@@ -14,7 +14,7 @@ import {
 afterAll(closeServiceTestPool);
 afterEach(retireScopeRevokeScenarios);
 
-const scopes = ['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL'] as const;
+const scopes = ['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER'] as const;
 
 async function instance(instanceId: string) {
     const [row] = await getServiceTestDb()
@@ -45,8 +45,7 @@ describe('TEST:B5:13 AC:B5:26 — revoking a grant turns off the addon its ancho
     it.each(scopes)('%s: the titled addon is cancelled by revocation', async (scopeType) => {
         const s = await createScopeRevokeScenario({
             scopeType,
-            withPayingPrincipalIn:
-                scopeType === 'USER' || scopeType === 'GLOBAL' ? VerticalEnum.VENUE : undefined
+            withPayingPrincipalIn: scopeType === 'USER' ? VerticalEnum.VENUE : undefined
         });
         const before = await instance(s.addon.instanceId);
         expect(before).toMatchObject({
@@ -59,7 +58,7 @@ describe('TEST:B5:13 AC:B5:26 — revoking a grant turns off the addon its ancho
             expect(await status(s.targetPrincipalId!)).toBe('CANCELLED');
             expect(before.status).toBe('ACTIVE');
         }
-        if (scopeType === 'USER' || scopeType === 'GLOBAL') {
+        if (scopeType === 'USER') {
             expect(s.payingPrincipalId).toBeDefined();
             expect(await status(s.payingPrincipalId!)).toBe('ACTIVE');
             expect(
@@ -93,7 +92,7 @@ describe('TEST:B5:13 AC:B5:26 — revoking a grant turns off the addon its ancho
             .map(([event]) => event)
             .filter((event) => event.userId === s.userId && event.sourceType === 'ADDON');
         expect(addonNotices.map(({ vertical }) => vertical).sort()).toEqual(
-            (scopeType === 'USER' || scopeType === 'GLOBAL'
+            (scopeType === 'USER'
                 ? [VerticalEnum.ACCOMMODATION, VerticalEnum.VENUE]
                 : [VerticalEnum.ACCOMMODATION]
             ).sort()

@@ -45,7 +45,7 @@ describe('AC:B10:11 TEST:B10:13 hidden listing notice decision', () => {
         ).toBe(expected);
     });
 
-    it.each(['USER', 'GLOBAL', 'VERTICAL_SUBSCRIPTION'] as const)('skips %s scope', (scopeType) => {
+    it.each(['USER', 'VERTICAL_SUBSCRIPTION'] as const)('skips %s scope', (scopeType) => {
         expect(
             hiddenListingNoticeKind({
                 scopeType,

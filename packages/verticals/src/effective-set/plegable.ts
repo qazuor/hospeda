@@ -16,7 +16,7 @@ import type { FoldableSource } from './types';
  * Whether the set carries a live TITLE that is not a TRIAL.
  *
  * A running trial IS a TITLE (contract §2.4), but it does not admit complements:
- * an ADDON `USER` or `GLOBAL` bought with another vertical's subscription would
+ * an ADDON `USER` bought with another vertical's subscription would
  * then add in the trial's vertical, which the trial's own rule forbids
  * (`V/11` §5.3). Without a title like this one, the complements are discarded
  * before any of the four strategies folds them.

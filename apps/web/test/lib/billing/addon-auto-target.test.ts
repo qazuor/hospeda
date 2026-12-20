@@ -84,7 +84,7 @@ describe('resolveAutoSelectedTarget (D-2)', () => {
         ).toBe(true);
     });
 
-    it.each(['USER', 'GLOBAL'] as const)('resolves a %s add-on to the account', (scopeType) => {
+    it.each(['USER'] as const)('resolves a %s add-on to the account', (scopeType) => {
         expect(
             resolveAutoSelectedTarget({
                 ...base,

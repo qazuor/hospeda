@@ -341,7 +341,7 @@ describe('TEST:B10:10 AC:B10:9 LISTA:B10 cut clauses re-run on A1 rows (B5, B9a)
         ).toHaveLength(1);
     });
 
-    it('LISTA:B10 clause 11 4d un `USER`/`GLOBAL` sin principal viva y pagando ni ancla viva en sus verticales compatibles queda huérfano (unpaid live principal)', async () => {
+    it('LISTA:B10 clause 11 4d un `USER` sin principal viva y pagando ni ancla viva en sus verticales compatibles queda huérfano (unpaid live principal)', async () => {
         const h = await activeRecurringExitFixture('USER', ['accommodation', 'venue']);
         const unpaidId = await authorizedUnpaidExitPrincipal({ f: h.f });
         const [unpaid] = await getServiceTestDb()
@@ -394,7 +394,7 @@ describe('TEST:B10:10 AC:B10:9 LISTA:B10 cut clauses re-run on A1 rows (B5, B9a)
         ).toHaveLength(1);
     });
 
-    it('LISTA:B10 clause 11 4d un `USER`/`GLOBAL` sin principal viva y pagando ni ancla viva en sus verticales compatibles queda huérfano (unpaid successor)', async () => {
+    it('LISTA:B10 clause 11 4d un `USER` sin principal viva y pagando ni ancla viva en sus verticales compatibles queda huérfano (unpaid successor)', async () => {
         const h = await activeRecurringExitFixture('USER', ['accommodation', 'venue']);
         const predecessorId = await authorizedUnpaidExitPrincipal({ f: h.f });
         // Seed only the non-paying predecessor state and link: startSuccession would request

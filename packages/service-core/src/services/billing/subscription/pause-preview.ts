@@ -187,9 +187,7 @@ export async function previewPause(
             )
             .map((candidate) => candidate.name);
         const account = candidates
-            .filter(
-                (candidate) => candidate.scopeType === 'USER' || candidate.scopeType === 'GLOBAL'
-            )
+            .filter((candidate) => candidate.scopeType === 'USER')
             .map((candidate) => ({ name: candidate.name, pauses: selectedIds.has(candidate.id) }));
         const expectedEndAtByMonths: Record<number, string> = {};
         for (let months = 1; months <= max; months++)

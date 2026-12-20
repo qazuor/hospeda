@@ -249,10 +249,10 @@ async function purchaseAddonOnce(
     const policy = await ports.addonPolicy({ addonVersionId: product.versionId });
     if (request.expectedAddonVersionId !== product.versionId || policy.addonId !== product.addonId)
         return { outcome: 'REFUSED', reason: 'ADDON_VERSION_NOT_CURRENT' };
-    if ((policy.scopeType === 'USER' || policy.scopeType === 'GLOBAL') && request.targetId !== null)
+    if (policy.scopeType === 'USER' && request.targetId !== null)
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
-            'Target must be null for person or global addons'
+            'Target must be null for person addons'
         );
     const now = ports.clock.now();
     const pagePurchase = chargeKindOf(product) === 'UNA_VEZ';

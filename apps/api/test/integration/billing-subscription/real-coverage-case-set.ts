@@ -15,8 +15,8 @@
  * plugs the grants in (B4 "Lista cuando", clause 3).
  *
  * The G-R2-C case of the real ADDON source runs here, over seeded rows (B4
- * "Lista cuando", clause 7; AC:B4:8, AC:B4:10): a `USER` and a `GLOBAL` addon
- * appear as sources in the vertical their product declares compatible and in
+ * "Lista cuando", clause 7; AC:B4:8, AC:B4:10): a `USER` addon
+ * appears as a source in the vertical its product declares compatible and in
  * no other. It asserts BOTH halves: a case asserting only the absence would
  * pass against the bootstrap too, and prove nothing.
  *
@@ -49,8 +49,7 @@ export interface RealCoverageCaseHarness {
          */
         readonly activeSubscription: (args: UserVerticalArgs) => Promise<void>;
         /**
-         * A live `USER` addon and a live `GLOBAL` addon of that person, both
-         * of products compatible ONLY with `compatibleVertical` (G-R2-C).
+         * A live `USER` addon of that person, of a product compatible ONLY with `compatibleVertical` (G-R2-C).
          */
         readonly compatibleAddons: (args: {
             userId: string;
@@ -69,7 +68,7 @@ const OTHER_VERTICAL = VerticalEnum.VENUE;
 
 /** The name of the G-R2-C case (B4 "Lista cuando", clause 7), exact: the exit test looks it up. */
 export const G_R2_C_CASE =
-    'a USER and a GLOBAL addon appear only in the verticals their product declares compatible (G-R2-C)';
+    'a USER addon appears only in the verticals its product declares compatible (G-R2-C)';
 
 /** Asserts the response validates against the contract; returns it typed. */
 function expectValid(args: {
@@ -155,8 +154,8 @@ export function realCoverageCaseSet(
                     .filter((source) => source.type === 'ADDON')
                     .map((source) => source.scope)
                     .sort(),
-                'a USER and a GLOBAL ADDON source in the vertical their product declares compatible'
-            ).toEqual(['GLOBAL', 'USER']);
+                'a USER ADDON source in the vertical its product declares compatible'
+            ).toEqual(['USER']);
             expect(
                 other.sources.filter((source) => source.type === 'ADDON'),
                 'no ADDON source in a vertical their product does not declare compatible'

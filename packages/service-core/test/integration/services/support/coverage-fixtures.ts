@@ -146,7 +146,7 @@ export async function seedCoverageAddon(
     input: {
         readonly versions: readonly {
             readonly validity: 'FIXED_DAYS' | 'WHILE_SUBSCRIPTION_ALIVE';
-            readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+            readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         }[];
     }
 ): Promise<{ readonly addonId: string; readonly versionIds: string[] }> {

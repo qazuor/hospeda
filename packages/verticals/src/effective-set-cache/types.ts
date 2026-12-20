@@ -9,7 +9,7 @@ export interface RedisLike {
 
 /**
  * Serializes only the `user + vertical` part of the effective set: sources with
- * VERTICAL, USER and GLOBAL scope, excluding the LISTING delta. V3.4's snapshot
+ * VERTICAL and USER scope, excluding the LISTING delta. V3.4's snapshot
  * must retain `userId`, `vertical`, raw key values, `hasLiveNonTrialTitle` and
  * each key's strategy needed to fold the listing delta. On decode, rehydrate
  * values with `scopeKeyValues`; never expose a flat map, which would discard

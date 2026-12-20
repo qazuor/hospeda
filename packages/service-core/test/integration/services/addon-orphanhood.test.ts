@@ -334,11 +334,11 @@ describe('HOS-1545 TEST:B5:13 AC:B5:25 A5 cancels only the effectively orphaned 
         });
     });
 
-    it('(i) USER/GLOBAL compatible with V and W: only a live AND paying principal (or anchor) relieves it', async () => {
+    it('(i) USER compatible with V and W: only a live AND paying principal (or anchor) relieves it', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ports } = orphanPorts(tx);
             const scenario = async (input: {
-                readonly scopeType: 'USER' | 'GLOBAL';
+                readonly scopeType: 'USER';
                 readonly compatibleVerticals: readonly string[];
                 readonly arrangeW: (userId: string) => Promise<void>;
             }) => {
@@ -385,7 +385,7 @@ describe('HOS-1545 TEST:B5:13 AC:B5:25 A5 cancels only the effectively orphaned 
 
             // W ACTIVE without payment and without a paying predecessor: orphaned
             const unpaid = await scenario({
-                scopeType: 'GLOBAL',
+                scopeType: 'USER',
                 compatibleVerticals: [V, W],
                 arrangeW: async (userId) => {
                     await seedPrincipal(tx, { userId, vertical: W, status: 'ACTIVE' });
@@ -419,7 +419,7 @@ describe('HOS-1545 TEST:B5:13 AC:B5:25 A5 cancels only the effectively orphaned 
 
             // W PAUSED with a payment: a live row, relieved
             const paused = await scenario({
-                scopeType: 'GLOBAL',
+                scopeType: 'USER',
                 compatibleVerticals: [V, W],
                 arrangeW: async (userId) => {
                     const w = await seedPrincipal(tx, {

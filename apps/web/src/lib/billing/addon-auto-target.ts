@@ -48,8 +48,7 @@ export function resolveAutoSelectedTarget<TListing extends { readonly listingId:
     readonly listingTargets: readonly TListing[];
     readonly activeInstances: readonly ActiveAddonInstance[];
 }): AutoSelectedTarget<TListing> {
-    if (input.scopeType === 'USER' || input.scopeType === 'GLOBAL')
-        return { auto: true, kind: 'account' };
+    if (input.scopeType === 'USER') return { auto: true, kind: 'account' };
     const notActive = (targetId: string) =>
         !isAddonActiveOnTarget({ active: input.activeInstances, slug: input.slug, targetId });
     if (input.scopeType === 'VERTICAL_SUBSCRIPTION') {

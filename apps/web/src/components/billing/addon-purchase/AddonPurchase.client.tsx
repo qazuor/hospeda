@@ -186,7 +186,7 @@ export function AddonPurchase(input: {
             setError(null);
             setPurchasesPaused(false);
             const base = { scopeType: selected.scopeType, slug: selected.slug, activeInstances };
-            if (selected.scopeType === 'USER' || selected.scopeType === 'GLOBAL') {
+            if (selected.scopeType === 'USER') {
                 const resolved = resolveAutoSelectedTarget<AddonTarget>({
                     ...base,
                     subscriptionTargets: [],

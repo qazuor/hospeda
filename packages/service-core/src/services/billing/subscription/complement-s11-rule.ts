@@ -140,7 +140,7 @@ export async function cancelComplementsByS11Rule(
     const decided: DecidedComplementCancellation[] = [];
     for (const target of selection.targets) {
         let serviceEndsAt = principal.serviceEndsAt;
-        if (target.scopeType === 'USER' || target.scopeType === 'GLOBAL') {
+        if (target.scopeType === 'USER') {
             const compatible = [...new Set([...target.compatibleVerticals, principal.vertical])];
             const anchors = await tx
                 .select({ serviceEndsAt: subscriptions.serviceEndsAt })

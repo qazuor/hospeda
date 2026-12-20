@@ -6,7 +6,7 @@ const Policy = z.object({
     addonId: Id,
     validity: z.enum(['FIXED_DAYS', 'WHILE_SUBSCRIPTION_ALIVE']),
     validityDays: z.int().positive().nullable(),
-    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL'])
+    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER'])
 });
 
 /** Request for the action 20 publication preview. */

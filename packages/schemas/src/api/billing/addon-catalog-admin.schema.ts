@@ -3,7 +3,7 @@ import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
 
 const Id = z.uuid();
 const Validity = z.enum(['FIXED_DAYS', 'WHILE_SUBSCRIPTION_ALIVE']);
-const ScopeType = z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']);
+const ScopeType = z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER']);
 const ChargeKind = z.enum(['UNA_VEZ', 'PERIODICO']);
 const Cycle = z.enum(['monthly', 'quarterly', 'semiannual', 'annual']);
 const Limit = z.strictObject({ key: z.string().min(1).max(64), value: z.int().nonnegative() });

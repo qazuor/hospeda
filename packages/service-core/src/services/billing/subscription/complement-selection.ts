@@ -14,7 +14,7 @@ import { type AddonScopeType, findOrphanhoodCandidates } from '../addon/addon-or
 import { permanentGrantLiveAnchors } from '../grant/permanent-grant-live-anchors.js';
 import type { ComplementPolicyPorts } from './complement-ports.js';
 
-/** RESUME treats the ACTIVE principal passed by S7 as the title for USER/GLOBAL; it does not require absence of another compatible principal or anchor. */
+/** RESUME treats the ACTIVE principal passed by S7 as the title for USER; it does not require absence of another compatible principal or anchor. */
 /** Rule-specific exclusions for a supporting principal. */
 export type ComplementRule = 'PAUSE' | 'CANCEL' | 'RESUME';
 /** Status of the complement subscription selected by the caller. */
@@ -103,12 +103,8 @@ export async function selectComplementTargets(
             !candidate.complementSubscriptionId
         )
             continue;
-        if (onlyUserWide && candidate.scopeType !== 'USER' && candidate.scopeType !== 'GLOBAL')
-            continue;
-        if (
-            (candidate.scopeType === 'USER' || candidate.scopeType === 'GLOBAL') &&
-            rule !== 'RESUME'
-        ) {
+        if (onlyUserWide && candidate.scopeType !== 'USER') continue;
+        if (candidate.scopeType === 'USER' && rule !== 'RESUME') {
             let supportedElsewhere = false;
             const anchors = ports.liveAnchors ?? permanentGrantLiveAnchors;
             for (const vertical of candidate.compatibleVerticals) {

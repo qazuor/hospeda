@@ -121,7 +121,7 @@ describe('TEST:B4:6 the real ADDON source answers from the data (AC:B4:7)', () =
             // Arrange
             const { userId } = await seedCoverageUser(tx);
             const addon = await seedCoverageAddon(tx, {
-                versions: [{ validity: 'WHILE_SUBSCRIPTION_ALIVE', scopeType: 'GLOBAL' }]
+                versions: [{ validity: 'WHILE_SUBSCRIPTION_ALIVE', scopeType: 'USER' }]
             });
             const versionId = addon.versionIds[0] ?? '';
             const { productId } = await seedCoverageAddonProduct(tx, {
@@ -150,7 +150,7 @@ describe('TEST:B4:6 the real ADDON source answers from the data (AC:B4:7)', () =
             expect(sources).toEqual([
                 addonSource({
                     addonVersionId: versionId,
-                    scope: 'GLOBAL',
+                    scope: 'USER',
                     since: createdAt,
                     until: 'NO_KNOWN_DATE'
                 })
@@ -274,38 +274,23 @@ describe('TEST:B4:6 the real ADDON source answers from the data (AC:B4:7)', () =
     });
 });
 
-describe('TEST:B4:7 USER and GLOBAL addons only in compatible verticals (AC:B4:8)', () => {
-    it('a USER and a GLOBAL of a product compatible only with accommodation appear there and not in venue', async () => {
+describe('TEST:B4:7 USER addons only in compatible verticals (AC:B4:8)', () => {
+    it('a USER of a product compatible only with accommodation appear there and not in venue', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange
             const { userId } = await seedCoverageUser(tx);
             const userAddon = await seedCoverageAddon(tx, {
                 versions: [{ validity: 'WHILE_SUBSCRIPTION_ALIVE', scopeType: 'USER' }]
             });
-            const globalAddon = await seedCoverageAddon(tx, {
-                versions: [{ validity: 'WHILE_SUBSCRIPTION_ALIVE', scopeType: 'GLOBAL' }]
-            });
             const userVersion = userAddon.versionIds[0] ?? '';
-            const globalVersion = globalAddon.versionIds[0] ?? '';
             const userProduct = await seedCoverageAddonProduct(tx, {
                 addonId: userAddon.addonId,
                 versionId: userVersion,
                 compatibleVerticals: ['accommodation']
             });
-            const globalProduct = await seedCoverageAddonProduct(tx, {
-                addonId: globalAddon.addonId,
-                versionId: globalVersion,
-                compatibleVerticals: ['accommodation']
-            });
             await seedCoverageAddonInstance(tx, {
                 productId: userProduct.productId,
                 addonVersionId: userVersion,
-                ownerId: userId,
-                startsAt
-            });
-            await seedCoverageAddonInstance(tx, {
-                productId: globalProduct.productId,
-                addonVersionId: globalVersion,
                 ownerId: userId,
                 startsAt
             });
@@ -325,18 +310,12 @@ describe('TEST:B4:7 USER and GLOBAL addons only in compatible verticals (AC:B4:8
             });
 
             // Assert
-            expect(accommodation.sources).toHaveLength(2);
+            expect(accommodation.sources).toHaveLength(1);
             expect(accommodation.sources).toEqual(
                 expect.arrayContaining([
                     addonSource({
                         addonVersionId: userVersion,
                         scope: 'USER',
-                        since: startsAt,
-                        until: 'NO_KNOWN_DATE'
-                    }),
-                    addonSource({
-                        addonVersionId: globalVersion,
-                        scope: 'GLOBAL',
                         since: startsAt,
                         until: 'NO_KNOWN_DATE'
                     })

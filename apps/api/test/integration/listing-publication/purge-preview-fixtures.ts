@@ -8,7 +8,7 @@ let fixtureOrder = 0;
 export async function seedPurgePreviewAddon(args: {
     readonly ownerId: string;
     readonly targetId: string | null;
-    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
     readonly vertical: VerticalEnum;
     readonly status?: 'PENDING_AUTHORIZATION' | 'ACTIVE' | 'CANCELLED' | 'EXPIRED' | 'ABANDONED';
     readonly chargeKind?: 'UNA_VEZ' | 'PERIODICO';

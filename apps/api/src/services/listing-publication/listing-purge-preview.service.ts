@@ -58,7 +58,6 @@ export async function readListingPurgePreview(input: {
                 break;
             case 'VERTICAL_SUBSCRIPTION':
             case 'USER':
-            case 'GLOBAL':
                 appliesToListing = false;
                 break;
             default: {

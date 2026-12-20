@@ -33,7 +33,7 @@ export const CoverageSourceTypeSchema = z.enum([
 export type CoverageSourceType = z.infer<typeof CoverageSourceTypeSchema>;
 
 /** The four transport scopes (contract §2.7). */
-export const CoverageScopeSchema = z.enum(['VERTICAL', 'LISTING', 'USER', 'GLOBAL']);
+export const CoverageScopeSchema = z.enum(['VERTICAL', 'LISTING', 'USER']);
 
 /** A transport scope. */
 export type CoverageScope = z.infer<typeof CoverageScopeSchema>;

@@ -164,7 +164,7 @@ export const BillingAnalyticsEventSchemas = {
     })
 } as const;
 
-const addonScopeType = z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']);
+const addonScopeType = z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER']);
 const addonCommon = {
     addon_instance_id: id,
     addon_id: id,

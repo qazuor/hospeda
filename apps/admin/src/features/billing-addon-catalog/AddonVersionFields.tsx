@@ -42,16 +42,14 @@ export function AddonVersionFields({
                             })
                         }
                     >
-                        {(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL'] as const).map(
-                            (value) => (
-                                <option
-                                    key={value}
-                                    value={value}
-                                >
-                                    {tr(`scopes.${value}`)}
-                                </option>
-                            )
-                        )}
+                        {(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER'] as const).map((value) => (
+                            <option
+                                key={value}
+                                value={value}
+                            >
+                                {tr(`scopes.${value}`)}
+                            </option>
+                        ))}
                     </select>
                 </label>
                 <label className="space-y-1 text-sm">

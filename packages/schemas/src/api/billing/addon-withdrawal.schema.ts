@@ -22,7 +22,7 @@ export const OwnerRecurringAddonSchema = z.object({
      * What the add-on attaches to (HOS-2988); drives the "how it applies" badge. Optional on the
      * wire so a web build that reads an API from before this field keeps working (deploy order).
      */
-    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']).optional(),
+    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER']).optional(),
     /** Verticals the add-on applies to; empty for an orphaned listing add-on that fits several. */
     verticals: z.array(z.string().min(1)).optional(),
     /** ISO date of the next charge of the add-on's own subscription; `null`/absent when unknown. */

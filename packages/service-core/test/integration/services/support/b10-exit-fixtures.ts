@@ -117,7 +117,7 @@ export async function pendingRecurringExitFixture() {
 
 /** Creates an active recurring addon through A1 and the fake-approved A2 path. */
 export async function activeRecurringExitFixture(
-    scopeType: 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL',
+    scopeType: 'VERTICAL_SUBSCRIPTION' | 'USER',
     verticals: readonly string[] = ['accommodation']
 ) {
     const f = await purchaseFixture({ scopeType, chargeKind: 'PERIODICO', verticals });

@@ -13,10 +13,9 @@ import {
 afterAll(closeServiceTestPool);
 afterEach(retireRevokeScenarios);
 
-describe('TEST:B9a:6 — the USER/GLOBAL leak stays and turns off with the grant (AC:B9a:6)', () => {
+describe('TEST:B9a:6 — the USER leak stays and turns off with the grant (AC:B9a:6)', () => {
     it.each([
-        'USER',
-        'GLOBAL'
+        'USER'
     ] as const)('%s stays free in two verticals, then disappears in both', async (scopeType) => {
         const otherVertical = VerticalEnum.VENUE;
         const s = await createRevokeScenario({
