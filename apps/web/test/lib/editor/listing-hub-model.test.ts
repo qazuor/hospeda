@@ -157,6 +157,7 @@ describe('buildListingHubModel: Para atender (AC-30)', () => {
         expect(model.toAttend.rows).toEqual([]);
         // The QR is this listing's QR, whoever is editing it.
         expect(model.tools.map((row) => row.id)).toContain('qr');
+        expect(model.tools.map((row) => row.id)).toContain('badge');
     });
 
     it('is empty only when there is neither a row nor a notice', () => {
@@ -171,16 +172,23 @@ describe('buildListingHubModel: Herramientas', () => {
 
     it('lists QR, promotions and the host panel for an accommodation', () => {
         const model = accommodation();
-        expect(ids(model)).toEqual(['qr', 'promotions', 'dashboard']);
+        expect(ids(model)).toEqual(['qr', 'badge', 'promotions', 'dashboard']);
         expect(model.tools[0]?.href).toContain('/mi-cuenta/propiedades/abc/codigo-qr');
     });
 
     it('points a venue to its reservations panel, its own promotions section and its board', () => {
         const model = venue();
-        expect(ids(model)).toEqual(['qr', 'reviews', 'reservations', 'promotions', 'dashboard']);
-        expect(model.tools[2]?.href).toContain('/mi-cuenta/comercio/venue/abc/reservas');
-        expect(model.tools[3]?.href).toContain('/mi-cuenta/comercio/venue/abc/editar/promociones');
-        expect(model.tools[4]?.href).toContain('tablero-locales');
+        expect(ids(model)).toEqual([
+            'qr',
+            'badge',
+            'reviews',
+            'reservations',
+            'promotions',
+            'dashboard'
+        ]);
+        expect(model.tools[3]?.href).toContain('/mi-cuenta/comercio/venue/abc/reservas');
+        expect(model.tools[4]?.href).toContain('/mi-cuenta/comercio/venue/abc/editar/promociones');
+        expect(model.tools[5]?.href).toContain('tablero-locales');
     });
 
     it('offers the reservations panel only to the owner of a venue (HOS-2275)', () => {
@@ -194,11 +202,11 @@ describe('buildListingHubModel: Herramientas', () => {
 
     it('points an experience to its own promotions section and its board (HOS-2705)', () => {
         const model = experience();
-        expect(ids(model)).toEqual(['qr', 'reviews', 'promotions', 'dashboard']);
-        expect(model.tools[2]?.href).toContain(
+        expect(ids(model)).toEqual(['qr', 'badge', 'reviews', 'promotions', 'dashboard']);
+        expect(model.tools[3]?.href).toContain(
             '/mi-cuenta/comercio/experience/abc/editar/promociones'
         );
-        expect(model.tools[3]?.href).toContain('tablero-experiencias');
+        expect(model.tools[4]?.href).toContain('tablero-experiencias');
     });
 
     it.each([
@@ -210,6 +218,16 @@ describe('buildListingHubModel: Herramientas', () => {
         expect(reviews?.labelKey).toBe('account.hub.tool.reviews');
     });
 
+    it.each([
+        ['accommodation', accommodation, '/mi-cuenta/propiedades/abc/badge'],
+        ['venue', venue, '/mi-cuenta/comercio/venue/abc/badge'],
+        ['experience', experience, '/mi-cuenta/comercio/experience/abc/badge']
+    ] as const)('links a %s to its own badge page (HOS-3095)', (_vertical, build, path) => {
+        const badge = build().tools.find((tool) => tool.id === 'badge');
+        expect(badge?.href).toContain(path);
+        expect(badge?.labelKey).toBe('account.hub.tool.badge');
+    });
+
     it('does not add a reviews tool to an accommodation: it answers in «Reseñas recibidas»', () => {
         expect(ids(accommodation())).not.toContain('reviews');
     });
@@ -219,7 +237,7 @@ describe('buildListingHubModel: Herramientas', () => {
         expect(ids(experience({ viewerOwnsListing: false }))).not.toContain('reviews');
     });
 
-    it('drops the tools the person has no permission for, keeping the QR', () => {
-        expect(ids(accommodation({ permissions: [] }))).toEqual(['qr']);
+    it('drops the tools the person has no permission for, keeping the QR and the badge', () => {
+        expect(ids(accommodation({ permissions: [] }))).toEqual(['qr', 'badge']);
     });
 });
