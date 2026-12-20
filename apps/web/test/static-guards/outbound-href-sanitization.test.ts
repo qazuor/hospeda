@@ -102,6 +102,8 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
         'same `formatPhotoCredit` output as the lightbox above',
     'lib/account/receipt-links.ts#objectUrl;':
         'HOS-2713: a `blob:` URL created right there with `URL.createObjectURL` from the receipt PDF just fetched with the owner session, used only for a programmatic `download` click; no stored or user-supplied URL ever reaches it',
+    'lib/sanitize-html.ts#localizeInternalHref({ href: next.href':
+        'HOS-3171: the `<a>` transform of `sanitizeHtml` only rewrites the locale prefix of internal links; sanitize-html applies its `allowedSchemes` allow-list after the transformers run, so a `javascript:`/`data:` href is still dropped (covered by the sanitize-html security tests)',
     'components/account/receipts/ReceiptViewer.client.tsx#{state.objectUrl}':
         'HOS-2566: a `blob:` URL the island itself creates with `URL.createObjectURL` from the receipt PDF it fetched with the owner session; no stored or user-supplied URL ever reaches it',
     'components/MapPlaceholder.astro#{mapsUrl}':
