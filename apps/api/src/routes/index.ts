@@ -256,6 +256,10 @@ import { adminUserRoutes, protectedUserRoutes, publicUserRoutes } from './user';
 import { protectedUserBookmarkRoutes, publicUserBookmarkRoutes } from './user-bookmark';
 import { protectedUserBookmarkCollectionRoutes } from './user-bookmark-collection';
 import { adminVenueRoutes, protectedVenueRoutes, publicVenueRoutes } from './venue';
+import {
+    protectedMyVenueReservationRoutes,
+    protectedVenueReservationRoutes
+} from './venue-reservation';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
 import {
@@ -585,6 +589,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/experiences', experienceReputation.owner);
         // Venue listings (SPEC-239 T-043 / T-044)
         app.route('/api/v1/protected/venues', protectedVenueRoutes);
+        // Table / VIP reservations, the guest's side (HOS-2275 T-5)
+        app.route('/api/v1/protected/venue-reservations', protectedVenueReservationRoutes);
+        app.route('/api/v1/protected/me/venue-reservations', protectedMyVenueReservationRoutes);
         // Experience listings (SPEC-240 T-020)
         app.route('/api/v1/protected/experiences', protectedExperienceRoutes);
         // Alliance applicant self-service: my own applications (HOS-278 AC-5)

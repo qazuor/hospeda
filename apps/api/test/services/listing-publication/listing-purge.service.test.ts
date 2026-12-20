@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
     purgeListing: vi.fn(),
-    execute: vi.fn()
+    execute: vi.fn(),
+    hasConfirmedReservations: vi.fn()
+}));
+
+vi.mock('@repo/service-core', async (original) => ({
+    ...(await original<typeof import('@repo/service-core')>()),
+    VenueReservationService: class {
+        hasConfirmedReservations = mocks.hasConfirmedReservations;
+    }
 }));
 
 vi.mock('@repo/db', () => ({ getDb: () => ({ execute: mocks.execute }) }));
@@ -30,6 +38,7 @@ const admin = { id: ADMIN, roles: [], permissions: [] };
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.execute.mockResolvedValue({ rows: [{ ownerId: OWNER, createdById: OWNER }] });
+    mocks.hasConfirmedReservations.mockResolvedValue({ data: { hasConfirmed: false } });
 });
 
 describe('TEST:V8a:10 action 23 service (purgeOnRequest)', () => {
@@ -94,5 +103,76 @@ describe('TEST:V8a:10 action 23 service (purgeOnRequest)', () => {
                 expectedOwnerId: OWNER
             })
         ).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
+    });
+});
+
+describe('HOS-2275 a venue with CONFIRMED reservations cannot be purged', () => {
+    it('refuses the owner purge with 409 and the stable reason, before PB12 runs', async () => {
+        // Arrange
+        mocks.hasConfirmedReservations.mockResolvedValue({ data: { hasConfirmed: true } });
+
+        // Act
+        const outcome = new ListingPurgeService().purge({
+            actor: { id: OWNER, roles: [], permissions: [] },
+            vertical: VerticalEnum.VENUE,
+            id: LISTING
+        });
+
+        // Assert
+        await expect(outcome).rejects.toMatchObject({
+            code: ServiceErrorCode.ALREADY_EXISTS,
+            reason: 'HAS_CONFIRMED_RESERVATIONS',
+            details: { reason: 'HAS_CONFIRMED_RESERVATIONS' }
+        });
+        expect(mocks.hasConfirmedReservations).toHaveBeenCalledWith({ venueId: LISTING });
+        expect(mocks.purgeListing).not.toHaveBeenCalled();
+    });
+
+    it('refuses the support purge the same way', async () => {
+        // Arrange
+        mocks.hasConfirmedReservations.mockResolvedValue({ data: { hasConfirmed: true } });
+
+        // Act
+        const outcome = new ListingPurgeService().purgeOnRequest({
+            actor: admin,
+            vertical: VerticalEnum.VENUE,
+            id: LISTING,
+            reason: 'Owner asked',
+            expectedOwnerId: OWNER
+        });
+
+        // Assert
+        await expect(outcome).rejects.toMatchObject({ reason: 'HAS_CONFIRMED_RESERVATIONS' });
+        expect(mocks.purgeListing).not.toHaveBeenCalled();
+    });
+
+    it('purges a venue with no confirmed reservation', async () => {
+        // Arrange
+        mocks.purgeListing.mockResolvedValue({ purged: true, warnings: [] });
+
+        // Act
+        const result = await new ListingPurgeService().purge({
+            actor: { id: OWNER, roles: [], permissions: [] },
+            vertical: VerticalEnum.VENUE,
+            id: LISTING
+        });
+
+        // Assert
+        expect(result).toEqual({ purged: true });
+    });
+
+    it('never asks about reservations for an accommodation', async () => {
+        // Arrange
+        mocks.purgeListing.mockResolvedValue({ purged: true, warnings: [] });
+
+        // Act
+        await new ListingPurgeService().purge({
+            actor: { id: OWNER, roles: [], permissions: [] },
+            vertical: VerticalEnum.ACCOMMODATION,
+            id: LISTING
+        });
+
+        // Assert
+        expect(mocks.hasConfirmedReservations).not.toHaveBeenCalled();
     });
 });

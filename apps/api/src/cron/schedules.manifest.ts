@@ -137,6 +137,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Expire PENDING benefit usages whose 30-day confirmation window has run out. Notifies nobody: silence is not an accusation (HOS-376 §6.6).'
     },
     {
+        name: 'venue-reservation-expiry',
+        displayName: 'Vencimiento de solicitudes de reserva',
+        category: 'content',
+        schedule: '*/15 * * * *',
+        description:
+            'Expire REQUESTED venue reservations whose answer window ran out (min of 24h and 1h before arrival) and email the guest once; idempotent (HOS-2275).'
+    },
+    {
+        name: 'venue-reservation-retention',
+        displayName: 'Anonimización de reservas de locales',
+        category: 'system',
+        schedule: '30 4 * * *',
+        description:
+            'Anonymize name, phone and note of venue reservations 90 days after their service date; the row stays for statistics (HOS-2275, OQ-3).'
+    },
+    {
         name: 'trial-machine-expiry',
         displayName: 'Vencimiento de trials',
         category: 'billing',

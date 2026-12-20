@@ -47,7 +47,8 @@ import {
 // HOS-3048 adds two mounts per new vertical, reusing the two GET definitions already counted here.
 // HOS-3058: +1 (referral/protected/me.ts, the caller's own referrals, auth-only, no permission; mints the caller's own referral code on first read when eligible, spec §7.5).
 // HOS-3104: +1 (referral/protected/referee-discount.ts, the caller's own referee discount eligibility, auth-only, no permission, no write path).
-const EXPECTED_GET_PROTECTED_COUNT = 135;
+// HOS-2275: +3 (venue/protected/getReservationSettings.ts and getReservations.ts, owner-scoped READ_OWN via listingAccess, no permission; venue-reservation/protected/guest.ts, the caller's own reservations, auth-only, no permission).
+const EXPECTED_GET_PROTECTED_COUNT = 138;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

@@ -15,6 +15,7 @@ import { publicGetVenueBySlugRoute } from './getBySlug';
 import { publicGetVenueFaqsRoute } from './getFaqs';
 import { publicGetVenueFilterOptionsRoute } from './getFilterOptions';
 import { publicGetVenuePromotionsRoute } from './getPromotions';
+import { publicGetVenueReservationAvailabilityRoute } from './getReservationAvailability';
 import { publicListVenueReviewsRoute } from './getReviews';
 import { publicListVenuesRoute } from './list';
 
@@ -51,5 +52,8 @@ app.route('/', publicGetVenueFaqsRoute);
 
 // Venue promotions must be registered before the `/{id}` catch-all.
 app.route('/', publicGetVenuePromotionsRoute);
+
+// Table / VIP availability (HOS-2275): `{ date, available }` only.
+app.route('/', publicGetVenueReservationAvailabilityRoute);
 
 export { app as publicVenueRoutes };

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { getDb } from '@repo/db';
-import { ServiceErrorCode, VerticalEnum } from '@repo/schemas';
-import { type Actor, ServiceError } from '@repo/service-core';
+import { ServiceErrorCode, VENUE_RESERVATION_REASONS, VerticalEnum } from '@repo/schemas';
+import { type Actor, ServiceError, VenueReservationService } from '@repo/service-core';
 import { sql } from 'drizzle-orm';
 import type { PublicationVertical } from '../../../../../packages/verticals/src/publication/publication-types';
 import {
@@ -17,6 +17,50 @@ const LISTING_TABLES: Readonly<Record<PublicationVertical, string>> = {
     [VerticalEnum.VENUE]: 'venues',
     [VerticalEnum.EXPERIENCE]: 'experiences'
 };
+
+/**
+ * Per-vertical reasons a listing cannot be purged yet. A vertical with no entry
+ * has none. The check runs BEFORE PB12, so a refusal changes nothing.
+ *
+ * Venue (HOS-2275, OQ-9 of HOS-2260): a venue with `CONFIRMED` reservations is not
+ * deleted; the owner cancels them first, and each guest gets the venue's
+ * cancellation email. The same rule covers the owner door and the support door,
+ * because both end in this service.
+ */
+const PURGE_BLOCKERS: Readonly<
+    Partial<
+        Record<
+            PublicationVertical,
+            (args: { readonly id: string }) => Promise<{ readonly reason: string } | null>
+        >
+    >
+> = {
+    [VerticalEnum.VENUE]: async ({ id }) => {
+        const result = await new VenueReservationService().hasConfirmedReservations({
+            venueId: id
+        });
+        if (result.error) throw new ServiceError(result.error.code, result.error.message);
+        return result.data.hasConfirmed
+            ? { reason: VENUE_RESERVATION_REASONS.HAS_CONFIRMED_RESERVATIONS }
+            : null;
+    }
+};
+
+/** Refuses with 409 `ALREADY_EXISTS` + stable reason when the vertical's blocker holds. */
+async function assertNoPurgeBlocker(args: {
+    readonly vertical: PublicationVertical;
+    readonly id: string;
+}): Promise<void> {
+    const blocked = await PURGE_BLOCKERS[args.vertical]?.({ id: args.id });
+    if (blocked) {
+        throw new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'The listing has confirmed reservations; cancel them first',
+            { reason: blocked.reason },
+            blocked.reason
+        );
+    }
+}
 
 /**
  * Maps a PB12 rejection of administrative action 23 to its HTTP error
@@ -67,6 +111,7 @@ export class ListingPurgeService {
         if (!facts || (facts.ownerId !== args.actor.id && facts.createdById !== args.actor.id))
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
         const ownerId = facts.ownerId;
+        await assertNoPurgeBlocker({ vertical: args.vertical, id: args.id });
         const result = await purgeListing({
             ...getListingPublicationPorts(),
             afterCommit: getPurgeAfterCommit(),
@@ -105,6 +150,7 @@ export class ListingPurgeService {
     }): Promise<{ purged: true }> {
         if (!args.expectedOwnerId)
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
+        await assertNoPurgeBlocker({ vertical: args.vertical, id: args.id });
         const result = await purgeListing({
             ...getListingPublicationPorts(),
             afterCommit: getPurgeAfterCommit(),

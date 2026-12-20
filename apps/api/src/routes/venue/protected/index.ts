@@ -38,6 +38,8 @@ import { protectedGetVenueEventsRoute } from './getEvents';
 import { protectedGetVenueMediaRoute } from './getMedia';
 import { protectedGetVenueMenuRoute } from './getMenu';
 import { protectedGetVenuePhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetVenueReservationSettingsRoute } from './getReservationSettings';
+import { protectedListVenueReservationsRoute } from './getReservations';
 import { protectedGetVenueVideoRoute } from './getVideoUpload';
 import { protectedGetVenueWhatsappRoute } from './getWhatsapp';
 import { protectedListMyVenueRoute } from './listMine';
@@ -55,6 +57,7 @@ import { protectedPutVenueDailySpecialsRoute } from './putDailySpecials';
 import { protectedPutVenueEventsRoute } from './putEvents';
 import { protectedPutVenueMenuRoute } from './putMenu';
 import { protectedPutVenuePromotionRoute } from './putPromotion';
+import { protectedPutVenueReservationSettingsRoute } from './putReservationSettings';
 import { protectedGetVenueQrCodeRoute } from './qrCode';
 import { protectedGetVenueQrSheetRoute } from './qrSheet';
 import { protectedReactivateVenueRoute } from './reactivate';
@@ -63,6 +66,13 @@ import { protectedRemoveVenueMediaRoute } from './removeMedia';
 import { protectedReorderVenueFaqsRoute } from './reorderFaqs';
 import { protectedReorderVenueMediaRoute } from './reorderMedia';
 import { protectedVenueReportFixedRoute } from './reportFixed';
+import {
+    protectedAcceptVenueReservationRoute,
+    protectedCancelVenueReservationRoute,
+    protectedCheckInVenueReservationRoute,
+    protectedNoShowVenueReservationRoute,
+    protectedRejectVenueReservationRoute
+} from './reservationTransitions';
 import {
     protectedCreateVenueReviewReplyRoute,
     protectedDeleteVenueReviewReplyRoute,
@@ -213,6 +223,19 @@ app.route('/', protectedCreateVenuePromotionRoute);
 app.route('/', protectedPutVenuePromotionRoute);
 app.route('/', protectedPatchVenuePromotionRoute);
 app.route('/', protectedDeleteVenuePromotionRoute);
+
+// Table / VIP reservations (HOS-2275) — the owner's settings, panel and transitions.
+// Registered before /{id} for the same DEFENSIVE reason as every static-segment entry
+// above. The reads and the transitions carry NO venue_reservations key (a downgraded
+// owner keeps handling what exists); only PUT /reservation-settings does.
+app.route('/', protectedGetVenueReservationSettingsRoute);
+app.route('/', protectedPutVenueReservationSettingsRoute);
+app.route('/', protectedListVenueReservationsRoute);
+app.route('/', protectedAcceptVenueReservationRoute);
+app.route('/', protectedRejectVenueReservationRoute);
+app.route('/', protectedCancelVenueReservationRoute);
+app.route('/', protectedCheckInVenueReservationRoute);
+app.route('/', protectedNoShowVenueReservationRoute);
 
 // GET /{id} — Owner view (protected projection).
 app.route('/', protectedPublishVenueRoute);
