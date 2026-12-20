@@ -263,6 +263,10 @@ import {
     publicVenueGuestListRoutes
 } from './venue-guest-list';
 import {
+    protectedMyVenueNotificationRoutes,
+    protectedVenueNotificationRoutes
+} from './venue-notification';
+import {
     protectedMyVenueGroupMembershipRoutes,
     protectedMyVenueReservationRoutes,
     protectedVenueGroupInviteRoutes,
@@ -606,6 +610,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/venues', protectedVenueGuestListOwnerRoutes);
         app.route('/api/v1/protected/guest-list-entries', protectedGuestListEntryRoutes);
         app.route('/api/v1/protected/me/guest-list-entries', protectedMyGuestListEntryRoutes);
+        // Follow a venue and "Avisame" on an event, the tourist's side (HOS-2266)
+        app.route('/api/v1/protected/venues', protectedVenueNotificationRoutes);
+        app.route('/api/v1/protected/me/venue-notifications', protectedMyVenueNotificationRoutes);
         // Table / VIP reservations, the guest's side (HOS-2275 T-5)
         app.route('/api/v1/protected/venue-reservations', protectedVenueReservationRoutes);
         app.route('/api/v1/protected/me/venue-reservations', protectedMyVenueReservationRoutes);
