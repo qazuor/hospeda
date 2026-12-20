@@ -392,6 +392,17 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         monthlyPesos: 5_000,
         vertical: 'venue'
     }),
+    // HOS-2286 (D20b, PROVISIONAL ARS 7.000; HOS-3155 reviews it before production): +100 guest-list
+    // places per event for a Pro venue with a strong date. Monthly and not stackable, like every pack.
+    limitPack({
+        slug: 'extra-guest-list-100',
+        name: 'Extra Guest List Pack (+100)',
+        description: 'Adds 100 places per event to your guest list. Renews monthly.',
+        key: 'max_venue_guest_list_size',
+        value: 100,
+        monthlyPesos: 7_000,
+        vertical: 'venue'
+    }),
     limitPack({
         slug: 'extra-venue-promotions-3',
         name: 'Extra Venue Promotions Pack (+3)',
