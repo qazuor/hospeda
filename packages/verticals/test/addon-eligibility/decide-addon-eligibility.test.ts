@@ -403,4 +403,43 @@ describe('decideAddonEligibility (HOS-2292)', () => {
         // Assert
         expect(result).toEqual({ eligible: true });
     });
+    describe('featured_event (HOS-2288)', () => {
+        const featuredEvent = ['featured_event'];
+
+        it('is eligible for a plan with the events capability and no featured listing (Pro)', () => {
+            // Arrange
+            const planOnly = new Map([['manage_venue_events', 1]]);
+
+            // Act
+            const result = decide({ entitlementKeys: featuredEvent, planOnly });
+
+            // Assert
+            expect(result).toEqual({ eligible: true });
+        });
+
+        it('answers NO_BASE_CAPACITY when the plan has no events capability (Basico)', () => {
+            // Arrange
+            const planOnly = new Map<string, number>();
+
+            // Act
+            const result = decide({ entitlementKeys: featuredEvent, planOnly });
+
+            // Assert
+            expect(result).toEqual({ eligible: false, reason: 'NO_BASE_CAPACITY' });
+        });
+
+        it('answers ALREADY_GRANTED when the plan already features the venue (Premium)', () => {
+            // Arrange
+            const planOnly = new Map([
+                ['manage_venue_events', 1],
+                ['featured_listing', 1]
+            ]);
+
+            // Act
+            const result = decide({ entitlementKeys: featuredEvent, planOnly });
+
+            // Assert
+            expect(result).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+        });
+    });
 });
