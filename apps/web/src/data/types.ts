@@ -14,6 +14,7 @@ import type { ExperiencePromoBadge, VenuePromoBadge } from '@repo/schemas';
 import type { ListingPolicyValues } from '../lib/listing/listing-policies';
 import type { MediaAttribution } from '../lib/media';
 import type { I18nTextLike } from '../lib/resolve-i18n-text';
+import type { SeoOverride } from '../lib/seo';
 import type { VenueNightInfoData } from '../lib/venue/night-info';
 import type {
     PublicDimensionRatings,
@@ -949,6 +950,12 @@ export interface EventSeoData {
     readonly keywords?: readonly string[];
 }
 
+/** Translated event SEO overrides (HOS-3170), keyed by en/pt. */
+export interface EventSeoI18nData {
+    readonly en?: SeoOverride;
+    readonly pt?: SeoOverride;
+}
+
 /**
  * Typed data shape for the event detail page.
  * Produced by `toEventDetailProps()` in `transforms.ts`.
@@ -1003,6 +1010,11 @@ export interface EventDetailData {
 
     // --- SEO ---
     readonly seo: EventSeoData;
+    /**
+     * Translated SEO overrides per locale (`seoI18n`, HOS-3170). Only en/pt;
+     * the Spanish override is {@link EventDetailData.seo}.
+     */
+    readonly seoI18n: EventSeoI18nData;
 
     // --- Status flags ---
     readonly isCancelled: boolean;

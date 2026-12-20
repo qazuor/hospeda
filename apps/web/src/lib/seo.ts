@@ -18,10 +18,12 @@ export const SEO_SOURCE_LOCALE: SupportedLocale = 'es';
 
 /**
  * Preposition (per locale) used to introduce a trailing city/location in an
- * authored SEO title (e.g. "... cerca del río {preposition} {city}"). Stored
- * overrides are always authored in `SEO_SOURCE_LOCALE`, so only that entry is
- * ever consulted today, but the map documents intent per locale rather than
- * hardcoding the Spanish word inline (BETA-163).
+ * authored SEO title (e.g. "... cerca del río {preposition} {city}"). The
+ * template bug only ever produced Spanish overrides, so only the
+ * `SEO_SOURCE_LOCALE` entry is consulted: the translated `seoI18n` overrides
+ * (HOS-3170) are written by hand, and stripping a trailing English "in"
+ * ("... where to check in") would damage them. The map documents intent per
+ * locale rather than hardcoding the Spanish word inline (BETA-163).
  */
 const TRAILING_LOCATION_PREPOSITION: Record<SupportedLocale, string> = {
     es: 'en',
@@ -46,32 +48,81 @@ function stripDanglingLocationPreposition(title: string): string {
 }
 
 /**
- * Picks a stored SEO override (title or description) only when rendering the
- * source locale, falling back to a localized value otherwise.
+ * Picks a stored SEO override (title or description) for the page locale,
+ * falling back to a localized value otherwise.
  *
- * Stored `seo.title` / `seo.description` are authored once, in the default
- * locale (`es`); there is no per-locale SEO override field. On `en` / `pt`
- * routes the stored Spanish value would otherwise leak into the page `<title>`
- * and meta description even though the visible content (name, summary) is
- * localized. For those locales we prefer the already-localized fallback.
+ * `stored` is the Spanish override (`seo.title` / `seo.description`) and is
+ * only ever used on the source locale (`es`). `localizedStored` is the
+ * override for the page's own locale (`seoI18n.<locale>`, HOS-3170) and is
+ * only ever used on `en` / `pt`. On those locales a missing translated
+ * override falls back to the localized `fallback`, never to the Spanish
+ * `stored` value: a Spanish `<title>` on a Portuguese page is the bug this
+ * guards against.
  *
- * @param stored - Stored SEO override (source-locale text), or nullish/empty.
- * @param fallback - Localized fallback used on non-source locales (and when
- *   `stored` is empty).
+ * @param stored - Spanish SEO override, or nullish/empty.
+ * @param localizedStored - Override authored for `locale` (en/pt), or nullish/empty.
+ *   Ignored on the source locale.
+ * @param fallback - Localized fallback used when the locale has no override.
  * @param locale - Current page locale.
- * @returns The stored override on the source locale, otherwise the fallback.
+ * @returns The override for `locale` when there is one, otherwise the fallback.
  */
 export function pickLocalizedSeo({
     stored,
+    localizedStored,
     fallback,
     locale
 }: {
     readonly stored: string | null | undefined;
+    readonly localizedStored?: string | null;
     readonly fallback: string;
     readonly locale: SupportedLocale;
 }): string {
-    if (locale === SEO_SOURCE_LOCALE && stored) {
-        return stripDanglingLocationPreposition(stored);
+    if (locale === SEO_SOURCE_LOCALE) {
+        return stored ? stripDanglingLocationPreposition(stored) : fallback;
     }
-    return fallback;
+    return localizedStored || fallback;
+}
+
+/** A title/description pair as the web reads it from an API payload. */
+export interface SeoOverride {
+    readonly title?: string;
+    readonly description?: string;
+}
+
+/** Normalizes one untyped `{ title, description }` payload object. */
+function readSeoOverride(raw: unknown): SeoOverride {
+    if (raw === null || typeof raw !== 'object') return {};
+    const { title, description } = raw as Readonly<Record<string, unknown>>;
+    return {
+        ...(typeof title === 'string' && title.trim() ? { title } : {}),
+        ...(typeof description === 'string' && description.trim() ? { description } : {})
+    };
+}
+
+/**
+ * Resolves the SEO override that applies to one locale (HOS-3170).
+ *
+ * Spanish reads the plain `seo` column, as it always has: it is the single
+ * Spanish source that editors (and content migrations) write. `en` and `pt`
+ * read ONLY their own `seoI18n` entry. They never read `seo`, so a locale
+ * without a translated override gets `{}` and the caller falls back to the
+ * title and description it generates in that locale.
+ *
+ * @param input.locale - Page locale.
+ * @param input.seo - Raw `seo` payload (Spanish override).
+ * @param input.seoI18n - Raw `seoI18n` payload (`{ en?, pt? }`).
+ * @returns The non-empty title/description override for `locale`.
+ */
+export function resolveSeoOverride({
+    locale,
+    seo,
+    seoI18n
+}: {
+    readonly locale: SupportedLocale;
+    readonly seo?: unknown;
+    readonly seoI18n?: unknown;
+}): SeoOverride {
+    if (locale === SEO_SOURCE_LOCALE) return readSeoOverride(seo);
+    if (seoI18n === null || typeof seoI18n !== 'object') return {};
+    return readSeoOverride((seoI18n as Readonly<Record<string, unknown>>)[locale]);
 }

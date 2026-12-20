@@ -31,7 +31,7 @@ import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/transl
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildEventDetailMetadata } from '@/lib/seo/detail-metadata';
-import { pickLocalizedSeo } from '@/lib/seo';
+import { pickLocalizedSeo, resolveSeoOverride } from '@/lib/seo';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { decideEventDetailResponse, redirectToEventSuccessor } from '@/lib/events/event-succession';
 import { Image } from 'astro:assets';
@@ -103,6 +103,7 @@ const {
 	author,
 	tags,
 	seo,
+	seoI18n,
 	isCancelled,
 	isPast,
 	eventStatus,
@@ -214,7 +215,7 @@ const coverImage = featuredIsPlaceholder ? undefined : featuredImage.url;
 	<EventJsonLd
 		slot="head-extra"
 		name={name}
-		description={pickLocalizedSeo({ stored: seo.description, fallback: summary, locale })}
+		description={pickLocalizedSeo({ stored: seo.description, localizedStored: resolveSeoOverride({ locale, seoI18n }).description, fallback: summary, locale })}
 		startDate={startDate}
 		endDate={endDate}
 		precision={precision}

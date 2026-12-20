@@ -34,7 +34,7 @@ import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { postsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
-import { pickLocalizedSeo } from '@/lib/seo';
+import { pickLocalizedSeo, resolveSeoOverride } from '@/lib/seo';
 import { resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { resolvePostLocalizedText } from '@/lib/post/post-localized-text';
 import { getPostCategoryColor } from '@/lib/colors';
@@ -268,16 +268,19 @@ const safeContentHtml = renderContent({
 const tocHeadings = extractToc({ html: safeContentHtml });
 
 // --- SEO override ---
-// Stored seo.* overrides are authored in the source locale (es); on en/pt
-// prefer the localized title/summary so the <title> isn't Spanish (SPEC-212).
+// es reads `seo`; en/pt read only their own `seoI18n` entry (HOS-3170) and
+// otherwise fall back to the localized title/summary, never to Spanish.
 const seoPost = post.seo as Record<string, unknown> | undefined;
+const seoLocalized = resolveSeoOverride({ locale, seoI18n: post.seoI18n });
 const seoTitle = pickLocalizedSeo({
     stored: seoPost?.title ? String(seoPost.title) : null,
+    localizedStored: seoLocalized.title,
     fallback: title,
     locale
 });
 const seoDescription = pickLocalizedSeo({
     stored: seoPost?.description ? String(seoPost.description) : null,
+    localizedStored: seoLocalized.description,
     fallback: summary,
     locale
 });
