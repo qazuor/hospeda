@@ -94,7 +94,7 @@ describe('TEST:B10:7 AC:B10:6 purge push and daily safety net schedule the end (
         }
     });
 
-    it('schedules the active add-on of this listing and leaves a pending one and another listing alone', async () => {
+    it('schedules the active add-on of this listing, cancels a pending one at once and leaves another listing alone', async () => {
         const active = await createA6Fixture({ status: 'ACTIVE' });
         const pending = await createA6Fixture({ status: 'PENDING_AUTHORIZATION' });
         const other = await createA6Fixture({ status: 'ACTIVE' });
@@ -110,8 +110,9 @@ describe('TEST:B10:7 AC:B10:6 purge push and daily safety net schedule the end (
         try {
             await active.verticals.purgeListing({ listingId: active.listingId });
             expect((await active.readComplement())?.status).toBe('CANCEL_SCHEDULED');
-            expect((await pending.readInstance())?.status).toBe('PENDING_AUTHORIZATION');
-            expect((await pending.readComplement())?.status).toBe('PENDING_AUTHORIZATION');
+            // Unpaid: no period to honour, and a purge is permanent, so A6 cancels it at once.
+            expect((await pending.readInstance())?.status).toBe('CANCELLED');
+            expect((await pending.readComplement())?.status).toBe('CANCELLED');
             expect((await other.readComplement())?.status).toBe('ACTIVE');
         } finally {
             stop();
@@ -150,7 +151,7 @@ describe('TEST:B10:7 AC:B10:6 purge push and daily safety net schedule the end (
         const result = await cancelAddonsOfPurgedListing(
             { listingId: first.listingId },
             {
-                listingPurged: first.ports.listingPurged,
+                ...first.ports,
                 clock: {
                     now: () => {
                         reads++;
@@ -160,7 +161,13 @@ describe('TEST:B10:7 AC:B10:6 purge push and daily safety net schedule the end (
                 }
             }
         );
-        expect(result).toEqual({ examined: 2, scheduled: 1, unaffected: 0, failed: 1 });
+        expect(result).toEqual({
+            examined: 2,
+            scheduled: 1,
+            cancelled: 0,
+            unaffected: 0,
+            failed: 1
+        });
         const states = [
             (await first.readComplement())?.status,
             (await second.readComplement())?.status
@@ -174,7 +181,7 @@ describe('TEST:B10:7 AC:B10:6 purge push and daily safety net schedule the end (
         await target.verticals.purgeListing({ listingId: target.listingId });
         expect(
             await cancelAddonsOfPurgedListing({ listingId: target.listingId }, target.ports)
-        ).toEqual({ examined: 1, scheduled: 1, unaffected: 0, failed: 0 });
+        ).toEqual({ examined: 1, scheduled: 1, cancelled: 0, unaffected: 0, failed: 0 });
         expect((await target.readComplement())?.status).toBe('CANCEL_SCHEDULED');
         expect((await other.readComplement())?.status).toBe('ACTIVE');
     });

@@ -1,5 +1,9 @@
 import { subscribeListingPurgedAddons } from '@repo/service-core';
+import { beforeCancelNotice } from '../../routes/billing-subscription/before-cancel-notice';
+import { getAnalyticsFactSink } from '../analytics/analytics-facts';
 import { getClock } from '../clock';
+import { getCoverageNotices } from '../listing-access/coverage-notices';
+import { getPaymentProvider } from '../payment-provider';
 import { createApiListingInverse } from './listing-inverse';
 
 let unsubscribe: (() => void) | undefined;
@@ -24,7 +28,15 @@ export function subscribeListingPurgedAddonCancellation(): () => void {
                     return task;
                 })
         },
-        { listingPurged: inverse.listingPurged, clock: getClock().clock }
+        {
+            listing: inverse.listing,
+            listingPurged: inverse.listingPurged,
+            provider: getPaymentProvider(),
+            clock: getClock().clock,
+            beforeCancelNotice,
+            coverageNotices: getCoverageNotices(),
+            billingFacts: getAnalyticsFactSink()
+        }
     );
     return () => {
         unsubscribe?.();

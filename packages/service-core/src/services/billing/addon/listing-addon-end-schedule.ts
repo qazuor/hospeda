@@ -19,7 +19,9 @@ import {
     and,
     asc,
     type DrizzleClient,
+    desc,
     domainEvent,
+    domainEventModel,
     eq,
     getDb,
     gt,
@@ -39,25 +41,43 @@ export type ListingOutOfServicePort = (input: {
 export type ScheduleListingAddonEndResult =
     | { readonly outcome: 'SCHEDULED'; readonly serviceEndsAt: Date }
     | { readonly outcome: 'ALREADY_SCHEDULED' }
-    | { readonly outcome: 'NOT_APPLICABLE' };
+    | { readonly outcome: 'NOT_APPLICABLE' }
+    /** Live, but there is no paid period to honour (pending, in grace, paused, suspended). */
+    | { readonly outcome: 'NOT_SCHEDULABLE' };
 
 /** What {@link unscheduleListingAddonEnd} did. */
 export type UnscheduleListingAddonEndResult =
     | { readonly outcome: 'UNSCHEDULED' }
     | { readonly outcome: 'NOT_SCHEDULED' }
+    | { readonly outcome: 'NOT_OURS' }
     | { readonly outcome: 'PERIOD_ENDED' }
-    | { readonly outcome: 'PROVIDER_CANCELLED' };
+    | { readonly outcome: 'PROVIDER_CANCELLED' }
+    | { readonly outcome: 'PRINCIPAL_NOT_ACTIVE' };
 
-/** The instance and its complement, locked, when the instance is a live per-listing recurring one. */
+/** The reason the end-scheduling marker event carries, and the one that takes it back. */
+const END_SCHEDULED_REASON = 'LISTING_ADDON_END_SCHEDULED';
+const END_RESTORED_REASON = 'LISTING_ADDON_END_RESTORED';
+
+/** What {@link lockListingAddon} found. */
+type LockedListingAddon =
+    | { readonly state: 'NOT_APPLICABLE' }
+    | { readonly state: 'NOT_SCHEDULABLE' }
+    | {
+          readonly state: 'LOCKED';
+          readonly instanceStatus: string;
+          readonly complementId: string;
+          readonly status: string;
+          readonly userId: string | null;
+          readonly vertical: string | null;
+          readonly nextChargeAt: Date | null;
+          readonly serviceEndsAt: Date | null;
+      };
+
+/** The instance and its complement, locked, when the instance is a live per-listing add-on. */
 async function lockListingAddon(input: {
     readonly tx: DrizzleClient;
     readonly instanceId: string;
-}): Promise<{
-    readonly complementId: string;
-    readonly status: string;
-    readonly nextChargeAt: Date | null;
-    readonly serviceEndsAt: Date | null;
-} | null> {
+}): Promise<LockedListingAddon> {
     const { tx, instanceId } = input;
     const [instance] = await tx
         .select({
@@ -72,15 +92,20 @@ async function lockListingAddon(input: {
         .for('update', { of: addonInstances });
     if (
         !instance ||
-        instance.status !== 'ACTIVE' ||
         instance.scopeType !== 'LISTING' ||
-        !instance.complementSubscriptionId
+        (instance.status !== 'ACTIVE' && instance.status !== 'PENDING_AUTHORIZATION')
     )
-        return null;
+        return { state: 'NOT_APPLICABLE' };
+    // An unpaid purchase has no period to honour, with or without a complement.
+    if (instance.status === 'PENDING_AUTHORIZATION') return { state: 'NOT_SCHEDULABLE' };
+    // A one-time or fixed-days add-on has no renewal: it runs to its own end.
+    if (!instance.complementSubscriptionId) return { state: 'NOT_APPLICABLE' };
     const [complement] = await tx
         .select({
             class: subscriptions.class,
             status: subscriptions.status,
+            userId: subscriptions.userId,
+            vertical: subscriptions.vertical,
             nextChargeAt: subscriptions.nextChargeAt,
             serviceEndsAt: subscriptions.serviceEndsAt
         })
@@ -88,13 +113,80 @@ async function lockListingAddon(input: {
         .where(eq(subscriptions.id, instance.complementSubscriptionId))
         .limit(1)
         .for('update');
-    if (!complement || complement.class !== 'COMPLEMENTO') return null;
+    if (!complement || complement.class !== 'COMPLEMENTO') return { state: 'NOT_APPLICABLE' };
     return {
+        state: 'LOCKED',
+        instanceStatus: instance.status,
         complementId: instance.complementSubscriptionId,
         status: complement.status,
+        userId: complement.userId,
+        vertical: complement.vertical,
         nextChargeAt: complement.nextChargeAt,
         serviceEndsAt: complement.serviceEndsAt
     };
+}
+
+/** Whether the latest marker of the instance says the listing leaving service scheduled its end. */
+async function endScheduledByListing(input: {
+    readonly tx: DrizzleClient;
+    readonly instanceId: string;
+}): Promise<boolean> {
+    const [latest] = await input.tx
+        .select({ reason: domainEvent.reason })
+        .from(domainEvent)
+        .where(
+            and(
+                eq(domainEvent.eventType, 'addon_instance.status_changed'),
+                eq(domainEvent.entityType, 'addon_instance'),
+                eq(domainEvent.entityId, input.instanceId),
+                inArray(domainEvent.reason, [END_SCHEDULED_REASON, END_RESTORED_REASON])
+            )
+        )
+        .orderBy(desc(domainEvent.seq))
+        .limit(1);
+    return latest?.reason === END_SCHEDULED_REASON;
+}
+
+/** Whether the owner still holds an `ACTIVE` principal in the complement's vertical. */
+async function principalActive(input: {
+    readonly tx: DrizzleClient;
+    readonly userId: string | null;
+    readonly vertical: string | null;
+}): Promise<boolean> {
+    if (!input.userId || !input.vertical) return false;
+    const [row] = await input.tx
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.userId, input.userId),
+                eq(subscriptions.vertical, input.vertical),
+                eq(subscriptions.class, 'PRINCIPAL'),
+                eq(subscriptions.status, 'ACTIVE')
+            )
+        )
+        .limit(1);
+    return row !== undefined;
+}
+
+async function writeMarker(input: {
+    readonly tx: DrizzleClient;
+    readonly instanceId: string;
+    readonly reason: string;
+    readonly now: Date;
+}): Promise<void> {
+    await domainEventModel.insert({
+        eventType: 'addon_instance.status_changed',
+        entityType: 'addon_instance',
+        entityId: input.instanceId,
+        actorType: 'job',
+        actorId: null,
+        correlationId: crypto.randomUUID(),
+        changes: [],
+        reason: input.reason,
+        occurredAt: input.now,
+        tx: input.tx
+    });
 }
 
 /** Whether OUR side already decided to cancel this subscription's preapproval (S11, A5, S12...). */
@@ -137,9 +229,9 @@ export async function scheduleListingAddonEnd(input: {
 }): Promise<ScheduleListingAddonEndResult> {
     const { tx, instanceId, now } = input;
     const locked = await lockListingAddon({ tx, instanceId });
-    if (!locked) return { outcome: 'NOT_APPLICABLE' };
+    if (locked.state !== 'LOCKED') return { outcome: locked.state };
     if (locked.status === 'CANCEL_SCHEDULED') return { outcome: 'ALREADY_SCHEDULED' };
-    if (locked.status !== 'ACTIVE') return { outcome: 'NOT_APPLICABLE' };
+    if (locked.status !== 'ACTIVE') return { outcome: 'NOT_SCHEDULABLE' };
     if (!locked.nextChargeAt)
         logger.warn({ instanceId }, 'Per-listing add-on has no next charge date: ending it now');
     // A charge date already behind us means the period ended: the service ends at the next run.
@@ -152,7 +244,9 @@ export async function scheduleListingAddonEnd(input: {
         .set({ status: 'CANCEL_SCHEDULED', serviceEndsAt, updatedAt: now })
         .where(and(eq(subscriptions.id, locked.complementId), eq(subscriptions.status, 'ACTIVE')))
         .returning({ id: subscriptions.id });
-    if (!written) return { outcome: 'NOT_APPLICABLE' };
+    if (!written) return { outcome: 'NOT_SCHEDULABLE' };
+    // The marker is what lets a restore tell this end from one the owner or support chose.
+    await writeMarker({ tx, instanceId, reason: END_SCHEDULED_REASON, now });
     return { outcome: 'SCHEDULED', serviceEndsAt };
 }
 
@@ -174,11 +268,18 @@ export async function unscheduleListingAddonEnd(input: {
 }): Promise<UnscheduleListingAddonEndResult> {
     const { tx, instanceId, now } = input;
     const locked = await lockListingAddon({ tx, instanceId });
-    if (!locked || locked.status !== 'CANCEL_SCHEDULED') return { outcome: 'NOT_SCHEDULED' };
+    if (locked.state !== 'LOCKED' || locked.status !== 'CANCEL_SCHEDULED')
+        return { outcome: 'NOT_SCHEDULED' };
+    // Only an end WE scheduled is ours to take back: one the owner, support or the principal's
+    // cancellation chose stays, whether or not it left a provider decision behind.
+    if (!(await endScheduledByListing({ tx, instanceId }))) return { outcome: 'NOT_OURS' };
     if (!locked.serviceEndsAt || locked.serviceEndsAt.getTime() <= now.getTime())
         return { outcome: 'PERIOD_ENDED' };
     if (await providerCancellationDecided({ tx, subscriptionId: locked.complementId }))
         return { outcome: 'PROVIDER_CANCELLED' };
+    // A restored listing must not revive an add-on whose base plan lapsed.
+    if (!(await principalActive({ tx, userId: locked.userId, vertical: locked.vertical })))
+        return { outcome: 'PRINCIPAL_NOT_ACTIVE' };
     const [written] = await tx
         .update(subscriptions)
         .set({ status: 'ACTIVE', serviceEndsAt: null, updatedAt: now })
@@ -190,7 +291,9 @@ export async function unscheduleListingAddonEnd(input: {
             )
         )
         .returning({ id: subscriptions.id });
-    return written ? { outcome: 'UNSCHEDULED' } : { outcome: 'NOT_SCHEDULED' };
+    if (!written) return { outcome: 'NOT_SCHEDULED' };
+    await writeMarker({ tx, instanceId, reason: END_RESTORED_REASON, now });
+    return { outcome: 'UNSCHEDULED' };
 }
 
 /** Whether the complement of an add-on instance holds a decision to cancel the preapproval. */
@@ -216,7 +319,8 @@ export interface ReconcileListingAddonEndsSummary {
  * archive, billing unpublish, reactivation, purge) without a hook on each one, and a failed row is
  * logged and retried by the next pass.
  *
- * @param input.limit - How many add-ons one pass examines
+ * @param input.limit - The page size: the pass walks the whole set page by page (by id), so no
+ *   add-on is left unexamined however many precede it
  * @param ports - The clock and the listing state
  * @returns The counts of the pass
  */
@@ -225,40 +329,54 @@ export async function reconcileListingAddonEnds(
     ports: { readonly clock: Clock; readonly listingOutOfService: ListingOutOfServicePort }
 ): Promise<ReconcileListingAddonEndsSummary> {
     const db = input.db ?? getDb();
-    const rows = await db
-        .select({ id: addonInstances.id, listingId: addonInstances.targetId })
-        .from(addonInstances)
-        .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
-        .innerJoin(subscriptions, eq(subscriptions.id, addonInstances.complementSubscriptionId))
-        .where(
-            and(
-                eq(addonInstances.status, 'ACTIVE'),
-                eq(addonVersions.scopeType, 'LISTING'),
-                eq(subscriptions.class, 'COMPLEMENTO'),
-                inArray(subscriptions.status, ['ACTIVE', 'CANCEL_SCHEDULED'])
-            )
-        )
-        .orderBy(asc(addonInstances.id))
-        .limit(input.limit);
+    let examined = 0;
     let scheduled = 0;
     let unscheduled = 0;
     let failed = 0;
-    for (const row of rows) {
-        if (!row.listingId) continue;
-        try {
-            const { outOfService } = await ports.listingOutOfService({ listingId: row.listingId });
-            const now = ports.clock.now();
-            const outcome = await db.transaction(async (tx) =>
-                outOfService
-                    ? (await scheduleListingAddonEnd({ tx, instanceId: row.id, now })).outcome
-                    : (await unscheduleListingAddonEnd({ tx, instanceId: row.id, now })).outcome
-            );
-            if (outcome === 'SCHEDULED') scheduled++;
-            if (outcome === 'UNSCHEDULED') unscheduled++;
-        } catch (error) {
-            failed++;
-            logger.error({ error, instanceId: row.id }, 'Listing add-on end reconciliation failed');
+    let cursor: string | null = null;
+    for (;;) {
+        const rows: { id: string; listingId: string | null }[] = await db
+            .select({ id: addonInstances.id, listingId: addonInstances.targetId })
+            .from(addonInstances)
+            .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
+            .innerJoin(subscriptions, eq(subscriptions.id, addonInstances.complementSubscriptionId))
+            .where(
+                and(
+                    eq(addonInstances.status, 'ACTIVE'),
+                    eq(addonVersions.scopeType, 'LISTING'),
+                    eq(subscriptions.class, 'COMPLEMENTO'),
+                    inArray(subscriptions.status, ['ACTIVE', 'CANCEL_SCHEDULED']),
+                    ...(cursor === null ? [] : [gt(addonInstances.id, cursor)])
+                )
+            )
+            .orderBy(asc(addonInstances.id))
+            .limit(input.limit);
+        for (const row of rows) {
+            examined++;
+            if (!row.listingId) continue;
+            try {
+                const { outOfService } = await ports.listingOutOfService({
+                    listingId: row.listingId
+                });
+                const now = ports.clock.now();
+                const outcome = await db.transaction(async (tx) =>
+                    outOfService
+                        ? (await scheduleListingAddonEnd({ tx, instanceId: row.id, now })).outcome
+                        : (await unscheduleListingAddonEnd({ tx, instanceId: row.id, now })).outcome
+                );
+                if (outcome === 'SCHEDULED') scheduled++;
+                if (outcome === 'UNSCHEDULED') unscheduled++;
+            } catch (error) {
+                failed++;
+                logger.error(
+                    { error, instanceId: row.id },
+                    'Listing add-on end reconciliation failed'
+                );
+            }
         }
+        const last = rows[rows.length - 1];
+        if (rows.length < input.limit || !last) break;
+        cursor = last.id;
     }
-    return { examined: rows.length, scheduled, unscheduled, failed };
+    return { examined, scheduled, unscheduled, failed };
 }

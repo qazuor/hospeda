@@ -80,6 +80,7 @@ describe('TEST:B10:12 AC:B10:10 B5 fourth check schedules the end of a purged li
         await h.verticals.purgeListing({ listingId: h.listingId });
         isolateUnrelatedChecks(h.instanceId);
         const failed = createListingPurgedAddonCanceller({
+            ...h.ports,
             clock: {
                 now: () => {
                     throw new Error('scheduling failed');
