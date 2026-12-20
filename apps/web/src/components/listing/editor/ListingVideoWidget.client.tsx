@@ -41,7 +41,9 @@ export function ListingVideoWidget({
                 path: patchPath(listingId),
                 body: { videos }
             });
-            return result.ok ? { ok: true } : { ok: false, status: result.error?.status };
+            return result.ok
+                ? { ok: true }
+                : { ok: false, status: result.error?.status, details: result.error?.details };
         },
         [listingId, patchPath]
     );
