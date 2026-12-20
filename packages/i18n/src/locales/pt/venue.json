@@ -130,6 +130,7 @@
             "range": "{{when}}, das {{start}} às {{end}}",
             "fromOnly": "{{when}}, a partir das {{start}}",
             "buyTicket": "Comprar ingresso",
+            "suspended": "Suspenso",
             "notify": {
                 "cta": "Me avise",
                 "subscribed": "Vamos te avisar",
@@ -305,6 +306,20 @@
             "subtitle": "Crie sua conta, publique seu estabelecimento e alcance quem procura um lugar para comer ou sair na região."
         }
     },
+    "noticeUnsubscribe": {
+        "title": "Pronto, você cancelou o aviso.",
+        "description": "Você não receberá mais estes avisos. Se foi um engano, pode reativá-los quando quiser.",
+        "invalidTitle": "Link inválido.",
+        "invalidDescription": "Este link de cancelamento não é válido ou está incompleto, então não alteramos nada. Você pode gerenciar seus avisos pela sua conta.",
+        "manageLink": "Gerenciar meus avisos de locais",
+        "homeLink": "Ir para o início",
+        "confirmTitle": "Deixar de receber estes avisos",
+        "confirmDescription": "Se você confirmar, deixará de receber estes avisos de locais. Pode reativá-los quando quiser.",
+        "confirmButton": "Confirmar cancelamento",
+        "confirming": "Processando...",
+        "networkError": "Não conseguimos processar o cancelamento. Tente novamente em instantes.",
+        "keepLink": "Não, quero continuar recebendo"
+    },
     "owner": {
         "businessLines": {
             "legend": "Segmentos",
@@ -440,6 +455,25 @@
             },
             "venueEventsManager": {
                 "title": "Agenda do local",
+                "suspend": "Suspender evento",
+                "resume": "Retomar",
+                "suspendedOn": "Suspenso em {{date}}",
+                "suspendConfirmTitle": "Suspender evento",
+                "suspendConfirm": "Quem tocou em Me avise é avisado por e-mail. Afeta apenas a próxima data; o evento volta sozinho.",
+                "suspendConfirmButton": "Suspender",
+                "resumeConfirmTitle": "Retomar evento",
+                "resumeConfirm": "Quem tocou em Me avise é avisado por e-mail de que o evento voltou.",
+                "resumeConfirmButton": "Retomar",
+                "deleteWarning": "Apagar não avisa ninguém. Para avisar, use Suspender.",
+                "changeNoticeHelp": "Se você mudar a data ou o horário, avisamos por e-mail quem tocou em Me avise. As mudanças dos próximos 15 minutos são reunidas em um único aviso.",
+                "suspendNeedsSave": "Salve a agenda para poder suspender este evento.",
+                "suspendedOk": "Evento suspenso. Avisamos quem tocou em Me avise.",
+                "resumedOk": "Evento retomado. Avisamos quem tocou em Me avise.",
+                "suspendErrorConflict": "Este evento já está suspenso ou mudou. Recarregue a agenda.",
+                "suspendErrorNoNext": "Este evento não tem uma próxima data para suspender.",
+                "suspendErrorForbidden": "Você não tem permissão para suspender este evento.",
+                "suspendErrorGeneric": "Não foi possível suspender o evento. Tente novamente.",
+                "resumeErrorGeneric": "Não foi possível retomar o evento. Tente novamente.",
                 "intro": "Avise seus clientes quando algo acontece no seu local: música ao vivo, happy hour, a promoção de terça-feira.",
                 "newEntry": "Novo evento",
                 "entryTitle": "Título",

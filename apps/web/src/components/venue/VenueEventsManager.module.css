@@ -23,6 +23,27 @@
     gap: var(--space-3);
 }
 
+/* Suspend / resume controls and the notice help of a saved entry (HOS-2269). */
+.noticeBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.suspendedLabel {
+    margin: 0;
+    font: var(--app-caption);
+    font-weight: var(--app-card-title-weight);
+    color: var(--status-warning-fg);
+}
+
+.noticeHelp {
+    margin: 0;
+    font: var(--app-caption);
+    color: var(--core-muted-foreground);
+}
+
 /* A read-only entry: a past one, or one of a locked agenda. */
 .card {
     display: flex;

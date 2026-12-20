@@ -46,6 +46,13 @@ export interface EventDraft {
     isPast?: boolean;
     /** Stored weekly hidden publicly because the current plan lacks recurrence. */
     isDraftByPlan?: boolean;
+    /**
+     * Day (`YYYY-MM-DD`) the owner suspended the event for, as the API reports it
+     * (HOS-2269). Read-only in the form: it changes only through the suspend and
+     * resume routes and is NEVER part of the agenda PUT body, so saving the agenda
+     * keeps it as it is.
+     */
+    suspendedForDate?: string | null;
 }
 
 /**
@@ -94,6 +101,8 @@ export interface VenueEventRow {
     readonly isPast?: boolean;
     /** Calculated from the owner's effective recurrence entitlement (HOS-2264). */
     readonly isDraftByPlan?: boolean;
+    /** Day the event is suspended for, or `null` (HOS-2269). */
+    readonly suspendedForDate?: string | null;
 }
 
 /**
@@ -116,7 +125,8 @@ export function draftFromRow(event: VenueEventRow): EventDraft {
         ticketUrl: event.ticketUrl ?? '',
         isActive: event.isActive,
         isPast: event.isPast === true,
-        isDraftByPlan: event.isDraftByPlan === true
+        isDraftByPlan: event.isDraftByPlan === true,
+        suspendedForDate: event.suspendedForDate ?? null
     };
 }
 
