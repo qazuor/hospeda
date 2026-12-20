@@ -67,7 +67,6 @@
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
-// HOS-3172: Spanish only (no hreflang/x-default, canonical to /es/).
 import { PRESENTATION_TRANSLATED_LOCALES } from '@/lib/presentacion/spanish-only';
 import '@/styles/presentacion.css';
 import PresentationThemeToggle from '@/components/presentacion/PresentationThemeToggle.astro';
@@ -80,7 +79,6 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
 import { buildUrl } from '@/lib/urls';
-
 import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
@@ -118,8 +116,7 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
 		locale={locale}
 		translatedLocales={PRESENTATION_TRANSLATED_LOCALES}
 		noindex
-		nofollow
-	/>
+		nofollow />
 
 <PresentationThemeToggle />
 
