@@ -29,10 +29,12 @@ import { compareVenuesRoute } from './compare';
 import { protectedCreateVenueListingRoute } from './create';
 import { protectedCreateVenuePromotionRoute } from './createPromotion';
 import { protectedCreateVenueReviewRoute } from './createReview';
+import { protectedDeleteVenueBirthdayBenefitRoute } from './deleteBirthdayBenefit';
 import { protectedDeleteVenueMenuFileRoute } from './deleteMenuFile';
 import { protectedDeleteVenuePromotionRoute } from './deletePromotion';
 import { protectedVenueEngagementRoute } from './engagement';
 import { protectedGetVenueEventStatsRoute } from './eventStats';
+import { protectedGetVenueBirthdayBenefitRoute } from './getBirthdayBenefit';
 import { protectedGetVenueByIdRoute } from './getById';
 import { protectedGetVenueDailySpecialsRoute } from './getDailySpecials';
 import { protectedGetVenueEventsRoute } from './getEvents';
@@ -54,6 +56,7 @@ import { protectedProposeVenueMenuTranslationRoute } from './proposeMenuTranslat
 import { protectedPublishVenueRoute } from './publish';
 import { protectedPurgeVenueRoute } from './purge';
 import { protectedVenuePurgePreviewRoute } from './purgePreview';
+import { protectedPutVenueBirthdayBenefitRoute } from './putBirthdayBenefit';
 import { protectedPutVenueDailySpecialsRoute } from './putDailySpecials';
 import { protectedPutVenueEventsRoute } from './putEvents';
 import { protectedPutVenueMenuRoute } from './putMenu';
@@ -242,6 +245,13 @@ app.route('/', protectedRejectVenueReservationRoute);
 app.route('/', protectedCancelVenueReservationRoute);
 app.route('/', protectedCheckInVenueReservationRoute);
 app.route('/', protectedNoShowVenueReservationRoute);
+
+// Birthday benefit (HOS-2278) — the venue's single "Festejá tu cumple acá" sign. The
+// read carries no key (a downgraded owner still sees it); PUT and DELETE need
+// venue_group_reservations through the `birthday` section.
+app.route('/', protectedGetVenueBirthdayBenefitRoute);
+app.route('/', protectedPutVenueBirthdayBenefitRoute);
+app.route('/', protectedDeleteVenueBirthdayBenefitRoute);
 
 // GET /{id} — Owner view (protected projection).
 app.route('/', protectedPublishVenueRoute);

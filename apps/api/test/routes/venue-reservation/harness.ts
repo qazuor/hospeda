@@ -14,6 +14,8 @@
 import type { VenueReservationSetting } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import {
+    FakeBenefitModel,
+    FakeMemberModel,
     FakeReservationModel,
     FakeSettingModel,
     runInFakeTransaction
@@ -35,9 +37,16 @@ export const world = {
     openingHours: null as unknown,
     codeSeq: 0,
     settings: new Map<string, VenueReservationSetting>(),
-    reservations: undefined as unknown as FakeReservationModel
+    reservations: undefined as unknown as FakeReservationModel,
+    members: undefined as unknown as FakeMemberModel,
+    benefits: new FakeBenefitModel()
 };
 world.reservations = new FakeReservationModel(world.settings);
+world.members = new FakeMemberModel(world.reservations, (id) =>
+    id === VENUE || id === OTHER_VENUE
+        ? { name: 'Parrilla Don José', slug: 'parrilla-don-jose' }
+        : null
+);
 
 /** Clears every row and restores the defaults. */
 export function resetWorld(): void {
@@ -47,15 +56,23 @@ export function resetWorld(): void {
     world.codeSeq = 0;
     world.settings.clear();
     world.reservations.rows.clear();
+    world.members.rows.clear();
+    world.benefits.rows.clear();
 }
 
 /** Stores a setting for a venue. */
-export function setCapacity(totalCapacity: number, isEnabled = true, venueId = VENUE): void {
+export function setCapacity(
+    totalCapacity: number,
+    isEnabled = true,
+    venueId = VENUE,
+    allowsGroups = false
+): void {
     world.settings.set(venueId, {
         id: `setting-${venueId}`,
         venueId,
         totalCapacity,
         isEnabled,
+        allowsGroups,
         deletedAt: null
     } as unknown as VenueReservationSetting);
 }
@@ -91,14 +108,33 @@ export function serviceCoreMock(actual: typeof import('@repo/service-core')) {
                 reservationModel: world.reservations as never,
                 settingModel: new FakeSettingModel(world.settings) as never,
                 venueModel: venueModel as never,
+                memberModel: world.members as never,
+                benefitModel: world.benefits as never,
                 runInTransaction: runInFakeTransaction,
                 newShortCode: () => `CODE${String(++world.codeSeq).padStart(4, '0')}`
             });
         }
     }
+    class TestVenueGroupService extends actual.VenueGroupService {
+        constructor() {
+            super({
+                reservationModel: world.reservations as never,
+                memberModel: world.members as never,
+                venueModel: venueModel as never,
+                runInTransaction: runInFakeTransaction
+            });
+        }
+    }
+    class TestVenueBirthdayBenefitService extends actual.VenueBirthdayBenefitService {
+        constructor() {
+            super({ benefitModel: world.benefits as never, venueModel: venueModel as never });
+        }
+    }
     return {
         ...actual,
         VenueReservationService: TestVenueReservationService,
+        VenueGroupService: TestVenueGroupService,
+        VenueBirthdayBenefitService: TestVenueBirthdayBenefitService,
         VenueService: class {
             model = {};
         }

@@ -24,3 +24,21 @@ export const venueReservationRequestRateLimit = createSlidingWindowPerUserRateLi
     max: VENUE_RESERVATION_REQUEST_MAX,
     keyPrefix: 'venue-reservation:request'
 });
+
+/** One hour. */
+export const VENUE_GROUP_JOIN_WINDOW_MS = 3_600_000;
+
+/** Joins one account may make inside the window. */
+export const VENUE_GROUP_JOIN_MAX = 10;
+
+/**
+ * Per-user sliding-window limiter of `POST /protected/venue-group-invites/:token/join`
+ * (HOS-2277). Ten per hour: enough for a real person invited to several groups, and
+ * a ceiling on someone guessing tokens (a 128-bit token cannot be guessed, the budget
+ * is only a second line).
+ */
+export const venueGroupJoinRateLimit = createSlidingWindowPerUserRateLimit({
+    windowMs: VENUE_GROUP_JOIN_WINDOW_MS,
+    max: VENUE_GROUP_JOIN_MAX,
+    keyPrefix: 'venue-group:join'
+});

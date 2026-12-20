@@ -20,7 +20,8 @@
  * - OWNER-ONLY: the service resolves the venue with the owner-edit check and the
  *   reservation by `venueId`, so a foreign venue and a reservation of another
  *   venue answer 404, never 403.
- * - Accept, reject and cancel mail the guest; check-in and no-show send nothing.
+ * - Accept, reject and cancel mail the guest; check-in and no-show send nothing. Cancelling
+ *   a group also mails every member who had confirmed (HOS-2277).
  *
  * @module routes/venue/protected/reservationTransitions
  */
@@ -36,6 +37,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { unwrapReservationResult } from '../../../lib/venue-reservation-http';
 import {
+    notifyGroupCancelled,
     notifyReservationAccepted,
     notifyReservationCancelledByVenue,
     notifyReservationRejected
@@ -98,7 +100,11 @@ export async function handleOwnerReservationAction({
     // (the notifiers swallow their own errors). Check-in and no-show send nothing.
     if (action === 'accept') await notifyReservationAccepted(result);
     if (action === 'reject') await notifyReservationRejected(result);
-    if (action === 'cancel') await notifyReservationCancelledByVenue(result);
+    if (action === 'cancel') {
+        await notifyReservationCancelledByVenue(result);
+        // A cancelled group tells every member who had confirmed (HOS-2277).
+        await notifyGroupCancelled({ data: result, cancelledBy: 'VENUE' });
+    }
     return { reservation: result.ownerView };
 }
 
