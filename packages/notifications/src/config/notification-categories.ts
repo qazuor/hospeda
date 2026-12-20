@@ -133,6 +133,15 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     // something the owner asked for.
     [NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED]: NotificationCategory.TRANSACTIONAL,
     [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: NotificationCategory.TRANSACTIONAL,
+    // HOS-2275 — the seven reservation notices are TRANSACTIONAL: each reports a
+    // change to a booking its recipient is party to, so none can be opted out of.
+    [NotificationType.VENUE_RESERVATION_REQUESTED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_RESERVATION_NEW]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_RESERVATION_ACCEPTED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_RESERVATION_REJECTED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_RESERVATION_EXPIRED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST]: NotificationCategory.TRANSACTIONAL,
     // HOS-3050 — TRANSACTIONAL: reports a review published about the owner's own
     // business, which they have a right of reply to.
     [NotificationType.LISTING_REVIEW_RECEIVED]: NotificationCategory.TRANSACTIONAL,

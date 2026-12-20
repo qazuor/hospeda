@@ -91,8 +91,9 @@ describe('resolveNotificationSubject', () => {
 });
 
 describe('NOTIFICATION_TYPES_WITH_TEMPLATE', () => {
-    it('lists the 52 types with a template and none of the six sent elsewhere', () => {
-        expect(NOTIFICATION_TYPES_WITH_TEMPLATE).toHaveLength(52);
+    // 59 = 52 + the seven venue reservation notices that share one template (HOS-2275).
+    it('lists the 59 types with a template and none of the six sent elsewhere', () => {
+        expect(NOTIFICATION_TYPES_WITH_TEMPLATE).toHaveLength(59);
         for (const type of [
             NotificationType.TRIAL_ENDING_2D,
             NotificationType.TRIAL_ENDING_TODAY,
