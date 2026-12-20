@@ -89,6 +89,8 @@
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
+// HOS-3172: Spanish only (no hreflang/x-default, canonical to /es/).
+import { PRESENTATION_TRANSLATED_LOCALES } from '@/lib/presentacion/spanish-only';
 
 import '@/styles/presentacion.css';
 import PresentationThemeToggle from '@/components/presentacion/PresentationThemeToggle.astro';
@@ -138,6 +140,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
 		description="Publicá lo que le ofertás al turista. Kayak, cabalgatas, pesca, avistaje de aves, visitas guiadas, termas y talleres: el que reserva alojamiento en el Litoral entra a Hospeda a decidir qué va a hacer. Sin comisión, con tres planes y 30 días de prueba."
 		canonical={canonical}
 		locale={locale}
+		translatedLocales={PRESENTATION_TRANSLATED_LOCALES}
 		noindex
 		nofollow
 	/>

@@ -8,8 +8,8 @@
  * It follows the same rules as the presentations it lists (see
  * `presentacion/aliados/index.astro` for the full reasoning): `noindex,
  * nofollow` and out of the sitemap (the `/presentacion/` prefix is already in
- * `lib/seo-config.ts` → SITEMAP_EXCLUDED_PATHS), Spanish copy under every
- * locale by design, `StandaloneLayout` with no site chrome, and the shared
+ * `lib/seo-config.ts` → SITEMAP_EXCLUDED_PATHS), Spanish only (`/en/` and
+ * `/pt/` answer 301 to `/es/`, HOS-3172), `StandaloneLayout` with no site chrome, and the shared
  * `presentacion.css` stylesheet.
  *
  * @route /{lang}/presentacion/
@@ -18,6 +18,8 @@
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
+// HOS-3172: Spanish only (no hreflang/x-default, canonical to /es/).
+import { PRESENTATION_TRANSLATED_LOCALES } from '@/lib/presentacion/spanish-only';
 
 import '@/styles/presentacion.css';
 import PresentationThemeToggle from '@/components/presentacion/PresentationThemeToggle.astro';
@@ -57,6 +59,7 @@ const canonical = `${siteUrl.replace(/\/$/, '')}/${locale}/presentacion/`;
 		description="Las presentaciones de Hospeda para cada tipo de negocio y colaborador."
 		canonical={canonical}
 		locale={locale}
+		translatedLocales={PRESENTATION_TRANSLATED_LOCALES}
 		noindex
 		nofollow
 	/>
