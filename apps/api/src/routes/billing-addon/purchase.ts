@@ -52,6 +52,7 @@ export const protectedAddonPurchaseRoute = createProtectedRoute({
                     ownerId: actor.id,
                     productId: parsed.productId,
                     targetId: parsed.targetId,
+                    eventId: parsed.eventId ?? null,
                     orderRequestId: parsed.orderRequestId,
                     expectedAddonVersionId: parsed.addonVersionId,
                     payerEmail: parsed.payerEmail,

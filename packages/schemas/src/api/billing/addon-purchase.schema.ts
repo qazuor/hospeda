@@ -11,7 +11,13 @@ export const AddonPurchaseRequestSchema = z.strictObject({
     targetId: z.uuid().nullable(),
     orderRequestId: z.string().min(1).max(64),
     addonVersionId: z.uuid(),
-    payerEmail: z.email().optional()
+    payerEmail: z.email().optional(),
+    /**
+     * HOS-2288: the venue event a "featured event" add-on is bought for. Required by the
+     * service only when the product carries the `featured_event` entitlement, and refused
+     * (400) on any other product.
+     */
+    eventId: z.uuid().optional()
 });
 
 /**
@@ -29,7 +35,7 @@ export const AddonPurchaseResponseSchema = z.strictObject({
 });
 
 /**
- * Owner-only read of an addon purchase. `productId`, `targetId` and `addonVersionId` are the
+ * Owner-only read of an addon purchase. `productId`, `targetId`, `eventId` and `addonVersionId` are the
  * purchase identity (HOS-2680): the return screen re-sends them with a fresh order id to reopen
  * the same checkout, or to start a new purchase of the same add-on once this one closed.
  */
@@ -40,5 +46,7 @@ export const AddonPurchaseReadResponseSchema = z.strictObject({
     processing: z.boolean(),
     productId: z.uuid(),
     targetId: z.uuid().nullable(),
-    addonVersionId: z.uuid()
+    addonVersionId: z.uuid(),
+    /** HOS-2288: the event the purchase features (identity too), or null for any other add-on. */
+    eventId: z.uuid().nullable()
 });

@@ -62,6 +62,8 @@ export async function purchaseCatalog(input: {
     readonly scopeType?: 'LISTING' | 'USER';
     readonly chargeKind?: 'UNA_VEZ' | 'PERIODICO';
     readonly owner?: { readonly id: string; readonly email: string };
+    /** Verticals the product is compatible with; defaults to accommodation. */
+    readonly compatibleVerticals?: readonly string[];
     /** Catalog keys the version grants; inserted with the version, which is immutable once published. */
     readonly grants?: {
         readonly entitlements?: readonly string[];
@@ -119,7 +121,7 @@ export async function purchaseCatalog(input: {
             currency: 'ARS',
             chargeKind,
             cycle: chargeKind === 'PERIODICO' ? 'monthly' : null,
-            compatibleVerticals: ['accommodation']
+            compatibleVerticals: [...(input.compatibleVerticals ?? ['accommodation'])]
         })
         .returning({ id: addonProducts.id });
     if (!product) throw new Error('Missing addon product');
@@ -147,12 +149,15 @@ export async function makePayingPrincipal(input: {
     readonly ownerId: string;
     readonly payerEmail: string;
     readonly fake: FakePaymentProvider;
+    /** The vertical of the principal; defaults to accommodation. */
+    readonly vertical?: string;
 }): Promise<void> {
     const db = getDb();
+    const vertical = input.vertical ?? 'accommodation';
     const [plan] = await db
         .insert(plans)
         .values({
-            vertical: 'accommodation',
+            vertical,
             slug: `addon-route-${crypto.randomUUID()}`,
             name: 'Paying plan'
         })
@@ -162,7 +167,7 @@ export async function makePayingPrincipal(input: {
         .insert(planVersions)
         .values({
             planId: plan.id,
-            vertical: 'accommodation',
+            vertical,
             rank: Math.floor(Math.random() * 1_000_000_000),
             sellable: true,
             current: true,
