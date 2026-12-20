@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "2f9c29cbd5c9e057dd3c3ae389d3ca985f14c4e9e00879942762f4583ae715b0"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "336abc7e36ad30237e7ac9be3e0ecd51cd92716f05791f5990381b579ea7c8e2"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "336abc7e36ad30237e7ac9be3e0ecd51cd92716f05791f5990381b579ea7c8e2"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "fe615a7fba486cee89ec4d0e047b239dc239bc3ee253a1ea5059da8a498f49ea"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "fe615a7fba486cee89ec4d0e047b239dc239bc3ee253a1ea5059da8a498f49ea"
+            }
         }
     },
     "isFeatured": false,
@@ -237,6 +269,16 @@
             "turismo rural",
             "pesca deportiva"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Rosario del Tala, Entre Ríos: river beach and rural tourism",
+            "description": "Discover Rosario del Tala: the Delio Panizza river beach on the Gualeguay River, riverside promenade, historic square, fishing and rural tourism in Entre Ríos."
+        },
+        "pt": {
+            "title": "Rosario del Tala, Entre Ríos: balneário e turismo rural",
+            "description": "Conheça Rosario del Tala: o balneário Delio Panizza no rio Gualeguay, orla, praça histórica, pesca e turismo rural em Entre Ríos."
+        }
     },
     "tagIds": [
         "011-tag-cultura",

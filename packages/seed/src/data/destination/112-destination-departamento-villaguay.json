@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "c6589988dbd1642a9fdefaba159260ce41059cdd1448f837aff8da22c5dddc08"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "dfa94b53db3df3dd7c7eb6710bd847b1a65d16e7781a9c192fdc344f513cfb77"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "dfa94b53db3df3dd7c7eb6710bd847b1a65d16e7781a9c192fdc344f513cfb77"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "199eba9a8f5dba8be5f8c21ab966662c9c549008e046cb75c2977a6d3917fbad"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "199eba9a8f5dba8be5f8c21ab966662c9c549008e046cb75c2977a6d3917fbad"
+            }
         }
     },
     "isFeatured": false,
@@ -87,6 +119,16 @@
             "Villa Clara",
             "Villa Domínguez"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Villaguay Department, Entre Ríos: nature | Hospeda",
+            "description": "Get to know the Villaguay Department in Entre Ríos: La Chinita Nature Reserve, the river beach on the stream and its carnival. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Villaguay, Entre Ríos: natureza | Hospeda",
+            "description": "Conheça o departamento Villaguay, em Entre Ríos: a Reserva Natural La Chinita, o balneário no arroio e seu carnaval. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

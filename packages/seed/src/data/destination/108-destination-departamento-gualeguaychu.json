@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "39efb639e86820722e7b1b3531cd389aad98924d55c28083abfcef9a8a4400ba"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "8ddf43187eb71f718334dd650f02fa5b35d9fe21ad749ba87e8ed61b71dc3ada"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "8ddf43187eb71f718334dd650f02fa5b35d9fe21ad749ba87e8ed61b71dc3ada"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "146d822fb4c7fd7820dedaac4469a95777693eb383014fe069b03cad51e0d423"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "146d822fb4c7fd7820dedaac4469a95777693eb383014fe069b03cad51e0d423"
+            }
         }
     },
     "isFeatured": false,
@@ -88,6 +120,16 @@
             "Larroque",
             "carnaval"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Gualeguaychú Department, Entre Ríos: carnival | Hospeda",
+            "description": "Get to know the Gualeguaychú Department in Entre Ríos: the Carnaval del País, the Guaychú hot springs, Urdinarrain and Larroque. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Gualeguaychú, Entre Ríos: carnaval e termas",
+            "description": "Conheça o departamento Gualeguaychú, em Entre Ríos: o Carnaval del País, as Termas del Guaychú, Urdinarrain e Larroque. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

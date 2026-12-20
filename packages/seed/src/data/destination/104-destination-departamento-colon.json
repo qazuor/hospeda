@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "ca6421d0da92cfd4757329c54335f52bcc153ebedd7399b8029782948b228331"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "bc72ce63c47eeec49b03ce9c2bf8caaa49bcf1b0237dee9ffdc9aad55ff2119c"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "bc72ce63c47eeec49b03ce9c2bf8caaa49bcf1b0237dee9ffdc9aad55ff2119c"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "10ff7a86fcdbea3c24548a234806ac8e1d66f2f47c070fb827f5a60c84c656ad"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "10ff7a86fcdbea3c24548a234806ac8e1d66f2f47c070fb827f5a60c84c656ad"
+            }
         }
     },
     "isFeatured": false,
@@ -88,6 +120,16 @@
             "Villa Elisa",
             "San José"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Colón Department, Entre Ríos: El Palmar and hot springs",
+            "description": "Get to know the Colón Department in Entre Ríos: El Palmar National Park, the Villa Elisa hot springs and the city of San José. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Colón, Entre Ríos: El Palmar e termas | Hospeda",
+            "description": "Conheça o departamento Colón, em Entre Ríos: o Parque Nacional El Palmar, as termas de Villa Elisa e a cidade de San José. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

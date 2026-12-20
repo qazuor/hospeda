@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "8ca5375e8f5cf82a841c42bac1152fb2ab8d721ca058f13f684325032aa3dfce"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7c06012d7da3bfbea1fada3260833c071ec1590f86128eeb1c2ddefa99c17e57"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7c06012d7da3bfbea1fada3260833c071ec1590f86128eeb1c2ddefa99c17e57"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "5a81403d41505e536b2ac8f9906799c18beac5716a2e75c00a83fa49a9d8f604"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "5a81403d41505e536b2ac8f9906799c18beac5716a2e75c00a83fa49a9d8f604"
+            }
         }
     },
     "isFeatured": false,
@@ -309,6 +341,16 @@
             "Paso Corralito",
             "Localidad ferroviaria"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Larroque, Entre Ríos | Railway Heritage and Rural Tourism",
+            "description": "Larroque, a farming locality in Entre Ríos: railway history, the Station Museum and Paso Corralito on the Gualeguay River."
+        },
+        "pt": {
+            "title": "Larroque, Entre Ríos | Ferrovia e Turismo Rural",
+            "description": "Larroque, localidade agropecuária de Entre Ríos: história ferroviária, Museu da Estação e Paso Corralito, às margens do rio Gualeguay."
+        }
     },
     "tagIds": [
         "031-tag-playas",

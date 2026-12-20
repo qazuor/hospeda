@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "0aae2dac70080778a3d0255fab9a4bf1cd437f84234c9af03504a87e90859e59"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "09cf76d84f58bf09af1ac9c95d52cf659b8aaa4abf350b49d15529d505147b94"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "09cf76d84f58bf09af1ac9c95d52cf659b8aaa4abf350b49d15529d505147b94"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "31577a594d4b2a86208225f162b7f05dbb69994f8ff938f1db10185d63dfc61c"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "31577a594d4b2a86208225f162b7f05dbb69994f8ff938f1db10185d63dfc61c"
+            }
         }
     },
     "isFeatured": false,
@@ -292,6 +324,16 @@
             "historia colonial",
             "Capital de la Cordialidad"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Gualeguay, Entre Ríos: History, River and Carnival",
+            "description": "Visit Gualeguay, one of the oldest cities in Entre Ríos: colonial heritage from 1783, the Gualeguay River, carnival, fishing and Olegario Andrade's house."
+        },
+        "pt": {
+            "title": "Gualeguay, Entre Ríos: História, Rio e Carnaval",
+            "description": "Visite Gualeguay, uma das cidades mais antigas de Entre Ríos: patrimônio colonial de 1783, rio Gualeguay, carnaval, pesca e a casa de Olegario Andrade."
+        }
     },
     "tagIds": [
         "022-tag-historia",

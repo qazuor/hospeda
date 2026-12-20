@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "5ebbc93df9b1ba4f68110e77f75df3dedb4891eaf62c691f6a0eb3f45a5ca276"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "3971df34181b28b0a5213c44d1d6ff719e0cb3f96d3376ae3127557b1b2b2414"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "3971df34181b28b0a5213c44d1d6ff719e0cb3f96d3376ae3127557b1b2b2414"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "eefc98cbb9b4c8283b1625fb58612b2c5286e734885d4996947a2ec19cd23c09"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "eefc98cbb9b4c8283b1625fb58612b2c5286e734885d4996947a2ec19cd23c09"
+            }
         }
     },
     "isFeatured": false,
@@ -292,6 +324,16 @@
             "kayak",
             "naturaleza"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Villa Paranacito - Entre Ríos delta, nature and fishing",
+            "description": "Discover Villa Paranacito, seat of Islas del Ibicuy in the Paraná Delta: wetlands, fishing, kayaking, boat trips and birdwatching."
+        },
+        "pt": {
+            "title": "Villa Paranacito - Delta entrerriano, natureza e pesca",
+            "description": "Conheça Villa Paranacito, sede de Islas del Ibicuy no Delta do Paraná: banhados, pesca, caiaque, passeios de barco e observação de aves."
+        }
     },
     "attractionIds": [
         "032-attraction-delta_explorer",

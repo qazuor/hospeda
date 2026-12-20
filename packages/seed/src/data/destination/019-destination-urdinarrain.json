@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "e54079839f139bb4350e6b5593a9b91ae70e53362831b321f5bad395f79946a2"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "73835baba42a64a1300e083821d776d44feec8e7f99f679034cc6b431e2c6c30"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "73835baba42a64a1300e083821d776d44feec8e7f99f679034cc6b431e2c6c30"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "2afed0995f450cd216ac6b7a72177342f840b65e6da4d9bb6481482af38b3a63"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "2afed0995f450cd216ac6b7a72177342f840b65e6da4d9bb6481482af38b3a63"
+            }
         }
     },
     "isFeatured": false,
@@ -355,6 +387,16 @@
             "Museo La Estacion",
             "Best Tourism Villages"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Urdinarrain, Entre Ríos: Cheese and Rural Tourism | Hospeda",
+            "description": "Discover Urdinarrain in Gualeguaychú, a locality of artisan cheese makers, award-winning dulce de leche and the La Estación museum complex in Entre Ríos."
+        },
+        "pt": {
+            "title": "Urdinarrain, Entre Ríos: Queijos e Turismo Rural | Hospeda",
+            "description": "Conheça Urdinarrain, em Gualeguaychú: localidade de queijarias artesanais, doce de leite premiado e o complexo museológico La Estación, em Entre Ríos."
+        }
     },
     "tagIds": [
         "027-tag-naturaleza",

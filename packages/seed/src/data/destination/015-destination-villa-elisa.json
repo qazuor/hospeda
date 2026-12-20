@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "ec5783659417a6933589d57fb49dd5fa0450e6dc887fac97cead29f9abbe127f"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "452836a3a072feec80324926429a902a250f656c707149fb2f9f9a2e4fd671ca"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "452836a3a072feec80324926429a902a250f656c707149fb2f9f9a2e4fd671ca"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "50580bdb0610a81806fe72754de5dbb46eff217c3745b2f33a43a4be4a121d00"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "50580bdb0610a81806fe72754de5dbb46eff217c3745b2f33a43a4be4a121d00"
+            }
         }
     },
     "isFeatured": false,
@@ -373,6 +405,16 @@
             "Cantón Valais",
             "turismo rural"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Villa Elisa, Entre Ríos | Hot Springs and Agritourism",
+            "description": "Visit Villa Elisa, a hot spring city in the Colón Department founded by Swiss and Savoyard immigrants: hot springs, ranches, cheese makers and heritage."
+        },
+        "pt": {
+            "title": "Villa Elisa, Entre Ríos | Termas e Agroturismo",
+            "description": "Conheça Villa Elisa, cidade termal do Departamento Colón fundada por imigrantes suíços e saboianos: termas, estâncias, queijarias e patrimônio cultural."
+        }
     },
     "tagIds": [
         "038-tag-termas",

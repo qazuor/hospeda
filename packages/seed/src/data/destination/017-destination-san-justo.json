@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "03f56512e9c3c5ef7b4486cbde5fb891cf3b011009528558c7e85cbc16d6259e"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "b20e0c242b325e0492461e7c4d2e61c085ee8308dc5314601282489b6cb43e0d"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "b20e0c242b325e0492461e7c4d2e61c085ee8308dc5314601282489b6cb43e0d"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "bbb203f2b487949116284e9a4f48142a550da28cc778c430e76d14064f458817"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "bbb203f2b487949116284e9a4f48142a550da28cc778c430e76d14064f458817"
+            }
         }
     },
     "isFeatured": false,
@@ -283,6 +315,16 @@
             "colonia agrícola",
             "Dolores Costa de Urquiza"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Villa San Justo, Entre Ríos | Palace Routes",
+            "description": "Discover Villa San Justo, a rural locality in the Uruguay Department (Entre Ríos) founded by Dolores Costa de Urquiza, on the Palacio San José routes."
+        },
+        "pt": {
+            "title": "Villa San Justo, Entre Ríos | Caminhos do Palácio",
+            "description": "Conheça Villa San Justo, localidade rural do Departamento Uruguay (Entre Ríos) fundada por Dolores Costa de Urquiza, nos Caminhos do Palácio San José."
+        }
     },
     "tagIds": [
         "027-tag-naturaleza",
