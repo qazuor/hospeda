@@ -1,0 +1,13 @@
+/* MyReservationsList.module.css — layout of Mi cuenta -> Mis reservas (HOS-2275).
+   Rows, pills, alerts and states come from the account kit. */
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.code {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}

@@ -100,7 +100,8 @@ describe('venue section upsell plan resolution', () => {
             venueEvents: 'Plan completo',
             venueEventRecurrence: 'Plan completo',
             promotions: 'Plan completo',
-            videos: 'Plan completo'
+            videos: 'Plan completo',
+            reservations: 'Plan completo'
         });
     });
 

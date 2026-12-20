@@ -174,6 +174,8 @@ const VENUE_CATALOG_PRESENTATION = {
     },
     // HOS-2262 owns the plan-table row. Keep it out until that issue designs it.
     promotions: { unreleased: true },
+    // HOS-2283 (plans) designs the plan-table row of reservations; no plan grants the key yet.
+    reservations: { unreleased: true },
     faqs: {},
     nightInfo: {},
     // HOS-3048: common section with no entitlement, so no plan-table row.

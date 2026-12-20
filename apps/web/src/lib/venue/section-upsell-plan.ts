@@ -85,6 +85,8 @@ export interface VenueUpsellPlans {
     readonly promotions: string | null;
     /** HOS-2258: the `media.videos` trait. `null` while no plan grants it. */
     readonly videos: string | null;
+    /** HOS-2275: `venue_reservations`; `null` while no plan grants it (HOS-2283 grants it). */
+    readonly reservations: string | null;
 }
 
 /**
@@ -158,6 +160,7 @@ export function resolveVenueUpsellPlans(input: {
         venueEvents: resolve(sectionEntitlement('venueEvents')),
         venueEventRecurrence: resolve(traitEntitlement('venueEvents', 'recurrence')),
         promotions: resolve(sectionEntitlement('promotions')),
-        videos: resolve(traitEntitlement('media', 'videos'))
+        videos: resolve(traitEntitlement('media', 'videos')),
+        reservations: resolve(sectionEntitlement('reservations'))
     };
 }

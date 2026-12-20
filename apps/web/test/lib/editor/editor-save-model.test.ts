@@ -34,6 +34,8 @@ const SPEC_SAVE_MODEL_BY_SLUG: Readonly<Record<string, EditorSaveModel>> = {
     traducciones: 'auto',
     'preguntas-ia': 'auto',
     promociones: 'auto',
+    // HOS-2275: the capacity form persists through its own endpoint and its own button.
+    reservas: 'auto',
     // HOS-1040: experience scheduled departures persist through their own endpoints.
     salidas: 'auto'
 };

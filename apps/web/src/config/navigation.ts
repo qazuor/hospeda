@@ -21,6 +21,7 @@ import {
     AlertsIcon,
     AskToAiIcon,
     BuildingIcon,
+    CalendarIcon,
     ChatIcon,
     CompassIcon,
     CreditCardIcon,
@@ -530,6 +531,14 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 icon: ChatIcon,
                 surfaces: FULL_SURFACES,
                 tourTarget: 'inbox'
+            },
+            {
+                // HOS-2275: the guest's table and VIP reservations.
+                id: 'reservations',
+                i18nKey: 'account.nav.reservations',
+                href: 'mi-cuenta/reservas',
+                icon: CalendarIcon,
+                surfaces: FULL_SURFACES
             }
         ]
     }

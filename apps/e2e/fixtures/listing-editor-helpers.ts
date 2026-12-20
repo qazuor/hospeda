@@ -76,6 +76,9 @@ export type ListingEditorSection =
     | 'menu-del-dia'
     | 'eventos'
     | 'promociones'
+    // HOS-2275 — venue only: the table and VIP reservation capacity. Named here so the route
+    // parity guard can address it.
+    | 'reservas'
     | 'preguntas'
     // HOS-2101 — every vertical: the web-only, read-only «Preguntas a la IA»
     // page, right after the FAQs.

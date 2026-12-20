@@ -119,6 +119,12 @@ const VENUE_SECTION_PRESENTATION = {
         saveModel: 'auto',
         labelKey: 'listing.owner.editor.sectionNav.venuePromotions'
     },
+    // HOS-2275: the capacity form owns its endpoint and its own save button, so no editor bar.
+    reservations: {
+        slug: 'reservas',
+        saveModel: 'auto',
+        labelKey: 'listing.owner.editor.sectionNav.reservations'
+    },
     faqs: {
         slug: 'preguntas',
         saveModel: 'auto',

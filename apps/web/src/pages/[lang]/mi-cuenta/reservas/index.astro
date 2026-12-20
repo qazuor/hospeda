@@ -1,0 +1,78 @@
+---
+/**
+ * @file mi-cuenta/reservas/index.astro
+ * @description "Mis reservas": the signed-in guest's table and VIP reservations
+ * (HOS-2275). Any signed-in account may open it: a reservation needs no role and
+ * no plan, only a verified email at the moment of asking.
+ *
+ * The first read happens here, with the visitor's cookie, so the list is
+ * complete before any JavaScript runs. A failed read renders the page with an
+ * explicit error and a retry (never an empty list: "no reservations" and "could
+ * not load" must not look alike). Cancelling is the island's job.
+ *
+ * @route     /[lang]/mi-cuenta/reservas/
+ * @rendering SSR (prerender = false: authenticated, per-user data)
+ */
+
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { MyReservationsList } from '@/components/account/reservations/MyReservationsList.client';
+import { PageHeader } from '@/components/account/ui';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { webLogger as logger } from '@/lib/logger';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import type { GuestReservation } from '@/lib/venue-reservations/reservation-view';
+import { listMyReservations } from '@/lib/venue-reservations/reservations-api';
+
+export const prerender = false;
+
+const locale = Astro.locals.locale as SupportedLocale;
+
+// Safety net: middleware already protects /mi-cuenta/* and returns here.
+const user = Astro.locals.user;
+if (!user) {
+    return Astro.redirect(
+        buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search })
+    );
+}
+
+const result = await listMyReservations({
+    cookieHeader: Astro.request.headers.get('cookie') ?? undefined
+});
+
+let items: readonly GuestReservation[] = [];
+let loadFailed = false;
+if (result.ok) {
+    items = result.data.items;
+} else {
+    loadFailed = true;
+    logger.error(
+        '[reservas] Could not load the guest reservations',
+        `status=${result.error.status} code=${result.error.code ?? 'none'}`
+    );
+}
+
+const { t } = createTranslations(locale);
+const title = t('account.reservations.title');
+const description = t('account.reservations.description');
+---
+
+<AccountLayout
+    locale={locale}
+    title={title}
+    description={description}
+    activeSection="reservas"
+    template="list"
+>
+    <PageHeader title={title} description={description} locale={locale}>
+        <PageHelpLink slot="help" locale={locale} />
+    </PageHeader>
+
+    <MyReservationsList
+        client:load
+        locale={locale}
+        initialItems={items}
+        loadFailed={loadFailed}
+    />
+</AccountLayout>

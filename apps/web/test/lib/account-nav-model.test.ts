@@ -269,7 +269,8 @@ describe('buildAccountNavModel: zoned shell (HOS-2551)', () => {
                 'exclusiveDeals',
                 'recommendations',
                 'reviews',
-                'inbox'
+                'inbox',
+                'reservations'
             ]);
         });
 

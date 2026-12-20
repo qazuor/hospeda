@@ -175,11 +175,21 @@ describe('buildListingHubModel: Herramientas', () => {
         expect(model.tools[0]?.href).toContain('/mi-cuenta/propiedades/abc/codigo-qr');
     });
 
-    it('points a venue to its own promotions section and its board', () => {
+    it('points a venue to its reservations panel, its own promotions section and its board', () => {
         const model = venue();
-        expect(ids(model)).toEqual(['qr', 'reviews', 'promotions', 'dashboard']);
-        expect(model.tools[2]?.href).toContain('/mi-cuenta/comercio/venue/abc/editar/promociones');
-        expect(model.tools[3]?.href).toContain('tablero-locales');
+        expect(ids(model)).toEqual(['qr', 'reviews', 'reservations', 'promotions', 'dashboard']);
+        expect(model.tools[2]?.href).toContain('/mi-cuenta/comercio/venue/abc/reservas');
+        expect(model.tools[3]?.href).toContain('/mi-cuenta/comercio/venue/abc/editar/promociones');
+        expect(model.tools[4]?.href).toContain('tablero-locales');
+    });
+
+    it('offers the reservations panel only to the owner of a venue (HOS-2275)', () => {
+        expect(ids(venue({ viewerOwnsListing: false }))).not.toContain('reservations');
+    });
+
+    it('offers no reservations panel to an experience or an accommodation (HOS-2275)', () => {
+        expect(ids(experience())).not.toContain('reservations');
+        expect(ids(accommodation())).not.toContain('reservations');
     });
 
     it('points an experience to its own promotions section and its board (HOS-2705)', () => {

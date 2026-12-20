@@ -51,11 +51,20 @@ const CATALOG_ORDER_SNAPSHOT = [
     ['translations', 14],
     ['seo', 15],
     // HOS-3048: management section; the public page renders it in its own fixed block.
-    ['externalReputation', 16]
+    ['externalReputation', 16],
+    // HOS-2275: appended, so no earlier id or order moved; painted by the booking island.
+    ['reservations', 17]
 ] as const;
 
 // Fixed header/gallery/management sections are outside the in-flow body.
-const EXCLUDED = ['price', 'media', 'translations', 'seo', 'externalReputation'] as const;
+const EXCLUDED = [
+    'price',
+    'media',
+    'translations',
+    'seo',
+    'externalReputation',
+    'reservations'
+] as const;
 
 describe('VENUE_DETAIL_SECTION_BODY', () => {
     it('declares exactly the body sections as true and the fixed ones as false', () => {

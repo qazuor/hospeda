@@ -1386,6 +1386,14 @@ export interface VenueDetailData extends VenueCardData {
      * payload), which the form reads as "offer every dimension".
      */
     readonly reviewSectionStates?: PublicReviewSectionStates;
+    /**
+     * HOS-2275: whether the page shows the "Reservar" button. The API publishes only this
+     * boolean (never the plan or the capacity). `false` when absent: a payload cached
+     * before the field existed shows no button.
+     */
+    readonly reservationsEnabled?: boolean;
+    /** HOS-2275: the kinds the booking form offers (`TABLE` food, `VIP` nightlife). */
+    readonly reservationKinds?: readonly ('TABLE' | 'VIP')[];
     /** Social network links provided by the owner. */
     readonly socialNetworks: VenueSocialNetworks | null;
     /** SEO metadata fields. */

@@ -152,6 +152,7 @@ export const ACCOUNT_TAB_FOR_SECTION: Readonly<Record<string, AccountTabId>> = {
     favoritos: 'trips',
     'historial-busquedas': 'trips',
     alertas: 'trips',
+    reservas: 'trips',
     recomendaciones: 'trips',
     resenas: 'trips',
     messages: 'trips',
