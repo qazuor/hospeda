@@ -193,6 +193,25 @@ describe.each(AUDIENCE_PAGES)('$path', (page: AudiencePage) => {
                 }
             }
         );
+
+        it.skipIf(!page.publishesPrice)(
+            'feeds its Offers the SAME catalogue plans, price mode and path the cards use (HOS-3152)',
+            () => {
+                const tag = src.match(/<PriceSpecificationJsonLd[\s\S]*?\/>/)?.[0] ?? '';
+                // The plan list the grid renders, untouched: no page-side price
+                // mapping can drift from the cards.
+                expect(tag).toContain('plans={plans}');
+                expect(tag).toContain('priceMode={priceMode}');
+                expect(tag).toContain('pagePath={pagePath}');
+                expect(tag).toContain('describePlan={describePlan}');
+                expect(src).toMatch(/<AudiencePricingSections[\s\S]*?plans=\{plans\}/);
+                // The URL is built by the component from the configured origin;
+                // the page no longer derives one from the request (localhost).
+                expect(src).not.toContain('siteOrigin');
+                expect(src).not.toMatch(/Astro\.(url|site)\b/);
+                expect(src).not.toMatch(/monthlyPriceArs|annualPriceArs|priceCurrency/);
+            }
+        );
     });
 });
 
