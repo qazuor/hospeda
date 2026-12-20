@@ -38,7 +38,8 @@ export const PLAN_PUBLICATION_REJECTIONS = {
  * listing verticals. HOS-2280 (owner decision 27) adds one active event to the
  * venue trial through `max_venue_active_events`; it never adds a trial entitlement.
  * HOS-2283 (owner, 16/11/2026) adds the 10-place guest list through `max_venue_guest_list_size`,
- * also an override only.
+ * also an override only. The owner decision of 20/12/2026 (HOS-2281) adds the 2-notice monthly
+ * cap through `max_venue_event_notifications_per_month`, again an override only.
  * Adding a key is a recorded decision, not a config change.
  * `tourist` and `partner` have no listings, so they do not appear.
  */
@@ -48,7 +49,8 @@ export const TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL = {
         'max_venues',
         'max_whatsapp_interactions_per_trial',
         'max_venue_active_events',
-        'max_venue_guest_list_size'
+        'max_venue_guest_list_size',
+        'max_venue_event_notifications_per_month'
     ],
     experience: ['max_experiences', 'max_whatsapp_interactions_per_trial']
 } as const satisfies Readonly<Record<string, readonly [string, ...string[]]>>;
