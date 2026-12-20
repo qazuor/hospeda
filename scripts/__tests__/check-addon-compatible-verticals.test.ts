@@ -3,7 +3,7 @@
  * TEST:B4:8 (AC:B4:8): GUARD:G-R2-C is green over billing's real `ADDON` source
  * and red on purpose. The mutation the spec names: remove the filter by the
  * product's compatible verticals from the real `ADDON` source, so a
- * `USER`/`GLOBAL` instance is emitted in every vertical; the guard reddens
+ * `USER` instance is emitted in every vertical; the guard reddens
  * naming the source, and is green again once restored.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,9 +21,8 @@ const REAL_SOURCE = readFileSync(path.join(REPO_ROOT, ADDON_SOURCES_FILE), 'utf8
 /** The exact filter line of the real source; every mutation below rewrites it. */
 const FILTER = 'if (instance.product.compatibleVerticals.includes(args.vertical)) {';
 
-/** The USER/GLOBAL branch of the real source, as written. */
-const USER_GLOBAL_BRANCH = `            case 'USER':
-            case 'GLOBAL':
+/** The USER branch of the real source, as written. */
+const USER_BRANCH = `            case 'USER':
                 ${FILTER}
                     return { scope: scopeType, target: null };
                 }
@@ -61,15 +60,14 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
         expect(result.exitCode).toBe(0);
     });
 
-    it('is green over a tree that keeps the filter in the USER/GLOBAL branch', () => {
+    it('is green over a tree that keeps the filter in the USER branch', () => {
         expect(run({ root: makeTree({ source: REAL_SOURCE }) }).exitCode).toBe(0);
     });
 
     it('is green over an early bail-out on the negated filter', () => {
         const source = mutate({
-            from: USER_GLOBAL_BRANCH,
+            from: USER_BRANCH,
             to: `            case 'USER':
-            case 'GLOBAL':
                 if (!instance.product.compatibleVerticals.includes(args.vertical)) return null;
                 return { scope: scopeType, target: null };`
         });
@@ -79,9 +77,8 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
 
     it('is red, naming the source, when the filter is removed (the TEST:B4:8 mutation)', () => {
         const source = mutate({
-            from: USER_GLOBAL_BRANCH,
+            from: USER_BRANCH,
             to: `            case 'USER':
-            case 'GLOBAL':
                 return { scope: scopeType, target: null };`
         });
 
@@ -125,11 +122,10 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
         expect(result.output).toContain(`FAIL ${RULE_MESSAGES['compatible-vertical-filter']}`);
     });
 
-    it('is red when the filter is computed outside the USER/GLOBAL branch and does not gate it', () => {
+    it('is red when the filter is computed outside the USER branch and does not gate it', () => {
         const withLooseFilter = mutate({
-            from: USER_GLOBAL_BRANCH,
+            from: USER_BRANCH,
             to: `            case 'USER':
-            case 'GLOBAL':
                 return { scope: scopeType, target: null };`
         }).replace(
             '        switch (scopeType) {',
@@ -145,9 +141,8 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
 
     it('is red when the filter moves to another scope branch', () => {
         const source = mutate({
-            from: USER_GLOBAL_BRANCH,
+            from: USER_BRANCH,
             to: `            case 'USER':
-            case 'GLOBAL':
                 return { scope: scopeType, target: null };`
         }).replace(
             "            case 'LISTING': {",

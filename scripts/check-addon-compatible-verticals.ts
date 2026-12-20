@@ -2,7 +2,7 @@
  * @file check-addon-compatible-verticals.ts
  * @description GUARD:G-R2-C (HOS-1352 program, built by B4 / HOS-1532, AC:B4:8,
  * TEST:B4:8): billing's real `ADDON` coverage source emits an addon instance of
- * scope `USER` or `GLOBAL` only in the verticals its product declares compatible
+ * scope `USER` only in the verticals its product declares compatible
  * (`addon_product.compatible_verticals`, contract §2.7; DEC-ADDON-007). Twin of
  * G-R2-B: that one watches that a grant never carries another vertical's anchor,
  * this one that a user-wide addon never appears where its product does not reach.
@@ -19,8 +19,8 @@
  *       `vertical` field of its first parameter (`args.vertical`, or the local
  *       name of a destructured `vertical`). A constant vertical, another
  *       property, or a `true` in its place is red;
- * - (c) that call decides the emission in the `USER`/`GLOBAL` branch: inside a
- *       `switch` clause group labelled `'USER'`/`'GLOBAL'` (or an `if` whose
+ * - (c) that call decides the emission in the `USER` branch: inside a
+ *       `switch` clause group labelled `'USER'` (or an `if` whose
  *       condition compares against one of those literals), every emitting
  *       `return`/`.push(...)` sits in the then-branch of an `if` whose condition
  *       carries the call (alone or in an `&&` chain), or after an early
@@ -32,7 +32,7 @@
  * A substring check passes over a filter whose argument was turned into a
  * constant (`includes('accommodation')`), over a filter computed and then
  * ignored, and over a filter moved to a branch that no longer decides the
- * `USER`/`GLOBAL` emission — while the text `compatibleVerticals.includes`
+ * `USER` emission — while the text `compatibleVerticals.includes`
  * still appears.
  *
  * ## What it does NOT prove, so a green run is not read as more
@@ -68,12 +68,12 @@ export type GR2CHalf =
 /** The message per half. Each names the watched file and claims only what its predicate verifies. */
 export const RULE_MESSAGES: Readonly<Record<GR2CHalf, string>> = {
     'resolver-present': `G-R2-C: ${ADDON_SOURCES_FILE} no longer declares \`${ADDON_RESOLVER}\`, so the ADDON source the guard watches cannot be found.`,
-    'compatible-vertical-filter': `G-R2-C: \`${ADDON_RESOLVER}\` in ${ADDON_SOURCES_FILE} has no call \`<expr>.compatibleVerticals.includes(<requested vertical>)\` against the vertical it was asked about, so a USER/GLOBAL addon can be emitted in a vertical its product does not declare compatible.`,
-    'filter-gates-user-global': `G-R2-C: \`${ADDON_RESOLVER}\` in ${ADDON_SOURCES_FILE} calls \`compatibleVerticals.includes\` but not in the condition that decides emitting a USER/GLOBAL source, so that emission is not gated by the product's compatible verticals.`
+    'compatible-vertical-filter': `G-R2-C: \`${ADDON_RESOLVER}\` in ${ADDON_SOURCES_FILE} has no call \`<expr>.compatibleVerticals.includes(<requested vertical>)\` against the vertical it was asked about, so a USER addon can be emitted in a vertical its product does not declare compatible.`,
+    'filter-gates-user-global': `G-R2-C: \`${ADDON_RESOLVER}\` in ${ADDON_SOURCES_FILE} calls \`compatibleVerticals.includes\` but not in the condition that decides emitting a USER source, so that emission is not gated by the product's compatible verticals.`
 };
 
 /** The literals that name the user-wide scopes. */
-const USER_WIDE_SCOPES: ReadonlySet<string> = new Set(['USER', 'GLOBAL']);
+const USER_WIDE_SCOPES: ReadonlySet<string> = new Set(['USER']);
 
 /** The dotted name of a property chain, e.g. `args.vertical`; else `null`. */
 function dottedName(expression: ts.Expression): string | null {
@@ -305,7 +305,7 @@ function flatten(statements: readonly ts.Statement[]): readonly ts.Statement[] {
     return statements;
 }
 
-/** Whether a condition compares something against `'USER'` or `'GLOBAL'`. */
+/** Whether a condition compares something against `'USER'`. */
 function comparesToUserWideScope(condition: ts.Expression): boolean {
     let found = false;
     const visit = (node: ts.Node): void => {
@@ -329,7 +329,7 @@ function comparesToUserWideScope(condition: ts.Expression): boolean {
 }
 
 /**
- * The branches of the resolver that decide a `USER`/`GLOBAL` emission: every
+ * The branches of the resolver that decide a `USER` emission: every
  * `switch` clause group with one of those labels, and the then-branch of every
  * `if` that compares against one of them.
  */
@@ -404,7 +404,7 @@ export function run(args: { readonly root?: string } = {}): {
 } {
     const root = args.root ?? resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
     const lines = [
-        '=== GUARD:G-R2-C - a USER/GLOBAL addon source is emitted only in its compatible verticals ==='
+        '=== GUARD:G-R2-C - a USER addon source is emitted only in its compatible verticals ==='
     ];
 
     const file = join(root, ADDON_SOURCES_FILE);
@@ -423,7 +423,7 @@ export function run(args: { readonly root?: string } = {}): {
     }
 
     lines.push(
-        `OK: ${ADDON_SOURCES_FILE} gates every USER/GLOBAL emission of \`${ADDON_RESOLVER}\` on \`compatibleVerticals.includes(<requested vertical>)\`.`
+        `OK: ${ADDON_SOURCES_FILE} gates every USER emission of \`${ADDON_RESOLVER}\` on \`compatibleVerticals.includes(<requested vertical>)\`.`
     );
     return { exitCode: 0, output: lines.join('\n') };
 }
