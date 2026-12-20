@@ -1,5 +1,5 @@
 {
-  "id": "0b1ce789-4272-4d09-9311-18d7496211e2",
+  "id": "9ac85dbf-2b50-4bcc-9c0f-63184edd6451",
   "prevId": "d60b0bdc-32d9-4fb6-99b8-13aa98ac568e",
   "version": "7",
   "dialect": "postgresql",
@@ -33539,6 +33539,42 @@
           "primaryKey": false,
           "notNull": true
         },
+        "new_notice_at": {
+          "name": "new_notice_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_notice_recipients": {
+          "name": "new_notice_recipients",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suspended_for_date": {
+          "name": "suspended_for_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notified_snapshot": {
+          "name": "notified_snapshot",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "change_touched_at": {
+          "name": "change_touched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_change_notice_at": {
+          "name": "last_change_notice_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -33599,6 +33635,38 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "venueEvents_newNoticePending_idx": {
+          "name": "venueEvents_newNoticePending_idx",
+          "columns": [
+            {
+              "expression": "venue_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"venue_events\".\"new_notice_at\" IS NULL AND \"venue_events\".\"is_active\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "venueEvents_changeTouched_idx": {
+          "name": "venueEvents_changeTouched_idx",
+          "columns": [
+            {
+              "expression": "change_touched_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"venue_events\".\"change_touched_at\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -37207,7 +37275,7 @@
         },
         "ck_addon_version_scope_type": {
           "name": "ck_addon_version_scope_type",
-          "value": "\"addon_version\".\"scope_type\" IN ('LISTING', 'VERTICAL_SUBSCRIPTION', 'USER')"
+          "value": "\"addon_version\".\"scope_type\" IN ('LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL')"
         },
         "ck_addon_version_validity_days": {
           "name": "ck_addon_version_validity_days",

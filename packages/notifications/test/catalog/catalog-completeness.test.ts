@@ -9,7 +9,7 @@ import { NOTIFICATION_TYPES_WITH_TEMPLATE } from '../../src/services/notificatio
 import { NotificationType } from '../../src/types/notification.types';
 
 /**
- * The seven `NotificationType` values without a notification template, and the
+ * The ten `NotificationType` values without a notification template, and the
  * catalog entry that covers each instead. Frozen on purpose: a new enum value
  * must get a `notification.*` entry or be added here with its real path.
  */
@@ -18,6 +18,9 @@ const NOTIFICATION_TYPES_COVERED_ELSEWHERE: Readonly<Record<string, string>> = O
     [NotificationType.TRIAL_ENDING_TODAY]: 'outbox.trial_ending_today',
     [NotificationType.TRIAL_WIN_BACK_15D]: 'outbox.trial_win_back_15d',
     [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: 'outbox.ai_chat_quota_threshold',
+    [NotificationType.VENUE_EVENT_REMINDER]: 'outbox.venue_event_reminder',
+    [NotificationType.VENUE_NEW_EVENTS_DIGEST]: 'outbox.venue_new_events_digest',
+    [NotificationType.VENUE_EVENT_CHANGED]: 'outbox.venue_event_changed',
     [NotificationType.NEWSLETTER_VERIFICATION]: 'newsletter.verify',
     [NotificationType.NEWSLETTER_WELCOME]: 'newsletter.welcome',
     [NotificationType.NEWSLETTER_CAMPAIGN]: 'newsletter.campaign'
@@ -60,7 +63,7 @@ describe('email catalog completeness', () => {
         ['conversation', 6],
         ['alert-digest', 1],
         ['newsletter', 4],
-        ['outbox', 71]
+        ['outbox', 74]
     ] as const)('has %s entries: %i', (sendPath, count) => {
         expect(EMAIL_CATALOG.filter((entry) => entry.sendPath === sendPath)).toHaveLength(count);
     });

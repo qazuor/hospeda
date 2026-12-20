@@ -28,3 +28,42 @@ describe('venue_events.ticket_url (HOS-2255)', () => {
         expect(sql.trim()).toBe('ALTER TABLE "venue_events" ADD COLUMN "ticket_url" text;');
     });
 });
+
+describe('venue_events notice columns (HOS-2268 / HOS-2269)', () => {
+    const columns = getTableConfig(venueEvents).columns;
+    const nullable = [
+        ['new_notice_at', 'newNoticeAt'],
+        ['new_notice_recipients', 'newNoticeRecipients'],
+        ['suspended_for_date', 'suspendedForDate'],
+        ['notified_snapshot', 'notifiedSnapshot'],
+        ['change_touched_at', 'changeTouchedAt'],
+        ['last_change_notice_at', 'lastChangeNoticeAt']
+    ] as const;
+
+    it.each(nullable)('%s is a nullable column without default exposed as %s', (name, prop) => {
+        const column = columns.find((c) => c.name === name);
+
+        expect(column?.notNull).toBe(false);
+        expect(column?.hasDefault).toBe(false);
+        expect(venueEvents[prop]).toBeDefined();
+    });
+
+    it('declares the two partial indexes', () => {
+        const indexes = getTableConfig(venueEvents).indexes.map((i) => i.config.name);
+
+        expect(indexes).toContain('venueEvents_newNoticePending_idx');
+        expect(indexes).toContain('venueEvents_changeTouched_idx');
+    });
+
+    it('the migration stamps existing events as already announced, last', () => {
+        const sql = readFileSync(
+            resolve(__dirname, '../../src/migrations/0322_funny_madripoor.sql'),
+            'utf8'
+        );
+        const lastStatement = sql.trim().split('--> statement-breakpoint').pop()?.trim();
+
+        expect(lastStatement).toBe(
+            'UPDATE "venue_events" SET "new_notice_at" = now() WHERE "new_notice_at" IS NULL;'
+        );
+    });
+});

@@ -21,6 +21,9 @@ export * from './string';
 export * from './tiptap-renderer';
 export * from './utc-date-math';
 export * from './validation';
+export * from './venue-event-material-state';
+export * from './venue-event-occurrence';
+export * from './venue-reminder-schedule';
 
 // NOTE: `phone` (libphonenumber metadata) is also kept out of this barrel: import it
 // via `@repo/utils/phone`, server-side only.

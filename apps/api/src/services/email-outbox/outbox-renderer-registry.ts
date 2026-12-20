@@ -39,6 +39,7 @@ import {
     createReferralProgressRenderers,
     createReferralRewardEarnedRenderers,
     createTrialCampaignRenderers,
+    createVenueEventRenderers,
     createVenueGuestListRenderers,
     createVerticalListingRenderers,
     OUTBOX_MAIL_RENDERERS
@@ -55,6 +56,7 @@ import { resolveReconciliationReasonLabel } from '../../utils/reconciliation-sum
 import { readReconciliationSubjects } from '../../utils/reconciliation-summary/reconciliation-subjects-reader.js';
 import { resolveReferralProgressMailCopy } from '../../utils/referral-progress-mail-copy.js';
 import { resolveReferralRewardEarnedMailCopy } from '../../utils/referral-reward-earned-mail-copy.js';
+import { resolveVenueEventMailCopy } from '../../utils/venue-event-mail-copy.js';
 import { resolveVenueGuestListMailCopy } from '../../utils/venue-guest-list/mail-copy.js';
 
 /** Input of {@link buildOutboxRendererRegistry}. */
@@ -65,6 +67,11 @@ export interface BuildOutboxRendererRegistryInput {
     readonly readListingNames?: ListingNamesReader;
     /** Resolves the reconciliation summary's subjects; defaults to the database reader. */
     readonly readReconciliationSubjects?: ReconciliationSubjectsReader;
+    /**
+     * API origin that serves the venue notices' one-click unsubscribe route (HOS-2267).
+     * Absent: the site URL is used, which only works where the web app proxies `/api`.
+     */
+    readonly apiUrl?: string;
     /** Admin panel base URL for the summary's links. Absent: no links. */
     readonly adminUrl?: string;
     /** Non-production marker (e.g. `STAGING`) for the summary header. Absent in production. */
@@ -91,7 +98,7 @@ const readReferralProgramFromDb: ReferralProgramReader = async () => {
  * plan migration, courtesy, provider watch, reconciliation, manual payment and
  * installment, late refund, one-time add-on, signup, vertical listing,
  * on-archive, pre-archive/pre-deletion retention, partner application and
- * referral reward and progress and venue guest-list notices, keyed by outbox template identifier.
+ * referral reward and progress, venue guest-list and venue-event (reminder, digest, change) notices, keyed by outbox template identifier.
  *
  * Every database-backed collaborator is an optional input that defaults to the
  * production reader or writer; pass fakes to render without I/O.
@@ -188,6 +195,11 @@ export function buildOutboxRendererRegistry(
         ...createVenueGuestListRenderers({
             siteUrl: input.siteUrl,
             resolveCopy: resolveVenueGuestListMailCopy
+        }),
+        ...createVenueEventRenderers({
+            siteUrl: input.siteUrl,
+            ...(input.apiUrl ? { apiUrl: input.apiUrl } : {}),
+            resolveCopy: resolveVenueEventMailCopy
         })
     };
 }

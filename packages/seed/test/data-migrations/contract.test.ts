@@ -142,7 +142,8 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0241-hos-2265-advanced-stats-venue-new-version',
     '0242-hos-2943-featured-listing-premium-only',
     '0243-hos-2706-solo-vip-premium-only',
-    '0244-hos-2283-venue-reservations-grants'
+    '0244-hos-2283-venue-reservations-grants',
+    '0245-hos-2281-venue-event-notifications-grants'
 ];
 
 /**

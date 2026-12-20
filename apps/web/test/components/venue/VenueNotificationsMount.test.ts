@@ -35,9 +35,9 @@ describe('public venue page', () => {
 describe('VenueEvents agenda', () => {
     const source = read('components/venue/VenueEvents.astro');
 
-    it('mounts «Avisame» per event, lazily, only when the flag is true', () => {
+    it('mounts «Avisame» per event, lazily, only when the flag is true and the event is not suspended (HOS-2269)', () => {
         expect(source).toMatch(
-            /notificationsEnabled === true && \(\s*<VenueEventNotifyButton\s+client:visible/
+            /notificationsEnabled === true && !suspended && \(\s*<VenueEventNotifyButton\s+client:visible/
         );
         expect(source).toContain('eventId={event.id}');
     });

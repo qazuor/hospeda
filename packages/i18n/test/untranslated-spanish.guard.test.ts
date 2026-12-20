@@ -36,6 +36,10 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Aplicando…': ['pt'],
     'Código {{code}}': ['pt'],
     // HOS-2266 «Seguir» / «Seguidores»: the same word in Brazilian Portuguese.
+    // HOS-2269 change mail label: "Antes:" is the same word in Brazilian Portuguese.
+    'Antes:': ['pt'],
+    // HOS-2269 editor actions: "Suspender" is the same verb in Brazilian Portuguese.
+    'Suspender evento': ['pt'],
     Seguir: ['pt'],
     Seguidores: ['pt'],
     // HOS-2756 menu labels: identical spelling in Brazilian Portuguese.

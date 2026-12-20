@@ -393,7 +393,7 @@ describe('subscribeToEvent ("Avisame")', () => {
         const rows = await subRows(tourist.id, f.eventId);
         expect(rows).toHaveLength(1);
         expect(rows[0]?.venueId).toBe(f.venueId);
-        expect(rows[0]?.remindForDate).toBeNull();
+        expect(rows[0]?.remindForDate).toBe(FUTURE);
         expect(await followRows(tourist.id, f.venueId)).toHaveLength(0);
     });
 
@@ -418,7 +418,7 @@ describe('subscribeToEvent ("Avisame")', () => {
         expect(rows[0]?.id).toBe(original?.id);
         expect(rows[0]?.deletedAt).toBeNull();
         expect(rows[0]?.remindedAt).toBeNull();
-        expect(rows[0]?.remindForDate).toBeNull();
+        expect(rows[0]?.remindForDate).toBe(FUTURE);
     });
 
     it('AC-4: an event of another venue is a 404', async () => {
@@ -485,6 +485,35 @@ describe('subscribeToEvent ("Avisame")', () => {
 
         // Assert
         expect(result.data).toEqual({ subscribed: true });
+        const [row] = await subRows(tourist.id, weekly);
+        expect(row?.remindForDate).toBe(FUTURE); // Friday 2099-03-06, NOW is Sunday 2099-03-01
+    });
+
+    it.each([
+        ['21:00', '2099-03-01'], // Sunday today, start still ahead (NOW = 12:00 local)
+        ['10:00', '2099-03-08'] // Sunday today already started: next Sunday
+    ])('a weekly Sunday event at %s reminds for %s', async (startTime, expected) => {
+        // Arrange
+        const f = await makeFixture();
+        const tourist = await makeUser();
+        const weekly = await addEvent(f.venueId, {
+            recurrence: 'weekly',
+            date: null,
+            weekday: 0,
+            startTime,
+            displayOrder: 2
+        });
+
+        // Act
+        await makeService().subscribeToEvent({
+            actor: tourist,
+            venueId: f.venueId,
+            eventId: weekly
+        });
+
+        // Assert
+        const [row] = await subRows(tourist.id, weekly);
+        expect(row?.remindForDate).toBe(expected);
     });
 
     it('the owner cannot subscribe to their own event (422)', async () => {

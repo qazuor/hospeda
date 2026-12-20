@@ -1,0 +1,114 @@
+/**
+ * When a venue event reminder leaves (HOS-2267, spec 6.1).
+ * @module utils/venue-reminder-schedule
+ *
+ * Constants and pure rules only; no env vars, no clock. All wall-clock times are
+ * in the market zone (`America/Argentina/Buenos_Aires`).
+ */
+import { getUtcInstantForLocalMidnight, MARKET_TIMEZONE } from './local-day';
+import { occurrenceStartInstant, parseTimeToMinutes } from './venue-event-occurrence';
+
+/** Events starting before this wall-clock hour are reminded the day before. */
+export const VENUE_REMINDER_EARLY_START_THRESHOLD_HOUR = 15;
+/** Wall-clock hour a day-before reminder leaves. */
+export const VENUE_REMINDER_PREVIOUS_DAY_SEND_HOUR = 18;
+/** Wall-clock hour a same-day reminder leaves. */
+export const VENUE_REMINDER_SAME_DAY_SEND_HOUR = 12;
+/** A reminder never leaves with less than this lead time before the start. */
+export const VENUE_REMINDER_MIN_LEAD_MS = 2 * 60 * 60 * 1000;
+/** Zone of the schedule. */
+export const VENUE_REMINDER_TIMEZONE = MARKET_TIMEZONE;
+
+const MS_PER_HOUR = 60 * 60 * 1000;
+
+/** Input for {@link computeReminderSendAt}. */
+export interface ComputeReminderSendAtInput {
+    /** Market-zone day the occurrence starts on, `YYYY-MM-DD`. */
+    readonly occurrenceDate: string;
+    /** Start time `HH:MM` or `HH:MM:SS`. */
+    readonly startTime: string;
+}
+
+/**
+ * The single instant the reminder of one occurrence leaves.
+ *
+ * Start before 15:00: the previous day at 18:00. Start at or after 15:00: the
+ * same day at 12:00.
+ *
+ * @param input - {@link ComputeReminderSendAtInput}.
+ * @returns The UTC instant.
+ */
+export function computeReminderSendAt({
+    occurrenceDate,
+    startTime
+}: ComputeReminderSendAtInput): Date {
+    const early = parseTimeToMinutes(startTime) < VENUE_REMINDER_EARLY_START_THRESHOLD_HOUR * 60;
+    const dayStart = getUtcInstantForLocalMidnight({
+        date: occurrenceDate,
+        timeZone: VENUE_REMINDER_TIMEZONE
+    });
+    if (early) {
+        // Previous calendar day 18:00 = this midnight minus (24 - 18) hours.
+        return new Date(
+            dayStart.getTime() - (24 - VENUE_REMINDER_PREVIOUS_DAY_SEND_HOUR) * MS_PER_HOUR
+        );
+    }
+    return new Date(dayStart.getTime() + VENUE_REMINDER_SAME_DAY_SEND_HOUR * MS_PER_HOUR);
+}
+
+/** What the job does with one subscription right now. */
+export type ReminderClassification = 'wait' | 'send' | 'discard';
+
+/** Input for {@link classifyReminder}. */
+export interface ClassifyReminderInput {
+    /** From {@link computeReminderSendAt}. */
+    readonly sendAt: Date;
+    /** The UTC instant the occurrence starts. */
+    readonly startsAt: Date;
+    /** Evaluation instant. */
+    readonly now: Date;
+    /** When the subscription was created. */
+    readonly subscribedAt: Date;
+}
+
+/**
+ * Decides one reminder.
+ *
+ * - `discard`: less than 2 h to the start (or already started), or the
+ *   subscription was created after `sendAt` (the tourist just asked and is looking).
+ * - `wait`: `sendAt` is still ahead.
+ * - `send`: `sendAt <= now <= startsAt - 2h`.
+ *
+ * @param input - {@link ClassifyReminderInput}.
+ * @returns `'wait' | 'send' | 'discard'`.
+ */
+export function classifyReminder({
+    sendAt,
+    startsAt,
+    now,
+    subscribedAt
+}: ClassifyReminderInput): ReminderClassification {
+    if (now.getTime() > startsAt.getTime() - VENUE_REMINDER_MIN_LEAD_MS) return 'discard';
+    if (subscribedAt.getTime() > sendAt.getTime()) return 'discard';
+    if (now.getTime() < sendAt.getTime()) return 'wait';
+    return 'send';
+}
+
+/**
+ * Convenience: the send instant and start instant of one occurrence.
+ *
+ * @param input - {@link ComputeReminderSendAtInput}.
+ * @returns `{ sendAt, startsAt }`.
+ */
+export function computeReminderTimes(input: ComputeReminderSendAtInput): {
+    readonly sendAt: Date;
+    readonly startsAt: Date;
+} {
+    return {
+        sendAt: computeReminderSendAt(input),
+        startsAt: occurrenceStartInstant({
+            date: input.occurrenceDate,
+            startTime: input.startTime
+        })
+    };
+}

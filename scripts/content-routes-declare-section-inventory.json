@@ -28,6 +28,14 @@
         "section": "venueEvents",
         "intent": "dynamic-write-delete"
     },
+    "apps/api/src/routes/venue/protected/suspendEvent.ts": {
+        "section": "venueEvents",
+        "intent": "write"
+    },
+    "apps/api/src/routes/venue/protected/resumeEvent.ts": {
+        "section": "venueEvents",
+        "intent": "write"
+    },
     "apps/api/src/routes/venue/protected/uploadMenuFile.ts": {
         "section": "menu",
         "intent": "write"

@@ -1260,6 +1260,12 @@ export interface VenueEvent {
      * venue, identical on every event of a venue. Never names a plan.
      */
     readonly isFeatured: boolean;
+    /**
+     * Day (`YYYY-MM-DD`, market zone) the owner suspended this event for, or
+     * `null` (HOS-2269). Only the day: the public page decides whether it is
+     * still the event's next occurrence, so nothing has to clear it.
+     */
+    readonly suspendedForDate: string | null;
 }
 
 /**

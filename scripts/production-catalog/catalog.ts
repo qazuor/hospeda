@@ -1881,7 +1881,7 @@ export const PRODUCTION_PLAN_CATALOG = [
  * from Tourist VIP; migration 0194 the HOS-2180 featured-listing
  * grants; migration 0195 the HOS-2658 AI translation grants; migration 0218 the HOS-2707 respond_reviews grants; migration 0212 the HOS-2938
  * advanced-statistics grants to venue and experience Premium; migration 0214 the HOS-2961
- * comparison grant on the Tourist floor; migration 0238 the HOS-2280 venue-event grants;
+ * comparison grant on the Tourist floor; migration 0238 the HOS-2280 venue-event grants; migration 0245 the HOS-2281 follower-notice grants;
  * migration 0242 the HOS-2943 featured-listing removals from Pro);
  * re-exported here so the catalog source stays the one place to read the whole catalog. Not part of the
  * generated SQL on purpose: see the constants' own docblock (GUARD:G18).
@@ -1907,6 +1907,8 @@ export {
     PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_ENTITLEMENT_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_LIMIT_GRANTS,
+    PRODUCTION_PLAN_VENUE_NOTIFICATION_ENTITLEMENT_GRANTS,
+    PRODUCTION_PLAN_VENUE_NOTIFICATION_LIMIT_GRANTS,
     PRODUCTION_PLAN_VENUE_RESERVATION_ENTITLEMENT_GRANTS,
     PRODUCTION_PLAN_VENUE_RESERVATION_LIMIT_GRANTS,
     PRODUCTION_PLAN_VIDEO_LINK_GRANTS,

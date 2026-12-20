@@ -16,12 +16,14 @@
  */
 
 import type { JSX } from 'react';
+import { Button } from '@/components/account/ui/Button';
 import { Checkbox } from '@/components/account/ui/Checkbox';
 import { Field } from '@/components/account/ui/Field';
 import { Radio, RadioGroup } from '@/components/account/ui/Radio';
 import { Select } from '@/components/account/ui/Select';
 import { Textarea } from '@/components/account/ui/Textarea';
 import { TextInput } from '@/components/account/ui/TextInput';
+import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
 import {
     type EventDraft,
@@ -29,6 +31,7 @@ import {
     todayInVenueZone,
     WEEKDAY_I18N_KEYS
 } from '@/lib/venue/venue-event-draft';
+import { isSuspensionActive } from '@/lib/venue/venue-event-suspension';
 import styles from './VenueEventsManager.module.css';
 
 /** Props of {@link VenueEventEntryCard}. */
@@ -61,6 +64,26 @@ export interface VenueEventEntryCardProps {
     readonly activationDisabled?: boolean;
     /** Short explanation rendered beside the disabled activation control. */
     readonly activationHint?: string | null;
+    /** Suspends the event (HOS-2269); the manager confirms and calls the API. */
+    readonly onSuspend?: (index: number) => void;
+    /** Lifts the suspension (HOS-2269). */
+    readonly onResume?: (index: number) => void;
+    /** A suspend or resume call is in flight: both buttons are disabled. */
+    readonly suspendBusy?: boolean;
+}
+
+/**
+ * Formats a `YYYY-MM-DD` day for the "Suspendido el ..." label, parsing it by
+ * hand: `new Date('YYYY-MM-DD')` is UTC midnight and shows the day before in
+ * Argentina.
+ */
+function formatSuspendedDay({ day, locale }: { day: string; locale: SupportedLocale }): string {
+    const local = new Date(
+        Number(day.slice(0, 4)),
+        Number(day.slice(5, 7)) - 1,
+        Number(day.slice(8, 10))
+    );
+    return formatDate({ date: local, locale, options: { day: 'numeric', month: 'long' } });
 }
 
 /**
@@ -81,8 +104,15 @@ export function VenueEventEntryCard({
     recurrencePlanName,
     plansHref,
     activationDisabled = false,
-    activationHint
+    activationHint,
+    onSuspend,
+    onResume,
+    suspendBusy = false
 }: VenueEventEntryCardProps): JSX.Element {
+    const suspendedActive = isSuspensionActive({
+        suspendedForDate: entry.suspendedForDate,
+        now: new Date()
+    });
     const ticketUrlInvalid = !isTicketUrlValid(entry.ticketUrl);
     const recurrenceUpsell = recurrencePlanName
         ? t(
@@ -287,6 +317,68 @@ export function VenueEventEntryCard({
                 description={activationHint}
                 onChange={(event) => onPatch(index, { isActive: event.target.checked })}
             />
+
+            <div
+                className={styles.noticeBlock}
+                data-venue-event-notices
+            >
+                {suspendedActive && entry.suspendedForDate ? (
+                    <p
+                        className={styles.suspendedLabel}
+                        data-venue-event-suspended
+                    >
+                        {t(
+                            'venue.owner.editor.venueEventsManager.suspendedOn',
+                            'Suspendido el {{date}}',
+                            {
+                                date: formatSuspendedDay({
+                                    day: entry.suspendedForDate,
+                                    locale
+                                })
+                            }
+                        )}
+                    </p>
+                ) : null}
+                {suspendedActive ? (
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={!entry.id || suspendBusy}
+                        onClick={() => onResume?.(index)}
+                    >
+                        {t('venue.owner.editor.venueEventsManager.resume', 'Reanudar')}
+                    </Button>
+                ) : (
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={!entry.id || suspendBusy}
+                        onClick={() => onSuspend?.(index)}
+                    >
+                        {t('venue.owner.editor.venueEventsManager.suspend', 'Suspender evento')}
+                    </Button>
+                )}
+                {entry.id ? null : (
+                    <p className={styles.noticeHelp}>
+                        {t(
+                            'venue.owner.editor.venueEventsManager.suspendNeedsSave',
+                            'Guardá la agenda para poder suspender este evento.'
+                        )}
+                    </p>
+                )}
+                <p className={styles.noticeHelp}>
+                    {t(
+                        'venue.owner.editor.venueEventsManager.changeNoticeHelp',
+                        'Si cambiás la fecha o la hora, avisamos por correo a quienes tocaron Avisame. Los cambios de los próximos 15 minutos se juntan en un solo aviso.'
+                    )}
+                </p>
+                <p className={styles.noticeHelp}>
+                    {t(
+                        'venue.owner.editor.venueEventsManager.deleteWarning',
+                        'Borrar no avisa a nadie. Para avisar, usá Suspender.'
+                    )}
+                </p>
+            </div>
         </div>
     );
 }

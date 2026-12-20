@@ -422,6 +422,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Retry WhatsApp assistant inbound messages left pending or stuck under an expired lease, up to 5 attempts; past the cap mark them failed and send one apology if the 24 h window is open (HOS-2185).'
     },
     {
+        name: 'venue-event-reminders',
+        displayName: 'Recordatorios de eventos de locales',
+        category: 'notifications',
+        schedule: '5 * * * *',
+        description:
+            'Queue the "Avisame" reminder mail of venue events: 18:00 the day before for events starting before 15:00, 12:00 the same day otherwise, never with less than 2 hours of lead time (HOS-2267).'
+    },
+    {
+        name: 'venue-event-change-notices',
+        displayName: 'Avisos de cambio o suspensión de eventos de locales',
+        category: 'notifications',
+        schedule: '*/5 * * * *',
+        description:
+            'Queue the notice of a moved, suspended or resumed venue event for its "Avisame" subscribers after a 15 minute silence window; date and time changes wait 2 hours between notices, suspensions and resumptions never do (HOS-2269).'
+    },
+    {
         name: 'venue-events-past-cleanup',
         displayName: 'Limpieza de eventos pasados de locales',
         category: 'system',
@@ -436,6 +452,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '20 4 * * *',
         description:
             'Anonymize venue guest-list entries (name overwritten, anonymized_at set) once their occurrence date is more than 90 days behind; the rows stay for the venue headcount (HOS-2274).'
+    },
+    {
+        name: 'venue-new-events-digest',
+        displayName: 'Resumen diario de eventos nuevos de locales',
+        category: 'notifications',
+        schedule: '0 10 * * *',
+        description:
+            'Email each follower of a venue one daily digest with the venue events published in the last 72 h, through the email outbox; gated by the owner plan and capped per owner per month (HOS-2268).'
     },
     {
         name: 'ai-questions-weekly-digest',

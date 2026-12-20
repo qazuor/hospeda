@@ -364,6 +364,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-2277 / HOS-2278: groups (booking, join page, settings, panel) and the birthday benefit.
     'venue.group',
     'venue.birthday',
+    // HOS-2267: the venue-notice unsubscribe confirmation island (button + error copy).
+    'venue.noticeUnsubscribe',
     // HOS-822 — venue half of the shared listing-type source above.
     'venue.types',
     // HOS-1828 — the create form and the owner's editor show the selected

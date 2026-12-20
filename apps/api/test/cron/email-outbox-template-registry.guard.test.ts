@@ -91,6 +91,16 @@ const ENQUEUE_SITES: Readonly<
         'venue.guest-list-cancelled-by-venue',
         'venue.guest-list-cancelled-by-guest'
     ],
+    // HOS-2267: venue event reminder, a NotificationType template.
+    'apps/api/src/utils/venue-notifications/venue-event-reminders.ports.ts': [
+        'venue_event_reminder'
+    ],
+    // HOS-2268: daily digest of new venue events, a NotificationType template.
+    'apps/api/src/cron/jobs/venue-new-events-digest.ports.ts': ['venue_new_events_digest'],
+    // HOS-2269: change, suspension and resumption notice of a venue event, a NotificationType template.
+    'apps/api/src/utils/venue-notifications/venue-event-change-notices.ports.ts': [
+        'venue_event_changed'
+    ],
     'apps/api/src/utils/provider-watch/provider-watch-alert-outbox.ts': [
         'billing.provider-watch-alert'
     ],
