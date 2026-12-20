@@ -31,11 +31,18 @@ vi.mock('../../../src/lib/api/client', () => ({
     }
 }));
 
-vi.mock('../../../src/lib/billing-limit-error', () => ({
-    buildLimitReachedPayloadFromDetails: () => ({
-        message: 'Llegaste al tope de tu plan.',
-        action: undefined
-    })
+// The real alert resolves the catalog add-on through the network; the stub exposes what the card
+// hands it: the limit key (so the pack is found by what it grants) and the vertical.
+vi.mock('../../../src/components/billing/LimitAddonOfferAlert.client', () => ({
+    LimitAddonOfferAlert: ({
+        details,
+        vertical
+    }: {
+        readonly details: { readonly limitKey?: string };
+        readonly vertical?: string;
+    }) => (
+        <p data-testid="limit-offer">{`Llegaste al tope de tu plan. ${details.limitKey} ${vertical}`}</p>
+    )
 }));
 
 const downloadCsv = vi.hoisted(() => vi.fn());
@@ -224,7 +231,9 @@ describe('VenueGuestListManager — available', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Guardar lista' }));
 
         // Assert
-        expect(await screen.findByText('Llegaste al tope de tu plan.')).toBeInTheDocument();
+        expect(await screen.findByTestId('limit-offer')).toHaveTextContent(
+            'Llegaste al tope de tu plan. max_venue_guest_list_size venue'
+        );
     });
 
     it('shows the rows, the no-show counter and the configured values for a ready list', async () => {

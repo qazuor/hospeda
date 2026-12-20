@@ -17,6 +17,9 @@
  * - Limit key `l`: the full effective base value must be > 0
  *   (`NO_BASE_CAPACITY`); when the catalog declares a capability entitlement
  *   for the limit (`LIMIT_KEY_CAPABILITY`), that capability must be > 0 too.
+ *   When that capability is the key of a section owned by business lines, the
+ *   owner must have a live listing of one of those lines (`RUBRO_MISMATCH`,
+ *   HOS-2286: the guest-list pack is only for the nightlife rubro).
  *   `l` is "already granted" when the plan-only value is unlimited.
  * - A base-feature bundle grants a limit and its declared capability together.
  *   It supplies its own base capacity, and is "already granted" only when the
@@ -77,6 +80,16 @@ function entitlementRequirement(vertical: string, key: string): EntitlementRequi
         }
     }
     return {};
+}
+
+/**
+ * The section whose own `entitlementKey` is the given capability, when any. A limit key reaches
+ * its section through the capability the catalog declares for it (`LIMIT_KEY_CAPABILITY`).
+ */
+function sectionOfCapability(vertical: string, capability: string): string | undefined {
+    if (!isListingVertical(vertical)) return undefined;
+    const sections = LISTING_SECTIONS[vertical] as unknown as readonly SectionDefinition[];
+    return sections.find((section) => section.entitlementKey === capability)?.id;
 }
 
 /** The business lines that own a section, as plain strings (empty when none or not a listing vertical). */
@@ -157,6 +170,16 @@ export function decideAddonEligibility(args: DecideAddonEligibilityArgs): AddonE
     for (const key of limitKeys) {
         const capability = getLimitKeyCapability({ key });
         const bundledCapability = coGrantedCapability(entitlementKeys, key);
+        if (capability !== undefined) {
+            const sectionId = sectionOfCapability(vertical, capability);
+            const requiredLines =
+                sectionId === undefined ? [] : sectionBusinessLines(vertical, sectionId);
+            if (
+                requiredLines.length > 0 &&
+                !requiredLines.some((line) => ownerBusinessLines.includes(line))
+            )
+                rubroMismatch = true;
+        }
         if (bundledCapability === undefined) {
             if ((effective.get(key) ?? 0) <= 0) capacityMissing = true;
             if (capability !== undefined && (effective.get(capability) ?? 0) <= 0)

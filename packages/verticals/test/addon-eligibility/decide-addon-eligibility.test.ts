@@ -153,6 +153,48 @@ describe('decideAddonEligibility (HOS-2292)', () => {
         ).toEqual({ eligible: false, reason: 'RUBRO_MISMATCH' });
     });
 
+    describe('the guest-list pack (HOS-2286)', () => {
+        const pro = new Map([
+            ['venue_guest_list', 1],
+            ['max_venue_guest_list_size', 100]
+        ]);
+        const guestListPack = (args: {
+            readonly planOnly: ReadonlyMap<string, number>;
+            readonly ownerBusinessLines: readonly string[];
+        }) => decide({ limitKeys: ['max_venue_guest_list_size'], ...args });
+
+        it('a Pro owner with a nightlife listing is eligible', () => {
+            expect(guestListPack({ planOnly: pro, ownerBusinessLines: ['nightlife'] })).toEqual({
+                eligible: true
+            });
+        });
+
+        it('a Pro owner with only food listings answers RUBRO_MISMATCH', () => {
+            expect(guestListPack({ planOnly: pro, ownerBusinessLines: ['food'] })).toEqual({
+                eligible: false,
+                reason: 'RUBRO_MISMATCH'
+            });
+        });
+
+        it('a Basico owner (no list) answers NO_BASE_CAPACITY', () => {
+            expect(
+                guestListPack({ planOnly: new Map(), ownerBusinessLines: ['nightlife'] })
+            ).toEqual({ eligible: false, reason: 'NO_BASE_CAPACITY' });
+        });
+
+        it('a Premium owner (no cap) answers ALREADY_GRANTED', () => {
+            expect(
+                guestListPack({
+                    planOnly: new Map([
+                        ['venue_guest_list', 1],
+                        ['max_venue_guest_list_size', UNLIMITED_LIMIT_VALUE]
+                    ]),
+                    ownerBusinessLines: ['nightlife']
+                })
+            ).toEqual({ eligible: false, reason: 'ALREADY_GRANTED' });
+        });
+    });
+
     it('a venue promotion pack with finite base 2 and create_promotions is eligible', () => {
         // Arrange
         const planOnly = new Map([

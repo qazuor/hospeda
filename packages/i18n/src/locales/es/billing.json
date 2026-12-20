@@ -1081,6 +1081,10 @@
             "name": "Pack de eventos extra (+5)",
             "description": "Suma 5 eventos activos al tope de tu plan en cada local. Si no lo renovás, el tope vuelve al del plan y no se borra ningún evento. Se renueva cada mes."
         },
+        "extra-guest-list-100": {
+            "name": "Pack de lugares extra en tu lista (+100)",
+            "description": "Suma 100 lugares por evento a la lista de invitados de tu plan. Si no lo renovás, el cupo vuelve al del plan y nadie sale de una lista. Se renueva cada mes."
+        },
         "extra-venue-promotions-3": {
             "name": "Pack de promos extra (+3)",
             "description": "Suma 3 promos activas al tope de tu plan. Si no lo renovás, el tope vuelve al del plan y no se borra ninguna promo. Se renueva cada mes."

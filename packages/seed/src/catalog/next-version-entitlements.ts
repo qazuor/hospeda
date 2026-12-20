@@ -507,3 +507,7 @@ export {
     PRODUCTION_PLAN_VENUE_EVENT_ENTITLEMENT_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_LIMIT_GRANTS
 } from './next-version-venue-event-grants.js';
+export {
+    PRODUCTION_PLAN_VENUE_RESERVATION_ENTITLEMENT_GRANTS,
+    PRODUCTION_PLAN_VENUE_RESERVATION_LIMIT_GRANTS
+} from './next-version-venue-reservation-grants.js';
