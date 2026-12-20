@@ -461,7 +461,8 @@ describe('venue_reservation_member', () => {
             expect(single).toBe(2);
             expect(mine?.displayName).toBe('Ana');
             expect(gone).toBeNull();
-            expect(listed.map((row) => row.displayName)).toEqual(['Ana', 'Beto']);
+            // Both rows share the transaction's `joined_at`, so only the set is stable.
+            expect(listed.map((row) => row.displayName).sort()).toEqual(['Ana', 'Beto']);
         });
     });
 
