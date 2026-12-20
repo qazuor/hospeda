@@ -79,6 +79,9 @@ export type ListingEditorSection =
     // HOS-2275 — venue only: the table and VIP reservation capacity. Named here so the route
     // parity guard can address it.
     | 'reservas'
+    // HOS-2278 — venue only: the birthday benefit. Named here so the route parity guard can
+    // address it.
+    | 'cumpleanos'
     | 'preguntas'
     // HOS-2101 — every vertical: the web-only, read-only «Preguntas a la IA»
     // page, right after the FAQs.
