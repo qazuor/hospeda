@@ -47,11 +47,11 @@ describe('email catalog completeness', () => {
         }
     });
 
-    it('has exactly the 59 notification entries renderNotificationEmail supports', () => {
+    it('has exactly the 62 notification entries renderNotificationEmail supports', () => {
         const ids = EMAIL_CATALOG.filter((entry) => entry.sendPath === 'notification').map(
             (entry) => entry.id
         );
-        expect(ids).toHaveLength(59);
+        expect(ids).toHaveLength(62);
         expect(new Set(ids)).toEqual(new Set(NOTIFICATION_TYPES_WITH_TEMPLATE));
     });
 

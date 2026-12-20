@@ -142,6 +142,11 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     [NotificationType.VENUE_RESERVATION_EXPIRED]: NotificationCategory.TRANSACTIONAL,
     [NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE]: NotificationCategory.TRANSACTIONAL,
     [NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST]: NotificationCategory.TRANSACTIONAL,
+    // HOS-2277 — the three group notices are TRANSACTIONAL: each reports a change
+    // to a group its recipient is part of.
+    [NotificationType.VENUE_GROUP_JOINED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_GROUP_MEMBER_CONFIRMED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.VENUE_GROUP_CANCELLED]: NotificationCategory.TRANSACTIONAL,
     // HOS-3050 — TRANSACTIONAL: reports a review published about the owner's own
     // business, which they have a right of reply to.
     [NotificationType.LISTING_REVIEW_RECEIVED]: NotificationCategory.TRANSACTIONAL,

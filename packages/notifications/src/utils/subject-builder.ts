@@ -130,6 +130,10 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     [NotificationType.VENUE_RESERVATION_EXPIRED]: '{noticeSubject}',
     [NotificationType.VENUE_RESERVATION_CANCELLED_BY_VENUE]: '{noticeSubject}',
     [NotificationType.VENUE_RESERVATION_CANCELLED_BY_GUEST]: '{noticeSubject}',
+    // HOS-2277: localised in the template; the payload carries the built subject.
+    [NotificationType.VENUE_GROUP_JOINED]: '{noticeSubject}',
+    [NotificationType.VENUE_GROUP_MEMBER_CONFIRMED]: '{noticeSubject}',
+    [NotificationType.VENUE_GROUP_CANCELLED]: '{noticeSubject}',
     // HOS-3050: localised in the template; the payload carries the built subject.
     [NotificationType.LISTING_REVIEW_RECEIVED]: '{reviewSubject}',
     // HOS-2589: localised in the template; the payload carries the built subject.

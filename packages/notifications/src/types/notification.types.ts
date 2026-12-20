@@ -297,6 +297,13 @@ export enum NotificationType {
     /** HOS-2275 — the guest cancelled. To the venue owner. TRANSACTIONAL. */
     VENUE_RESERVATION_CANCELLED_BY_GUEST = 'venue_reservation_cancelled_by_guest',
 
+    /** HOS-2277 — a member confirmed they join the group. To the organizer. TRANSACTIONAL. */
+    VENUE_GROUP_JOINED = 'venue_group_joined',
+    /** HOS-2277 — you confirmed you join a group. To the member; no pass. TRANSACTIONAL. */
+    VENUE_GROUP_MEMBER_CONFIRMED = 'venue_group_member_confirmed',
+    /** HOS-2277 — the group's reservation was cancelled. To each member. TRANSACTIONAL. */
+    VENUE_GROUP_CANCELLED = 'venue_group_cancelled',
+
     /**
      * HOS-2589 — weekly email to a VIP tourist with the promotions first activated
      * in the previous week.
@@ -1264,6 +1271,38 @@ export interface VenueReservationNoticePayload extends BaseNotificationPayload {
 }
 
 /**
+ * Payload of the three VENUE_GROUP_* notifications (HOS-2277).
+ *
+ * `groupName`, `venueName` and `memberName` are user-supplied text: the template
+ * renders them as text (React escapes them) and they must never be injected as
+ * HTML. The payload never carries an email, a phone or a pass code.
+ */
+export interface VenueGroupNoticePayload extends BaseNotificationPayload {
+    readonly type:
+        | NotificationType.VENUE_GROUP_JOINED
+        | NotificationType.VENUE_GROUP_MEMBER_CONFIRMED
+        | NotificationType.VENUE_GROUP_CANCELLED;
+    /** Recipient locale for the copy. */
+    readonly locale: 'es' | 'en' | 'pt';
+    /** Localised subject line, built by `buildVenueGroupNoticeSubject`. */
+    readonly noticeSubject: string;
+    /** Name of the group (user content). */
+    readonly groupName: string;
+    /** Name of the venue. */
+    readonly venueName: string;
+    /** Service date, `YYYY-MM-DD`. */
+    readonly serviceDate: string;
+    /** Arrival time, `HH:MM`. */
+    readonly arrivalTime: string;
+    /** Display name of the member who joined. Set on VENUE_GROUP_JOINED. */
+    readonly memberName?: string;
+    /** Who cancelled. Set on VENUE_GROUP_CANCELLED. */
+    readonly cancelledBy?: 'VENUE' | 'ORGANIZER';
+    /** Absolute link: the user's reservations page. */
+    readonly actionUrl: string;
+}
+
+/**
  * Payload of the LISTING_REVIEW_RECEIVED notification (HOS-3050).
  *
  * Localised inside the template (this package does not use `@repo/i18n`), so the
@@ -1484,4 +1523,5 @@ export type NotificationPayload =
     | WhatsappLinkRevokedByReviewPayload
     | WhatsappLinkReviewResolvedPayload
     | ListingReviewReceivedPayload
-    | VenueReservationNoticePayload;
+    | VenueReservationNoticePayload
+    | VenueGroupNoticePayload;
