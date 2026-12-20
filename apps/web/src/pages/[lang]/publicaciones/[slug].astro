@@ -261,6 +261,7 @@ const siteOrigin = Astro.site?.href ?? Astro.url.origin;
 const safeContentHtml = renderContent({
 	raw: localizedContent || summary,
 	siteOrigin,
+	locale,
 });
 
 // --- TOC headings extracted from sanitized HTML ---

@@ -37,7 +37,7 @@ const { organizer, locale, siteOrigin } = Astro.props;
 const { t } = createTranslations(locale);
 
 const safeDescription = organizer.description
-    ? sanitizeHtml({ html: organizer.description, siteOrigin })
+    ? sanitizeHtml({ html: organizer.description, siteOrigin, locale })
     : '';
 
 const contact = organizer.contactInfo;

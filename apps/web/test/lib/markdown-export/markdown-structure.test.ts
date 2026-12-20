@@ -94,6 +94,7 @@ describe('the twin keeps its own heading structure (review round 1, point 1)', (
 
     it('converted rich text never opens a block from inside a paragraph', () => {
         const markdown = richTextToMarkdown({
+            locale: 'es',
             raw: HOSTILE_HTML,
             siteOrigin: 'https://hospeda.com.ar'
         });

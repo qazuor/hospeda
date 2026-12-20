@@ -15,6 +15,7 @@
 
 import { helpSubHeading } from '@repo/help';
 import { Marked, type Tokens } from 'marked';
+import type { SupportedLocale } from '@/lib/i18n';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 
 /** A `marked` instance whose `###` headings carry their help anchor id. */
@@ -39,6 +40,8 @@ export interface RenderHelpMarkdownArgs {
     readonly markdown: string;
     /** Site origin, forwarded to `sanitizeHtml` for absolute-URL handling. */
     readonly siteOrigin: string;
+    /** Locale of the page; internal links are re-pointed at it (HOS-3171). */
+    readonly locale: SupportedLocale;
 }
 
 /**
@@ -49,14 +52,18 @@ export interface RenderHelpMarkdownArgs {
  *
  * @example
  * ```ts
- * renderHelpMarkdown({ markdown: '### No se ven {#no-se-ven}\nTexto.', siteOrigin });
+ * renderHelpMarkdown({ markdown: '### No se ven {#no-se-ven}\nTexto.', siteOrigin, locale: 'es' });
  * // '<h3 id="no-se-ven">No se ven</h3>\n<p>Texto.</p>\n'
  * ```
  */
-export function renderHelpMarkdown({ markdown, siteOrigin }: RenderHelpMarkdownArgs): string {
+export function renderHelpMarkdown({
+    markdown,
+    siteOrigin,
+    locale
+}: RenderHelpMarkdownArgs): string {
     if (markdown.trim() === '') {
         return '';
     }
     const html = helpMarked.parse(markdown, { async: false }) as string;
-    return sanitizeHtml({ html, siteOrigin });
+    return sanitizeHtml({ html, siteOrigin, locale });
 }

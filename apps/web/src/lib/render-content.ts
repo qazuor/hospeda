@@ -17,6 +17,7 @@
  */
 
 import { marked } from 'marked';
+import type { SupportedLocale } from './i18n';
 import { sanitizeHtml } from './sanitize-html';
 
 /**
@@ -27,6 +28,12 @@ export interface RenderContentInput {
     readonly raw: string;
     /** Astro site origin, forwarded to `sanitizeHtml` for absolute-URL handling. */
     readonly siteOrigin: string;
+    /**
+     * Locale of the page the body is rendered on. Internal links in the body
+     * are re-pointed at it (HOS-3171), so a translated body never sends the
+     * reader to another language.
+     */
+    readonly locale: SupportedLocale;
 }
 
 /**
@@ -37,16 +44,16 @@ export interface RenderContentInput {
  *
  * @example
  * ```ts
- * const safeHtml = renderContent({ raw: post.content, siteOrigin });
+ * const safeHtml = renderContent({ raw: post.content, siteOrigin, locale });
  * // → '<p>Hola <strong>mundo</strong></p>'
  * ```
  */
-export function renderContent({ raw, siteOrigin }: RenderContentInput): string {
+export function renderContent({ raw, siteOrigin, locale }: RenderContentInput): string {
     if (typeof raw !== 'string' || raw.length === 0) return '';
     const rendered = marked.parse(raw, {
         async: false,
         gfm: true,
         breaks: false
     }) as string;
-    return sanitizeHtml({ html: rendered, siteOrigin });
+    return sanitizeHtml({ html: rendered, siteOrigin, locale });
 }

@@ -165,6 +165,7 @@ const canonical = buildCanonicalUrl({ path: Astro.url.pathname, siteUrl: getSite
 const safeDescriptionHtml = renderContent({
 	raw: contentHtml || description || summary,
 	siteOrigin,
+	locale,
 });
 
 // --- JSON-LD (Event schema.org) ---
