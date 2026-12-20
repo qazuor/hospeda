@@ -11,6 +11,7 @@ export enum EntitlementKeyEnum {
     RESPOND_REVIEWS = 'respond_reviews',
     PRIORITY_SUPPORT = 'priority_support',
     FEATURED_LISTING = 'featured_listing',
+    FEATURED_EVENT = 'featured_event',
     CUSTOM_BRANDING = 'custom_branding',
     CREATE_PROMOTIONS = 'create_promotions',
     MANAGE_EXPERIENCE_DEPARTURES = 'manage_experience_departures',
