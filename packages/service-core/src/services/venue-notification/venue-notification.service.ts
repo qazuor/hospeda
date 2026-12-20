@@ -67,6 +67,7 @@ import {
     type VenueNotificationMine,
     type VenueNotificationState
 } from '@repo/schemas';
+import { computeNextOccurrence } from '@repo/utils';
 import { and, count, countDistinct, desc, eq, isNull } from 'drizzle-orm';
 import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
@@ -105,6 +106,8 @@ interface EventRow {
     readonly isActive: boolean;
     readonly recurrence: 'once' | 'weekly';
     readonly date: string | null;
+    /** Weekday of a weekly event (Sunday = 0); read only where the reminder date is computed. */
+    readonly weekday?: number | null;
     readonly endTime: string | null;
     readonly startTime: string;
 }
@@ -184,6 +187,7 @@ export class VenueNotificationSubscriptionService {
                 isActive: venueEvents.isActive,
                 recurrence: venueEvents.recurrence,
                 date: venueEvents.date,
+                weekday: venueEvents.weekday,
                 endTime: venueEvents.endTime,
                 startTime: venueEvents.startTime
             })
@@ -368,8 +372,9 @@ export class VenueNotificationSubscriptionService {
 
     /**
      * "Avisame": subscribes to ONE event of a venue. Idempotent. Independent of
-     * following the venue. The reminder date is computed by HOS-2267, so
-     * `remind_for_date` stays null here.
+     * following the venue. `remind_for_date` is the event's next occurrence
+     * (HOS-2267), computed here; a re-armed closed row recomputes it and clears
+     * `reminded_at`.
      *
      * @param input.actor - A signed-in user who is not the venue owner.
      * @param input.venueId - The venue.
@@ -419,6 +424,14 @@ export class VenueNotificationSubscriptionService {
                     VENUE_EVENT_SUBSCRIPTIONS_LIMIT_REACHED_REASON
                 );
             }
+            const remindForDate =
+                computeNextOccurrence({
+                    recurrence: event.recurrence,
+                    date: event.date,
+                    weekday: event.weekday ?? null,
+                    startTime: hhmm(event.startTime),
+                    from: this.clock()
+                })?.date ?? null;
             try {
                 await withTransaction(async (tx) => {
                     const [closed] = await tx
@@ -439,7 +452,7 @@ export class VenueNotificationSubscriptionService {
                             .set({
                                 deletedAt: null,
                                 deletedById: null,
-                                remindForDate: null,
+                                remindForDate,
                                 remindedAt: null,
                                 updatedAt: this.clock(),
                                 updatedById: userId
@@ -451,6 +464,7 @@ export class VenueNotificationSubscriptionService {
                         userId,
                         venueId: venue.id,
                         venueEventId: event.id,
+                        remindForDate,
                         createdById: userId,
                         updatedById: userId
                     });

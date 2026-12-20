@@ -77,6 +77,7 @@ import {
     protectedNoShowVenueReservationRoute,
     protectedRejectVenueReservationRoute
 } from './reservationTransitions';
+import { protectedResumeVenueEventRoute } from './resumeEvent';
 import {
     protectedCreateVenueReviewReplyRoute,
     protectedDeleteVenueReviewReplyRoute,
@@ -87,6 +88,7 @@ import { protectedGetVenueSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedVenueMediaRoute } from './setFeaturedMedia';
 import { protectedGetVenueStatsRoute } from './stats';
 import { protectedVenueSupportEditsRoute } from './supportEdits';
+import { protectedSuspendVenueEventRoute } from './suspendEvent';
 import { protectedUnpublishVenueRoute } from './unpublish';
 import { protectedUpdateVenueFaqRoute } from './updateFaq';
 import { protectedUpdateVenueMediaRoute } from './updateMedia';
@@ -219,6 +221,12 @@ app.route('/', protectedGetVenueEventStatsRoute);
 // PUT /{id}/events — replace the agenda. Gated on MANAGE_VENUE_EVENTS
 // (venue-pro and above).
 app.route('/', protectedPutVenueEventsRoute);
+
+// POST /{id}/events/{eventId}/suspend and /resume (HOS-2269) — one event, same
+// gate as the agenda write. Distinct from the PUT so a client that does not know
+// the suspension can never overwrite it with the whole document.
+app.route('/', protectedSuspendVenueEventRoute);
+app.route('/', protectedResumeVenueEventRoute);
 
 // Promotions (HOS-2270) — the owner's promotions of the venue. Registered before
 // /{id} for the same DEFENSIVE reason as every static-segment entry above.

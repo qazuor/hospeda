@@ -391,8 +391,9 @@ const coverageStepCoverage: ApiStaticRule = {
         // HOS-3048: reputation uses shared factories outside the vertical directories; no new files in this inventory.
         // HOS-2275: venue protected/putReservationSettings.ts and reservationTransitions.ts (both EDIT).
         // HOS-2278: venue protected/putBirthdayBenefit.ts and deleteBirthdayBenefit.ts (both EDIT).
-        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 168)
-            violations.push('the frozen inventory must hold 168 routes');
+        // HOS-2269: venue protected/suspendEvent.ts and resumeEvent.ts (both EDIT).
+        if (Object.keys(COVERAGE_STEP_INVENTORY).length !== 170)
+            violations.push('the frozen inventory must hold 170 routes');
         if (
             ACCESS_OPERATION.exec(tree.read(`${ROUTES}/accommodation/admin/addFaq.ts`))?.[1] !==
             'EDIT'
