@@ -26,7 +26,7 @@ import {
 } from '../../fixtures/arrears-cycle.ts';
 import { triggerCron } from '../../fixtures/billing-signup-helpers.ts';
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
-import { latestOutbox, signUpCardSubscriber } from '../../fixtures/cancellation-flow.ts';
+import { signUpCardSubscriber } from '../../fixtures/cancellation-flow.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { purgeOwnListing } from '../../fixtures/listing-notices.ts';
 import { describeSweepCandidates } from '../../fixtures/sweep-candidates.ts';
@@ -35,7 +35,6 @@ import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 const API_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:18001';
 const ADDON_NAME = 'E2E listing boost recurring';
 const PURCHASE_PRICE = /\$\s?2\.500(?:,00)?(?!\d)/;
-const MAIL_TIMEOUT_MS = 30_000;
 const PurchaseBodySchema = z.object({
     productId: z.string(),
     addonVersionId: z.string(),
@@ -148,40 +147,6 @@ async function postPurchase(args: {
         status: response.status,
         data: PurchaseResponseSchema.parse(JSON.parse(text)).data
     };
-}
-
-async function sendMailThenCancel(args: {
-    readonly world: FakeWorld;
-    readonly owner: CreatedUser;
-    readonly admin: CreatedUser;
-    readonly authorizationId: string;
-    readonly template: string;
-    readonly subject: string;
-    readonly bodyText: string;
-}): Promise<void> {
-    await expect
-        .poll(
-            async () =>
-                (await latestOutbox({ userId: args.owner.id, template: args.template }))?.status,
-            {
-                message: 'A6 must queue its cancellation email before provider cancellation',
-                timeout: 10_000
-            }
-        )
-        .toBe('pending');
-    expect(countAddonCancellationPuts(args)).toBe(0);
-    await triggerCron({ jobName: 'email-outbox-sender', adminCookie: args.admin.sessionCookie });
-    const mail = await args.world.mailCapture.waitForMail({
-        to: args.owner.email,
-        subject: args.subject,
-        timeoutMs: MAIL_TIMEOUT_MS
-    });
-    expect(mail.html).toContain(args.bodyText);
-    await triggerCron({
-        jobName: 'billing-deferred-cancellation-retry',
-        adminCookie: args.admin.sessionCookie
-    });
-    expect(countAddonCancellationPuts(args)).toBe(1);
 }
 
 /**
@@ -446,7 +411,7 @@ test.describe('TEST:2158:1 TEST:2158:2 TEST:2158:3 addon purchase without double
         );
     });
 
-    test('purging the listing cancels only the addon preapproval and leaves the principal plan unchanged', async () => {
+    test('purging the listing schedules the addon end and leaves the principal plan unchanged', async () => {
         if (!world) throw new Error('Expected case-local fake world.');
         const principalPutsBefore = world.fakeServer
             .requests()
@@ -456,20 +421,26 @@ test.describe('TEST:2158:1 TEST:2158:2 TEST:2158:3 addon purchase without double
                     request.path === `/preapproval/${principal.authorizationId}`
             ).length;
         await purgeOwnListing({ ownerCookie: owner.sessionCookie, listingId: listingA.id });
-        await sendMailThenCancel({
-            world,
-            owner,
-            admin,
-            authorizationId: purchase.authorizationId,
-            template: 'billing.addon-listing-purged-cancel',
-            subject: 'Cancelamos el cobro del addon de una ficha que borraste',
-            bodyText: 'El addon se consumió con la ficha'
+        // HOS-2669 (D12): the purge schedules the end on the paid period; the addon preapproval
+        // is cancelled when that period ends, never earlier.
+        await expect
+            .poll(
+                async () =>
+                    (await readAddonInstance({ instanceId: purchase.instanceId })).complementStatus
+            )
+            .toBe('CANCEL_SCHEDULED');
+        await triggerCron({
+            jobName: 'billing-deferred-cancellation-retry',
+            adminCookie: admin.sessionCookie
         });
-        const cancelled = await readAddonInstance({ instanceId: purchase.instanceId });
-        expect({ instance: cancelled.status, complement: cancelled.complementStatus }).toEqual({
-            instance: 'CANCELLED',
-            complement: 'CANCELLED'
+        const scheduled = await readAddonInstance({ instanceId: purchase.instanceId });
+        expect({ instance: scheduled.status, complement: scheduled.complementStatus }).toEqual({
+            instance: 'ACTIVE',
+            complement: 'CANCEL_SCHEDULED'
         });
+        expect(
+            countAddonCancellationPuts({ world, authorizationId: purchase.authorizationId })
+        ).toBe(0);
         expect(await readPrincipal(principal.subscriptionId)).toEqual(principalBefore.row);
         expect(await providerView(world, principal.authorizationId)).toEqual(
             principalBefore.provider

@@ -232,15 +232,7 @@ export const billingReconciliationSweepJob: CronJobDefinition = {
                             addonPolicy,
                             listing,
                             listingPurged: createApiListingInverse().listingPurged,
-                            listingPurgedAddons: createListingPurgedAddonCanceller({
-                                listing,
-                                listingPurged: createApiListingInverse().listingPurged,
-                                provider,
-                                clock,
-                                beforeCancelNotice,
-                                coverageNotices: getCoverageNotices(),
-                                billingFacts: getAnalyticsFactSink()
-                            })
+                            listingPurgedAddons: createListingPurgedAddonCanceller({ clock })
                         }
                     },
                     // The mark opened for a retained payment hangs it (AC:B5:32); without

@@ -1,22 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CronJobContext } from '../../src/cron/types';
 
-const { mockEnd, mockClock, mockProvider, mockReader, mockCoveragePorts, mockBuildPorts } =
-    vi.hoisted(() => {
-        const coveragePorts = { addonPolicy: vi.fn(), listing: vi.fn() };
-        return {
-            mockEnd: vi.fn(),
-            mockReader: { findTrial: vi.fn() },
-            mockCoveragePorts: coveragePorts,
-            mockBuildPorts: vi.fn(() => ({ ports: coveragePorts })),
-            mockClock: { now: vi.fn(() => new Date('2026-10-14T20:00:00.000Z')) },
-            mockProvider: { readAuthorization: vi.fn() }
-        };
-    });
+const {
+    mockEnd,
+    mockReconcile,
+    mockClock,
+    mockProvider,
+    mockReader,
+    mockCoveragePorts,
+    mockBuildPorts
+} = vi.hoisted(() => {
+    const coveragePorts = { addonPolicy: vi.fn(), listing: vi.fn() };
+    return {
+        mockEnd: vi.fn(),
+        mockReconcile: vi.fn(),
+        mockReader: { findTrial: vi.fn() },
+        mockCoveragePorts: coveragePorts,
+        mockBuildPorts: vi.fn(() => ({ ports: coveragePorts })),
+        mockClock: { now: vi.fn(() => new Date('2026-10-14T20:00:00.000Z')) },
+        mockProvider: { readAuthorization: vi.fn() }
+    };
+});
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    endScheduledServices: mockEnd
+    endScheduledServices: mockEnd,
+    reconcileListingAddonEnds: mockReconcile
 }));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock }) }));
 vi.mock('../../src/utils/payment-provider.js', () => ({ getPaymentProvider: () => mockProvider }));
@@ -43,6 +52,7 @@ const context = (dryRun = false): CronJobContext => ({
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockReconcile.mockResolvedValue({ examined: 0, scheduled: 0, unscheduled: 0, failed: 0 });
     mockEnd.mockResolvedValue({
         principals: { cancelled: 3, failed: 1 },
         complements: { cancelled: 2, failed: 0 },
@@ -81,6 +91,19 @@ describe('HOS-1569 subscription-service-end cron (AC:B8a:5)', () => {
         expect(ports.addonPolicy).toBe(mockCoveragePorts.addonPolicy);
         expect(ports.listing).toBe(mockCoveragePorts.listing);
         expect(typeof ports.successionCloser.closeSuccession).toBe('function');
+    });
+
+    it('(b2) HOS-2669 reconciles the per-listing add-ons with the listing state BEFORE S12', async () => {
+        await subscriptionServiceEndJob.handler(context());
+
+        expect(mockReconcile).toHaveBeenCalledTimes(1);
+        const [input, ports] = mockReconcile.mock.calls[0] ?? [];
+        expect(input).toStrictEqual({ limit: 500 });
+        expect(ports.clock).toBe(mockClock);
+        expect(typeof ports.listingOutOfService).toBe('function');
+        expect(mockReconcile.mock.invocationCallOrder[0]).toBeLessThan(
+            mockEnd.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY
+        );
     });
 
     it('(c) processed and errors come from the run summary', async () => {

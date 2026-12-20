@@ -453,15 +453,15 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 
 - **Preconditions:** A paying principal in staging, owned listings, saleable recurring and fixed-days one-time addons, and Mercado Pago sandbox test cards.
 - **Steps:**
-  1. Buy and activate a recurring `LISTING` addon, then purge its listing with `POST /protected/{plural}/{id}/purge` (PB12). Observe our `billing.addon-listing-purged-cancel` email before the addon's preapproval becomes `cancelled`; check that the principal preapproval is unchanged.
+  1. Buy and activate a recurring `LISTING` addon, then purge its listing with `POST /protected/{plural}/{id}/purge` (PB12). HOS-2669 (D12): the addon is NOT cancelled. Check that its complement is `CANCEL_SCHEDULED` with `service_ends_at` on the end of the paid period, the instance is still `ACTIVE` and the addon preapproval is still `authorized`; check that the principal preapproval is unchanged. Then, for an ARCHIVED listing (owner, support or inactivity), check the same schedule within 15 minutes (`subscription-service-end` cron); reactivate the listing before the date and check the complement returns to `ACTIVE`; archive again and, with the staging clock past the date, run the cron and check the instance and complement are `CANCELLED` and the preapproval is `cancelled` only then.
   2. Buy a one-time addon with a rejection test card. Read the purchase immediately and inspect the failed `/v1/orders` order.
   3. Retry the purchase with another card and a new request identifier. Compare instance and order identifiers.
   4. Buy a fixed-days one-time addon, unpublish its listing, and pass `ends_at` using the staging clock if available. Read its instance and coverage.
-- **Expected:** Purging consumes the addon and closes its complement once; the rejected order yields `ABANDONED` immediately; the new request creates a new instance and order; fixed-days expiry reaches `EXPIRED` while unpublished.
+- **Expected:** Purging or archiving schedules the addon's end on the paid period without touching the provider; reactivating before the date undoes it; the date arriving with the listing still out cancels the addon, its complement and the preapproval once; the rejected order yields `ABANDONED` immediately; the new request creates a new instance and order; fixed-days expiry reaches `EXPIRED` while unpublished.
 - **Evidence:** Read-only addon, complement, principal, order and outbox rows; sandbox preapproval and order reads; delivery and cancellation timestamps.
 - **Covers:** AC:B10:5, AC:B10:6, AC:B10:7; TEST:B10:6, TEST:B10:7, TEST:B10:8.
 - **Coverage:**
-  - Step 1, the purge sends our email before the addon preapproval is cancelled, exactly once: `e2e: billing/billing-24-addon-end-to-end.spec.ts:deleting the listing names the addon and its price, then A6 mails before cancelling (PR)`. The principal unchanged after the purge: `hueco`.
+  - Step 1, the purge schedules the addon's end and does not cancel the preapproval: `e2e: billing/billing-24-addon-end-to-end.spec.ts:deleting the listing names the addon and its price, then schedules its end on the paid period (PR)`. The principal unchanged after the purge: `hueco`.
   - Steps 2–4, the one-time order rejected, retried and expired: `hueco`, deferred to HOS-2179.
 
 ### S20 — Addon version publication, free addon under grant and purchase screen (HOS-1595)
@@ -492,7 +492,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Evidence:** Purchase screen and purge preview captures; read-only addon, complement, principal and outbox rows; sandbox preapproval and cancellation records; B10 integration and E2E P0 CI results.
 - **Covers:** AC:B10:9, AC:B10:10, AC:B10:14; TEST:B10:10, TEST:B10:11, TEST:B10:12, TEST:B10:16.
 - **Coverage:**
-  - The purchase from the screen, its own preapproval, the deletion preview with the addon and its price, and our email before the cancellation: `e2e: billing/billing-24-addon-end-to-end.spec.ts:recurring addon bought from the screen is authorized on its own preapproval (PR)` and `e2e: billing/billing-24-addon-end-to-end.spec.ts:deleting the listing names the addon and its price, then A6 mails before cancelling (PR)`.
+  - The purchase from the screen, its own preapproval, the deletion preview with the addon and its price, and our email before the cancellation: `e2e: billing/billing-24-addon-end-to-end.spec.ts:recurring addon bought from the screen is authorized on its own preapproval (PR)` and `e2e: billing/billing-24-addon-end-to-end.spec.ts:deleting the listing names the addon and its price, then schedules its end on the paid period (PR)`.
   - Authorizing the real sandbox checkout: `sólo MP real`.
 
 ### S22 — B13b moderation, unpublication, withdrawal and action 20 (HOS-1625)
@@ -694,8 +694,8 @@ This part is TEST:B13a:15 and TEST:U1:20.
 ### P10 — Real purged-listing addon cancellation (HOS-1594)
 
 - **Preconditions:** The owner's internal production account has an active principal and an approved recurring `LISTING` addon amount.
-- **Steps:** Repeat S19 step 1 with the owner's card and approved amount. Observe our notice and the provider's cancellation email; verify that no later addon charge occurs.
-- **Expected:** The addon and its complement are `CANCELLED`, our notice precedes cancellation, the principal stays active, and the addon has no later charge.
+- **Steps:** Repeat S19 step 1 with the owner's card and approved amount (HOS-2669, D12: the end is scheduled on the paid period and the preapproval is cancelled when it arrives). After the date observe our notice and the provider's cancellation email; verify that no charge occurs on or after the period end.
+- **Expected:** Until the period end the addon is `ACTIVE` and its preapproval `authorized`; at the period end the addon and its complement are `CANCELLED`, our notice precedes cancellation, the principal stays active, and the addon has no later charge. One extra charge on the period-end day is the risk to watch: the job cancels within 15 minutes of that date.
 - **Evidence:** Read-only instance, complement, principal, outbox and provider records; both emails and subsequent provider charge history.
 - **Covers:** AC:B10:6; TEST:B10:7.
 - **Coverage:**
