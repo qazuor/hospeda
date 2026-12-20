@@ -1,0 +1,7 @@
+DROP INDEX "uq_addon_instance_purchase_identity";--> statement-breakpoint
+DROP INDEX "uq_addon_instance_free_choice";--> statement-breakpoint
+ALTER TABLE "addon_instance" ADD COLUMN "event_id" uuid;--> statement-breakpoint
+ALTER TABLE "addon_instance" ADD CONSTRAINT "addon_instance_event_id_venue_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."venue_events"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_addon_instance_active_event" ON "addon_instance" USING btree ("event_id") WHERE "addon_instance"."event_id" IS NOT NULL AND "addon_instance"."status" IN ('PENDING_AUTHORIZATION', 'ACTIVE');--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_addon_instance_purchase_identity" ON "addon_instance" USING btree ("owner_id","product_id",coalesce("target_id", '00000000-0000-0000-0000-000000000000'::uuid),coalesce("event_id", '00000000-0000-0000-0000-000000000000'::uuid)) WHERE "addon_instance"."status" = 'PENDING_AUTHORIZATION' OR ("addon_instance"."status" = 'ACTIVE' AND "addon_instance"."complement_subscription_id" IS NOT NULL);--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_addon_instance_free_choice" ON "addon_instance" USING btree ("owner_id","product_id",coalesce("target_id", '00000000-0000-0000-0000-000000000000'::uuid),coalesce("event_id", '00000000-0000-0000-0000-000000000000'::uuid)) WHERE "addon_instance"."status" = 'ACTIVE' AND "addon_instance"."complement_subscription_id" IS NULL AND "addon_instance"."title_anchor_id" IS NOT NULL;

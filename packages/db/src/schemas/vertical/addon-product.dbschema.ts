@@ -12,6 +12,7 @@ import {
     varchar
 } from 'drizzle-orm/pg-core';
 import { users } from '../user/user.dbschema.ts';
+import { venueEvents } from '../venue/venue_event.dbschema.ts';
 import { addons, addonVersions } from './addon-catalog.dbschema.ts';
 import { permanentGrantVerticals } from './permanent-grant.dbschema.ts';
 import { quotedList } from './quoted-list.ts';
@@ -86,6 +87,13 @@ export const addonProducts = pgTable(
  * the polymorphic target has no FK. Purchase identity is unique for pending or
  * active complemented rows, including rows with a null target; order IDs and payment
  * page IDs are unique, and a payment page is stored with its expiry or not at all.
+ *
+ * `event_id` (HOS-2288) is the venue event a "featured event" add-on was bought for. The
+ * add-on's scope stays `LISTING` (the target is the venue); the event is an optional refinement,
+ * `NULL` for every other add-on. It is part of the purchase identity (a venue may hold several
+ * parallel purchases, each for a DIFFERENT event, D10) and of the free-choice identity. The FK is
+ * `ON DELETE SET NULL`: deleting an event orphans the purchase without refund. At most one live
+ * (pending or active) row may exist per event (`uq_addon_instance_active_event`).
  */
 export const addonInstances = pgTable(
     'addon_instance',
@@ -105,6 +113,8 @@ export const addonInstances = pgTable(
             .references(() => users.id),
         /** objetivo */
         targetId: uuid('target_id'),
+        /** The venue event this add-on features (HOS-2288); null for any other add-on. */
+        eventId: uuid('event_id').references(() => venueEvents.id, { onDelete: 'set null' }),
         /** estado */
         status: varchar('status', { length: 32 }).notNull(),
         /** inicio */
@@ -149,17 +159,25 @@ export const addonInstances = pgTable(
             .on(
                 t.ownerId,
                 t.productId,
-                sql`coalesce(${t.targetId}, '00000000-0000-0000-0000-000000000000'::uuid)`
+                sql`coalesce(${t.targetId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+                sql`coalesce(${t.eventId}, '00000000-0000-0000-0000-000000000000'::uuid)`
             )
             .where(
                 sql`${t.status} = 'PENDING_AUTHORIZATION' OR (${t.status} = 'ACTIVE' AND ${t.complementSubscriptionId} IS NOT NULL)`
+            ),
+        /** One live (pending or active) featured-event add-on per event (HOS-2288). */
+        activeEventUnique: uniqueIndex('uq_addon_instance_active_event')
+            .on(t.eventId)
+            .where(
+                sql`${t.eventId} IS NOT NULL AND ${t.status} IN ('PENDING_AUTHORIZATION', 'ACTIVE')`
             ),
         /** Identity of one active free choice under an includesAddons grant (A1-bis). */
         freeChoiceIdentity: uniqueIndex('uq_addon_instance_free_choice')
             .on(
                 t.ownerId,
                 t.productId,
-                sql`coalesce(${t.targetId}, '00000000-0000-0000-0000-000000000000'::uuid)`
+                sql`coalesce(${t.targetId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+                sql`coalesce(${t.eventId}, '00000000-0000-0000-0000-000000000000'::uuid)`
             )
             .where(
                 sql`${t.status} = 'ACTIVE' AND ${t.complementSubscriptionId} IS NULL AND ${t.titleAnchorId} IS NOT NULL`
