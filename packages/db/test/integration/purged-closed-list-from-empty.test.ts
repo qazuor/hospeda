@@ -143,10 +143,11 @@ afterAll(async () => {
 });
 
 describe('TEST:V6:15 the schema walk over a database built from empty', () => {
-    it('finds 34 tables by FK and the 20 expected by entity_type, plus the passage table', () => {
+    it('finds 36 tables by FK and the 20 expected by entity_type, plus the passage table', () => {
         // HOS-3066: +2 (venue_video_asset, experience_video_asset, migration 0297).
         // HOS-3080: +1 by entity_type (entity_slug_history, migration 0301).
-        expect(byFk).toHaveLength(34);
+        // HOS-2275: +2 (venue_reservation_setting, venue_reservation).
+        expect(byFk).toHaveLength(36);
         // The passage table is seen by the catalog walk and excluded by name (see PASSAGE_TABLE).
         expect(byEntityType).toContain(PASSAGE_TABLE);
         expect(byFk).not.toContain(PASSAGE_TABLE);

@@ -112,6 +112,22 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:797"
     },
     {
+        "table": "venue_reservation_setting",
+        "specTable": "venue_reservation_setting",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (configuration only, no personal data)",
+        "spec": ".specs/HOS-2275-reservas-mesa-o-vip/spec.md:142"
+    },
+    {
+        "table": "venue_reservation",
+        "specTable": "venue_reservation",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (the guest's name, phone and note go with the row)",
+        "spec": ".specs/HOS-2275-reservas-mesa-o-vip/spec.md:142"
+    },
+    {
         "table": "experience_media",
         "specTable": "experience_media",
         "hangsBy": "fk",
