@@ -128,6 +128,22 @@
         "spec": ".specs/HOS-2275-reservas-mesa-o-vip/spec.md:142"
     },
     {
+        "table": "venue_birthday_benefit",
+        "specTable": "venue_birthday_benefit",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content, AFTER venue_reservation (the reservations reference it with RESTRICT)",
+        "spec": ".specs/HOS-2278-reserva-de-cumpleanos/spec.md"
+    },
+    {
+        "table": "venue_reservation_member",
+        "specTable": "venue_reservation_member",
+        "hangsBy": "none",
+        "owner": "listing owner",
+        "inPurged": "deleted with its reservation (ON DELETE CASCADE): a member hangs from the reservation, not from the listing",
+        "spec": ".specs/HOS-2277-reservas-de-grupo/spec.md"
+    },
+    {
         "table": "experience_media",
         "specTable": "experience_media",
         "hangsBy": "fk",

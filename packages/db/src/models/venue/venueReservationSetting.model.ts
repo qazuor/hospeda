@@ -48,6 +48,37 @@ export class VenueReservationSettingModel extends BaseModelImpl<VenueReservation
             );
         return new Set(rows.map((row) => row.venueId));
     }
+
+    /**
+     * Of the given venues, the ids whose reservations are ON AND that accept named
+     * groups (HOS-2277). Same one-query shape as {@link findEnabledVenueIds}; the
+     * caller still checks the owner's plan.
+     *
+     * @param params.venueIds - Candidate venues.
+     * @param params.tx - Optional transaction client.
+     * @returns The subset with `is_enabled` and `allows_groups` both true.
+     */
+    async findGroupEnabledVenueIds({
+        venueIds,
+        tx
+    }: {
+        readonly venueIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<ReadonlySet<string>> {
+        if (venueIds.length === 0) return new Set();
+        const rows = await this.getClient(tx)
+            .select({ venueId: venueReservationSettings.venueId })
+            .from(venueReservationSettings)
+            .where(
+                and(
+                    inArray(venueReservationSettings.venueId, [...venueIds]),
+                    eq(venueReservationSettings.isEnabled, true),
+                    eq(venueReservationSettings.allowsGroups, true),
+                    isNull(venueReservationSettings.deletedAt)
+                )
+            );
+        return new Set(rows.map((row) => row.venueId));
+    }
 }
 
 /** Singleton instance of VenueReservationSettingModel. */

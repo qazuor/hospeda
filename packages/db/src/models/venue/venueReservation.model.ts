@@ -5,7 +5,9 @@ import type {
 } from '@repo/schemas';
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { getDb } from '../../client.ts';
 import { venueReservations } from '../../schemas/venue/venue_reservation.dbschema.ts';
+import { venueReservationMembers } from '../../schemas/venue/venue_reservation_member.dbschema.ts';
 import { venueReservationSettings } from '../../schemas/venue/venue_reservation_setting.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
@@ -27,6 +29,8 @@ const HOLDING_STATUSES = ['REQUESTED', 'CONFIRMED', 'CHECKED_IN'] as const;
  *   race between a venue's action and the expiry cron.
  * - {@link VenueReservationModel.expireOverdue} and
  *   {@link VenueReservationModel.anonymizeOverdue}: the two idempotent sweeps.
+ * - {@link VenueReservationModel.lockReservationRow} and
+ *   {@link VenueReservationModel.findByInviteToken}: the group join (HOS-2277).
  */
 export class VenueReservationModel extends BaseModelImpl<VenueReservation> {
     protected table = venueReservations;
@@ -309,7 +313,10 @@ export class VenueReservationModel extends BaseModelImpl<VenueReservation> {
     /**
      * Blanks the PII (name, phone, note) of every reservation whose service
      * date is on or before `cutoffDate` and that is not anonymized yet, and
-     * stamps `anonymized_at`.
+     * stamps `anonymized_at`. In the SAME transaction it blanks the
+     * `display_name` of the members of those reservations (HOS-2277) and stamps
+     * their `anonymized_at`: a member's name is a copy of a profile name, so it
+     * leaves with the reservation. `group_name` is not personal data and stays.
      *
      * Idempotent: an anonymized row is not matched again. The counters derived
      * from the row (no-shows) stop counting it, because they only read rows
@@ -317,8 +324,8 @@ export class VenueReservationModel extends BaseModelImpl<VenueReservation> {
      *
      * @param params.cutoffDate - Latest service date to anonymize, `YYYY-MM-DD`.
      * @param params.now - The instant to stamp.
-     * @param params.tx - Optional transaction client.
-     * @returns How many rows were anonymized.
+     * @param params.tx - Optional transaction client (the sweep opens its own otherwise).
+     * @returns How many reservations were anonymized.
      */
     async anonymizeOverdue({
         cutoffDate,
@@ -329,23 +336,94 @@ export class VenueReservationModel extends BaseModelImpl<VenueReservation> {
         readonly now: Date;
         readonly tx?: DrizzleClient;
     }): Promise<number> {
+        const run = async (client: DrizzleClient): Promise<number> => {
+            const rows = await client
+                .update(venueReservations)
+                .set({
+                    contactName: null,
+                    contactPhone: null,
+                    note: null,
+                    anonymizedAt: now,
+                    updatedAt: now
+                })
+                .where(
+                    and(
+                        isNull(venueReservations.anonymizedAt),
+                        lte(venueReservations.reservationDate, cutoffDate)
+                    )
+                )
+                .returning({ id: venueReservations.id });
+            if (rows.length > 0) {
+                await client
+                    .update(venueReservationMembers)
+                    .set({ displayName: null, anonymizedAt: now, updatedAt: now })
+                    .where(
+                        and(
+                            inArray(
+                                venueReservationMembers.reservationId,
+                                rows.map((row) => row.id)
+                            ),
+                            isNull(venueReservationMembers.anonymizedAt)
+                        )
+                    );
+            }
+            return rows.length;
+        };
+        return tx ? run(tx) : getDb().transaction(run);
+    }
+
+    /**
+     * Finds a live reservation by its group invite token.
+     *
+     * @param params.token - The 32-hex token of the invite link.
+     * @param params.tx - Optional transaction client.
+     * @returns The reservation, or `null` for an unknown token.
+     */
+    async findByInviteToken({
+        token,
+        tx
+    }: {
+        readonly token: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<VenueReservation | null> {
         const rows = await this.getClient(tx)
-            .update(venueReservations)
-            .set({
-                contactName: null,
-                contactPhone: null,
-                note: null,
-                anonymizedAt: now,
-                updatedAt: now
-            })
+            .select()
+            .from(venueReservations)
             .where(
                 and(
-                    isNull(venueReservations.anonymizedAt),
-                    lte(venueReservations.reservationDate, cutoffDate)
+                    eq(venueReservations.groupInviteToken, token),
+                    isNull(venueReservations.deletedAt)
                 )
             )
-            .returning({ id: venueReservations.id });
-        return rows.length;
+            .limit(1);
+        return (rows[0] as VenueReservation | undefined) ?? null;
+    }
+
+    /**
+     * Locks one reservation row (`SELECT ... FOR UPDATE`) and returns it. The
+     * group join takes this lock, counts the CONFIRMED members and inserts,
+     * all in ONE transaction, so concurrent joins queue here and the seat count
+     * is never stale. MUST run inside a transaction: outside one the lock is
+     * released at once and protects nothing.
+     *
+     * @param params.id - The reservation.
+     * @param params.tx - The transaction client.
+     * @returns The locked row, or `null` when it does not exist (or is deleted).
+     */
+    async lockReservationRow({
+        id,
+        tx
+    }: {
+        readonly id: string;
+        readonly tx: DrizzleClient;
+    }): Promise<VenueReservation | null> {
+        const rows = await tx
+            .select()
+            .from(venueReservations)
+            .where(and(eq(venueReservations.id, id), isNull(venueReservations.deletedAt)))
+            .limit(1)
+            .for('update');
+        return (rows[0] as VenueReservation | undefined) ?? null;
     }
 
     /**
