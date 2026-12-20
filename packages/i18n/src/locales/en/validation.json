@@ -3527,6 +3527,33 @@
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
             }
         },
+        "guestList": {
+            "status": {
+                "invalid": "The guest list entry status is not valid"
+            },
+            "errorReason": {
+                "invalid": "The reason is not valid"
+            },
+            "action": {
+                "invalid": "The action is not valid (check_in, no_show or cancel)"
+            },
+            "capacity": {
+                "int": "The capacity must be a whole number",
+                "range": "The capacity must be between 1 and 2147483647 people"
+            },
+            "closesBefore": {
+                "int": "The closing offset must be a whole number of minutes",
+                "range": "The closing offset must be between 0 and 1440 minutes before the start"
+            },
+            "maxCompanions": {
+                "int": "Companions must be a whole number",
+                "range": "Companions per guest must be between 0 and 10"
+            },
+            "companions": {
+                "int": "Companions must be a whole number",
+                "range": "Companions must be between 0 and 10"
+            }
+        },
         "eventStats": {
             "window": {
                 "invalid": "The window must be 7, 30 or 90 days"

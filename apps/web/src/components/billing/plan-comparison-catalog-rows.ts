@@ -186,6 +186,8 @@ const VENUE_CATALOG_PRESENTATION = {
     },
     faqs: {},
     nightInfo: {},
+    // HOS-2274: the plan-table row is designed with the plan grants (HOS-2283 / HOS-2262).
+    guestList: { unreleased: true },
     // HOS-3048: common section with no entitlement, so no plan-table row.
     externalReputation: {},
     translations: {},

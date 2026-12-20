@@ -197,6 +197,31 @@ const CARRY_REMOTE_ASSETS: Record<
     experience: async () => {}
 };
 
+/**
+ * Deletes the rows that hang from a listing content table by a RESTRICT foreign key, before that
+ * table is deleted. HOS-2274: the guest lists (and their entries, which are guest PII) hang from
+ * `venue_events` with `ON DELETE RESTRICT`, so they must go first or the `venue_events` delete
+ * aborts the whole purge. Entries go before lists for the same reason.
+ */
+const DELETE_RESTRICTED_DEPENDENTS: Record<
+    ListingVertical,
+    (args: { readonly tx: DrizzleClient; readonly listingId: string }) => Promise<void>
+> = {
+    accommodation: async () => {},
+    venue: async ({ tx, listingId }) => {
+        await tx.execute(sql`
+            DELETE FROM venue_guest_list_entry
+            WHERE guest_list_id IN (
+                SELECT gl.id FROM venue_event_guest_list gl
+                JOIN venue_events ev ON ev.id = gl.event_id
+                WHERE ev.venue_id = ${listingId})`);
+        await tx.execute(sql`
+            DELETE FROM venue_event_guest_list
+            WHERE event_id IN (SELECT id FROM venue_events WHERE venue_id = ${listingId})`);
+    },
+    experience: async () => {}
+};
+
 const CLOSE_PRICE_ALERTS: Record<
     ListingVertical,
     (args: {
@@ -239,6 +264,7 @@ export const listingPurgeModel = {
     }): Promise<PurgeListingContentResult> {
         const { tx, vertical, listingId, at } = args;
         await CARRY_REMOTE_ASSETS[vertical]({ tx, listingId });
+        await DELETE_RESTRICTED_DEPENDENTS[vertical]({ tx, listingId });
         for (const item of CONTENT_TABLES[vertical]) {
             const entityPredicate =
                 item.fk === 'entity_id'

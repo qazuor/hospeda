@@ -1,0 +1,132 @@
+/**
+ * @file VenueGuestListTable.client.tsx
+ * @description The sign-ups of one date of a venue guest list, with the venue's
+ * three actions per row: check in, mark no-show, cancel (HOS-2274).
+ *
+ * Rows carry a display name, the party size, the status and the sign-up time.
+ * The API never sends an email, so there is nothing here that could show one.
+ * The actions a row offers follow the service transition table
+ * (`availableEntryActions`); the API stays the authority.
+ */
+
+import type { VenueGuestListMarkAction, VenueGuestListRow } from '@repo/schemas';
+import type { JSX } from 'react';
+import { Button } from '@/components/account/ui';
+import { formatDate } from '@/lib/format-utils';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { availableEntryActions } from '@/lib/venue/venue-guest-list';
+import styles from './VenueGuestListManager.module.css';
+
+const ACTION_LABELS: Readonly<
+    Record<VenueGuestListMarkAction, { readonly key: string; readonly fallback: string }>
+> = {
+    check_in: { key: 'venue.guestList.owner.checkIn', fallback: 'Marcar entrada' },
+    no_show: { key: 'venue.guestList.owner.noShow', fallback: 'No vino' },
+    cancel: { key: 'venue.guestList.owner.cancel', fallback: 'Cancelar' }
+};
+
+/** Props for {@link VenueGuestListTable}. */
+export interface VenueGuestListTableProps {
+    readonly rows: readonly VenueGuestListRow[];
+    readonly locale: SupportedLocale;
+    /** Id of the row whose action is in flight; its buttons are disabled. */
+    readonly busyEntryId: string | null;
+    readonly onAction: (input: {
+        readonly entryId: string;
+        readonly action: VenueGuestListMarkAction;
+    }) => void;
+}
+
+/**
+ * Table of one date's sign-ups.
+ *
+ * @param props - See {@link VenueGuestListTableProps}.
+ */
+export function VenueGuestListTable({
+    rows,
+    locale,
+    busyEntryId,
+    onAction
+}: VenueGuestListTableProps): JSX.Element {
+    const { t } = createTranslations(locale);
+
+    if (rows.length === 0) {
+        return (
+            <p className={styles.muted}>
+                {t('venue.guestList.owner.empty', 'Todavía no hay anotados para esta fecha.')}
+            </p>
+        );
+    }
+
+    return (
+        <div className={styles.tableWrap}>
+            <table className={styles.table}>
+                <thead>
+                    <tr>
+                        <th scope="col">{t('venue.guestList.owner.colName', 'Nombre')}</th>
+                        <th scope="col">{t('venue.guestList.owner.colPeople', 'Personas')}</th>
+                        <th scope="col">{t('venue.guestList.owner.colStatus', 'Estado')}</th>
+                        <th scope="col">{t('venue.guestList.owner.colRegistered', 'Anotado')}</th>
+                        <th scope="col">{t('venue.guestList.owner.colActions', 'Acciones')}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((row) => {
+                        const actions = availableEntryActions({ status: row.status });
+                        return (
+                            <tr
+                                key={row.id}
+                                data-testid="guest-list-row"
+                            >
+                                <td>
+                                    {row.displayName}
+                                    <span className={styles.code}> {row.shortCode}</span>
+                                </td>
+                                <td>{row.partySize}</td>
+                                <td>{t(`venue.guestList.status.${row.status}`, row.status)}</td>
+                                <td>
+                                    {formatDate({
+                                        date: new Date(row.registeredAt),
+                                        locale,
+                                        options: {
+                                            day: 'numeric',
+                                            month: 'short',
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                        }
+                                    })}
+                                </td>
+                                <td>
+                                    <div className={styles.rowActions}>
+                                        {actions.map((action) => (
+                                            <Button
+                                                key={action}
+                                                variant={
+                                                    action === 'cancel'
+                                                        ? 'danger-ghost'
+                                                        : 'secondary'
+                                                }
+                                                size="sm"
+                                                disabled={busyEntryId === row.id}
+                                                data-action={action}
+                                                onClick={() =>
+                                                    onAction({ entryId: row.id, action })
+                                                }
+                                            >
+                                                {t(
+                                                    ACTION_LABELS[action].key,
+                                                    ACTION_LABELS[action].fallback
+                                                )}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}

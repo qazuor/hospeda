@@ -21,6 +21,7 @@ import {
     AlertsIcon,
     AskToAiIcon,
     BuildingIcon,
+    CalendarIcon,
     ChatIcon,
     CompassIcon,
     CreditCardIcon,
@@ -490,6 +491,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 i18nKey: 'account.nav.searchHistory',
                 href: 'mi-cuenta/historial-busquedas',
                 icon: SearchIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
+                id: 'reservations',
+                i18nKey: 'account.nav.reservations',
+                href: 'mi-cuenta/reservas',
+                icon: CalendarIcon,
                 surfaces: FULL_SURFACES
             },
             {

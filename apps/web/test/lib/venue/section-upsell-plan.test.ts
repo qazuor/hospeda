@@ -100,6 +100,7 @@ describe('venue section upsell plan resolution', () => {
             dailySpecials: 'Plan completo',
             venueEvents: 'Plan completo',
             venueEventRecurrence: 'Plan completo',
+            venueGuestList: 'Plan completo',
             promotions: 'Plan completo',
             videos: 'Plan completo'
         });

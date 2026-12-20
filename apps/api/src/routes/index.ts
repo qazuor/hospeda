@@ -256,6 +256,12 @@ import { adminUserRoutes, protectedUserRoutes, publicUserRoutes } from './user';
 import { protectedUserBookmarkRoutes, publicUserBookmarkRoutes } from './user-bookmark';
 import { protectedUserBookmarkCollectionRoutes } from './user-bookmark-collection';
 import { adminVenueRoutes, protectedVenueRoutes, publicVenueRoutes } from './venue';
+import {
+    protectedGuestListEntryRoutes,
+    protectedMyGuestListEntryRoutes,
+    protectedVenueGuestListOwnerRoutes,
+    publicVenueGuestListRoutes
+} from './venue-guest-list';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
 import {
@@ -399,6 +405,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/experiences', experienceReputation.public);
         // Venue listings (SPEC-239 T-042)
         app.route('/api/v1/public/venues', publicVenueRoutes);
+        // Venue event guest list public status (HOS-2274)
+        app.route('/api/v1/public/venues', publicVenueGuestListRoutes);
         // Experience listings (SPEC-240 T-019)
         app.route('/api/v1/public/experiences', publicExperienceRoutes);
         // Partners program public listing (SPEC-271)
@@ -585,6 +593,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/experiences', experienceReputation.owner);
         // Venue listings (SPEC-239 T-043 / T-044)
         app.route('/api/v1/protected/venues', protectedVenueRoutes);
+        // Venue event guest list: owner routes and the tourist's own entries (HOS-2274)
+        app.route('/api/v1/protected/venues', protectedVenueGuestListOwnerRoutes);
+        app.route('/api/v1/protected/guest-list-entries', protectedGuestListEntryRoutes);
+        app.route('/api/v1/protected/me/guest-list-entries', protectedMyGuestListEntryRoutes);
         // Experience listings (SPEC-240 T-020)
         app.route('/api/v1/protected/experiences', protectedExperienceRoutes);
         // Alliance applicant self-service: my own applications (HOS-278 AC-5)

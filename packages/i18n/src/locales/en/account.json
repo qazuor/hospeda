@@ -314,7 +314,8 @@
         "experienceDashboard": "Experiences dashboard",
         "addons": "Add-ons",
         "receivedReviews": "Received reviews",
-        "referrals": "Referrals"
+        "referrals": "Referrals",
+        "reservations": "My reservations"
     },
     "doors": {
         "sectionLabel": "Discover more",
@@ -3026,5 +3027,24 @@
         "errorTitle": "We could not load the reviews",
         "errorDescription": "Try again in a few seconds.",
         "retry": "Retry"
+    },
+    "reservations": {
+        "title": "My reservations",
+        "description": "Your sign-ups to venue guest lists.",
+        "empty": "You have not joined any guest list yet.",
+        "loadError": "We could not load your reservations. Please try again later.",
+        "code": "Code",
+        "people": "People",
+        "at": "{{date}}, {{time}}",
+        "cancel": "Cancel",
+        "cancelling": "Cancelling…",
+        "cancelTitle": "Cancel the sign-up",
+        "cancelMessage": "You will leave the list. The venue gets an email notice.",
+        "cancelConfirm": "Cancel sign-up",
+        "keep": "Keep it",
+        "cancelError": "We could not cancel the sign-up.",
+        "cannotCancel": "You can cancel up to 2 hours before the start.",
+        "cancelled": "Sign-up cancelled.",
+        "seeVenue": "See the venue"
     }
 }

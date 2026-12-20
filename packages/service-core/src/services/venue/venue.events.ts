@@ -57,6 +57,7 @@ import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { liveParentOrNull } from '../../utils/live-parent';
 import { recordListingSubEntityEdit } from '../listing/listing-owner-act';
+import { prepareEventsForDeletion } from '../venue-guest-list/venue-guest-list.event-guard';
 import { checkVenueCanEditFaqs } from './venue.permissions';
 
 /**
@@ -301,7 +302,7 @@ export async function replaceVenueEvents(
         // ONE transaction for the whole document, same reason the carta's write
         // is one: an agenda half-written — the old entries gone and the new ones
         // not yet in — is a published page the owner never described.
-        const runInTx = async (tx: ServiceContext['tx']): Promise<void> => {
+        const runInTx = async (tx: NonNullable<ServiceContext['tx']>): Promise<void> => {
             const { items: stored } = await eventModel.findAll(
                 { venueId },
                 { pageSize: EVENTS_READ_PAGE_SIZE },
@@ -341,10 +342,13 @@ export async function replaceVenueEvents(
                 sentIds.add(event.id);
             }
 
-            for (const row of stored) {
-                if (!sentIds.has(row.id)) {
-                    await eventModel.hardDelete({ id: row.id, venueId }, tx);
-                }
+            // HOS-2274: an event with active guest-list entries cannot go (409
+            // EVENT_HAS_ACTIVE_ENTRIES); one whose list holds nothing live has the
+            // list removed first, because the list's FK to the event is RESTRICT.
+            const removedIds = stored.filter((row) => !sentIds.has(row.id)).map((row) => row.id);
+            await prepareEventsForDeletion({ tx, eventIds: removedIds, now });
+            for (const id of removedIds) {
+                await eventModel.hardDelete({ id, venueId }, tx);
             }
 
             for (const [index, event] of validated.agenda.events.entries()) {
@@ -402,7 +406,14 @@ export async function replaceVenueEvents(
         return await getVenueEvents(model, { venueId }, ctx);
     } catch (err) {
         if (err instanceof ServiceError) {
-            return { error: { code: err.code, message: err.message } };
+            // The machine reason (HOS-2274: EVENT_HAS_ACTIVE_ENTRIES) travels with the error.
+            return {
+                error: {
+                    code: err.code,
+                    message: err.message,
+                    ...(err.reason ? { reason: err.reason, details: err.details } : {})
+                }
+            };
         }
         return {
             error: {

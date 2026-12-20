@@ -1,0 +1,130 @@
+/* VenueGuestListSignup.module.css — public sign-up island of a venue event (HOS-2274). */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+    margin-top: var(--space-3, 12px);
+    padding: var(--space-3, 12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 8px);
+    background: var(--surface-warm);
+    font-family: var(--font-sans);
+}
+
+.title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--core-foreground);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1, 4px);
+    font-size: 0.875rem;
+    color: var(--core-foreground);
+}
+
+.input {
+    max-width: 14rem;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 8px);
+    background: var(--core-background, #fff);
+    font: inherit;
+    color: var(--core-foreground);
+}
+
+.hint,
+.privacy {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--core-muted-foreground);
+}
+
+.cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    padding: 8px 16px;
+    border: 1px solid var(--brand-primary);
+    border-radius: var(--radius-md, 8px);
+    background: transparent;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--brand-primary);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.cta:hover,
+.cta:focus-visible {
+    background: var(--brand-primary);
+    color: var(--core-background, #fff);
+}
+
+.cta:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--brand-primary);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.closed {
+    margin: 0;
+    font-weight: 600;
+    color: var(--core-muted-foreground);
+}
+
+.success {
+    margin: 0;
+    font-weight: 600;
+    color: var(--core-foreground);
+}
+
+.code {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--core-foreground);
+}
+
+.notice {
+    margin: 0;
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 8px);
+    font-size: 0.875rem;
+    color: var(--core-foreground);
+}
+
+@media (max-width: 640px) {
+    .cta {
+        align-self: stretch;
+    }
+
+    .input {
+        max-width: none;
+    }
+}
