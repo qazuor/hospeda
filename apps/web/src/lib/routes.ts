@@ -103,8 +103,13 @@ export const STATIC_PREFIXES = ['/_astro/', '/favicon', '/api/'] as const;
  * URL path prefixes that live OUTSIDE the `/{lang}/` tree on purpose, and must
  * therefore never be 301-redirected into it.
  *
- * There are three today, `/qr/`, `/go/` and `/r/`, for the same reason: the
+ * There are four today, `/qr/`, `/go/`, `/r/` and `/grupo/`, for the same reason: the
  * URL is handed out once and can never acquire a locale afterwards.
+ *
+ * `/grupo/` (HOS-2277) carries the invite link of a named group reservation
+ * (`/grupo/<32 hex>/`) that an organizer pastes into a chat. It is five letters, so it is
+ * not locale-shaped and would be redirected intact to `/es/grupo/...`, which does not exist.
+ * The page negotiates the locale from `Accept-Language`.
  *
  * `/r/` (HOS-3056) carries the referral links (`/r/AB3K9X2Q/`) customers share.
  * One letter is not locale-shaped, so it would be redirected intact to
@@ -136,7 +141,7 @@ export const STATIC_PREFIXES = ['/_astro/', '/favicon', '/api/'] as const;
  * the 404 rewrite, so a slug that does not resolve reaches the real site 404
  * page instead of a blank body (HOS-981).
  */
-export const LANGUAGE_NEUTRAL_PREFIXES = ['/qr/', '/go/', '/r/'] as const;
+export const LANGUAGE_NEUTRAL_PREFIXES = ['/qr/', '/go/', '/r/', '/grupo/'] as const;
 
 /** Type representing a protected route segment. */
 export type ProtectedSegment = (typeof PROTECTED_SEGMENTS)[number];
