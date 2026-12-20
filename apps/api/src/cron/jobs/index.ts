@@ -80,8 +80,11 @@ export { subscriptionSuccessionReevaluationJob } from './subscription-succession
 export { subscriptionWindowExpiryJob } from './subscription-window-expiry.job.js';
 export { trialMachineExpiryJob } from './trial-machine-expiry.job.js';
 export { unverifiedInquiryCleanupJob } from './unverified-inquiry-cleanup.job.js';
+export { venueEventChangeNoticesJob } from './venue-event-change-notices.job.js';
+export { venueEventRemindersJob } from './venue-event-reminders.job.js';
 export { venueEventsPastCleanupJob } from './venue-events-past-cleanup.job.js';
 export { venueGuestListRetentionJob } from './venue-guest-list-retention.job.js';
+export { venueNewEventsDigestJob } from './venue-new-events-digest.job.js';
 export { venueReservationExpiryJob } from './venue-reservation-expiry.job.js';
 export { venueReservationRetentionJob } from './venue-reservation-retention.job.js';
 export { viewMonthlyRollupJob } from './view-monthly-rollup.job.js';
