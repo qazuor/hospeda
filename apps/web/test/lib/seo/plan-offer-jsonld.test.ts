@@ -17,7 +17,15 @@ import {
 
 const SITE_URL = 'https://hospeda.example';
 const PAGE_URL = `${SITE_URL}/es/planes/anfitriones/precios/`;
-const ORGANIZATION_ID = buildOrganizationIdentity({ siteUrl: SITE_URL })['@id'];
+const IDENTITY = buildOrganizationIdentity({ siteUrl: SITE_URL });
+const ORGANIZATION_ID = IDENTITY['@id'];
+/** The Organization as every node references it: the graph `@id` plus enough to not dangle. */
+const ORGANIZATION = {
+    '@type': 'Organization',
+    '@id': ORGANIZATION_ID,
+    name: IDENTITY.name,
+    url: IDENTITY.url
+};
 
 /** A catalogue plan as `fetchAudiencePlans` returns it. */
 function plan(overrides: Partial<PublicPlanData> & Pick<PublicPlanData, 'slug'>): PublicPlanData {
@@ -66,7 +74,7 @@ type OfferNode = {
     readonly price: number;
     readonly priceCurrency: string;
     readonly url: string;
-    readonly seller: { readonly '@id': string };
+    readonly seller: Record<string, unknown>;
     readonly priceSpecification: ReadonlyArray<{
         readonly '@type': string;
         readonly price: number;
@@ -92,7 +100,7 @@ describe('buildPlanOffersJsonLd', () => {
             '@id': `${PAGE_URL}#service`,
             name: 'Planes para anfitriones',
             url: PAGE_URL,
-            provider: { '@id': ORGANIZATION_ID }
+            provider: ORGANIZATION
         });
         expect(ORGANIZATION_ID).toBe(`${SITE_URL}/#organization`);
     });
@@ -121,7 +129,7 @@ describe('buildPlanOffersJsonLd', () => {
     it('prices every offer in ARS with the Organization as seller and the page as url', () => {
         for (const offer of offersOf(build())) {
             expect(offer.priceCurrency).toBe('ARS');
-            expect(offer.seller).toEqual({ '@id': ORGANIZATION_ID });
+            expect(offer.seller).toEqual(ORGANIZATION);
             expect(offer.url).toBe(PAGE_URL);
             for (const spec of offer.priceSpecification) {
                 expect(spec.priceCurrency).toBe('ARS');

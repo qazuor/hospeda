@@ -95,7 +95,9 @@ function buildUnitPriceSpecification({
  * Each `Offer` carries the monthly amount as its `price` and one
  * `UnitPriceSpecification` per billing cycle the plan sells (monthly, plus
  * annual when the catalogue has one). Hospeda's Organization is the `seller`
- * and the `provider`, referenced by the same `@id` the HOS-3084 graph uses.
+ * and the `provider`, with the same `@id` the HOS-3084 graph uses. Its name
+ * and URL travel with it because the full Organization node is only emitted
+ * on the home page, and a bare `@id` here would be a dangling reference.
  *
  * @param input - See {@link BuildPlanOffersJsonLdInput}.
  * @returns The JSON-LD object, or `undefined` when there is nothing truthful to publish.
@@ -110,7 +112,8 @@ export function buildPlanOffersJsonLd({
 }: BuildPlanOffersJsonLdInput): Record<string, unknown> | undefined {
     if (priceMode !== 'amount') return undefined;
 
-    const organization = { '@id': buildOrganizationIdentity({ siteUrl })['@id'] };
+    const { logo: _logo, ...identity } = buildOrganizationIdentity({ siteUrl });
+    const organization = { '@type': 'Organization', ...identity };
 
     const offers = plans.flatMap((plan) => {
         const monthly = toPublishablePrice(plan.monthlyPriceArs);
