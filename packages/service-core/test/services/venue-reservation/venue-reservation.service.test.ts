@@ -100,6 +100,8 @@ const setCapacity = (totalCapacity: number, isEnabled = true) =>
         deletedAt: null
     } as unknown as VenueReservationSetting);
 
+const entitledOwner = async () => true;
+
 const body = (over: Record<string, unknown> = {}) => ({
     venueId: VENUE_ID,
     kind: 'TABLE',
@@ -121,9 +123,26 @@ beforeEach(() => {
 });
 
 describe('request: validation order and refusals', () => {
+    it('refuses with RESERVATIONS_DISABLED and holds nothing when the owner plan lacks the key', async () => {
+        // Act
+        const result = await makeService().request({
+            actor: guest(),
+            input: body(),
+            isOwnerEntitled: async () => false
+        });
+
+        // Assert
+        expect(result.error?.reason).toBe('RESERVATIONS_DISABLED');
+        expect(reservations.rows.size).toBe(0);
+    });
+
     it('creates a REQUESTED reservation with expiry, E.164 phone and a short code', async () => {
         // Act
-        const result = await makeService().request({ actor: guest(), input: body() });
+        const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
 
         // Assert
         expect(result.error).toBeUndefined();
@@ -139,6 +158,7 @@ describe('request: validation order and refusals', () => {
 
     it('refuses an unverified email before anything else', async () => {
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(GUEST_ID, { emailVerified: false }),
             input: body({ partySize: 999 })
         });
@@ -148,6 +168,7 @@ describe('request: validation order and refusals', () => {
     it('rejects a party size outside 1..50 as VALIDATION_ERROR (AC-11)', async () => {
         for (const partySize of [0, 51]) {
             const result = await makeService().request({
+                isOwnerEntitled: entitledOwner,
                 actor: guest(),
                 input: body({ partySize })
             });
@@ -158,6 +179,7 @@ describe('request: validation order and refusals', () => {
     it('rejects a party larger than the capacity with PARTY_SIZE_EXCEEDS_CAPACITY', async () => {
         setCapacity(5);
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 6 })
         });
@@ -168,6 +190,7 @@ describe('request: validation order and refusals', () => {
     it('judges the window BEFORE the venue state: out of window and disabled answers the window', async () => {
         setCapacity(40, false);
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ date: '2026-12-20', time: '13:00' })
         });
@@ -176,6 +199,7 @@ describe('request: validation order and refusals', () => {
 
     it('refuses a date more than 60 days out', async () => {
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ date: '2027-03-01' })
         });
@@ -185,6 +209,7 @@ describe('request: validation order and refusals', () => {
     it('judges "enabled" BEFORE the party size: disabled and oversized answers disabled', async () => {
         setCapacity(5, false);
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 6 })
         });
@@ -194,12 +219,17 @@ describe('request: validation order and refusals', () => {
 
     it('answers NOT_FOUND for a venue that is not published', async () => {
         publicationStatus = PublicationStatusEnum.DRAFT;
-        const result = await makeService().request({ actor: guest(), input: body() });
+        const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
         expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
     });
 
     it('refuses a VIP request at a food-only venue (AC-1)', async () => {
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'VIP' })
         });
@@ -210,10 +240,12 @@ describe('request: validation order and refusals', () => {
     it('lets a venue with both lines take both kinds', async () => {
         businessLines = ['food', 'nightlife'];
         const table = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'TABLE' })
         });
         const vip = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'VIP', time: '22:00' })
         });
@@ -223,9 +255,14 @@ describe('request: validation order and refusals', () => {
 
     it('judges the kind BEFORE the pending cap', async () => {
         for (const time of ['20:00', '20:30', '21:00']) {
-            await makeService().request({ actor: guest(), input: body({ time }) });
+            await makeService().request({
+                isOwnerEntitled: entitledOwner,
+                actor: guest(),
+                input: body({ time })
+            });
         }
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'VIP', time: '22:00' })
         });
@@ -234,10 +271,15 @@ describe('request: validation order and refusals', () => {
 
     it('refuses a 4th pending request of the same user at the same venue (AC-13)', async () => {
         for (const time of ['20:00', '20:30', '21:00']) {
-            const ok = await makeService().request({ actor: guest(), input: body({ time }) });
+            const ok = await makeService().request({
+                isOwnerEntitled: entitledOwner,
+                actor: guest(),
+                input: body({ time })
+            });
             expect(ok.error).toBeUndefined();
         }
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ time: '22:00' })
         });
@@ -246,8 +288,16 @@ describe('request: validation order and refusals', () => {
     });
 
     it('answers the double click with one row and a DUPLICATE_REQUEST (AC-12)', async () => {
-        const first = await makeService().request({ actor: guest(), input: body() });
-        const second = await makeService().request({ actor: guest(), input: body() });
+        const first = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
+        const second = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
         expect(first.error).toBeUndefined();
         expect(second.error?.reason).toBe('DUPLICATE_REQUEST');
         expect(reservations.rows.size).toBe(1);
@@ -265,6 +315,7 @@ describe('request: validation order and refusals', () => {
             )
         };
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ time: '12:00' })
         });
@@ -277,15 +328,21 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
     it('refuses a party that does not fit and accepts one that does (AC-3)', async () => {
         setCapacity(10);
         await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ partySize: 8 })
         });
 
         const tooBig = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 4 })
         });
-        const fits = await makeService().request({ actor: guest(), input: body({ partySize: 2 }) });
+        const fits = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body({ partySize: 2 })
+        });
 
         expect(tooBig.error?.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
         expect(tooBig.error?.reason).toBe('NO_AVAILABILITY');
@@ -295,6 +352,7 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
     it('lets exactly capacity people in (the boundary is inclusive)', async () => {
         setCapacity(10);
         const result = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 10 })
         });
@@ -312,7 +370,13 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
 
         // Act
         const results = await Promise.all(
-            guests.map((id) => service.request({ actor: guest(id), input: body({ partySize: 1 }) }))
+            guests.map((id) =>
+                service.request({
+                    isOwnerEntitled: entitledOwner,
+                    actor: guest(id),
+                    input: body({ partySize: 1 })
+                })
+            )
         );
 
         // Assert
@@ -329,8 +393,13 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
 
     it('counts a night only against its own date', async () => {
         setCapacity(4);
-        await makeService().request({ actor: guest(), input: body({ partySize: 4 }) });
+        await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body({ partySize: 4 })
+        });
         const otherNight = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ date: '2026-12-27', partySize: 4 })
         });
@@ -340,8 +409,13 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
     it('releases the people when a request is rejected or expires (AC-4b)', async () => {
         setCapacity(4);
         const service = makeService();
-        const first = await service.request({ actor: guest(), input: body({ partySize: 4 }) });
+        const first = await service.request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body({ partySize: 4 })
+        });
         const blocked = await service.request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ partySize: 1 })
         });
@@ -353,6 +427,7 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
             reservationId: first.data!.reservation.id
         });
         const afterReject = await service.request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ partySize: 4 })
         });
@@ -361,6 +436,7 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
         // The new one expires: a later sweep frees it again.
         await makeService(new Date('2026-12-22T00:00:00Z')).expireOverdue();
         const afterExpiry = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(GUEST_ID),
             input: body({ partySize: 4, time: '22:00' })
         });
@@ -381,7 +457,11 @@ describe('availability (AC-15)', () => {
 
     it('says false when the party does not fit, the venue paused, or there is no setting', async () => {
         setCapacity(10);
-        await makeService().request({ actor: guest(), input: body({ partySize: 8 }) });
+        await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body({ partySize: 8 })
+        });
         const full = await makeService().availability({
             venueId: VENUE_ID,
             date: '2026-12-26',
@@ -409,7 +489,11 @@ describe('availability (AC-15)', () => {
 
 describe('transitions and authorization', () => {
     async function requested() {
-        const created = await makeService().request({ actor: guest(), input: body() });
+        const created = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
         return created.data!.reservation;
     }
 
@@ -542,8 +626,13 @@ describe('transitions and authorization', () => {
 
 describe('crons: expiry and anonymization', () => {
     it('expires only the overdue requests, once, and returns them for the email (AC-7)', async () => {
-        const overdue = await makeService().request({ actor: guest(), input: body() });
+        const overdue = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
         const later = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ time: '22:00' })
         });
@@ -560,7 +649,11 @@ describe('crons: expiry and anonymization', () => {
     });
 
     it('leaves alone a request the venue already accepted', async () => {
-        const row = await makeService().request({ actor: guest(), input: body() });
+        const row = await makeService().request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
         await makeService().accept({
             actor: owner,
             venueId: VENUE_ID,
@@ -572,6 +665,7 @@ describe('crons: expiry and anonymization', () => {
 
     it('anonymizes name, phone and note 90 days after the date, and only once (AC-16)', async () => {
         const created = await makeService().request({
+            isOwnerEntitled: entitledOwner,
             actor: guest(),
             input: body({ note: 'Cumpleaños' })
         });
@@ -595,8 +689,16 @@ describe('crons: expiry and anonymization', () => {
 describe('views and the no-show counter (AC-17)', () => {
     it('shows the venue the guest data and the no-show count, never an email or account id', async () => {
         const service = makeService();
-        const one = await service.request({ actor: guest(), input: body({ time: '20:00' }) });
-        const two = await service.request({ actor: guest(), input: body({ time: '21:00' }) });
+        const one = await service.request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body({ time: '20:00' })
+        });
+        const two = await service.request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body({ time: '21:00' })
+        });
         for (const r of [one, two]) {
             await service.accept({
                 actor: owner,
@@ -628,7 +730,11 @@ describe('views and the no-show counter (AC-17)', () => {
 
     it('stops counting a no-show once its row is anonymized', async () => {
         const service = makeService();
-        const created = await service.request({ actor: guest(), input: body() });
+        const created = await service.request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
         const id = created.data!.reservation.id;
         await service.accept({ actor: owner, venueId: VENUE_ID, reservationId: id });
         await service.markNoShow({ actor: owner, venueId: VENUE_ID, reservationId: id });
@@ -644,8 +750,12 @@ describe('views and the no-show counter (AC-17)', () => {
 
     it("lists only the guest's own reservations", async () => {
         const service = makeService();
-        await service.request({ actor: guest(), input: body() });
-        await service.request({ actor: guest(OTHER_GUEST_ID), input: body({ time: '22:00' }) });
+        await service.request({ isOwnerEntitled: entitledOwner, actor: guest(), input: body() });
+        await service.request({
+            isOwnerEntitled: entitledOwner,
+            actor: guest(OTHER_GUEST_ID),
+            input: body({ time: '22:00' })
+        });
         const mine = await service.listForGuest({ actor: guest() });
         expect(mine.data?.items).toHaveLength(1);
         expect(mine.data?.items[0]?.venueName).toBe('Parrilla Don José');

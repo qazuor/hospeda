@@ -8,11 +8,17 @@
  * Covers AC-1, AC-3, AC-5 (the request emails), AC-8, AC-9, AC-10, AC-11,
  * AC-12, AC-13 and the error-contract order (401, 403, 400, 404, then 409).
  */
-import { RoleEnum, VenueReservationStatusEnum as S, ServiceErrorCode } from '@repo/schemas';
+import {
+    EntitlementKeyEnum,
+    RoleEnum,
+    VenueReservationStatusEnum as S,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../src/types';
 import {
+    effectiveSetOf,
     GUEST,
     NOW_ISO,
     OTHER_GUEST,
@@ -26,6 +32,7 @@ import {
 } from './harness';
 
 const mocks = vi.hoisted(() => ({
+    effectiveSet: vi.fn(),
     requested: vi.fn(async () => undefined),
     cancelledByGuest: vi.fn(async () => undefined)
 }));
@@ -33,6 +40,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@repo/service-core', async (original) =>
     (await import('./harness')).serviceCoreMock(await original())
 );
+vi.mock('../../../src/utils/listing-access/ports', () => ({
+    getListingAccessPorts: () => ({ effectiveSet: mocks.effectiveSet })
+}));
 vi.mock('../../../src/lib/venue-reservation-notifications', () => ({
     notifyReservationRequested: mocks.requested,
     notifyReservationAccepted: vi.fn(async () => undefined),
@@ -50,6 +60,7 @@ const { createErrorHandler } = await import('../../../src/middlewares/response')
 const GUEST_ACTOR_ID = '00000000-0000-4000-8000-000000000000';
 let actorId = GUEST;
 let emailVerified = true;
+let ownerKeys: string[] = [];
 
 function app() {
     const result = new Hono<AppBindings>();
@@ -111,6 +122,10 @@ beforeEach(() => {
     setCapacity(40);
     actorId = GUEST;
     emailVerified = true;
+    ownerKeys = [EntitlementKeyEnum.VENUE_RESERVATIONS];
+    mocks.effectiveSet.mockImplementation(async ({ userId, vertical }) =>
+        effectiveSetOf({ userId, vertical, keys: userId === OWNER ? ownerKeys : [] })
+    );
 });
 
 afterEach(() => {
@@ -265,6 +280,32 @@ describe('POST /protected/venue-reservations', () => {
 
         // Assert
         expect(statuses).toEqual([201, 201, 201, 409]);
+    });
+
+    it('is 409 RESERVATIONS_DISABLED, creating nothing, when the owner plan lacks venue_reservations', async () => {
+        // Arrange
+        ownerKeys = [];
+
+        // Act
+        const response = await post(REQUEST_URL, requestBody());
+        const parsed = JSON.parse(await response.text());
+
+        // Assert
+        expect(response.status).toBe(409);
+        expect(parsed.error.details.reason).toBe('RESERVATIONS_DISABLED');
+        expect(mocks.requested).not.toHaveBeenCalled();
+    });
+
+    it('is 409 RESERVATIONS_DISABLED when the owner effective set cannot be read (fail closed)', async () => {
+        // Arrange
+        mocks.effectiveSet.mockRejectedValue(new Error('db down'));
+
+        // Act
+        const response = await post(REQUEST_URL, requestBody());
+
+        // Assert
+        expect(response.status).toBe(409);
+        expect(mocks.requested).not.toHaveBeenCalled();
     });
 
     it('is 409 RESERVATIONS_DISABLED while the venue paused them', async () => {

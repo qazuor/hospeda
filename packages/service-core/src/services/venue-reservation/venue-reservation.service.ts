@@ -337,14 +337,21 @@ export class VenueReservationService {
      *
      * @param params.actor - The guest; must have a verified email.
      * @param params.input - The request body (`VenueReservationRequestBodySchema`).
+     * @param params.isOwnerEntitled - Asks whether the owner's plan grants
+     *   `venue_reservations` (the API supplies it, reading the effective set). It is
+     *   REQUIRED so a caller cannot forget it, and a `false` refuses with
+     *   `RESERVATIONS_DISABLED`, the same reason a paused venue gets, so the answer
+     *   never tells the plan apart from any other reason.
      * @returns The new `REQUESTED` reservation with its venue.
      */
     async request({
         actor,
-        input
+        input,
+        isOwnerEntitled
     }: {
         readonly actor: Actor;
         readonly input: unknown;
+        readonly isOwnerEntitled: (args: { readonly ownerId: string }) => Promise<boolean>;
     }): Promise<ServiceOutput<VenueReservationGuestResult>> {
         try {
             if (actor.emailVerified !== true) {
@@ -391,7 +398,14 @@ export class VenueReservationService {
                 );
             }
 
-            // 2. Reservations enabled.
+            // 2. Reservations enabled, and the owner's plan grants them.
+            if (!(await isOwnerEntitled({ ownerId: venue.ownerId }))) {
+                refuse(
+                    ServiceErrorCode.ALREADY_EXISTS,
+                    VENUE_RESERVATION_REASONS.RESERVATIONS_DISABLED,
+                    'This venue is not taking reservations'
+                );
+            }
             const setting = await this.settings.findOne({ venueId: venue.id });
             if (!setting?.isEnabled || setting.deletedAt) {
                 refuse(

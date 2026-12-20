@@ -68,6 +68,7 @@ describe('VenueReservationService capacity lock - real DB, real concurrency (AC-
         const results = await Promise.all(
             guestIds.map((id) =>
                 service.request({
+                    isOwnerEntitled: async () => true,
                     actor: guestActor(id),
                     input: {
                         venueId,

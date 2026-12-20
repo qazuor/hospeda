@@ -25,9 +25,11 @@
  */
 
 import {
+    EntitlementKeyEnum,
     VenueReservationGuestListOutputSchema,
     VenueReservationGuestOutputSchema,
-    VenueReservationRequestBodySchema
+    VenueReservationRequestBodySchema,
+    VerticalEnum
 } from '@repo/schemas';
 import { VenueReservationService } from '@repo/service-core';
 import type { Context } from 'hono';
@@ -39,6 +41,7 @@ import {
 } from '../../../lib/venue-reservation-notifications';
 import { venueReservationRequestRateLimit } from '../../../middlewares/venue-reservation-rate-limits';
 import { getActorFromContext } from '../../../utils/actor';
+import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
 let serviceInstance: VenueReservationService | undefined;
@@ -56,7 +59,19 @@ function service(): VenueReservationService {
 /** Requests a reservation. Exported standalone so the route test can call it directly. */
 export async function handleRequestVenueReservation(ctx: Context, body: Record<string, unknown>) {
     const result = unwrapReservationResult({
-        result: await service().request({ actor: getActorFromContext(ctx), input: body })
+        result: await service().request({
+            actor: getActorFromContext(ctx),
+            input: body,
+            // Fail closed: a lapsed plan, or an owner whose set cannot be read, refuses.
+            isOwnerEntitled: async ({ ownerId }) => {
+                const keys = await readEffectiveKeys({
+                    userId: ownerId,
+                    vertical: VerticalEnum.VENUE,
+                    keys: [EntitlementKeyEnum.VENUE_RESERVATIONS]
+                });
+                return keys[EntitlementKeyEnum.VENUE_RESERVATIONS] === true;
+            }
+        })
     });
     // Committed: the emails never fail the request (the notifiers swallow errors).
     await notifyReservationRequested(result);
