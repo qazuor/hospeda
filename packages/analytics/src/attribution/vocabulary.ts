@@ -19,7 +19,8 @@ export const UTM_SOURCES = [
     'copy',
     'qr',
     'instagram',
-    'google-business'
+    'google-business',
+    'badge'
 ] as const;
 
 /** An allowed `utm_source`. */
@@ -32,7 +33,8 @@ export const UTM_MEDIUMS = [
     'share',
     'print',
     'direct-outreach',
-    'profile'
+    'profile',
+    'referral'
 ] as const;
 
 /** An allowed `utm_medium`. */
@@ -78,6 +80,12 @@ export const DIRECT_OUTREACH_SOURCES = ['whatsapp', 'facebook', 'x', 'telegram',
 
 /** Sources a profile/bio link may use. */
 export const PROFILE_SOURCES = ['instagram', 'google-business'] as const;
+
+/**
+ * The one campaign of the «Encontranos en Hospeda» badge an owner embeds on
+ * their own website (`utm_campaign` for `medium=referral`, HOS-3095).
+ */
+export const BADGE_CAMPAIGN = 'hospeda-badge';
 
 /** Kebab-case token charset used for free-form campaign and content values. */
 export const UTM_TOKEN_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -135,6 +143,14 @@ export const UtmParamsSchema = z.discriminatedUnion('medium', [
             source: z.enum(PROFILE_SOURCES),
             campaign: z.literal('bio')
         })
+        .strict(),
+    z
+        .object({
+            medium: z.literal('referral'),
+            source: z.literal('badge'),
+            campaign: z.literal(BADGE_CAMPAIGN),
+            content: kebabToken(UTM_CONTENT_MAX_LENGTH)
+        })
         .strict()
 ]);
 
@@ -175,10 +191,22 @@ export type ProfileUtmParams = {
     readonly campaign: 'bio';
 };
 
+/**
+ * Owner-website badge UTM parameters (HOS-3095). `content` names the embedded
+ * variant (`light-md`), so each variant's clicks can be told apart.
+ */
+export type BadgeUtmParams = {
+    readonly source: 'badge';
+    readonly medium: 'referral';
+    readonly campaign: typeof BADGE_CAMPAIGN;
+    readonly content: string;
+};
+
 /** Any valid UTM combination (compile-time mirror of {@link UtmParamsSchema}). */
 export type UtmParams =
     | EmailUtmParams
     | ShareUtmParams
     | PrintUtmParams
     | DirectOutreachUtmParams
-    | ProfileUtmParams;
+    | ProfileUtmParams
+    | BadgeUtmParams;

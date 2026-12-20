@@ -9,6 +9,7 @@ export { applyUtmEdit, toUtmEditDraft } from './utm-edit.js';
 export type { UtmParamKey, UtmQueryPatch, UtmQueryValues } from './utm-query.js';
 export { readUtmParams, rewriteUtmParams, UTM_PARAM_KEYS } from './utm-query.js';
 export type {
+    BadgeUtmParams,
     DirectOutreachUtmParams,
     EmailUtmParams,
     PresentationAudience,
@@ -22,6 +23,7 @@ export type {
     UtmSource
 } from './vocabulary.js';
 export {
+    BADGE_CAMPAIGN,
     DIRECT_OUTREACH_SOURCES,
     PRESENTATION_AUDIENCES,
     PROFILE_SOURCES,

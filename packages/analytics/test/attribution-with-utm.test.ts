@@ -24,7 +24,8 @@ describe('UTM vocabulary (HOS-2359 OD-4)', () => {
             'copy',
             'qr',
             'instagram',
-            'google-business'
+            'google-business',
+            'badge'
         ]);
         expect(UTM_MEDIUMS).toEqual([
             'transactional',
@@ -32,7 +33,8 @@ describe('UTM vocabulary (HOS-2359 OD-4)', () => {
             'share',
             'print',
             'direct-outreach',
-            'profile'
+            'profile',
+            'referral'
         ]);
         expect(SHARE_CAMPAIGNS).toEqual(['accommodation', 'event', 'post', 'experience', 'venue']);
         expect(QR_CAMPAIGNS).toEqual([
@@ -69,7 +71,8 @@ describe('UTM vocabulary (HOS-2359 OD-4)', () => {
         { source: 'telegram', medium: 'direct-outreach', campaign: 'presentacion-aliados' },
         { source: 'copy', medium: 'direct-outreach', campaign: 'presentacion-comer-y-salir' },
         { source: 'instagram', medium: 'profile', campaign: 'bio' },
-        { source: 'google-business', medium: 'profile', campaign: 'bio' }
+        { source: 'google-business', medium: 'profile', campaign: 'bio' },
+        { source: 'badge', medium: 'referral', campaign: 'hospeda-badge', content: 'dark-sm' }
     ])('accepts $medium/$source/$campaign', (params) => {
         expect(UtmParamsSchema.safeParse(params).success).toBe(true);
     });
@@ -94,7 +97,11 @@ describe('UTM vocabulary (HOS-2359 OD-4)', () => {
         { source: 'qr', medium: 'print', campaign: 'manual', content: 'Host Trade' },
         { source: 'facebook', medium: 'profile', campaign: 'bio' },
         { source: 'instagram', medium: 'profile', campaign: 'story' },
-        { source: 'email', medium: 'newsletter', campaign: 'a', content: 'b' }
+        { source: 'email', medium: 'newsletter', campaign: 'a', content: 'b' },
+        { source: 'badge', medium: 'referral', campaign: 'hospeda-badge' },
+        { source: 'badge', medium: 'referral', campaign: 'otra', content: 'light-md' },
+        { source: 'qr', medium: 'referral', campaign: 'hospeda-badge', content: 'light-md' },
+        { source: 'badge', medium: 'share', campaign: 'venue' }
     ])('rejects $medium/$source/$campaign/$content', (params) => {
         expect(UtmParamsSchema.safeParse(params).success).toBe(false);
     });
