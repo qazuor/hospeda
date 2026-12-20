@@ -40,6 +40,7 @@ import {
     SparkleIcon,
     StarIcon,
     TrendingUpIcon,
+    UsersIcon,
     VenueIcon,
     VideoIcon
 } from '@repo/icons';
@@ -103,6 +104,8 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     venueEventNotifications: BellIcon,
     venueEventNotificationsLimit: BellIcon,
     vipOnlyPromotions: SparkleIcon,
+    venueGuestList: UsersIcon,
+    venueGuestListLimit: UsersIcon,
     venueVideos: VideoIcon,
     menuItemPhotos: ImageIcon,
     multilingualMenu: GlobeIcon,

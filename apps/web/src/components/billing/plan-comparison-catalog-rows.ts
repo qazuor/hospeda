@@ -186,8 +186,17 @@ const VENUE_CATALOG_PRESENTATION = {
     },
     faqs: {},
     nightInfo: {},
-    // HOS-2274: the plan-table row is designed with the plan grants (HOS-2283 / HOS-2262).
-    guestList: { unreleased: true },
+    // HOS-2274 / HOS-2262: the guest list is night-only; its «solo para locales de noche»
+    // mark comes from the business-line catalog like the menu one.
+    guestList: {
+        section: {
+            rowId: 'venueGuestList',
+            labelKey: 'billing.comparison.row.venueGuestList',
+            descKey: 'billing.comparison.rowDesc.venueGuestList',
+            icon: COMPARISON_ROW_ICONS.venueGuestList,
+            hideUntilGranted: true
+        }
+    },
     // HOS-3048: common section with no entitlement, so no plan-table row.
     externalReputation: {},
     translations: {},

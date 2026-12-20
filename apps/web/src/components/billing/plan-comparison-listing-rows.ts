@@ -5,7 +5,7 @@
  * 500-line budget; `plan-comparison-rows.ts` re-exports every name, so importers are unchanged.
  */
 
-import { EntitlementKeyEnum, LimitKeyEnum } from '@repo/schemas';
+import { EntitlementKeyEnum, LimitKeyEnum, resolveSectionBusinessLines } from '@repo/schemas';
 import { buildCatalogComparisonGroup } from './plan-comparison-catalog-rows';
 import type { GroupConfig, RowConfig } from './plan-comparison-rows';
 
@@ -83,6 +83,17 @@ export const VENUE_EVENT_ROWS: readonly RowConfig[] = [
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.VENUE_EVENT_NOTIFICATIONS },
         status: 'available',
         hideUntilGranted: true
+    },
+    {
+        id: 'venueGuestListLimit',
+        labelKey: 'billing.comparison.row.venueGuestListLimit',
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_VENUE_GUEST_LIST_SIZE },
+        status: 'available',
+        hideUntilGranted: true,
+        // Same «solo para locales de noche» mark as the guest list row, from the catalog.
+        lineMarks: resolveSectionBusinessLines({ vertical: 'venue', sectionId: 'guestList' }).map(
+            (line) => ({ value: line.value, urlSlug: line.urlSlug })
+        )
     },
     {
         id: 'venueEventNotificationsLimit',
