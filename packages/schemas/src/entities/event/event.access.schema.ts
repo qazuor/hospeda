@@ -125,6 +125,7 @@ export const EventPublicSchema = EventSchema.pick({
 
     // SEO (public)
     seo: true,
+    seoI18n: true,
 
     // Tags (public)
     tags: true
@@ -200,6 +201,7 @@ export const EventProtectedSchema = EventSchema.pick({
     organizerId: true,
     visibility: true,
     seo: true,
+    seoI18n: true,
     tags: true,
 
     // Protected fields - ownership

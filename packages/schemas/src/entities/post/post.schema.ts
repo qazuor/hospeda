@@ -13,7 +13,7 @@ import {
 import { BaseLifecycleFields } from '../../common/lifecycle.schema.js';
 import { BaseMediaFields } from '../../common/media.schema.js';
 import { BaseModerationFields } from '../../common/moderation.schema.js';
-import { BaseSeoFields } from '../../common/seo.schema.js';
+import { BaseSeoFields, BaseSeoI18nFields } from '../../common/seo.schema.js';
 import { BaseVisibilityFields } from '../../common/visibility.schema.js';
 import { PostCategoryEnumSchema } from '../../enums/index.js';
 import { PostTagSchema } from '../tag/post-tag.schema.js';
@@ -33,6 +33,8 @@ export const PostSchema = z.object({
     ...BaseAdminFields,
     ...BaseModerationFields,
     ...BaseSeoFields,
+    // HOS-3170: translated SEO overrides (en/pt); Spanish stays in `seo`.
+    ...BaseSeoI18nFields,
     ...BaseVisibilityFields,
     // User-tags (private, no slug — SPEC-086 D-002).
     tags: z.array(TagSchema).optional(),
