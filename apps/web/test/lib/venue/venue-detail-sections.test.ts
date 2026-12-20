@@ -52,8 +52,10 @@ const CATALOG_ORDER_SNAPSHOT = [
     ['seo', 15],
     // HOS-3048: management section; the public page renders it in its own fixed block.
     ['externalReputation', 16],
+    // HOS-2274: nightlife-only gate section; its public control is an island, not a body block.
+    ['guestList', 17],
     // HOS-2275: appended, so no earlier id or order moved; painted by the booking island.
-    ['reservations', 17]
+    ['reservations', 18]
 ] as const;
 
 // Fixed header/gallery/management sections are outside the in-flow body.
@@ -63,6 +65,7 @@ const EXCLUDED = [
     'translations',
     'seo',
     'externalReputation',
+    'guestList',
     'reservations'
 ] as const;
 

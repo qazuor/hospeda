@@ -32,6 +32,8 @@ const nested = [
     'propiedades/[id]/codigo-qr.astro',
     'comercio/[vertical]/[id]/codigo-qr.astro',
     'comercio/[vertical]/[id]/resenas.astro',
+    // HOS-2275: the capacity and incoming reservations panel of a venue.
+    'comercio/[vertical]/[id]/reservas.astro',
     // HOS-3050: the account panel of reviews across every listing of the vertical.
     'comercio/[vertical]/resenas.astro'
 ] as const;

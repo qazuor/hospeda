@@ -81,6 +81,7 @@ export { subscriptionWindowExpiryJob } from './subscription-window-expiry.job.js
 export { trialMachineExpiryJob } from './trial-machine-expiry.job.js';
 export { unverifiedInquiryCleanupJob } from './unverified-inquiry-cleanup.job.js';
 export { venueEventsPastCleanupJob } from './venue-events-past-cleanup.job.js';
+export { venueGuestListRetentionJob } from './venue-guest-list-retention.job.js';
 export { venueReservationExpiryJob } from './venue-reservation-expiry.job.js';
 export { venueReservationRetentionJob } from './venue-reservation-retention.job.js';
 export { viewMonthlyRollupJob } from './view-monthly-rollup.job.js';

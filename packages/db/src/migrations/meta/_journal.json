@@ -2217,8 +2217,15 @@
     {
       "idx": 317,
       "version": "7",
-      "when": 1797782485588,
-      "tag": "0317_whole_firebrand",
+      "when": 1797790000000,
+      "tag": "0317_confused_darkstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 318,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0318_natural_johnny_blaze",
       "breakpoints": true
     }
   ]

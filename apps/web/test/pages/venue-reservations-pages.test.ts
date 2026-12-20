@@ -83,6 +83,7 @@ describe('capacity section of the venue editor', () => {
         expect(presentation.slug).toBe('reservas');
         expect('unreleased' in presentation && presentation.unreleased).toBeFalsy();
         expect(EDITOR_SECTION_SLUGS.venue.reservations).toBe('reservas');
-        expect(UNRELEASED_EDITOR_SECTIONS.venue).toEqual([]);
+        // HOS-2274's guestList is the only venue section without an editor page of its own.
+        expect(UNRELEASED_EDITOR_SECTIONS.venue).toEqual(['guestList']);
     });
 });

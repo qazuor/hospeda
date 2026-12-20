@@ -316,7 +316,7 @@
         "addons": "Add-ons",
         "receivedReviews": "Received reviews",
         "referrals": "Referrals",
-        "reservations": "My bookings"
+        "reservations": "My reservations"
     },
     "doors": {
         "sectionLabel": "Discover more",
@@ -3030,7 +3030,26 @@
         "retry": "Retry"
     },
     "reservations": {
-        "title": "My bookings",
+        "title": "My reservations",
+        "description": "Your sign-ups to venue guest lists.",
+        "empty": "You have not joined any guest list yet.",
+        "loadError": "We could not load your reservations. Please try again later.",
+        "code": "Code",
+        "people": "People",
+        "at": "{{date}}, {{time}}",
+        "cancel": "Cancel",
+        "cancelling": "Cancelling…",
+        "cancelTitle": "Cancel the sign-up",
+        "cancelMessage": "You will leave the list. The venue gets an email notice.",
+        "cancelConfirm": "Cancel sign-up",
+        "keep": "Keep it",
+        "cancelError": "We could not cancel the sign-up.",
+        "cannotCancel": "You can cancel up to 2 hours before the start.",
+        "cancelled": "Sign-up cancelled.",
+        "seeVenue": "See the venue"
+    },
+    "venueReservations": {
+        "title": "Tables and VIP",
         "description": "Follow your table or VIP requests and cancel the ones you no longer need.",
         "empty": "You have not made any bookings yet.",
         "emptyHint": "When you ask for a table or a VIP spot from a venue page, you will see it here.",
@@ -3054,6 +3073,7 @@
         "decisionNote": "Venue reason: {{note}}",
         "yourNote": "Your note: {{note}}",
         "pendingHint": "The venue replies within 24 hours.",
-        "viewVenue": "View the venue"
+        "viewVenue": "View the venue",
+        "guestListHeading": "Guest lists"
     }
 }

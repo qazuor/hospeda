@@ -448,5 +448,23 @@
         "inPurged": "untouched: the slug redirect resolver only answers with an entity a guest can read, so a purged listing's retired slugs resolve to nothing and the old URL keeps its 404",
         "spec": "HOS-3080 (Linear issue, no .specs folder): entity_slug_history",
         "addedBy": "HOS-3080"
+    },
+    {
+        "table": "venue_event_guest_list",
+        "specTable": "venue_event_guest_list",
+        "hangsBy": "none",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content, entries first: the guest list of a venue event hangs from venue_events (RESTRICT), so the venue purge removes entries and lists BEFORE it deletes the events",
+        "spec": ".specs/HOS-2274-lista-de-invitados-por-evento/spec.md:89",
+        "addedBy": "HOS-2274"
+    },
+    {
+        "table": "venue_guest_list_entry",
+        "specTable": "venue_guest_list_entry",
+        "hangsBy": "none",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content, entries first: the sign-ups of a venue guest list hangs from venue_events (RESTRICT), so the venue purge removes entries and lists BEFORE it deletes the events",
+        "spec": ".specs/HOS-2274-lista-de-invitados-por-evento/spec.md:89",
+        "addedBy": "HOS-2274"
     }
 ]

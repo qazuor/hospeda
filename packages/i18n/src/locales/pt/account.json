@@ -3031,6 +3031,25 @@
     },
     "reservations": {
         "title": "Minhas reservas",
+        "description": "Suas inscrições em listas de convidados de locais.",
+        "empty": "Você ainda não entrou em nenhuma lista.",
+        "loadError": "Não conseguimos carregar suas reservas. Tente novamente mais tarde.",
+        "code": "Código",
+        "people": "Pessoas",
+        "at": "{{date}}, {{time}}",
+        "cancel": "Cancelar",
+        "cancelling": "Cancelando inscrição…",
+        "cancelTitle": "Cancelar a inscrição",
+        "cancelMessage": "Você vai sair da lista. O local recebe um aviso por e-mail.",
+        "cancelConfirm": "Cancelar inscrição",
+        "keep": "Manter",
+        "cancelError": "Não conseguimos cancelar a inscrição.",
+        "cannotCancel": "Dá para cancelar até 2 horas antes do início.",
+        "cancelled": "Inscrição cancelada.",
+        "seeVenue": "Ver o local"
+    },
+    "venueReservations": {
+        "title": "Mesas e VIP",
         "description": "Acompanhe suas solicitações de mesa ou VIP e cancele as que não precisar mais.",
         "empty": "Você ainda não fez reservas.",
         "emptyHint": "Quando você pedir uma mesa ou um VIP pela página de um local, vai ver aqui.",
@@ -3054,6 +3073,7 @@
         "decisionNote": "Motivo do local: {{note}}",
         "yourNote": "Sua observação: {{note}}",
         "pendingHint": "O local responde em até 24 horas.",
-        "viewVenue": "Ver o local"
+        "viewVenue": "Ver o local",
+        "guestListHeading": "Listas de convidados"
     }
 }

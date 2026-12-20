@@ -72,6 +72,7 @@ import {
     trialMachineExpiryJob,
     unverifiedInquiryCleanupJob,
     venueEventsPastCleanupJob,
+    venueGuestListRetentionJob,
     venueReservationExpiryJob,
     venueReservationRetentionJob,
     viewMonthlyRollupJob,
@@ -165,6 +166,8 @@ export const cronJobs: CronJobDefinition[] = [
     sessionRecordingRetentionJob,
     // HOS-2254: past one-off venue events are deleted after 60 days.
     venueEventsPastCleanupJob,
+    // HOS-2274: guest-list entries are anonymized 90 days after the occurrence date.
+    venueGuestListRetentionJob,
     // HOS-2275: unanswered reservation requests expire; guest PII is anonymized at 90 days.
     venueReservationExpiryJob,
     venueReservationRetentionJob,

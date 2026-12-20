@@ -16,7 +16,10 @@ interface Row extends PastEventCandidate {
     readonly recurrence: 'once' | 'weekly';
 }
 
-function fakePorts(rows: Row[]): VenueEventsCleanupPorts & { readonly remaining: () => string[] } {
+function fakePorts(
+    rows: Row[],
+    withGuestList: ReadonlySet<string> = new Set()
+): VenueEventsCleanupPorts & { readonly remaining: () => string[] } {
     return {
         readCandidates: async ({ maxDate, afterId, limit }) =>
             rows
@@ -29,9 +32,12 @@ function fakePorts(rows: Row[]): VenueEventsCleanupPorts & { readonly remaining:
                 )
                 .sort((a, b) => a.id.localeCompare(b.id))
                 .slice(0, limit),
+        findIdsWithGuestList: async (ids) => new Set(ids.filter((id) => withGuestList.has(id))),
         deleteByIds: async (ids) => {
             let count = 0;
             for (const id of ids) {
+                // Same contract as the Drizzle port: the delete itself refuses a listed event.
+                if (withGuestList.has(id)) continue;
                 const index = rows.findIndex((row) => row.id === id);
                 if (index >= 0) {
                     rows.splice(index, 1);
@@ -123,5 +129,34 @@ describe('purgePastVenueEvents', () => {
 
         expect(result.deleted).toBe(1);
         expect(ports.remaining().sort()).toEqual(['kept-0', 'kept-1', 'kept-2', 'kept-3']);
+    });
+
+    it('skips an expired event that has a guest list and still deletes its neighbours (HOS-2274)', async () => {
+        // Arrange: three events long past, the middle one has a guest list (RESTRICT FK).
+        const ports = fakePorts(
+            [
+                once('a-plain', '2026-01-10'),
+                once('b-listed', '2026-01-10'),
+                once('c-plain', '2026-01-10')
+            ],
+            new Set(['b-listed'])
+        );
+
+        // Act
+        const result = await purgePastVenueEvents({ now: NOW, ports });
+
+        // Assert: the batch is not aborted and the listed event survives.
+        expect(result.deleted).toBe(2);
+        expect(ports.remaining()).toEqual(['b-listed']);
+    });
+
+    it('keeps a listed event across batches without stalling the scan', async () => {
+        const rows = Array.from({ length: 4 }, (_, i) => once(`id-${i}`, '2026-01-10'));
+        const ports = fakePorts(rows, new Set(['id-0', 'id-1']));
+
+        const result = await purgePastVenueEvents({ now: NOW, ports, batchSize: 2 });
+
+        expect(result.deleted).toBe(2);
+        expect(ports.remaining().sort()).toEqual(['id-0', 'id-1']);
     });
 });

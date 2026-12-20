@@ -72,7 +72,12 @@ export async function handlePutVenueEvents(
     });
 
     if (result.error) {
-        throw new ServiceError(result.error.code, result.error.message);
+        throw new ServiceError(
+            result.error.code,
+            result.error.message,
+            result.error.details,
+            result.error.reason
+        );
     }
 
     return { events: withVenueEventPastFlag({ events: result.data.events, now: new Date() }) };

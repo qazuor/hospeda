@@ -430,6 +430,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete one-off venue agenda events whose end passed more than 60 days ago; weekly events are never touched (HOS-2254).'
     },
     {
+        name: 'venue-guest-list-retention',
+        displayName: 'Anonimización de listas de invitados de locales',
+        category: 'system',
+        schedule: '20 4 * * *',
+        description:
+            'Anonymize venue guest-list entries (name overwritten, anonymized_at set) once their occurrence date is more than 90 days behind; the rows stay for the venue headcount (HOS-2274).'
+    },
+    {
         name: 'ai-questions-weekly-digest',
         displayName: 'Resumen semanal de preguntas sin responder',
         category: 'notifications',

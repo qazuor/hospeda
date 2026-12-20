@@ -1,20 +1,26 @@
 ---
 /**
  * @file mi-cuenta/reservas/index.astro
- * @description "Mis reservas": the signed-in guest's table and VIP reservations
- * (HOS-2275). Any signed-in account may open it: a reservation needs no role and
- * no plan, only a verified email at the moment of asking.
+ * @description "Mis reservas": the signed-in user's reservations, in two sections.
+ * The guest-list sign-ups with cancel (HOS-2274, the `MyGuestListEntries` island, which
+ * reads `GET /protected/me/guest-list-entries`) and the table and VIP reservations
+ * (HOS-2275, the `MyReservationsList` island). Any signed-in account may open it: a
+ * reservation needs no role and no plan, only a verified email at the moment of asking.
  *
- * The first read happens here, with the visitor's cookie, so the list is
- * complete before any JavaScript runs. A failed read renders the page with an
- * explicit error and a retry (never an empty list: "no reservations" and "could
- * not load" must not look alike). Cancelling is the island's job.
+ * The table and VIP list is read here with the visitor's cookie, so it is complete
+ * before any JavaScript runs. A failed read renders the section with an explicit error
+ * and a retry (never an empty list: "no reservations" and "could not load" must not
+ * look alike). Cancelling is each island's job.
+ *
+ * Auth protection: middleware redirects unauthenticated visitors. The in-page guard is
+ * a safety net for SSR edge cases (mirrors `alertas/index.astro`).
  *
  * @route     /[lang]/mi-cuenta/reservas/
  * @rendering SSR (prerender = false: authenticated, per-user data)
  */
 
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { MyGuestListEntries } from '@/components/account/MyGuestListEntries.client';
 import { MyReservationsList } from '@/components/account/reservations/MyReservationsList.client';
 import { PageHeader } from '@/components/account/ui';
 import AccountLayout from '@/layouts/AccountLayout.astro';
@@ -54,8 +60,13 @@ if (result.ok) {
 }
 
 const { t } = createTranslations(locale);
-const title = t('account.reservations.title');
-const description = t('account.reservations.description');
+const title = t('account.reservations.title', 'Mis reservas');
+const description = t(
+    'account.reservations.description',
+    'Tus anotaciones en listas de invitados de locales.'
+);
+const guestListHeading = t('account.venueReservations.guestListHeading');
+const tableVipHeading = t('account.venueReservations.title');
 ---
 
 <AccountLayout
@@ -69,10 +80,18 @@ const description = t('account.reservations.description');
         <PageHelpLink slot="help" locale={locale} />
     </PageHeader>
 
-    <MyReservationsList
-        client:load
-        locale={locale}
-        initialItems={items}
-        loadFailed={loadFailed}
-    />
+    <section aria-labelledby="reservas-guest-list">
+        <h2 id="reservas-guest-list">{guestListHeading}</h2>
+        <MyGuestListEntries client:load locale={locale} />
+    </section>
+
+    <section aria-labelledby="reservas-table-vip">
+        <h2 id="reservas-table-vip">{tableVipHeading}</h2>
+        <MyReservationsList
+            client:load
+            locale={locale}
+            initialItems={items}
+            loadFailed={loadFailed}
+        />
+    </section>
 </AccountLayout>

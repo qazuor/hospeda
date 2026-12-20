@@ -89,6 +89,8 @@ export interface VenueUpsellPlans {
     readonly reservations: string | null;
     /** HOS-2265: the per-event statistics panel. `null` while no plan grants it. */
     readonly venueEventStats: string | null;
+    /** First plan granting `venue_guest_list` (HOS-2274); `null` while no plan grants it. */
+    readonly venueGuestList: string | null;
 }
 
 /**
@@ -167,6 +169,9 @@ export function resolveVenueUpsellPlans(input: {
         // The per-event stats panel is gated by a catalog key of its own, not by a
         // section or trait: resolve the plan that grants it directly (never a
         // hardcoded plan name — the venue-editor-upsell guard pins that).
-        venueEventStats: resolve(EntitlementKeyEnum.VENUE_EVENT_STATS)
+        venueEventStats: resolve(EntitlementKeyEnum.VENUE_EVENT_STATS),
+        // The guest list is gated by its catalog key too (HOS-2274). No plan grants it
+        // until HOS-2283, so this is `null` today and the panel names no plan.
+        venueGuestList: resolve(EntitlementKeyEnum.VENUE_GUEST_LIST)
     };
 }

@@ -494,6 +494,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 surfaces: FULL_SURFACES
             },
             {
+                id: 'reservations',
+                i18nKey: 'account.nav.reservations',
+                href: 'mi-cuenta/reservas',
+                icon: CalendarIcon,
+                surfaces: FULL_SURFACES
+            },
+            {
                 id: 'alerts',
                 i18nKey: 'account.nav.alerts',
                 href: 'mi-cuenta/alertas',
@@ -531,14 +538,6 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 icon: ChatIcon,
                 surfaces: FULL_SURFACES,
                 tourTarget: 'inbox'
-            },
-            {
-                // HOS-2275: the guest's table and VIP reservations.
-                id: 'reservations',
-                i18nKey: 'account.nav.reservations',
-                href: 'mi-cuenta/reservas',
-                icon: CalendarIcon,
-                surfaces: FULL_SURFACES
             }
         ]
     }

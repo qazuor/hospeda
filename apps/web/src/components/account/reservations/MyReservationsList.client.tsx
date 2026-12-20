@@ -90,12 +90,12 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                         entry.id === reservation.id ? result.data.reservation : entry
                     )
                 );
-                setMessage({ tone: 'success', text: t('account.reservations.cancelledNow') });
+                setMessage({ tone: 'success', text: t('account.venueReservations.cancelledNow') });
                 return;
             }
             if (isTooLateToCancel({ error: result.error })) {
                 setClosedIds((current) => new Set(current).add(reservation.id));
-                setMessage({ tone: 'danger', text: t('account.reservations.cancelClosed') });
+                setMessage({ tone: 'danger', text: t('account.venueReservations.cancelClosed') });
                 return;
             }
             const reason = readReservationReason({ error: result.error });
@@ -104,7 +104,7 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                 text: translateApiError({
                     error: { ...result.error, ...(reason ? { reason } : {}) },
                     locale,
-                    fallback: t('account.reservations.cancelFailed')
+                    fallback: t('account.venueReservations.cancelFailed')
                 })
             });
         },
@@ -116,8 +116,8 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
             <ErrorState
                 locale={locale}
                 onRetry={reload}
-                title={t('account.reservations.errorTitle')}
-                description={t('account.reservations.errorDescription')}
+                title={t('account.venueReservations.errorTitle')}
+                description={t('account.venueReservations.errorDescription')}
             />
         );
     }
@@ -125,11 +125,11 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
     if (items.length === 0) {
         return (
             <EmptyState
-                title={t('account.reservations.empty')}
-                description={t('account.reservations.emptyHint')}
+                title={t('account.venueReservations.empty')}
+                description={t('account.venueReservations.emptyHint')}
                 actionLink={{
                     href: buildUrl({ locale, path: 'comer-y-salir' }),
-                    label: t('account.reservations.discover')
+                    label: t('account.venueReservations.discover')
                 }}
             />
         );
@@ -152,7 +152,7 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                 )}
             </div>
 
-            <DataList label={t('account.reservations.title')}>
+            <DataList label={t('account.venueReservations.title')}>
                 {items.map((reservation) => {
                     const date = parseCalendarDate(reservation.reservationDate);
                     const dateLabel = date
@@ -176,7 +176,7 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                                       loading={busy}
                                       onClick={() => void handleCancel(reservation)}
                                   >
-                                      {t('account.reservations.cancelConfirm')}
+                                      {t('account.venueReservations.cancelConfirm')}
                                   </Button>,
                                   <Button
                                       key="keep"
@@ -185,7 +185,7 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                                       disabled={busy}
                                       onClick={() => setConfirmingId(null)}
                                   >
-                                      {t('account.reservations.keep')}
+                                      {t('account.venueReservations.keep')}
                                   </Button>
                               ] as const)
                             : ([
@@ -195,33 +195,33 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                                       variant="secondary"
                                       onClick={() => setConfirmingId(reservation.id)}
                                   >
-                                      {t('account.reservations.cancel')}
+                                      {t('account.venueReservations.cancel')}
                                   </Button>
                               ] as const)
                         : ([] as const);
 
                     const notes = [
                         reservation.status === 'REQUESTED'
-                            ? t('account.reservations.pendingHint')
+                            ? t('account.venueReservations.pendingHint')
                             : null,
                         reservation.decisionNote
-                            ? t('account.reservations.decisionNote', undefined, {
+                            ? t('account.venueReservations.decisionNote', undefined, {
                                   note: reservation.decisionNote
                               })
                             : null,
                         reservation.note
-                            ? t('account.reservations.yourNote', undefined, {
+                            ? t('account.venueReservations.yourNote', undefined, {
                                   note: reservation.note
                               })
                             : null,
-                        open && !cancellable ? t('account.reservations.cancelClosed') : null
+                        open && !cancellable ? t('account.venueReservations.cancelClosed') : null
                     ].filter((line): line is string => line !== null);
 
                     return (
                         <ListRow
                             key={reservation.id}
                             rowId={reservation.id}
-                            title={reservation.venueName ?? t('account.reservations.title')}
+                            title={reservation.venueName ?? t('account.venueReservations.title')}
                             href={
                                 reservation.venueSlug
                                     ? buildUrl({
@@ -235,7 +235,7 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                                     <span>{t(`venue.reservations.kinds.${reservation.kind}`)}</span>
                                     <span aria-hidden="true"> · </span>
                                     <span>
-                                        {t('account.reservations.when', undefined, {
+                                        {t('account.venueReservations.when', undefined, {
                                             date: dateLabel,
                                             time
                                         })}
@@ -243,13 +243,13 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                                     <span aria-hidden="true"> · </span>
                                     <span>
                                         {tPlural(
-                                            'account.reservations.people',
+                                            'account.venueReservations.people',
                                             reservation.partySize
                                         )}
                                     </span>
                                     <span aria-hidden="true"> · </span>
                                     <span className={styles.code}>
-                                        {t('account.reservations.code', undefined, {
+                                        {t('account.venueReservations.code', undefined, {
                                             code: reservation.shortCode
                                         })}
                                     </span>

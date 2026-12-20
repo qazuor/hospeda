@@ -1,7 +1,7 @@
 /**
  * @file reservations-i18n.test.ts
  * @description i18n of venue reservations (HOS-2275): `venue.reservations.*`,
- * `account.reservations.*` and the stable API reasons exist in es, en and pt with the
+ * `account.venueReservations.*` and the stable API reasons exist in es, en and pt with the
  * same keys; en and pt are real translations; and every literal key the islands name
  * resolves in the Spanish catalog.
  */
@@ -42,8 +42,8 @@ function subtree({ locale }: { readonly locale: string }): Record<string, string
         prefix: 'venue.reservations'
     });
     const account = flatten({
-        node: load({ locale, file: 'account' }).reservations as Json,
-        prefix: 'account.reservations'
+        node: load({ locale, file: 'account' }).venueReservations as Json,
+        prefix: 'account.venueReservations'
     });
     const reasons = Object.fromEntries(
         Object.values(VENUE_RESERVATION_REASONS).map((reason) => [
@@ -120,7 +120,9 @@ describe('keys named by the reservation islands', () => {
     it.each(FILES)('%s only names keys that exist', (file) => {
         const source = readFileSync(resolve(ROOT, file), 'utf8');
         const literals = [
-            ...source.matchAll(/'((?:venue|account)\.reservations\.[A-Za-z.]+)'/g)
+            ...source.matchAll(
+                /'((?:venue\.reservations|account\.venueReservations)\.[A-Za-z.]+)'/g
+            )
         ].map((match) => match[1] as string);
         expect(literals.length).toBeGreaterThan(0);
         for (const key of literals) {

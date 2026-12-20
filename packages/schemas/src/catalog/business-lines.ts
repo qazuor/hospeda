@@ -35,7 +35,7 @@ export const BUSINESS_LINES = {
             value: 'nightlife',
             urlSlug: 'noche',
             public: true,
-            sections: ['nightInfo', 'reservations']
+            sections: ['nightInfo', 'guestList', 'reservations']
         }
     ] as const satisfies readonly BusinessLineDefinitionBase<'venue'>[],
     accommodation: [

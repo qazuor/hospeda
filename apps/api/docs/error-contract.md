@@ -75,6 +75,9 @@ keep the order and document it, rather than move the gate after auth.
 | Provisioning retry on a lead that is not `approved` (`details.reason = LEAD_NOT_APPROVED`) | **409** | `ALREADY_EXISTS` |
 | New self-service paid signups paused (S1 checkout; first publish that would start a trial: reason FIRST_PUBLISH_PAUSED) | **409** | `NEW_PAID_SIGNUPS_FROZEN` |
 | Addon purchases paused (A1) | **409** | `ADDON_PURCHASES_FROZEN` |
+| Venue event guest list (HOS-2274): sign-up refused. Top-level `error.reason` is `LIST_FULL` (capacity counts people, per date), `LIST_CLOSED` (closed by hand, by the closing hour or the event is switched off), `ALREADY_REGISTERED` (one live entry per user and date), `CANCEL_WINDOW_CLOSED` (the guest cancels up to 2 h before the start) or `INVALID_TRANSITION` (mark or cancel from a state that does not allow it) | **409** | `ALREADY_EXISTS` |
+| Venue event guest list (HOS-2274): an agenda save that would delete an event with a live entry on a date still to come (`PUT /protected/venues/:id/events`); the venue closes the list first (`DELETE .../events/:eventId/guest-list`), which cancels and emails the guests. `error.reason = EVENT_HAS_ACTIVE_ENTRIES` | **409** | `ALREADY_EXISTS` |
+| Venue event guest list (HOS-2274): a venue, event or entry that is not the caller's (owner routes and `POST /protected/me/guest-list-entries/:id/cancel`) | **404** | `NOT_FOUND` |
 | Deleting a provider trade category that live providers still use, or a catalog group that still has categories (HOS-919; deactivate instead) | **409** | `CATEGORY_IN_USE` |
 | Deactivating or soft-deleting a partner type that non-deleted partners still use (HOS-2336; reassign them first) | **409** | `PARTNER_TYPE_IN_USE` (`details.count` is public) |
 | Plan change while the next charge date is still being confirmed | **409** | `CONFLICT`, `error.details.reason: CYCLE_END_PENDING` |

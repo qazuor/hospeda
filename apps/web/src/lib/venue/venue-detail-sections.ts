@@ -58,6 +58,8 @@ export const VENUE_DETAIL_SECTION_BODY = {
     reservations: false,
     faqs: true,
     nightInfo: true,
+    // HOS-2274: the public sign-up is a client island on the event card, not a catalog body block.
+    guestList: false,
     // HOS-3048: painted by its own fixed public block, not by the catalog-ordered body.
     externalReputation: false,
     translations: false,

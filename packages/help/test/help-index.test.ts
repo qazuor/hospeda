@@ -107,6 +107,7 @@ describe('HELP_INDEX', () => {
             'password',
             'referrals',
             'seo-google',
+            'venue-guest-list',
             'venue-reservations'
         ];
         expect(HELP_ARTICLES.map((article) => article.id)).toEqual(

@@ -73,6 +73,20 @@ const lockedCounts =
 const lockedCount = sectionId ? lockedCounts[sectionId] : null;
 
 /**
+ * HOS-2274: the guest list is a tab inside this page, not an editor page of its
+ * own (the section is `unreleased` in the registry). Its state comes from the
+ * same resolved map: `absent` for a venue without the nightlife line, `locked`
+ * when the plan lacks `venue_guest_list`.
+ */
+const guestListEntry = sectionStates.guestList;
+const guestListState: 'absent' | 'available' | 'locked' =
+	vertical === 'venue' && guestListEntry && guestListEntry.state !== 'absent'
+		? guestListEntry.state === 'locked'
+			? 'locked'
+			: 'available'
+		: 'absent';
+
+/**
  * The weekday picker's seven labels, resolved HERE and passed down.
  *
  * They live under `venue.detail.openingHours.*` — the set
@@ -118,5 +132,7 @@ const weekdayLabels = WEEKDAY_I18N_KEYS.map((dayKey) =>
 		recurrenceUpsellPlanName={upsellPlans.venueEventRecurrence}
 		activeLimitOptions={activeLimitOptions}
 		eventStatsUpsellPlanName={upsellPlans.venueEventStats}
+		guestListState={guestListState}
+		guestListUpsellPlanName={upsellPlans.venueGuestList}
 	/>
 </ListingEditorSectionLayout>

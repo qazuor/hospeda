@@ -47,7 +47,7 @@ import { venues } from './venue.dbschema.ts';
  *
  * Partial indexes live here (Drizzle expresses them). The CHECKs
  * (`party_size > 0`, `expires_at > requested_at`, the PII-or-anonymized
- * invariant) live in `migrations/extras/066-hos2275-venue-reservation.constraints.sql`.
+ * invariant) live in `migrations/extras/067-hos2275-venue-reservation.constraints.sql`.
  *
  * `venue_id` is ON DELETE RESTRICT: a venue with reservation history is never
  * hard-deleted from under it. The listing PURGE removes these rows explicitly

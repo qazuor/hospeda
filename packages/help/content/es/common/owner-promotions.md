@@ -44,6 +44,7 @@ public: true
 related:
   - change-plan
   - pause-resume
+  - venue-guest-list
   - venue-reservations
 covers:
   - "entitlement:create_promotions"
@@ -56,7 +57,7 @@ entryFor:
   - "page:mi-cuenta/promociones/nueva"
   - "section:venue.promociones"
   - "section:experience.promociones"
-reviewedAt: "2026-12-16"
+reviewedAt: "2026-12-19"
 ---
 
 ## Qué podés hacer

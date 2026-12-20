@@ -61,6 +61,8 @@ import {
     destroyUserPermissionsCache,
     invalidateUserPermissionsCache
 } from './utils/user-permissions-cache';
+import { createVenueGuestListNotifier } from './utils/venue-guest-list/notifier';
+import { setVenueGuestListNotifier } from './utils/venue-guest-list/notifier-registry';
 import { startNewsletterWorker } from './workers/newsletter-dispatch.worker';
 
 // Validate environment variables before starting the server
@@ -362,6 +364,10 @@ const startServer = async (): Promise<void> => {
         // listing, V9a) carry the correlation U2 minted at the edge. The service
         // cannot read the API's request context, so it is wired here.
         setCorrelationIdResolver(getRequestCorrelationId);
+
+        // HOS-2274: the guest list service mails through the outbox; only this layer owns the
+        // outbox model, so the notifier is installed here (the registry defaults to a no-op).
+        setVenueGuestListNotifier({ notifier: createVenueGuestListNotifier() });
 
         const app = initApp();
         const unsubscribeCoverage = subscribeListingCoverageRecalculation();

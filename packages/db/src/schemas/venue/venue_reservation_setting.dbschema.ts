@@ -23,7 +23,7 @@ import { venues } from './venue.dbschema.ts';
  * ## Constraints in the extras carril
  *
  * `total_capacity BETWEEN 1 AND 5000` is a CHECK, hand-written in
- * `migrations/extras/066-hos2275-venue-reservation.constraints.sql`.
+ * `migrations/extras/067-hos2275-venue-reservation.constraints.sql`.
  *
  * The row hangs from the listing (FK to `venues`, ON DELETE CASCADE) and has a
  * PURGED row in `scripts/guards/purged-closed-list.json`.

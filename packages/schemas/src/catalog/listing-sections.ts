@@ -209,6 +209,21 @@ export const LISTING_SECTIONS = {
             group: 'management'
         },
         {
+            // HOS-2274: the guest list of a nightlife event. Listed ONLY in the
+            // `nightlife` business line, so a food-only venue answers
+            // `SECTION_ABSENT` (409) by the existing mechanism. It owns no field of
+            // the venue payload: the list has its own routes under
+            // `/venues/{id}/events/{eventId}/guest-list`.
+            id: 'guestList',
+            vertical: 'venue',
+            common: false,
+            entitlementKey: K.VENUE_GUEST_LIST,
+            fields: [],
+            readOnlyFields: [],
+            order: 17,
+            group: 'property'
+        },
+        {
             // HOS-2275: table or VIP reservations. Like the promotions section it has NO
             // venue-payload field: the routes are `/venues/{id}/reservation-settings` and
             // `/venues/{id}/reservations`. It belongs to BOTH public business lines (food
@@ -221,7 +236,7 @@ export const LISTING_SECTIONS = {
             entitlementKey: K.VENUE_RESERVATIONS,
             fields: [],
             readOnlyFields: [],
-            order: 17,
+            order: 18,
             group: 'content'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
