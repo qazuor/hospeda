@@ -172,12 +172,31 @@ const VENUE_CATALOG_PRESENTATION = {
             }
         }
     },
-    // HOS-2262 owns the plan-table row. Keep it out until that issue designs it.
-    promotions: { unreleased: true },
+    // HOS-2262: the promotions row. Common section, so no business-line mark.
+    promotions: {
+        section: {
+            rowId: 'listingPromotions',
+            labelKey: 'billing.comparison.row.listingPromotions',
+            descKey: 'billing.comparison.rowDesc.listingPromotions',
+            icon: COMPARISON_ROW_ICONS.promotions,
+            // The grant lives in a seed data-migration (HOS-2705), not in the baseline catalog:
+            // the row appears once the loaded plans include it, never as a false «no incluido».
+            hideUntilGranted: true
+        }
+    },
     faqs: {},
     nightInfo: {},
-    // HOS-2274: the plan-table row is designed with the plan grants (HOS-2283 / HOS-2262).
-    guestList: { unreleased: true },
+    // HOS-2274 / HOS-2262: the guest list is night-only; its «solo para locales de noche»
+    // mark comes from the business-line catalog like the menu one.
+    guestList: {
+        section: {
+            rowId: 'venueGuestList',
+            labelKey: 'billing.comparison.row.venueGuestList',
+            descKey: 'billing.comparison.rowDesc.venueGuestList',
+            icon: COMPARISON_ROW_ICONS.venueGuestList,
+            hideUntilGranted: true
+        }
+    },
     // HOS-3048: common section with no entitlement, so no plan-table row.
     externalReputation: {},
     translations: {},
@@ -231,8 +250,18 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
         }
     },
     contact: {},
-    // HOS-2705: same as venue, HOS-2262 owns the plan-table row.
-    promotions: { unreleased: true },
+    // HOS-2705 / HOS-2262: same row as venue (same entitlement, same text).
+    promotions: {
+        section: {
+            rowId: 'listingPromotions',
+            labelKey: 'billing.comparison.row.listingPromotions',
+            descKey: 'billing.comparison.rowDesc.listingPromotions',
+            icon: COMPARISON_ROW_ICONS.promotions,
+            // The grant lives in a seed data-migration (HOS-2705), not in the baseline catalog:
+            // the row appears once the loaded plans include it, never as a false «no incluido».
+            hideUntilGranted: true
+        }
+    },
     faqs: {},
     // HOS-3048: common section with no entitlement, so no plan-table row.
     externalReputation: {},
