@@ -1081,6 +1081,10 @@
         "extra-experience-departures-5": {
             "name": "Salidas extra (+5)",
             "description": "Suma 5 salidas futuras visibles al tope de tu plan. Se renueva cada mes."
+        },
+        "solo-vip": {
+            "name": "Promos Solo VIP",
+            "description": "Publicá promociones reservadas a tus huéspedes VIP en cada vertical que tengas. Se renueva cada mes."
         }
     },
     "addonPurchase": {

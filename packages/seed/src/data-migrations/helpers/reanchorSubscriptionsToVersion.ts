@@ -16,7 +16,8 @@ import {
 import {
     OWNER_PLAN_REMOVED_TOURIST_ENTITLEMENT_KEYS,
     OWNER_PLAN_REMOVED_TOURIST_LIMIT_KEYS,
-    PRODUCTION_PLAN_FEATURED_LISTING_REMOVALS
+    PRODUCTION_PLAN_FEATURED_LISTING_REMOVALS,
+    PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_REMOVALS
 } from '../../catalog/next-version-entitlements.js';
 import { logger } from '../../utils/logger.js';
 
@@ -109,6 +110,28 @@ function mayDropFeaturedListing(input: {
 }
 
 /**
+ * Whether the target may deliberately omit `vip_only_promotions` under HOS-2706: the owner
+ * moved «Solo VIP» to Premium, so only the six Basico and Pro plans of the three verticals
+ * named by the decision may drop it (the add-on grants it back). Never another key or plan.
+ */
+function mayDropVipOnlyPromotions(input: {
+    readonly from: ReanchorVersionSnapshot;
+    readonly to: ReanchorVersionSnapshot;
+    readonly key: string;
+}): boolean {
+    return (
+        input.key === 'vip_only_promotions' &&
+        input.from.planSlug === input.to.planSlug &&
+        PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_REMOVALS.some(
+            ({ vertical, slug }) =>
+                input.from.vertical === vertical &&
+                input.to.vertical === vertical &&
+                input.from.planSlug === slug
+        )
+    );
+}
+
+/**
  * Throws unless `to` can safely replace `from` under live subscriptions: same
  * plan, same vertical, identical price per cycle, and a superset of
  * entitlements (no quota shrunk) and limits (no value reduced).
@@ -119,7 +142,8 @@ function mayDropFeaturedListing(input: {
  * because the subscriber keeps receiving them through the inheritance. A second,
  * independent exception (HOS-2943 D8) lets only the three declared Pro plans omit
  * `featured_listing`, because the owner deliberately moved that capability to
- * Premium. Any other removal or reduction still refuses, and a kept key may not shrink.
+ * Premium. A third (HOS-2706) lets only the six declared Basico and Pro plans omit
+ * `vip_only_promotions`, which the owner also moved to Premium (add-on for the rest). Any other removal or reduction still refuses, and a kept key may not shrink.
  *
  * @param input - The two version snapshots.
  * @throws Error naming the first violated rule.
@@ -152,7 +176,9 @@ export function assertReanchorCompatible(input: {
                         to,
                         key: old.key,
                         removable: REMOVABLE_ENTITLEMENT_KEYS
-                    }) && !mayDropFeaturedListing({ from, to, key: old.key })
+                    }) &&
+                    !mayDropFeaturedListing({ from, to, key: old.key }) &&
+                    !mayDropVipOnlyPromotions({ from, to, key: old.key })
                 );
             const quotaShrunk = (before: number | null, after: number | null) =>
                 before === null ? after !== null : after !== null && after < before;

@@ -79,7 +79,7 @@ Crear promociones para tus alojamientos en {{link:page:promotions|Mis promocione
 
 - Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.
 - En un comercio podés limitar la promoción a ciertos días y horas. Las promociones de experiencias no tienen franja semanal: valen en todo su período de fechas.
-- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.
+- «Solo VIP» también depende de tu plan. Algunos planes la incluyen. En los demás la conseguís con el complemento «Solo VIP», que se compra en {{link:addons|Complementos}}. Si no la tenés, la opción aparece con un candado y enlaces a los planes y al complemento.
 - Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.
 - En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.
 - Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.
@@ -91,7 +91,7 @@ Tenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto 
 ## Qué NO esperar
 
 - Elegir qué promociones «Para todos» ve cada turista gratis: la selección es al azar en cada visita.
-- Que una promoción «Solo VIP» pase sola a «Para todos». Si tu plan deja de incluir «Solo VIP», esas promociones se pausan y te avisamos por correo. Para reactivarlas, volvé a un plan que la incluya o cambialas a «Para todos».
+- Que una promoción «Solo VIP» pase sola a «Para todos». Si tu plan deja de incluir «Solo VIP», esas promociones se pausan y te avisamos por correo. Para reactivarlas, sumá el complemento «Solo VIP», pasate a un plan que la incluya o cambialas a «Para todos».
 
 ## Problemas comunes
 
@@ -105,8 +105,8 @@ Puede pasar por varias razones:
 
 ### «Solo VIP» aparece con un candado {#opcion-bloqueada}
 
-Tu plan no incluye promociones «Solo VIP». Mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}}, {{link:plans:experience|los planes para experiencias}}, o {{article:change-plan|cambiá de plan}}.
+Tu plan no incluye promociones «Solo VIP». Podés sumar el complemento «Solo VIP» en {{link:addons|Complementos}} ({{article:addons|cómo comprar un complemento}}) o pasarte a un plan que la incluya. Mirá {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}}, {{link:plans:experience|los planes para experiencias}}, o {{article:change-plan|cambiá de plan}}.
 
 ### Mis promociones «Solo VIP» se pausaron {#pausadas}
 
-Tu plan dejó de incluir «Solo VIP». Están pausadas, no borradas: editalas y elegí «Para todos», o volvé a un plan que incluya «Solo VIP».
+Tu plan dejó de incluir «Solo VIP». Están pausadas, no borradas: editalas y elegí «Para todos», o volvé a tenerla sumando el complemento «Solo VIP» en {{link:addons|Complementos}} o pasándote a un plan que la incluya.

@@ -4,8 +4,9 @@
  * Hourly sweep: every ACTIVE «Solo VIP» promotion whose owner no longer holds
  * `vip_only_promotions` in the promotion's vertical is PAUSED (ACTIVE → INACTIVE
  * with `vip_paused_at`), never deleted nor converted to «Para todos». The owner
- * gets one email per pause listing the paused titles; the in-app notice is the
- * `vipPausedAt` stamp the Mi cuenta promotions page reads.
+ * gets one email per pause listing the paused titles, each linking to the promotions
+ * page of its own vertical, plus the «Solo VIP» add-on offer (HOS-2706); the in-app
+ * notice is the `vipPausedAt` stamp the Mi cuenta promotions page reads.
  *
  * Safety:
  * - The key is read with the THROWING probe: an effective-set outage pauses
@@ -20,6 +21,21 @@ import type { ActiveVipPromotionRow } from '@repo/db';
 import type { VipPromotionsPausedPayload } from '@repo/notifications';
 import type { VerticalEnum } from '@repo/schemas';
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.js';
+
+/** The promotions page of each vertical, relative to `/{locale}/` (HOS-2706). */
+const PROMOTIONS_PATH_BY_ENTITY_TYPE: Readonly<
+    Record<ActiveVipPromotionRow['entityType'], string>
+> = {
+    accommodation: 'mi-cuenta/promociones/',
+    venue: 'mi-cuenta/comercio/promociones/',
+    experience: 'mi-cuenta/comercio/promociones-experiencias/'
+};
+
+/** One paused promotion of an owner, with the link to its vertical's promotions page. */
+interface PausedItem {
+    readonly entityType: ActiveVipPromotionRow['entityType'];
+    readonly title: string;
+}
 
 /** One owner's recipient data. */
 export interface PauseRecipient {
@@ -138,7 +154,7 @@ export async function runVipOnlyPromotionsPause(input: {
     }
 
     let readErrors = 0;
-    const pausedByOwner = new Map<string, string[]>();
+    const pausedByOwner = new Map<string, PausedItem[]>();
     for (const [key, rows] of byOwnerVertical) {
         const [ownerId = ''] = key.split('|');
         const vertical = VERTICAL_BY_ENTITY_TYPE[rows[0]?.entityType ?? 'accommodation'];
@@ -151,9 +167,11 @@ export async function runVipOnlyPromotionsPause(input: {
         }
         if (holds) continue;
         const pausedIds = new Set(await deps.pause({ ids: rows.map((row) => row.id), now }));
-        const titles = rows.filter((row) => pausedIds.has(row.id)).map((row) => row.title);
-        if (titles.length > 0) {
-            pausedByOwner.set(ownerId, [...(pausedByOwner.get(ownerId) ?? []), ...titles]);
+        const items = rows
+            .filter((row) => pausedIds.has(row.id))
+            .map((row) => ({ entityType: row.entityType, title: row.title }));
+        if (items.length > 0) {
+            pausedByOwner.set(ownerId, [...(pausedByOwner.get(ownerId) ?? []), ...items]);
         }
     }
 
@@ -162,8 +180,8 @@ export async function runVipOnlyPromotionsPause(input: {
     let notified = 0;
     let failedNotices = 0;
     for (const recipient of recipients) {
-        const titles = pausedByOwner.get(recipient.id) ?? [];
-        if (titles.length === 0) continue;
+        const items = pausedByOwner.get(recipient.id) ?? [];
+        if (items.length === 0) continue;
         const { locale } = digestLocale({ settings: recipient.settings });
         const outcome = await deps.send({
             type: NotificationType.VIP_PROMOTIONS_PAUSED,
@@ -172,10 +190,17 @@ export async function runVipOnlyPromotionsPause(input: {
             userId: recipient.id,
             idempotencyKey: `vip-promotions-paused:${recipient.id}:${now.toISOString()}`,
             locale,
-            pausedSubject: buildVipPromotionsPausedSubject({ locale, count: titles.length })
-                .subject,
-            promotionTitles: titles,
-            promotionsUrl: `${base}/${locale}/mi-cuenta/promociones/`
+            pausedSubject: buildVipPromotionsPausedSubject({ locale, count: items.length }).subject,
+            promotions: items.map((item) => ({
+                title: item.title,
+                url: `${base}/${locale}/${PROMOTIONS_PATH_BY_ENTITY_TYPE[item.entityType]}`
+            })),
+            // One vertical: open the add-ons store filtered on it; several: the whole store.
+            addonsUrl: `${base}/${locale}/mi-cuenta/complementos/${
+                new Set(items.map((item) => item.entityType)).size === 1
+                    ? `?vertical=${items[0]?.entityType}`
+                    : ''
+            }`
         });
         if (outcome.delivered) notified++;
         else failedNotices++;
@@ -183,7 +208,7 @@ export async function runVipOnlyPromotionsPause(input: {
 
     return {
         checkedOwners: byOwnerVertical.size,
-        paused: [...pausedByOwner.values()].reduce((sum, titles) => sum + titles.length, 0),
+        paused: [...pausedByOwner.values()].reduce((sum, items) => sum + items.length, 0),
         notified,
         readErrors,
         failedNotices

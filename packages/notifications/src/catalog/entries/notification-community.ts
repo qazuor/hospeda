@@ -463,8 +463,17 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
                     type: NotificationType.VIP_PROMOTIONS_PAUSED,
                     locale: 'es',
                     pausedSubject: 'Pausamos 2 promociones «Solo VIP»',
-                    promotionTitles: ['Fin de semana largo (ejemplo)', 'Cena para dos (ejemplo)'],
-                    promotionsUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/promociones/`
+                    promotions: [
+                        {
+                            title: 'Fin de semana largo (ejemplo)',
+                            url: `${SAMPLE_SITE_URL}/es/mi-cuenta/promociones/`
+                        },
+                        {
+                            title: 'Cena para dos (ejemplo)',
+                            url: `${SAMPLE_SITE_URL}/es/mi-cuenta/comercio/promociones/`
+                        }
+                    ],
+                    addonsUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/complementos/`
                 }
             }
         ]

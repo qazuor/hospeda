@@ -2210,8 +2210,15 @@
     {
       "idx": 316,
       "version": "7",
-      "when": 1797706076356,
-      "tag": "0316_clear_whirlwind",
+      "when": 1797782485587,
+      "tag": "0316_hos2706_solo_vip_addon",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1797726126808,
+      "tag": "0317_confused_darkstar",
       "breakpoints": true
     }
   ]
