@@ -60,6 +60,12 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     VIP: ['en', 'pt'],
     // HOS-2275 reservation kind: the same word in Brazilian Portuguese.
     Mesa: ['pt'],
+    // HOS-2277 / HOS-2278 group and birthday copy: identical spelling in Brazilian Portuguese
+    // (two weekday names, the participle «Válido» and the gerund «Confirmando»).
+    domingo: ['pt'],
+    sábado: ['pt'],
+    'Válido: {{days}}': ['pt'],
+    'Confirmando...': ['pt'],
     // HOS-2275 hub tool: the same spelling in Brazilian Portuguese.
     Reservas: ['pt'],
     Promo: ['en', 'pt'],

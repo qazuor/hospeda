@@ -93,7 +93,8 @@ describe('HELP_INDEX', () => {
         // Articles written after the migration (HOS-2410 PR-5: help-center;
         // HOS-2589: owner-promotions;
         // HOS-2941: featured-listing, then the five high-priority guides;
-        // HOS-3058: referrals; HOS-3047: seo-google; HOS-2275: venue-reservations).
+        // HOS-3058: referrals; HOS-3047: seo-google; HOS-2275: venue-reservations;
+        // HOS-2277 / HOS-2278: venue-groups-birthday).
         const added = [
             'accommodation-basic-info',
             'edit-profile',
@@ -107,6 +108,7 @@ describe('HELP_INDEX', () => {
             'password',
             'referrals',
             'seo-google',
+            'venue-groups-birthday',
             'venue-guest-list',
             'venue-reservations'
         ];

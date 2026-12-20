@@ -889,5 +889,105 @@
             "readOnly": "Seu plano não inclui mais a lista de convidados. Você pode ver e exportar o que foi inscrito, mas não abrir novas listas nem aumentar a capacidade.",
             "plansLink": "Ver planos"
         }
+    },
+    "group": {
+        "booking": {
+            "isGroup": "É um grupo",
+            "name": "Nome do grupo",
+            "namePlaceholder": "Despedida da Sofi",
+            "nameHint": "Entre 3 e 80 caracteres, sem links.",
+            "successHint": "Quando o local aceitar, você poderá compartilhar o link do grupo em Minha conta para que seus amigos confirmem presença.",
+            "errors": {
+                "partyTooSmall": "Um grupo tem 2 pessoas ou mais.",
+                "nameInvalid": "O nome do grupo deve ter entre 3 e 80 caracteres e não pode incluir links."
+            }
+        },
+        "settings": {
+            "allowsGroups": "Aceitar reservas de grupo",
+            "allowsGroupsHint": "Quem reserva compartilha um link para que os amigos confirmem presença. O grupo ocupa lugar como qualquer reserva.",
+            "lockedMessage": "As reservas de grupo estão disponíveis a partir do plano {{plan}}.",
+            "lockedMessageNoPlan": "As reservas de grupo ainda não estão incluídas em nenhum plano."
+        },
+        "page": {
+            "metaTitle": "Convite para um grupo",
+            "metaDescription": "Confirme que você vai a uma reserva de grupo em um local.",
+            "at": "Em {{venue}}",
+            "when": "Data: {{when}}",
+            "confirm": "Confirmar que eu vou",
+            "joining": "Confirmando...",
+            "joined": "Pronto, você confirmou que vai.",
+            "viewMine": "Ver minhas reservas e grupos",
+            "alreadyMember": "Você já confirmou que vai a este grupo.",
+            "full": "Este grupo já está completo.",
+            "unavailable": "Este link não está mais disponível.",
+            "signInHint": "Se você não entrou na sua conta, vamos pedir que entre e você volta para cá.",
+            "error": "Não conseguimos confirmar. Tente novamente."
+        },
+        "panel": {
+            "confirmed": "{{name}}: {{confirmed}} de {{size}} confirmados"
+        }
+    },
+    "birthday": {
+        "block": {
+            "title": "Comemore seu aniversário aqui",
+            "minParty": "Para grupos de {{count}} ou mais",
+            "days": "Válido: {{days}}",
+            "requiresId": "Se você reservar com aniversário, vamos pedir seu documento na porta.",
+            "claimAtVenue": "O benefício é resgatado no local.",
+            "cta": "Reservar para meu aniversário"
+        },
+        "booking": {
+            "isBirthday": "É meu aniversário",
+            "warnMinParty": "O benefício é para grupos de {{count}} ou mais. Você pode reservar mesmo assim, mas pode não valer.",
+            "warnDay": "O benefício não vale nesse dia. Válido: {{days}}."
+        },
+        "weekdays": {
+            "0": "domingo",
+            "1": "segunda-feira",
+            "2": "terça-feira",
+            "3": "quarta-feira",
+            "4": "quinta-feira",
+            "5": "sexta-feira",
+            "6": "sábado"
+        },
+        "panel": {
+            "badge": "Aniversário",
+            "filter": "Só aniversários",
+            "benefit": "Benefício: {{title}}",
+            "requiresId": "Pedir documento"
+        },
+        "editor": {
+            "title": "Benefício de aniversário",
+            "description": "Um só benefício por local. Aparece na sua ficha como uma placa e é resgatado no local, sem precisar de uma reserva aceita.",
+            "active": "Benefício visível na ficha",
+            "language": {
+                "es": "Espanhol",
+                "en": "Inglês",
+                "pt": "Português"
+            },
+            "titleLabel": "Título",
+            "descriptionLabel": "Descrição",
+            "minParty": "Mínimo de pessoas",
+            "minPartyHint": "Deixe vazio se vale para qualquer quantidade. De 2 a 50.",
+            "weekdays": "Dias em que vale",
+            "weekdaysHint": "Se marcar todos, vale todos os dias.",
+            "requiresId": "Pedir documento na porta",
+            "save": "Salvar benefício",
+            "saving": "Salvando...",
+            "saved": "Salvamos o benefício de aniversário.",
+            "saveFailed": "Não conseguimos salvar. Tente novamente.",
+            "loadFailed": "Não conseguimos carregar o benefício.",
+            "deactivate": "Desativar benefício",
+            "deactivated": "Desativamos o benefício. Ele não aparece mais na sua ficha.",
+            "lockedMessage": "O benefício de aniversário está disponível a partir do plano {{plan}}.",
+            "lockedMessageNoPlan": "O benefício de aniversário ainda não está incluído em nenhum plano.",
+            "errors": {
+                "titleRequired": "Escreva o título em espanhol.",
+                "descriptionRequired": "Escreva a descrição em espanhol.",
+                "tooLong": "Um texto passa do limite: 80 caracteres no título e 300 na descrição.",
+                "minParty": "O mínimo de pessoas deve estar entre 2 e 50.",
+                "weekdays": "Escolha pelo menos um dia."
+            }
+        }
     }
 }

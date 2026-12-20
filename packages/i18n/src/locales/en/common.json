@@ -194,7 +194,14 @@
         "OUTSIDE_OPENING_HOURS": "The venue is closed at that time.",
         "PENDING_LIMIT_REACHED": "You already have 3 pending requests at this venue. Wait for a reply.",
         "DUPLICATE_REQUEST": "You already sent the same request. Check it in My bookings.",
-        "HAS_CONFIRMED_RESERVATIONS": "The venue has confirmed bookings. Cancel them before deleting it."
+        "HAS_CONFIRMED_RESERVATIONS": "The venue has confirmed bookings. Cancel them before deleting it.",
+        "GROUPS_NOT_ALLOWED": "This venue does not accept group bookings.",
+        "GROUP_FULL": "This group is already full.",
+        "ALREADY_MEMBER": "You already confirmed you're coming to this group.",
+        "GROUP_CLOSED": "This link is no longer available.",
+        "BIRTHDAY_NOT_AVAILABLE": "This venue has no birthday benefit available.",
+        "BIRTHDAY_MIN_PARTY": "The birthday benefit needs a bigger group. Untick “It's my birthday” or add people.",
+        "BIRTHDAY_DAY_NOT_VALID": "The birthday benefit does not apply that day."
     },
     "filters": "Filters",
     "filterChips": {

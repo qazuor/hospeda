@@ -1,5 +1,5 @@
 {
-  "contentHash": "a3e7441ca88816529a8e23872d1cdb0e7bac42ba91efca1cea792ae1d3de423b",
+  "contentHash": "f6ba63c734f40cf115da7685a3328694567e2478f27917fdd41c43c61ae1a0f0",
   "locales": {
     "es": [
       {
@@ -2244,6 +2244,78 @@
           "venue"
         ],
         "covers": [
+          "entitlement:venue_group_reservations"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Reservas de tu comercio",
+            "section": "reservations",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Cumpleaños de tu comercio",
+            "section": "birthday",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [
+          "section:venue.cumpleanos"
+        ],
+        "folder": "venue",
+        "id": "venue-groups-birthday",
+        "keywords": [
+          "reserva de grupo",
+          "reservas de grupo",
+          "grupo",
+          "link del grupo",
+          "confirmar que voy",
+          "despedida",
+          "beneficio de cumpleaños",
+          "cumpleaños",
+          "festejá tu cumple",
+          "festejo de cumpleaños",
+          "pedir dni"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "venue-reservations",
+          "change-plan"
+        ],
+        "reviewedAt": "2026-12-20",
+        "sections": {
+          "canDo": "Dos cosas que se suman a las reservas de tu local. Aceptar reservas de grupo: quien reserva les pone un nombre y comparte un link para que sus amigos confirmen que van. Y mostrar en tu ficha un beneficio de cumpleaños, en un bloque «Festejá tu cumple acá». El beneficio funciona como un cartel: se canjea en el local y no necesita una reserva aceptada.",
+          "expect": "- Un grupo es de 2 personas o más y ocupa lugar en el aforo como cualquier reserva. En tu página «Reservas» es una sola fila: el nombre del grupo y cuántos confirmaron, por ejemplo «Despedida de Sofi, 7 de 12 confirmados». No ves los nombres de las personas.\n- Cuando aceptás el pedido, quien organiza recibe un link para compartir. Cada amigo toca «Confirmar que voy». No hay entradas ni códigos QR: confirmar solo suma una persona al conteo.\n- Si cancelás la reserva, todos los que confirmaron reciben un correo. Si la cancela quien organizó, también.\n- Quien reserva puede marcar «Es mi cumpleaños». Es un aviso para vos: esa reserva se ve resaltada, con el beneficio que prometías cuando la pidió y, si corresponde, «Pedir DNI». Con «Solo cumpleaños» filtrás la lista del día.\n- Si después cambiás o desactivás el beneficio, las reservas que ya se hicieron conservan lo que se les prometió.\n- Si tu plan cambia, los grupos ya confirmados siguen funcionando y las reservas ya hechas conservan su beneficio. No se aceptan grupos nuevos y la ficha deja de mostrar el bloque de cumpleaños.\n- No guardamos fechas de nacimiento ni documentos: el DNI se pide en la puerta.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Para los grupos, abrí {{link:section:venue:reservas|la sección «Reservas» del editor}} y activá «Aceptar reservas de grupo». Guardá.",
+              "Para el cumpleaños, abrí {{link:section:venue:cumpleanos|la sección «Cumpleaños»}}. Escribí el título y la descripción en español (en inglés y portugués son opcionales), elegí desde cuántas personas vale, los días en que vale y si querés pedir el DNI en la puerta. Guardá.",
+              "Para sacar el beneficio de la ficha, tocá «Desactivar beneficio»."
+            ]
+          },
+          "notExpect": "- Entregar una entrada o un código QR a cada integrante del grupo.\n- Ver el correo ni el nombre de las personas de un grupo.\n- Cargar más de un beneficio de cumpleaños por local.\n- Que el beneficio se cobre o se descuente desde Hospeda: se canjea en el local.",
+          "troubleshooting": "### El interruptor de grupos o la sección «Cumpleaños» aparecen con un candado {#plan}\n\nTu plan no incluye esta función. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}.\n\n### El bloque «Festejá tu cumple acá» no aparece en mi ficha {#sin-bloque}\n\nAparece solo si tu plan incluye la función y el beneficio está activo. Revisá ambas cosas en la sección «Cumpleaños». El botón «Reservar para mi cumple» aparece además si tu local recibe reservas.\n\n### Un grupo ya está completo {#grupo-completo}\n\nUn grupo no puede tener más confirmados que las personas de su reserva. Quien organizó puede hacer una reserva nueva con más lugar."
+        },
+        "summary": "Cómo activar las reservas de grupo con link para compartir, cargar el beneficio de cumpleaños de tu local y qué ves en tu página de reservas.",
+        "title": "Aceptar reservas de grupo y ofrecer un beneficio de cumpleaños",
+        "translation": null,
+        "verticals": [
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
           "entitlement:venue_guest_list",
           "file:apps/web/src/components/venue/VenueGuestListEventCard.client.tsx",
           "file:apps/web/src/components/venue/VenueGuestListManager.client.tsx",
@@ -2362,12 +2434,13 @@
         "public": false,
         "related": [
           "change-plan",
-          "owner-promotions"
+          "owner-promotions",
+          "venue-groups-birthday"
         ],
-        "reviewedAt": "2026-12-19",
+        "reviewedAt": "2026-12-20",
         "sections": {
           "canDo": "Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector reservado (si es de noche) y responderlos desde tu cuenta. Primero definís el aforo en {{link:section:venue:reservas|la sección «Reservas» del editor}}. Después atendés los pedidos en la página «Reservas» de tu local, que abrís desde las herramientas de la ficha.",
-          "expect": "- Es un pedido, no una confirmación automática: el cliente ve que tenés un día para responder. Si no respondés a tiempo, el pedido vence solo y el cliente recibe un correo.\n- Los pedidos pendientes también ocupan lugar en el aforo de esa noche, para que no te lleguen más personas de las que podés recibir.\n- Los clientes piden con unas horas de anticipación y hasta dos meses antes. Pueden cancelar hasta dos horas antes de la llegada, y vos podés cancelar cuando quieras.\n- De cada cliente ves el nombre y el teléfono que dejó, la cantidad de personas, una nota y un código corto. No ves su correo.\n- Junto a cada cliente ves cuántas veces se marcó su ausencia en tu local. Es solo informativo: no bloquea nada.\n- Las reservas ya recibidas siguen siendo tuyas aunque tu plan cambie: podés aceptarlas, cancelarlas o marcarlas.\n- Pasados unos tres meses de la fecha de la reserva, los datos personales del cliente se borran.",
+          "expect": "- Es un pedido, no una confirmación automática: el cliente ve que tenés un día para responder. Si no respondés a tiempo, el pedido vence solo y el cliente recibe un correo.\n- Los pedidos pendientes también ocupan lugar en el aforo de esa noche, para que no te lleguen más personas de las que podés recibir.\n- Los clientes piden con unas horas de anticipación y hasta dos meses antes. Pueden cancelar hasta dos horas antes de la llegada, y vos podés cancelar cuando quieras.\n- De cada cliente ves el nombre y el teléfono que dejó, la cantidad de personas, una nota y un código corto. No ves su correo.\n- Junto a cada cliente ves cuántas veces se marcó su ausencia en tu local. Es solo informativo: no bloquea nada.\n- Las reservas ya recibidas siguen siendo tuyas aunque tu plan cambie: podés aceptarlas, cancelarlas o marcarlas.\n- Si tu plan lo incluye, también podés aceptar reservas de grupo y mostrar un beneficio de cumpleaños: mirá {{article:venue-groups-birthday|reservas de grupo y beneficio de cumpleaños}}.\n- Pasados unos tres meses de la fecha de la reserva, los datos personales del cliente se borran.",
           "howTo": {
             "after": "",
             "steps": [

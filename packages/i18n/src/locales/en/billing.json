@@ -835,7 +835,8 @@
             "experienceDepartures": "Scheduled departures",
             "experienceDepartureLimit": "Upcoming departures",
             "listingPdf": "Downloadable PDF listing",
-            "aiChatListing": "AI chat queries per month"
+            "aiChatListing": "AI chat queries per month",
+            "venueGroupReservations": "Group bookings and birthday benefit"
         },
         "rowDesc": {
             "favorites": "Save accommodations you like to revisit anytime.",
@@ -897,7 +898,8 @@
             "experienceDepartures": "Announce on your listing the next dates your experience runs.",
             "experienceDepartureLimit": "How many upcoming departures you can have across all your experiences.",
             "listingPdf": "Download your listing as a PDF to share or print.",
-            "aiChatListing": "Number of AI queries available for your listing, per calendar month."
+            "aiChatListing": "Number of AI queries available for your listing, per calendar month.",
+            "venueGroupReservations": "Accept group bookings with a shareable link and show a birthday benefit on your listing."
         },
         "note": {
             "aiSearch": "For registered users. Per calendar month.",

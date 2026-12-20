@@ -835,7 +835,8 @@
             "experienceDepartures": "Saídas programadas",
             "experienceDepartureLimit": "Saídas futuras",
             "listingPdf": "Ficha para baixar em PDF",
-            "aiChatListing": "Consultas por chat com IA por mês"
+            "aiChatListing": "Consultas por chat com IA por mês",
+            "venueGroupReservations": "Reservas de grupo e benefício de aniversário"
         },
         "rowDesc": {
             "favorites": "Salve as acomodações de interesse para consultar mais tarde.",
@@ -897,7 +898,8 @@
             "experienceDepartures": "Anuncie na sua ficha as próximas datas em que sua experiência sai.",
             "experienceDepartureLimit": "Quantas saídas futuras você pode ter cadastradas entre todas as suas experiências.",
             "listingPdf": "Baixe a ficha da sua publicação em PDF para compartilhar ou imprimir.",
-            "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário."
+            "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário.",
+            "venueGroupReservations": "Aceite reservas de grupo com um link para compartilhar e mostre um benefício de aniversário na sua ficha."
         },
         "note": {
             "aiSearch": "Para usuários registrados. Por mês calendário.",
