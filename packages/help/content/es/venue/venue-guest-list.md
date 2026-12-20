@@ -94,7 +94,7 @@ Tu plan no incluye la lista de invitados. Mirá {{link:plans:venue|los planes pa
 
 ### Dice que llegué al tope de mi plan al guardar {#tope}
 
-El cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo o cambiá de plan.
+El cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo, sumá el complemento de lugares extra para tu lista desde la página de complementos, o cambiá de plan. El aviso te ofrece el complemento cuando está disponible para vos.
 
 ### Desactivé la lista y avisó a las personas {#desactivar}
 
