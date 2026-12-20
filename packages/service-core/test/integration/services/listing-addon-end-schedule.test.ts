@@ -169,7 +169,7 @@ describe('HOS-2669 D12: a per-listing add-on ends with its paid period', () => {
                 entityId: w.h.complementId as string
             })
         ).filter(({ eventType }) => eventType === 'subscription.provider_cancellation_decided');
-        expect(decisions.map(({ reason }) => reason)).toEqual(['S12']);
+        expect(decisions.map(({ reason }) => reason)).toEqual(['A5']);
         // A second run cancels nothing again.
         await w.endServices();
         expect(w.cancel).toHaveBeenCalledTimes(1);

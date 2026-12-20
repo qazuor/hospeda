@@ -17,7 +17,7 @@
  * on a complement S11 already decided to cancel the preapproval, so it records no decision of its
  * own. The one exception is a complement whose end was scheduled by the listing leaving service
  * (HOS-2669, `scheduleListingAddonEnd`): nothing was decided then, because a cancelled preapproval
- * cannot be reactivated. S12 records the decision (`S12`) and returns it, so the caller cancels
+ * cannot be reactivated. S12 records the decision (as the add-on's `A5`, so the notice and the retry agree) and returns it, so the caller cancels
  * the preapproval after the commit, now that the paid period is over.
  */
 import type { Clock } from '@repo/billing-verticals-contract';
@@ -284,7 +284,8 @@ async function decideListingAddonProviderCancellation(input: {
     if (!row?.authorizationId || row.paymentMethod !== 'CARD' || !row.userId) return null;
     await recordProviderCancellationDecided({
         subscriptionId,
-        transition: 'S12',
+        // The add-on's own cancellation: its first notice and the sweep's retry are A5's.
+        transition: 'A5',
         decidedAt: now,
         actor: { type: 'job' },
         correlationId: crypto.randomUUID(),
