@@ -81,7 +81,8 @@ one it is promoted, not duplicated.
   (and so the web destination page, AI search, map), plus the discovery queries
   (top-rated and similar-in-destination). The filter is an `EXISTS` over the join table
   built in `@repo/db` (`buildExperienceDestinationCondition`).
-- Admin list `destinationId` filter also matches additional destinations (same condition).
+- The admin list `destinationId` filter keeps matching the PRIMARY destination only (it is a
+  management view over the base; the public listings are the ones D16 widens).
 - Sitemap and search reindex: experience URLs are per experience, not per destination, so
   the sitemap needs no change. The destination-listing cache is purged by the existing
   entity-change revalidation of the experience (and of the destinations it touches).
