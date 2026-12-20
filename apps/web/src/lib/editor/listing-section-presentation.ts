@@ -125,6 +125,12 @@ const VENUE_SECTION_PRESENTATION = {
         saveModel: 'auto',
         labelKey: 'listing.owner.editor.sectionNav.reservations'
     },
+    // HOS-2277 / HOS-2278: the benefit form owns its endpoint and its own save button, so no editor bar.
+    birthday: {
+        slug: 'cumpleanos',
+        saveModel: 'auto',
+        labelKey: 'listing.owner.editor.sectionNav.birthday'
+    },
     faqs: {
         slug: 'preguntas',
         saveModel: 'auto',

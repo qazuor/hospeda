@@ -2696,6 +2696,9 @@
         },
         "slugRedirectEntityType": {
             "invalid": "Invalid slug redirect entity type"
+        },
+        "venueReservationMemberStatus": {
+            "invalid": "The member status is not valid"
         }
     },
     "event": {
@@ -3736,11 +3739,21 @@
         }
     },
     "venueReservation": {
+        "allowsGroups": {
+            "invalid": "The groups value is not valid"
+        },
         "contactName": {
             "invalid": "The name is not valid"
         },
         "date": {
             "format": "The date must use the YYYY-MM-DD format"
+        },
+        "groupName": {
+            "invalid": "The group name must be between 3 and 80 characters",
+            "noUrl": "The group name cannot include links"
+        },
+        "isBirthday": {
+            "invalid": "The birthday value is not valid"
         },
         "isEnabled": {
             "invalid": "The enabled value is not valid"
@@ -5539,6 +5552,28 @@
         },
         "tagIds": {
             "max": "Too many tags for one QR code: the limit is {{max}}"
+        }
+    },
+    "venueBirthdayBenefit": {
+        "description": {
+            "max": "The description cannot exceed {{max}} characters",
+            "required": "The Spanish description is required"
+        },
+        "isActive": {
+            "invalid": "The active value is not valid"
+        },
+        "minPartySize": {
+            "range": "The minimum party size must be between 2 and 50"
+        },
+        "requiresId": {
+            "invalid": "The ask-for-ID value is not valid"
+        },
+        "title": {
+            "max": "The title cannot exceed {{max}} characters",
+            "required": "The Spanish title is required"
+        },
+        "validWeekdays": {
+            "invalid": "The days are not valid: choose between 1 and 7 different days"
         }
     }
 }

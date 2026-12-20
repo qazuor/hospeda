@@ -294,6 +294,7 @@ export const EDITOR_SECTION_SLUGS = {
         venueEvents: 'eventos',
         promotions: 'promociones',
         reservations: 'reservas',
+        birthday: 'cumpleanos',
         faqs: 'preguntas',
         nightInfo: 'de-noche',
         translations: 'traducciones',

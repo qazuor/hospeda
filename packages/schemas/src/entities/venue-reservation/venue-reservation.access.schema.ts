@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { I18nTextSchema } from '../../common/i18n.schema.js';
 import { VenueReservationKindEnumSchema } from '../../enums/venue-reservation-kind.schema.js';
 import { VenueReservationStatusEnumSchema } from '../../enums/venue-reservation-status.schema.js';
+import { VENUE_RESERVATION_GROUP_NAME_MAX } from './venue-reservation.constants.js';
 import {
     VenueReservationDateSchema,
     VenueReservationPartySizeSchema,
@@ -24,7 +26,8 @@ import {
 export const VenueReservationSettingOwnerSchema = VenueReservationSettingSchema.pick({
     venueId: true,
     totalCapacity: true,
-    isEnabled: true
+    isEnabled: true,
+    allowsGroups: true
 });
 
 /** Inferred type of {@link VenueReservationSettingOwnerSchema}. */
@@ -48,6 +51,33 @@ const ViewBase = {
 } as const;
 
 /**
+ * The group of a reservation as the VENUE's panel reads it (HOS-2277):
+ * "7 de 12 confirmados". `confirmed` is the confirmed members plus the organizer;
+ * `size` is the reservation's `partySize`. Never a member's name, id or email.
+ */
+export const VenueReservationOwnerGroupSchema = z.object({
+    name: z.string().max(VENUE_RESERVATION_GROUP_NAME_MAX),
+    confirmed: z.number().int().min(1),
+    size: z.number().int().min(2)
+});
+
+/** Inferred type of {@link VenueReservationOwnerGroupSchema}. */
+export type VenueReservationOwnerGroup = z.infer<typeof VenueReservationOwnerGroupSchema>;
+
+/**
+ * The birthday benefit as it was promised when the reservation was requested
+ * (HOS-2278), read from the snapshot, never from the live benefit.
+ */
+export const VenueReservationBirthdayViewSchema = z.object({
+    titleI18n: I18nTextSchema,
+    descriptionI18n: I18nTextSchema,
+    requiresId: z.boolean()
+});
+
+/** Inferred type of {@link VenueReservationBirthdayViewSchema}. */
+export type VenueReservationBirthdayView = z.infer<typeof VenueReservationBirthdayViewSchema>;
+
+/**
  * A reservation as the VENUE's panel reads it: the data the guest typed, the
  * short code and the internal no-show counter of that guest at this venue.
  * Never the email, never the account id.
@@ -59,11 +89,32 @@ export const VenueReservationOwnerViewSchema = z.object({
     note: z.string().nullable(),
     checkedInAt: z.coerce.date().nullable(),
     /** NO_SHOW reservations of this guest at THIS venue (not anonymized). */
-    noShowCount: z.number().int().min(0)
+    noShowCount: z.number().int().min(0),
+    /** HOS-2277: the named group, or `null` for an ordinary reservation. */
+    group: VenueReservationOwnerGroupSchema.nullable(),
+    /** HOS-2278: the guest flagged the booking as a birthday. */
+    isBirthday: z.boolean(),
+    /** HOS-2278: the benefit snapshot, or `null` when none applied. */
+    birthday: VenueReservationBirthdayViewSchema.nullable()
 });
 
 /** Inferred type of {@link VenueReservationOwnerViewSchema}. */
 export type VenueReservationOwnerView = z.infer<typeof VenueReservationOwnerViewSchema>;
+
+/**
+ * The group of a reservation as its ORGANIZER reads it (HOS-2277). `inviteToken` is
+ * present only while the reservation is CONFIRMED and the link is open. `members`
+ * carries display names only: never an id, an email or a phone.
+ */
+export const VenueReservationGuestGroupSchema = z.object({
+    name: z.string().max(VENUE_RESERVATION_GROUP_NAME_MAX),
+    inviteToken: z.string().nullable(),
+    linkClosed: z.boolean(),
+    members: z.array(z.object({ displayName: z.string().nullable() }))
+});
+
+/** Inferred type of {@link VenueReservationGuestGroupSchema}. */
+export type VenueReservationGuestGroup = z.infer<typeof VenueReservationGuestGroupSchema>;
 
 /**
  * A reservation as its GUEST reads it (Mi cuenta): own data plus the venue's
@@ -75,7 +126,11 @@ export const VenueReservationGuestViewSchema = z.object({
     contactPhone: z.string().nullable(),
     note: z.string().nullable(),
     venueName: z.string().nullable(),
-    venueSlug: z.string().nullable()
+    venueSlug: z.string().nullable(),
+    /** HOS-2277: the named group, or `null` for an ordinary reservation. */
+    group: VenueReservationGuestGroupSchema.nullable(),
+    /** HOS-2278: the booking was flagged as a birthday. */
+    isBirthday: z.boolean()
 });
 
 /** Inferred type of {@link VenueReservationGuestViewSchema}. */

@@ -10,6 +10,33 @@ export const VENUE_RESERVATION_PARTY_SIZE_MIN = 1;
 /** Largest party a single reservation can ask for (spec 6.2 and AC-11). */
 export const VENUE_RESERVATION_PARTY_SIZE_MAX = 50;
 
+/** Smallest party that can be a named group (HOS-2277, owner decision #42). */
+export const VENUE_RESERVATION_GROUP_MIN_PARTY_SIZE = 2;
+/** Shortest group name, after trimming (HOS-2277). */
+export const VENUE_RESERVATION_GROUP_NAME_MIN = 3;
+/** Longest group name, after trimming (`varchar(80)`). */
+export const VENUE_RESERVATION_GROUP_NAME_MAX = 80;
+/** Length of the group invite token: 16 random bytes as hex (128 bits). */
+export const VENUE_RESERVATION_GROUP_TOKEN_LENGTH = 32;
+/** Max length of a group member's copied display name (PII, `varchar(120)`). */
+export const VENUE_RESERVATION_MEMBER_NAME_MAX = 120;
+/**
+ * Conservative URL detector for free text that must never carry a link (the group
+ * name is shown to other people and to the venue). It matches a scheme, `www.`, or a
+ * bare `name.tld` shape with an alphabetic TLD of 2 or more letters.
+ */
+export const VENUE_RESERVATION_URL_PATTERN =
+    /(?:https?:\/\/|ftp:\/\/|www\.|\b[a-z0-9][a-z0-9-]*\.(?:[a-z]{2,})(?:\/|\b))/i;
+
+/** Birthday benefit: longest title per language (HOS-2278). */
+export const VENUE_BIRTHDAY_BENEFIT_TITLE_MAX = 80;
+/** Birthday benefit: longest description per language (HOS-2278). */
+export const VENUE_BIRTHDAY_BENEFIT_DESCRIPTION_MAX = 300;
+/** Birthday benefit: smallest allowed `minPartySize`. */
+export const VENUE_BIRTHDAY_BENEFIT_MIN_PARTY_MIN = 2;
+/** Birthday benefit: largest allowed `minPartySize`. */
+export const VENUE_BIRTHDAY_BENEFIT_MIN_PARTY_MAX = 50;
+
 /** Smallest nightly capacity a venue can configure. */
 export const VENUE_RESERVATION_CAPACITY_MIN = 1;
 /** Largest nightly capacity a venue can configure (CHECK `1..5000`). */
@@ -65,7 +92,21 @@ export const VENUE_RESERVATION_REASONS = {
     PENDING_LIMIT_REACHED: 'PENDING_LIMIT_REACHED',
     DUPLICATE_REQUEST: 'DUPLICATE_REQUEST',
     /** A venue with CONFIRMED reservations cannot be purged (OQ-9 of HOS-2260). */
-    HAS_CONFIRMED_RESERVATIONS: 'HAS_CONFIRMED_RESERVATIONS'
+    HAS_CONFIRMED_RESERVATIONS: 'HAS_CONFIRMED_RESERVATIONS',
+    /** HOS-2277: the venue does not accept named groups (`allows_groups = false`). */
+    GROUPS_NOT_ALLOWED: 'GROUPS_NOT_ALLOWED',
+    /** HOS-2277: every seat of the group is taken (`partySize - 1` members). */
+    GROUP_FULL: 'GROUP_FULL',
+    /** HOS-2277: the account already confirmed for this group (or organizes it). */
+    ALREADY_MEMBER: 'ALREADY_MEMBER',
+    /** HOS-2277: the organizer closed the invite link. */
+    GROUP_CLOSED: 'GROUP_CLOSED',
+    /** HOS-2278: the venue has no active birthday benefit. */
+    BIRTHDAY_NOT_AVAILABLE: 'BIRTHDAY_NOT_AVAILABLE',
+    /** HOS-2278: the party is smaller than the benefit's minimum. */
+    BIRTHDAY_MIN_PARTY: 'BIRTHDAY_MIN_PARTY',
+    /** HOS-2278: the service date's weekday is not one the benefit covers. */
+    BIRTHDAY_DAY_NOT_VALID: 'BIRTHDAY_DAY_NOT_VALID'
 } as const;
 
 /** A stable reason a venue reservation operation refuses with. */
