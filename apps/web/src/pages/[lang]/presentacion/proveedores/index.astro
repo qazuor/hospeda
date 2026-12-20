@@ -39,6 +39,8 @@
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
+// HOS-3172: Spanish only (no hreflang/x-default, canonical to /es/).
+import { PRESENTATION_TRANSLATED_LOCALES } from '@/lib/presentacion/spanish-only';
 
 import '@/styles/presentacion.css';
 import PresentationThemeToggle from '@/components/presentacion/PresentationThemeToggle.astro';
@@ -104,6 +106,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/pro
 		description="Sumate como proveedor de servicios. Un directorio para que los anfitriones encuentren a quien les resuelva un problema del alojamiento rápido, con un beneficio de tu parte y cada trabajo registrado."
 		canonical={canonical}
 		locale={locale}
+		translatedLocales={PRESENTATION_TRANSLATED_LOCALES}
 		noindex
 		nofollow
 	/>

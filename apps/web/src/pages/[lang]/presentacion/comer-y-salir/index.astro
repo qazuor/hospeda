@@ -67,6 +67,7 @@
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
+import { PRESENTATION_TRANSLATED_LOCALES } from '@/lib/presentacion/spanish-only';
 import '@/styles/presentacion.css';
 import PresentationThemeToggle from '@/components/presentacion/PresentationThemeToggle.astro';
 import HospedinFigure from '@/components/presentacion/HospedinFigure.astro';
@@ -78,7 +79,6 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
 import { buildUrl } from '@/lib/urls';
-
 import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
@@ -114,9 +114,9 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
 		description="Tu local donde se planea el viaje, para comer o para salir. Qué es Hospeda para tu bar, boliche, parrilla, café o cervecería: cómo publicás, tus rubros y tres planes de 1, 3 o 5 locales. Sin comisión y con 30 días de prueba."
 		canonical={canonical}
 		locale={locale}
+		translatedLocales={PRESENTATION_TRANSLATED_LOCALES}
 		noindex
-		nofollow
-	/>
+		nofollow />
 
 <PresentationThemeToggle />
 
