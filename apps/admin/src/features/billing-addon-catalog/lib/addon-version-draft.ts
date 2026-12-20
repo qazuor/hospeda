@@ -33,7 +33,9 @@ export function toAddonVersionDraft({
     return {
         validity: version?.validity ?? 'WHILE_SUBSCRIPTION_ALIVE',
         validityDays: version?.validityDays == null ? '' : String(version.validityDays),
-        scopeType: version?.scopeType ?? 'LISTING',
+        // HOS-2669: a new add-on starts per vertical, the scope every key works with; a per-listing
+        // add-on is only valid over the photo caps and the per-listing entitlements.
+        scopeType: version?.scopeType ?? 'VERTICAL_SUBSCRIPTION',
         entitlements: [...(version?.entitlements ?? [])],
         limits: version?.limits.map((item) => ({ key: item.key, value: String(item.value) })) ?? [],
         price: price == null ? '' : String(price)

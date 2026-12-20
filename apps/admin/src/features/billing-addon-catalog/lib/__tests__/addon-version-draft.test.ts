@@ -1,7 +1,7 @@
 import { formatCurrency } from '@repo/i18n';
 import { describe, expect, it } from 'vitest';
 import type { CatalogVersion } from '../addon-version-draft';
-import { diffAddonVersion } from '../addon-version-draft';
+import { diffAddonVersion, toAddonVersionDraft } from '../addon-version-draft';
 
 const current: CatalogVersion = {
     id: '11111111-1111-4111-8111-111111111111',
@@ -69,5 +69,17 @@ describe('TEST:B13b:3 AC:B13b:3 publishing an addon version shows each change ag
         expect(changes.find((change) => change.key === 'price')?.to).toBe(
             formatCurrency({ value: 2500, locale: 'es-AR', currency: 'ARS' })
         );
+    });
+});
+
+describe('HOS-2669 the draft of a new add-on', () => {
+    it('starts per vertical, the scope every key works with, and never GLOBAL', () => {
+        expect(toAddonVersionDraft({ version: null, price: null }).scopeType).toBe(
+            'VERTICAL_SUBSCRIPTION'
+        );
+    });
+
+    it('keeps the scope of the version it copies', () => {
+        expect(toAddonVersionDraft({ version: current, price: 100 }).scopeType).toBe('LISTING');
     });
 });
