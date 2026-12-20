@@ -227,6 +227,8 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
     'venue/protected/patch.ts': { operation: 'EDIT' },
     'venue/protected/putDailySpecials.ts': { operation: 'EDIT' },
     'venue/protected/putEvents.ts': { operation: 'EDIT' },
+    'venue/protected/suspendEvent.ts': { operation: 'EDIT' },
+    'venue/protected/resumeEvent.ts': { operation: 'EDIT' },
     // HOS-2275: the capacity write (needs venue_reservations) and the five owner transitions (EDIT with the `delete` intent, no plan key).
     'venue/protected/putReservationSettings.ts': { operation: 'EDIT' },
     'venue/protected/reservationTransitions.ts': { operation: 'EDIT' },

@@ -47,6 +47,13 @@ import { ExternalLinkIcon } from '@repo/icons';
  * itself, from the ONE `notification-state` call shared by every button of the page,
  * so this component stays session-blind.
  *
+ * ## Suspended event (HOS-2269)
+ *
+ * An entry whose `suspendedForDate` is its next occurrence day shows a
+ * «Suspendido» chip and loses its «Avisame» button. The state ends by itself:
+ * the comparison is against the render day, so once that day has passed (or for
+ * the following week of a weekly entry) the entry reads as normal with no job.
+ *
  * ## Featured mark (HOS-2279)
  *
  * An event inherits the featured state of its venue (`isFeatured`, computed by
@@ -75,6 +82,7 @@ import { formatDate } from '@/lib/format-utils';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
+import { isSuspendedForNextOccurrence } from '@/lib/venue/venue-event-suspension';
 import { VenueGuestListSignup } from '@/components/venue/VenueGuestListSignup.client';
 import { VenueEventNotifyButton } from '@/components/venue/VenueEventNotifyButton.client';
 
@@ -167,10 +175,21 @@ function resolveSchedule(event: VenueEvent): string {
 const title = t('venue.detail.venueEvents.title', 'Agenda del local');
 const buyTicketLabel = t('venue.detail.venueEvents.buyTicket', 'Comprar entrada');
 const featuredLabel = t('venue.events.featured', 'Destacado');
+const suspendedLabel = t('venue.detail.venueEvents.suspended', 'Suspendido');
+// One clock read per render, only to compare calendar days: no session, no job (HOS-2269).
+const renderedAt = new Date();
 
 const entries = venueEvents.map((event) => ({
     event,
     schedule: resolveSchedule(event),
+    // The chip lasts until the suspended day ends; the next week's date is NOT suspended.
+    suspended: isSuspendedForNextOccurrence({
+        recurrence: event.recurrence,
+        date: event.date,
+        weekday: event.weekday,
+        suspendedForDate: event.suspendedForDate,
+        now: renderedAt
+    }),
     // https-only is the write contract (`VenueEventTicketUrlSchema`); the render
     // side applies the shared scheme allow-list and omits the button on `undefined`.
     ticketHref: resolveSafeExternalUrl(event.ticketUrl)
@@ -181,13 +200,18 @@ const entries = venueEvents.map((event) => ({
     <h2 class="venue-venue-events__title">{title}</h2>
 
     <ul class="venue-venue-events__list">
-        {entries.map(({ event, schedule, ticketHref }) => (
+        {entries.map(({ event, schedule, ticketHref, suspended }) => (
             <li class="venue-venue-events__item" data-venue-event-id={event.id}>
                 <div class="venue-venue-events__item-main">
                     <span class="venue-venue-events__item-title">{event.title}</span>
                     {event.isFeatured && (
                         <span class="venue-venue-events__featured" data-venue-event-featured>
                             {featuredLabel}
+                        </span>
+                    )}
+                    {suspended && (
+                        <span class="venue-venue-events__suspended" data-venue-event-suspended>
+                            {suspendedLabel}
                         </span>
                     )}
                     <span class="venue-venue-events__item-schedule">{schedule}</span>
@@ -209,7 +233,7 @@ const entries = venueEvents.map((event) => ({
                         <ExternalLinkIcon size={16} aria-hidden="true" />
                     </a>
                 )}
-                {venueId && signInHref && notificationsEnabled === true && (
+                {venueId && signInHref && notificationsEnabled === true && !suspended && (
                     <VenueEventNotifyButton
                         client:visible
                         venueId={venueId}
@@ -293,6 +317,19 @@ const entries = venueEvents.map((event) => ({
         border-radius: var(--radius-pill);
         background: var(--brand-primary);
         color: var(--core-background, #fff);
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .venue-venue-events__suspended {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--border);
+        color: var(--core-muted-foreground);
         font-family: var(--font-sans);
         font-size: 0.75rem;
         font-weight: 600;

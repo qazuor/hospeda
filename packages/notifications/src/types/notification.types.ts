@@ -361,7 +361,36 @@ export enum NotificationType {
      * HOS-2939 D-5 — the requester's account learns that the request did not
      * prosper. Never carries the admin's reason. TRANSACTIONAL.
      */
-    WHATSAPP_LINK_REVIEW_REJECTED = 'whatsapp_link_review_rejected'
+    WHATSAPP_LINK_REVIEW_REJECTED = 'whatsapp_link_review_rejected',
+
+    /**
+     * HOS-2267 — reminder sent to a tourist who pressed "Avisame" on a venue event,
+     * before the occurrence. An OUTBOX template id (the API jobs enqueue it), so
+     * the id has to be a `NotificationType` for `createOutboxOptOutReader`.
+     *
+     * REMINDER category, `transactional` outbox class (never suppressed by the
+     * commercial daily cap); the producer consults the preferences when enqueuing.
+     */
+    VENUE_EVENT_REMINDER = 'venue_event_reminder',
+
+    /**
+     * HOS-2268 — daily digest of NEW events of the venues a tourist follows. An
+     * OUTBOX template id.
+     *
+     * REMINDER category, `transactional` outbox class. The producer does NOT
+     * consult the preferences (owner decision): the one-click unfollow link every
+     * mail carries per venue is the exit.
+     */
+    VENUE_NEW_EVENTS_DIGEST = 'venue_new_events_digest',
+
+    /**
+     * HOS-2269 — notice that an event the tourist asked to be reminded about was
+     * rescheduled, suspended or resumed. An OUTBOX template id.
+     *
+     * REMINDER category, `transactional` outbox class; the producer consults the
+     * preferences when enqueuing.
+     */
+    VENUE_EVENT_CHANGED = 'venue_event_changed'
 }
 
 /**

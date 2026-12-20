@@ -130,6 +130,7 @@
             "range": "{{when}}, {{start}} to {{end}}",
             "fromOnly": "{{when}}, from {{start}}",
             "buyTicket": "Buy tickets",
+            "suspended": "Suspended",
             "notify": {
                 "cta": "Notify me",
                 "subscribed": "We will notify you",
@@ -305,6 +306,20 @@
             "subtitle": "Create your account, list your venue and reach visitors looking for places to eat or go out nearby."
         }
     },
+    "noticeUnsubscribe": {
+        "title": "Done, you are unsubscribed.",
+        "description": "You will not receive these notices anymore. If it was a mistake, you can turn them back on whenever you like.",
+        "invalidTitle": "Invalid link.",
+        "invalidDescription": "This unsubscribe link is not valid or is incomplete, so we changed nothing. You can manage your notices from your account.",
+        "manageLink": "Manage my venue notices",
+        "homeLink": "Back to home",
+        "confirmTitle": "Stop receiving these notices",
+        "confirmDescription": "If you confirm, you will stop receiving these venue notices. You can turn them back on whenever you like.",
+        "confirmButton": "Confirm unsubscribe",
+        "confirming": "Processing...",
+        "networkError": "We could not process the unsubscribe. Please try again in a moment.",
+        "keepLink": "No, keep sending me these notices"
+    },
     "owner": {
         "businessLines": {
             "legend": "Business lines",
@@ -440,6 +455,25 @@
             },
             "venueEventsManager": {
                 "title": "Venue schedule",
+                "suspend": "Suspend event",
+                "resume": "Resume",
+                "suspendedOn": "Suspended on {{date}}",
+                "suspendConfirmTitle": "Suspend event",
+                "suspendConfirm": "Everyone who tapped Notify me is told by email. It only affects the next date; the event comes back on its own.",
+                "suspendConfirmButton": "Suspend",
+                "resumeConfirmTitle": "Resume event",
+                "resumeConfirm": "Everyone who tapped Notify me is told by email that the event is back.",
+                "resumeConfirmButton": "Resume",
+                "deleteWarning": "Deleting does not notify anyone. To notify people, use Suspend.",
+                "changeNoticeHelp": "If you change the date or the time, we email everyone who tapped Notify me. Changes made within 15 minutes are grouped into a single notice.",
+                "suspendNeedsSave": "Save the schedule to be able to suspend this event.",
+                "suspendedOk": "Event suspended. We notified everyone who tapped Notify me.",
+                "resumedOk": "Event resumed. We notified everyone who tapped Notify me.",
+                "suspendErrorConflict": "This event is already suspended or it changed. Reload the schedule.",
+                "suspendErrorNoNext": "This event has no upcoming date to suspend.",
+                "suspendErrorForbidden": "You do not have permission to suspend this event.",
+                "suspendErrorGeneric": "The event could not be suspended. Try again.",
+                "resumeErrorGeneric": "The event could not be resumed. Try again.",
                 "intro": "Let your diners know when something happens at your venue: live music, happy hour, the Tuesday deal.",
                 "newEntry": "New event",
                 "entryTitle": "Title",

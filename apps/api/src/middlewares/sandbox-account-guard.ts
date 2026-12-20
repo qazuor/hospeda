@@ -46,8 +46,12 @@
  *   - `GET /api/v1/protected/conversations/owner/:id` stamps the owner's own
  *     read receipt: internal state, not content shown to the guest.
  *   - token-bound public GETs (`/public/newsletter/verify|unsubscribe`,
- *     `/public/direct-emails/opt-out`, `/public/conversations/verify/:token`)
+ *     `/public/direct-emails/opt-out`,
+ *     `/public/venue-notifications/unsubscribe`, `/public/conversations/verify/:token`)
  *     need a secret delivered by email; holding the session grants nothing.
+ *     (The newsletter and venue-notice unsubscribe GETs only redirect; their
+ *     POST twins perform the write and are called by the web page without
+ *     credentials, so they are not sandbox-session writes.)
  *   - `GET /api/auth/oauth2/authorize` mints the OAuth code the assistant
  *     needs to connect.
  *   A future GET with a public side effect would NOT be caught here: keep

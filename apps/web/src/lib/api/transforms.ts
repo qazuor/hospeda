@@ -3009,7 +3009,9 @@ function mapVenueEvents(raw: unknown): readonly VenueEvent[] {
             startTime: String(event.startTime ?? ''),
             endTime: event.endTime == null ? null : String(event.endTime),
             ticketUrl: typeof event.ticketUrl === 'string' ? event.ticketUrl : null,
-            isFeatured: event.isFeatured === true
+            isFeatured: event.isFeatured === true,
+            suspendedForDate:
+                typeof event.suspendedForDate === 'string' ? event.suspendedForDate : null
         }))
         .filter((event) => event.id.length > 0 && event.title.length > 0);
 }

@@ -4546,12 +4546,20 @@
             "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list.csv"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/resume"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/protected/venues/:id/events/:eventId/subscription"
         },
         {
             "method": "PUT",
             "path": "/api/v1/protected/venues/:id/events/:eventId/subscription"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/suspend"
         },
         {
             "method": "GET",
@@ -5448,6 +5456,14 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venue-group-invites/:token"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venue-notifications/unsubscribe"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/venue-notifications/unsubscribe"
         },
         {
             "method": "GET",
