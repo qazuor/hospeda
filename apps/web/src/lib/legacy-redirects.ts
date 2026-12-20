@@ -42,6 +42,7 @@ import {
     EVENT_CATEGORY_LEGACY_ENGLISH_SLUGS,
     POST_CATEGORY_LEGACY_ENGLISH_SLUGS
 } from './facet-slugs';
+import { resolveSpanishOnlyPresentationPath } from './presentacion/spanish-only';
 
 export const RETIRED_ROUTE_REDIRECT_STATUS = 301 as const;
 const LEGACY_VENUE_SEGMENT = ['gastro', 'nomy'].join('');
@@ -160,7 +161,9 @@ export interface LegacyRedirectTarget {
  * survive), the `/blog` -> `/publicaciones` alias (301 — itself composed
  * with the post-category legacy-slug redirect so a chained link resolves in
  * one hop), the `/publicaciones/autor` -> `/autores` alias (301), and the
- * three H-110 facet-landing legacy-English-slug redirects (301 each). Order
+ * three H-110 facet-landing legacy-English-slug redirects (301 each), and
+ * finally the HOS-3172 Spanish-only presentation rule (`/en|pt/presentacion/*`
+ * -> `/es/presentacion/*`, 301), composed over the result. Order
  * matters only for the blog/post-category composition; the other five
  * aliases live on disjoint path prefixes and can never both match the same
  * `path`, so trying them in any order is otherwise safe.
@@ -175,6 +178,30 @@ export function resolveLegacyRedirectTarget({
 }: {
     readonly path: string;
 }): LegacyRedirectTarget | undefined {
+    const aliasTarget = resolveAliasTarget({ path });
+    // HOS-3172: the presentation pages are Spanish only. Applied to the alias's
+    // target too, so a retired venue presentation URL under `/pt/` reaches
+    // `/es/presentacion/comer-y-salir/` in one hop.
+    const spanishOnlyTarget = resolveSpanishOnlyPresentationPath({
+        path: aliasTarget?.target ?? path
+    });
+    if (spanishOnlyTarget) {
+        return {
+            target: spanishOnlyTarget,
+            status: aliasTarget?.status ?? RETIRED_ROUTE_REDIRECT_STATUS
+        };
+    }
+    return aliasTarget;
+}
+
+/**
+ * Every alias of {@link resolveLegacyRedirectTarget} except the Spanish-only
+ * presentation rule, which is composed on top of this result.
+ *
+ * @param params - Object containing the `path` to resolve.
+ * @returns The resolved `{ target, status }`, or `undefined`.
+ */
+function resolveAliasTarget({ path }: { readonly path: string }): LegacyRedirectTarget | undefined {
     const retiredLocaleMatch = path.match(/^\/(es|en|pt)(\/.*)$/);
     const locale = retiredLocaleMatch?.[1] ?? 'es';
     const retiredPath = retiredLocaleMatch?.[2] ?? path;
