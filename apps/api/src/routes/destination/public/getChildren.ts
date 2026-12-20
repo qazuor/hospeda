@@ -30,7 +30,7 @@ export const publicGetDestinationChildrenRoute = createPublicRoute({
     }),
     handler: async (_ctx: Context, params: Record<string, unknown>) => {
         const actor = createGuestActor();
-        const result = await destinationService.getChildren(actor, {
+        const result = await destinationService.getPublicChildren(actor, {
             destinationId: params.id as string
         });
         if (result.error) throw new ServiceError(result.error.code, result.error.message);

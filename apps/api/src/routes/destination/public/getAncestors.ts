@@ -31,7 +31,7 @@ export const publicGetDestinationAncestorsRoute = createPublicRoute({
     }),
     handler: async (_ctx: Context, params: Record<string, unknown>) => {
         const actor = createGuestActor();
-        const result = await destinationService.getAncestors(actor, {
+        const result = await destinationService.getPublicAncestors(actor, {
             destinationId: params.id as string
         });
         if (result.error) throw new ServiceError(result.error.code, result.error.message);
