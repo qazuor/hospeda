@@ -18,6 +18,7 @@ import {
     effectiveSetSnapshotCodec,
     type LimitSource,
     type ListingAccessFacts,
+    type ListingLimitDeltaPort,
     type ListingVertical,
     type PreTrialDraftLimitsPort,
     readEffectiveSet,
@@ -26,7 +27,10 @@ import {
     resolveEffectiveLimitBreakdown,
     resolveEffectiveSet,
     resolveLimitSources,
-    resolvePreTrialDraftLimits
+    resolveListingLimitDelta,
+    resolveOwnerListingLimitDeltas,
+    resolvePreTrialDraftLimits,
+    type SourceGrant
 } from '@repo/verticals';
 import { createApiEffectiveSetCache } from '../effective-set-cache';
 import { buildTrialStartReader } from '../listing-publication/trial-start-reader';
@@ -79,6 +83,20 @@ export interface ListingAccessPorts {
         readonly vertical: VerticalEnum;
         readonly key: string;
     }) => Promise<readonly LimitSource[]>;
+    /**
+     * What the `LISTING`-scope add-ons of ONE listing grant of one limit key (HOS-2669), folded
+     * by step 7 onto the cached effective value for that listing only.
+     */
+    readonly listingLimitDelta: ListingLimitDeltaPort;
+    /**
+     * The same grants for every listing of an owner, from one coverage read: what a page of
+     * public listings trims each gallery with (HOS-2669).
+     */
+    readonly ownerListingLimitDeltas: (args: {
+        readonly userId: string;
+        readonly vertical: VerticalEnum;
+        readonly key: string;
+    }) => Promise<ReadonlyMap<string, readonly SourceGrant[]>>;
     readonly loadFacts: (args: {
         readonly vertical: ListingVertical;
         readonly listingId: string;
@@ -156,6 +174,34 @@ export function getListingAccessPorts(): ListingAccessPorts {
             vertical,
             key
         });
+    const listingLimitDelta: ListingAccessPorts['listingLimitDelta'] = ({
+        userId,
+        vertical,
+        listingId,
+        key
+    }) =>
+        resolveListingLimitDelta({
+            reader: planCatalogModel,
+            billing,
+            trials: reader,
+            userId,
+            vertical,
+            listingId,
+            key
+        });
+    const ownerListingLimitDeltas: ListingAccessPorts['ownerListingLimitDeltas'] = ({
+        userId,
+        vertical,
+        key
+    }) =>
+        resolveOwnerListingLimitDeltas({
+            reader: planCatalogModel,
+            billing,
+            trials: reader,
+            userId,
+            vertical,
+            key
+        });
     const loadFacts: ListingAccessPorts['loadFacts'] = async ({ vertical, listingId }) => {
         const db = getDb();
         let entity: unknown;
@@ -204,6 +250,8 @@ export function getListingAccessPorts(): ListingAccessPorts {
         preTrialDraftLimits,
         limitBreakdown,
         limitSources,
+        listingLimitDelta,
+        ownerListingLimitDeltas,
         loadFacts
     };
     return ports;

@@ -21,7 +21,7 @@ import {
     partitionGalleryByCap,
     VerticalEnum
 } from '@repo/schemas';
-import { isPreTrialDraftLimitKey } from '@repo/verticals';
+import { foldListingDelta, isPreTrialDraftLimitKey, type SourceGrant } from '@repo/verticals';
 import { apiLogger } from '../logger';
 import type { ListingPhotoVertical } from './photo-limit';
 import { getListingAccessPorts } from './ports';
@@ -59,21 +59,58 @@ async function readGallery({
     return { used: total, rows: items };
 }
 
+/**
+ * What the listing's own `LISTING` add-ons grant of the photo key (HOS-2669). A failed read is
+ * logged and answers no grants: the editor then shows the owner's cap, never a higher one.
+ */
+async function readListingGrants({
+    vertical,
+    listingId,
+    ownerId,
+    key
+}: {
+    readonly vertical: ListingPhotoVertical;
+    readonly listingId: string;
+    readonly ownerId: string;
+    readonly key: string;
+}): Promise<readonly SourceGrant[]> {
+    try {
+        return await getListingAccessPorts().listingLimitDelta({
+            userId: ownerId,
+            vertical,
+            listingId,
+            key
+        });
+    } catch (error) {
+        apiLogger.warn(
+            { vertical, listingId, error: String(error) },
+            'Photo allowance could not read the per-listing add-on grants'
+        );
+        return [];
+    }
+}
+
 /** The cap step 7 would use for a gallery write on this listing, and its source. */
 async function readCap({
     vertical,
     ownerId,
     publicationStatus,
-    key
+    key,
+    listingGrants
 }: {
     readonly vertical: ListingPhotoVertical;
     readonly ownerId: string;
     readonly publicationStatus: PublicationStatusEnum | null;
     readonly key: string;
+    readonly listingGrants: readonly SourceGrant[];
 }): Promise<{ readonly raw: number; readonly source: ListingPhotoAllowance['source'] }> {
     const ports = getListingAccessPorts();
     const effective = await ports.effectiveSet({ userId: ownerId, vertical });
-    const fromSet = effective.limits.get({ key, userId: ownerId, vertical });
+    const fromSet = foldListingDelta({
+        key,
+        base: effective.limits.get({ key, userId: ownerId, vertical }),
+        deltas: listingGrants
+    });
     if (fromSet !== undefined) return { raw: fromSet, source: 'EFFECTIVE_SET' };
     if (
         publicationStatus === PublicationStatusEnum.DRAFT &&
@@ -110,6 +147,33 @@ function addsUp({
     return sum === raw;
 }
 
+/** Adds the listing's own add-on grants to the `ADDON` contribution (HOS-2669). */
+function withListingGrants({
+    contributions,
+    listingGrants
+}: {
+    readonly contributions: readonly Contribution[];
+    readonly listingGrants: readonly SourceGrant[];
+}): readonly Contribution[] {
+    const grants = listingGrants.filter(({ value }) => value !== 0);
+    if (grants.length === 0) return contributions;
+    const own = grants.reduce((sum, { value }) => sum + value, 0);
+    const existing = contributions.find(({ kind }) => kind === 'ADDON');
+    const ownValue = isUnlimitedLimit({ value: own }) ? 'unlimited' : own;
+    const merged: Contribution = {
+        kind: 'ADDON',
+        sources: (existing?.sources ?? 0) + grants.length,
+        value:
+            existing?.value === 'unlimited' || ownValue === 'unlimited'
+                ? 'unlimited'
+                : (existing?.value ?? 0) + (ownValue as number)
+    };
+    const order = ['PLAN', 'TRIAL', 'COURTESY', 'PERMANENT_GRANT', 'ADDON', 'BASE'];
+    return [...contributions.filter(({ kind }) => kind !== 'ADDON'), merged].sort(
+        (a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)
+    );
+}
+
 /** The breakdown of the cap, or `null` when it does not add up or cannot be read. */
 async function readBreakdown({
     vertical,
@@ -117,7 +181,8 @@ async function readBreakdown({
     ownerId,
     key,
     raw,
-    source
+    source,
+    listingGrants
 }: {
     readonly vertical: ListingPhotoVertical;
     readonly listingId: string;
@@ -125,6 +190,7 @@ async function readBreakdown({
     readonly key: ListingPhotoAllowance['limitKey'];
     readonly raw: number;
     readonly source: ListingPhotoAllowance['source'];
+    readonly listingGrants: readonly SourceGrant[];
 }): Promise<ListingPhotoAllowance['breakdown']> {
     if (source === 'PRE_TRIAL_DRAFT') {
         if (raw <= 0) return { contributions: [] };
@@ -145,8 +211,15 @@ async function readBreakdown({
             keys: [key]
         });
         const breakdown = breakdowns.get(key);
-        const total = breakdown?.total ?? 0;
-        const contributions = breakdown?.contributions ?? [];
+        const total = foldListingDelta({
+            key,
+            base: breakdown?.total ?? 0,
+            deltas: listingGrants
+        }) as number;
+        const contributions = withListingGrants({
+            contributions: breakdown?.contributions ?? [],
+            listingGrants
+        });
         if (addsUp({ contributions, total, raw })) return { contributions: [...contributions] };
         apiLogger.warn(
             { vertical, listingId, cap: raw, breakdownTotal: total },
@@ -183,8 +256,14 @@ export async function resolveListingPhotoAllowance({
     readonly publicationStatus: PublicationStatusEnum | null;
 }): Promise<ListingPhotoAllowance> {
     const limitKey = LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[vertical];
+    const listingGrants = await readListingGrants({
+        vertical,
+        listingId,
+        ownerId,
+        key: limitKey
+    });
     const [{ raw, source }, gallery] = await Promise.all([
-        readCap({ vertical, ownerId, publicationStatus, key: limitKey }),
+        readCap({ vertical, ownerId, publicationStatus, key: limitKey, listingGrants }),
         readGallery({ vertical, listingId })
     ]);
     const unlimited = isUnlimitedLimit({ value: raw });
@@ -199,7 +278,8 @@ export async function resolveListingPhotoAllowance({
         ownerId,
         key: limitKey,
         raw,
-        source
+        source,
+        listingGrants
     });
     const common = {
         limitKey,

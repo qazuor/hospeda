@@ -59,7 +59,8 @@ async function planVersionGrants(args: {
     ];
 }
 
-async function grantsOf(
+/** The values one live coverage source grants, resolved from its reference. @internal */
+export async function grantsOf(
     args: ResolveEffectiveSetArgs,
     source: CoverageSource
 ): Promise<readonly SourceGrant[]> {
