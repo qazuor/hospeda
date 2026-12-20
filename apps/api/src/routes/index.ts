@@ -264,7 +264,8 @@ import {
 } from './venue-guest-list';
 import {
     protectedMyVenueNotificationRoutes,
-    protectedVenueNotificationRoutes
+    protectedVenueNotificationRoutes,
+    publicVenueNotificationRoutes
 } from './venue-notification';
 import {
     protectedMyVenueGroupMembershipRoutes,
@@ -477,6 +478,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public', contactRoutes);
         // SPEC-101 public newsletter — token-gated verify + unsubscribe redirects.
         app.route('/api/v1/public/newsletter', newsletterPublicRoutes);
+        // One-click unsubscribe of the venue notices, token-gated (HOS-2267 6.5)
+        app.route('/api/v1/public/venue-notifications', publicVenueNotificationRoutes);
         // Direct emails (HOS-2685): token-gated opt-out. GET never writes, POST suppresses.
         app.route('/api/v1/public/direct-emails', directEmailPublicRoutes);
         app.route('/api/v1/public/feedback', publicFeedbackRoutes);

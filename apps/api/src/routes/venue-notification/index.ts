@@ -3,6 +3,7 @@
  *
  * - `protectedVenueNotificationRoutes` at `/api/v1/protected/venues`
  * - `protectedMyVenueNotificationRoutes` at `/api/v1/protected/me/venue-notifications`
+ * - `publicVenueNotificationRoutes` at `/api/v1/public/venue-notifications` (HOS-2267 6.5)
  *
  * @module routes/venue-notification
  */
@@ -12,6 +13,7 @@ import { protectedDeleteVenueEventSubscriptionRoute } from './deleteSubscription
 import { protectedGetVenueFollowersSummaryRoute } from './getFollowersSummary';
 import { protectedGetVenueNotificationStateRoute } from './getState';
 import { protectedListMyVenueNotificationsRoute } from './listMine';
+import { publicVenueNotificationRoutes } from './public-unsubscribe';
 import { protectedPutVenueFollowRoute } from './putFollow';
 import { protectedPutVenueEventSubscriptionRoute } from './putSubscription';
 
@@ -26,4 +28,8 @@ venues.route('/', protectedGetVenueFollowersSummaryRoute);
 const mine = createRouter();
 mine.route('/', protectedListMyVenueNotificationsRoute);
 
-export { mine as protectedMyVenueNotificationRoutes, venues as protectedVenueNotificationRoutes };
+export {
+    mine as protectedMyVenueNotificationRoutes,
+    publicVenueNotificationRoutes,
+    venues as protectedVenueNotificationRoutes
+};

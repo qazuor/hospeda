@@ -1,0 +1,52 @@
+---
+/**
+ * @file [lang]/avisos/baja-confirmada/index.astro
+ * @description Landing page of the one-click unsubscribe of the venue notices
+ * (HOS-2267 6.5, reused by HOS-2268 and HOS-2269).
+ *
+ * `GET /api/v1/public/venue-notifications/unsubscribe` redirects here once the
+ * subscription or follow is closed, or with `?reason=invalid` when the token was
+ * bad (nothing was changed). The URL carries no credential.
+ *
+ * Session-blind (reads no session, no cookies), noindex. Text lives in
+ * `venue.noticeUnsubscribe.*`.
+ */
+
+import StatusPage from '@/components/shared/StatusPage.astro';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { AlertCircleIcon, MailIcon } from '@repo/icons';
+
+const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
+const { t } = createTranslations(lang);
+
+const invalid = (Astro.url.searchParams.get('reason') ?? '').trim() === 'invalid';
+
+const pageTitle = t(
+    invalid ? 'venue.noticeUnsubscribe.invalidTitle' : 'venue.noticeUnsubscribe.title'
+);
+const pageDescription = t(
+    invalid ? 'venue.noticeUnsubscribe.invalidDescription' : 'venue.noticeUnsubscribe.description'
+);
+const manageLink = t('venue.noticeUnsubscribe.manageLink');
+const homeLink = t('venue.noticeUnsubscribe.homeLink');
+---
+
+<DefaultLayout
+    locale={lang}
+    title={pageTitle}
+    description={pageDescription}
+    noindex={true}
+>
+    <StatusPage
+        variant={invalid ? 'error' : 'info'}
+        Icon={invalid ? AlertCircleIcon : MailIcon}
+        title={pageTitle}
+        description={pageDescription}
+        hideBlob
+    >
+        <a slot="actions" href={`/${lang}/mi-cuenta/avisos-de-locales/`}>{manageLink}</a>
+        <a slot="footer" href={`/${lang}/`}>{homeLink}</a>
+    </StatusPage>
+</DefaultLayout>

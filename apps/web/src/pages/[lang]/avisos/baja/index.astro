@@ -1,0 +1,57 @@
+---
+/**
+ * @file [lang]/avisos/baja/index.astro
+ * @description Unsubscribe confirmation page of the venue notices (HOS-2267 6.5).
+ *
+ * Target of `GET /api/v1/public/venue-notifications/unsubscribe`, the link of
+ * every venue notice mail. Opening it NEVER unsubscribes: mail scanners prefetch
+ * links. The VenueNoticeUnsubscribeConfirm island POSTs to the API only when the
+ * person clicks, then goes to `baja-confirmada` (`?reason=invalid` on a bad token).
+ *
+ * Session-blind (reads no session, no cookies), noindex. Text lives in
+ * `venue.noticeUnsubscribe.*`.
+ */
+
+import StripNewsletterToken from '@/components/newsletter/StripNewsletterToken.astro';
+import StatusPage from '@/components/shared/StatusPage.astro';
+import {
+    VENUE_NOTICE_UNSUBSCRIBE_TOKEN_KEY,
+    VenueNoticeUnsubscribeConfirm
+} from '@/components/venue/VenueNoticeUnsubscribeConfirm.client';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { MailIcon } from '@repo/icons';
+
+const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
+const { t } = createTranslations(lang);
+
+const token = (Astro.url.searchParams.get('token') ?? '').trim();
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const pageTitle = t('venue.noticeUnsubscribe.confirmTitle');
+const pageDescription = t('venue.noticeUnsubscribe.confirmDescription');
+const keepLink = t('venue.noticeUnsubscribe.keepLink');
+---
+
+<DefaultLayout
+    locale={lang}
+    title={pageTitle}
+    description={pageDescription}
+    noindex={true}
+>
+    <StripNewsletterToken slot="head-early" storageKey={VENUE_NOTICE_UNSUBSCRIBE_TOKEN_KEY} />
+    <StatusPage
+        variant="info"
+        Icon={MailIcon}
+        title={pageTitle}
+        description={pageDescription}
+        hideBlob
+    >
+        <div slot="actions">
+            <VenueNoticeUnsubscribeConfirm client:load token={token} locale={lang} />
+        </div>
+        <a slot="footer" href={`/${lang}/`}>{keepLink}</a>
+    </StatusPage>
+</DefaultLayout>
