@@ -1,0 +1,51 @@
+/* VenueFollowButton.module.css — «Seguir» button of the venue detail header (HOS-2266). */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2, 8px);
+    font-family: var(--font-sans);
+}
+
+.button,
+.buttonActive {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2, 8px);
+    min-height: 2.5rem;
+    padding: 8px 16px;
+    border: 1px solid var(--brand-primary);
+    border-radius: var(--radius-md, 8px);
+    background: transparent;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--brand-primary);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.buttonActive {
+    background: var(--brand-primary);
+    color: var(--core-background, #fff);
+}
+
+.button:hover,
+.button:focus-visible {
+    background: var(--brand-primary);
+    color: var(--core-background, #fff);
+}
+
+.button:disabled,
+.buttonActive:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.notice {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--core-muted-foreground);
+}

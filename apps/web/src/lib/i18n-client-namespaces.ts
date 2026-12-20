@@ -109,6 +109,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-3058 — named by `ReferralsPanel.client.tsx`.
     'account.referrals',
     // HOS-2275 — named by `MyReservationsList.client.tsx`.
+    'account.venueFollowers',
     'account.venueReservations',
     // HOS-2277 — named by `MyGroupMemberships.client.tsx`.
     'account.groups',

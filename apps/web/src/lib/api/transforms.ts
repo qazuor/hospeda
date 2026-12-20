@@ -3128,6 +3128,8 @@ export function toVenueDetailPageProps({
         rating: parsePublicDimensionRatings(item.rating),
         reviewSectionStates: parsePublicReviewSectionStates(item.reviewSectionStates),
         reservationsEnabled: item.reservationsEnabled === true,
+        // HOS-2266: fail-closed. Only the API's `true` mounts the «Seguir»/«Avisame» islands.
+        notificationsEnabled: item.notificationsEnabled === true,
         reservationKinds: parseReservationKinds(item.reservationKinds),
         // HOS-2277 / HOS-2278: fail-closed, like the kinds above.
         groupReservationsEnabled: item.groupReservationsEnabled === true,
