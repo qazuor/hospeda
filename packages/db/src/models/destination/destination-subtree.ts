@@ -59,6 +59,36 @@ function isPublicDestination(alias: string): SQL<unknown> {
 }
 
 /**
+ * Builds "the `destinations` row being read is PUBLIC, and so is every
+ * destination above it" (HOS-3169).
+ *
+ * A destination the public can see is live, clears
+ * {@link DESTINATION_SUBTREE_PUBLIC_FLOOR}, AND has no hidden ancestor: a city
+ * under a hidden department is not public, and serving it would also leak the
+ * hidden department's slug and id through its `path` / `pathIds`.
+ *
+ * Unlike {@link buildDestinationSubtreeCondition}, which only looks between a
+ * subtree root and its rows, this predicate walks the WHOLE ancestor chain
+ * (`path_ids` holds every ancestor id, root first). It references the outer
+ * `destinations` table directly, so it is meant for plain `select().from(destinations)`
+ * queries (the destination model's `findAll`, `count` and hierarchy reads),
+ * never for Drizzle's relational query API.
+ *
+ * @returns The SQL predicate, ready to be AND-ed with the caller's conditions.
+ */
+export function buildPublicDestinationCondition(): SQL<unknown> {
+    return sql<unknown>`(${destinations.deletedAt} IS NULL
+        AND ${destinations.visibility} = ${DESTINATION_SUBTREE_PUBLIC_FLOOR.visibility}
+        AND ${destinations.lifecycleState} = ${DESTINATION_SUBTREE_PUBLIC_FLOOR.lifecycleState}
+        AND ${destinations.moderationState} = ${DESTINATION_SUBTREE_PUBLIC_FLOOR.moderationState}
+        AND NOT EXISTS (
+            SELECT 1 FROM ${destinations} AS "ancestry_destination"
+            WHERE strpos(${destinations.pathIds}, "ancestry_destination"."id"::text) > 0
+              AND NOT ${isPublicDestination('ancestry_destination')}
+        ))`;
+}
+
+/**
  * Builds `column IN (<ids of every public destination in the public subtree of ancestorId>)`.
  *
  * The ancestor itself is part of its subtree. An unknown, deleted or non-public
