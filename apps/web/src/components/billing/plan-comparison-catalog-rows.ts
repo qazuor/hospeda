@@ -178,7 +178,10 @@ const VENUE_CATALOG_PRESENTATION = {
             rowId: 'listingPromotions',
             labelKey: 'billing.comparison.row.listingPromotions',
             descKey: 'billing.comparison.rowDesc.listingPromotions',
-            icon: COMPARISON_ROW_ICONS.promotions
+            icon: COMPARISON_ROW_ICONS.promotions,
+            // The grant lives in a seed data-migration (HOS-2705), not in the baseline catalog:
+            // the row appears once the loaded plans include it, never as a false «no incluido».
+            hideUntilGranted: true
         }
     },
     faqs: {},
@@ -242,7 +245,10 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
             rowId: 'listingPromotions',
             labelKey: 'billing.comparison.row.listingPromotions',
             descKey: 'billing.comparison.rowDesc.listingPromotions',
-            icon: COMPARISON_ROW_ICONS.promotions
+            icon: COMPARISON_ROW_ICONS.promotions,
+            // The grant lives in a seed data-migration (HOS-2705), not in the baseline catalog:
+            // the row appears once the loaded plans include it, never as a false «no incluido».
+            hideUntilGranted: true
         }
     },
     faqs: {},
