@@ -31,4 +31,10 @@ export interface ExperienceHookState extends ListingHookState {
      * Experience entity data captured before restore for post-restore side effects.
      */
     restoredExperience?: { ownerId?: string; slug?: string };
+    /**
+     * Additional destination ids captured by `_beforeCreate` / `_beforeUpdate`
+     * and written by `_afterCreate` / `_afterUpdate` (HOS-2640). `undefined`
+     * means the write did not touch the set.
+     */
+    pendingAdditionalDestinationIds?: readonly string[];
 }
