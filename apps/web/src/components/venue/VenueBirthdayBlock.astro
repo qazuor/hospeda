@@ -1,0 +1,57 @@
+---
+/**
+ * @file VenueBirthdayBlock.astro
+ * @description "Festejá tu cumple acá" (HOS-2278): the birthday benefit of a venue,
+ * shown on the public listing like a sign. The benefit is claimed at the venue and does
+ * not need an accepted reservation (owner decision #44).
+ *
+ * Rendered by `[slug].astro` ONLY when the payload carries `birthdayBenefit` (the API
+ * withholds it for a venue whose plan lacks the key, so the page never shows a benefit it
+ * cannot honour). It names no plan and reads no session, so the page stays cacheable and
+ * session-blind. Every text is plain text: Astro escapes the owner's words.
+ *
+ * Its button is a same-page link to the wrapper the page puts around the booking island
+ * (`id="reservar-cumple"`); the island reads that hash and opens the form with the birthday box checked. The button is
+ * offered only when the venue takes reservations (`canReserve`).
+ */
+import { ConfettiIcon } from '@repo/icons';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { BIRTHDAY_BOOKING_HASH, type VenueBirthdayBenefitView } from '@/lib/venue-reservations/birthday-benefit';
+import styles from './VenueBirthdayBlock.module.css';
+
+interface Props {
+    readonly benefit: VenueBirthdayBenefitView;
+    readonly locale: SupportedLocale;
+    /** The venue takes reservations: offer the "Reservar para mi cumple" button. */
+    readonly canReserve: boolean;
+}
+
+const { benefit, locale, canReserve } = Astro.props;
+const { t } = createTranslations(locale);
+const days = benefit.validWeekdays
+    ? benefit.validWeekdays.map((day) => t(`venue.birthday.weekdays.${day}`)).join(', ')
+    : null;
+---
+
+<section class={styles.block} aria-labelledby="venue-birthday-title" data-testid="venue-birthday-block">
+    <h2 id="venue-birthday-title" class={styles.heading}>
+        <ConfettiIcon size={24} className={styles.icon} aria-hidden="true" />
+        {t('venue.birthday.block.title')}
+    </h2>
+    <p class={styles.benefit}>{benefit.title}</p>
+    {benefit.description && <p class={styles.description}>{benefit.description}</p>}
+    <ul class={styles.conditions}>
+        {benefit.minPartySize !== null && (
+            <li>{t('venue.birthday.block.minParty', undefined, { count: benefit.minPartySize })}</li>
+        )}
+        {days && <li>{t('venue.birthday.block.days', undefined, { days })}</li>}
+        {benefit.requiresId && <li>{t('venue.birthday.block.requiresId')}</li>}
+        <li>{t('venue.birthday.block.claimAtVenue')}</li>
+    </ul>
+    {canReserve && (
+        <a href={BIRTHDAY_BOOKING_HASH} class={styles.cta}>
+            {t('venue.birthday.block.cta')}
+        </a>
+    )}
+</section>

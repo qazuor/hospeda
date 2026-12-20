@@ -57,14 +57,15 @@ describe('buildVenueEditorSections: the vertical split', () => {
         // Asserted as an exact list rather than N `toContain`s so a FOURTH cannot
         // be added without this failing and someone deciding whether an
         // experience should have it. `promotions` is shared since HOS-2705.
-        // HOS-2275: `reservations` (venue only, last in the catalog order).
+        // HOS-2275: `reservations`; HOS-2277/2278: `birthday` (venue only, last in the catalog order).
         expect(extra).toEqual([
             'location',
             'menu',
             'dailySpecials',
             'venueEvents',
             'nightInfo',
-            'reservations'
+            'reservations',
+            'birthday'
         ]);
     });
 

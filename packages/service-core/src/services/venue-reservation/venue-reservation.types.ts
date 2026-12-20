@@ -27,16 +27,29 @@ export interface VenueReservationWithVenue {
     readonly venue: VenueReservationVenueRef;
 }
 
+/**
+ * A group member whose seat a cancellation released. The API layer emails each
+ * one; nothing of the panel or the guest view carries these ids.
+ */
+export interface VenueReservationAffectedMember {
+    readonly userId: string;
+    readonly displayName: string | null;
+}
+
 /** An owner-side transition's result: the row, its venue and the panel view of it. */
 export interface VenueReservationOwnerResult extends VenueReservationWithVenue {
     /** The reservation as the venue's panel reads it (never the email). */
     readonly ownerView: VenueReservationOwnerView;
+    /** Members moved out of the group by a cancel (HOS-2277); empty otherwise. */
+    readonly affectedMembers: readonly VenueReservationAffectedMember[];
 }
 
 /** A guest-side result: the row, its venue and the guest's own view of it. */
 export interface VenueReservationGuestResult extends VenueReservationWithVenue {
     /** The reservation as the guest reads it in "Mi cuenta". */
     readonly guestView: VenueReservationGuestView;
+    /** Members moved out of the group by a cancel (HOS-2277); empty otherwise. */
+    readonly affectedMembers: readonly VenueReservationAffectedMember[];
 }
 
 /** Result of one expiry sweep. */

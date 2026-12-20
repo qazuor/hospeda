@@ -1,8 +1,9 @@
 /**
  * PUT /api/v1/protected/venues/:id/reservation-settings (HOS-2275, T-4)
  *
- * Sets the venue's nightly capacity (1 to 5000 people) and whether reservations
- * are on. Creates the setting on first use.
+ * Sets the venue's nightly capacity (1 to 5000 people), whether reservations
+ * are on and, optionally, whether the venue accepts named groups (`allowsGroups`,
+ * HOS-2277). Creates the setting on first use.
  *
  * ## Gating (spec 6.4)
  *
@@ -11,6 +12,11 @@
  * answers 403 `ENTITLEMENT_REQUIRED` (AC-2). After a downgrade the capacity
  * cannot be edited. A listing that is not the caller's answers 404 (the pipeline
  * decides it, and the service checks ownership again).
+ *
+ * `allowsGroups: true` additionally needs the owner's `venue_group_reservations`
+ * key: the route's section gate is `reservations`, so the extra check is the
+ * service's, through the `isOwnerGroupEntitled` callback (403 `ENTITLEMENT_REQUIRED`).
+ * `false` is always allowed.
  *
  * @module routes/venue/protected/putReservationSettings
  */
@@ -26,6 +32,7 @@ import { z } from 'zod';
 import { unwrapReservationResult } from '../../../lib/venue-reservation-http';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { isOwnerGroupEntitled } from '../../../utils/venue-group-entitlement';
 import { RESERVATIONS_SECTION_ID } from './getReservationSettings';
 
 let serviceInstance: VenueReservationService | undefined;
@@ -50,7 +57,9 @@ export async function handlePutReservationSettings(
         result: await service().configureCapacity({
             actor: getActorFromContext(ctx),
             venueId: params.id as string,
-            input: body
+            input: body,
+            // Turning `allowsGroups` ON needs the group key (HOS-2277); OFF never asks.
+            isOwnerGroupEntitled
         })
     });
     return { settings: data };
@@ -62,7 +71,7 @@ export const protectedPutVenueReservationSettingsRoute = createProtectedRoute({
     path: '/{id}/reservation-settings',
     summary: 'Set the reservation settings of a venue listing',
     description:
-        'Sets the nightly capacity (1 to 5000 people) and whether reservations are on. Owner-only. Requires the venue_reservations entitlement: a plan without it answers 403 ENTITLEMENT_REQUIRED. Lowering the capacity never touches reservations that already exist.',
+        'Sets the nightly capacity (1 to 5000 people), whether reservations are on and, optionally, allowsGroups. Owner-only. Requires the venue_reservations entitlement: a plan without it answers 403 ENTITLEMENT_REQUIRED. allowsGroups true also requires the venue_group_reservations entitlement (403 ENTITLEMENT_REQUIRED); false is always allowed. Lowering the capacity never touches reservations that already exist.',
     listingAccess: {
         vertical: VerticalEnum.VENUE,
         operation: 'EDIT',

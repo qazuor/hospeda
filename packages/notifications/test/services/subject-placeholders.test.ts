@@ -242,6 +242,31 @@ describe('Subject placeholders reach the inbox resolved (H-64 / H-75)', () => {
         });
     });
 
+    describe('venue groups (HOS-2277)', () => {
+        const kinds = [
+            NotificationType.VENUE_GROUP_JOINED,
+            NotificationType.VENUE_GROUP_MEMBER_CONFIRMED,
+            NotificationType.VENUE_GROUP_CANCELLED
+        ] as const;
+
+        it.each(kinds)('%s sends the localised subject the payload carries', async (type) => {
+            const subject = await sentSubject({
+                type,
+                ...basePayload,
+                locale: 'pt',
+                noticeSubject: 'Despedida de Sofi confirmada',
+                groupName: 'Despedida de Sofi',
+                venueName: 'Parrilla Don José',
+                serviceDate: '2026-12-26',
+                arrivalTime: '21:30',
+                actionUrl: 'https://hospeda.com.ar/pt/mi-cuenta/reservas/'
+            });
+
+            expect(subject).toBe('Despedida de Sofi confirmada');
+            expect(subject).not.toMatch(UNRESOLVED_PLACEHOLDER);
+        });
+    });
+
     describe('partner program (HOS-278 / HOS-377)', () => {
         it('PARTNER_REVOKED resolves partnerName', async () => {
             const subject = await sentSubject({

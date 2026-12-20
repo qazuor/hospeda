@@ -36,9 +36,11 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
 // venue_guest_list: HOS-2274 gates the nightlife `guestList` section before HOS-2283 grants the
 // key to the venue plans.
 // venue_reservations: HOS-2275 ships the venue reservations section before HOS-2283 grants it to a plan.
+// venue_group_reservations: HOS-2277 / HOS-2278 ship the `birthday` section before HOS-2283 grants it.
 const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
     'can_embed_video',
     'venue_reservations',
+    'venue_group_reservations',
     'venue_event_recurrence',
     'create_promotions',
     'can_use_rich_description',

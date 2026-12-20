@@ -263,8 +263,11 @@ import {
     publicVenueGuestListRoutes
 } from './venue-guest-list';
 import {
+    protectedMyVenueGroupMembershipRoutes,
     protectedMyVenueReservationRoutes,
-    protectedVenueReservationRoutes
+    protectedVenueGroupInviteRoutes,
+    protectedVenueReservationRoutes,
+    publicVenueGroupInviteRoutes
 } from './venue-reservation';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
@@ -411,6 +414,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/venues', publicVenueRoutes);
         // Venue event guest list public status (HOS-2274)
         app.route('/api/v1/public/venues', publicVenueGuestListRoutes);
+        // Group reservation invite page read (HOS-2277)
+        app.route('/api/v1/public/venue-group-invites', publicVenueGroupInviteRoutes);
         // Experience listings (SPEC-240 T-019)
         app.route('/api/v1/public/experiences', publicExperienceRoutes);
         // Partners program public listing (SPEC-271)
@@ -604,6 +609,12 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Table / VIP reservations, the guest's side (HOS-2275 T-5)
         app.route('/api/v1/protected/venue-reservations', protectedVenueReservationRoutes);
         app.route('/api/v1/protected/me/venue-reservations', protectedMyVenueReservationRoutes);
+        // Named group reservations: the invite join and the member's own groups (HOS-2277)
+        app.route('/api/v1/protected/venue-group-invites', protectedVenueGroupInviteRoutes);
+        app.route(
+            '/api/v1/protected/me/venue-group-memberships',
+            protectedMyVenueGroupMembershipRoutes
+        );
         // Experience listings (SPEC-240 T-020)
         app.route('/api/v1/protected/experiences', protectedExperienceRoutes);
         // Alliance applicant self-service: my own applications (HOS-278 AC-5)

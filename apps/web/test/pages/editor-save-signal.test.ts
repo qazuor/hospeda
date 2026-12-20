@@ -52,7 +52,9 @@ const ISLANDS: Readonly<Record<string, string>> = {
     // Estadísticas), so the save-bar signal is one hop down in `VenueEventsManager`.
     VenueEventsSection: 'src/components/venue/VenueEventsSection.client.tsx',
     VenueReservationSettingsForm:
-        'src/components/account/reservations/VenueReservationSettingsForm.client.tsx'
+        'src/components/account/reservations/VenueReservationSettingsForm.client.tsx',
+    VenueBirthdayBenefitForm:
+        'src/components/account/reservations/VenueBirthdayBenefitForm.client.tsx'
 };
 
 const EDITORS: readonly {
@@ -100,11 +102,12 @@ const PAGES = EDITORS.flatMap(({ dir, registries }) =>
 );
 
 describe('editor save signal per page (HOS-2487, AC-3)', () => {
-    it('covers all 34 section pages', () => {
+    it('covers all 35 section pages', () => {
         // 31 + `reputacion` (HOS-3048: venue/experience external reputation).
         // 32 + `salidas` (HOS-1040: experience scheduled departures).
         // 34 = 33 + `reservas` (HOS-2275: venue table and VIP reservation capacity).
-        expect(PAGES).toHaveLength(34);
+        // 35 = 34 + `cumpleanos` (HOS-2278: the venue birthday benefit).
+        expect(PAGES).toHaveLength(35);
     });
 
     it('the shell mounts the shared chip for auto and bar sections, preserving SSR', () => {

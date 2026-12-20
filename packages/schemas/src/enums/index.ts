@@ -219,6 +219,8 @@ export * from './venue-entry-kind.enum.js';
 export * from './venue-entry-kind.schema.js';
 export * from './venue-reservation-kind.enum.js';
 export * from './venue-reservation-kind.schema.js';
+export * from './venue-reservation-member-status.enum.js';
+export * from './venue-reservation-member-status.schema.js';
 export * from './venue-reservation-status.enum.js';
 export * from './venue-reservation-status.schema.js';
 export * from './venue-type.enum.js';

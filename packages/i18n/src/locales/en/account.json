@@ -3074,6 +3074,37 @@
         "yourNote": "Your note: {{note}}",
         "pendingHint": "The venue replies within 24 hours.",
         "viewVenue": "View the venue",
-        "guestListHeading": "Guest lists"
+        "guestListHeading": "Guest lists",
+        "birthdayNotice": "You told the venue it's a birthday.",
+        "group": {
+            "share": "Share link",
+            "copied": "We copied the link.",
+            "closeLink": "Close link",
+            "closedNow": "We closed the link. Nobody else can join.",
+            "closeFailed": "We couldn't close the link. Please try again.",
+            "linkClosed": "The link is closed.",
+            "linkLabel": "Group link",
+            "membersLabel": "People who confirmed",
+            "members_one": "{{count}} person confirmed",
+            "members_other": "{{count}} people confirmed",
+            "noMembers": "Nobody has confirmed yet.",
+            "shareText": "Join {{name}}: confirm you're coming."
+        }
+    },
+    "groups": {
+        "title": "Groups I joined",
+        "loading": "Loading your groups...",
+        "empty": "You haven't joined any group yet.",
+        "errorTitle": "We couldn't load your groups",
+        "leave": "Leave group",
+        "left": "You left the group.",
+        "leaveFailed": "We couldn't take you out of the group. Please try again.",
+        "leaveTooLate": "You can no longer leave: arrival is less than 2 hours away.",
+        "status": {
+            "CONFIRMED": "Confirmed",
+            "LEFT": "You left",
+            "CANCELLED_BY_VENUE": "Cancelled by the venue",
+            "CANCELLED_BY_ORGANIZER": "Cancelled by the organizer"
+        }
     }
 }

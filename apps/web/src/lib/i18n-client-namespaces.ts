@@ -110,6 +110,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'account.referrals',
     // HOS-2275 — named by `MyReservationsList.client.tsx`.
     'account.venueReservations',
+    // HOS-2277 — named by `MyGroupMemberships.client.tsx`.
+    'account.groups',
     'account.reviews',
     'account.searchHistory',
     'account.setPassword',
@@ -358,6 +360,9 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'venue.editOwn',
     // HOS-2275: the booking island, the owner's panel and the capacity form.
     'venue.reservations',
+    // HOS-2277 / HOS-2278: groups (booking, join page, settings, panel) and the birthday benefit.
+    'venue.group',
+    'venue.birthday',
     // HOS-822 — venue half of the shared listing-type source above.
     'venue.types',
     // HOS-1828 — the create form and the owner's editor show the selected

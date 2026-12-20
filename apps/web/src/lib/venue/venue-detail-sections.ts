@@ -56,6 +56,8 @@ export const VENUE_DETAIL_SECTION_BODY = {
     promotions: true,
     // HOS-2275: painted by the booking island (a fixed block), not by the catalog-ordered body.
     reservations: false,
+    // HOS-2278: the "Festejá tu cumple acá" sign is a fixed block, not a catalog-ordered body block.
+    birthday: false,
     faqs: true,
     nightInfo: true,
     // HOS-2274: the public sign-up is a client island on the event card, not a catalog body block.

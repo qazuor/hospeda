@@ -50,6 +50,7 @@ import { hasVenuePublicContact } from '@/lib/venue-contact';
 // venue/experience copy would fork that contract for no gain.
 import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
+import VenueBirthdayBlock from '@/components/venue/VenueBirthdayBlock.astro';
 import VenueEventsCta from '@/components/venue/VenueEventsCta.astro';
 import { VenueReservationButton } from '@/components/venue/reservations/VenueReservationButton.client';
 import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
@@ -505,6 +506,10 @@ const hasOffersSection = hasVenueOffersContent({ venue, showEventsCta });
 // only needs the public boolean and the kinds the venue offers, so it stays session-blind.
 const reservationKinds = venue.reservationKinds ?? [];
 const showReservations = venue.reservationsEnabled === true && reservationKinds.length > 0;
+// HOS-2277 / HOS-2278: both come from the public payload only (the API withholds them when the
+// owner's plan lacks the key), so the page reads no session and names no plan.
+const groupEnabled = showReservations && venue.groupReservationsEnabled === true;
+const birthdayBenefit = venue.birthdayBenefit ?? null;
 const hasSummarySection = Boolean(venue.priceRange || barPhoneHref || venue.contactInfo?.workEmail) || contactMode.kind !== 'none' || showReservations;
 const hasPoliciesSection = hasHouseRules({ policies: houseRulePolicies, locale });
 const sectionTabs = buildListingSectionTabs({
@@ -685,16 +690,26 @@ const headerProps = {
                     fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
             )}
             {showReservations && (
-                <VenueReservationButton
-                    client:visible
-                    venueId={venue.id}
-                    venueName={venue.name}
-                    locale={locale}
-                    kinds={reservationKinds}
-                    signInHref={reviewSignInHref}
-                />
+                <div id="reservar-cumple">
+                    <VenueReservationButton
+                        client:visible
+                        venueId={venue.id}
+                        venueName={venue.name}
+                        locale={locale}
+                        kinds={reservationKinds}
+                        signInHref={reviewSignInHref}
+                        groupEnabled={groupEnabled}
+                        birthdayBenefit={birthdayBenefit}
+                    />
+                </div>
             )}
         </ListingDetailSlot>
+        )}
+
+        <!-- HOS-2278: the birthday sign. Right after the booking summary and far from the
+             «Aceptamos eventos» CTA (slot 4), which it must not be mistaken for. -->
+        {birthdayBenefit && (
+            <VenueBirthdayBlock benefit={birthdayBenefit} locale={locale} canReserve={showReservations} />
         )}
 
         <!-- Slot 3: description with «Leer más». -->

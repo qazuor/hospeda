@@ -19,6 +19,7 @@ import type {
     PublicDimensionRatings,
     PublicReviewSectionStates
 } from '../lib/venue/review-dimensions-view';
+import type { VenueBirthdayBenefitView } from '../lib/venue-reservations/birthday-benefit';
 
 // Re-export UI types from split file for backward compatibility
 export type {
@@ -1399,6 +1400,17 @@ export interface VenueDetailData extends VenueCardData {
     readonly reservationsEnabled?: boolean;
     /** HOS-2275: the kinds the booking form offers (`TABLE` food, `VIP` nightlife). */
     readonly reservationKinds?: readonly ('TABLE' | 'VIP')[];
+    /**
+     * HOS-2277: whether the booking form offers "Es un grupo". A bare boolean published by
+     * the API (reservations on, the venue accepts groups and its plan allows them); `false`
+     * when absent so a payload cached before the field existed offers nothing.
+     */
+    readonly groupReservationsEnabled?: boolean;
+    /**
+     * HOS-2278: the birthday benefit "sign", resolved to the page locale; `null` when the venue
+     * has none or the API withheld it. It renders the "Festejá tu cumple acá" block.
+     */
+    readonly birthdayBenefit?: VenueBirthdayBenefitView | null;
     /** Social network links provided by the owner. */
     readonly socialNetworks: VenueSocialNetworks | null;
     /** SEO metadata fields. */

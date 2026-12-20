@@ -26,6 +26,8 @@ import {
     UsageConfirmationRequest,
     UsageConfirmed,
     UsageRejected,
+    VenueGroupNotice,
+    type VenueGroupNoticeKind,
     VenueReservationNotice,
     type VenueReservationNoticeKind,
     VipPromotionsPaused,
@@ -47,6 +49,7 @@ import type {
     ListingReviewReceivedPayload,
     PartnerMentionsLoggedPayload,
     PartnerRevokedPayload,
+    VenueGroupNoticePayload,
     VenueReservationNoticePayload,
     VipPromotionsPausedPayload,
     VipPromotionsWeeklyDigestPayload
@@ -70,6 +73,25 @@ const venueReservationSelector =
             guestName: p.guestName,
             shortCode: p.shortCode,
             decisionNote: p.decisionNote,
+            actionUrl: p.actionUrl
+        });
+    };
+
+/** Renders one of the three group notices (HOS-2277). */
+const venueGroupSelector =
+    (kind: VenueGroupNoticeKind): NotificationTemplateSelector =>
+    ({ payload }) => {
+        const p = payload as VenueGroupNoticePayload;
+        return VenueGroupNotice({
+            kind,
+            locale: p.locale,
+            recipientName: payload.recipientName,
+            groupName: p.groupName,
+            venueName: p.venueName,
+            serviceDate: p.serviceDate,
+            arrivalTime: p.arrivalTime,
+            memberName: p.memberName,
+            cancelledBy: p.cancelledBy,
             actionUrl: p.actionUrl
         });
     };
@@ -215,6 +237,9 @@ export const COMMUNITY_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
     venue_reservation_expired: venueReservationSelector('expired'),
     venue_reservation_cancelled_by_venue: venueReservationSelector('cancelledByVenue'),
     venue_reservation_cancelled_by_guest: venueReservationSelector('cancelledByGuest'),
+    venue_group_joined: venueGroupSelector('joined'),
+    venue_group_member_confirmed: venueGroupSelector('memberConfirmed'),
+    venue_group_cancelled: venueGroupSelector('cancelled'),
     listing_review_received: ({ payload }) => {
         const { recipientName } = payload;
         const p = payload as ListingReviewReceivedPayload;

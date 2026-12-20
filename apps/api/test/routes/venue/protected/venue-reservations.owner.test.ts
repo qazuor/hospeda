@@ -40,7 +40,8 @@ const mocks = vi.hoisted(() => ({
     effectiveSet: vi.fn(),
     accepted: vi.fn(async () => undefined),
     rejected: vi.fn(async () => undefined),
-    cancelledByVenue: vi.fn(async () => undefined)
+    cancelledByVenue: vi.fn(async () => undefined),
+    groupCancelled: vi.fn(async () => undefined)
 }));
 
 vi.mock('@repo/service-core', async (original) =>
@@ -59,7 +60,9 @@ vi.mock('../../../../src/lib/venue-reservation-notifications', () => ({
     notifyReservationRejected: mocks.rejected,
     notifyReservationExpired: vi.fn(async () => undefined),
     notifyReservationCancelledByVenue: mocks.cancelledByVenue,
-    notifyReservationCancelledByGuest: vi.fn(async () => undefined)
+    notifyReservationCancelledByGuest: vi.fn(async () => undefined),
+    notifyGroupCancelled: mocks.groupCancelled,
+    notifyGroupJoined: vi.fn(async () => undefined)
 }));
 
 const { protectedVenueRoutes } = await import('../../../../src/routes/venue/protected/index');
@@ -182,7 +185,8 @@ describe('reservation settings', () => {
         expect((await put.json()).data.settings).toEqual({
             venueId: VENUE,
             totalCapacity: 40,
-            isEnabled: true
+            isEnabled: true,
+            allowsGroups: false
         });
         expect((await get.json()).data.settings).toMatchObject({ totalCapacity: 40 });
     });

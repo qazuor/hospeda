@@ -21,6 +21,7 @@
 
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { MyGuestListEntries } from '@/components/account/MyGuestListEntries.client';
+import { MyGroupMemberships } from '@/components/account/reservations/MyGroupMemberships.client';
 import { MyReservationsList } from '@/components/account/reservations/MyReservationsList.client';
 import { PageHeader } from '@/components/account/ui';
 import AccountLayout from '@/layouts/AccountLayout.astro';
@@ -67,6 +68,7 @@ const description = t(
 );
 const guestListHeading = t('account.venueReservations.guestListHeading');
 const tableVipHeading = t('account.venueReservations.title');
+const groupsHeading = t('account.groups.title');
 ---
 
 <AccountLayout
@@ -93,5 +95,10 @@ const tableVipHeading = t('account.venueReservations.title');
             initialItems={items}
             loadFailed={loadFailed}
         />
+    </section>
+
+    <section aria-labelledby="reservas-groups">
+        <h2 id="reservas-groups">{groupsHeading}</h2>
+        <MyGroupMemberships client:load locale={locale} />
     </section>
 </AccountLayout>

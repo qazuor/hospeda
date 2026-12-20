@@ -42,7 +42,6 @@
 {"anchor":"entitlement:venue_event_notifications","kind":"no-user-surface","reason":"HOS-2259: key declared ahead of its feature and granted to no plan, so it has no owner-facing surface yet. Replace this exemption with article coverage when the feature ships."},
 {"anchor":"entitlement:venue_event_recurrence","kind":"no-user-surface","reason":"HOS-2259: key declared ahead of its feature and granted to no plan, so it has no owner-facing surface yet. Replace this exemption with article coverage when the feature ships."},
 {"anchor":"entitlement:venue_event_stats","kind":"no-user-surface","reason":"HOS-2259: key declared ahead of its feature and granted to no plan, so it has no owner-facing surface yet. Replace this exemption with article coverage when the feature ships."},
-{"anchor":"entitlement:venue_group_reservations","kind":"no-user-surface","reason":"HOS-2259: key declared ahead of its feature and granted to no plan, so it has no owner-facing surface yet. Replace this exemption with article coverage when the feature ships."},
 {"anchor":"entitlement:view_advanced_stats","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"host-dashboard"},
 {"anchor":"entitlement:vip_promotions_access","kind":"out-of-scope","reason":"Tourist key (NG-1), inventory part D §2."},
 {"anchor":"entitlement:vip_support","kind":"out-of-scope","reason":"Tourist key (NG-1), inventory part D §2."},

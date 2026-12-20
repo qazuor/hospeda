@@ -2696,6 +2696,9 @@
         },
         "slugRedirectEntityType": {
             "invalid": "Tipo de entidade do redirecionamento de slug inválido"
+        },
+        "venueReservationMemberStatus": {
+            "invalid": "O status do integrante não é válido"
         }
     },
     "event": {
@@ -3736,11 +3739,21 @@
         }
     },
     "venueReservation": {
+        "allowsGroups": {
+            "invalid": "O valor de grupos não é válido"
+        },
         "contactName": {
             "invalid": "O nome não é válido"
         },
         "date": {
             "format": "A data deve ter o formato AAAA-MM-DD"
+        },
+        "groupName": {
+            "invalid": "O nome do grupo deve ter entre 3 e 80 caracteres",
+            "noUrl": "O nome do grupo não pode incluir links"
+        },
+        "isBirthday": {
+            "invalid": "O valor de aniversário não é válido"
         },
         "isEnabled": {
             "invalid": "O valor de habilitação não é válido"
@@ -5539,6 +5552,28 @@
         },
         "tagIds": {
             "max": "Etiquetas demais para um código QR: o máximo é {{max}}"
+        }
+    },
+    "venueBirthdayBenefit": {
+        "description": {
+            "max": "A descrição não pode ultrapassar {{max}} caracteres",
+            "required": "A descrição em espanhol é obrigatória"
+        },
+        "isActive": {
+            "invalid": "O valor de ativo não é válido"
+        },
+        "minPartySize": {
+            "range": "O mínimo de pessoas deve estar entre 2 e 50"
+        },
+        "requiresId": {
+            "invalid": "O valor de pedir documento não é válido"
+        },
+        "title": {
+            "max": "O título não pode ultrapassar {{max}} caracteres",
+            "required": "O título em espanhol é obrigatório"
+        },
+        "validWeekdays": {
+            "invalid": "Os dias não são válidos: escolha entre 1 e 7 dias diferentes"
         }
     }
 }

@@ -69,6 +69,7 @@ import {
     parsePublicDimensionRatings,
     parsePublicReviewSectionStates
 } from '../venue/review-dimensions-view';
+import { parseBirthdayBenefit } from '../venue-reservations/birthday-benefit';
 import { readHostedVideo } from './hosted-video';
 
 // Re-export types from canonical source for backward compatibility
@@ -3128,6 +3129,9 @@ export function toVenueDetailPageProps({
         reviewSectionStates: parsePublicReviewSectionStates(item.reviewSectionStates),
         reservationsEnabled: item.reservationsEnabled === true,
         reservationKinds: parseReservationKinds(item.reservationKinds),
+        // HOS-2277 / HOS-2278: fail-closed, like the kinds above.
+        groupReservationsEnabled: item.groupReservationsEnabled === true,
+        birthdayBenefit: parseBirthdayBenefit({ raw: item.birthdayBenefit, locale }),
         socialNetworks: normalizeSocialNetworks(item.socialNetworks),
         seo: seoObj
             ? {

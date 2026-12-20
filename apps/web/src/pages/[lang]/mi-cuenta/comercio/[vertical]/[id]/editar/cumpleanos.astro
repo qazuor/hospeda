@@ -1,0 +1,60 @@
+---
+/**
+ * @file editar/cumpleanos.astro
+ * @description The "Cumpleaños" section of the venue editor (HOS-2278): the ONE
+ * birthday benefit the venue shows on its listing like a sign.
+ *
+ * Venue only: the section is absent from the experience registry, so
+ * `resolveListingEditorPage` sends an experience request for this slug to the hub
+ * (the same mechanism `reservas.astro` relies on). The form owns its endpoint
+ * (`GET`/`PUT`/`DELETE .../birthday-benefit`) and its own buttons, so nothing here
+ * reaches the listing PATCH or its dirty tracking.
+ *
+ * The locked state comes from the resolver's section map: without the group
+ * reservations entitlement the form is replaced by the standard upsell.
+ *
+ * @route     /[lang]/mi-cuenta/comercio/[vertical]/[id]/editar/cumpleanos/
+ * @rendering SSR (prerender = false: authenticated, owner-scoped data)
+ */
+
+import { VenueBirthdayBenefitForm } from '@/components/account/reservations/VenueBirthdayBenefitForm.client';
+import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
+import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
+import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
+import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
+import { createTranslations } from '@/lib/i18n';
+import { resolveVenueUpsellPlans } from '@/lib/venue/section-upsell-plan';
+
+export const prerender = false;
+const denied = guardVenueOrExperienceArea({ astro: Astro });
+if (denied) return denied;
+
+const resolution = await resolveListingEditorPage({ astro: Astro, sectionSlug: 'cumpleanos' });
+
+if (resolution.redirect) return resolution.redirect;
+if (resolution.error) return resolution.error;
+
+const { detail, locale, listingId, sectionId, registry, sectionStates } = resolution;
+const { t } = createTranslations(locale);
+const plans = await fetchAudiencePlans({ audience: 'venue' });
+const upsellPlans = resolveVenueUpsellPlans({ plans, t });
+const sectionState = sectionId ? (sectionStates[sectionId]?.state ?? 'available') : 'available';
+---
+
+<ListingEditorSectionLayout
+    locale={locale}
+    registry={registry}
+    listingId={listingId}
+    listingName={detail.name}
+    currentSectionId={sectionId}
+    currentSectionSlug="cumpleanos"
+    title={t('listing.owner.editor.sectionNav.birthday')}
+>
+    <VenueBirthdayBenefitForm
+        client:load
+        venueId={listingId}
+        locale={locale}
+        sectionState={sectionState === 'locked' ? 'locked' : 'available'}
+        upsellPlanName={upsellPlans.birthday}
+    />
+</ListingEditorSectionLayout>

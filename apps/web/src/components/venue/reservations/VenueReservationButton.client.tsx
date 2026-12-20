@@ -12,6 +12,13 @@
  * the API never publishes the capacity or a headcount. Sending the form is a
  * REQUEST: the venue answers within 24 hours, and the success message says so.
  *
+ * HOS-2277 / HOS-2278: when the venue accepts groups the form offers "Es un grupo" with a
+ * name, and when it has a birthday benefit it offers "Es mi cumpleaños" (see
+ * `ReservationExtrasFields`). The public "Festejá tu cumple acá" block opens this form with
+ * the birthday box already checked through the URL hash `#reservar-cumple` (read on mount and
+ * on `hashchange`): a hash survives the island not being hydrated yet when the visitor
+ * clicks, which a DOM event would not.
+ *
  * Hydration: the page MUST use `client:visible` (or `client:idle`).
  *
  * @module components/venue/reservations/VenueReservationButton
@@ -23,7 +30,10 @@ import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { translateApiError } from '@/lib/api-errors';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { buildUrl } from '@/lib/urls';
+import {
+    BIRTHDAY_BOOKING_HASH,
+    type VenueBirthdayBenefitView
+} from '@/lib/venue-reservations/birthday-benefit';
 import {
     bookingWindow,
     isDateInBookingWindow,
@@ -34,7 +44,12 @@ import {
     fetchReservationAvailability,
     requestReservation
 } from '@/lib/venue-reservations/reservations-api';
+import { GROUP_NAME_MAX, ReservationExtrasFields } from './ReservationExtrasFields';
+import { ReservationSuccess } from './ReservationSuccess';
 import styles from './VenueReservationButton.module.css';
+
+const GROUP_NAME_MIN = 3;
+const GROUP_PARTY_MIN = 2;
 
 const PARTY_MIN = 1;
 const PARTY_MAX = 50;
@@ -54,6 +69,10 @@ export interface VenueReservationButtonProps {
     readonly kinds: readonly ReservationKind[];
     /** Sign-in URL that returns to this page. */
     readonly signInHref: string;
+    /** HOS-2277: the venue accepts named groups. */
+    readonly groupEnabled?: boolean;
+    /** HOS-2278: the venue's birthday benefit, or `null`/absent when it has none. */
+    readonly birthdayBenefit?: VenueBirthdayBenefitView | null;
 }
 
 type AvailabilityState = 'idle' | 'checking' | 'available' | 'unavailable' | 'failed';
@@ -69,12 +88,13 @@ export function VenueReservationButton({
     venueName,
     locale,
     kinds,
-    signInHref
+    signInHref,
+    groupEnabled = false,
+    birthdayBenefit = null
 }: VenueReservationButtonProps) {
     const { t } = createTranslations(locale);
     const { user } = useAccountPermissions();
     const dialogRef = useRef<HTMLDialogElement>(null);
-    const feedbackRef = useRef<HTMLDivElement>(null);
     const alertRef = useRef<HTMLParagraphElement>(null);
 
     const [open, setOpen] = useState(false);
@@ -88,6 +108,10 @@ export function VenueReservationButton({
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [shortCode, setShortCode] = useState<string | null>(null);
+    const [isGroup, setIsGroup] = useState(false);
+    const [groupName, setGroupName] = useState('');
+    const [isBirthday, setIsBirthday] = useState(false);
+    const [sentAsGroup, setSentAsGroup] = useState(false);
 
     const now = new Date();
     const range = bookingWindow({ now });
@@ -129,11 +153,24 @@ export function VenueReservationButton({
         };
     }, [open, date, dateValid, partyValid, partyNumber, venueId]);
 
+    // The public birthday block links here with a hash: open with the box checked.
+    const signedIn = user !== null;
+    useEffect(() => {
+        if (!signedIn || !birthdayBenefit) return;
+        const openFromHash = () => {
+            if (window.location.hash !== BIRTHDAY_BOOKING_HASH) return;
+            setError(null);
+            setShortCode(null);
+            setIsBirthday(true);
+            setOpen(true);
+        };
+        openFromHash();
+        window.addEventListener('hashchange', openFromHash);
+        return () => window.removeEventListener('hashchange', openFromHash);
+    }, [signedIn, birthdayBenefit]);
+
     // Focus handling: the outcome (success or error) takes focus so a keyboard
     // or screen reader user lands on it.
-    useEffect(() => {
-        if (shortCode) feedbackRef.current?.focus();
-    }, [shortCode]);
     useEffect(() => {
         if (error) alertRef.current?.focus();
     }, [error]);
@@ -155,6 +192,15 @@ export function VenueReservationButton({
             if (!partyValid) return setError(t('venue.reservations.errors.partySizeInvalid'));
             if (normalizedPhone === null)
                 return setError(t('venue.reservations.errors.phoneInvalid'));
+            const asGroup = groupEnabled && isGroup;
+            const trimmedName = groupName.trim();
+            if (asGroup && partyNumber < GROUP_PARTY_MIN)
+                return setError(t('venue.group.booking.errors.partyTooSmall'));
+            if (
+                asGroup &&
+                (trimmedName.length < GROUP_NAME_MIN || trimmedName.length > GROUP_NAME_MAX)
+            )
+                return setError(t('venue.group.booking.errors.nameInvalid'));
 
             setSubmitting(true);
             setError(null);
@@ -166,12 +212,15 @@ export function VenueReservationButton({
                     time,
                     partySize: partyNumber,
                     phone: normalizedPhone,
-                    ...(note.trim() ? { note: note.trim() } : {})
+                    ...(note.trim() ? { note: note.trim() } : {}),
+                    ...(asGroup ? { groupName: trimmedName } : {}),
+                    ...(birthdayBenefit && isBirthday ? { isBirthday: true } : {})
                 }
             });
             setSubmitting(false);
 
             if (result.ok) {
+                setSentAsGroup(asGroup);
                 setShortCode(result.data.reservation.shortCode);
                 return;
             }
@@ -193,7 +242,12 @@ export function VenueReservationButton({
             );
         },
         [
+            birthdayBenefit,
             dateValid,
+            groupEnabled,
+            groupName,
+            isBirthday,
+            isGroup,
             kind,
             locale,
             note,
@@ -271,29 +325,11 @@ export function VenueReservationButton({
                     <p className={styles.notice}>{t('venue.reservations.requestNotice')}</p>
 
                     {shortCode ? (
-                        <div
-                            ref={feedbackRef}
-                            tabIndex={-1}
-                            role="status"
-                            aria-live="polite"
-                            className={styles.success}
-                        >
-                            <h4 className={styles.successTitle}>
-                                {t('venue.reservations.success.title')}
-                            </h4>
-                            <p>{t('venue.reservations.success.body')}</p>
-                            <p className={styles.code}>
-                                {t('venue.reservations.success.code', undefined, {
-                                    code: shortCode
-                                })}
-                            </p>
-                            <a
-                                className={styles.link}
-                                href={buildUrl({ locale, path: 'mi-cuenta/reservas' })}
-                            >
-                                {t('venue.reservations.success.viewMine')}
-                            </a>
-                        </div>
+                        <ReservationSuccess
+                            locale={locale}
+                            shortCode={shortCode}
+                            isGroup={sentAsGroup}
+                        />
                     ) : (
                         <form
                             className={styles.form}
@@ -383,6 +419,20 @@ export function VenueReservationButton({
                             >
                                 {availabilityText[availability]}
                             </p>
+
+                            <ReservationExtrasFields
+                                locale={locale}
+                                groupEnabled={groupEnabled}
+                                benefit={birthdayBenefit}
+                                isGroup={isGroup}
+                                groupName={groupName}
+                                isBirthday={isBirthday}
+                                partySize={partyValid ? partyNumber : 0}
+                                date={date}
+                                onGroupChange={setIsGroup}
+                                onGroupNameChange={setGroupName}
+                                onBirthdayChange={setIsBirthday}
+                            />
 
                             <label className={styles.field}>
                                 <span className={styles.label}>

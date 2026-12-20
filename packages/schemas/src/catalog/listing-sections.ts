@@ -238,6 +238,22 @@ export const LISTING_SECTIONS = {
             readOnlyFields: [],
             order: 18,
             group: 'content'
+        },
+        {
+            // HOS-2277 / HOS-2278: named group reservations and the birthday benefit. Like
+            // `reservations` it has NO venue-payload field; the routes are
+            // `/venues/{id}/birthday-benefit` and the `allowsGroups` switch of the reservation
+            // settings. Its resolved state is also the signal "the owner's plan has the group
+            // key" for the public projector and the web editor. Only writing needs the key:
+            // groups and benefit snapshots that already exist keep working after a downgrade.
+            id: 'birthday',
+            vertical: 'venue',
+            common: false,
+            entitlementKey: K.VENUE_GROUP_RESERVATIONS,
+            fields: [],
+            readOnlyFields: [],
+            order: 19,
+            group: 'content'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
     experience: [

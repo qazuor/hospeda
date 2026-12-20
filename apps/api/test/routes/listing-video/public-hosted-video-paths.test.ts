@@ -62,7 +62,8 @@ vi.mock('../../../src/utils/listing-access/listing-video-eligibility', () => ({
     canUploadListingVideo: async () => ({ eligible: mocks.eligible })
 }));
 vi.mock('../../../src/utils/public-listing-projector', () => ({
-    projectPublicListings: async ({ listings }: { listings: unknown[] }) => listings
+    projectPublicListings: async ({ listings }: { listings: unknown[] }) => listings,
+    hasBirthdayPlanHalf: () => false
 }));
 vi.mock('../../../src/utils/listing-catalog-relations', () => ({
     fetchVenueAmenities: vi.fn(async () => []),

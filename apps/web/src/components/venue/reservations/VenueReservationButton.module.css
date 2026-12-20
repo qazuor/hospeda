@@ -267,3 +267,29 @@
     color: var(--brand-primary-link);
     font-weight: 600;
 }
+
+/* HOS-2277 / HOS-2278: the optional group and birthday controls of the form. */
+.extras {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 8px);
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.birthdayInfo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1, 4px);
+    padding: var(--space-3, 12px);
+    border-radius: var(--radius-md, 0.625rem);
+    background-color: var(--surface-warm, var(--core-card));
+    border: 1px solid var(--border);
+}
+
+.warning {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--status-warning-fg, var(--core-foreground));
+}

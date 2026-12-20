@@ -40,6 +40,10 @@ export interface ReservationRequestInput {
     readonly partySize: number;
     readonly phone: string;
     readonly note?: string;
+    /** HOS-2277: makes the booking a named group (needs `partySize >= 2`). */
+    readonly groupName?: string;
+    /** HOS-2278: an optional notice to the venue that it is a birthday. */
+    readonly isBirthday?: boolean;
 }
 
 /** The owner's capacity configuration. */
@@ -47,6 +51,8 @@ export interface ReservationSettings {
     readonly venueId: string;
     readonly totalCapacity: number;
     readonly isEnabled: boolean;
+    /** HOS-2277: the venue accepts named groups. */
+    readonly allowsGroups?: boolean;
 }
 
 /** One service day of the venue panel. */
@@ -118,15 +124,20 @@ export function getReservationSettings({
 export function putReservationSettings({
     venueId,
     totalCapacity,
-    isEnabled
+    isEnabled,
+    allowsGroups
 }: {
     readonly venueId: string;
     readonly totalCapacity: number;
     readonly isEnabled: boolean;
+    readonly allowsGroups?: boolean;
 }): Promise<ApiResult<{ readonly settings: ReservationSettings | null }>> {
     return apiClient.put({
         path: `${PROTECTED_VENUES}/${venueId}/reservation-settings`,
-        body: { totalCapacity, isEnabled }
+        body:
+            allowsGroups === undefined
+                ? { totalCapacity, isEnabled }
+                : { totalCapacity, isEnabled, allowsGroups }
     });
 }
 

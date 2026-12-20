@@ -1,6 +1,7 @@
 export * from './r_venue_amenity.dbschema.ts';
 export * from './r_venue_feature.dbschema.ts';
 export * from './venue.dbschema.ts';
+export * from './venue_birthday_benefit.dbschema.ts';
 export * from './venue_daily_special.dbschema.ts';
 export * from './venue_event.dbschema.ts';
 export * from './venue_event_guest_list.dbschema.ts';
@@ -9,6 +10,7 @@ export * from './venue_media.dbschema.ts';
 export * from './venue_menu_item.dbschema.ts';
 export * from './venue_menu_section.dbschema.ts';
 export * from './venue_reservation.dbschema.ts';
+export * from './venue_reservation_member.dbschema.ts';
 export * from './venue_reservation_setting.dbschema.ts';
 export * from './venue_review.dbschema.ts';
 export * from './venue_review_reply.dbschema.ts';

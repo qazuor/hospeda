@@ -194,7 +194,14 @@
         "OUTSIDE_OPENING_HOURS": "El local está cerrado en ese horario.",
         "PENDING_LIMIT_REACHED": "Ya tenés 3 solicitudes pendientes en este local. Esperá a que respondan.",
         "DUPLICATE_REQUEST": "Ya enviaste una solicitud igual. Revisala en Mis reservas.",
-        "HAS_CONFIRMED_RESERVATIONS": "El local tiene reservas confirmadas. Cancelalas antes de eliminarlo."
+        "HAS_CONFIRMED_RESERVATIONS": "El local tiene reservas confirmadas. Cancelalas antes de eliminarlo.",
+        "GROUPS_NOT_ALLOWED": "Este local no acepta reservas de grupo.",
+        "GROUP_FULL": "Este grupo ya está completo.",
+        "ALREADY_MEMBER": "Ya confirmaste que vas a este grupo.",
+        "GROUP_CLOSED": "Este link ya no está disponible.",
+        "BIRTHDAY_NOT_AVAILABLE": "Este local no tiene un beneficio de cumpleaños disponible.",
+        "BIRTHDAY_MIN_PARTY": "El beneficio de cumpleaños necesita un grupo más grande. Desmarcá «Es mi cumpleaños» o sumá personas.",
+        "BIRTHDAY_DAY_NOT_VALID": "El beneficio de cumpleaños no aplica ese día."
     },
     "filters": "Filtros",
     "filterChips": {

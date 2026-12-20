@@ -103,7 +103,8 @@ describe('venue section upsell plan resolution', () => {
             venueGuestList: 'Plan completo',
             promotions: 'Plan completo',
             videos: 'Plan completo',
-            reservations: 'Plan completo'
+            reservations: 'Plan completo',
+            birthday: 'Plan completo'
         });
     });
 

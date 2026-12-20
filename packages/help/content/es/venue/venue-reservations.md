@@ -30,11 +30,12 @@ public: false
 related:
   - change-plan
   - owner-promotions
+  - venue-groups-birthday
 covers:
   - "entitlement:venue_reservations"
 entryFor:
   - "section:venue.reservas"
-reviewedAt: "2026-12-19"
+reviewedAt: "2026-12-20"
 ---
 
 ## Qué podés hacer
@@ -57,6 +58,7 @@ Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector 
 - De cada cliente ves el nombre y el teléfono que dejó, la cantidad de personas, una nota y un código corto. No ves su correo.
 - Junto a cada cliente ves cuántas veces se marcó su ausencia en tu local. Es solo informativo: no bloquea nada.
 - Las reservas ya recibidas siguen siendo tuyas aunque tu plan cambie: podés aceptarlas, cancelarlas o marcarlas.
+- Si tu plan lo incluye, también podés aceptar reservas de grupo y mostrar un beneficio de cumpleaños: mirá {{article:venue-groups-birthday|reservas de grupo y beneficio de cumpleaños}}.
 - Pasados unos tres meses de la fecha de la reserva, los datos personales del cliente se borran.
 
 ## Qué NO esperar

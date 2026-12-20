@@ -17,17 +17,31 @@
  *   cancellation by the guest.
  * The emails carry the guest's NAME but never their phone or email address.
  *
+ * GROUPS (HOS-2277): a join mails the organizer ("X confirmed") and the member
+ * ("you are in", no pass); a cancelled group mails every member who had
+ * confirmed. The group name and the member's name are user content: they travel
+ * as plain strings and the template renders them as escaped text. The venue
+ * never receives a member's email: the owner is not a recipient of any group
+ * email.
+ *
  * @module lib/venue-reservation-notifications
  */
 
 import { getDb, users } from '@repo/db';
 import {
+    buildVenueGroupNoticeSubject,
     buildVenueReservationNoticeSubject,
     NotificationType,
+    type VenueGroupNoticeKind,
+    type VenueGroupNoticePayload,
     type VenueReservationNoticeKind,
     type VenueReservationNoticePayload
 } from '@repo/notifications';
-import type { VenueReservationWithVenue } from '@repo/service-core';
+import type {
+    VenueGroupJoinResult,
+    VenueReservationAffectedMember,
+    VenueReservationWithVenue
+} from '@repo/service-core';
 import { eq } from 'drizzle-orm';
 import { resolveRecipientLocale } from '../services/notification-recipient-locale';
 import { env } from '../utils/env';
@@ -189,4 +203,135 @@ export async function notifyReservationCancelledByGuest(
     data: VenueReservationWithVenue
 ): Promise<void> {
     await sendNotice({ kind: 'cancelledByGuest', audience: 'owner', data });
+}
+
+/** The notification type of each group notice kind. */
+const GROUP_TYPE_BY_KIND: Readonly<Record<VenueGroupNoticeKind, VenueGroupNoticePayload['type']>> =
+    {
+        joined: NotificationType.VENUE_GROUP_JOINED,
+        memberConfirmed: NotificationType.VENUE_GROUP_MEMBER_CONFIRMED,
+        cancelled: NotificationType.VENUE_GROUP_CANCELLED
+    };
+
+/** What one group email is about, whoever receives it. */
+interface GroupNoticeSubject {
+    readonly groupName: string;
+    readonly venueName: string;
+    /** `YYYY-MM-DD`. */
+    readonly serviceDate: string;
+    /** `HH:MM`. */
+    readonly arrivalTime: string;
+}
+
+/** Sends one group notice to one account. Never throws. */
+async function sendGroupNotice({
+    kind,
+    recipientId,
+    subject,
+    memberName,
+    cancelledBy
+}: {
+    readonly kind: VenueGroupNoticeKind;
+    readonly recipientId: string;
+    readonly subject: GroupNoticeSubject;
+    readonly memberName?: string;
+    readonly cancelledBy?: 'VENUE' | 'ORGANIZER';
+}): Promise<void> {
+    try {
+        const recipient = await loadRecipient(recipientId);
+        if (!recipient) return;
+        const locale = await resolveRecipientLocale({ userId: recipient.id });
+        await trySendNotification({
+            type: GROUP_TYPE_BY_KIND[kind],
+            recipientEmail: recipient.email,
+            recipientName: recipient.displayName ?? '',
+            userId: recipient.id,
+            locale,
+            noticeSubject: buildVenueGroupNoticeSubject({
+                locale,
+                kind,
+                groupName: subject.groupName,
+                venueName: subject.venueName,
+                memberName,
+                cancelledBy
+            }).subject,
+            groupName: subject.groupName,
+            venueName: subject.venueName,
+            serviceDate: subject.serviceDate,
+            arrivalTime: subject.arrivalTime,
+            memberName,
+            cancelledBy,
+            actionUrl: buildReservationActionUrl({ audience: 'guest', locale, venueId: '' })
+        });
+    } catch (error) {
+        apiLogger.warn(
+            { error, kind },
+            '[venue-reservation-notifications] group send failed, ignoring'
+        );
+    }
+}
+
+/**
+ * Tells the organizer that a member confirmed, and the member that they are in
+ * (no pass: the group has no QR in this stage).
+ *
+ * @param params.memberId - The account that joined.
+ * @param params.result - What `VenueGroupService.join` returned.
+ */
+export async function notifyGroupJoined({
+    memberId,
+    result
+}: {
+    readonly memberId: string;
+    readonly result: VenueGroupJoinResult;
+}): Promise<void> {
+    const { membership, organizerId, memberName, venue } = result;
+    const subject: GroupNoticeSubject = {
+        groupName: membership.groupName,
+        venueName: venue.name,
+        serviceDate: membership.date,
+        arrivalTime: membership.time
+    };
+    await sendGroupNotice({
+        kind: 'joined',
+        recipientId: organizerId,
+        subject,
+        memberName: memberName ?? undefined
+    });
+    await sendGroupNotice({ kind: 'memberConfirmed', recipientId: memberId, subject });
+}
+
+/**
+ * Tells every member who had confirmed that the group was cancelled. A
+ * reservation that is not a group, or a cancellation that released no member,
+ * sends nothing.
+ *
+ * @param params.data - The cancelled reservation, its venue and the released members.
+ * @param params.cancelledBy - Which side cancelled: it picks the wording.
+ */
+export async function notifyGroupCancelled({
+    data,
+    cancelledBy
+}: {
+    readonly data: VenueReservationWithVenue & {
+        readonly affectedMembers: readonly VenueReservationAffectedMember[];
+    };
+    readonly cancelledBy: 'VENUE' | 'ORGANIZER';
+}): Promise<void> {
+    const { reservation, venue, affectedMembers } = data;
+    if (!reservation.groupName || affectedMembers.length === 0) return;
+    const subject: GroupNoticeSubject = {
+        groupName: reservation.groupName,
+        venueName: venue.name,
+        serviceDate: reservation.reservationDate,
+        arrivalTime: reservation.reservationTime.slice(0, 5)
+    };
+    for (const member of affectedMembers) {
+        await sendGroupNotice({
+            kind: 'cancelled',
+            recipientId: member.userId,
+            subject,
+            cancelledBy
+        });
+    }
 }

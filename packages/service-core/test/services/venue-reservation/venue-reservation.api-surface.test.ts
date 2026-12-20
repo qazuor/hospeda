@@ -206,7 +206,12 @@ describe('configureCapacity', () => {
         });
 
         // Assert
-        expect(result.data).toEqual({ venueId: VENUE_ID, totalCapacity: 25, isEnabled: true });
+        expect(result.data).toEqual({
+            venueId: VENUE_ID,
+            totalCapacity: 25,
+            isEnabled: true,
+            allowsGroups: false
+        });
         expect(scheduleListingMediaRevalidation).toHaveBeenCalledTimes(1);
     });
 });

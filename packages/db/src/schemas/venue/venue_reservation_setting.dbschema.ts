@@ -40,6 +40,8 @@ export const venueReservationSettings = pgTable(
         totalCapacity: integer('total_capacity').notNull(),
         /** The venue can pause reservations without losing its configuration. */
         isEnabled: boolean('is_enabled').notNull().default(true),
+        /** HOS-2277: whether the venue accepts named group reservations. Off by default. */
+        allowsGroups: boolean('allows_groups').notNull().default(false),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
         createdById: uuid('created_by_id').references(() => users.id, { onDelete: 'set null' }),

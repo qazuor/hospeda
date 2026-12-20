@@ -26,6 +26,7 @@ import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import { PostalAddressReadSchema } from '../../common/postal-address.schema.js';
 import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
+import { VenueBirthdayBenefitPublicSchema } from '../venue-reservation/venue-birthday-benefit.schema.js';
 import { VenueDailySpecialPublicSchema } from './subtypes/venue.daily-special.schema.js';
 import { VenueEventPublicFeaturedSchema } from './subtypes/venue.event.schema.js';
 import { VenueMenuSectionPublicSchema } from './subtypes/venue.menu.schema.js';
@@ -363,7 +364,20 @@ export const VenuePublicSchema = VenueSchema.pick({
      * `reservationsEnabled` holds, so it never reveals the plan either. Optional for the
      * same reason as `reservationsEnabled`.
      */
-    reservationKinds: z.array(z.enum(['TABLE', 'VIP'])).optional()
+    reservationKinds: z.array(z.enum(['TABLE', 'VIP'])).optional(),
+    /**
+     * HOS-2277: whether the booking form offers "Es un grupo". True only when
+     * `reservationsEnabled` holds AND the venue allows groups AND the owner's plan
+     * has the group key. A bare boolean, so it cannot reveal the plan. Optional for
+     * the same reason as `reservationsEnabled`.
+     */
+    groupReservationsEnabled: z.boolean().optional(),
+    /**
+     * HOS-2278: the "Festejá tu cumple acá" sign. Present only while the benefit is
+     * active and the owner's plan has the group key; `null` or absent otherwise, so
+     * it cannot reveal the plan. Optional for the same reason as `reservationsEnabled`.
+     */
+    birthdayBenefit: VenueBirthdayBenefitPublicSchema.nullable().optional()
 });
 
 /**

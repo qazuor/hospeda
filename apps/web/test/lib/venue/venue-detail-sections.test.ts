@@ -55,7 +55,9 @@ const CATALOG_ORDER_SNAPSHOT = [
     // HOS-2274: nightlife-only gate section; its public control is an island, not a body block.
     ['guestList', 17],
     // HOS-2275: appended, so no earlier id or order moved; painted by the booking island.
-    ['reservations', 18]
+    ['reservations', 18],
+    // HOS-2278: appended again; painted by the "Festejá tu cumple acá" block, not the body.
+    ['birthday', 19]
 ] as const;
 
 // Fixed header/gallery/management sections are outside the in-flow body.
@@ -66,7 +68,8 @@ const EXCLUDED = [
     'seo',
     'externalReputation',
     'guestList',
-    'reservations'
+    'reservations',
+    'birthday'
 ] as const;
 
 describe('VENUE_DETAIL_SECTION_BODY', () => {

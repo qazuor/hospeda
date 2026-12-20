@@ -36,6 +36,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { unwrapReservationResult } from '../../../lib/venue-reservation-http';
 import {
+    notifyGroupCancelled,
     notifyReservationCancelledByGuest,
     notifyReservationRequested
 } from '../../../lib/venue-reservation-notifications';
@@ -43,6 +44,7 @@ import { venueReservationRequestRateLimit } from '../../../middlewares/venue-res
 import { getActorFromContext } from '../../../utils/actor';
 import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { isOwnerGroupEntitled } from '../../../utils/venue-group-entitlement';
 
 let serviceInstance: VenueReservationService | undefined;
 
@@ -70,7 +72,10 @@ export async function handleRequestVenueReservation(ctx: Context, body: Record<s
                     keys: [EntitlementKeyEnum.VENUE_RESERVATIONS]
                 });
                 return keys[EntitlementKeyEnum.VENUE_RESERVATIONS] === true;
-            }
+            },
+            // HOS-2277 / HOS-2278: asked only when the body carries a group or a
+            // birthday; a missing key answers the same 409 RESERVATIONS_DISABLED.
+            isOwnerGroupEntitled
         })
     });
     // Committed: the emails never fail the request (the notifiers swallow errors).
@@ -97,6 +102,8 @@ export async function handleCancelMyVenueReservation(
         })
     });
     await notifyReservationCancelledByGuest(result);
+    // A cancelled group tells every member who had confirmed (HOS-2277).
+    await notifyGroupCancelled({ data: result, cancelledBy: 'ORGANIZER' });
     return { reservation: result.guestView };
 }
 
@@ -106,7 +113,7 @@ export const protectedRequestVenueReservationRoute = createProtectedRoute({
     path: '/',
     summary: 'Request a table or VIP reservation at a venue',
     description:
-        'A guest with a verified email asks a venue for a table (food) or a table or box VIP (nightlife) for N people on a service date. It is a request: the venue answers in up to 24 hours (or until one hour before arrival). Answers 201 REQUESTED. 409 with details.reason NO_AVAILABILITY when the night cannot hold the party, DUPLICATE_REQUEST on a repeated identical request, PENDING_LIMIT_REACHED over three pending at the same venue; 400 with details.reason KIND_NOT_ALLOWED_FOR_BUSINESS_LINE, OUTSIDE_BOOKING_WINDOW or PARTY_SIZE_EXCEEDS_CAPACITY. Five requests per hour per account.',
+        'A guest with a verified email asks a venue for a table (food) or a table or box VIP (nightlife) for N people on a service date. It is a request: the venue answers in up to 24 hours (or until one hour before arrival). Answers 201 REQUESTED. 409 with details.reason NO_AVAILABILITY when the night cannot hold the party, DUPLICATE_REQUEST on a repeated identical request, PENDING_LIMIT_REACHED over three pending at the same venue; 400 with details.reason KIND_NOT_ALLOWED_FOR_BUSINESS_LINE, OUTSIDE_BOOKING_WINDOW, PARTY_SIZE_EXCEEDS_CAPACITY or GROUPS_NOT_ALLOWED. Optional groupName (a named group of two or more people, HOS-2277) and isBirthday (HOS-2278): when the owner plan lacks venue_group_reservations they answer 409 RESERVATIONS_DISABLED like a paused venue; 409 BIRTHDAY_NOT_AVAILABLE, BIRTHDAY_MIN_PARTY or BIRTHDAY_DAY_NOT_VALID when the benefit does not apply. Five requests per hour per account.',
     tags: ['Venue Reservations'],
     protectedTag: false,
     requestBody: VenueReservationRequestBodySchema,

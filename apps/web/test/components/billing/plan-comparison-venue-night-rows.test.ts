@@ -111,6 +111,24 @@ describe('HOS-2275 - the reservations row', () => {
     });
 });
 
+describe('HOS-2277 / HOS-2278 - the group and birthday row', () => {
+    it('reads the group reservations entitlement, stays hidden until granted and is on both lines', () => {
+        const row = findRow('venue', 'venueGroupReservations');
+
+        expect(row.cell).toMatchObject({
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.VENUE_GROUP_RESERVATIONS
+        });
+        expect(row.hideUntilGranted).toBe(true);
+        expect(row.lineMarks?.map((mark) => mark.value).sort()).toEqual(['food', 'nightlife']);
+    });
+
+    it('sits right after the reservations row', () => {
+        const ids = rowsOf('venue').map((row) => row.id);
+        expect(ids.indexOf('venueGroupReservations')).toBe(ids.indexOf('venueReservations') + 1);
+    });
+});
+
 describe('HOS-2262 - cap values come from the plan', () => {
     it.each([
         ['absent', {}, 'no'],

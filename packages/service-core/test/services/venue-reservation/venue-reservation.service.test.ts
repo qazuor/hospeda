@@ -128,7 +128,8 @@ describe('request: validation order and refusals', () => {
         const result = await makeService().request({
             actor: guest(),
             input: body(),
-            isOwnerEntitled: async () => false
+            isOwnerEntitled: async () => false,
+            isOwnerGroupEntitled: entitledOwner
         });
 
         // Assert
@@ -140,6 +141,7 @@ describe('request: validation order and refusals', () => {
         // Act
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
@@ -159,6 +161,7 @@ describe('request: validation order and refusals', () => {
     it('refuses an unverified email before anything else', async () => {
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(GUEST_ID, { emailVerified: false }),
             input: body({ partySize: 999 })
         });
@@ -169,6 +172,7 @@ describe('request: validation order and refusals', () => {
         for (const partySize of [0, 51]) {
             const result = await makeService().request({
                 isOwnerEntitled: entitledOwner,
+                isOwnerGroupEntitled: entitledOwner,
                 actor: guest(),
                 input: body({ partySize })
             });
@@ -180,6 +184,7 @@ describe('request: validation order and refusals', () => {
         setCapacity(5);
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 6 })
         });
@@ -191,6 +196,7 @@ describe('request: validation order and refusals', () => {
         setCapacity(40, false);
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ date: '2026-12-20', time: '13:00' })
         });
@@ -200,6 +206,7 @@ describe('request: validation order and refusals', () => {
     it('refuses a date more than 60 days out', async () => {
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ date: '2027-03-01' })
         });
@@ -210,6 +217,7 @@ describe('request: validation order and refusals', () => {
         setCapacity(5, false);
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 6 })
         });
@@ -221,6 +229,7 @@ describe('request: validation order and refusals', () => {
         publicationStatus = PublicationStatusEnum.DRAFT;
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
@@ -230,6 +239,7 @@ describe('request: validation order and refusals', () => {
     it('refuses a VIP request at a food-only venue (AC-1)', async () => {
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'VIP' })
         });
@@ -241,11 +251,13 @@ describe('request: validation order and refusals', () => {
         businessLines = ['food', 'nightlife'];
         const table = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'TABLE' })
         });
         const vip = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'VIP', time: '22:00' })
         });
@@ -257,12 +269,14 @@ describe('request: validation order and refusals', () => {
         for (const time of ['20:00', '20:30', '21:00']) {
             await makeService().request({
                 isOwnerEntitled: entitledOwner,
+                isOwnerGroupEntitled: entitledOwner,
                 actor: guest(),
                 input: body({ time })
             });
         }
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ kind: 'VIP', time: '22:00' })
         });
@@ -273,6 +287,7 @@ describe('request: validation order and refusals', () => {
         for (const time of ['20:00', '20:30', '21:00']) {
             const ok = await makeService().request({
                 isOwnerEntitled: entitledOwner,
+                isOwnerGroupEntitled: entitledOwner,
                 actor: guest(),
                 input: body({ time })
             });
@@ -280,6 +295,7 @@ describe('request: validation order and refusals', () => {
         }
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ time: '22:00' })
         });
@@ -290,11 +306,13 @@ describe('request: validation order and refusals', () => {
     it('answers the double click with one row and a DUPLICATE_REQUEST (AC-12)', async () => {
         const first = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
         const second = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
@@ -316,6 +334,7 @@ describe('request: validation order and refusals', () => {
         };
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ time: '12:00' })
         });
@@ -329,17 +348,20 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
         setCapacity(10);
         await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ partySize: 8 })
         });
 
         const tooBig = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 4 })
         });
         const fits = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 2 })
         });
@@ -353,6 +375,7 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
         setCapacity(10);
         const result = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 10 })
         });
@@ -373,6 +396,7 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
             guests.map((id) =>
                 service.request({
                     isOwnerEntitled: entitledOwner,
+                    isOwnerGroupEntitled: entitledOwner,
                     actor: guest(id),
                     input: body({ partySize: 1 })
                 })
@@ -395,11 +419,13 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
         setCapacity(4);
         await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 4 })
         });
         const otherNight = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ date: '2026-12-27', partySize: 4 })
         });
@@ -411,11 +437,13 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
         const service = makeService();
         const first = await service.request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 4 })
         });
         const blocked = await service.request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ partySize: 1 })
         });
@@ -428,6 +456,7 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
         });
         const afterReject = await service.request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ partySize: 4 })
         });
@@ -437,6 +466,7 @@ describe('request: capacity (AC-3, AC-4, AC-4b)', () => {
         await makeService(new Date('2026-12-22T00:00:00Z')).expireOverdue();
         const afterExpiry = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(GUEST_ID),
             input: body({ partySize: 4, time: '22:00' })
         });
@@ -459,6 +489,7 @@ describe('availability (AC-15)', () => {
         setCapacity(10);
         await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ partySize: 8 })
         });
@@ -491,6 +522,7 @@ describe('transitions and authorization', () => {
     async function requested() {
         const created = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
@@ -628,11 +660,13 @@ describe('crons: expiry and anonymization', () => {
     it('expires only the overdue requests, once, and returns them for the email (AC-7)', async () => {
         const overdue = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
         const later = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ time: '22:00' })
         });
@@ -651,6 +685,7 @@ describe('crons: expiry and anonymization', () => {
     it('leaves alone a request the venue already accepted', async () => {
         const row = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
@@ -666,6 +701,7 @@ describe('crons: expiry and anonymization', () => {
     it('anonymizes name, phone and note 90 days after the date, and only once (AC-16)', async () => {
         const created = await makeService().request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ note: 'Cumpleaños' })
         });
@@ -691,11 +727,13 @@ describe('views and the no-show counter (AC-17)', () => {
         const service = makeService();
         const one = await service.request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ time: '20:00' })
         });
         const two = await service.request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body({ time: '21:00' })
         });
@@ -732,6 +770,7 @@ describe('views and the no-show counter (AC-17)', () => {
         const service = makeService();
         const created = await service.request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(),
             input: body()
         });
@@ -750,9 +789,15 @@ describe('views and the no-show counter (AC-17)', () => {
 
     it("lists only the guest's own reservations", async () => {
         const service = makeService();
-        await service.request({ isOwnerEntitled: entitledOwner, actor: guest(), input: body() });
         await service.request({
             isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
+            actor: guest(),
+            input: body()
+        });
+        await service.request({
+            isOwnerEntitled: entitledOwner,
+            isOwnerGroupEntitled: entitledOwner,
             actor: guest(OTHER_GUEST_ID),
             input: body({ time: '22:00' })
         });
@@ -776,8 +821,18 @@ describe('configureCapacity', () => {
             venueId: VENUE_ID,
             input: { totalCapacity: 60, isEnabled: false }
         });
-        expect(created.data).toEqual({ venueId: VENUE_ID, totalCapacity: 40, isEnabled: true });
-        expect(updated.data).toEqual({ venueId: VENUE_ID, totalCapacity: 60, isEnabled: false });
+        expect(created.data).toEqual({
+            venueId: VENUE_ID,
+            totalCapacity: 40,
+            isEnabled: true,
+            allowsGroups: false
+        });
+        expect(updated.data).toEqual({
+            venueId: VENUE_ID,
+            totalCapacity: 60,
+            isEnabled: false,
+            allowsGroups: false
+        });
         expect(settings.get(VENUE_ID)?.totalCapacity).toBe(60);
     });
 

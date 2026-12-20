@@ -60,6 +60,35 @@ export interface GuestReservation {
     readonly note: string | null;
     readonly venueName: string | null;
     readonly venueSlug: string | null;
+    /** HOS-2277: the named group as its organizer reads it; `null` for an ordinary booking. */
+    readonly group?: GuestReservationGroup | null;
+    /** HOS-2278: the booking was flagged as a birthday. */
+    readonly isBirthday?: boolean;
+}
+
+/** The group of a reservation as its ORGANIZER reads it: names only, never an id. */
+export interface GuestReservationGroup {
+    readonly name: string;
+    /** Present only while the reservation is CONFIRMED and the link is open. */
+    readonly inviteToken: string | null;
+    readonly linkClosed: boolean;
+    readonly members: readonly { readonly displayName: string | null }[];
+}
+
+/** The group of a reservation as the VENUE reads it: a count, never a name or an id. */
+export interface OwnerReservationGroup {
+    readonly name: string;
+    /** Members who confirmed, the organizer included. */
+    readonly confirmed: number;
+    /** People the reservation holds. */
+    readonly size: number;
+}
+
+/** The benefit promised when the reservation was requested (a snapshot, never the live benefit). */
+export interface OwnerReservationBirthday {
+    readonly titleI18n: { readonly es?: string; readonly en?: string; readonly pt?: string };
+    readonly descriptionI18n: { readonly es?: string; readonly en?: string; readonly pt?: string };
+    readonly requiresId: boolean;
 }
 
 /**
@@ -79,6 +108,12 @@ export interface OwnerReservation {
     readonly note: string | null;
     readonly decisionNote: string | null;
     readonly noShowCount: number;
+    /** HOS-2277: the named group, or `null`/absent for an ordinary reservation. */
+    readonly group?: OwnerReservationGroup | null;
+    /** HOS-2278: the guest flagged the booking as a birthday. */
+    readonly isBirthday?: boolean;
+    /** HOS-2278: the benefit snapshot, or `null`/absent when none applied. */
+    readonly birthday?: OwnerReservationBirthday | null;
 }
 
 /** The tone each status paints with. Colour is never the only signal: the word always renders. */

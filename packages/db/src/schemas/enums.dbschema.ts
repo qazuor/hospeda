@@ -85,6 +85,7 @@ import {
     TouristAudienceEnum,
     VenueEntryKindEnum,
     VenueReservationKindEnum,
+    VenueReservationMemberStatusEnum,
     VenueReservationStatusEnum,
     VenueTypeEnum,
     VenueWhatsappVisibilityEnum,
@@ -403,6 +404,12 @@ export const VenueReservationKindPgEnum = pgEnum(
 export const VenueReservationStatusPgEnum = pgEnum(
     'venue_reservation_status',
     enumToTuple(VenueReservationStatusEnum)
+);
+
+/** Lifecycle of a member of a group reservation (HOS-2277). Values: CONFIRMED, LEFT, CANCELLED_BY_VENUE, CANCELLED_BY_ORGANIZER. */
+export const VenueReservationMemberStatusPgEnum = pgEnum(
+    'venue_reservation_member_status',
+    enumToTuple(VenueReservationMemberStatusEnum)
 );
 
 /** Who may see a venue's WhatsApp button (HOS-2256). */

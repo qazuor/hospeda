@@ -37,6 +37,7 @@ import {
     reservationStatusKey
 } from '@/lib/venue-reservations/reservation-view';
 import { cancelMyReservation, listMyReservations } from '@/lib/venue-reservations/reservations-api';
+import { GroupOrganizerPanel } from './GroupOrganizerPanel';
 import styles from './MyReservationsList.module.css';
 
 /** Props of {@link MyReservationsList}. */
@@ -76,6 +77,23 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
             setFailed(true);
         }
     }, []);
+
+    /** The API closed a group's invite link: repaint that row without a reload. */
+    const handleLinkClosed = useCallback(
+        ({ reservationId }: { readonly reservationId: string }) => {
+            setItems((current) =>
+                current.map((entry) =>
+                    entry.id === reservationId && entry.group
+                        ? {
+                              ...entry,
+                              group: { ...entry.group, inviteToken: null, linkClosed: true }
+                          }
+                        : entry
+                )
+            );
+        },
+        []
+    );
 
     const handleCancel = useCallback(
         async (reservation: GuestReservation) => {
@@ -209,6 +227,9 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                                   note: reservation.decisionNote
                               })
                             : null,
+                        reservation.isBirthday
+                            ? t('account.venueReservations.birthdayNotice')
+                            : null,
                         reservation.note
                             ? t('account.venueReservations.yourNote', undefined, {
                                   note: reservation.note
@@ -257,6 +278,16 @@ export function MyReservationsList({ locale, initialItems, loadFailed }: MyReser
                             }
                             description={notes.map((line) => <span key={line}>{line} </span>)}
                             wrapDescription
+                            extra={
+                                reservation.group ? (
+                                    <GroupOrganizerPanel
+                                        locale={locale}
+                                        reservationId={reservation.id}
+                                        group={reservation.group}
+                                        onLinkClosed={handleLinkClosed}
+                                    />
+                                ) : undefined
+                            }
                             trailing={
                                 <StatusPill tone={RESERVATION_STATUS_TONE[reservation.status]}>
                                     {t(reservationStatusKey({ status: reservation.status }))}

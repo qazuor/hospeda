@@ -109,6 +109,11 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         // with the content. The setting has no personal data; it goes too.
         { table: 'venue_reservation', fk: 'venue_id' },
         { table: 'venue_reservation_setting', fk: 'venue_id' },
+        // HOS-2277: group members hang from the reservation with ON DELETE CASCADE, so they
+        // go with the rows above and need no entry. HOS-2278: the birthday benefit is
+        // referenced by `venue_reservation.birthday_benefit_id` with RESTRICT, so it MUST
+        // come after `venue_reservation` in this list.
+        { table: 'venue_birthday_benefit', fk: 'venue_id' },
         // HOS-2270: venue promotions hang from the polymorphic pair, no FK.
         { table: 'owner_promotions', fk: 'entity_id', entityType: 'venue' }
     ],

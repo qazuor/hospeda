@@ -87,6 +87,8 @@ export interface VenueUpsellPlans {
     readonly videos: string | null;
     /** HOS-2275: `venue_reservations`; `null` while no plan grants it (HOS-2283 grants it). */
     readonly reservations: string | null;
+    /** HOS-2277 / HOS-2278: `venue_group_reservations`; `null` while no plan grants it (HOS-2283). */
+    readonly birthday: string | null;
     /** HOS-2265: the per-event statistics panel. `null` while no plan grants it. */
     readonly venueEventStats: string | null;
     /** First plan granting `venue_guest_list` (HOS-2274); `null` while no plan grants it. */
@@ -166,6 +168,7 @@ export function resolveVenueUpsellPlans(input: {
         promotions: resolve(sectionEntitlement('promotions')),
         videos: resolve(traitEntitlement('media', 'videos')),
         reservations: resolve(sectionEntitlement('reservations')),
+        birthday: resolve(sectionEntitlement('birthday')),
         // The per-event stats panel is gated by a catalog key of its own, not by a
         // section or trait: resolve the plan that grants it directly (never a
         // hardcoded plan name — the venue-editor-upsell guard pins that).

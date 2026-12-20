@@ -48,6 +48,7 @@ import {
     listReservationDay,
     type ReservationDay
 } from '@/lib/venue-reservations/reservations-api';
+import { ReservationBadges } from './ReservationBadges';
 import styles from './VenueReservationsPanel.module.css';
 
 const NOTE_MAX = 300;
@@ -92,6 +93,8 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
     const [asking, setAsking] = useState<{ id: string; action: OwnerAction } | null>(null);
     const [reason, setReason] = useState('');
     const [feedback, setFeedback] = useState<string | null>(null);
+    /** HOS-2278: show only the requests flagged as a birthday. */
+    const [onlyBirthday, setOnlyBirthday] = useState(false);
     const requestRef = useRef(0);
 
     const load = useCallback(async () => {
@@ -145,6 +148,11 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
         }
         void run({ id: reservation.id, action });
     };
+
+    const visibleItems =
+        state.kind === 'ready'
+            ? state.day.items.filter((item) => !onlyBirthday || item.isBirthday === true)
+            : [];
 
     return (
         <div className={styles.panel}>
@@ -210,6 +218,15 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
                 {feedback && <span className={styles.feedback}>{feedback}</span>}
             </div>
 
+            <label className={styles.filter}>
+                <input
+                    type="checkbox"
+                    checked={onlyBirthday}
+                    onChange={(event) => setOnlyBirthday(event.target.checked)}
+                />{' '}
+                {t('venue.birthday.panel.filter')}
+            </label>
+
             <p className={styles.privacy}>{t('venue.reservations.panel.noEmailNote')}</p>
 
             {state.kind === 'loading' && <p>{t('venue.reservations.panel.loading')}</p>}
@@ -221,11 +238,11 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
                     description={t('venue.reservations.panel.errorDescription')}
                 />
             )}
-            {state.kind === 'ready' && state.day.items.length === 0 && (
+            {state.kind === 'ready' && visibleItems.length === 0 && (
                 <EmptyState title={t('venue.reservations.panel.empty')} />
             )}
             {state.kind === 'ready' &&
-                groupByArrivalTime({ items: state.day.items }).map((group) => (
+                groupByArrivalTime({ items: visibleItems }).map((group) => (
                     <section
                         key={group.time}
                         className={styles.group}
@@ -275,6 +292,10 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
                                                 code: reservation.shortCode
                                             })}
                                         </p>
+                                        <ReservationBadges
+                                            locale={locale}
+                                            reservation={reservation}
+                                        />
                                         {reservation.contactPhone && (
                                             <p className={styles.meta}>
                                                 {t('venue.reservations.panel.phone')}:{' '}

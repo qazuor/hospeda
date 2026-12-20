@@ -1730,6 +1730,12 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "TABLE": "TABLE",
     "VIP": "VIP",
   },
+  "VenueReservationMemberStatusEnum": {
+    "CANCELLED_BY_ORGANIZER": "CANCELLED_BY_ORGANIZER",
+    "CANCELLED_BY_VENUE": "CANCELLED_BY_VENUE",
+    "CONFIRMED": "CONFIRMED",
+    "LEFT": "LEFT",
+  },
   "VenueReservationStatusEnum": {
     "CANCELLED_BY_GUEST": "CANCELLED_BY_GUEST",
     "CANCELLED_BY_VENUE": "CANCELLED_BY_VENUE",
@@ -2343,6 +2349,12 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "enum": "VenueReservationKindEnum",
     "missingMessage": "zodError.enums.venueReservationKind.invalid",
     "unknownMessage": "zodError.enums.venueReservationKind.invalid",
+  },
+  "VenueReservationMemberStatusEnumSchema": {
+    "emptyMessage": "zodError.enums.venueReservationMemberStatus.invalid",
+    "enum": "VenueReservationMemberStatusEnum",
+    "missingMessage": "zodError.enums.venueReservationMemberStatus.invalid",
+    "unknownMessage": "zodError.enums.venueReservationMemberStatus.invalid",
   },
   "VenueReservationStatusEnumSchema": {
     "emptyMessage": "zodError.enums.venueReservationStatus.invalid",

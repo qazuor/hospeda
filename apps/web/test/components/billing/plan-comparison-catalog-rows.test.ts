@@ -75,8 +75,10 @@ describe('TEST:6.5:1 — the catalog is the source of truth', () => {
             EntitlementKeyEnum.CREATE_PROMOTIONS,
             // HOS-2274 / HOS-2262: the nightlife-only guest list section closes the catalog.
             EntitlementKeyEnum.VENUE_GUEST_LIST,
-            // HOS-2275 / HOS-2262: the reservations section closes the catalog.
-            EntitlementKeyEnum.VENUE_RESERVATIONS
+            // HOS-2275 / HOS-2262: the reservations section follows it.
+            EntitlementKeyEnum.VENUE_RESERVATIONS,
+            // HOS-2277 / HOS-2278: the group and birthday section (one key) closes the catalog.
+            EntitlementKeyEnum.VENUE_GROUP_RESERVATIONS
         ]);
         // `qr` and `qrMetrics` share one entitlement: it must appear once.
         expect(

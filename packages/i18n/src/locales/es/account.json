@@ -3074,6 +3074,37 @@
         "yourNote": "Tu nota: {{note}}",
         "pendingHint": "El local te responde en hasta 24 horas.",
         "viewVenue": "Ver el local",
-        "guestListHeading": "Listas de invitados"
+        "guestListHeading": "Listas de invitados",
+        "birthdayNotice": "Avisaste al local que es un cumpleaños.",
+        "group": {
+            "share": "Compartir link",
+            "copied": "Copiamos el link.",
+            "closeLink": "Cerrar link",
+            "closedNow": "Cerramos el link. Nadie más puede sumarse.",
+            "closeFailed": "No pudimos cerrar el link. Probá de nuevo.",
+            "linkClosed": "El link está cerrado.",
+            "linkLabel": "Link del grupo",
+            "membersLabel": "Personas que confirmaron",
+            "members_one": "{{count}} persona confirmó",
+            "members_other": "{{count}} personas confirmaron",
+            "noMembers": "Todavía nadie confirmó.",
+            "shareText": "Sumate a {{name}}: confirmá que venís."
+        }
+    },
+    "groups": {
+        "title": "Grupos a los que me sumé",
+        "loading": "Cargando tus grupos...",
+        "empty": "Todavía no te sumaste a ningún grupo.",
+        "errorTitle": "No pudimos cargar tus grupos",
+        "leave": "Salir del grupo",
+        "left": "Saliste del grupo.",
+        "leaveFailed": "No pudimos sacarte del grupo. Probá de nuevo.",
+        "leaveTooLate": "Ya no podés salir: faltan menos de 2 horas para la llegada.",
+        "status": {
+            "CONFIRMED": "Confirmado",
+            "LEFT": "Saliste",
+            "CANCELLED_BY_VENUE": "Cancelado por el local",
+            "CANCELLED_BY_ORGANIZER": "Cancelado por quien organizó"
+        }
     }
 }

@@ -27,6 +27,7 @@ import { defineNotificationEntry } from '../define-entry.js';
 import { SAMPLE_RECIPIENT, SAMPLE_SITE_URL } from '../sample-data.js';
 import type { EmailCatalogEntry } from '../types.js';
 import { NOTIFICATION_LISTING_REVIEW_ENTRIES } from './notification-listing-review.js';
+import { NOTIFICATION_VENUE_GROUP_ENTRIES } from './notification-venue-group.js';
 import { NOTIFICATION_VENUE_RESERVATION_ENTRIES } from './notification-venue-reservation.js';
 
 const SAMPLE_LEAD_ID = '00000000-0000-4000-8000-0000000000c1';
@@ -317,6 +318,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
     }),
     ...NOTIFICATION_LISTING_REVIEW_ENTRIES,
     ...NOTIFICATION_VENUE_RESERVATION_ENTRIES,
+    ...NOTIFICATION_VENUE_GROUP_ENTRIES,
     defineNotificationEntry<ListingLocationExceptionDecisionPayload>({
         type: NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED,
         name: 'Excepción de ubicación aprobada',

@@ -4071,11 +4071,23 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/me/venue-group-memberships"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/venue-group-memberships/:id/leave"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/me/venue-reservations"
         },
         {
             "method": "POST",
             "path": "/api/v1/protected/me/venue-reservations/:id/cancel"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/venue-reservations/:id/group-link/close"
         },
         {
             "method": "DELETE",
@@ -4459,6 +4471,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/venue-group-invites/:token/join"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/venue-reservations"
         },
         {
@@ -4472,6 +4488,18 @@
         {
             "method": "PATCH",
             "path": "/api/v1/protected/venues/:id"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/birthday-benefit"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/birthday-benefit"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/birthday-benefit"
         },
         {
             "method": "GET",
@@ -5388,6 +5416,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/users/by-slug/:slug"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venue-group-invites/:token"
         },
         {
             "method": "GET",

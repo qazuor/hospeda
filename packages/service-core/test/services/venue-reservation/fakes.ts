@@ -13,7 +13,12 @@
  * - `transition` is a compare-and-set on the status, like the conditional UPDATE.
  */
 import type { DrizzleClient } from '@repo/db';
-import type { VenueReservation, VenueReservationSetting } from '@repo/schemas';
+import type {
+    VenueBirthdayBenefit,
+    VenueReservation,
+    VenueReservationMember,
+    VenueReservationSetting
+} from '@repo/schemas';
 
 /** One fake transaction: the locks it holds until it ends. */
 export interface FakeTx {
@@ -106,6 +111,12 @@ export class FakeReservationModel {
             cancelledAt: null,
             anonymizedAt: null,
             deletedAt: null,
+            groupName: null,
+            groupInviteToken: null,
+            groupInviteClosedAt: null,
+            isBirthday: false,
+            birthdayBenefitId: null,
+            birthdayBenefitSnapshot: null,
             createdAt: new Date(),
             updatedAt: new Date(),
             ...data,
@@ -117,6 +128,40 @@ export class FakeReservationModel {
 
     async findById(id: string) {
         return this.rows.get(id) ?? null;
+    }
+
+    async update({ id }: { id: string }, data: Partial<VenueReservation>) {
+        const row = this.rows.get(id);
+        if (!row) return null;
+        Object.assign(row, data);
+        return row;
+    }
+
+    async findByInviteToken({ token }: { token: string }) {
+        await yieldToLoop();
+        return (
+            [...this.rows.values()].find((r) => r.groupInviteToken === token && !r.deletedAt) ??
+            null
+        );
+    }
+
+    /** `SELECT ... FOR UPDATE` on one reservation: a mutex held until the tx ends. */
+    async lockReservationRow({ id, tx }: { id: string; tx: FakeTx }) {
+        const key = `row:${id}`;
+        const previous = this.locks.get(key) ?? Promise.resolve();
+        let release!: () => void;
+        const mine = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        this.locks.set(
+            key,
+            previous.then(() => mine)
+        );
+        await previous;
+        tx.releases.push(release);
+        await yieldToLoop();
+        const row = this.rows.get(id);
+        return row && !row.deletedAt ? row : null;
     }
 
     async transition({
@@ -249,6 +294,166 @@ export class FakeSettingModel {
         const row = [...this.settings.values()].find((s) => s.id === where.id);
         if (!row) return null;
         Object.assign(row, data);
+        return row;
+    }
+}
+
+/** A fake member model. `countConfirmed` and `create` yield, so an unlocked join would oversell. */
+export class FakeMemberModel {
+    readonly rows = new Map<string, VenueReservationMember>();
+    private seq = 0;
+
+    constructor(
+        private readonly reservations: FakeReservationModel,
+        private readonly venueOf: (venueId: string) => { name: string; slug: string } | null
+    ) {}
+
+    private live(reservationId: string) {
+        return [...this.rows.values()].filter(
+            (m) => m.reservationId === reservationId && m.status === 'CONFIRMED' && !m.deletedAt
+        );
+    }
+
+    async countConfirmed({ reservationId }: { reservationId: string }) {
+        await yieldToLoop();
+        return this.live(reservationId).length;
+    }
+
+    async countConfirmedByReservations({ reservationIds }: { reservationIds: readonly string[] }) {
+        this.groupedQueries++;
+        const map = new Map<string, number>();
+        for (const id of reservationIds) {
+            const total = this.live(id).length;
+            if (total > 0) map.set(id, total);
+        }
+        return map;
+    }
+
+    /** How many grouped (batch) reads ran: the "ONE query, no N+1" assertion. */
+    groupedQueries = 0;
+
+    async listConfirmedByReservations({ reservationIds }: { reservationIds: readonly string[] }) {
+        this.groupedQueries++;
+        const map = new Map<string, VenueReservationMember[]>();
+        for (const id of reservationIds) {
+            const list = this.live(id);
+            if (list.length > 0) map.set(id, list);
+        }
+        return map;
+    }
+
+    async findActiveByUserAndReservation({
+        reservationId,
+        userId
+    }: {
+        reservationId: string;
+        userId: string;
+    }) {
+        return this.live(reservationId).find((m) => m.userId === userId) ?? null;
+    }
+
+    async create(data: Partial<VenueReservationMember>) {
+        await yieldToLoop();
+        const id = `00000000-0000-4000-9000-${String(++this.seq).padStart(12, '0')}`;
+        const row = {
+            leftAt: null,
+            anonymizedAt: null,
+            deletedAt: null,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            ...data,
+            id
+        } as VenueReservationMember;
+        this.rows.set(id, row);
+        return row;
+    }
+
+    async findById(id: string) {
+        return this.rows.get(id) ?? null;
+    }
+
+    async updateStatus({
+        id,
+        to,
+        now
+    }: {
+        id: string;
+        to: VenueReservationMember['status'];
+        now: Date;
+    }) {
+        const row = this.rows.get(id);
+        if (!row || row.status !== 'CONFIRMED') return null;
+        row.status = to;
+        if (to === 'LEFT') row.leftAt = now;
+        return row;
+    }
+
+    async cancelAllConfirmed({
+        reservationId,
+        to
+    }: {
+        reservationId: string;
+        to: VenueReservationMember['status'];
+        now: Date;
+    }) {
+        const moved = this.live(reservationId);
+        for (const row of moved) row.status = to;
+        return moved;
+    }
+
+    async listByUser({ userId }: { userId: string }) {
+        return [...this.rows.values()]
+            .filter((m) => m.userId === userId && !m.deletedAt)
+            .map((m) => {
+                const r = this.reservations.rows.get(m.reservationId);
+                const venue = r ? this.venueOf(r.venueId) : null;
+                return {
+                    id: m.id,
+                    status: m.status,
+                    reservationId: m.reservationId,
+                    groupName: r?.groupName ?? null,
+                    reservationDate: r?.reservationDate ?? '',
+                    reservationTime: r?.reservationTime ?? '',
+                    reservationStatus: r?.status,
+                    venueName: venue?.name ?? null,
+                    venueSlug: venue?.slug ?? null
+                };
+            });
+    }
+}
+
+/** A fake birthday benefit model (one row per venue, like the UNIQUE constraint). */
+export class FakeBenefitModel {
+    readonly rows = new Map<string, VenueBirthdayBenefit>();
+
+    async findByVenueId({ venueId }: { venueId: string }) {
+        const row = this.rows.get(venueId);
+        return row && !row.deletedAt ? row : null;
+    }
+
+    async upsert({
+        venueId,
+        values
+    }: {
+        venueId: string;
+        values: Partial<VenueBirthdayBenefit>;
+        actorId?: string;
+    }) {
+        const existing = this.rows.get(venueId);
+        const row = {
+            id: existing?.id ?? crypto.randomUUID(),
+            venueId,
+            deletedAt: null,
+            ...values
+        } as VenueBirthdayBenefit;
+        this.rows.set(venueId, row);
+        return row;
+    }
+
+    async deactivate({ venueId }: { venueId: string }) {
+        const row = this.rows.get(venueId);
+        if (!row) return null;
+        row.isActive = false;
         return row;
     }
 }

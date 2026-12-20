@@ -1,7 +1,10 @@
+import type { VenueBirthdayBenefitSnapshot } from '@repo/schemas';
 import { relations, sql } from 'drizzle-orm';
 import {
+    boolean,
     date,
     index,
+    jsonb,
     pgTable,
     smallint,
     text,
@@ -14,6 +17,7 @@ import {
 import { VenueReservationKindPgEnum, VenueReservationStatusPgEnum } from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { venues } from './venue.dbschema.ts';
+import { venueBirthdayBenefits } from './venue_birthday_benefit.dbschema.ts';
 
 /**
  * `venue_reservation` — a guest's request to sit at a venue on a night
@@ -48,6 +52,10 @@ import { venues } from './venue.dbschema.ts';
  * Partial indexes live here (Drizzle expresses them). The CHECKs
  * (`party_size > 0`, `expires_at > requested_at`, the PII-or-anonymized
  * invariant) live in `migrations/extras/067-hos2275-venue-reservation.constraints.sql`.
+ * The group and birthday CHECKs (HOS-2277, HOS-2278: token needs a group, a group is
+ * 2 people or more, the birthday flag matches its snapshot) live in
+ * `migrations/extras/068-hos2277-hos2278-group-birthday.constraints.sql`.
+ * `birthday_benefit_id` is ON DELETE RESTRICT: the purge deletes reservations before the benefit.
  *
  * `venue_id` is ON DELETE RESTRICT: a venue with reservation history is never
  * hard-deleted from under it. The listing PURGE removes these rows explicitly
@@ -93,6 +101,22 @@ export const venueReservations = pgTable(
         cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
         /** Set by the retention cron when it blanks the PII. */
         anonymizedAt: timestamp('anonymized_at', { withTimezone: true }),
+        /** HOS-2277: the group's name; null for an ordinary reservation. Not PII. */
+        groupName: varchar('group_name', { length: 80 }),
+        /** HOS-2277: 32 hex chars, issued when a group reservation is CONFIRMED. Unique when set. */
+        groupInviteToken: varchar('group_invite_token', { length: 32 }),
+        /** HOS-2277: set when the organizer closes the invite link. */
+        groupInviteClosedAt: timestamp('group_invite_closed_at', { withTimezone: true }),
+        /** HOS-2278: the guest flagged the booking as a birthday (a notice to the venue). */
+        isBirthday: boolean('is_birthday').notNull().default(false),
+        /** HOS-2278: the benefit matched at request time. RESTRICT: the purge deletes reservations first. */
+        birthdayBenefitId: uuid('birthday_benefit_id').references(() => venueBirthdayBenefits.id, {
+            onDelete: 'restrict'
+        }),
+        /** HOS-2278: the benefit text copied at request time. Immutable afterwards. */
+        birthdayBenefitSnapshot: jsonb(
+            'birthday_benefit_snapshot'
+        ).$type<VenueBirthdayBenefitSnapshot>(),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
         createdById: uuid('created_by_id').references(() => users.id, { onDelete: 'set null' }),
@@ -127,7 +151,13 @@ export const venueReservations = pgTable(
         /** Backs the retention cron: rows not anonymized yet, by service date. */
         venueReservation_retention_idx: index('venue_reservation_retention_idx')
             .on(table.reservationDate)
-            .where(sql`anonymized_at IS NULL`)
+            .where(sql`anonymized_at IS NULL`),
+        /** The public invite link resolves a group by its token. */
+        venueReservation_groupInviteToken_uniq: uniqueIndex(
+            'venue_reservation_group_invite_token_uniq'
+        )
+            .on(table.groupInviteToken)
+            .where(sql`group_invite_token IS NOT NULL`)
     })
 );
 

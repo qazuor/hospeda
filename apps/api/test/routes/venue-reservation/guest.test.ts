@@ -34,7 +34,9 @@ import {
 const mocks = vi.hoisted(() => ({
     effectiveSet: vi.fn(),
     requested: vi.fn(async () => undefined),
-    cancelledByGuest: vi.fn(async () => undefined)
+    cancelledByGuest: vi.fn(async () => undefined),
+    groupCancelled: vi.fn(async () => undefined),
+    groupJoined: vi.fn(async () => undefined)
 }));
 
 vi.mock('@repo/service-core', async (original) =>
@@ -49,7 +51,9 @@ vi.mock('../../../src/lib/venue-reservation-notifications', () => ({
     notifyReservationRejected: vi.fn(async () => undefined),
     notifyReservationExpired: vi.fn(async () => undefined),
     notifyReservationCancelledByVenue: vi.fn(async () => undefined),
-    notifyReservationCancelledByGuest: mocks.cancelledByGuest
+    notifyReservationCancelledByGuest: mocks.cancelledByGuest,
+    notifyGroupCancelled: mocks.groupCancelled,
+    notifyGroupJoined: mocks.groupJoined
 }));
 
 const { protectedVenueReservationRoutes, protectedMyVenueReservationRoutes } = await import(
