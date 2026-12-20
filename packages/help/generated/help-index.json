@@ -1,5 +1,5 @@
 {
-  "contentHash": "ce0db798f7668e0711a3667f7b03acdd14585a23e73f151aac8a0379c21d386e",
+  "contentHash": "a3e7441ca88816529a8e23872d1cdb0e7bac42ba91efca1cea792ae1d3de423b",
   "locales": {
     "es": [
       {
@@ -2311,7 +2311,7 @@
             ]
           },
           "notExpect": "- Ver el email o el teléfono de quien se anota: nunca se muestran, ni en la tabla ni en el archivo exportado.\n- Que el sistema marque ausencias solo: «No vino» lo marcás vos.\n- Un código QR para la puerta: por ahora cada anotación tiene un código corto de texto.\n- Que una lista siga abierta si tu plan deja de incluir la función: podés ver y exportar lo que ya se anotó y marcar asistencia, pero no abrir listas nuevas ni subir el cupo.",
-          "troubleshooting": "### No veo la pestaña «Lista de invitados» {#sin-pestana}\n\nTu comercio no tiene el rubro de noche activado. Sumalo desde la configuración de tu ficha y la pestaña aparece en la agenda.\n\n### La pestaña aparece con un candado {#bloqueada}\n\nTu plan no incluye la lista de invitados. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Dice que llegué al tope de mi plan al guardar {#tope}\n\nEl cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo o cambiá de plan.\n\n### Desactivé la lista y avisó a las personas {#desactivar}\n\nEs lo esperado: al desactivar una lista se cancelan las anotaciones activas y cada persona recibe un email. No se puede deshacer."
+          "troubleshooting": "### No veo la pestaña «Lista de invitados» {#sin-pestana}\n\nTu comercio no tiene el rubro de noche activado. Sumalo desde la configuración de tu ficha y la pestaña aparece en la agenda.\n\n### La pestaña aparece con un candado {#bloqueada}\n\nTu plan no incluye la lista de invitados. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Dice que llegué al tope de mi plan al guardar {#tope}\n\nEl cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo, sumá el complemento de lugares extra para tu lista desde la página de complementos, o cambiá de plan. El aviso te ofrece el complemento cuando está disponible para vos.\n\n### Desactivé la lista y avisó a las personas {#desactivar}\n\nEs lo esperado: al desactivar una lista se cancelan las anotaciones activas y cada persona recibe un email. No se puede deshacer."
         },
         "summary": "Cómo abrir una lista de invitados en un evento de tu comercio, qué ves de cada persona anotada y qué pasa con el cupo, la asistencia y los datos.",
         "title": "Armar una lista de invitados para un evento nocturno",

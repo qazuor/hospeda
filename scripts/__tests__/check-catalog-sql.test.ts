@@ -117,6 +117,11 @@ const GREEN = {
         path.join(REPO_ROOT, 'packages/db/src/migrations/0316_hos2706_solo_vip_addon.sql'),
         'utf8'
     ),
+    // HOS-2286: the +100 guest-list pack and the SUM aggregation of its limit key.
+    '0319_hos2286_guest_list_pack.sql': readFileSync(
+        path.join(REPO_ROOT, 'packages/db/src/migrations/0319_hos2286_guest_list_pack.sql'),
+        'utf8'
+    ),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,

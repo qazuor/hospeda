@@ -41,7 +41,7 @@ export const PUBLISH_CAP_LIMIT_KEY: Readonly<Record<CapVertical, string>> = {
 };
 
 /**
- * The vertical each unambiguous limit key belongs to: publishing, photos, venue events and
+ * The vertical each unambiguous limit key belongs to: publishing, photos, venue events, guest-list places and
  * experience departures. Shared promotion limits deliberately stay out of this table and require
  * the call-site vertical. Which add-on grants a key is still the catalog's call.
  */
@@ -53,6 +53,7 @@ export const LIMIT_KEY_VERTICAL: Readonly<Record<string, CapVertical>> = {
         ])
     ),
     [LimitKeyEnum.MAX_VENUE_ACTIVE_EVENTS]: 'venue',
+    [LimitKeyEnum.MAX_VENUE_GUEST_LIST_SIZE]: 'venue',
     [LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES]: 'experience'
 };
 

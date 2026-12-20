@@ -35,7 +35,7 @@ import {
     TextInput,
     useConfirm
 } from '@/components/account/ui';
-import { buildLimitReachedPayloadFromDetails } from '@/lib/billing-limit-error';
+import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -111,6 +111,8 @@ export function VenueGuestListEventCard({
         readonly tone: 'info' | 'danger';
         readonly text: string;
     } | null>(null);
+    // The `details` of a `LIMIT_REACHED` answer: the plan message plus the catalog add-on that raises it.
+    const [limitDetails, setLimitDetails] = useState<unknown>(null);
     const [saving, setSaving] = useState(false);
     const [busyEntryId, setBusyEntryId] = useState<string | null>(null);
     const [exporting, setExporting] = useState(false);
@@ -168,6 +170,7 @@ export function VenueGuestListEventCard({
         }
         setSaving(true);
         setMessage(null);
+        setLimitDetails(null);
         const result = await venueGuestListApi.saveConfig({
             listingId,
             eventId: event.id,
@@ -184,17 +187,16 @@ export function VenueGuestListEventCard({
             await load();
             return;
         }
+        if (result.error.code === 'LIMIT_REACHED') {
+            setMessage(null);
+            setLimitDetails(result.error.details ?? {});
+            return;
+        }
         setMessage({
             tone: 'danger',
-            text:
-                result.error.code === 'LIMIT_REACHED'
-                    ? buildLimitReachedPayloadFromDetails({
-                          details: result.error.details,
-                          locale
-                      }).message
-                    : t('venue.guestList.owner.saveError', 'No pudimos guardar la lista.')
+            text: t('venue.guestList.owner.saveError', 'No pudimos guardar la lista.')
         });
-    }, [event.id, form, listingId, load, locale, t]);
+    }, [event.id, form, listingId, load, t]);
 
     const disable = useCallback(async () => {
         await askConfirm({
@@ -468,6 +470,14 @@ export function VenueGuestListEventCard({
                 </div>
             ) : null}
 
+            {limitDetails ? (
+                <LimitAddonOfferAlert
+                    locale={locale}
+                    vertical="venue"
+                    tone="danger"
+                    details={limitDetails}
+                />
+            ) : null}
             {message ? (
                 <Alert
                     tone={message.tone === 'danger' ? 'danger' : 'info'}

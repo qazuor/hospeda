@@ -1081,6 +1081,10 @@
             "name": "Pacote de eventos extra (+5)",
             "description": "Adiciona 5 eventos ativos ao limite do seu plano em cada estabelecimento. Se você não renovar, o limite volta ao do plano e nenhum evento é apagado. Renovação mensal."
         },
+        "extra-guest-list-100": {
+            "name": "Pacote de lugares extras na lista (+100)",
+            "description": "Adiciona 100 lugares por evento à lista de convidados do seu plano. Se você não renovar, o limite volta ao do plano e ninguém sai de uma lista. Renovação mensal."
+        },
         "extra-venue-promotions-3": {
             "name": "Pacote de promoções extra (+3)",
             "description": "Adiciona 3 promoções ativas ao limite do seu plano. Se você não renovar, o limite volta ao do plano e nenhuma promoção é apagada. Renovação mensal."

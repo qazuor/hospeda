@@ -2227,6 +2227,13 @@
       "when": 1797800000000,
       "tag": "0318_natural_johnny_blaze",
       "breakpoints": true
+    },
+    {
+      "idx": 319,
+      "version": "7",
+      "when": 1797810000000,
+      "tag": "0319_hos2286_guest_list_pack",
+      "breakpoints": true
     }
   ]
 }

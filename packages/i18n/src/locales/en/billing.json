@@ -1081,6 +1081,10 @@
             "name": "Extra events pack (+5)",
             "description": "Adds 5 active events to your plan cap for each venue. If you do not renew it, the cap goes back to your plan and no event is deleted. Renews monthly."
         },
+        "extra-guest-list-100": {
+            "name": "Extra guest list pack (+100)",
+            "description": "Adds 100 places per event to your plan's guest list. If you do not renew it, the cap goes back to your plan and nobody is removed from a list. Renews monthly."
+        },
         "extra-venue-promotions-3": {
             "name": "Extra promotions pack (+3)",
             "description": "Adds 3 active promotions to your plan cap. If you do not renew it, the cap goes back to your plan and no promotion is deleted. Renews monthly."

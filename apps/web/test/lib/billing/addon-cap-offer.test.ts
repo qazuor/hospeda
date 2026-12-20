@@ -97,6 +97,7 @@ describe('cap constants', () => {
             max_photos_per_venue: 'venue',
             max_photos_per_experience: 'experience',
             max_venue_active_events: 'venue',
+            max_venue_guest_list_size: 'venue',
             max_experience_departures: 'experience'
         });
     });

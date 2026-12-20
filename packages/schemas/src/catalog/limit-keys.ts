@@ -34,7 +34,8 @@ const ROWS: readonly LimitKeyRow[] = [
         'COMMERCIAL',
         'calendar_month'
     ],
-    ['max_venue_guest_list_size', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
+    // HOS-2286: SUM so the +100 guest-list pack adds to the plan value (MAX(100, 100) = 100 would not).
+    ['max_venue_guest_list_size', 'vertical', 'SUM', 'NONE', 'COMMERCIAL', 'calendar_month'],
     ['max_active_private_galleries', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_favorites', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
     ['max_collections', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month'],
