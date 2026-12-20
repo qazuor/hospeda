@@ -339,6 +339,7 @@ describe('VenueEventPublicFeaturedSchema (HOS-2279)', () => {
         startTime: '18:00',
         endTime: '20:00',
         ticketUrl: null,
+        suspendedForDate: null,
         isActive: true,
         displayOrder: 0,
         createdAt: new Date('2026-01-01T00:00:00Z'),

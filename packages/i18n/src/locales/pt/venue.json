@@ -460,7 +460,7 @@
                 "suspendedOn": "Suspenso em {{date}}",
                 "suspendConfirmTitle": "Suspender evento",
                 "suspendConfirm": "Quem tocou em Me avise é avisado por e-mail. Afeta apenas a próxima data; o evento volta sozinho.",
-                "suspendConfirmButton": "Suspender",
+                "suspendConfirmButton": "Sim, suspender",
                 "resumeConfirmTitle": "Retomar evento",
                 "resumeConfirm": "Quem tocou em Me avise é avisado por e-mail de que o evento voltou.",
                 "resumeConfirmButton": "Retomar",

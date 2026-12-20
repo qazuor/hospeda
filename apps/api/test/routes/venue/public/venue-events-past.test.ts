@@ -105,6 +105,7 @@ function event(over: Record<string, unknown>): Record<string, unknown> {
         startTime: '21:00',
         endTime: '23:00',
         ticketUrl: null,
+        suspendedForDate: null,
         isActive: true,
         displayOrder: eventSeq,
         createdAt: new Date('2026-10-01T00:00:00Z'),
