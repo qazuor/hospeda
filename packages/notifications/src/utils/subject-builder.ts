@@ -149,7 +149,12 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
         'Desvinculamos tu WhatsApp del asistente de Hospeda',
     [NotificationType.WHATSAPP_LINK_REVIEW_APPROVED]: 'Liberamos el número de WhatsApp que pediste',
     [NotificationType.WHATSAPP_LINK_REVIEW_REJECTED]:
-        'Revisamos tu pedido sobre el número de WhatsApp'
+        'Revisamos tu pedido sobre el número de WhatsApp',
+    // HOS-2267 / 2268 / 2269: outbox templates whose subject is localized by the API's
+    // copy resolver; these generic lines are only the fallback of a caller without it.
+    [NotificationType.VENUE_EVENT_REMINDER]: 'Te recordamos un evento',
+    [NotificationType.VENUE_NEW_EVENTS_DIGEST]: 'Novedades de los locales que seguís',
+    [NotificationType.VENUE_EVENT_CHANGED]: 'Cambio en un evento que te interesa'
 };
 
 /** What the owner calls each listing vertical in the quota subject, lowercase. */

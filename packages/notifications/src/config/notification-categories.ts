@@ -164,5 +164,12 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     // the requester gets the answer to its own request.
     [NotificationType.WHATSAPP_LINK_REVOKED_BY_REVIEW]: NotificationCategory.TRANSACTIONAL,
     [NotificationType.WHATSAPP_LINK_REVIEW_APPROVED]: NotificationCategory.TRANSACTIONAL,
-    [NotificationType.WHATSAPP_LINK_REVIEW_REJECTED]: NotificationCategory.TRANSACTIONAL
+    [NotificationType.WHATSAPP_LINK_REVIEW_REJECTED]: NotificationCategory.TRANSACTIONAL,
+    // HOS-2267 / HOS-2268 / HOS-2269 — the tourist's venue-event notices. REMINDER
+    // category, but NOT in `OUTBOX_TEMPLATE_CLASS`: they stay `transactional`, so
+    // neither the opt-out nor the daily commercial cap suppresses them in the outbox.
+    // The producers apply the preferences themselves (the digest does not).
+    [NotificationType.VENUE_EVENT_REMINDER]: NotificationCategory.REMINDER,
+    [NotificationType.VENUE_NEW_EVENTS_DIGEST]: NotificationCategory.REMINDER,
+    [NotificationType.VENUE_EVENT_CHANGED]: NotificationCategory.REMINDER
 };

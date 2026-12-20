@@ -59,6 +59,39 @@ describe('classifyOutboxTemplate', () => {
         }
     });
 
+    it('keeps the three venue-event notices transactional (HOS-2267, 2268, 2269)', () => {
+        // Arrange
+        const templates = [
+            NotificationType.VENUE_EVENT_REMINDER,
+            NotificationType.VENUE_NEW_EVENTS_DIGEST,
+            NotificationType.VENUE_EVENT_CHANGED
+        ];
+
+        // Act
+        const classes = templates.map(
+            (template) => classifyOutboxTemplate({ template }).emailClass
+        );
+        const decisions = templates.map((template) =>
+            evaluateOutboxSuppression(
+                facts({
+                    emailClass: classifyOutboxTemplate({ template }).emailClass,
+                    optedOut: true,
+                    commercialSentInWindow: 9
+                })
+            )
+        );
+
+        // Assert
+        expect(classes).toEqual(['transactional', 'transactional', 'transactional']);
+        expect(decisions).toEqual([
+            { suppressed: false },
+            { suppressed: false },
+            { suppressed: false }
+        ]);
+        for (const template of templates)
+            expect(OUTBOX_TEMPLATE_CLASS).not.toHaveProperty(template);
+    });
+
     it('defaults an unknown template to transactional', () => {
         expect(classifyOutboxTemplate({ template: 'not-a-registered-template' }).emailClass).toBe(
             'transactional'

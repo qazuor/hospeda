@@ -151,6 +151,12 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'outbox.venue.guest-list-confirmed/pt-closes-day-before:pt',
                 'outbox.venue.guest-list-cancelled-by-venue/pt:pt',
                 'outbox.venue.guest-list-cancelled-by-guest/en-single:en',
+                'outbox.venue_event_changed/en-suspended:en',
+                'outbox.venue_event_changed/pt-resumed:pt',
+                'outbox.venue_event_reminder/en-no-ticket:en',
+                'outbox.venue_event_reminder/pt-ticket:pt',
+                'outbox.venue_new_events_digest/en-two-venues-more:en',
+                'outbox.venue_new_events_digest/pt-one-venue:pt',
                 'outbox.verticals.partner-claim-notice/application-en:en',
                 'outbox.verticals.partner-application-rejected/pt:pt'
             ].sort()
