@@ -7,6 +7,7 @@ import type {
     I18nText,
     Media,
     Seo,
+    SeoI18n,
     TranslationMeta
 } from '@repo/schemas';
 import { relations } from 'drizzle-orm';
@@ -72,6 +73,8 @@ export const destinations = pgTable(
             .default(0),
         accommodationsCount: integer('accommodations_count').notNull().default(0),
         seo: jsonb('seo').$type<Seo>(),
+        // HOS-3170: en/pt SEO overrides. Spanish stays in `seo` (the source column).
+        seoI18n: jsonb('seo_i18n').$type<SeoI18n>(),
         adminInfo: jsonb('admin_info').$type<AdminInfoType>(),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

@@ -1,4 +1,4 @@
-import type { AdminInfoType, I18nText, Media, Seo, TranslationMeta } from '@repo/schemas';
+import type { AdminInfoType, I18nText, Media, Seo, SeoI18n, TranslationMeta } from '@repo/schemas';
 import { relations } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
@@ -80,7 +80,9 @@ export const posts = pgTable(
         deletedAt: timestamp('deleted_at', { withTimezone: true }),
         deletedById: uuid('deleted_by_id').references(() => users.id, { onDelete: 'set null' }),
         moderationState: ModerationStatusPgEnum('moderation_state').notNull().default('PENDING'),
-        seo: jsonb('seo').$type<Seo>()
+        seo: jsonb('seo').$type<Seo>(),
+        // HOS-3170: en/pt SEO overrides. Spanish stays in `seo` (the source column).
+        seoI18n: jsonb('seo_i18n').$type<SeoI18n>()
     },
     (table) => ({
         posts_isNews_idx: index('posts_isNews_idx').on(table.isNews),
