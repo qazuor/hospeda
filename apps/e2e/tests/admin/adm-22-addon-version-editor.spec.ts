@@ -117,8 +117,10 @@ test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @
     }) => {
         if (!world || !superAdmin || !owner)
             throw new Error('Expected case-local actors and fake world.');
+        // HOS-2669: a per-listing add-on is only publishable over a photo cap, and this test buys
+        // it for a listing.
         const [key] = await execSQL<{ key: string }>(
-            "SELECT key FROM catalog_key WHERE kind = 'limit' ORDER BY key LIMIT 1"
+            "SELECT key FROM catalog_key WHERE kind = 'limit' AND key = 'max_photos_per_accommodation'"
         );
         if (!key) throw new Error('Expected a seeded limit catalog key.');
         const slug = `b13b-editor-${namespace}`;
@@ -131,6 +133,7 @@ test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @
         await dialog.getByLabel(copy.slug).fill(slug);
         await dialog.getByLabel(copy.name).fill(name);
         await dialog.getByLabel(copy.price).fill(String(price));
+        await dialog.getByLabel(copy.scope).selectOption('LISTING');
         await dialog.getByRole('button', { name: copy.addLimit }).click();
         await dialog.getByLabel(`${copy.limitKey} 1`).fill(key.key);
         await dialog.getByLabel(`${copy.limitValue} 1`).fill('3');
