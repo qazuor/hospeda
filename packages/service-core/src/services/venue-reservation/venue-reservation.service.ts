@@ -36,7 +36,9 @@
 
 import {
     type DrizzleClient,
+    VenueBirthdayBenefitModel,
     VenueModel,
+    VenueReservationMemberModel,
     VenueReservationModel,
     VenueReservationSettingModel,
     withTransaction
@@ -52,7 +54,7 @@ import {
     VenueReservationDecisionBodySchema,
     VenueReservationKindEnum,
     VenueReservationListQuerySchema,
-    type VenueReservationReason,
+    VenueReservationMemberStatusEnum,
     VenueReservationRequestBodySchema,
     type VenueReservationSettingOwner,
     VenueReservationSettingsBodySchema,
@@ -60,9 +62,7 @@ import {
 } from '@repo/schemas';
 import type { Actor, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
-import { liveParentOrNull } from '../../utils/live-parent';
 import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation';
-import { checkVenueCanEditOwn } from '../venue/venue.permissions';
 import { generateShortCode } from './short-code';
 import {
     addDaysToDate,
@@ -82,6 +82,7 @@ import { projectGuestView, projectOwnerView } from './venue-reservation.projecti
 import type {
     AnonymizeOverdueResult,
     ExpireOverdueResult,
+    VenueReservationAffectedMember,
     VenueReservationDayList,
     VenueReservationGuestList,
     VenueReservationGuestResult,
@@ -89,6 +90,15 @@ import type {
     VenueReservationVenueRef,
     VenueReservationWithVenue
 } from './venue-reservation.types';
+import { generateGroupInviteToken } from './venue-reservation-extras';
+import { resolveRequestExtras } from './venue-reservation-request-gates';
+import {
+    refuse,
+    requireLiveVenue,
+    requireManagedVenue,
+    toErrorOutput,
+    zodMessage
+} from './venue-reservation-shared';
 
 /** Max rows one expiry sweep moves. The next run (15 minutes later) takes the rest. */
 const EXPIRY_BATCH_SIZE = 500;
@@ -100,6 +110,10 @@ export interface VenueReservationServiceDeps {
     readonly reservationModel?: VenueReservationModel;
     readonly settingModel?: VenueReservationSettingModel;
     readonly venueModel?: VenueModel;
+    /** Group members (HOS-2277). */
+    readonly memberModel?: VenueReservationMemberModel;
+    /** The venue's birthday benefit (HOS-2278). */
+    readonly benefitModel?: VenueBirthdayBenefitModel;
     /** Runs `fn` inside one DB transaction. Defaults to `withTransaction`. */
     readonly runInTransaction?: <T>(fn: (tx: DrizzleClient) => Promise<T>) => Promise<T>;
     /** The clock. Defaults to `new Date()`. */
@@ -116,31 +130,6 @@ interface OwnerTransitionInput {
     readonly note?: string;
 }
 
-/** Throws a business-rule refusal carrying its stable `details.reason`. */
-function refuse(code: ServiceErrorCode, reason: VenueReservationReason, message: string): never {
-    throw new ServiceError(code, message, { reason }, reason);
-}
-
-/** Maps anything thrown to the `error` branch of a {@link ServiceOutput}. */
-function toErrorOutput<T>(err: unknown, fallback: string): ServiceOutput<T> {
-    if (err instanceof ServiceError) {
-        return {
-            error: {
-                code: err.code,
-                message: err.message,
-                ...(err.details === undefined ? {} : { details: err.details }),
-                ...(err.reason === undefined ? {} : { reason: err.reason })
-            }
-        };
-    }
-    return {
-        error: {
-            code: ServiceErrorCode.INTERNAL_ERROR,
-            message: err instanceof Error ? err.message : fallback
-        }
-    };
-}
-
 /**
  * The business lines of a stored venue row. The `Venue` entity type does not
  * declare the column, the row does; read it through a narrowing, not a cast.
@@ -148,13 +137,6 @@ function toErrorOutput<T>(err: unknown, fallback: string): ServiceOutput<T> {
 function businessLinesOf(venue: object): readonly string[] {
     if (!('businessLines' in venue) || !Array.isArray(venue.businessLines)) return [];
     return venue.businessLines.filter((line): line is string => typeof line === 'string');
-}
-
-/** Joins the zod issues of a failed parse into one message. */
-function zodMessage(error: {
-    issues: readonly { path: PropertyKey[]; message: string }[];
-}): string {
-    return error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
 }
 
 /**
@@ -168,6 +150,8 @@ export class VenueReservationService {
     private readonly reservations: VenueReservationModel;
     private readonly settings: VenueReservationSettingModel;
     private readonly venues: VenueModel;
+    private readonly members: VenueReservationMemberModel;
+    private readonly benefits: VenueBirthdayBenefitModel;
     private readonly runInTransaction: <T>(fn: (tx: DrizzleClient) => Promise<T>) => Promise<T>;
     private readonly now: () => Date;
     private readonly newShortCode: () => string;
@@ -176,6 +160,8 @@ export class VenueReservationService {
         this.reservations = deps.reservationModel ?? new VenueReservationModel();
         this.settings = deps.settingModel ?? new VenueReservationSettingModel();
         this.venues = deps.venueModel ?? new VenueModel();
+        this.members = deps.memberModel ?? new VenueReservationMemberModel();
+        this.benefits = deps.benefitModel ?? new VenueBirthdayBenefitModel();
         this.runInTransaction = deps.runInTransaction ?? ((fn) => withTransaction(fn));
         this.now = deps.now ?? (() => new Date());
         this.newShortCode = deps.newShortCode ?? (() => generateShortCode());
@@ -204,7 +190,12 @@ export class VenueReservationService {
             const row = await this.settings.findOne({ venueId });
             return {
                 data: row
-                    ? { venueId, totalCapacity: row.totalCapacity, isEnabled: row.isEnabled }
+                    ? {
+                          venueId,
+                          totalCapacity: row.totalCapacity,
+                          isEnabled: row.isEnabled,
+                          allowsGroups: row.allowsGroups === true
+                      }
                     : null
             };
         } catch (err) {
@@ -219,16 +210,22 @@ export class VenueReservationService {
      *
      * @param params.actor - The caller; must own the listing.
      * @param params.venueId - The venue.
-     * @param params.input - `{ totalCapacity (1..5000), isEnabled }`.
+     * @param params.input - `{ totalCapacity (1..5000), isEnabled, allowsGroups? }`.
+     * @param params.isOwnerGroupEntitled - Asks whether the owner's plan grants
+     *   `venue_group_reservations`. Turning `allowsGroups` ON needs it (403
+     *   `ENTITLEMENT_REQUIRED`; a missing callback refuses too, fail closed);
+     *   turning it OFF, or leaving it out, never asks.
      */
     async configureCapacity({
         actor,
         venueId,
-        input
+        input,
+        isOwnerGroupEntitled
     }: {
         readonly actor: Actor;
         readonly venueId: string;
         readonly input: unknown;
+        readonly isOwnerGroupEntitled?: (args: { readonly ownerId: string }) => Promise<boolean>;
     }): Promise<ServiceOutput<VenueReservationSettingOwner>> {
         try {
             const parsed = VenueReservationSettingsBodySchema.safeParse(input);
@@ -241,13 +238,31 @@ export class VenueReservationService {
                 };
             }
             const venue = await this.requireOwnedVenue({ actor, venueId });
-            const { totalCapacity, isEnabled } = parsed.data;
+            const { totalCapacity, isEnabled, allowsGroups } = parsed.data;
+            if (
+                allowsGroups === true &&
+                !(isOwnerGroupEntitled && (await isOwnerGroupEntitled({ ownerId: venue.ownerId })))
+            ) {
+                throw new ServiceError(
+                    ServiceErrorCode.ENTITLEMENT_REQUIRED,
+                    'Entitlement required',
+                    { entitlementKey: 'venue_group_reservations' }
+                );
+            }
+            let storedAllowsGroups = allowsGroups === true;
             await this.runInTransaction(async (tx) => {
                 const existing = await this.settings.findOne({ venueId }, tx);
                 if (existing) {
+                    storedAllowsGroups = allowsGroups ?? existing.allowsGroups === true;
                     await this.settings.update(
                         { id: existing.id },
-                        { totalCapacity, isEnabled, updatedById: actor.id, updatedAt: new Date() },
+                        {
+                            totalCapacity,
+                            isEnabled,
+                            ...(allowsGroups === undefined ? {} : { allowsGroups }),
+                            updatedById: actor.id,
+                            updatedAt: new Date()
+                        },
                         tx
                     );
                 } else {
@@ -256,6 +271,7 @@ export class VenueReservationService {
                             venueId,
                             totalCapacity,
                             isEnabled,
+                            allowsGroups: storedAllowsGroups,
                             createdById: actor.id,
                             updatedById: actor.id
                         },
@@ -266,7 +282,9 @@ export class VenueReservationService {
             // The public page publishes `reservationsEnabled`; purge it. Best effort:
             // a Cloudflare outage never fails the write (see listing-revalidation).
             await scheduleListingMediaRevalidation({ entityType: 'venue', listing: venue });
-            return { data: { venueId, totalCapacity, isEnabled } };
+            return {
+                data: { venueId, totalCapacity, isEnabled, allowsGroups: storedAllowsGroups }
+            };
         } catch (err) {
             return toErrorOutput(err, 'Failed to configure reservation capacity');
         }
@@ -342,16 +360,22 @@ export class VenueReservationService {
      *   REQUIRED so a caller cannot forget it, and a `false` refuses with
      *   `RESERVATIONS_DISABLED`, the same reason a paused venue gets, so the answer
      *   never tells the plan apart from any other reason.
+     * @param params.isOwnerGroupEntitled - Asks whether the owner's plan grants
+     *   `venue_group_reservations` (HOS-2277, HOS-2278). REQUIRED so a caller cannot
+     *   forget it; it is consulted only when the request asks for a group or a
+     *   birthday, and a `false` refuses with the same `RESERVATIONS_DISABLED`.
      * @returns The new `REQUESTED` reservation with its venue.
      */
     async request({
         actor,
         input,
-        isOwnerEntitled
+        isOwnerEntitled,
+        isOwnerGroupEntitled
     }: {
         readonly actor: Actor;
         readonly input: unknown;
         readonly isOwnerEntitled: (args: { readonly ownerId: string }) => Promise<boolean>;
+        readonly isOwnerGroupEntitled: (args: { readonly ownerId: string }) => Promise<boolean>;
     }): Promise<ServiceOutput<VenueReservationGuestResult>> {
         try {
             if (actor.emailVerified !== true) {
@@ -449,6 +473,15 @@ export class VenueReservationService {
                 );
             }
 
+            // 7. Group (HOS-2277) and birthday (HOS-2278) parts, when asked for.
+            const extras = await resolveRequestExtras({
+                body,
+                venue,
+                allowsGroups: setting.allowsGroups === true,
+                isOwnerGroupEntitled,
+                benefits: this.benefits
+            });
+
             const contactName = body.contactName ?? actor.name?.trim();
             if (!contactName) {
                 throw new ServiceError(
@@ -526,6 +559,7 @@ export class VenueReservationService {
                         contactName,
                         contactPhone: body.phone,
                         note: body.note ?? null,
+                        ...extras,
                         shortCode,
                         requestedAt,
                         expiresAt,
@@ -542,7 +576,8 @@ export class VenueReservationService {
                     guestView: projectGuestView({
                         row,
                         venue: { name: venue.name, slug: venue.slug }
-                    })
+                    }),
+                    affectedMembers: []
                 }
             };
         } catch (err) {
@@ -565,10 +600,18 @@ export class VenueReservationService {
             const venueIds = [...new Set(rows.map((row) => row.venueId))];
             const venues = venueIds.length > 0 ? await this.venues.findByIds(venueIds) : [];
             const byId = new Map(venues.map((v) => [v.id, { name: v.name, slug: v.slug }]));
+            // ONE grouped query for the members of every group the guest organizes.
+            const members = await this.members.listConfirmedByReservations({
+                reservationIds: rows.filter((row) => row.groupName).map((row) => row.id)
+            });
             return {
                 data: {
                     items: rows.map((row) =>
-                        projectGuestView({ row, venue: byId.get(row.venueId) ?? null })
+                        projectGuestView({
+                            row,
+                            venue: byId.get(row.venueId) ?? null,
+                            members: members.get(row.id) ?? []
+                        })
                     )
                 }
             };
@@ -619,10 +662,11 @@ export class VenueReservationService {
                     'It is too late to cancel this reservation'
                 );
             }
-            const updated = await this.applyTransition({
+            const { updated, affectedMembers } = await this.applyTransitionWithMembers({
                 action: 'CANCEL_BY_GUEST',
-                id: row.id,
-                set: { cancelledAt: now, updatedById: actor.id }
+                row,
+                set: { cancelledAt: now, updatedById: actor.id },
+                now
             });
             return {
                 data: {
@@ -631,7 +675,8 @@ export class VenueReservationService {
                     guestView: projectGuestView({
                         row: updated,
                         venue: { name: venue.name, slug: venue.slug }
-                    })
+                    }),
+                    affectedMembers
                 }
             };
         } catch (err) {
@@ -679,6 +724,10 @@ export class VenueReservationService {
                 venueId,
                 userIds: [...new Set(rows.map((row) => row.userId))]
             });
+            // ONE grouped query for the member counts of the whole day (no N+1).
+            const memberCounts = await this.members.countConfirmedByReservations({
+                reservationIds: rows.filter((row) => row.groupName).map((row) => row.id)
+            });
             const pendingCount = rows.filter(
                 (row) => row.status === VenueReservationStatusEnum.REQUESTED
             ).length;
@@ -687,7 +736,11 @@ export class VenueReservationService {
                     date,
                     pendingCount,
                     items: rows.map((row) =>
-                        projectOwnerView({ row, noShowCount: counts.get(row.userId) ?? 0 })
+                        projectOwnerView({
+                            row,
+                            noShowCount: counts.get(row.userId) ?? 0,
+                            confirmedMembers: memberCounts.get(row.id) ?? 0
+                        })
                     )
                 }
             };
@@ -799,10 +852,8 @@ export class VenueReservationService {
     // ------------------------------------------------------------------
 
     /** Loads a live venue or throws NOT_FOUND. */
-    private async requireVenue({ venueId }: { readonly venueId: string }) {
-        const venue = liveParentOrNull({ entity: await this.venues.findById(venueId) });
-        if (!venue) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Venue not found');
-        return venue;
+    private requireVenue({ venueId }: { readonly venueId: string }) {
+        return requireLiveVenue({ venues: this.venues, venueId });
     }
 
     /** Loads a live, PUBLISHED venue or throws NOT_FOUND (a draft is not bookable). */
@@ -814,28 +865,15 @@ export class VenueReservationService {
         return venue;
     }
 
-    /**
-     * Loads a live venue the actor may manage. An actor without the permission
-     * gets NOT_FOUND, not FORBIDDEN: the id of a venue that is not theirs must
-     * not confirm it exists (error-contract).
-     */
-    private async requireOwnedVenue({
+    /** Loads a live venue the actor may manage; anyone else gets NOT_FOUND. */
+    private requireOwnedVenue({
         actor,
         venueId
     }: {
         readonly actor: Actor;
         readonly venueId: string;
     }) {
-        const venue = await this.requireVenue({ venueId });
-        try {
-            checkVenueCanEditOwn(actor, venue);
-        } catch (err) {
-            if (err instanceof ServiceError && err.code === ServiceErrorCode.FORBIDDEN) {
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Venue not found');
-            }
-            throw err;
-        }
-        return venue;
+        return requireManagedVenue({ venues: this.venues, actor, venueId });
     }
 
     private toVenueRef(venue: {
@@ -922,14 +960,16 @@ export class VenueReservationService {
     private async applyTransition({
         action,
         id,
-        set
+        set,
+        tx
     }: {
         readonly action: VenueReservationAction;
         readonly id: string;
         readonly set: Partial<VenueReservation>;
+        readonly tx?: DrizzleClient;
     }): Promise<VenueReservation> {
         const { from, to } = VENUE_RESERVATION_TRANSITIONS[action];
-        const updated = await this.reservations.transition({ id, from, to, set });
+        const updated = await this.reservations.transition({ id, from, to, set, tx });
         if (!updated) {
             refuse(
                 ServiceErrorCode.ALREADY_EXISTS,
@@ -938,6 +978,56 @@ export class VenueReservationService {
             );
         }
         return updated;
+    }
+
+    /**
+     * Applies a transition and, when a group reservation is CANCELLED, moves its
+     * CONFIRMED members out in the SAME transaction (HOS-2277): by the venue they
+     * become `CANCELLED_BY_VENUE`, by the organizer `CANCELLED_BY_ORGANIZER`. Any
+     * other action, or an ordinary reservation, is the plain transition.
+     */
+    private async applyTransitionWithMembers({
+        action,
+        row,
+        set,
+        now
+    }: {
+        readonly action: VenueReservationAction;
+        readonly row: VenueReservation;
+        readonly set: Partial<VenueReservation>;
+        readonly now: Date;
+    }): Promise<{
+        readonly updated: VenueReservation;
+        readonly affectedMembers: readonly VenueReservationAffectedMember[];
+    }> {
+        const cascadeTo =
+            action === 'CANCEL_BY_VENUE'
+                ? VenueReservationMemberStatusEnum.CANCELLED_BY_VENUE
+                : action === 'CANCEL_BY_GUEST'
+                  ? VenueReservationMemberStatusEnum.CANCELLED_BY_ORGANIZER
+                  : null;
+        if (!row.groupName || cascadeTo === null) {
+            return {
+                updated: await this.applyTransition({ action, id: row.id, set }),
+                affectedMembers: []
+            };
+        }
+        return this.runInTransaction(async (tx) => {
+            const updated = await this.applyTransition({ action, id: row.id, set, tx });
+            const moved = await this.members.cancelAllConfirmed({
+                reservationId: row.id,
+                to: cascadeTo,
+                now,
+                tx
+            });
+            return {
+                updated,
+                affectedMembers: moved.map((m) => ({
+                    userId: m.userId,
+                    displayName: m.displayName
+                }))
+            };
+        });
     }
 
     /** Shared body of the five owner transitions. */
@@ -978,10 +1068,22 @@ export class VenueReservationService {
             }
             if (action === 'CANCEL_BY_VENUE') set.cancelledAt = now;
             if (action === 'CHECK_IN') set.checkedInAt = now;
-            const updated = await this.applyTransition({ action, id: row.id, set });
+            // The invite link exists only from the moment a group is CONFIRMED.
+            if (action === 'ACCEPT' && row.groupName) {
+                set.groupInviteToken = generateGroupInviteToken();
+            }
+            const { updated, affectedMembers } = await this.applyTransitionWithMembers({
+                action,
+                row,
+                set,
+                now
+            });
             const counts = await this.reservations.countNoShowsByUser({
                 venueId: venue.id,
                 userIds: [updated.userId]
+            });
+            const memberCounts = await this.members.countConfirmedByReservations({
+                reservationIds: updated.groupName ? [updated.id] : []
             });
             return {
                 data: {
@@ -989,8 +1091,10 @@ export class VenueReservationService {
                     venue: this.toVenueRef(venue),
                     ownerView: projectOwnerView({
                         row: updated,
-                        noShowCount: counts.get(updated.userId) ?? 0
-                    })
+                        noShowCount: counts.get(updated.userId) ?? 0,
+                        confirmedMembers: memberCounts.get(updated.id) ?? 0
+                    }),
+                    affectedMembers
                 }
             };
         } catch (err) {
