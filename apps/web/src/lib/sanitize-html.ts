@@ -17,6 +17,8 @@
  */
 
 import sanitize from 'sanitize-html';
+import type { SupportedLocale } from './i18n';
+import { localizeInternalHref } from './localize-internal-href';
 
 /** SVG-related tags allowed for icon content */
 const SVG_TAGS = [
@@ -163,6 +165,7 @@ const SAFE_DATA_ATTR_REGEX = /^data-[a-z][a-z0-9-]*$/i;
  *
  * Considered external (gets `target="_blank"` + `rel`):
  *   - any other absolute http(s) url
+ *   - protocol-relative `//host` (or `/\host`) on another host
  *
  * If `siteOrigin` is not provided we conservatively treat all absolute http(s)
  * urls as external (the historical behavior).
@@ -172,6 +175,18 @@ function isExternalLink(href: string, siteOrigin?: string): boolean {
 
     if (href.startsWith('#')) return false;
     if (href.startsWith('mailto:') || href.startsWith('tel:')) return false;
+
+    // Protocol-relative (`//host`) and its backslash spelling (`/\host`, which
+    // browsers and the URL parser read as `//host`) leave the site unless the
+    // host is our own (HOS-3171 review).
+    if (/^\/[/\\]/.test(href)) {
+        if (!siteOrigin) return true;
+        try {
+            return new URL(href, siteOrigin).origin !== new URL(siteOrigin).origin;
+        } catch {
+            return true;
+        }
+    }
 
     // Relative paths and protocol-less hrefs.
     if (
@@ -232,6 +247,10 @@ function scrubUnsafeAttributes(attribs: Record<string, string>): Record<string, 
  *   used to distinguish internal vs external links. When provided, links that
  *   match this origin are kept "in place" (no `target="_blank"`). When omitted,
  *   ALL absolute http(s) links are treated as external (legacy behavior).
+ * @param params.locale - Locale of the page the HTML is rendered on. Every
+ *   internal link is re-pointed at it via `localizeInternalHref` (HOS-3171: an
+ *   internal link always stays in the page's language). Required so a new
+ *   caller cannot skip the rule.
  * @returns Sanitized HTML string safe for use with `set:html`
  *
  * @example
@@ -239,16 +258,19 @@ function scrubUnsafeAttributes(attribs: Record<string, string>): Record<string, 
  * const safe = sanitizeHtml({
  *   html: '<p>Hello</p><script>alert("xss")</script>',
  *   siteOrigin: 'https://hospeda.com.ar',
+ *   locale: 'es',
  * });
  * // Returns: '<p>Hello</p>'
  * ```
  */
 export function sanitizeHtml({
     html,
-    siteOrigin
+    siteOrigin,
+    locale
 }: {
     readonly html: string;
     readonly siteOrigin?: string;
+    readonly locale: SupportedLocale;
 }): string {
     if (!html) return '';
 
@@ -265,9 +287,11 @@ export function sanitizeHtml({
             'youtube-nocookie.com'
         ],
         transformTags: {
-            // Wildcard transformer runs on every retained tag AFTER the
-            // allowlist has filtered attributes. We use it to scrub `id`
-            // values and `data-*` names that are syntactically suspicious.
+            // Wildcard transformer. Transformers run when the tag opens, BEFORE
+            // sanitize-html filters attributes against `allowedAttributes` and
+            // checks URL schemes (`allowedSchemes`), so whatever they return is
+            // still validated. We use it to scrub `id` values and `data-*`
+            // names that are syntactically suspicious.
             '*': (tagName, attribs) => ({
                 tagName,
                 attribs: scrubUnsafeAttributes(attribs)
@@ -283,6 +307,12 @@ export function sanitizeHtml({
                 } = scrubUnsafeAttributes({ ...attribs });
                 const next: Record<string, string> = { ...rest };
 
+                // HOS-3171: internal links follow the page locale. The rewritten
+                // href is re-validated afterwards (scheme allowlist), because
+                // transformers run before the attribute and scheme filters.
+                if (typeof next.href === 'string') {
+                    next.href = localizeInternalHref({ href: next.href, locale, siteOrigin });
+                }
                 if (typeof next.href === 'string' && isExternalLink(next.href, siteOrigin)) {
                     next.target = '_blank';
                     next.rel = 'noopener noreferrer';

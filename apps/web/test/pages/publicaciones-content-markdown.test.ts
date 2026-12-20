@@ -15,7 +15,7 @@ import { renderContent } from '../../src/lib/render-content';
 
 const SITE_ORIGIN = 'https://hospeda.com.ar';
 
-const render = (raw: string) => renderContent({ raw, siteOrigin: SITE_ORIGIN });
+const render = (raw: string) => renderContent({ locale: 'es', raw, siteOrigin: SITE_ORIGIN });
 
 describe('renderContent — body field rendering pipeline', () => {
     describe('markdown input (current authoring format)', () => {
@@ -90,9 +90,13 @@ describe('renderContent — body field rendering pipeline', () => {
 
         it('returns empty string for non-string input', () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect(renderContent({ raw: null as any, siteOrigin: SITE_ORIGIN })).toBe('');
+            expect(renderContent({ locale: 'es', raw: null as any, siteOrigin: SITE_ORIGIN })).toBe(
+                ''
+            );
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect(renderContent({ raw: undefined as any, siteOrigin: SITE_ORIGIN })).toBe('');
+            expect(
+                renderContent({ locale: 'es', raw: undefined as any, siteOrigin: SITE_ORIGIN })
+            ).toBe('');
         });
     });
 

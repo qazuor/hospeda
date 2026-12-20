@@ -223,7 +223,11 @@ export function buildDescriptionSection({
     return {
         key: 'description',
         heading: context.t('common.markdownExport.sections.description'),
-        body: richTextToMarkdown({ raw: body, siteOrigin: context.siteOrigin })
+        body: richTextToMarkdown({
+            raw: body,
+            siteOrigin: context.siteOrigin,
+            locale: context.locale
+        })
     };
 }
 
@@ -244,6 +248,7 @@ export function buildFaqSection({
                 `### ${escapeMarkdownText({ text: faq.question }).trim()}\n\n${richTextToMarkdown({
                     raw: faq.answer,
                     siteOrigin: context.siteOrigin,
+                    locale: context.locale,
                     baseLevel: 4
                 })}`
         )

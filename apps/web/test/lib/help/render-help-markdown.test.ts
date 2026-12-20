@@ -13,6 +13,7 @@ describe('renderHelpMarkdown', () => {
     it('keeps the id of a heading that starts with a digit (prefixed h-)', () => {
         // Act
         const html = renderHelpMarkdown({
+            locale: 'es',
             markdown: '### 48 horas sin respuesta',
             siteOrigin: SITE
         });
@@ -26,6 +27,7 @@ describe('renderHelpMarkdown', () => {
 
     it('uses an explicit {#id} and hides it from the text', () => {
         const html = renderHelpMarkdown({
+            locale: 'es',
             markdown: '### Dice algo {#dice-algo}',
             siteOrigin: SITE
         });

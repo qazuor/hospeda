@@ -75,20 +75,20 @@ describe('HOS-817 — the saved formatting reaches the public HTML', () => {
         'Prueba: **esto va en negrita** y *esto en cursiva*\n\n- Primer punto de la lista\n- Segundo punto';
 
     it('renders **bold** as <strong>, not as literal asterisks', () => {
-        const html = renderContent({ raw: ISSUE_PAYLOAD, siteOrigin: SITE_ORIGIN });
+        const html = renderContent({ locale: 'es', raw: ISSUE_PAYLOAD, siteOrigin: SITE_ORIGIN });
 
         expect(html).toContain('<strong>esto va en negrita</strong>');
         expect(html).not.toContain('**esto va en negrita**');
     });
 
     it('renders *italic* as <em>', () => {
-        const html = renderContent({ raw: ISSUE_PAYLOAD, siteOrigin: SITE_ORIGIN });
+        const html = renderContent({ locale: 'es', raw: ISSUE_PAYLOAD, siteOrigin: SITE_ORIGIN });
 
         expect(html).toContain('<em>esto en cursiva</em>');
     });
 
     it('renders "- item" lines as a real <ul>/<li> list', () => {
-        const html = renderContent({ raw: ISSUE_PAYLOAD, siteOrigin: SITE_ORIGIN });
+        const html = renderContent({ locale: 'es', raw: ISSUE_PAYLOAD, siteOrigin: SITE_ORIGIN });
 
         expect(html).toContain('<ul>');
         expect(html).toContain('<li>Primer punto de la lista</li>');
@@ -96,13 +96,18 @@ describe('HOS-817 — the saved formatting reaches the public HTML', () => {
     });
 
     it('renders ## headings as <h2>', () => {
-        const html = renderContent({ raw: '## Servicios\n\ntexto', siteOrigin: SITE_ORIGIN });
+        const html = renderContent({
+            locale: 'es',
+            raw: '## Servicios\n\ntexto',
+            siteOrigin: SITE_ORIGIN
+        });
 
         expect(html).toContain('<h2>Servicios</h2>');
     });
 
     it('leaves plain prose without markdown markers untouched in meaning', () => {
         const html = renderContent({
+            locale: 'es',
             raw: 'Casa quinta con pileta y parrilla.',
             siteOrigin: SITE_ORIGIN
         });
@@ -119,6 +124,7 @@ describe('HOS-817 — the saved formatting reaches the public HTML', () => {
 describe('HOS-817 security — host-authored payloads must not reach the DOM executable', () => {
     it('strips <script>alert(1)</script> entirely', () => {
         const html = renderContent({
+            locale: 'es',
             raw: 'Hola <script>alert(1)</script> mundo',
             siteOrigin: SITE_ORIGIN
         });
@@ -131,6 +137,7 @@ describe('HOS-817 security — host-authored payloads must not reach the DOM exe
 
     it('strips an onerror handler from <img src=x onerror=...>', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '<img src=x onerror="alert(document.cookie)">',
             siteOrigin: SITE_ORIGIN
         });
@@ -141,6 +148,7 @@ describe('HOS-817 security — host-authored payloads must not reach the DOM exe
 
     it('strips on* handlers off any allowed tag', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '<p onclick="alert(1)" onmouseover="alert(2)">texto</p>',
             siteOrigin: SITE_ORIGIN
         });
@@ -152,6 +160,7 @@ describe('HOS-817 security — host-authored payloads must not reach the DOM exe
 
     it('removes a javascript: href from a markdown link', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '[click me](javascript:alert(1))',
             siteOrigin: SITE_ORIGIN
         });
@@ -162,6 +171,7 @@ describe('HOS-817 security — host-authored payloads must not reach the DOM exe
 
     it('removes a javascript: href from a raw anchor', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '<a href="javascript:alert(1)">click</a>',
             siteOrigin: SITE_ORIGIN
         });
@@ -171,6 +181,7 @@ describe('HOS-817 security — host-authored payloads must not reach the DOM exe
 
     it('discards a non-YouTube <iframe> completely', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '<iframe src="https://evil.example/pwn"></iframe>',
             siteOrigin: SITE_ORIGIN
         });
@@ -181,6 +192,7 @@ describe('HOS-817 security — host-authored payloads must not reach the DOM exe
 
     it('strips <svg onload=...> and <object>/<embed> vectors', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '<svg onload="alert(1)"></svg><object data="x"></object><embed src="x">',
             siteOrigin: SITE_ORIGIN
         });
@@ -192,6 +204,7 @@ describe('HOS-817 security — host-authored payloads must not reach the DOM exe
 
     it('neutralizes a data: URI scheme in an image', () => {
         const html = renderContent({
+            locale: 'es',
             raw: '<img src="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==">',
             siteOrigin: SITE_ORIGIN
         });

@@ -234,7 +234,11 @@ describe('Phase 3 — XSS sanitization via renderContent (FR-8)', () => {
 
         for (const tc of maliciousCases) {
             it(`strips ${tc.name}`, () => {
-                const result = renderContent({ raw: tc.input, siteOrigin: 'https://example.com' });
+                const result = renderContent({
+                    locale: 'es',
+                    raw: tc.input,
+                    siteOrigin: 'https://example.com'
+                });
                 expect(result).not.toContain(tc.expectNotContain);
             });
         }
@@ -291,7 +295,11 @@ describe('Phase 3 — XSS sanitization via renderContent (FR-8)', () => {
 
         for (const tc of allowedCases) {
             it(`renders ${tc.name} correctly`, () => {
-                const result = renderContent({ raw: tc.input, siteOrigin: 'https://example.com' });
+                const result = renderContent({
+                    locale: 'es',
+                    raw: tc.input,
+                    siteOrigin: 'https://example.com'
+                });
                 if ('expectContain' in tc) {
                     expect(result).toContain(tc.expectContain);
                 }

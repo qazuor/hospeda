@@ -46,7 +46,7 @@ const { summary, descriptionText, richDescription, locale, blockLang } = Astro.p
 // Render rich markdown to HTML only when the field is present and non-empty.
 const richHtml =
     richDescription && richDescription.trim().length > 0
-        ? renderContent({ raw: richDescription, siteOrigin: '' })
+        ? renderContent({ raw: richDescription, siteOrigin: '', locale })
         : null;
 const bodyText = richHtml && richDescription ? stripMarkdownPlain(richDescription) : descriptionText;
 const showSummary = summary && !isRedundantText({ a: summary, b: bodyText });
