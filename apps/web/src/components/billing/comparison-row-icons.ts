@@ -96,6 +96,13 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     venueDailySpecial: CalendarIcon,
     venueEvents: MegaphoneIcon,
     venueEventRecurrence: RefreshIcon,
+    // HOS-2262: the venue event tools and the VIP-only promotions row.
+    listingPromotions: MegaphoneIcon,
+    venueActiveEventsLimit: CalendarIcon,
+    venueEventStats: BarChartIcon,
+    venueEventNotifications: BellIcon,
+    venueEventNotificationsLimit: BellIcon,
+    vipOnlyPromotions: SparkleIcon,
     venueVideos: VideoIcon,
     menuItemPhotos: ImageIcon,
     multilingualMenu: GlobeIcon,

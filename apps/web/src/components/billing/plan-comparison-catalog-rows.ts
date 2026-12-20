@@ -172,8 +172,15 @@ const VENUE_CATALOG_PRESENTATION = {
             }
         }
     },
-    // HOS-2262 owns the plan-table row. Keep it out until that issue designs it.
-    promotions: { unreleased: true },
+    // HOS-2262: the promotions row. Common section, so no business-line mark.
+    promotions: {
+        section: {
+            rowId: 'listingPromotions',
+            labelKey: 'billing.comparison.row.listingPromotions',
+            descKey: 'billing.comparison.rowDesc.listingPromotions',
+            icon: COMPARISON_ROW_ICONS.promotions
+        }
+    },
     faqs: {},
     nightInfo: {},
     // HOS-3048: common section with no entitlement, so no plan-table row.
@@ -229,8 +236,15 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
         }
     },
     contact: {},
-    // HOS-2705: same as venue, HOS-2262 owns the plan-table row.
-    promotions: { unreleased: true },
+    // HOS-2705 / HOS-2262: same row as venue (same entitlement, same text).
+    promotions: {
+        section: {
+            rowId: 'listingPromotions',
+            labelKey: 'billing.comparison.row.listingPromotions',
+            descKey: 'billing.comparison.rowDesc.listingPromotions',
+            icon: COMPARISON_ROW_ICONS.promotions
+        }
+    },
     faqs: {},
     // HOS-3048: common section with no entitlement, so no plan-table row.
     externalReputation: {},
