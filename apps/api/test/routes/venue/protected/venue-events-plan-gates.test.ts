@@ -22,7 +22,8 @@ const mocks = vi.hoisted(() => ({
     getEvents: vi.fn(),
     putEvents: vi.fn(),
     loadFacts: vi.fn(),
-    effectiveSet: vi.fn()
+    effectiveSet: vi.fn(),
+    findActiveEventBoosts: vi.fn()
 }));
 
 let actorId = OWNER;
@@ -31,6 +32,10 @@ let actorPermissions: PermissionEnum[] = [];
 let entries: Array<{ key: string; value: number }> = [];
 let entriesBySubject: Readonly<Record<string, Array<{ key: string; value: number }>>> = {};
 
+vi.mock('@repo/db', async (original) => ({
+    ...(await original<typeof import('@repo/db')>()),
+    addonInstanceModel: { findActiveEventBoosts: mocks.findActiveEventBoosts }
+}));
 vi.mock('@repo/service-core', async (original) => ({
     ...(await original<typeof import('@repo/service-core')>()),
     VenueService: class {
@@ -145,6 +150,7 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-19T15:00:00.000Z'));
     vi.clearAllMocks();
+    mocks.findActiveEventBoosts.mockResolvedValue([]);
     actorId = OWNER;
     venueId = VENUE_A;
     actorPermissions = [];
@@ -490,5 +496,31 @@ describe('owner GET plan metadata', () => {
             recurrenceAllowed: false
         });
         expect(body.data.events[0].isDraftByPlan).toBe(true);
+    });
+
+    it('flags isBoosted only for live-boosted upcoming events and queries once with all ids', async () => {
+        // Arrange
+        const boosted = stored(1);
+        const unboosted = stored(2);
+        const pastBoosted = stored(3, { date: '2026-01-10' });
+        mocks.getEvents.mockResolvedValue({ data: { events: [boosted, unboosted, pastBoosted] } });
+        mocks.findActiveEventBoosts.mockResolvedValue([boosted.id, pastBoosted.id]);
+
+        // Act
+        const response = await app().request(`/${venueId}/events`);
+        const body = await response.json();
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(body.data.events.map((event: { isBoosted: boolean }) => event.isBoosted)).toEqual([
+            true,
+            false,
+            false
+        ]);
+        expect(mocks.findActiveEventBoosts).toHaveBeenCalledTimes(1);
+        expect(mocks.findActiveEventBoosts).toHaveBeenCalledWith({
+            eventIds: [boosted.id, unboosted.id, pastBoosted.id],
+            now: expect.any(Date)
+        });
     });
 });

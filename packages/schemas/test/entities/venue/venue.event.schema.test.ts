@@ -361,6 +361,14 @@ describe('VenueEventPublicFeaturedSchema (HOS-2279)', () => {
         expect(VenueEventOwnerSchema.safeParse({ ...storedRow, isPast: false }).success).toBe(true);
     });
 
+    it('accepts an optional boolean isBoosted on the owner shape (HOS-2288)', () => {
+        const owner = { ...storedRow, isPast: false };
+
+        expect(VenueEventOwnerSchema.safeParse(owner).success).toBe(true);
+        expect(VenueEventOwnerSchema.safeParse({ ...owner, isBoosted: true }).success).toBe(true);
+        expect(VenueEventOwnerSchema.safeParse({ ...owner, isBoosted: 'yes' }).success).toBe(false);
+    });
+
     it('does not require isFeatured on an owner write payload', () => {
         const parsed = VenueEventsReplacePayloadSchema.safeParse({
             events: [WEEKLY_HAPPY_HOUR]

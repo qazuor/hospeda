@@ -23,6 +23,7 @@
  *
  * @module routes/venue/protected/getEvents
  */
+import { addonInstanceModel } from '@repo/db';
 import {
     countActiveVenueEvents,
     EntitlementKeyEnum,
@@ -77,12 +78,23 @@ export async function handleGetVenueEvents(ctx: Context, params: Record<string, 
     ]);
     const recurrenceAllowed = recurrenceKeys[EntitlementKeyEnum.VENUE_EVENT_RECURRENCE] ?? false;
     const now = new Date();
-    const events = result.data.events.map((event) => ({
-        ...event,
+    // HOS-2288: which events carry a LIVE paid featured-event add-on (one query per read).
+    const boostedEventIds = new Set(
+        await addonInstanceModel.findActiveEventBoosts({
+            eventIds: result.data.events.map((event) => event.id),
+            now
+        })
+    );
+    const events = result.data.events.map((event) => {
         // HOS-2254: the server decides this in the venue's zone, never the browser.
-        isPast: isVenueEventPast({ event, now }),
-        isDraftByPlan: event.recurrence === 'weekly' && !recurrenceAllowed
-    }));
+        const isPast = isVenueEventPast({ event, now });
+        return {
+            ...event,
+            isPast,
+            isDraftByPlan: event.recurrence === 'weekly' && !recurrenceAllowed,
+            isBoosted: boostedEventIds.has(event.id) && !isPast
+        };
+    });
     return {
         events,
         limits: {
