@@ -1,5 +1,5 @@
 {
-  "contentHash": "6bf795096930ee5cc299c6ce3e7006d713b117895046164dc9dccbdb3e844849",
+  "contentHash": "9468de1334d39a8347683d384de47c8e0301d6dcde73e90dc38cc5885cd993fc",
   "locales": {
     "es": [
       {
@@ -87,6 +87,7 @@
           "venue"
         ],
         "covers": [
+          "entitlement:featured_event",
           "entitlement:featured_listing",
           "page:mi-cuenta/suscripcion"
         ],
@@ -124,16 +125,16 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-20",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
-          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
+          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.\n- Un evento destacado dura 7 días o hasta la fecha del evento, lo que pase primero. Si borrás ese evento antes, perdés el destacado y no se reembolsa.",
           "howTo": {
             "after": "",
             "steps": [
               "Entrá a «Suscripción» y abrí la pestaña «Complementos» (también podés llegar con el enlace «Agregar complementos» que está en «Plan»). Arriba ves tus complementos activos y debajo «Agregar complementos», con una sección por cada categoría que tiene una suscripción activa. Si todavía no tenés ninguna suscripción ni ningún complemento activo, elegí un plan primero: la pestaña «Complementos» no aparece y su dirección te devuelve a «Mi cuenta».",
               "En «Agregar complementos», elegí un complemento de la lista de esa categoría. Podés filtrar por categoría de complemento; cada tarjeta muestra su precio y los que ya tenés llevan «Activo».",
-              "Elegí la ficha (o la suscripción) a la que se aplica.",
+              "Elegí la ficha (o la suscripción) a la que se aplica.\nSi el complemento destaca un evento de tu agenda, después elegís cuál. Solo aparecen los eventos activos que todavía no pasaron; si no tenés ninguno, te llevamos al editor de eventos para que cargues uno.",
               "Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.",
               "Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.",
               "Consultá los complementos con cobro automático en «Tus complementos activos», arriba en la misma pestaña. Si recién volviste de pagar, esa sección te dice que estamos confirmando la compra y muestra el complemento apenas se activa, sin que recargues la página. Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te avisa que podés agregar complementos acá abajo, o que tu suscripción tiene que estar activa para poder agregarlos.",
