@@ -526,6 +526,22 @@
         "reason": "S33 reactivates only a COMPLEMENTO row; subscription-sources.ts filters PRINCIPAL and addon-sources.ts reads the unchanged ACTIVE addon instance."
     },
     {
+        "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+        "symbol": "scheduleListingAddonEnd",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "HOS-2669 D12 schedules the end of only a COMPLEMENTO row; the add-on instance stays ACTIVE and keeps its ADDON source until S12 withdraws it at the end of the paid period."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+        "symbol": "unscheduleListingAddonEnd",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "HOS-2669 D12 takes back a scheduled end of only a COMPLEMENTO row; the add-on instance never left ACTIVE, so its ADDON source never changed."
+    },
+    {
         "file": "packages/service-core/src/services/billing/subscription/complement-s11-rule.ts",
         "symbol": "writeComplementCancelScheduled",
         "table": "subscriptions",

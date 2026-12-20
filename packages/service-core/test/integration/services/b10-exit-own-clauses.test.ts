@@ -273,8 +273,9 @@ describe('TEST:B10:10 AC:B10:9 LISTA:B10 own clauses over rows created by A1', (
         ).toHaveLength(0);
     });
 
-    it('LISTA:B10 clause 11 K-9 purging the listing is executed only by A6', async () => {
+    it('LISTA:B10 clause 11 K-9 purging the listing schedules the end of its add-on on the paid period (HOS-2669, D12)', async () => {
         const h = await listingExitFixture('ACTIVE');
+        const cancel = vi.spyOn(h.f.fake, 'cancel');
         const stop = subscribeListingPurgedAddons(
             { onListingPurged: h.verticals.onListingPurged.bind(h.verticals) },
             h.ports
@@ -285,61 +286,24 @@ describe('TEST:B10:10 AC:B10:9 LISTA:B10 own clauses over rows created by A1', (
             stop();
         }
         const [instance] = await getServiceTestDb()
-            .select({
-                id: addonInstances.id,
-                status: addonInstances.status,
-                complementSubscriptionId: addonInstances.complementSubscriptionId,
-                updatedAt: addonInstances.updatedAt
-            })
+            .select({ id: addonInstances.id, status: addonInstances.status })
             .from(addonInstances)
             .where(eq(addonInstances.id, h.instanceId));
-        expect(instance).toEqual({
-            id: h.instanceId,
-            status: 'CANCELLED',
-            complementSubscriptionId: h.complementId,
-            updatedAt: expect.any(Date)
-        });
+        expect(instance).toEqual({ id: h.instanceId, status: 'ACTIVE' });
         const [complement] = await getServiceTestDb()
             .select({ id: subscriptions.id, status: subscriptions.status })
             .from(subscriptions)
             .where(eq(subscriptions.id, h.complementId as string));
-        expect(complement).toEqual({ id: h.complementId, status: 'CANCELLED' });
-        const instanceEvents = await domainEventModel.findByEntity({
-            entityType: 'addon_instance',
-            entityId: h.instanceId
-        });
-        expect(
-            instanceEvents
-                .filter(({ eventType }) => eventType === 'addon_instance.status_changed')
-                .map(({ actorType, changes }) => ({ actorType, changes }))
-        ).toEqual([
-            {
-                actorType: 'owner',
-                changes: [{ field: 'status', old: null, new: 'PENDING_AUTHORIZATION' }]
-            },
-            {
-                actorType: 'provider',
-                changes: [{ field: 'status', old: 'PENDING_AUTHORIZATION', new: 'ACTIVE' }]
-            },
-            { actorType: 'job', changes: [{ field: 'status', old: 'ACTIVE', new: 'CANCELLED' }] }
-        ]);
+        expect(complement).toEqual({ id: h.complementId, status: 'CANCEL_SCHEDULED' });
+        expect(cancel).not.toHaveBeenCalled();
         const complementEvents = await domainEventModel.findByEntity({
             entityType: 'subscription',
             entityId: h.complementId as string
         });
         expect(
-            complementEvents
-                .filter(
-                    ({ eventType }) => eventType === 'subscription.provider_cancellation_decided'
-                )
-                .map(({ reason }) => reason)
-        ).toEqual(['A6']);
-        expect(
-            complementEvents
-                .filter(
-                    ({ eventType }) => eventType === 'subscription.provider_cancellation_decided'
-                )
-                .filter(({ reason }) => reason === 'A4' || reason === 'A5')
+            complementEvents.filter(
+                ({ eventType }) => eventType === 'subscription.provider_cancellation_decided'
+            )
         ).toHaveLength(0);
     });
 });

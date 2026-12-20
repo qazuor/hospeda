@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
     ListingPurgedEventSchema,
     type VerticalsForBilling
@@ -6,15 +5,27 @@ import {
 import { addonInstances, addonVersions, and, eq, getDb, inArray } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { z } from 'zod';
-import { type CancelPurgedListingAddonPorts, cancelPurgedListingAddon } from './addon-instance-a6';
+import { scheduleListingAddonEnd } from './listing-addon-end-schedule';
 
 const logger = createLogger('listing-purged-addons');
 const inputSchema = z.object({ listingId: z.uuid() });
 
-/** Ports shared by the committed push and the A6 act. */
-export type ListingPurgedAddonsPorts = CancelPurgedListingAddonPorts;
+/** What the committed purge push needs: the contract's re-read of "the listing is purged". */
+export interface ListingPurgedAddonsPorts {
+    readonly listingPurged: VerticalsForBilling['listingPurged'];
+    /** Read once per instance, so a test can place the add-on's date with its own clock. */
+    readonly clock?: { readonly now: () => Date };
+}
 
-/** Re-read the listing, then cancel each live addon belonging to that listing independently. */
+/**
+ * Re-reads the listing, then schedules the end of each live recurring add-on belonging to it at
+ * the end of its paid period (HOS-2669, owner decision D12). It does NOT cancel: the paid period
+ * is honoured, the preapproval is cancelled at its end by S12, and no refund is made.
+ *
+ * @param input.listingId - The purged listing
+ * @param ports - The purge re-read
+ * @returns `DISCARDED` while the listing is not purged; otherwise the counts
+ */
 export async function cancelAddonsOfPurgedListing(
     input: { readonly listingId: string },
     ports: ListingPurgedAddonsPorts
@@ -22,8 +33,8 @@ export async function cancelAddonsOfPurgedListing(
     | { readonly outcome: 'DISCARDED' }
     | {
           readonly examined: number;
-          readonly cancelled: number;
-          readonly discarded: number;
+          readonly scheduled: number;
+          readonly unaffected: number;
           readonly failed: number;
       }
 > {
@@ -41,26 +52,30 @@ export async function cancelAddonsOfPurgedListing(
             )
         )
         .orderBy(addonInstances.id);
-    let cancelled = 0;
-    let discarded = 0;
+    let scheduled = 0;
+    let unaffected = 0;
     let failed = 0;
     for (const row of rows) {
         try {
-            const result = await cancelPurgedListingAddon(
-                { instanceId: row.id, correlationId: randomUUID() },
-                ports
+            const result = await getDb().transaction((tx) =>
+                scheduleListingAddonEnd({
+                    tx,
+                    instanceId: row.id,
+                    now: ports.clock?.now() ?? new Date()
+                })
             );
-            if (result.outcome === 'CANCELLED') cancelled++;
-            else discarded++;
+            if (result.outcome === 'SCHEDULED' || result.outcome === 'ALREADY_SCHEDULED')
+                scheduled++;
+            else unaffected++;
         } catch (error) {
             failed++;
             logger.error(
                 { error, instanceId: row.id, listingId: input.listingId },
-                'A6 push cancellation failed'
+                'Scheduling the end of a purged listing add-on failed'
             );
         }
     }
-    return { examined: rows.length, cancelled, discarded, failed };
+    return { examined: rows.length, scheduled, unaffected, failed };
 }
 
 /** Subscribe to committed listing purges; listener failures never break the publisher. */
