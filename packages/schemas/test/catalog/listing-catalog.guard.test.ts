@@ -33,8 +33,10 @@ const GLOBAL_KEYS_ALLOWED_IN_CATALOG: readonly string[] = ['has_verification_bad
 // data-migration 0233, not through the frozen baseline in `catalog.ts`, so no catalog plan carries it.
 // venue_event_recurrence: HOS-2280 grants it to venue Pro and Premium through seed
 // data-migration 0236, not through the frozen baseline in `catalog.ts`.
+// venue_reservations: HOS-2275 ships the venue reservations section before HOS-2283 grants it to a plan.
 const KEYS_PENDING_PLAN_GRANT: readonly string[] = [
     'can_embed_video',
+    'venue_reservations',
     'venue_event_recurrence',
     'create_promotions',
     'can_use_rich_description',

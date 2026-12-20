@@ -28,14 +28,14 @@ export const BUSINESS_LINES = {
             value: 'food',
             urlSlug: 'gastronomia',
             public: true,
-            sections: ['menu', 'dailySpecials']
+            sections: ['menu', 'dailySpecials', 'reservations']
         },
         {
             vertical: 'venue',
             value: 'nightlife',
             urlSlug: 'noche',
             public: true,
-            sections: ['nightInfo']
+            sections: ['nightInfo', 'reservations']
         }
     ] as const satisfies readonly BusinessLineDefinitionBase<'venue'>[],
     accommodation: [

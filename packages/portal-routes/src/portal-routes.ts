@@ -292,6 +292,7 @@ export const EDITOR_SECTION_SLUGS = {
         dailySpecials: 'menu-del-dia',
         venueEvents: 'eventos',
         promotions: 'promociones',
+        reservations: 'reservas',
         faqs: 'preguntas',
         nightInfo: 'de-noche',
         translations: 'traducciones',
