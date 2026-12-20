@@ -1,5 +1,5 @@
 {
-  "contentHash": "dcbce158eb2552dc06719835f4ae96148e1d75a778c0aaeeefa226b00b1ff5e5",
+  "contentHash": "c480558a30a66e9c0b9968fa233961925e103ca26003259de4f4cf755e697217",
   "locales": {
     "es": [
       {
@@ -1593,9 +1593,10 @@
         "public": true,
         "related": [
           "change-plan",
-          "pause-resume"
+          "pause-resume",
+          "venue-guest-list"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-19",
         "sections": {
           "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}}, para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}} y para tus experiencias en {{link:section:experience:promociones|las promociones de tu experiencia}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
           "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- En un comercio podés limitar la promoción a ciertos días y horas. Las promociones de experiencias no tienen franja semanal: valen en todo su período de fechas.\n- «Solo VIP» también depende de tu plan. Algunos planes la incluyen. En los demás la conseguís con el complemento «Solo VIP», que se compra en {{link:addons|Complementos}}. Si no la tenés, la opción aparece con un candado y enlaces a los planes y al complemento.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
@@ -2234,6 +2235,87 @@
         "verticals": [
           "accommodation",
           "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "venue"
+        ],
+        "covers": [
+          "entitlement:venue_guest_list",
+          "file:apps/web/src/components/venue/VenueGuestListEventCard.client.tsx",
+          "file:apps/web/src/components/venue/VenueGuestListManager.client.tsx",
+          "file:apps/web/src/components/venue/VenueGuestListSignup.client.tsx",
+          "file:apps/web/src/components/venue/VenueGuestListTable.client.tsx",
+          "limit:max_venue_guest_list_size"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Agenda de tu comercio",
+            "section": "venueEvents",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownerListings",
+            "label": "Mi comercio",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [],
+        "folder": "venue",
+        "id": "venue-guest-list",
+        "keywords": [
+          "lista de invitados",
+          "lista de nombres",
+          "anotar en la lista",
+          "anotarse en la lista",
+          "cupo de la lista",
+          "cupo del evento",
+          "acompanantes",
+          "exportar la lista",
+          "csv de la lista",
+          "no vino",
+          "marcar entrada",
+          "lista llena",
+          "lista cerrada",
+          "evento nocturno"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "change-plan",
+          "free-trial",
+          "listing-stats"
+        ],
+        "reviewedAt": "2026-12-19",
+        "sections": {
+          "canDo": "Abrir una lista de invitados en un evento de tu agenda, para que tus clientes se anoten desde la ficha de tu comercio. Es una función de los comercios de noche: no está disponible para los que solo son gastronómicos.\n\nVos ves el nombre y cuántas personas van. Nunca ves el email de nadie.",
+          "expect": "- El cupo cuenta personas, no anotaciones: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.\n- La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».\n- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.\n- La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.\n- Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.\n- Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.\n- La lista no descuenta lugares de tus reservas: tiene su propio cupo.\n- El contador de ausencias de tu comercio es solo tuyo y es informativo: no bloquea a nadie ni cambia nada solo.\n- Los nombres de las personas se borran noventa días después de la fecha del evento. Si exportás la lista, guardá el archivo por tu cuenta antes de ese plazo.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Guardá el evento en {{link:section:venue:eventos|la agenda de tu comercio}}. Solo los eventos ya guardados pueden tener lista.",
+              "En la misma página, abrí la pestaña «Lista de invitados» y activá la lista del evento.",
+              "Cargá el cupo en personas, cuántos minutos antes del comienzo se cierra la lista y el máximo de acompañantes por persona. Tocá «Guardar lista».",
+              "Cuando alguien se anota, aparece en la tabla de su fecha. En un evento semanal elegís la fecha que querés ver.",
+              "La noche del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una anotación.",
+              "Para llevar la lista a la puerta, tocá «Exportar CSV»."
+            ]
+          },
+          "notExpect": "- Ver el email o el teléfono de quien se anota: nunca se muestran, ni en la tabla ni en el archivo exportado.\n- Que el sistema marque ausencias solo: «No vino» lo marcás vos.\n- Un código QR para la puerta: por ahora cada anotación tiene un código corto de texto.\n- Que una lista siga abierta si tu plan deja de incluir la función: podés ver y exportar lo que ya se anotó y marcar asistencia, pero no abrir listas nuevas ni subir el cupo.",
+          "troubleshooting": "### No veo la pestaña «Lista de invitados» {#sin-pestana}\n\nTu comercio no tiene el rubro de noche activado. Sumalo desde la configuración de tu ficha y la pestaña aparece en la agenda.\n\n### La pestaña aparece con un candado {#bloqueada}\n\nTu plan no incluye la lista de invitados. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Dice que llegué al tope de mi plan al guardar {#tope}\n\nEl cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo o cambiá de plan.\n\n### Desactivé la lista y avisó a las personas {#desactivar}\n\nEs lo esperado: al desactivar una lista se cancelan las anotaciones activas y cada persona recibe un email. No se puede deshacer."
+        },
+        "summary": "Cómo abrir una lista de invitados en un evento de tu comercio, qué ves de cada persona anotada y qué pasa con el cupo, la asistencia y los datos.",
+        "title": "Armar una lista de invitados para un evento nocturno",
+        "translation": null,
+        "verticals": [
           "venue"
         ]
       }

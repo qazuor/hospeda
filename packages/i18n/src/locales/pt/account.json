@@ -314,7 +314,8 @@
         "experienceDashboard": "Painel de experiências",
         "addons": "Complementos",
         "receivedReviews": "Avaliações recebidas",
-        "referrals": "Indicações"
+        "referrals": "Indicações",
+        "reservations": "Minhas reservas"
     },
     "doors": {
         "sectionLabel": "Descubra mais",
@@ -3026,5 +3027,24 @@
         "errorTitle": "Não conseguimos carregar as avaliações",
         "errorDescription": "Tente novamente em alguns segundos.",
         "retry": "Tentar novamente"
+    },
+    "reservations": {
+        "title": "Minhas reservas",
+        "description": "Suas inscrições em listas de convidados de locais.",
+        "empty": "Você ainda não entrou em nenhuma lista.",
+        "loadError": "Não conseguimos carregar suas reservas. Tente novamente mais tarde.",
+        "code": "Código",
+        "people": "Pessoas",
+        "at": "{{date}}, {{time}}",
+        "cancel": "Cancelar",
+        "cancelling": "Cancelando inscrição…",
+        "cancelTitle": "Cancelar a inscrição",
+        "cancelMessage": "Você vai sair da lista. O local recebe um aviso por e-mail.",
+        "cancelConfirm": "Cancelar inscrição",
+        "keep": "Manter",
+        "cancelError": "Não conseguimos cancelar a inscrição.",
+        "cannotCancel": "Dá para cancelar até 2 horas antes do início.",
+        "cancelled": "Inscrição cancelada.",
+        "seeVenue": "Ver o local"
     }
 }

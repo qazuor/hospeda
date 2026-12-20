@@ -26,6 +26,7 @@ import { OUTBOX_LISTING_ENTRIES } from './entries/outbox-listing.js';
 import { OUTBOX_PARTNER_ENTRIES } from './entries/outbox-partner.js';
 import { OUTBOX_REFERRAL_ENTRIES } from './entries/outbox-referral.js';
 import { OUTBOX_TRIAL_ENTRIES } from './entries/outbox-trial.js';
+import { OUTBOX_VENUE_GUEST_LIST_ENTRIES } from './entries/outbox-venue-guest-list.js';
 import type { EmailCatalogEntry } from './types.js';
 
 /** Every email the platform can send, in admin display order. */
@@ -43,6 +44,7 @@ export const EMAIL_CATALOG: readonly EmailCatalogEntry[] = Object.freeze([
     ...OUTBOX_AI_ENTRIES,
     ...OUTBOX_PARTNER_ENTRIES,
     ...OUTBOX_REFERRAL_ENTRIES,
+    ...OUTBOX_VENUE_GUEST_LIST_ENTRIES,
     ...NOTIFICATION_COMMUNITY_ENTRIES,
     ...NOTIFICATION_WHATSAPP_ENTRIES,
     ...CONVERSATION_ENTRIES,

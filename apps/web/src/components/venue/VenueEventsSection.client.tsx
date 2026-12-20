@@ -4,6 +4,11 @@
  * «Agenda» (the `VenueEventsManager` document editor) and «Estadísticas» (the
  * per-event stats table, HOS-2265). The tab keeps the two views in one editor
  * section instead of adding a new section to the registry (spec 6.4).
+ *
+ * A third tab, «Lista de invitados» (HOS-2274), exists only for a venue whose
+ * `guestList` section is not `absent` (the nightlife business line). It is a tab
+ * and not an editor page of its own for the same reason: the section is
+ * `unreleased` in the editor registry and lives inside this page.
  */
 
 import { type JSX, useState } from 'react';
@@ -13,6 +18,7 @@ import type { VenueEventLimitPlanOption } from '@/lib/venue/section-upsell-plan'
 import { VenueEventStatsTable } from './VenueEventStatsTable.client';
 import { VenueEventsManager } from './VenueEventsManager.client';
 import styles from './VenueEventsSection.module.css';
+import { VenueGuestListManager } from './VenueGuestListManager.client';
 import type { VenueSectionState } from './VenueSectionLockedPanel.client';
 
 /** Props for {@link VenueEventsSection}. */
@@ -26,6 +32,13 @@ export interface VenueEventsSectionProps {
     readonly activeLimitOptions?: readonly VenueEventLimitPlanOption[];
     /** First venue plan in catalog order that grants `venue_event_stats`. */
     readonly eventStatsUpsellPlanName?: string | null;
+    /**
+     * State of the `guestList` section (HOS-2274). `absent` (the default) hides the
+     * tab: only a venue with the nightlife business line has the section.
+     */
+    readonly guestListState?: 'absent' | VenueSectionState;
+    /** First venue plan in catalog order that grants `venue_guest_list`. */
+    readonly guestListUpsellPlanName?: string | null;
 }
 
 /**
@@ -39,10 +52,12 @@ export function VenueEventsSection({
     upsellPlanName,
     recurrenceUpsellPlanName,
     activeLimitOptions = [],
-    eventStatsUpsellPlanName
+    eventStatsUpsellPlanName,
+    guestListState = 'absent',
+    guestListUpsellPlanName
 }: VenueEventsSectionProps): JSX.Element {
     const { t } = createTranslations(locale);
-    const [tab, setTab] = useState<'agenda' | 'stats'>('agenda');
+    const [tab, setTab] = useState<'agenda' | 'stats' | 'guestList'>('agenda');
 
     return (
         <div className={styles.root}>
@@ -72,6 +87,17 @@ export function VenueEventsSection({
                 >
                     {t('venue.owner.editor.venueEventStats.tabStats', 'Estadísticas')}
                 </button>
+                {guestListState === 'absent' ? null : (
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === 'guestList'}
+                        className={tab === 'guestList' ? styles.tabActive : styles.tab}
+                        onClick={() => setTab('guestList')}
+                    >
+                        {t('venue.guestList.owner.tab', 'Lista de invitados')}
+                    </button>
+                )}
             </div>
 
             {tab === 'agenda' ? (
@@ -83,6 +109,14 @@ export function VenueEventsSection({
                     upsellPlanName={upsellPlanName}
                     recurrenceUpsellPlanName={recurrenceUpsellPlanName}
                     activeLimitOptions={activeLimitOptions}
+                />
+            ) : tab === 'guestList' && guestListState !== 'absent' ? (
+                <VenueGuestListManager
+                    listingId={listingId}
+                    locale={locale}
+                    weekdayLabels={weekdayLabels}
+                    sectionState={guestListState}
+                    upsellPlanName={guestListUpsellPlanName}
                 />
             ) : (
                 <VenueEventStatsTable

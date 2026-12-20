@@ -85,6 +85,12 @@ const ENQUEUE_SITES: Readonly<
     'apps/api/src/routes/billing-subscription/before-cancel-notice.ts':
         'BEFORE_CANCEL_TEMPLATE_BY_KIND',
     'apps/api/src/utils/trial/trial-campaign-outbox.ts': 'TRIAL_CAMPAIGN_TEMPLATES',
+    // HOS-2274: venue guest-list mails (sign-up confirmed, cancelled by the venue or by the guest).
+    'apps/api/src/utils/venue-guest-list/notifier.ts': [
+        'venue.guest-list-confirmed',
+        'venue.guest-list-cancelled-by-venue',
+        'venue.guest-list-cancelled-by-guest'
+    ],
     'apps/api/src/utils/provider-watch/provider-watch-alert-outbox.ts': [
         'billing.provider-watch-alert'
     ],

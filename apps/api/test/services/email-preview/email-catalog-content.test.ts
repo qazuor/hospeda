@@ -143,6 +143,10 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'outbox.referral.progress/pt-month-banked:pt',
                 'outbox.referral.progress/en-first-payment:en',
                 'outbox.referral.progress/pt-cap-reached:pt',
+                'outbox.venue.guest-list-confirmed/en:en',
+                'outbox.venue.guest-list-confirmed/pt-closes-day-before:pt',
+                'outbox.venue.guest-list-cancelled-by-venue/pt:pt',
+                'outbox.venue.guest-list-cancelled-by-guest/en-single:en',
                 'outbox.verticals.partner-claim-notice/application-en:en',
                 'outbox.verticals.partner-application-rejected/pt:pt'
             ].sort()

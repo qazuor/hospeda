@@ -39,6 +39,7 @@ import {
     createReferralProgressRenderers,
     createReferralRewardEarnedRenderers,
     createTrialCampaignRenderers,
+    createVenueGuestListRenderers,
     createVerticalListingRenderers,
     OUTBOX_MAIL_RENDERERS
 } from '@repo/notifications';
@@ -54,6 +55,7 @@ import { resolveReconciliationReasonLabel } from '../../utils/reconciliation-sum
 import { readReconciliationSubjects } from '../../utils/reconciliation-summary/reconciliation-subjects-reader.js';
 import { resolveReferralProgressMailCopy } from '../../utils/referral-progress-mail-copy.js';
 import { resolveReferralRewardEarnedMailCopy } from '../../utils/referral-reward-earned-mail-copy.js';
+import { resolveVenueGuestListMailCopy } from '../../utils/venue-guest-list/mail-copy.js';
 
 /** Input of {@link buildOutboxRendererRegistry}. */
 export interface BuildOutboxRendererRegistryInput {
@@ -89,7 +91,7 @@ const readReferralProgramFromDb: ReferralProgramReader = async () => {
  * plan migration, courtesy, provider watch, reconciliation, manual payment and
  * installment, late refund, one-time add-on, signup, vertical listing,
  * on-archive, pre-archive/pre-deletion retention, partner application and
- * referral reward and progress notices, keyed by outbox template identifier.
+ * referral reward and progress and venue guest-list notices, keyed by outbox template identifier.
  *
  * Every database-backed collaborator is an optional input that defaults to the
  * production reader or writer; pass fakes to render without I/O.
@@ -182,6 +184,10 @@ export function buildOutboxRendererRegistry(
         ...createReferralProgressRenderers({
             siteUrl: input.siteUrl,
             resolveCopy: resolveReferralProgressMailCopy
+        }),
+        ...createVenueGuestListRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveVenueGuestListMailCopy
         })
     };
 }

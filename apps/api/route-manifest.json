@@ -3946,6 +3946,10 @@
             "path": "/api/v1/protected/geocoding/reverse"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/guest-list-entries"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/host-onboarding/precheck"
         },
@@ -4056,6 +4060,14 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/host/dashboard"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/me/guest-list-entries"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/guest-list-entries/:id/cancel"
         },
         {
             "method": "DELETE",
@@ -4474,6 +4486,22 @@
             "path": "/api/v1/protected/venues/:id/events"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/events/:eventId/guest-list.csv"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/venues/:id/events/stats"
         },
@@ -4524,6 +4552,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/fix-request/report-fixed"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:id/guest-list-entries/:entryId"
         },
         {
             "method": "POST",
@@ -5320,6 +5352,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:id/events/:eventId/guest-list-status"
         },
         {
             "method": "GET",

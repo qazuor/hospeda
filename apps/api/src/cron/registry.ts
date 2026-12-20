@@ -72,6 +72,7 @@ import {
     trialMachineExpiryJob,
     unverifiedInquiryCleanupJob,
     venueEventsPastCleanupJob,
+    venueGuestListRetentionJob,
     viewMonthlyRollupJob,
     vipOnlyPromotionsPauseJob,
     vipPromotionsWeeklyDigestJob,
@@ -163,6 +164,8 @@ export const cronJobs: CronJobDefinition[] = [
     sessionRecordingRetentionJob,
     // HOS-2254: past one-off venue events are deleted after 60 days.
     venueEventsPastCleanupJob,
+    // HOS-2274: guest-list entries are anonymized 90 days after the occurrence date.
+    venueGuestListRetentionJob,
     // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
     vipPromotionsWeeklyDigestJob,
     vipOnlyPromotionsPauseJob,

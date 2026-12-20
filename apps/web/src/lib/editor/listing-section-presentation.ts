@@ -129,6 +129,16 @@ const VENUE_SECTION_PRESENTATION = {
         saveModel: 'bar',
         labelKey: 'listing.owner.editor.sectionNav.nightInfo'
     },
+    // HOS-2274: the guest list is gate + business-line data with no editor page of its own;
+    // its panel renders next to the events manager. Unreleased keeps it out of the nav, the
+    // hub and the registry until (and unless) a page ships. The label key is still real: the
+    // business-lines-change email names the sections a line shows or hides by this key.
+    guestList: {
+        slug: 'lista-de-invitados',
+        saveModel: 'bar',
+        labelKey: 'listing.owner.editor.sectionNav.guestList',
+        unreleased: true
+    },
     translations: {
         slug: 'traducciones',
         // `bar`, not the spec's `auto`: this page is a field of the

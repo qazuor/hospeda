@@ -470,7 +470,7 @@ const venueDetailSectionBlocks: Readonly<
         }
     ],
     venueEvents: [
-        { Component: VenueEvents, props: { venueEvents: venue.venueEvents, locale } },
+        { Component: VenueEvents, props: { venueEvents: venue.venueEvents, locale, venueId: venue.id, signInHref: reviewSignInHref } },
         // HOS-2579 D-3: the CTA sits next to the agenda it promotes, in «Lo que ofrece».
         ...(showEventsCta ? [{ Component: VenueEventsCta, props: { locale } }] : [])
     ],

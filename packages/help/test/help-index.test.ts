@@ -106,7 +106,8 @@ describe('HELP_INDEX', () => {
             'owner-promotions',
             'password',
             'referrals',
-            'seo-google'
+            'seo-google',
+            'venue-guest-list'
         ];
         expect(HELP_ARTICLES.map((article) => article.id)).toEqual(
             [...Object.keys(MIGRATION), ...added].sort()

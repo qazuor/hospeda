@@ -12,7 +12,7 @@ describe('TEST:7.3:2 resolveBusinessLinesChange', () => {
         ).toEqual({
             addedLines: ['nightlife'],
             removedLines: [],
-            shownSections: ['nightInfo'],
+            shownSections: ['nightInfo', 'guestList'],
             hiddenSections: []
         });
     });
@@ -57,7 +57,7 @@ describe('TEST:7.3:2 resolveBusinessLinesChange', () => {
         ).toEqual({
             addedLines: ['nightlife'],
             removedLines: ['food'],
-            shownSections: ['nightInfo'],
+            shownSections: ['nightInfo', 'guestList'],
             hiddenSections: ['menu', 'dailySpecials']
         });
     });
