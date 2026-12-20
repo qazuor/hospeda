@@ -482,5 +482,23 @@
         "inPurged": "deleted with the content, entries first: the sign-ups of a venue guest list hangs from venue_events (RESTRICT), so the venue purge removes entries and lists BEFORE it deletes the events",
         "spec": ".specs/HOS-2274-lista-de-invitados-por-evento/spec.md:89",
         "addedBy": "HOS-2274"
+    },
+    {
+        "table": "venue_follow",
+        "specTable": "venue_follow",
+        "hangsBy": "fk",
+        "owner": "the tourist",
+        "inPurged": "closed in the purge transaction (deleted_at set, row kept): the follow is never deleted behind the tourist's back and no notice goes out for a purged venue",
+        "spec": ".specs/HOS-2266-avisos-seguir-local-y-avisame/spec.md:83",
+        "addedBy": "HOS-2266"
+    },
+    {
+        "table": "venue_event_subscription",
+        "specTable": "venue_event_subscription",
+        "hangsBy": "fk",
+        "owner": "the tourist",
+        "inPurged": "closed in the purge transaction (deleted_at set), then removed by the ON DELETE CASCADE of venue_events when the purge deletes the agenda: either way no live subscription survives",
+        "spec": ".specs/HOS-2266-avisos-seguir-local-y-avisame/spec.md:83",
+        "addedBy": "HOS-2266"
     }
 ]
