@@ -2769,7 +2769,7 @@
             "changed": "Alterado"
         },
         "scopes": {
-            "LISTING": "Por ficha",
+            "LISTING": "Por anúncio",
             "VERTICAL_SUBSCRIPTION": "Por vertical",
             "USER": "Por pessoa"
         },
