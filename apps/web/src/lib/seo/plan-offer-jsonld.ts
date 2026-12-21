@@ -1,8 +1,16 @@
 /**
  * @file plan-offer-jsonld.ts
  * @description The structured data of a public pricing page (HOS-3152): one
- * schema.org `Service` per page whose `offers` hold one `Offer` per sellable
- * plan, each with its monthly and (when sold) annual recurring price.
+ * schema.org `Service` per page whose `offers` hold one `Offer` per billing
+ * cycle of each sellable plan (HOS-3191): always the monthly one, plus the
+ * annual one when the plan is sold yearly.
+ *
+ * ## One price per Offer
+ *
+ * Each `Offer` carries exactly one `price` and one `UnitPriceSpecification`
+ * stating its cycle, and its name says the cycle («Pro — mensual»). An Offer
+ * holding both cycles left a reader (a search engine, an AI answer) free to
+ * quote either amount as "the price" of the plan.
  *
  * ## Every amount comes from the catalogue the cards render
  *
@@ -44,6 +52,9 @@ export const PLAN_BILLING_UNIT_CODE = {
     annual: 'ANN'
 } as const;
 
+/** A billing cycle the catalogue sells. */
+export type PlanBillingCycle = keyof typeof PLAN_BILLING_UNIT_CODE;
+
 /** Localized, user-facing texts of one plan (the ones its card shows). */
 export interface PlanOfferText {
     readonly name: string;
@@ -56,6 +67,11 @@ export interface BuildPlanOffersJsonLdInput {
     readonly plans: readonly PublicPlanData[];
     /** Resolves a plan's visible name and description (never the raw API prose). */
     readonly describePlan: (plan: PublicPlanData) => PlanOfferText;
+    /** Localized name of one cycle's Offer, built from the plan's visible name («Pro — mensual»). */
+    readonly nameCycleOffer: (input: {
+        readonly planName: string;
+        readonly cycle: PlanBillingCycle;
+    }) => string;
     /** Whether the page shows amounts (`amount`) or withholds them (`consult`). */
     readonly priceMode: PricingPriceMode;
     /** Absolute canonical URL of the pricing page. */
@@ -90,14 +106,17 @@ function buildUnitPriceSpecification({
 }
 
 /**
- * Builds the pricing page's `Service` node with one `Offer` per publishable plan.
+ * Builds the pricing page's `Service` node with one `Offer` per billing cycle
+ * of each publishable plan.
  *
- * Each `Offer` carries the monthly amount as its `price` and one
- * `UnitPriceSpecification` per billing cycle the plan sells (monthly, plus
- * annual when the catalogue has one). Hospeda's Organization is the `seller`
- * and the `provider`, with the same `@id` the HOS-3084 graph uses. Its name
- * and URL travel with it because the full Organization node is only emitted
- * on the home page, and a bare `@id` here would be a dangling reference.
+ * Every plan with a publishable monthly amount yields a monthly `Offer`; it
+ * yields an annual `Offer` too when the catalogue has a publishable annual
+ * amount. Each `Offer` holds that cycle's amount as its single `price` and one
+ * `UnitPriceSpecification` with the cycle's `unitCode`. Hospeda's Organization
+ * is the `seller` and the `provider`, with the same `@id` the HOS-3084 graph
+ * uses. Its name and URL travel with it because the full Organization node is
+ * only emitted on the home page, and a bare `@id` here would be a dangling
+ * reference.
  *
  * @param input - See {@link BuildPlanOffersJsonLdInput}.
  * @returns The JSON-LD object, or `undefined` when there is nothing truthful to publish.
@@ -105,6 +124,7 @@ function buildUnitPriceSpecification({
 export function buildPlanOffersJsonLd({
     plans,
     describePlan,
+    nameCycleOffer,
     priceMode,
     pageUrl,
     siteUrl,
@@ -120,32 +140,26 @@ export function buildPlanOffersJsonLd({
         if (monthly === undefined) return [];
         const annual = toPublishablePrice(plan.annualPriceArs);
         const text = describePlan(plan);
-        return [
-            {
-                '@type': 'Offer',
-                '@id': `${pageUrl}#offer-${plan.slug}`,
-                name: text.name,
-                description: text.description,
-                url: pageUrl,
-                price: monthly,
-                priceCurrency: PLAN_OFFER_CURRENCY,
-                seller: organization,
-                priceSpecification: [
-                    buildUnitPriceSpecification({
-                        price: monthly,
-                        unitCode: PLAN_BILLING_UNIT_CODE.monthly
-                    }),
-                    ...(annual === undefined
-                        ? []
-                        : [
-                              buildUnitPriceSpecification({
-                                  price: annual,
-                                  unitCode: PLAN_BILLING_UNIT_CODE.annual
-                              })
-                          ])
-                ]
-            }
-        ];
+        const cycles: ReadonlyArray<{ readonly cycle: PlanBillingCycle; readonly price: number }> =
+            annual === undefined
+                ? [{ cycle: 'monthly', price: monthly }]
+                : [
+                      { cycle: 'monthly', price: monthly },
+                      { cycle: 'annual', price: annual }
+                  ];
+        return cycles.map(({ cycle, price }) => ({
+            '@type': 'Offer',
+            '@id': `${pageUrl}#offer-${plan.slug}-${cycle}`,
+            name: nameCycleOffer({ planName: text.name, cycle }),
+            description: text.description,
+            url: pageUrl,
+            price,
+            priceCurrency: PLAN_OFFER_CURRENCY,
+            seller: organization,
+            priceSpecification: [
+                buildUnitPriceSpecification({ price, unitCode: PLAN_BILLING_UNIT_CODE[cycle] })
+            ]
+        }));
     });
 
     if (offers.length === 0) return undefined;

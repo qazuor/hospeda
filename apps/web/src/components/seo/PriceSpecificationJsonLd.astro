@@ -2,9 +2,12 @@
 /**
  * @file PriceSpecificationJsonLd.astro
  * @description The pricing pages' structured data: one schema.org `Service`
- * whose `offers` hold one `Offer` per sellable plan, each with its monthly and
- * annual `UnitPriceSpecification` (HOS-3152, first shipped by SPEC-096 /
- * REQ-096-41 as monthly-only standalone Offers).
+ * whose `offers` hold one `Offer` per billing cycle of each sellable plan,
+ * each with a single price and cycle (HOS-3191; HOS-3152 before it, first
+ * shipped by SPEC-096 / REQ-096-41 as monthly-only standalone Offers).
+ *
+ * Each cycle's Offer name («Pro — mensual») is resolved here from
+ * `billing.planOffer.name.<cycle>` in the request locale.
  *
  * Built by `buildPlanOffersJsonLd` from the SAME catalogue plans the cards
  * render, so a price edit in admin reaches both in one render. Renders nothing
@@ -19,6 +22,7 @@ import JsonLd from './JsonLd.astro';
 import type { PricingPriceMode } from '@/lib/billing/price-on-request-audiences';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import { getSiteUrl } from '@/lib/env';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
 import { buildPlanOffersJsonLd, type PlanOfferText } from '@/lib/seo/plan-offer-jsonld';
 
@@ -38,10 +42,14 @@ interface Props {
 
 const { plans, describePlan, priceMode, pagePath, name } = Astro.props;
 
+const { t } = createTranslations(Astro.locals.locale as SupportedLocale);
+
 const siteUrl = getSiteUrl();
 const data = buildPlanOffersJsonLd({
   plans,
   describePlan,
+  nameCycleOffer: ({ planName, cycle }) =>
+    t(`billing.planOffer.name.${cycle}`, undefined, { plan: planName }),
   priceMode,
   pageUrl: buildCanonicalUrl({ path: pagePath, siteUrl }),
   siteUrl,

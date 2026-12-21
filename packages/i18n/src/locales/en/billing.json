@@ -1264,5 +1264,11 @@
         "monthlyOnly": "The referral discount applies only to monthly plans.",
         "invitedTitle": "You've been invited to Hospeda!",
         "noticeTitle": "Referral discount"
+    },
+    "planOffer": {
+        "name": {
+            "monthly": "{{plan}} — monthly",
+            "annual": "{{plan}} — yearly"
+        }
     }
 }
