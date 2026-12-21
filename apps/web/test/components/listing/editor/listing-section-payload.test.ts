@@ -89,10 +89,7 @@ function catalogFieldsFor(sectionId: string): string[] {
 const UI_ONLY_FIELDS_BY_SECTION: Readonly<Record<string, readonly string[]>> = {
     // The business-line rules assign it and the PATCH does not classify it by
     // section (HOS-1787 leaf 5.6); the basic-info page is where it is edited.
-    //
-    // `additionalDestinationIds` (HOS-2640) is the write-only list of an
-    // experience's extra destinations; it is saved with `destinationId`.
-    basicInfo: ['businessLines', 'additionalDestinationIds']
+    basicInfo: ['businessLines']
 };
 
 describe('the map is the catalog for the form sections (TEST:5.3:2)', () => {
