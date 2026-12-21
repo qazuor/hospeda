@@ -1240,7 +1240,7 @@
             "goToEditor": "Ir a la agenda del local",
             "weekly": "Todos los {{weekday}}",
             "summaryEvent": "Evento: {{title}} ({{when}})",
-            "duration": "Se destaca por {{count}} días o hasta la fecha del evento, lo que pase primero.",
+            "duration": "Se destaca durante el período contratado o hasta la fecha del evento, lo que pase primero.",
             "alreadyFeatured": "Ese evento ya está destacado. Elegí otro."
         },
         "filterVertical": "Filtrar complementos por vertical",

@@ -206,7 +206,7 @@ describe('HOS-2288 event step', () => {
             'Noche de jazz'
         );
         expect(screen.getByTestId('addon-summary-event-duration').textContent).toContain(
-            '7 días o hasta la fecha del evento'
+            'período contratado o hasta la fecha del evento'
         );
         fireEvent.click(screen.getByTestId('addon-purchase-confirm'));
         await waitFor(() => expect(navigate).toHaveBeenCalled());

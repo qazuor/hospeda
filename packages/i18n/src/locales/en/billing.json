@@ -1240,7 +1240,7 @@
             "goToEditor": "Go to the venue agenda",
             "weekly": "Every {{weekday}}",
             "summaryEvent": "Event: {{title}} ({{when}})",
-            "duration": "It is featured for {{count}} days or until the event date, whichever comes first.",
+            "duration": "It is featured for the period you buy or until the event date, whichever comes first.",
             "alreadyFeatured": "That event is already featured. Choose another one."
         },
         "filterVertical": "Filter add-ons by vertical",

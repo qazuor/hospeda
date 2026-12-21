@@ -116,9 +116,7 @@ export function AddonPurchaseSummary(input: {
                         })}
                     </p>
                     <p data-testid="addon-summary-event-duration">
-                        {t('billing.addonPurchase.event.duration', undefined, {
-                            count: offer.validityDays ?? 7
-                        })}
+                        {t('billing.addonPurchase.event.duration')}
                     </p>
                 </div>
             )}
