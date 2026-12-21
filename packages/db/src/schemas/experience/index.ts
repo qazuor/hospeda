@@ -7,4 +7,5 @@ export * from './experience_video_asset.dbschema.ts';
 export * from './experience-departure.dbschema.ts';
 export * from './experiences.dbschema.ts';
 export * from './r_experience_amenity.dbschema.ts';
+export * from './r_experience_destination.dbschema.ts';
 export * from './r_experience_feature.dbschema.ts';

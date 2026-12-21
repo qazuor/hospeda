@@ -27,7 +27,12 @@
  */
 
 import type { useTranslations } from '@repo/i18n';
-import { ExperienceTypeEnum, MAX_EXPERIENCE_DURATION_MINUTES, PermissionEnum } from '@repo/schemas';
+import {
+    EXPERIENCE_MAX_ADDITIONAL_DESTINATIONS,
+    ExperienceTypeEnum,
+    MAX_EXPERIENCE_DURATION_MINUTES,
+    PermissionEnum
+} from '@repo/schemas';
 import { FieldTypeEnum, LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import type {
     ConsolidatedEntityConfig,
@@ -82,10 +87,15 @@ const PRICE_UNIT_OPTIONS = [
  *  - `priceFrom`        — Base price in centavos (NUMBER, optional).
  *  - `priceUnit`        — Billing unit (SELECT, optional).
  *  - `isPriceOnRequest` — Shows "Consultar precio" instead of amount (BOOLEAN, optional).
+ *  - `additionalDestinationIds` — Extra destinations besides the primary one
+ *    (DESTINATION_SELECT multiple, optional, max {@link EXPERIENCE_MAX_ADDITIONAL_DESTINATIONS}, HOS-2640).
  *
+ * @param t - Translation function.
  * @returns A `ConsolidatedSectionConfig` for experience-specific fields.
  */
-function createExperienceSpecificSection(): ConsolidatedSectionConfig {
+function createExperienceSpecificSection(
+    t: ReturnType<typeof useTranslations>['t']
+): ConsolidatedSectionConfig {
     return {
         id: 'experience-specific',
         title: 'Detalles de Experiencia',
@@ -167,6 +177,33 @@ function createExperienceSpecificSection(): ConsolidatedSectionConfig {
                     edit: [PermissionEnum.EXPERIENCE_EDIT_ALL]
                 },
                 typeConfig: {}
+            },
+            {
+                // HOS-2640: extra destinations besides the primary `destinationId`.
+                // The read API exposes `additionalDestinations[{ id, name, slug }]`;
+                // `useExperiencePage` maps it to this id array before the form opens.
+                id: 'additionalDestinationIds',
+                type: FieldTypeEnum.DESTINATION_SELECT,
+                required: false,
+                modes: ['view', 'edit', 'create'],
+                label: t('fields.experienceAdditionalDestinationIds.label'),
+                description: t('fields.experienceAdditionalDestinationIds.description').replace(
+                    '{max}',
+                    String(EXPERIENCE_MAX_ADDITIONAL_DESTINATIONS)
+                ),
+                placeholder: t('fields.experienceAdditionalDestinationIds.placeholder'),
+                permissions: {
+                    view: [PermissionEnum.EXPERIENCE_VIEW_ALL],
+                    edit: [PermissionEnum.EXPERIENCE_EDIT_ALL]
+                },
+                typeConfig: {
+                    multiple: true,
+                    searchMode: 'client',
+                    minCharToSearch: 1,
+                    showAvatar: false,
+                    clearable: true,
+                    maxItems: EXPERIENCE_MAX_ADDITIONAL_DESTINATIONS
+                }
             }
         ]
     };
@@ -358,7 +395,7 @@ export const createExperienceConsolidatedConfig = (
 ): ConsolidatedEntityConfig => ({
     sections: [
         createListingIdentitySection('experience', t),
-        createExperienceSpecificSection(),
+        createExperienceSpecificSection(t),
         createMeetingPointSection(),
         createPracticalDetailsSection(),
         createListingPoliciesSection({ vertical: 'experience', t }).section,

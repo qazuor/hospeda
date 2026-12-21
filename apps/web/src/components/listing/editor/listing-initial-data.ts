@@ -46,6 +46,15 @@ function strArrayField(source: Record<string, unknown>, key: string): readonly s
     return value.filter((entry): entry is string => typeof entry === 'string');
 }
 
+/** Ids of the `additionalDestinations` read-back; anything malformed is dropped. */
+function readAdditionalDestinationIds(value: unknown): readonly string[] {
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((entry) => {
+        const id = (entry as { readonly id?: unknown } | null)?.id;
+        return typeof id === 'string' && id !== '' ? [id] : [];
+    });
+}
+
 /** Read one `{ es, en, pt }` JSONB field as three form-friendly strings. */
 function i18nTextField(
     source: Record<string, unknown>,
@@ -81,6 +90,9 @@ export function buildListingInitialEditData({
     return {
         name: strField(data, 'name'),
         destinationId: strField(data, 'destinationId'),
+        // HOS-2640: experience-only read-back of `{ id, name, slug }[]`; any other
+        // vertical (or a payload without the key) reads as no additional destinations.
+        additionalDestinationIds: readAdditionalDestinationIds(data.additionalDestinations),
         description: strField(data, 'description'),
         // T-020: type select state (per-vertical enum value)
         listingType: strField(data, 'type'),
