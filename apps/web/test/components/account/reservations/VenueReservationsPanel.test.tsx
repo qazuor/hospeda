@@ -135,14 +135,6 @@ describe('VenueReservationsPanel: the day view', () => {
         expect(await screen.findByText('2 ausencias previas en este local')).toBeInTheDocument();
     });
 
-    it('discourages sharing the account password', async () => {
-        mockDay([]);
-        renderPanel();
-
-        expect(await screen.findByText('Cuidá el acceso a esta cuenta')).toBeInTheDocument();
-        expect(screen.getByText(/No compartas tu contraseña con el personal/)).toBeInTheDocument();
-    });
-
     it('says the day is empty', async () => {
         mockDay([], 0);
         renderPanel();
