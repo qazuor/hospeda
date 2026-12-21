@@ -1,5 +1,5 @@
 {
-  "contentHash": "1a795d5c9297f3bbe7b8fe68dfa11e3e01e60272a17a270a7f1c9c5e631536c7",
+  "contentHash": "f171c5f76ec860ff3d29d46852d0695a4c17f4e2403b4cfb695cce6f5daa8762",
   "locales": {
     "es": [
       {
@@ -2525,7 +2525,7 @@
             ]
           },
           "notExpect": "- Cargar vos mismo una reserva a mano: los pedidos entran solo desde tu ficha pública.\n- Cobrar o señar desde Hospeda: las reservas no incluyen pagos.\n- Que el aforo se descuente de una lista de invitados: son números separados.\n- Ver el correo del cliente. Hablá con él por el teléfono que dejó.",
-          "troubleshooting": "### No puedo editar el aforo y aparece un candado {#plan}\n\nTu plan no incluye las reservas. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}. Con el candado, los pedidos que ya recibiste siguen disponibles en la página «Reservas», pero la ficha deja de mostrar el botón «Reservar» y no entran pedidos nuevos.\n\n### El botón «Reservar» no aparece en mi ficha {#sin-boton}\n\nEl botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y si «Recibir solicitudes de reserva» está activado. Revisá esas tres cosas en la sección «Reservas».\n\n### Acepté un pedido y me dice que ya cambió de estado {#cambio}\n\nEl cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real.\n\n### Cuidá el acceso a tu cuenta {#clave}\n\nNo compartas tu contraseña con el personal. Quien atiende las reservas tiene que usar su propio acceso: así nadie más puede cambiar tu local."
+          "troubleshooting": "### No puedo editar el aforo y aparece un candado {#plan}\n\nTu plan no incluye las reservas. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}. Con el candado, los pedidos que ya recibiste siguen disponibles en la página «Reservas», pero la ficha deja de mostrar el botón «Reservar» y no entran pedidos nuevos.\n\n### El botón «Reservar» no aparece en mi ficha {#sin-boton}\n\nEl botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y si «Recibir solicitudes de reserva» está activado. Revisá esas tres cosas en la sección «Reservas».\n\n### Acepté un pedido y me dice que ya cambió de estado {#cambio}\n\nEl cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real."
         },
         "summary": "Cómo configurar el aforo por noche, responder las solicitudes de reserva y marcar la asistencia desde tu cuenta.",
         "title": "Recibir reservas de mesa en tu local",

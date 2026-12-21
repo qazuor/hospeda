@@ -870,10 +870,6 @@
             },
             "actionFailed": "No pudimos aplicar la acción. Probá de nuevo.",
             "readOnly": "Tu plan actual no incluye las reservas. Podés seguir atendiendo las que ya recibiste, pero no se aceptan pedidos nuevos.",
-            "passwordNotice": {
-                "title": "Cuidá el acceso a esta cuenta",
-                "body": "No compartas tu contraseña con el personal. Quien atiende las reservas debería usar su propio acceso, para que nadie más pueda cambiar tu local."
-            },
             "noEmailNote": "Por privacidad, no mostramos el correo del cliente. Contactalo por el teléfono que dejó."
         },
         "settings": {
