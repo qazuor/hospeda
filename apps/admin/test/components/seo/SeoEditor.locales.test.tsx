@@ -6,6 +6,8 @@
  * locale at a time, with the `SeoSchema` bounds applied to that locale, and
  * their preview falls back to the text of THAT locale, never to Spanish.
  */
+
+import type { Seo, SeoI18n } from '@repo/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SeoEditor, type SeoEditorTranslations } from '@/components/seo/SeoEditor';
@@ -39,15 +41,20 @@ const ENGLISH = {
 } as const;
 const PORTUGUESE_TITLE = 'Colón, Entre Ríos: termas e praias de rio';
 
-function renderEditor({
-    onSave = vi.fn().mockResolvedValue(undefined),
-    onSaveI18n = vi.fn().mockResolvedValue(undefined)
+type SaveSeo = (seo: Seo | null) => Promise<unknown>;
+type SaveSeoI18n = (seoI18n: SeoI18n | null) => Promise<unknown>;
+
+function buildEditor({
+    onSave,
+    onSaveI18n,
+    seoI18n
 }: {
-    readonly onSave?: ReturnType<typeof vi.fn>;
-    readonly onSaveI18n?: ReturnType<typeof vi.fn>;
-} = {}) {
+    readonly onSave: SaveSeo;
+    readonly onSaveI18n: SaveSeoI18n;
+    readonly seoI18n: SeoI18n;
+}) {
     const translations: SeoEditorTranslations = {
-        seoI18n: { en: ENGLISH },
+        seoI18n,
         fallbacks: {
             en: {
                 title: 'Colón',
@@ -62,7 +69,7 @@ function renderEditor({
         },
         onSave: onSaveI18n
     };
-    render(
+    return (
         <SeoEditor
             seo={SPANISH}
             fallbackTitle="Colón"
@@ -73,7 +80,17 @@ function renderEditor({
             translations={translations}
         />
     );
-    return { onSave, onSaveI18n };
+}
+
+function renderEditor({
+    onSave = vi.fn<SaveSeo>().mockResolvedValue(undefined),
+    onSaveI18n = vi.fn<SaveSeoI18n>().mockResolvedValue(undefined)
+}: {
+    readonly onSave?: ReturnType<typeof vi.fn<SaveSeo>>;
+    readonly onSaveI18n?: ReturnType<typeof vi.fn<SaveSeoI18n>>;
+} = {}) {
+    const { rerender } = render(buildEditor({ onSave, onSaveI18n, seoI18n: { en: ENGLISH } }));
+    return { onSave, onSaveI18n, rerender };
 }
 
 describe('SeoEditor per-locale editing', () => {
@@ -125,6 +142,30 @@ describe('SeoEditor per-locale editing', () => {
         expect(onSave).not.toHaveBeenCalled();
     });
 
+    it('should keep the unsaved draft of another tab after saving one tab', async () => {
+        // Arrange: a PT draft that is never saved, then an EN edit that is.
+        const { onSave, onSaveI18n, rerender } = renderEditor();
+        fireEvent.click(screen.getByTestId('seo-locale-pt'));
+        fireEvent.change(screen.getByLabelText('Meta title'), {
+            target: { value: PORTUGUESE_TITLE }
+        });
+        fireEvent.click(screen.getByTestId('seo-locale-en'));
+        const savedEnglish = { ...ENGLISH, title: 'Colón, Entre Ríos: hot springs and beaches' };
+        fireEvent.change(screen.getByLabelText('Meta title'), {
+            target: { value: savedEnglish.title }
+        });
+
+        // Act: save EN, then the server answers with the new seoI18n.
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(onSaveI18n).toHaveBeenCalledTimes(1));
+        rerender(buildEditor({ onSave, onSaveI18n, seoI18n: { en: savedEnglish } }));
+
+        // Assert: EN shows the saved value and PT still holds its draft.
+        expect(screen.getByLabelText('Meta title')).toHaveValue(savedEnglish.title);
+        fireEvent.click(screen.getByTestId('seo-locale-pt'));
+        expect(screen.getByLabelText('Meta title')).toHaveValue(PORTUGUESE_TITLE);
+    });
+
     it('should apply the title bounds to a translated locale', () => {
         // Arrange
         const { onSaveI18n } = renderEditor();
@@ -160,7 +201,7 @@ describe('SeoEditor per-locale editing', () => {
                 fallbackDescription="Resumen."
                 previewUrl="https://hospeda.com.ar/es/alojamientos/casa/"
                 isSaving={false}
-                onSave={vi.fn()}
+                onSave={vi.fn<SaveSeo>()}
             />
         );
 

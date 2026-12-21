@@ -1,5 +1,5 @@
 import { type Seo, type SeoI18n, SeoSchema, type SeoTranslatedLocale } from '@repo/schemas';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -87,8 +87,30 @@ export function SeoEditor({
     );
     const [fieldErrors, setFieldErrors] = useState<SeoEditorErrors>({});
 
+    // Server values each tab was last synced from. A refresh resets ONLY the
+    // tabs whose server value changed (the one just saved), so unsaved drafts
+    // in the other tabs survive a save (HOS-3170).
+    const syncedValuesRef = useRef<SeoValuesByLocale>(valuesByLocale);
+
     useEffect(() => {
-        setValuesByLocale(buildValuesByLocale({ seo, seoI18n: storedI18n }));
+        const next = buildValuesByLocale({ seo, seoI18n: storedI18n });
+        const previous = syncedValuesRef.current;
+        syncedValuesRef.current = next;
+        const changed = SEO_EDITOR_LOCALES.filter(
+            (key) =>
+                previous[key].title !== next[key].title ||
+                previous[key].description !== next[key].description
+        );
+        if (changed.length === 0) {
+            return;
+        }
+        setValuesByLocale((current) => {
+            const updated: Record<SeoEditorLocale, SeoFormValues> = { ...current };
+            for (const key of changed) {
+                updated[key] = next[key];
+            }
+            return updated;
+        });
         setFieldErrors({});
     }, [seo, storedI18n]);
 
