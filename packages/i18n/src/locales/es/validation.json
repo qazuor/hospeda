@@ -3543,7 +3543,7 @@
         },
         "guestList": {
             "status": {
-                "invalid": "El estado de la anotación no es válido"
+                "invalid": "El estado de la reserva no es válido"
             },
             "errorReason": {
                 "invalid": "El motivo no es válido"
