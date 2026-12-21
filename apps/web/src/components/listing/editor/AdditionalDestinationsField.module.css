@@ -1,0 +1,62 @@
+/**
+ * Additional destinations of an experience (HOS-2640).
+ *
+ * Stacks the explanatory hint, the chosen list and the add row. Colours, type
+ * and spacing come from the shared tokens, like the sibling editor modules.
+ */
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.hint {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font: var(--app-ui);
+    color: var(--core-foreground);
+}
+
+.addRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.addSelect {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+}
+
+.count {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}

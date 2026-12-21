@@ -216,6 +216,12 @@
         "description": "Usuario que administra este listado (solo admin puede cambiar)",
         "placeholder": "Buscar usuarios..."
     },
+    "experienceAdditionalDestinationIds": {
+        "title": "Destinos adicionales",
+        "label": "Destinos adicionales",
+        "description": "Otros destinos donde se ofrece esta experiencia (hasta {max}, además del destino principal)",
+        "placeholder": "Buscar destinos..."
+    },
     "accommodation": {
         "sections": {
             "basicInfo": {

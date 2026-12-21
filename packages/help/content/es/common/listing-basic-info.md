@@ -52,7 +52,7 @@ covers:
 entryFor:
   - "section:venue.datos"
   - "section:experience.datos"
-reviewedAt: "2026-12-16"
+reviewedAt: "2026-12-20"
 ---
 
 ## Qué podés hacer
@@ -65,8 +65,9 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 2. Abrí «Información básica».
 3. Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o, si tu plan lo incluye, la «Descripción ampliada».
 4. En un comercio, elegí también sus «Rubros».
-5. Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».
-6. Tocá «Guardar cambios».
+5. En una experiencia, si se ofrece en más de una ciudad, sumá «Otros destinos donde se ofrece».
+6. Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».
+7. Tocá «Guardar cambios».
 
 ## Qué esperar
 
@@ -74,6 +75,7 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 - Mientras es borrador, la dirección web sigue al nombre.
 - La «Descripción ampliada» admite formato (negritas, listas, títulos) solo en los planes que lo incluyen (mirá {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}). Si tu plan no lo incluye, no aparece y la ficha muestra la «Descripción» como texto simple.
 - Los «Rubros» existen solo en los comercios.
+- El destino principal («Ciudad / Destino») es la base de la experiencia: define su página y el recorrido de navegación. La experiencia aparece además en el listado de cada destino adicional. Hay un máximo de destinos por experiencia, el principal incluido.
 - Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.
 
 ## Qué NO esperar
@@ -88,6 +90,10 @@ Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio 
 ### Cambié el nombre y la dirección web sigue igual {#direccion-web}
 
 Es lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.
+
+### No puedo agregar otro destino {#sin-mas-destinos}
+
+Una experiencia tiene un máximo de destinos, contando el principal. Quitá uno de «Otros destinos donde se ofrece» para sumar otro. Los comercios no tienen esta opción.
 
 ### No veo «Rubros» {#sin-rubros}
 

@@ -4,6 +4,7 @@ import { ListingVideosInputSchema } from '../../common/listing-video-input.schem
 import { SeoSchema } from '../../common/seo.schema.js';
 import { stripShapeDefaults } from '../../utils/utils.js';
 import { AmenityRelationAttributesListSchema } from '../amenity/amenity.schema.js';
+import { ExperienceAdditionalDestinationIdsSchema } from './experience.destinations.schema.js';
 import { ExperienceSchema } from './experience.schema.js';
 
 /**
@@ -208,6 +209,8 @@ export const ExperienceAdminCreateInputSchema = ExperienceSchema.omit({
      * default (H-88).
      */
     destinationId: DestinationIdSchema,
+    /** HOS-2640: optional additional destinations (max 4, never the primary). */
+    additionalDestinationIds: ExperienceAdditionalDestinationIdsSchema.optional(),
     /**
      * Optional list of amenity UUIDs to associate on create (write-only).
      * Syncs the junction table transactionally alongside the experience row.
@@ -389,6 +392,11 @@ export const ExperienceOwnerUpdateInputSchema = z
                 error: 'zodError.venue.businessLines.invalidType'
             })
             .optional(),
+        /**
+         * HOS-2640: additional destinations (max 4, never the primary).
+         * undefined → no change | [] → clear all | [ids] → replace the set.
+         */
+        additionalDestinationIds: ExperienceAdditionalDestinationIdsSchema.optional(),
         /**
          * Optional amenity UUID list for junction sync on update (write-only).
          * undefined → no change | [] → clear all | [ids] → sync to exact set.
@@ -614,6 +622,11 @@ export const ExperienceUpdateInputSchema = z
                 error: 'zodError.venue.businessLines.invalidType'
             })
             .optional(),
+        /**
+         * HOS-2640: additional destinations (max 4, never the primary).
+         * undefined → no change | [] → clear all | [ids] → replace the set.
+         */
+        additionalDestinationIds: ExperienceAdditionalDestinationIdsSchema.optional(),
         /**
          * Optional amenity UUID list for junction sync on update (write-only).
          * undefined → no change | [] → clear all | [ids] → sync to exact set.

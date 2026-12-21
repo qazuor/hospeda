@@ -67,6 +67,8 @@ export interface ListingVerticalFormConfig {
     readonly patchPath: (listingId: string) => string;
     /** Whether this vertical has a business-line selector and sends the field. */
     readonly showsBusinessLines: boolean;
+    /** Whether the owner can offer the listing in additional destinations (HOS-2640). */
+    readonly showsAdditionalDestinations: boolean;
     /** Whether the selected type's description is rendered under the select. */
     readonly showsTypeDescription: boolean;
     /** Resolves the localized label of one listing type. */
@@ -110,6 +112,7 @@ export const LISTING_VERTICAL_FORM_CONFIG: Readonly<
         updateSchema: VenueOwnerUpdateInputSchema,
         patchPath: (listingId) => `/api/v1/protected/venues/${listingId}`,
         showsBusinessLines: true,
+        showsAdditionalDestinations: false,
         showsTypeDescription: true,
         resolveTypeLabel: resolveVenueTypeLabel,
         labels: {
@@ -138,6 +141,7 @@ export const LISTING_VERTICAL_FORM_CONFIG: Readonly<
         updateSchema: ExperienceOwnerUpdateInputSchema,
         patchPath: (listingId) => `/api/v1/protected/experiences/${listingId}`,
         showsBusinessLines: false,
+        showsAdditionalDestinations: true,
         showsTypeDescription: false,
         resolveTypeLabel: resolveExperienceTypeLabel,
         labels: {

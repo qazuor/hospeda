@@ -24,6 +24,7 @@ export function buildEditData(overrides: Partial<ListingEditData> = {}): Listing
     return {
         name: '',
         destinationId: '',
+        additionalDestinationIds: [],
         description: '',
         listingType: 'RESTAURANT',
         businessLines: ['food'],

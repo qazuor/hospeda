@@ -71,7 +71,11 @@ import { hasPermission } from '../../utils/permission';
 import { filterSoftDeletedRelations } from '../../utils/relations';
 import type { ListingCatalogModel, ListingJunctionModel } from '../listing/base-listing.service';
 import { BaseListingService } from '../listing/base-listing.service';
-import type { ListingHookState } from '../listing/listing.types';
+import {
+    assertAdditionalDestinations,
+    loadAdditionalDestinations,
+    syncAdditionalDestinations
+} from './experience.additional-destinations';
 import {
     attachComposedExperienceMedia,
     attachComposedExperienceMediaList
@@ -339,6 +343,19 @@ export class ExperienceService extends BaseListingService<
         const { patch } = resolveOnRequestPricePatch({
             data: data as Readonly<Record<string, unknown>>
         });
+        // HOS-2640: validate now, write in `_afterCreate` once the row (and the
+        // trigger-mirrored primary) exists.
+        const additionalIds = (data as { additionalDestinationIds?: readonly string[] })
+            .additionalDestinationIds;
+        if (additionalIds !== undefined) {
+            await assertAdditionalDestinations({
+                primaryDestinationId: data.destinationId,
+                ids: additionalIds,
+                tx: ctx.tx
+            });
+            const hookState = (ctx as ServiceContext<ExperienceHookState>).hookState;
+            if (hookState) hookState.pendingAdditionalDestinationIds = additionalIds;
+        }
         return { ...base, ...patch };
     }
 
@@ -348,7 +365,23 @@ export class ExperienceService extends BaseListingService<
         ctx: ServiceContext
     ): Promise<Partial<Experience>> {
         const base = await super._beforeUpdate(data, actor, ctx);
-        const hookState = (ctx as ServiceContext<ListingHookState>).hookState;
+        const hookState = (ctx as ServiceContext<ExperienceHookState>).hookState;
+        // HOS-2640: the base hook strips the other write-only junction keys; this one is ours.
+        const { additionalDestinationIds: additionalIds, ...baseRest } =
+            base as Partial<Experience> & {
+                additionalDestinationIds?: readonly string[];
+            };
+        if (additionalIds !== undefined) {
+            await assertAdditionalDestinations({
+                primaryDestinationId:
+                    data.destinationId ??
+                    (hookState?.ownerActBefore?.destinationId as string | undefined) ??
+                    null,
+                ids: additionalIds,
+                tx: ctx.tx
+            });
+            if (hookState) hookState.pendingAdditionalDestinationIds = additionalIds;
+        }
         const { patch, missingPrice } = resolveOnRequestPricePatch({
             data: data as Readonly<Record<string, unknown>>,
             current: hookState?.ownerActBefore ?? null
@@ -362,7 +395,52 @@ export class ExperienceService extends BaseListingService<
                 'priceFrom: zodError.experience.priceFrom.required'
             );
         }
-        return { ...base, ...patch };
+        return { ...baseRest, ...patch };
+    }
+
+    /**
+     * Writes the additional destinations captured by `_beforeCreate` (HOS-2640),
+     * then runs the base listing hook (junctions, owner act, revalidation).
+     */
+    protected override async _afterCreate(
+        entity: Experience,
+        actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Experience> {
+        const pending = (ctx as ServiceContext<ExperienceHookState>).hookState
+            ?.pendingAdditionalDestinationIds;
+        if (pending !== undefined) {
+            await syncAdditionalDestinations({ experienceId: entity.id, ids: pending, tx: ctx.tx });
+        }
+        return super._afterCreate(entity, actor, ctx);
+    }
+
+    /**
+     * Writes the additional destinations captured by `_beforeUpdate` (HOS-2640).
+     * Runs AFTER the row update, so the trigger has already mirrored a changed primary.
+     */
+    protected override async _afterUpdate(
+        entity: Experience,
+        actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Experience> {
+        const pending = (ctx as ServiceContext<ExperienceHookState>).hookState
+            ?.pendingAdditionalDestinationIds;
+        if (pending !== undefined) {
+            await syncAdditionalDestinations({ experienceId: entity.id, ids: pending, tx: ctx.tx });
+        }
+        return super._afterUpdate(entity, actor, ctx);
+    }
+
+    /**
+     * Additional (non-primary) destinations of one experience, for the protected
+     * and admin single reads (HOS-2640).
+     *
+     * @param experienceId - Experience to read.
+     * @returns Additional destinations ordered by name.
+     */
+    public async loadAdditionalDestinations(experienceId: string) {
+        return loadAdditionalDestinations(experienceId);
     }
 
     // -----------------------------------------------------------------------

@@ -124,6 +124,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'experience_faqs', fk: 'experience_id' },
         { table: 'r_experience_amenity', fk: 'experience_id' },
         { table: 'r_experience_feature', fk: 'experience_id' },
+        // HOS-2640: the destinations an experience is offered in go with it.
+        { table: 'r_experience_destination', fk: 'experience_id' },
         { table: 'r_entity_tag', fk: 'entity_id' },
         { table: 'qr_codes', fk: 'entity_id' },
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },

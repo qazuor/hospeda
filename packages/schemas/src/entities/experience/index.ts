@@ -14,6 +14,7 @@ export * from './experience.batch.schema.js'; // Batch request and response sche
 export * from './experience.comparison.schema.js';
 // CRUD operations
 export * from './experience.crud.schema.js'; // Create, Update, Delete, Restore schemas
+export * from './experience.destinations.schema.js'; // Multi-destination cap and write/read shapes (HOS-2640)
 // HTTP operations
 export * from './experience.http.schema.js'; // HTTP-compatible schemas with query coercion
 // Relation-selector lookup options

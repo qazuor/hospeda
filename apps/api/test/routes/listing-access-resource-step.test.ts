@@ -249,6 +249,12 @@ describe.each(cases)('TEST:V5:1 $label resource step', ({ label, service, route 
                 featureIds: [],
                 amenityAttributes: []
             });
+            if (label === 'experience') {
+                vi.spyOn(
+                    ExperienceService.prototype,
+                    'loadAdditionalDestinations'
+                ).mockResolvedValue([]);
+            }
         }
         const result = await probe(app, LISTING_ID);
         expect(result.status, JSON.stringify(result.body)).toBe(200);
