@@ -870,10 +870,6 @@
             },
             "actionFailed": "We could not apply the action. Please try again.",
             "readOnly": "Your current plan does not include bookings. You can keep handling the ones you already received, but new requests are not accepted.",
-            "passwordNotice": {
-                "title": "Protect access to this account",
-                "body": "Do not share your password with your staff. Whoever handles bookings should use their own login, so nobody else can change your venue."
-            },
             "noEmailNote": "For privacy we do not show the guest email. Contact them on the phone they left."
         },
         "settings": {

@@ -81,7 +81,3 @@ El botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y s
 ### Acepté un pedido y me dice que ya cambió de estado {#cambio}
 
 El cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real.
-
-### Cuidá el acceso a tu cuenta {#clave}
-
-No compartas tu contraseña con el personal. Quien atiende las reservas tiene que usar su propio acceso: así nadie más puede cambiar tu local.

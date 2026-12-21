@@ -156,14 +156,6 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
 
     return (
         <div className={styles.panel}>
-            <Alert
-                tone="info"
-                locale={locale}
-                title={t('venue.reservations.panel.passwordNotice.title')}
-            >
-                <p>{t('venue.reservations.panel.passwordNotice.body')}</p>
-            </Alert>
-
             {gate === 'plan' && (
                 <Alert
                     tone="warning"
