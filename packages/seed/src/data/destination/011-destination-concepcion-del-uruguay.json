@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "de35ce09267e3955c39807ca6efd425445df2e068ab29f3b10eac86be2e03f68"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "fcf20bd4d2289fa8a059359aa6fcc729822b5b7ecab471efda9bd3baead36806"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "fcf20bd4d2289fa8a059359aa6fcc729822b5b7ecab471efda9bd3baead36806"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "c708e959e4d32f30a089405463e9256178eb503a288a568fe81e962ba0c4f52b"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "c708e959e4d32f30a089405463e9256178eb503a288a568fe81e962ba0c4f52b"
+            }
         }
     },
     "isFeatured": true,
@@ -409,6 +441,16 @@
             "Termas de la Esmeralda",
             "Urquiza"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Concepción del Uruguay | First Capital of Entre Ríos",
+            "description": "Visit Concepción del Uruguay: the Basilica, Historic School, Palacio San José, riverside promenade, Isla del Puerto, Banco Pelay and La Esmeralda hot springs."
+        },
+        "pt": {
+            "title": "Concepción del Uruguay | Primeira Capital de Entre Ríos",
+            "description": "Visite Concepción del Uruguay: Basílica da Imaculada, Colégio Histórico, Palácio San José, orla, Isla del Puerto, Banco Pelay e Termas de la Esmeralda."
+        }
     },
     "tagIds": [
         "022-tag-historia",

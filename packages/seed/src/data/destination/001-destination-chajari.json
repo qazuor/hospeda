@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "ece87b357bb04a644893332ba94f84bc389905cacf2712ca227b825fad3c37bc"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "cf4b942dd9fadf093aaca46ad69e0721676451412eb479f2373a91074aedc146"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "cf4b942dd9fadf093aaca46ad69e0721676451412eb479f2373a91074aedc146"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7f35051eeb09b275d925562128b8dd54b3d57da9b9ea1ab01c657f96228108ea"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7f35051eeb09b275d925562128b8dd54b3d57da9b9ea1ab01c657f96228108ea"
+            }
         }
     },
     "isFeatured": false,
@@ -256,6 +288,16 @@
             "inmigración friulana",
             "Litoral argentino"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Chajarí: hot springs, citrus and Salto Grande | Entre Ríos",
+            "description": "Discover Chajarí, Entre Ríos: hot spring complex, Salto Grande Lake beaches, citrus growing, artisan salami and Friulian heritage in northeast Argentina."
+        },
+        "pt": {
+            "title": "Chajarí: termas, citricultura e Salto Grande | Entre Ríos",
+            "description": "Conheça Chajarí, Entre Ríos: complexo termal, praias do lago Salto Grande, citricultura, salames artesanais e herança friulana no nordeste argentino."
+        }
     },
     "tagIds": [
         "009-tag-citricultura",

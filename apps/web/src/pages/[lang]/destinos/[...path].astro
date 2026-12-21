@@ -670,6 +670,8 @@ const { title: seoTitle, description: seoDescription } = buildDestinationDetailM
 	locale,
 	name,
 	seo: result.data.seo,
+	// HOS-3170: en/pt read their own override; never the Spanish `seo`.
+	seoI18n: result.data.seoI18n,
 	province: result.data.location?.state,
 	summary,
 	accommodationsCount: seoAccommodationsCount

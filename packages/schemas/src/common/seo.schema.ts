@@ -71,3 +71,45 @@ export type Seo = z.infer<typeof SeoSchema>;
 export const BaseSeoFields = {
     seo: SeoSchema.nullish()
 } as const;
+
+/**
+ * Locales that carry a translated SEO override in `seoI18n` (HOS-3170).
+ *
+ * Spanish is deliberately absent: the Spanish override stays in the plain
+ * `seo` column, exactly like `name` is the Spanish source of `nameI18n`.
+ * Keeping it out of `seoI18n` means there is ONE place to edit the Spanish
+ * title and description, so an edit to `seo` can never drift from a mirrored
+ * copy that the page would not read anyway.
+ */
+export const SEO_TRANSLATED_LOCALES = ['en', 'pt'] as const;
+
+/** A locale that stores its SEO override in `seoI18n`. */
+export type SeoTranslatedLocale = (typeof SEO_TRANSLATED_LOCALES)[number];
+
+/**
+ * Per-locale SEO overrides for the translated locales (HOS-3170).
+ *
+ * Each locale is a full {@link SeoSchema} object, so the 30–60 title and
+ * 70–160 description bounds apply to every locale independently, and `''`
+ * still means "no override" for that locale. A missing locale means the page
+ * in that locale uses its generated title and description; it never falls
+ * back to the Spanish override in `seo`.
+ *
+ * `.strip()` drops any other key (an `es` sent by an older client included):
+ * the Spanish override lives only in `seo`.
+ */
+export const SeoI18nSchema = z
+    .object({
+        en: SeoSchema.nullish(),
+        pt: SeoSchema.nullish()
+    })
+    .strip();
+export type SeoI18n = z.infer<typeof SeoI18nSchema>;
+
+/**
+ * Per-locale SEO fields for the entities whose public pages are translated
+ * (destinations, posts and events, HOS-3170).
+ */
+export const BaseSeoI18nFields = {
+    seoI18n: SeoI18nSchema.nullish()
+} as const;

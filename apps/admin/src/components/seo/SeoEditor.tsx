@@ -1,5 +1,5 @@
-import { type Seo, SeoSchema } from '@repo/schemas';
-import { useEffect, useMemo, useState } from 'react';
+import { type Seo, type SeoI18n, SeoSchema, type SeoTranslatedLocale } from '@repo/schemas';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,18 +11,34 @@ import { useTranslations } from '@/hooks/use-translations';
 import { cn } from '@/lib/utils';
 import {
     buildSeoFormValues,
+    buildSeoI18nPayload,
     buildSeoPayload,
     buildSeoPreviewDescription,
     buildSeoPreviewTitle,
     getSeoCounterTone,
+    SEO_EDITOR_LOCALES,
     SEO_LIMITS,
+    type SeoEditorLocale,
     type SeoFormValues,
+    type SeoLocaleFallback,
     truncateSeoPreview
 } from './seo-editor.utils';
 
 interface SeoEditorErrors {
     title?: string;
     description?: string;
+}
+
+/**
+ * Per-locale editing (HOS-3170). When present, the editor shows ES/EN/PT tabs:
+ * ES keeps saving `seo` through the editor's `onSave`; EN and PT save
+ * `seoI18n` through this `onSave`. Entities without translated SEO omit it and see the single
+ * Spanish form, as before.
+ */
+export interface SeoEditorTranslations {
+    readonly seoI18n: SeoI18n | null | undefined;
+    readonly fallbacks: Readonly<Record<SeoTranslatedLocale, SeoLocaleFallback>>;
+    readonly onSave: (seoI18n: SeoI18n | null) => Promise<unknown>;
 }
 
 export interface SeoEditorProps {
@@ -33,26 +49,78 @@ export interface SeoEditorProps {
     readonly isSaving: boolean;
     readonly saveError?: string;
     readonly onSave: (seo: Seo | null) => Promise<unknown>;
+    readonly translations?: SeoEditorTranslations;
+}
+
+type SeoValuesByLocale = Readonly<Record<SeoEditorLocale, SeoFormValues>>;
+
+function buildValuesByLocale({
+    seo,
+    seoI18n
+}: {
+    readonly seo: Seo | null | undefined;
+    readonly seoI18n: SeoI18n | null | undefined;
+}): SeoValuesByLocale {
+    return {
+        es: buildSeoFormValues(seo),
+        en: buildSeoFormValues(seoI18n?.en),
+        pt: buildSeoFormValues(seoI18n?.pt)
+    };
 }
 
 export function SeoEditor({
-    fallbackDescription,
-    fallbackTitle,
+    fallbackDescription: spanishFallbackDescription,
+    fallbackTitle: spanishFallbackTitle,
     isSaving,
     onSave,
-    previewUrl,
+    previewUrl: spanishPreviewUrl,
     saveError,
-    seo
+    seo,
+    translations
 }: SeoEditorProps) {
     const { addToast } = useToast();
     const { t } = useTranslations();
-    const [values, setValues] = useState<SeoFormValues>(() => buildSeoFormValues(seo));
+    const storedI18n = translations?.seoI18n;
+    const [locale, setLocale] = useState<SeoEditorLocale>('es');
+    const [valuesByLocale, setValuesByLocale] = useState<SeoValuesByLocale>(() =>
+        buildValuesByLocale({ seo, seoI18n: storedI18n })
+    );
     const [fieldErrors, setFieldErrors] = useState<SeoEditorErrors>({});
 
+    // Server values each tab was last synced from. A refresh resets ONLY the
+    // tabs whose server value changed (the one just saved), so unsaved drafts
+    // in the other tabs survive a save (HOS-3170).
+    const syncedValuesRef = useRef<SeoValuesByLocale>(valuesByLocale);
+
     useEffect(() => {
-        setValues(buildSeoFormValues(seo));
+        const next = buildValuesByLocale({ seo, seoI18n: storedI18n });
+        const previous = syncedValuesRef.current;
+        syncedValuesRef.current = next;
+        const changed = SEO_EDITOR_LOCALES.filter(
+            (key) =>
+                previous[key].title !== next[key].title ||
+                previous[key].description !== next[key].description
+        );
+        if (changed.length === 0) {
+            return;
+        }
+        setValuesByLocale((current) => {
+            const updated: Record<SeoEditorLocale, SeoFormValues> = { ...current };
+            for (const key of changed) {
+                updated[key] = next[key];
+            }
+            return updated;
+        });
         setFieldErrors({});
-    }, [seo]);
+    }, [seo, storedI18n]);
+
+    const values = valuesByLocale[locale];
+    // A translated locale without its own override falls back to the copy
+    // generated in THAT locale, never to the Spanish override (HOS-3170).
+    const localeFallback = locale === 'es' ? undefined : translations?.fallbacks[locale];
+    const fallbackTitle = localeFallback?.title ?? spanishFallbackTitle;
+    const fallbackDescription = localeFallback?.description ?? spanishFallbackDescription;
+    const previewUrl = localeFallback?.previewUrl ?? spanishPreviewUrl;
 
     const previewTitle = useMemo(
         () =>
@@ -75,7 +143,10 @@ export function SeoEditor({
     const isAutoDescription = values.description.trim().length === 0;
 
     const handleValueChange = (field: keyof SeoFormValues, value: string) => {
-        setValues((current) => ({ ...current, [field]: value }));
+        setValuesByLocale((current) => ({
+            ...current,
+            [locale]: { ...current[locale], [field]: value }
+        }));
 
         if (fieldErrors[field]) {
             setFieldErrors((current) => ({ ...current, [field]: undefined }));
@@ -104,7 +175,13 @@ export function SeoEditor({
         }
 
         try {
-            await onSave(payload);
+            if (locale === 'es' || !translations) {
+                await onSave(payload);
+            } else {
+                await translations.onSave(
+                    buildSeoI18nPayload({ stored: storedI18n, locale, values })
+                );
+            }
             addToast({
                 title: t('error.form.save-success'),
                 message: t('error.form.save-success-message'),
@@ -119,8 +196,40 @@ export function SeoEditor({
         }
     };
 
+    const handleLocaleChange = (next: SeoEditorLocale) => {
+        setLocale(next);
+        setFieldErrors({});
+    };
+
     return (
         <div className="space-y-6">
+            {translations && (
+                <div
+                    className="flex items-center gap-2"
+                    role="tablist"
+                    aria-label={t('admin-pages.seo.localeTabs')}
+                >
+                    {SEO_EDITOR_LOCALES.map((option) => (
+                        <Button
+                            key={option}
+                            type="button"
+                            role="tab"
+                            size="sm"
+                            variant={option === locale ? 'default' : 'outline'}
+                            aria-selected={option === locale}
+                            data-testid={`seo-locale-${option}`}
+                            onClick={() => handleLocaleChange(option)}
+                        >
+                            {option.toUpperCase()}
+                        </Button>
+                    ))}
+                </div>
+            )}
+            {translations && locale !== 'es' && (
+                <p className="text-muted-foreground text-sm">
+                    {t('admin-pages.seo.translatedLocaleNote')}
+                </p>
+            )}
             <Card>
                 <CardHeader>
                     <CardTitle className="text-base">

@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "99ae52896094878820f062036f6c96f1421d4d04c0fa73746167e07b5550fc69"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "3a8d2a73f8414c42fe7442e6882f7546f662ee73bc9b1d15bc0c058aed533d4a"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "3a8d2a73f8414c42fe7442e6882f7546f662ee73bc9b1d15bc0c058aed533d4a"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "2a767dbefb2035195ab785ef67411937c14ac07fae8280a42e0472ff63e38b39"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "2a767dbefb2035195ab785ef67411937c14ac07fae8280a42e0472ff63e38b39"
+            }
         }
     },
     "isFeatured": false,
@@ -202,6 +234,16 @@
             "avistaje de aves",
             "Bañados de Las Lechiguanas"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Ibicuy, Entre Ríos | Delta, wetlands and sport fishing",
+            "description": "Ibicuy, a locality in the Entre Ríos delta: wetlands, channel boat trips, sport fishing, birdwatching and preserved nature in Islas del Ibicuy."
+        },
+        "pt": {
+            "title": "Ibicuy, Entre Ríos | Delta, banhados e pesca esportiva",
+            "description": "Ibicuy, localidade do delta entrerriano: banhados, navegação pelos canais, pesca esportiva, observação de aves e natureza preservada em Islas del Ibicuy."
+        }
     },
     "tagIds": [
         "027-tag-naturaleza",

@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "328ae4ccb8390353b4bd40879e85ba775080143dc6da470755ac25bac06390cc"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "03aa915292f1a7927b2e2625d6891e5c6bb319fe0186c04b53dbb33411da8eb8"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "03aa915292f1a7927b2e2625d6891e5c6bb319fe0186c04b53dbb33411da8eb8"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "5165fde8178a47e262e24fa98cb8fb8a2a349561d2038427f7623b1095672e4b"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "5165fde8178a47e262e24fa98cb8fb8a2a349561d2038427f7623b1095672e4b"
+            }
         }
     },
     "isFeatured": false,
@@ -364,6 +396,16 @@
             "turismo rural",
             "playas"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Santa Ana, Federación | Beaches on Salto Grande Lake",
+            "description": "Discover Santa Ana, a locality in Federación on the shores of Salto Grande Lake: beaches, sport fishing, camping and rural tourism in Entre Ríos."
+        },
+        "pt": {
+            "title": "Santa Ana, Federación | Praias no Lago Salto Grande",
+            "description": "Conheça Santa Ana, localidade de Federación às margens do lago Salto Grande: praias, pesca esportiva, camping e turismo rural em Entre Ríos."
+        }
     },
     "tagIds": [
         "027-tag-naturaleza",

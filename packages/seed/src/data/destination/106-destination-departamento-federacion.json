@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "e6ba3972c3cc077eb60a43956efb754aaa25349818e7a07f81721fd837304f81"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f69b485f43aac87165c0a1620a87991efdda225e0651c57f372b1609d2216edc"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f69b485f43aac87165c0a1620a87991efdda225e0651c57f372b1609d2216edc"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "33e7b54971264d7745bda5d13ccd00bc30038c7c3db165c0d4331ee089a3da1d"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "33e7b54971264d7745bda5d13ccd00bc30038c7c3db165c0d4331ee089a3da1d"
+            }
         }
     },
     "isFeatured": false,
@@ -88,6 +120,16 @@
             "Santa Ana",
             "termas"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Federación Department, Entre Ríos: hot springs | Hospeda",
+            "description": "Get to know the Federación Department in Entre Ríos: the Thermal Park, the Chajarí hot springs and the Santa Ana beaches. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Federación, Entre Ríos: águas termais | Hospeda",
+            "description": "Conheça o departamento Federación, em Entre Ríos: o Parque Termal, as termas de Chajarí e as praias de Santa Ana. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

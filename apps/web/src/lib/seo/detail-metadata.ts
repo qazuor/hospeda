@@ -2,7 +2,7 @@ import { BRAND_NAME, TITLE_SEPARATOR } from '../constants';
 import { formatNumber } from '../format-utils';
 import type { SupportedLocale } from '../i18n';
 import { createTranslations } from '../i18n';
-import { SEO_SOURCE_LOCALE } from '../seo';
+import { resolveSeoOverride } from '../seo';
 
 const TITLE_LIMIT = 60;
 const DESCRIPTION_MIN = 120;
@@ -16,6 +16,11 @@ interface DetailMetadataInput {
     readonly name: string;
     readonly summary?: string | null;
     readonly seo?: { readonly title?: string | null; readonly description?: string | null } | null;
+    /**
+     * Translated overrides (`{ en?, pt? }`, HOS-3170). Read only on en/pt,
+     * where `seo` (Spanish) is never read.
+     */
+    readonly seoI18n?: unknown;
 }
 
 interface EventMetadataInput extends DetailMetadataInput {
@@ -55,11 +60,12 @@ function fitCuratedTitle({ title }: { readonly title: string }) {
     return existingSuffix ? title.slice(0, -existingSuffix.length).trimEnd() : title;
 }
 
-function readCurated({ locale, seo }: DetailMetadataInput) {
-    // Stored overrides have no per-locale field and are authored in Spanish.
-    if (locale !== SEO_SOURCE_LOCALE) return {};
-    const title = seo?.title?.trim();
-    const description = seo?.description?.trim();
+function readCurated({ locale, seo, seoI18n }: DetailMetadataInput) {
+    // Spanish reads `seo`; en/pt read only their own `seoI18n` entry (HOS-3170),
+    // so a locale without a translated override falls to the generated copy.
+    const override = resolveSeoOverride({ locale, seo, seoI18n });
+    const title = override.title?.trim();
+    const description = override.description?.trim();
     const size = description ? length({ value: description }) : 0;
     // An editor-written description always beats the template, whatever its length,
     // as long as it fits what search engines show.

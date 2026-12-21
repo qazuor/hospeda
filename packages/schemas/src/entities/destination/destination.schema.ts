@@ -8,7 +8,7 @@ import { BaseLocationFields } from '../../common/location.schema.js';
 import { BaseMediaFields } from '../../common/media.schema.js';
 import { BaseModerationFields } from '../../common/moderation.schema.js';
 import { BaseReviewFields } from '../../common/review.schema.js';
-import { BaseSeoFields } from '../../common/seo.schema.js';
+import { BaseSeoFields, BaseSeoI18nFields } from '../../common/seo.schema.js';
 import { BaseVisibilityFields } from '../../common/visibility.schema.js';
 import { DestinationTypeEnumSchema } from '../../enums/destination-type.schema.js';
 import { AttractionSummarySchema } from '../attraction/attraction.schema.js';
@@ -83,6 +83,8 @@ export const DestinationSchema = z.object({
     ...BaseVisibilityFields,
     ...BaseReviewFields,
     ...BaseSeoFields,
+    // HOS-3170: translated SEO overrides (en/pt); Spanish stays in `seo`.
+    ...BaseSeoI18nFields,
     // Tags
     tags: z.array(TagSchema).optional(),
 

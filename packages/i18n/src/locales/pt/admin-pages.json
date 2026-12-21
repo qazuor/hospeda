@@ -1303,7 +1303,9 @@
         "metaDescriptionHint": "Recomendado: 120-155 caracteres. Deixe vazia para usar o resumo público.",
         "emptyFieldFallbackNote": "Campos vazios usam o valor gerado automaticamente na página pública.",
         "save": "Salvar alterações",
-        "saving": "Salvando..."
+        "saving": "Salvando...",
+        "localeTabs": "Idioma do SEO",
+        "translatedLocaleNote": "Este título e esta descrição aparecem apenas na página deste idioma. Se ficarem vazios, a página usa o texto gerado neste idioma, nunca o do espanhol."
     },
     "events": {
         "attendees": {

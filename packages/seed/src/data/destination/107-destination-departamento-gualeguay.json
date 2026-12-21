@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "3548814f8e1c2f9ea6a98e2847e6bd7bf782c0cd6d64fef083cd0a93c21efb6f"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "d9d79870846a8f21d2412f35f75fb8674102e511821702e35965873036296d1e"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "d9d79870846a8f21d2412f35f75fb8674102e511821702e35965873036296d1e"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "8b0bcd822dc5eaac6adb2a28661459bfeca1cf088639d8f2e724f8c0a9d70b06"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "8b0bcd822dc5eaac6adb2a28661459bfeca1cf088639d8f2e724f8c0a9d70b06"
+            }
         }
     },
     "isFeatured": false,
@@ -87,6 +119,16 @@
             "General Galarza",
             "carnaval"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Gualeguay Department, Entre Ríos: culture and river",
+            "description": "Get to know the Gualeguay Department in Entre Ríos: the Teatro Italia, the Gualeguay River and its carnival at the parade grounds. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Gualeguay, Entre Ríos: cultura e rio | Hospeda",
+            "description": "Conheça o departamento Gualeguay, em Entre Ríos: o Teatro Italia, o rio Gualeguay e seu carnaval no corsódromo. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

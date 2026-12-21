@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "b15cd43446a66a64c3e902803486351e8b30d4a73ccae6795b1af90fa93e9690"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "4ed4e871637435877bb4379177e7c6c56a5a3f6a5e19320cb9d5c96c66b0c0b1"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "4ed4e871637435877bb4379177e7c6c56a5a3f6a5e19320cb9d5c96c66b0c0b1"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "9769fcfa094623d0d3c8bc813e13343dd74d5ba63374f71ec7621b12c507a824"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "9769fcfa094623d0d3c8bc813e13343dd74d5ba63374f71ec7621b12c507a824"
+            }
         }
     },
     "isFeatured": false,
@@ -310,6 +342,16 @@
             "Ciudad de los Encuentros",
             "turismo rural"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Villaguay: the City of Encounters, Entre Ríos",
+            "description": "Discover Villaguay, a department seat in the heart of Entre Ríos: history, Jewish colonies, cattle-ranching tradition, river beaches and festivals."
+        },
+        "pt": {
+            "title": "Villaguay: a Cidade dos Encontros, Entre Ríos",
+            "description": "Conheça Villaguay, sede departamental no coração de Entre Ríos: história, colônias judaicas, tradição pecuária, balneários e festivais."
+        }
     },
     "tagIds": [
         "022-tag-historia",

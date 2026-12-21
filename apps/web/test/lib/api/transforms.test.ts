@@ -2270,3 +2270,38 @@ describe('toAccommodationDetailPageProps — cover caption and description (HOS-
         expect(result.featuredImageDescription).toBeUndefined();
     });
 });
+
+describe('toEventDetailProps — seoI18n (HOS-3170)', () => {
+    it('should read the en and pt overrides each from its own locale entry', () => {
+        // Arrange
+        const item = {
+            slug: 'carnaval',
+            seo: { title: 'Título en español', description: 'Descripción en español' },
+            seoI18n: {
+                en: { title: 'English title', description: 'English description' },
+                pt: { title: 'Título em português', description: 'Descrição em português' }
+            }
+        };
+
+        // Act
+        const result = toEventDetailProps({ item, locale: 'es' });
+
+        // Assert
+        expect(result.seoI18n).toEqual({
+            en: { title: 'English title', description: 'English description' },
+            pt: { title: 'Título em português', description: 'Descrição em português' }
+        });
+    });
+
+    it('should leave pt empty when only en carries an override, never copying en', () => {
+        // Act
+        const result = toEventDetailProps({
+            item: { slug: 'carnaval', seoI18n: { en: { title: 'English title' } } },
+            locale: 'es'
+        });
+
+        // Assert
+        expect(result.seoI18n?.en?.title).toBe('English title');
+        expect(result.seoI18n?.pt?.title).toBeUndefined();
+    });
+});
