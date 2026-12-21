@@ -3055,7 +3055,7 @@
     },
     "reservations": {
         "title": "My reservations",
-        "description": "Your sign-ups to venue guest lists.",
+        "description": "Your reservations at venue guest lists.",
         "empty": "You have not joined any guest list yet.",
         "loadError": "We could not load your reservations. Please try again later.",
         "code": "Code",
@@ -3063,13 +3063,13 @@
         "at": "{{date}}, {{time}}",
         "cancel": "Cancel",
         "cancelling": "Cancelling…",
-        "cancelTitle": "Cancel the sign-up",
+        "cancelTitle": "Cancel the reservation",
         "cancelMessage": "You will leave the list. The venue gets an email notice.",
-        "cancelConfirm": "Cancel sign-up",
+        "cancelConfirm": "Cancel reservation",
         "keep": "Keep it",
-        "cancelError": "We could not cancel the sign-up.",
+        "cancelError": "We could not cancel the reservation.",
         "cannotCancel": "You can cancel up to 2 hours before the start.",
-        "cancelled": "Sign-up cancelled.",
+        "cancelled": "Reservation cancelled.",
         "seeVenue": "See the venue"
     },
     "venueReservations": {

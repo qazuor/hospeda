@@ -94,6 +94,7 @@
         "apps/web/test/lib/venue-reservations/reservations-i18n.test.ts",
         "apps/web/test/pages/accommodation-listing-forwards-availability.guard.test.ts",
         "apps/web/test/pages/avisos-baja-confirmada.test.ts",
+        "apps/web/test/pages/avisos-reactivar.test.ts",
         "apps/web/test/pages/beneficios-five-items.test.ts",
         "apps/web/test/pages/beneficios-index.test.ts",
         "apps/web/test/pages/directorio-proveedores-detail.test.ts",

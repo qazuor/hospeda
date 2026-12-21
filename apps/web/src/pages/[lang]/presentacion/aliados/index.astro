@@ -39,6 +39,8 @@
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
+// HOS-3172: Spanish only (no hreflang/x-default, canonical to /es/).
+import { PRESENTATION_TRANSLATED_LOCALES } from '@/lib/presentacion/spanish-only';
 
 import '@/styles/presentacion.css';
 import PresentationThemeToggle from '@/components/presentacion/PresentationThemeToggle.astro';
@@ -86,6 +88,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/ali
 		description="Acompañá al turismo del Litoral. Presencia estable en el portal donde se planifican los viajes al Litoral: dónde dormir, dónde comer, qué hacer."
 		canonical={canonical}
 		locale={locale}
+		translatedLocales={PRESENTATION_TRANSLATED_LOCALES}
 		noindex
 		nofollow
 	/>

@@ -11,6 +11,7 @@ import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-video-asset.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { ExperiencePromoBadgeSchema } from '../ownerPromotion/owner-promotion.experience.schema.js';
+import { ExperienceAdditionalDestinationSchema } from './experience.destinations.schema.js';
 import { ExperienceSchema } from './experience.schema.js';
 
 /**
@@ -446,6 +447,8 @@ export const ExperienceProtectedSchema = ExperienceSchema.pick({
      * its amenity multi-select; omitted on tiers that do not load junctions.
      */
     amenityIds: z.array(z.string().uuid()).optional(),
+    /** HOS-2640: the additional (non-primary) destinations, read back for the owner editor. */
+    additionalDestinations: z.array(ExperienceAdditionalDestinationSchema).optional(),
     /** Currently-associated feature catalog IDs (junction read-back, SPEC-249). */
     featureIds: z.array(z.string().uuid()).optional(),
     /**
@@ -517,7 +520,9 @@ export const ExperienceAdminSchema = ExperienceSchema.extend({
      */
     summary: z.string().max(300, { message: 'zodError.listing.summary.max' }),
     /** HOS-190: read⊇write lenient contactInfo (see ExperienceProtectedSchema). */
-    contactInfo: ContactInfoReadSchema.nullish()
+    contactInfo: ContactInfoReadSchema.nullish(),
+    /** HOS-2640: the additional (non-primary) destinations, read back for the admin form. */
+    additionalDestinations: z.array(ExperienceAdditionalDestinationSchema).optional()
 });
 
 /** TypeScript type for {@link ExperienceAdminSchema}. */

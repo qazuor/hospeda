@@ -67,6 +67,8 @@ const resolveCopy: VenueEventMailCopyResolver = {
         paragraphs: [`Kind ${input.kind}`],
         beforeAfter: { beforeLabel: 'Before:', before: 'old', afterLabel: 'Now:', after: 'new' },
         cta: 'See event',
+        rearmCta: 'Notify me next date',
+        rearmNote: 'No answer means no',
         unsubscribe: 'Stop notices',
         footer: 'Changed footer'
     }))
@@ -286,6 +288,28 @@ describe('venue event changed renderer', () => {
         );
     });
 
+    it('adds the «next date» button only when the payload carries a re-arm token (HOS-2267 OQ-6)', () => {
+        const withToken = html(CHANGED, {
+            ...changedPayload,
+            kind: 'suspended',
+            suspendedForDate: '2026-12-25',
+            rearmToken: 'tok-rearm'
+        });
+        const without = html(CHANGED, {
+            ...changedPayload,
+            kind: 'suspended',
+            suspendedForDate: '2026-12-25'
+        });
+
+        expect(withToken).toContain(
+            'href="https://api.hospeda.test/api/v1/public/venue-notifications/rearm?token=tok-rearm&amp;locale=pt"'
+        );
+        expect(withToken).toContain('Notify me next date');
+        expect(withToken).toContain('No answer means no');
+        expect(without).not.toContain('venue-notifications/rearm');
+        expect(without).not.toContain('Notify me next date');
+    });
+
     it('omits the before/after block when the copy has none', () => {
         vi.mocked(resolveCopy.changed).mockReturnValueOnce({
             subject: 's',
@@ -294,6 +318,8 @@ describe('venue event changed renderer', () => {
             paragraphs: ['x'],
             beforeAfter: null,
             cta: 'c',
+            rearmCta: 'r',
+            rearmNote: 'n',
             unsubscribe: 'Stop notices',
             footer: 'f'
         });

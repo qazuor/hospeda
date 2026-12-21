@@ -3055,7 +3055,7 @@
     },
     "reservations": {
         "title": "Mis reservas",
-        "description": "Tus anotaciones en listas de invitados de locales.",
+        "description": "Tus reservas en listas de invitados de locales.",
         "empty": "Todavía no te anotaste en ninguna lista.",
         "loadError": "No pudimos cargar tus reservas. Probá de nuevo más tarde.",
         "code": "Código",
@@ -3063,13 +3063,13 @@
         "at": "{{date}}, {{time}}",
         "cancel": "Cancelar",
         "cancelling": "Cancelando…",
-        "cancelTitle": "Cancelar la anotación",
+        "cancelTitle": "Cancelar la reserva",
         "cancelMessage": "Vas a salir de la lista. El local recibe un aviso por email.",
-        "cancelConfirm": "Cancelar anotación",
+        "cancelConfirm": "Cancelar reserva",
         "keep": "Mantener",
-        "cancelError": "No pudimos cancelar la anotación.",
+        "cancelError": "No pudimos cancelar la reserva.",
         "cannotCancel": "Se puede cancelar hasta 2 horas antes del comienzo.",
-        "cancelled": "Anotación cancelada.",
+        "cancelled": "Reserva cancelada.",
         "seeVenue": "Ver el local"
     },
     "venueReservations": {

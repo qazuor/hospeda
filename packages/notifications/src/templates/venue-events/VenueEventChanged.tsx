@@ -19,6 +19,12 @@ export interface VenueEventChangedProps {
     readonly cta: string;
     /** Absolute URL of the venue page, anchored at the events section. */
     readonly ctaUrl: string;
+    /** Label of the «Avisame para la próxima fecha» button (HOS-2267 OQ-6). */
+    readonly rearmCta: string;
+    /** Line under that button: no answer means no more notices. */
+    readonly rearmNote: string;
+    /** Absolute URL of the re-arm link; `null` when this notice offers none. */
+    readonly rearmUrl: string | null;
     readonly unsubscribe: string;
     /** Absolute one-click unsubscribe URL of the subscription. */
     readonly unsubscribeUrl: string;
@@ -39,6 +45,9 @@ export function VenueEventChanged({
     beforeAfter,
     cta,
     ctaUrl,
+    rearmCta,
+    rearmNote,
+    rearmUrl,
     unsubscribe,
     unsubscribeUrl,
     footer
@@ -57,6 +66,12 @@ export function VenueEventChanged({
                     <Text style={{ margin: '0 0 16px' }}>
                         <strong>{beforeAfter.afterLabel}</strong> {beforeAfter.after}
                     </Text>
+                </>
+            ) : null}
+            {rearmUrl ? (
+                <>
+                    <Button href={rearmUrl}>{rearmCta}</Button>
+                    <Text style={{ margin: '8px 0 16px', fontSize: '13px' }}>{rearmNote}</Text>
                 </>
             ) : null}
             <Button href={ctaUrl}>{cta}</Button>

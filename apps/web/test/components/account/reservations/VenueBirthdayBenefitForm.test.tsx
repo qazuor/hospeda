@@ -5,7 +5,7 @@
  * when the plan lacks the key (known up front or learnt from a 403).
  */
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueBirthdayBenefitForm } from '@/components/account/reservations/VenueBirthdayBenefitForm.client';
 
@@ -44,6 +44,19 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('VenueBirthdayBenefitForm', () => {
+    it('reads the stored benefit exactly once (no refetch loop on re-render)', async () => {
+        renderForm();
+        await waitFor(() => expect(screen.getAllByDisplayValue('Torta gratis').length).toBe(1));
+
+        for (let tick = 0; tick < 5; tick++) {
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+        }
+
+        expect(api.getBirthdayBenefit).toHaveBeenCalledTimes(1);
+    });
+
     it('loads the stored benefit into the Spanish fields', async () => {
         renderForm();
         await waitFor(() => expect(screen.getAllByDisplayValue('Torta gratis').length).toBe(1));

@@ -24,6 +24,7 @@ import {
 } from '@/components/host/editor/PlanEntitlementGate.client';
 import { RichTextEditor } from '@/components/host/editor/RichTextEditor.client';
 import type { DestinationOption } from '@/components/listing/destination-option';
+import { AdditionalDestinationsField } from '@/components/listing/editor/AdditionalDestinationsField.client';
 import { BusinessLinesField } from '@/components/listing/editor/BusinessLinesField.client';
 import { buildFieldId } from '@/lib/forms/build-field-id';
 import { sectionHelpId } from '@/lib/help/section-help-id';
@@ -128,30 +129,58 @@ export function BasicInfoSection({
                         </Alert>
                     </div>
                 ) : destinations.length > 0 ? (
-                    <Field
-                        locale={locale}
-                        idParts={idOf('destinationId')}
-                        className={styles.full}
-                        label={t('listing.owner.editor.sections.destination', 'Ciudad / Destino')}
-                        error={errors.destinationId}
-                    >
-                        <Select
-                            value={data.destinationId}
-                            onChange={(event) => {
-                                onFieldChange('destinationId', event.target.value);
-                            }}
+                    <>
+                        <Field
+                            locale={locale}
+                            idParts={idOf('destinationId')}
+                            className={styles.full}
+                            label={t(
+                                'listing.owner.editor.sections.destination',
+                                'Ciudad / Destino'
+                            )}
+                            error={errors.destinationId}
                         >
-                            <option value="">—</option>
-                            {destinations.map((d) => (
-                                <option
-                                    key={d.id}
-                                    value={d.id}
-                                >
-                                    {d.name}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
+                            <Select
+                                value={data.destinationId}
+                                onChange={(event) => {
+                                    const next = event.target.value;
+                                    onFieldChange('destinationId', next);
+                                    // HOS-2640: the primary can never also be an additional one.
+                                    if (data.additionalDestinationIds.includes(next)) {
+                                        onFieldChange(
+                                            'additionalDestinationIds',
+                                            data.additionalDestinationIds.filter(
+                                                (id) => id !== next
+                                            )
+                                        );
+                                    }
+                                }}
+                            >
+                                <option value="">—</option>
+                                {destinations.map((d) => (
+                                    <option
+                                        key={d.id}
+                                        value={d.id}
+                                    >
+                                        {d.name}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        {config.showsAdditionalDestinations ? (
+                            <div className={styles.full}>
+                                <AdditionalDestinationsField
+                                    locale={locale}
+                                    destinations={destinations}
+                                    primaryDestinationId={data.destinationId}
+                                    selectedIds={data.additionalDestinationIds}
+                                    onChange={(next) => {
+                                        onFieldChange('additionalDestinationIds', next);
+                                    }}
+                                />
+                            </div>
+                        ) : null}
+                    </>
                 ) : (
                     <div className={styles.full}>
                         <Alert
