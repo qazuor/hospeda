@@ -51,7 +51,6 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 1. Entrá a «Suscripción» y abrí la pestaña «Complementos» (también podés llegar con el enlace «Agregar complementos» que está en «Plan»). Arriba ves tus complementos activos y debajo «Agregar complementos», con una sección por cada categoría que tiene una suscripción activa. Si todavía no tenés ninguna suscripción ni ningún complemento activo, elegí un plan primero: la pestaña «Complementos» no aparece y su dirección te devuelve a «Mi cuenta».
 2. En «Agregar complementos», elegí un complemento de la lista de esa categoría. Podés filtrar por categoría de complemento; cada tarjeta muestra su precio y los que ya tenés llevan «Activo».
 3. Elegí la ficha (o la suscripción) a la que se aplica.
-   Si el complemento destaca un evento de tu agenda, después elegís cuál. Solo aparecen los eventos activos que todavía no pasaron; si no tenés ninguno, te llevamos al editor de eventos para que cargues uno.
 4. Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.
 5. Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.
 6. Consultá los complementos con cobro automático en «Tus complementos activos», arriba en la misma pestaña. Si recién volviste de pagar, esa sección te dice que estamos confirmando la compra y muestra el complemento apenas se activa, sin que recargues la página. Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te avisa que podés agregar complementos acá abajo, o que tu suscripción tiene que estar activa para poder agregarlos.
@@ -65,6 +64,7 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 - El resumen muestra el importe y la frecuencia antes de confirmar.
 - Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».
 - Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.
+- Si el complemento destaca un evento de tu agenda, después de elegir la ficha elegís cuál: solo aparecen los eventos activos que todavía no pasaron, y si no tenés ninguno te llevamos al editor de eventos para que cargues uno.
 - Un evento destacado dura una semana o hasta la fecha del evento, lo que pase primero. Si borrás ese evento antes, perdés el destacado y no se reembolsa.
 
 ## Qué NO esperar
