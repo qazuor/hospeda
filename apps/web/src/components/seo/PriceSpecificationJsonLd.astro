@@ -1,58 +1,52 @@
 ---
 /**
  * @file PriceSpecificationJsonLd.astro
- * @description Generates one schema.org `Offer` JSON-LD block per pricing
- * plan, with a nested `priceSpecification` describing the recurring monthly
- * price. Used by the tourist and owner pricing pages so each plan is
- * machine-readable as a distinct commercial offer.
+ * @description The pricing pages' structured data: one schema.org `Service`
+ * whose `offers` hold one `Offer` per sellable plan, each with its monthly and
+ * annual `UnitPriceSpecification` (HOS-3152, first shipped by SPEC-096 /
+ * REQ-096-41 as monthly-only standalone Offers).
  *
- * SPEC-096 / REQ-096-41.
+ * Built by `buildPlanOffersJsonLd` from the SAME catalogue plans the cards
+ * render, so a price edit in admin reaches both in one render. Renders nothing
+ * when the builder has nothing truthful to publish (price on request, failed
+ * catalogue read, only free plans).
+ *
+ * The page URL is canonical (`buildCanonicalUrl` over `getSiteUrl()`), never
+ * request-derived: behind the proxy the request URL is localhost (HOS-3078).
  */
 
 import JsonLd from './JsonLd.astro';
-
-/** Single plan to render as an Offer. */
-export interface PriceSpecificationPlan {
-  /** Plan display name (e.g., "Tourist Plus"). */
-  readonly name: string;
-  /** Short description of the plan. */
-  readonly description: string;
-  /** ISO 4217 currency code (e.g., `ARS`). */
-  readonly priceCurrency: string;
-  /** Price in major units (e.g., pesos, not centavos). */
-  readonly price: number;
-  /** Canonical URL where the plan can be purchased. */
-  readonly url: string;
-}
+import type { PricingPriceMode } from '@/lib/billing/price-on-request-audiences';
+import type { PublicPlanData } from '@/lib/billing/fetch-plans';
+import { getSiteUrl } from '@/lib/env';
+import { buildCanonicalUrl } from '@/lib/seo/canonical-url';
+import { buildPlanOffersJsonLd, type PlanOfferText } from '@/lib/seo/plan-offer-jsonld';
 
 /** Props interface for PriceSpecificationJsonLd component. */
 interface Props {
-  /** Array of plans to render. One `<script>` is emitted per plan. */
-  readonly plans: ReadonlyArray<PriceSpecificationPlan>;
+  /** The page's catalogue plans, the same list its cards render. */
+  readonly plans: readonly PublicPlanData[];
+  /** Resolves each plan's visible name and description. */
+  readonly describePlan: (plan: PublicPlanData) => PlanOfferText;
+  /** The page's price mode; `consult` publishes nothing. */
+  readonly priceMode: PricingPriceMode;
+  /** Site-relative path of the pricing page (`buildUrl` output). */
+  readonly pagePath: string;
+  /** Name of the service the page sells (its title). */
+  readonly name: string;
 }
 
-const { plans } = Astro.props;
+const { plans, describePlan, priceMode, pagePath, name } = Astro.props;
 
-const offers = plans.map((plan) => ({
-  '@context': 'https://schema.org',
-  '@type': 'Offer',
-  name: plan.name,
-  description: plan.description,
-  url: plan.url,
-  price: plan.price,
-  priceCurrency: plan.priceCurrency,
-  priceSpecification: {
-    '@type': 'UnitPriceSpecification',
-    price: plan.price,
-    priceCurrency: plan.priceCurrency,
-    unitCode: 'MON',
-    referenceQuantity: {
-      '@type': 'QuantitativeValue',
-      value: 1,
-      unitCode: 'MON'
-    }
-  }
-}));
+const siteUrl = getSiteUrl();
+const data = buildPlanOffersJsonLd({
+  plans,
+  describePlan,
+  priceMode,
+  pageUrl: buildCanonicalUrl({ path: pagePath, siteUrl }),
+  siteUrl,
+  name
+});
 ---
 
-{offers.map((offer) => <JsonLd data={offer} />)}
+{data && <JsonLd data={data} />}
