@@ -133,6 +133,36 @@ describe('ListingBadgePanel', () => {
         expect(textarea.selectionEnd - textarea.selectionStart).toBe(textarea.value.length);
     });
 
+    it('downloads the PNG of the default variant from a real link (HOS-3190)', () => {
+        // Act
+        renderPanel();
+        // Assert
+        const link = screen.getByRole('link', { name: 'Descargar imagen' });
+        expect(link.tagName).toBe('A');
+        expect(link).toHaveAttribute('href', '/badge/hospeda-badge-light-md.png');
+        expect(link).toHaveAttribute('download', 'hospeda-badge-light-md.png');
+        expect(link).toHaveAccessibleDescription(/184 × 64 px/);
+    });
+
+    it('downloads the PNG of the theme and size the owner picked (HOS-3190)', () => {
+        // Arrange
+        renderPanel();
+        // Act
+        fireEvent.click(screen.getByRole('radio', { name: 'Oscuro' }));
+        fireEvent.click(screen.getByRole('radio', { name: /Grande/ }));
+        // Assert
+        const link = screen.getByRole('link', { name: 'Descargar imagen' });
+        expect(link).toHaveAttribute('href', '/badge/hospeda-badge-dark-lg.png');
+        expect(link).toHaveAttribute('download', 'hospeda-badge-dark-lg.png');
+        expect(link).toHaveAccessibleDescription(/230 × 80 px/);
+    });
+
+    it('keeps the snippet on the SVG while the download is a PNG (HOS-3190)', () => {
+        renderPanel();
+        expect(snippetValue()).toContain('hospeda-badge-light-md.svg');
+        expect(snippetValue()).not.toContain('.png');
+    });
+
     it('offers the link and image addresses for builders that take no code', () => {
         renderPanel();
         expect(

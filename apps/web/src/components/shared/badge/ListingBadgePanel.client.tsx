@@ -17,10 +17,17 @@
  * (same contract as the kit `CopyField`). When the browser refuses the
  * clipboard, the snippet is selected so the owner can copy it by hand.
  *
+ * ## The download (HOS-3190)
+ *
+ * Builders that put pasted HTML inside an iframe (Wix) lose the backlink, so
+ * there the owner uploads an image and links it by hand. «Descargar imagen» is
+ * a plain `<a href download>` to the 2x PNG of the selected variant: a real
+ * link, keyboard-operable with no script, named after the variant.
+ *
  * @module components/shared/badge/ListingBadgePanel
  */
 
-import { CheckIcon, CopyIcon } from '@repo/icons';
+import { CheckIcon, CopyIcon, DownloadIcon } from '@repo/icons';
 import type { JSX } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
@@ -28,6 +35,7 @@ import {
     COPY_FEEDBACK_MS,
     CopyField,
     Field,
+    LinkButton,
     Radio,
     RadioGroup,
     Textarea
@@ -35,6 +43,8 @@ import {
 import {
     buildListingBadgeImagePath,
     buildListingBadgeImageUrl,
+    buildListingBadgePngFilename,
+    buildListingBadgePngPath,
     buildListingBadgeSnippet,
     buildListingBadgeTargetUrl,
     LISTING_BADGE_DEFAULT_VARIANT,
@@ -110,6 +120,7 @@ export function ListingBadgePanel({
     const [status, setStatus] = useState<CopyStatus>('idle');
     const snippetRef = useRef<HTMLTextAreaElement>(null);
     const snippetId = useId();
+    const downloadHintId = useId();
 
     const variant = { theme, size };
     const snippet = buildListingBadgeSnippet({ siteUrl, listingUrl, variant });
@@ -256,6 +267,28 @@ export function ListingBadgePanel({
 
             <div className={styles.urls}>
                 <p className={styles.urlsIntro}>{t('listing.owner.badgePage.urlsIntro')}</p>
+                <div className={styles.downloadRow}>
+                    <LinkButton
+                        variant="secondary"
+                        href={buildListingBadgePngPath(variant)}
+                        download={buildListingBadgePngFilename(variant)}
+                        type="image/png"
+                        aria-describedby={downloadHintId}
+                        data-testid="listing-badge-download"
+                    >
+                        <DownloadIcon
+                            size={16}
+                            aria-hidden="true"
+                        />
+                        {t('listing.owner.badgePage.download')}
+                    </LinkButton>
+                    <p
+                        id={downloadHintId}
+                        className={styles.downloadHint}
+                    >
+                        {t('listing.owner.badgePage.downloadHint', undefined, { width, height })}
+                    </p>
+                </div>
                 <CopyField
                     label={t('listing.owner.badgePage.linkUrlLabel')}
                     value={buildListingBadgeTargetUrl({ listingUrl, variant })}
