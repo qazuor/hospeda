@@ -164,6 +164,115 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5360
+    {
+        id: '2026-12-19-more-accurate-destination-guide-info',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Información más precisa en destinos y guías',
+            en: 'More accurate information on destinations and guides',
+            pt: 'Informações mais precisas em destinos e guias'
+        },
+        body: {
+            es: 'Corregimos datos en notas del blog, eventos y textos de alojamientos. Por ejemplo, la Fiesta Nacional de la Citricultura se hace en Concordia, la de Chajarí es la Provincial, y Liebig ya no figura como «la cocina más grande del mundo».',
+            en: 'We fixed details in blog posts, events and accommodation texts. For example, the National Citrus Festival takes place in Concordia, the one in Chajarí is the Provincial one, and Liebig is no longer called «the biggest kitchen in the world».',
+            pt: 'Corrigimos dados em posts do blog, eventos e textos de hospedagens. Por exemplo, a Festa Nacional da Citricultura acontece em Concordia, a de Chajarí é a Provincial, e Liebig deixou de ser chamada de «a maior cozinha do mundo».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5366
+    {
+        id: '2026-12-19-main-destinations-guides-events-translated',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Destinos, guías y eventos principales, en portugués e inglés',
+            en: 'Main destinations, guides and events in Portuguese and English',
+            pt: 'Principais destinos, guias e eventos em português e inglês'
+        },
+        body: {
+            es: 'Los destinos principales (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain y Concepción del Uruguay), 5 guías de viaje (Cómo llegar a la Costa del Uruguay, Pesca deportiva, Colonias de inmigrantes, Ruta del vino y Parque Nacional El Palmar) y los eventos principales ya están traducidos por completo al portugués y al inglés.',
+            en: 'The main destinations (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain and Concepción del Uruguay), 5 travel guides (How to get to the Uruguay Coast, Sport fishing, Immigrant colonies, Wine route and El Palmar National Park) and the main events are now fully translated into Portuguese and English.',
+            pt: 'Os principais destinos (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain e Concepción del Uruguay), 5 guias de viagem (Como chegar à Costa do Uruguai, Pesca esportiva, Colônias de imigrantes, Rota do vinho e Parque Nacional El Palmar) e os principais eventos já estão totalmente traduzidos para o português e o inglês.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5353, #5369
+    {
+        id: '2026-12-19-entre-rios-departments-pages',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Nuevas páginas para los departamentos de Entre Ríos',
+            en: 'New pages for the departments of Entre Ríos',
+            pt: 'Novas páginas para os departamentos de Entre Ríos'
+        },
+        body: {
+            es: 'Los 10 departamentos reales de Entre Ríos tienen su propia página, con preguntas frecuentes verificadas (distancias, fiestas, termas) y el listado de sus localidades. Además, cada destino muestra en su ruta de navegación el departamento al que pertenece, y la página de Entre Ríos lista todos sus destinos.',
+            en: 'The 10 real departments of Entre Ríos now have their own page, with verified FAQs (distances, festivals, hot springs) and a list of their towns. Each destination also shows its department in the breadcrumb, and the Entre Ríos page lists all its destinations.',
+            pt: 'Os 10 departamentos reais de Entre Ríos agora têm sua própria página, com perguntas frequentes verificadas (distâncias, festas, termas) e a lista de suas localidades. Além disso, cada destino mostra na trilha de navegação o departamento a que pertence, e a página de Entre Ríos lista todos os seus destinos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5370
+    {
+        id: '2026-12-19-single-short-destination-links',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Links de destinos más cortos para compartir',
+            en: 'Shorter destination links to share',
+            pt: 'Links de destinos mais curtos para compartilhar'
+        },
+        body: {
+            es: 'Los links largos de los destinos ahora te llevan a la dirección corta, por ejemplo /es/destinos/chajari/. Cada destino tiene una sola dirección, más limpia para compartir.',
+            en: 'The long destination links now take you to the short address, for example /en/destinos/chajari/. Each destination has a single address, cleaner to share.',
+            pt: 'Os links longos dos destinos agora levam você ao endereço curto, por exemplo /pt/destinos/chajari/. Cada destino tem um único endereço, mais limpo para compartilhar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5382
+    {
+        id: '2026-12-20-content-links-keep-your-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Los links dentro de las guías respetan tu idioma',
+            en: 'Links inside guides keep your language',
+            pt: 'Os links dentro dos guias respeitam o seu idioma'
+        },
+        body: {
+            es: 'Los links dentro de las guías y del contenido te mantienen en el idioma que estás leyendo. El idioma solo cambia cuando usás el selector de idioma.',
+            en: 'Links inside guides and content keep you in the language you are reading. The language only changes when you use the language selector.',
+            pt: 'Os links dentro dos guias e do conteúdo mantêm você no idioma que está lendo. O idioma só muda quando você usa o seletor de idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5383
+    {
+        id: '2026-12-20-presentation-pages-spanish-only',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Las páginas de /presentacion existen solo en español',
+            en: 'The /presentacion pages exist only in Spanish',
+            pt: 'As páginas de /presentacion existem apenas em espanhol'
+        },
+        body: {
+            es: 'Las páginas comerciales de /presentacion están únicamente en español. Si entrás por /en/ o /pt/, te redirigen automáticamente a /es/.',
+            en: 'The /presentacion sales pages exist only in Spanish. If you open them under /en/ or /pt/, you are automatically redirected to /es/.',
+            pt: 'As páginas comerciais de /presentacion existem apenas em espanhol. Se você acessar por /en/ ou /pt/, será redirecionado automaticamente para /es/.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5381, #5384
     {
         id: '2026-12-20-venue-event-reminder-email',
