@@ -1,6 +1,7 @@
 export * from './experience.model.ts';
 export * from './experience-catalog-filters.ts';
 export * from './experience-departure.model.ts';
+export * from './experience-destination.model.ts';
 export * from './experienceCertificate.model.ts';
 export * from './experienceFaq.model.ts';
 export * from './experienceMedia.model.ts';

@@ -46,6 +46,7 @@ vi.mock('@repo/db', async (importOriginal) => {
 import { venueEventChangeNoticesJob } from '../../src/cron/jobs/venue-event-change-notices.job';
 import { cronJobs } from '../../src/cron/registry';
 import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest';
+import { verifyVenueEventRearmToken } from '../../src/utils/venue-notifications/unsubscribe-token';
 import type {
     ChangeCandidateEvent,
     ChangeRecipient,
@@ -87,6 +88,7 @@ function event(over: Partial<ChangeCandidateEvent> = {}): ChangeCandidateEvent {
         startTime: '22:00:00', // moved from 21:00
         endTime: null,
         suspendedForDate: null,
+        isActive: true,
         notifiedSnapshot: { ...SNAPSHOT },
         changeTouchedAt: new Date(NOW.getTime() - 20 * MIN),
         lastChangeNoticeAt: null,
@@ -207,6 +209,27 @@ describe('runVenueEventChangeNotices: when a notice leaves', () => {
         expect(h.lockCutoffs).toStrictEqual([cutoff]);
     });
 
+    it('HOS-2269: a PARKED event announces nothing and advances the snapshot in silence', async () => {
+        const h = harness([event({ isActive: false })]);
+
+        const result = await run(h);
+
+        expect(result).toMatchObject({ parked: 1, notified: 0, enqueued: 0, errors: 0 });
+        expect(h.enqueued).toStrictEqual([]);
+        expect(h.readGate).not.toHaveBeenCalled();
+        expect(h.settled).toStrictEqual([
+            { snapshot: expect.objectContaining({ startTime: '22:00' }), lastChangeNoticeAt: null }
+        ]);
+    });
+
+    it('HOS-2269: the same change on an active event is announced (control)', async () => {
+        const h = harness([event({ isActive: true })]);
+
+        const result = await run(h);
+
+        expect(result).toMatchObject({ parked: 0, notified: 1, enqueued: 3 });
+    });
+
     it('AC-4: back at the snapshot sends nothing and clears the stamp', async () => {
         const h = harness([event({ startTime: '21:00:00' })]);
 
@@ -284,6 +307,61 @@ describe('runVenueEventChangeNotices: cooldown (AC-11, AC-16)', () => {
             kind: 'suspended',
             suspendedForDate: '2026-12-25'
         });
+    });
+
+    it('HOS-2267 OQ-6: the suspension of a weekly event carries a re-arm link that dies when the next date starts', async () => {
+        const h = harness([event({ startTime: '21:00:00', suspendedForDate: '2026-12-25' })]);
+
+        await run(h);
+
+        const payload = h.enqueued[0]?.payload as { rearmToken?: string };
+        expect(payload.rearmToken).toEqual(expect.any(String));
+        const verified = verifyVenueEventRearmToken({
+            token: payload.rearmToken ?? '',
+            now: NOW,
+            secret: mockEnv.HOSPEDA_NEWSLETTER_HMAC_SECRET
+        });
+        // The next Friday after the suspended 2026-12-25, 21:00 in Buenos Aires.
+        expect(verified).toEqual({
+            ok: true,
+            id: SUB_ID,
+            expiresAt: new Date('2027-01-02T00:00:00.000Z')
+        });
+    });
+
+    it('HOS-2267 OQ-6: a reschedule, a resumption and a one-off suspension carry no re-arm link', async () => {
+        const rescheduled = harness([event()]);
+        const resumed = harness([
+            event({
+                startTime: '21:00:00',
+                suspendedForDate: null,
+                notifiedSnapshot: { ...SNAPSHOT, suspendedForDate: '2026-12-25' }
+            })
+        ]);
+        const oneOff = harness([
+            event({
+                recurrence: 'once',
+                date: '2026-12-25',
+                weekday: null,
+                startTime: '21:00:00',
+                suspendedForDate: '2026-12-25',
+                notifiedSnapshot: {
+                    ...SNAPSHOT,
+                    recurrence: 'once',
+                    date: '2026-12-25',
+                    weekday: null
+                }
+            })
+        ]);
+
+        await run(rescheduled);
+        await run(resumed);
+        await run(oneOff);
+
+        expect(oneOff.enqueued[0]?.payload).toMatchObject({ kind: 'suspended' });
+        for (const h of [rescheduled, resumed, oneOff]) {
+            expect(h.enqueued[0]?.payload).not.toHaveProperty('rearmToken');
+        }
     });
 
     it('AC-16: a resumption ignores the cooldown too', async () => {

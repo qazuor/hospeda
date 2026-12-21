@@ -27,6 +27,7 @@ import {
     type VideoEntry,
     type VideoPayload,
     type VideoRow,
+    type VideoRowErrors,
     type VideoSaveResult
 } from './use-video-section';
 import styles from './VideoSection.module.css';
@@ -61,6 +62,7 @@ function VideoRowField({
     fieldPrefix,
     index,
     row,
+    errors,
     disabled,
     onChange,
     onCommit,
@@ -71,6 +73,7 @@ function VideoRowField({
     readonly fieldPrefix: string;
     readonly index: number;
     readonly row: VideoRow;
+    readonly errors: VideoRowErrors[number] | undefined;
     readonly disabled: boolean;
     readonly onChange: (field: 'url' | 'caption', value: string) => void;
     readonly onCommit: () => void;
@@ -85,6 +88,7 @@ function VideoRowField({
                     locale={locale}
                     label={t(copy.urlLabel.key, copy.urlLabel.fallback)}
                     idParts={{ prefix: fieldPrefix, name: `video-${index}-url` }}
+                    error={errors?.url}
                 >
                     <TextInput
                         type="url"
@@ -100,6 +104,7 @@ function VideoRowField({
                     locale={locale}
                     label={t(copy.captionLabel.key, copy.captionLabel.fallback)}
                     idParts={{ prefix: fieldPrefix, name: `video-${index}-caption` }}
+                    error={errors?.caption}
                 >
                     <TextInput
                         type="text"
@@ -144,8 +149,17 @@ export function VideoSection({
 }: VideoSectionProps) {
     const { t } = createTranslations(locale);
     const copy = getVideoSectionCopy({ scope: copyScope });
-    const { rows, isSaving, formError, addRow, removeRow, setRowField, commit, handleSubmit } =
-        useVideoSection({ locale, initialVideos, save, copyScope, maxVideos });
+    const {
+        rows,
+        isSaving,
+        formError,
+        fieldErrors,
+        addRow,
+        removeRow,
+        setRowField,
+        commit,
+        handleSubmit
+    } = useVideoSection({ locale, initialVideos, save, copyScope, maxVideos });
     const titleId = useId();
     const atCap = maxVideos !== undefined && rows.length >= maxVideos;
 
@@ -185,6 +199,7 @@ export function VideoSection({
                                     fieldPrefix={FIELD_PREFIX[copyScope]}
                                     index={index}
                                     row={row}
+                                    errors={fieldErrors[index]}
                                     disabled={isSaving}
                                     onChange={(field, value) => setRowField(index, field, value)}
                                     onCommit={commit}

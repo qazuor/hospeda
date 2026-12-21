@@ -15,6 +15,7 @@ import { filterSectionsByMode } from '@/components/entity-form/utils/section-fil
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { createExperienceConsolidatedConfig } from '../config/experience-consolidated.config';
+import { withAdditionalDestinationIds } from '../config/experience-initial-values';
 import { useExperienceQuery, useUpdateExperienceMutation } from './useExperienceQuery';
 
 /**
@@ -40,6 +41,13 @@ export const useExperiencePage = (entityId: string) => {
 
     const query = useExperienceQuery(entityId);
     const updateMutationResult = useUpdateExperienceMutation();
+
+    // HOS-2640: the read API returns `additionalDestinations[{ id, ... }]`, but the
+    // form field is keyed `additionalDestinationIds`. Seed it so the form opens filled.
+    const entity = useMemo(
+        () => withAdditionalDestinationIds({ entity: query.data }),
+        [query.data]
+    );
 
     const entityConfig = useMemo(() => {
         const consolidatedConfig = createExperienceConsolidatedConfig(t);
@@ -92,7 +100,7 @@ export const useExperiencePage = (entityId: string) => {
         activeSection,
         setActiveSection,
 
-        entity: query.data,
+        entity,
         isLoading: query.isLoading,
         error: query.error,
 
