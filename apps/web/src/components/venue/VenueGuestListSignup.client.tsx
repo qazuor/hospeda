@@ -20,7 +20,9 @@
  * load), email not verified (answered by the register call as
  * `EMAIL_NOT_VERIFIED`; offers a resend) and done (the short code).
  *
- * Hydration: callers MUST use `client:visible`.
+ * Hydration: callers MUST use `client:idle`. The island renders nothing at SSR
+ * (loading state), and `client:visible` observes the island's children, so with
+ * none it would never hydrate (HOS-2274).
  */
 
 import type { VenueGuestListPublicStatus } from '@repo/schemas';
