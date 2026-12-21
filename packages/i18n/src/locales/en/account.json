@@ -47,6 +47,7 @@
         "notPublishedYet": "You will be able to see your listing once you publish it.",
         "tool": {
             "qr": "QR code",
+            "badge": "Website badge",
             "promotions": "Promotions",
             "hostPanel": "Host panel",
             "venueBoard": "Venues board",
