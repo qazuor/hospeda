@@ -242,3 +242,14 @@ describe('resolveLegacyRedirectTarget — English page aliases (HOS-3146)', () =
         expect(resolveLegacyRedirectTarget({ path })).toBeUndefined();
     });
 });
+
+describe('presentation pages are Spanish only (HOS-3172)', () => {
+    it.each([
+        ['/en/presentacion/', '/es/presentacion/'],
+        ['/pt/presentacion/aliados/', '/es/presentacion/aliados/'],
+        [`/en${RETIRED_VENUE_URL_PREFIXES[2]}/`, '/es/presentacion/comer-y-salir/']
+    ])('%s answers 301 to %s in one hop', (path, target) => {
+        expect(resolveLegacyRedirectTarget({ path })).toEqual({ target, status: 301 });
+        expect(resolveLegacyRedirectTarget({ path: target })).toBeUndefined();
+    });
+});

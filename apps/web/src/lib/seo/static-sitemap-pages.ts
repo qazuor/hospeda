@@ -199,6 +199,7 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
     // HOS-2267: landing of the one-click unsubscribe of the venue notices.
     '/avisos/baja-confirmada/': 'noindex',
     '/avisos/baja/': 'noindex',
+    '/avisos/reactivar/': 'noindex',
     // HOS-2685: opt-out of direct emails, reached only from the mail footer link.
     '/correos/baja/': 'noindex',
 

@@ -164,6 +164,62 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5381, #5384
+    {
+        id: '2026-12-20-venue-event-reminder-email',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        section: 'traveler',
+        title: {
+            es: 'Te avisamos por mail antes de los eventos que guardaste con «Avisame»',
+            en: 'We email you before the events you saved with «Notify me»',
+            pt: 'Avisamos você por e-mail antes dos eventos que salvou com «Avisar-me»'
+        },
+        body: {
+            es: 'Si tocás «Avisame» en un evento de un local de «Comer y salir», te mandamos un recordatorio por mail: el día anterior a las 18:00 si el evento es antes de las 15:00, o el mismo día a las 12:00 si es más tarde. Trae la fecha, la hora, el local, el enlace a la ficha y «Comprar entrada» cuando el evento la tiene. Llega en tu idioma y podés dejar de recibir avisos de ese evento desde el enlace del mail. En los eventos semanales te avisamos solo de la próxima fecha.',
+            en: 'If you tap «Notify me» on an event at an «Eat & go out» venue, we send you a reminder email: the day before at 18:00 if the event is before 15:00, or the same day at 12:00 if it is later. It includes the date, the time, the venue, a link to the listing and «Buy tickets» when the event has one. It arrives in your language, and you can stop receiving notices for that event from the link in the email. For weekly events, we only remind you of the next date.',
+            pt: 'Se você tocar em «Avisar-me» em um evento de um estabelecimento de «Comer e sair», enviamos um lembrete por e-mail: no dia anterior às 18:00 se o evento for antes das 15:00, ou no mesmo dia às 12:00 se for mais tarde. Ele traz a data, o horário, o estabelecimento, o link da ficha e «Comprar ingresso» quando o evento tem um. Chega no seu idioma e você pode parar de receber avisos desse evento pelo link do e-mail. Nos eventos semanais, avisamos apenas da próxima data.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5365
+    {
+        id: '2026-12-19-experience-departures-addons',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EXPERIENCE_OWNER'],
+        section: 'experience',
+        title: {
+            es: 'Publicá salidas con cupo en tus experiencias',
+            en: 'Publish scheduled departures with limited spots for your experiences',
+            pt: 'Publique saídas com vagas limitadas nas suas experiências'
+        },
+        body: {
+            es: 'Con el plan Básico ahora podés contratar el complemento «Salidas con cupo» para publicar salidas programadas con fecha, hora y cupo, hasta 5 salidas próximas. Si ya activaste las salidas, podés sumar «Salidas extra (+5)» para ampliar ese tope de a 5.',
+            en: 'On the Basic plan you can now buy the «Departures with capacity» add-on to publish scheduled departures with a date, time and capacity, up to 5 upcoming departures. Once departures are enabled, you can add «Extra departures (+5)» to raise that cap by 5.',
+            pt: 'No plano Básico, agora você pode contratar o complemento «Saídas com vagas» para publicar saídas programadas com data, horário e vagas, até 5 saídas próximas. Se você já ativou as saídas, pode adicionar «Saídas extras (+5)» para ampliar esse limite de 5 em 5.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5316
+    {
+        id: '2026-12-16-ai-search-results-preview-venues-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'La búsqueda con IA te muestra los primeros resultados',
+            en: 'AI search shows you the first results',
+            pt: 'A busca com IA mostra os primeiros resultados'
+        },
+        body: {
+            es: 'En «Comer y salir» y en «Experiencias», el panel de búsqueda con IA ahora muestra una vista previa de los 3 primeros resultados, con foto, nombre y un dato clave como el tipo o el precio («Desde $ 6.500 por persona»). Con «Ver todos» abrís el listado con los mismos filtros y los mismos primeros resultados, en el mismo orden. Si no hay resultados, el panel te lo dice y te ofrece «Ver todos» o reformular la búsqueda.',
+            en: 'In «Eat and go out» and «Experiences», the AI search panel now shows a preview of the first 3 results, with photo, name and a key fact such as the type or the price («From $ 6,500 per person»). «See all» opens the listing with the same filters and the same first results, in the same order. When there are no results, the panel says so and offers «See all» or to rephrase your search.',
+            pt: 'Em «Comer e sair» e em «Experiências», o painel de busca com IA agora mostra uma prévia dos 3 primeiros resultados, com foto, nome e um dado importante, como o tipo ou o preço («A partir de $ 6.500 por pessoa»). Com «Ver todos» você abre a lista com os mesmos filtros e os mesmos primeiros resultados, na mesma ordem. Se não houver resultados, o painel avisa e oferece «Ver todos» ou reformular a busca.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5342
     {
         id: '2026-12-18-referral-updates-in-my-account',

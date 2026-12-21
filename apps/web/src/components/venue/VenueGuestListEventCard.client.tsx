@@ -203,7 +203,7 @@ export function VenueGuestListEventCard({
             title: t('venue.guestList.owner.disableTitle', 'Desactivar la lista'),
             description: t(
                 'venue.guestList.owner.disableMessage',
-                'Se cancelan las anotaciones activas y avisamos por email a cada persona. Esta acción no se puede deshacer.'
+                'Se cancelan las reservas activas y avisamos por email a cada persona. Esta acción no se puede deshacer.'
             ),
             confirmLabel: t('venue.guestList.owner.disableConfirm', 'Desactivar y avisar'),
             onConfirm: async () => {
@@ -244,7 +244,7 @@ export function VenueGuestListEventCard({
                     tone: 'danger',
                     text: t(
                         'venue.guestList.owner.actionError',
-                        'No pudimos actualizar la anotación.'
+                        'No pudimos actualizar la reserva.'
                     )
                 });
             }
@@ -338,7 +338,7 @@ export function VenueGuestListEventCard({
                         label={t('venue.guestList.owner.capacity', 'Cupo (personas)')}
                         hint={t(
                             'venue.guestList.owner.capacityHelp',
-                            'Cuenta personas, no anotaciones. En un evento semanal el cupo vale por fecha.'
+                            'Cuenta personas, no reservas. En un evento semanal el cupo vale por fecha.'
                         )}
                         locale={locale}
                         required

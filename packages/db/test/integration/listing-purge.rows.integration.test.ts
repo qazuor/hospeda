@@ -47,6 +47,7 @@ const verticalTables = {
     experience: [
         ['r_experience_amenity', 'experience_id'],
         ['r_experience_feature', 'experience_id'],
+        ['r_experience_destination', 'experience_id'],
         ['r_entity_tag', 'entity_id'],
         ['qr_codes', 'entity_id'],
         ['entity_view_monthly_rollups', 'entity_id'],
@@ -105,6 +106,9 @@ async function insertRow(
         r_accommodation_feature: sql`INSERT INTO r_accommodation_feature (accommodation_id, feature_id) VALUES (${listingId}, ${featureId}) RETURNING accommodation_id AS id`,
         r_venue_feature: sql`INSERT INTO r_venue_feature (venue_id, feature_id) VALUES (${listingId}, ${featureId}) RETURNING venue_id AS id`,
         r_experience_feature: sql`INSERT INTO r_experience_feature (experience_id, feature_id) VALUES (${listingId}, ${featureId}) RETURNING experience_id AS id`,
+        // HOS-2640: the trigger already mirrors the primary row; the upsert makes the fixture
+        // independent of whether the extras carril ran.
+        r_experience_destination: sql`INSERT INTO r_experience_destination (experience_id, destination_id, is_primary) SELECT id, destination_id, true FROM experiences WHERE id = ${listingId} ON CONFLICT (experience_id, destination_id) DO UPDATE SET is_primary = true RETURNING experience_id AS id`,
         r_entity_tag: sql`INSERT INTO r_entity_tag (tag_id, entity_id, entity_type, assigned_by_id) VALUES (${tagId}, ${listingId}, ${entityType}, ${ownerId}) RETURNING entity_id AS id`,
         qr_codes: sql`INSERT INTO qr_codes (slug, target_url, label, source, entity_type, entity_id, render_options) VALUES (${`pb12-${crypto.randomUUID()}`}, 'https://example.test', 'fixture', 'GENERATED', ${entityType}, ${listingId}, '{}'::jsonb) RETURNING id`,
         entity_view_monthly_rollups: sql`INSERT INTO entity_view_monthly_rollups (entity_type, entity_id, month, total, unique_visitors) VALUES (${entityType}, ${listingId}, '2026-10-01', 1, 1) RETURNING id`,

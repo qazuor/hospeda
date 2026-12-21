@@ -73,6 +73,8 @@
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
+// HOS-3172: Spanish only (no hreflang/x-default, canonical to /es/).
+import { PRESENTATION_TRANSLATED_LOCALES } from '@/lib/presentacion/spanish-only';
 
 import '@/styles/presentacion.css';
 import PresentationThemeToggle from '@/components/presentacion/PresentationThemeToggle.astro';
@@ -119,6 +121,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/edi
 		description="Contá el Litoral que conocés. El blog y la agenda de eventos de Hospeda los lee el que está por venir a la zona y el que vive acá: si querés compartir lo que sabés, escribí notas, cargá eventos, o las dos cosas."
 		canonical={canonical}
 		locale={locale}
+		translatedLocales={PRESENTATION_TRANSLATED_LOCALES}
 		noindex
 		nofollow
 	/>

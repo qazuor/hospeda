@@ -3026,6 +3026,11 @@
         "required": "El exchange rates es obligatorio"
     },
     "experience": {
+        "additionalDestinationIds": {
+            "duplicated": "Los destinos adicionales no pueden repetirse",
+            "invalidUuid": "El ID de destino adicional debe ser un UUID válido",
+            "tooMany": "Una experiencia puede tener como máximo 4 destinos adicionales (5 en total con el principal)"
+        },
         "amenityIds": {
             "invalidUuid": "El ID de servicio debe ser un UUID válido"
         },
@@ -3538,7 +3543,7 @@
         },
         "guestList": {
             "status": {
-                "invalid": "El estado de la anotación no es válido"
+                "invalid": "El estado de la reserva no es válido"
             },
             "errorReason": {
                 "invalid": "El motivo no es válido"

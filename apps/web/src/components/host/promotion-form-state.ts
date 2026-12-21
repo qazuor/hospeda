@@ -94,6 +94,30 @@ export function samePromotionFields({
 }
 
 /**
+ * The `entityId` the payload carries (HOS-3178).
+ *
+ * An empty select means «all my properties». On create that is the absence of the
+ * key. On edit, when the promotion opened pointing at a property, the absence would
+ * be dropped by JSON serialization and the stored target would survive, so the
+ * payload says `null` explicitly to clear it.
+ *
+ * @param input - Options object.
+ * @param input.fields - The current field values.
+ * @param input.baseline - The values the form opened with (edit mode).
+ * @returns The property id, `null` to clear the target, or `undefined` to leave it out.
+ */
+function resolveTargetId({
+    fields,
+    baseline
+}: {
+    readonly fields: PromotionFieldValues;
+    readonly baseline?: PromotionFieldValues;
+}): string | null | undefined {
+    if (fields.entityId !== '') return fields.entityId;
+    return baseline !== undefined && baseline.entityId !== '' ? null : undefined;
+}
+
+/**
  * Builds the request payload: numbers coerced, empty optionals dropped.
  *
  * @param input - Options object.
@@ -125,7 +149,7 @@ export function buildPromotionPayload({
         validUntil: fields.validUntil === '' ? undefined : fields.validUntil,
         minNights: numberOrUndefined(fields.minNights),
         maxRedemptions: numberOrUndefined(fields.maxRedemptions),
-        entityId: fields.entityId === '' ? undefined : fields.entityId,
+        entityId: resolveTargetId({ fields, baseline }),
         touristAudience: keepsVip ? undefined : fields.vipOnly ? 'vip' : 'plus'
     };
 }
