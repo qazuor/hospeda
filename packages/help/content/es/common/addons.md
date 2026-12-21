@@ -65,7 +65,7 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 - El resumen muestra el importe y la frecuencia antes de confirmar.
 - Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».
 - Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.
-- Un evento destacado dura 7 días o hasta la fecha del evento, lo que pase primero. Si borrás ese evento antes, perdés el destacado y no se reembolsa.
+- Un evento destacado dura una semana o hasta la fecha del evento, lo que pase primero. Si borrás ese evento antes, perdés el destacado y no se reembolsa.
 
 ## Qué NO esperar
 
