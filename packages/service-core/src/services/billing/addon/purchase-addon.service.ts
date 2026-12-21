@@ -16,6 +16,7 @@ import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { assertAddonPurchasesOpen, platformAddonPurchasesFreeze } from './addon-purchases-freeze';
+import { awaitIdentityOccupant } from './await-identity-occupant';
 import { findIncludesAddonsAnchor } from './includes-addons-anchor';
 import { decideOccupiedPagePurchase } from './occupied-page-purchase';
 import {
@@ -45,7 +46,7 @@ import {
     PurchaseAddonInputSchema,
     type PurchaseAddonResult
 } from './purchase-addon-types';
-import { awaitIdentityOccupant, readIdentityOccupant } from './purchase-identity-occupant';
+import { readIdentityOccupant } from './purchase-identity-occupant';
 
 const logger = createLogger('addon-purchase');
 
