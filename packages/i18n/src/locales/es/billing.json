@@ -1264,5 +1264,11 @@
         "monthlyOnly": "El descuento por referido aplica solo a planes mensuales.",
         "invitedTitle": "¡Te invitaron a Hospeda!",
         "noticeTitle": "Descuento por referido"
+    },
+    "planOffer": {
+        "name": {
+            "monthly": "{{plan}} — mensual",
+            "annual": "{{plan}} — anual"
+        }
     }
 }

@@ -1,6 +1,7 @@
 /**
  * @file plan-offer-jsonld.test.ts
- * @description Unit tests for the pricing pages' Offer builder (HOS-3152).
+ * @description Unit tests for the pricing pages' Offer builder (HOS-3152),
+ * one Offer per billing cycle since HOS-3191.
  *
  * Every amount asserted here is DERIVED from the fixture, never typed twice:
  * the point under test is that the structured data reads the catalogue plans
@@ -59,6 +60,7 @@ function build(overrides: Partial<BuildPlanOffersJsonLdInput> = {}) {
     return buildPlanOffersJsonLd({
         plans: [BASICO, PRO],
         describePlan: (p) => ({ name: `Visible ${p.slug}`, description: `About ${p.slug}` }),
+        nameCycleOffer: ({ planName, cycle }) => `${planName} / ${cycle}`,
         priceMode: 'amount',
         pageUrl: PAGE_URL,
         siteUrl: SITE_URL,
@@ -105,24 +107,74 @@ describe('buildPlanOffersJsonLd', () => {
         expect(ORGANIZATION_ID).toBe(`${SITE_URL}/#organization`);
     });
 
-    it('publishes one Offer per plan, priced in pesos from the catalogue cents', () => {
+    it('publishes a monthly Offer per plan and an annual one only for a plan sold yearly', () => {
         const offers = offersOf(build());
 
         expect(offers.map((o) => o['@id'])).toEqual([
-            `${PAGE_URL}#offer-${BASICO.slug}`,
-            `${PAGE_URL}#offer-${PRO.slug}`
-        ]);
-        expect(offers.map((o) => o.price)).toEqual([
-            BASICO.monthlyPriceArs / 100,
-            PRO.monthlyPriceArs / 100
+            `${PAGE_URL}#offer-${BASICO.slug}-monthly`,
+            `${PAGE_URL}#offer-${BASICO.slug}-annual`,
+            `${PAGE_URL}#offer-${PRO.slug}-monthly`
         ]);
     });
 
-    it('uses the visible plan texts, never the raw API name', () => {
-        const [first] = offersOf(build());
+    it('gives a monthly-only plan exactly one Offer, priced monthly from the catalogue cents', () => {
+        const offers = offersOf(build({ plans: [PRO] }));
 
-        expect(first?.name).toBe(`Visible ${BASICO.slug}`);
-        expect(first?.description).toBe(`About ${BASICO.slug}`);
+        expect(offers).toHaveLength(1);
+        expect(offers[0]?.price).toBe(PRO.monthlyPriceArs / 100);
+        expect(offers[0]?.priceSpecification).toEqual([
+            {
+                '@type': 'UnitPriceSpecification',
+                price: PRO.monthlyPriceArs / 100,
+                priceCurrency: 'ARS',
+                unitCode: 'MON',
+                referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' }
+            }
+        ]);
+    });
+
+    it('gives a monthly + annual plan one Offer per cycle, each with its own single price', () => {
+        const [monthly, annual] = offersOf(build({ plans: [BASICO] }));
+        const annualPrice = (BASICO.annualPriceArs ?? Number.NaN) / 100;
+
+        expect(monthly?.price).toBe(BASICO.monthlyPriceArs / 100);
+        expect(monthly?.priceSpecification).toEqual([
+            {
+                '@type': 'UnitPriceSpecification',
+                price: BASICO.monthlyPriceArs / 100,
+                priceCurrency: 'ARS',
+                unitCode: 'MON',
+                referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' }
+            }
+        ]);
+        expect(annual?.price).toBe(annualPrice);
+        expect(annual?.priceSpecification).toEqual([
+            {
+                '@type': 'UnitPriceSpecification',
+                price: annualPrice,
+                priceCurrency: 'ARS',
+                unitCode: 'ANN',
+                referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'ANN' }
+            }
+        ]);
+    });
+
+    it('keeps every Offer to one price: its own price equals its single specification', () => {
+        for (const offer of offersOf(build())) {
+            expect(offer.priceSpecification).toHaveLength(1);
+            expect(offer.priceSpecification[0]?.price).toBe(offer.price);
+        }
+    });
+
+    it('names each Offer after the visible plan name and its cycle, never the raw API name', () => {
+        const offers = offersOf(build());
+
+        expect(offers.map((o) => o.name)).toEqual([
+            `Visible ${BASICO.slug} / monthly`,
+            `Visible ${BASICO.slug} / annual`,
+            `Visible ${PRO.slug} / monthly`
+        ]);
+        expect(offers[0]?.description).toBe(`About ${BASICO.slug}`);
         expect(JSON.stringify(build())).not.toContain('Internal ');
     });
 
@@ -137,32 +189,10 @@ describe('buildPlanOffersJsonLd', () => {
         }
     });
 
-    it('states the monthly period and adds the annual one only when the plan sells it', () => {
-        const [basico, pro] = offersOf(build());
-
-        expect(basico?.priceSpecification).toEqual([
-            {
-                '@type': 'UnitPriceSpecification',
-                price: BASICO.monthlyPriceArs / 100,
-                priceCurrency: 'ARS',
-                unitCode: 'MON',
-                referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' }
-            },
-            {
-                '@type': 'UnitPriceSpecification',
-                price: (BASICO.annualPriceArs ?? Number.NaN) / 100,
-                priceCurrency: 'ARS',
-                unitCode: 'ANN',
-                referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'ANN' }
-            }
-        ]);
-        expect(pro?.priceSpecification.map((s) => s.unitCode)).toEqual(['MON']);
-    });
-
     it('follows a catalogue price change without any other edit', () => {
         const raised = { ...PRO, monthlyPriceArs: PRO.monthlyPriceArs + 100_000 };
 
-        const [, offer] = offersOf(build({ plans: [BASICO, raised] }));
+        const [offer] = offersOf(build({ plans: [raised] }));
 
         expect(offer?.price).toBe(raised.monthlyPriceArs / 100);
     });
@@ -172,7 +202,7 @@ describe('buildPlanOffersJsonLd', () => {
 
         const offers = offersOf(build({ plans: [free, PRO] }));
 
-        expect(offers.map((o) => o['@id'])).toEqual([`${PAGE_URL}#offer-${PRO.slug}`]);
+        expect(offers.map((o) => o['@id'])).toEqual([`${PAGE_URL}#offer-${PRO.slug}-monthly`]);
         expect(offers.every((o) => o.price > 0)).toBe(true);
     });
 
@@ -188,9 +218,9 @@ describe('buildPlanOffersJsonLd', () => {
     it('drops an annual amount of zero rather than advertising a free year', () => {
         const zeroAnnual = { ...PRO, annualPriceArs: 0 };
 
-        const [offer] = offersOf(build({ plans: [zeroAnnual] }));
+        const offers = offersOf(build({ plans: [zeroAnnual] }));
 
-        expect(offer?.priceSpecification.map((s) => s.unitCode)).toEqual(['MON']);
+        expect(offers.flatMap((o) => o.priceSpecification.map((s) => s.unitCode))).toEqual(['MON']);
     });
 
     it('publishes nothing when every plan is free', () => {
