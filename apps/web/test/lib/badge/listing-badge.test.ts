@@ -8,6 +8,8 @@ import {
     buildListingBadgeImagePath,
     buildListingBadgeImageUrl,
     buildListingBadgePagePath,
+    buildListingBadgePngFilename,
+    buildListingBadgePngPath,
     buildListingBadgeSnippet,
     buildListingBadgeTargetUrl,
     escapeHtmlAttribute,
@@ -214,6 +216,15 @@ describe('badge paths', () => {
                 variant: { theme: 'dark', size: 'sm' }
             })
         ).toBe('https://hospeda.com.ar/badge/hospeda-badge-dark-sm.svg');
+    });
+
+    it('names each PNG download after its variant, next to the SVG (HOS-3190)', () => {
+        expect(buildListingBadgePngFilename({ theme: 'dark', size: 'lg' })).toBe(
+            'hospeda-badge-dark-lg.png'
+        );
+        expect(buildListingBadgePngPath({ theme: 'light', size: 'sm' })).toBe(
+            '/badge/hospeda-badge-light-sm.png'
+        );
     });
 
     it.each([

@@ -64,6 +64,20 @@ describe('badge translations', () => {
         expect(missing).toEqual([]);
     });
 
+    it.each(
+        LOCALES
+    )('%s names the download button in the Wix and other-builder steps (HOS-3190)', (locale) => {
+        // Arrange
+        const button = String(lookup(locale, 'listing.owner.badgePage.download'));
+        // Assert
+        expect(button.trim()).not.toBe('');
+        for (const key of ['wixBody', 'htmlBody']) {
+            expect(String(lookup(locale, `listing.owner.badgePage.howTo.${key}`))).toContain(
+                `«${button}»`
+            );
+        }
+    });
+
     it.each(LOCALES)('%s keeps the badge copy free of «pueblo»', (locale) => {
         const text = usedKeys.map((key) => String(lookup(locale, key))).join('\n');
         expect(text).not.toMatch(/pueblo/i);
