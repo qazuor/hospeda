@@ -73,7 +73,7 @@
             "sizeLg": "Grande ({{width}} × {{height}} px)",
             "previewCaption": "É assim que vai aparecer no seu site",
             "snippetLabel": "Código para colar no seu site",
-            "snippetHint": "Copie sem alterar: o link leva à sua página e nos permite contar quantas visitas o selo traz.",
+            "snippetHint": "Copie sem alterar: o link leva à sua página e traz uma marca que nos ajuda a medir quantas visitas chegam pelo selo.",
             "copy": "Copiar o código",
             "copied": "Copiado! Já pode colar no seu site.",
             "copyFailed": "Não conseguimos copiar. Selecione o código e copie manualmente.",

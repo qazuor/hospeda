@@ -90,5 +90,11 @@ describe('public badge SVGs', () => {
             expect(svg.toLowerCase()).toContain(`"${colour}"`);
         }
         expect(svg).not.toMatch(/<script|on\w+=/i);
+        // Assert: no external reference of any kind (links, remote paint, imports).
+        expect(svg).not.toMatch(/\b(?:xlink:)?href\s*=/i);
+        const urlRefs = [...svg.matchAll(/url\(\s*([^)]*)\)/gi)].map((m) => (m[1] ?? '').trim());
+        for (const ref of urlRefs) {
+            expect(ref).toMatch(/^['"]?#[\w-]+['"]?$/);
+        }
     });
 });

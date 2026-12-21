@@ -27,7 +27,7 @@ const LISTING_URL = 'https://hospeda.com.ar/es/alojamientos/casa-del-rio/';
  * escaped its attribute would break this match.
  */
 const SNIPPET_SHAPE =
-    /^<a href="([^"<>]*)" title="([^"<>]*)"><img src="([^"<>]*)" alt="([^"<>]*)" width="(\d+)" height="(\d+)" loading="lazy" style="border:0"><\/a>$/;
+    /^<a href="([^"<>]*)" title="([^"<>]*)"><img src="([^"<>]*)" alt="([^"<>]*)" lang="es" width="(\d+)" height="(\d+)" loading="lazy" style="border:0"><\/a>$/;
 
 /** Decodes the entities `escapeHtmlAttribute` produces. */
 function decode(value: string): string {
@@ -157,7 +157,7 @@ describe('buildListingBadgeSnippet', () => {
         expect(snippet).not.toMatch(/&(?!amp;)/);
     });
 
-    it('cannot be broken out of by a hostile listing URL', () => {
+    it('keeps a hostile listing URL inside the href as percent-encoded data', () => {
         // Arrange: a URL whose path carries a quote and markup.
         const hostile = `https://hospeda.com.ar/es/alojamientos/"><script>alert(1)</script>/`;
         // Act
@@ -166,8 +166,9 @@ describe('buildListingBadgeSnippet', () => {
             listingUrl: hostile,
             variant: { theme: 'light', size: 'md' }
         });
-        // Assert: still exactly one link holding one image, and the hostile
-        // characters survive only as data inside the href.
+        // Assert: still exactly one link holding one image. The URL parser
+        // percent-encodes the hostile characters before attribute escaping is
+        // reached (that layer is covered by the escapeHtmlAttribute tests).
         expect(() => parseSnippet(snippet)).not.toThrow();
         expect(snippet).not.toContain('<script');
         expect(parseSnippet(snippet).href).toContain('%22%3E%3Cscript%3E');

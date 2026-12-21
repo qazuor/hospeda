@@ -193,6 +193,7 @@ export function ListingBadgePanel({
                 <img
                     src={buildListingBadgeImagePath(variant)}
                     alt={LISTING_BADGE_TEXT}
+                    lang="es"
                     width={width}
                     height={height}
                     className={styles.previewImage}

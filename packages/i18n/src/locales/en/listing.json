@@ -73,7 +73,7 @@
             "sizeLg": "Large · {{width}} × {{height}} px",
             "previewCaption": "This is how it will look on your website",
             "snippetLabel": "Code to paste on your website",
-            "snippetHint": "Copy it as is: the link leads to your listing and lets us tell you how many visits the badge brings.",
+            "snippetHint": "Copy it as is: the link leads to your listing and carries a tag that helps us measure how many visits come from the badge.",
             "copy": "Copy the code",
             "copied": "Copied! You can paste it on your website now.",
             "copyFailed": "We couldn’t copy it. Select the code and copy it by hand.",

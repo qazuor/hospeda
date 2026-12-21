@@ -27,6 +27,15 @@ function snippetValue(): string {
     return (screen.getByTestId('listing-badge-snippet') as HTMLTextAreaElement).value;
 }
 
+/**
+ * Texts of every `role="status"` live region. The page has other, empty status
+ * regions, so the copy feedback is found by its text WITHIN that role: removing
+ * `role` from the feedback paragraph makes the lookup fail.
+ */
+function liveRegionTexts(): readonly string[] {
+    return screen.getAllByRole('status').map((node) => node.textContent ?? '');
+}
+
 describe('ListingBadgePanel', () => {
     beforeEach(() => {
         Object.defineProperty(navigator, 'clipboard', {
@@ -43,6 +52,7 @@ describe('ListingBadgePanel', () => {
         const preview = screen.getByTestId('listing-badge-preview');
         expect(preview).toHaveAttribute('src', '/badge/hospeda-badge-light-md.svg');
         expect(preview).toHaveAttribute('alt', LISTING_BADGE_TEXT);
+        expect(preview).toHaveAttribute('lang', 'es');
         expect(preview).toHaveAttribute('width', '184');
         expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked();
         expect(snippetValue()).toContain('utm_content=light-md');
@@ -82,7 +92,7 @@ describe('ListingBadgePanel', () => {
             expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expected);
         });
         await waitFor(() => {
-            expect(screen.getByTestId('listing-badge-copy-status')).toHaveTextContent('¡Copiado!');
+            expect(liveRegionTexts()).toContainEqual(expect.stringContaining('¡Copiado!'));
         });
     });
 
@@ -115,8 +125,8 @@ describe('ListingBadgePanel', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Copiar el código' }));
         // Assert
         await waitFor(() => {
-            expect(screen.getByTestId('listing-badge-copy-status')).toHaveTextContent(
-                'No pudimos copiarlo'
+            expect(liveRegionTexts()).toContainEqual(
+                expect.stringContaining('No pudimos copiarlo')
             );
         });
         const textarea = screen.getByTestId('listing-badge-snippet') as HTMLTextAreaElement;

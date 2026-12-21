@@ -73,7 +73,7 @@
             "sizeLg": "Grande · {{width}} × {{height}} px",
             "previewCaption": "Así se va a ver en tu web",
             "snippetLabel": "Código para pegar en tu web",
-            "snippetHint": "Copialo tal cual: el enlace lleva a tu ficha y nos deja contarte cuántas visitas te trae el badge.",
+            "snippetHint": "Copialo tal cual: el enlace lleva a tu ficha y lleva una marca que nos ayuda a medir cuántas visitas llegan desde el badge.",
             "copy": "Copiar el código",
             "copied": "¡Copiado! Ya podés pegarlo en tu web.",
             "copyFailed": "No pudimos copiarlo. Seleccioná el código y copialo a mano.",

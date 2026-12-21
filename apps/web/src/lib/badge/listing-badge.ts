@@ -238,7 +238,7 @@ export function buildListingBadgeSnippet(input: {
     const attr = (value: string): string => escapeHtmlAttribute({ value });
     return (
         `<a href="${attr(href)}" title="${attr(LISTING_BADGE_TEXT)}">` +
-        `<img src="${attr(src)}" alt="${attr(LISTING_BADGE_TEXT)}" width="${width}" height="${height}" loading="lazy" style="border:0">` +
+        `<img src="${attr(src)}" alt="${attr(LISTING_BADGE_TEXT)}" lang="es" width="${width}" height="${height}" loading="lazy" style="border:0">` +
         '</a>'
     );
 }
