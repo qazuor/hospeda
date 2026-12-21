@@ -1239,7 +1239,7 @@
             "none": "Cadastre um evento para poder destacá-lo",
             "goToEditor": "Ir para a agenda do local",
             "weekly": "Toda semana: {{weekday}}",
-            "summaryEvent": "Evento: {{title}} ({{when}})",
+            "summaryEvent": "Evento escolhido: {{title}} ({{when}})",
             "duration": "É destacado por {{count}} dias ou até a data do evento, o que acontecer primeiro.",
             "alreadyFeatured": "Esse evento já está destacado. Escolha outro."
         },
