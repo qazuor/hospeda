@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5381, #5384
+    {
+        id: '2026-12-20-venue-event-reminder-email',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        section: 'traveler',
+        title: {
+            es: 'Te avisamos por mail antes de los eventos que guardaste con «Avisame»',
+            en: 'We email you before the events you saved with «Notify me»',
+            pt: 'Avisamos você por e-mail antes dos eventos que salvou com «Avisar-me»'
+        },
+        body: {
+            es: 'Si tocás «Avisame» en un evento de un local de «Comer y salir», te mandamos un recordatorio por mail: el día anterior a las 18:00 si el evento es antes de las 15:00, o el mismo día a las 12:00 si es más tarde. Trae la fecha, la hora, el local, el enlace a la ficha y «Comprar entrada» cuando el evento la tiene. Llega en tu idioma y podés dejar de recibir avisos de ese evento desde el enlace del mail. En los eventos semanales te avisamos solo de la próxima fecha.',
+            en: 'If you tap «Notify me» on an event at an «Eat & go out» venue, we send you a reminder email: the day before at 18:00 if the event is before 15:00, or the same day at 12:00 if it is later. It includes the date, the time, the venue, a link to the listing and «Buy tickets» when the event has one. It arrives in your language, and you can stop receiving notices for that event from the link in the email. For weekly events, we only remind you of the next date.',
+            pt: 'Se você tocar em «Avisar-me» em um evento de um estabelecimento de «Comer e sair», enviamos um lembrete por e-mail: no dia anterior às 18:00 se o evento for antes das 15:00, ou no mesmo dia às 12:00 se for mais tarde. Ele traz a data, o horário, o estabelecimento, o link da ficha e «Comprar ingresso» quando o evento tem um. Chega no seu idioma e você pode parar de receber avisos desse evento pelo link do e-mail. Nos eventos semanais, avisamos apenas da próxima data.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5365
     {
         id: '2026-12-19-experience-departures-addons',
