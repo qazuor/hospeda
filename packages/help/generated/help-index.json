@@ -1,5 +1,5 @@
 {
-  "contentHash": "0d07b07da6b57806d5f2677baeb1fe059f9886812715320c5456e794307f10ba",
+  "contentHash": "b5027c04983ad027da3a97d849e81e4eb7a55bd113dd44f4e9ed4ac9382a26d5",
   "locales": {
     "es": [
       {
@@ -2441,7 +2441,7 @@
           "listing-stats",
           "venue-followers"
         ],
-        "reviewedAt": "2026-12-19",
+        "reviewedAt": "2026-12-20",
         "sections": {
           "canDo": "Abrir una lista de invitados en un evento de tu agenda, para que tus clientes se anoten desde la ficha de tu comercio. Es una función de los comercios de noche: no está disponible para los que solo son gastronómicos.\n\nVos ves el nombre y cuántas personas van. Nunca ves el email de nadie.",
           "expect": "- El cupo cuenta personas, no anotaciones: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.\n- La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».\n- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.\n- La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.\n- Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.\n- Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.\n- La lista no descuenta lugares de tus reservas: tiene su propio cupo.\n- El contador de ausencias de tu comercio es solo tuyo y es informativo: no bloquea a nadie ni cambia nada solo.\n- Los nombres de las personas se borran noventa días después de la fecha del evento. Si exportás la lista, guardá el archivo por tu cuenta antes de ese plazo.",
