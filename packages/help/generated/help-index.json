@@ -1,5 +1,5 @@
 {
-  "contentHash": "f4512249c39b790f23c888ec1955e499cd8f5aefed9a6bc58b392fb46f967d53",
+  "contentHash": "0d07b07da6b57806d5f2677baeb1fe059f9886812715320c5456e794307f10ba",
   "locales": {
     "es": [
       {
@@ -1326,10 +1326,10 @@
           "photos",
           "seo-google"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-20",
         "sections": {
           "canDo": "Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio en {{link:section:venue:datos|Información básica del comercio}} o de tu experiencia en {{link:section:experience:datos|Información básica de la experiencia}}.",
-          "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos) solo en los planes que lo incluyen (mirá {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}). Si tu plan no lo incluye, no aparece y la ficha muestra la «Descripción» como texto simple.\n- Los «Rubros» existen solo en los comercios.\n- Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.",
+          "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos) solo en los planes que lo incluyen (mirá {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}). Si tu plan no lo incluye, no aparece y la ficha muestra la «Descripción» como texto simple.\n- Los «Rubros» existen solo en los comercios.\n- El destino principal («Ciudad / Destino») es la base de la experiencia: define su página y el recorrido de navegación. La experiencia aparece además en el listado de cada destino adicional. Hay un máximo de destinos por experiencia, el principal incluido.\n- Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1337,12 +1337,13 @@
               "Abrí «Información básica».",
               "Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o, si tu plan lo incluye, la «Descripción ampliada».",
               "En un comercio, elegí también sus «Rubros».",
+              "En una experiencia, si se ofrece en más de una ciudad, sumá «Otros destinos donde se ofrece».",
               "Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».",
               "Tocá «Guardar cambios»."
             ]
           },
           "notExpect": "- Marcar tu comercio o experiencia como verificado: la insignia «Verificado» la pone el equipo de Hospeda, no se pide desde este editor, y se muestra al público solo si tu plan la incluye.\n- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.\n- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.\n- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.",
-          "troubleshooting": "### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.\n\n### No veo «Rubros» {#sin-rubros}\n\nLos rubros son solo de los comercios: una experiencia no los tiene."
+          "troubleshooting": "### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.\n\n### No puedo agregar otro destino {#sin-mas-destinos}\n\nUna experiencia tiene un máximo de destinos, contando el principal. Quitá uno de «Otros destinos donde se ofrece» para sumar otro. Los comercios no tienen esta opción.\n\n### No veo «Rubros» {#sin-rubros}\n\nLos rubros son solo de los comercios: una experiencia no los tiene."
         },
         "summary": "Cómo cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio o experiencia, y qué pasa con la dirección web al renombrarlo.",
         "title": "Nombre, tipo y descripción de tu comercio o experiencia",

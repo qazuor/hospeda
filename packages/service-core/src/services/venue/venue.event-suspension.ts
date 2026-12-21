@@ -139,7 +139,8 @@ async function applySuspension(input: {
             const tracking = buildChangeTracking({
                 stored: row,
                 next: { ...row, suspendedForDate },
-                now
+                now,
+                parked: row.isActive === false
             });
             const updated = await eventModel.update(
                 { id: eventId, venueId },

@@ -47,7 +47,7 @@
  *     read receipt: internal state, not content shown to the guest.
  *   - token-bound public GETs (`/public/newsletter/verify|unsubscribe`,
  *     `/public/direct-emails/opt-out`,
- *     `/public/venue-notifications/unsubscribe`, `/public/conversations/verify/:token`)
+ *     `/public/venue-notifications/unsubscribe|rearm`, `/public/conversations/verify/:token`)
  *     need a secret delivered by email; holding the session grants nothing.
  *     (The newsletter and venue-notice unsubscribe GETs only redirect; their
  *     POST twins perform the write and are called by the web page without

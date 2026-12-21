@@ -123,8 +123,8 @@ const GREEN = {
         'utf8'
     ),
     // HOS-2288: the featured-event add-on and its `featured_event` key.
-    '0324_hos2288_featured_event_addon.sql': readFileSync(
-        path.join(REPO_ROOT, 'packages/db/src/migrations/0324_hos2288_featured_event_addon.sql'),
+    '0325_hos2288_featured_event_addon.sql': readFileSync(
+        path.join(REPO_ROOT, 'packages/db/src/migrations/0325_hos2288_featured_event_addon.sql'),
         'utf8'
     ),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(

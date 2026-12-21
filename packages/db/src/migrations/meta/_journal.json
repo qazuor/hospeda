@@ -2260,14 +2260,21 @@
       "idx": 323,
       "version": "7",
       "when": 1797850000000,
-      "tag": "0323_dashing_silver_sable",
+      "tag": "0323_mushy_callisto",
       "breakpoints": true
     },
     {
       "idx": 324,
       "version": "7",
       "when": 1797860000000,
-      "tag": "0324_hos2288_featured_event_addon",
+      "tag": "0324_oval_hellcat",
+      "breakpoints": true
+    },
+    {
+      "idx": 325,
+      "version": "7",
+      "when": 1797870000000,
+      "tag": "0325_hos2288_featured_event_addon",
       "breakpoints": true
     }
   ]

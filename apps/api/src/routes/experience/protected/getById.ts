@@ -84,8 +84,12 @@ export const protectedGetExperienceByIdRoute = createProtectedRoute({
         // typed, or the form re-opens blank and the next save erases it. The
         // PUBLIC tier is where the value is withheld; this tier is the owner
         // reading their own row.
-        const { amenityIds, featureIds, amenityAttributes } =
-            await experienceService.loadJunctionIds(entity.id);
+        const [{ amenityIds, featureIds, amenityAttributes }, additionalDestinations] =
+            await Promise.all([
+                experienceService.loadJunctionIds(entity.id),
+                // HOS-2640: seeds the editor's «destinos adicionales» section.
+                experienceService.loadAdditionalDestinations(entity.id)
+            ]);
         // meetingPointDirectionsEnabled was a per-plan gate removed with the
         // legacy billing system (HOS-1416); always enabled now.
         return {
@@ -93,6 +97,7 @@ export const protectedGetExperienceByIdRoute = createProtectedRoute({
             amenityIds,
             featureIds,
             amenityAttributes,
+            additionalDestinations,
             meetingPointDirectionsEnabled: true
         };
     }

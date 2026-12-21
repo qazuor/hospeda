@@ -15,11 +15,16 @@
  * - silence window {@link VENUE_EVENT_CHANGE_DEBOUNCE_MS}: every edit restarts it;
  * - cooldown {@link VENUE_EVENT_CHANGE_COOLDOWN_MS} between notices of one event,
  *   ONLY for a pure `rescheduled`: a suspension and a resumption always notify;
+ * - a PARKED event (`is_active = false`) generates no notice: the snapshot advances in
+ *   silence, so reactivating it never flushes changes made while it was parked
+ *   (owner, 20/12/2026, HOS-2269);
  * - a finished event advances the snapshot in silence;
  * - the plan gate is read right before enqueueing, and anything but an explicit
  *   `true` (including a missing entry) advances the snapshot in silence: no
  *   notice is ever delivered retroactively when the venue pays again;
- * - an opted-out user is skipped, not marked (the notice is per event, not per row).
+ * - an opted-out user is skipped, not marked (the notice is per event, not per row);
+ * - the suspension notice of a WEEKLY event carries a signed «Avisame para la próxima fecha»
+ *   link that dies when the next date starts (HOS-2267 OQ-6, owner, 20/12/2026).
  *
  * @module utils/venue-notifications/venue-event-change-notices
  */
@@ -30,12 +35,13 @@ import {
     deriveChangeKind,
     getLocalDateString,
     materialState,
+    occurrenceStartInstant,
     parseMaterialSnapshot,
     type VenueEventMaterialState
 } from '@repo/utils';
 import { apiLogger } from '../logger';
 import type { VenueNotificationGateVenue } from './gate';
-import { createVenueNotificationToken } from './unsubscribe-token';
+import { createVenueEventRearmToken, createVenueNotificationToken } from './unsubscribe-token';
 
 /** Silence needed after the last material edit before the notice goes out (owner, 16/11/2026). */
 export const VENUE_EVENT_CHANGE_DEBOUNCE_MS = 15 * 60_000;
@@ -62,6 +68,8 @@ export interface ChangeCandidateEvent {
     readonly startTime: string;
     readonly endTime: string | null;
     readonly suspendedForDate: string | null;
+    /** `false` while the owner has the event parked: nothing is announced then. */
+    readonly isActive: boolean;
     /** The jsonb `notified_snapshot` column, unvalidated. */
     readonly notifiedSnapshot: unknown;
     readonly changeTouchedAt: Date;
@@ -162,6 +170,8 @@ export interface VenueEventChangeNoticesResult {
     readonly finished: number;
     /** The plan does not hold the key: snapshot advanced in silence. */
     readonly noGate: number;
+    /** The event is parked (`is_active = false`): snapshot advanced in silence. */
+    readonly parked: number;
     /** Candidate without a readable snapshot: it is set to the current state. */
     readonly noSnapshot: number;
     readonly skippedOptOut: number;
@@ -184,6 +194,7 @@ type EventOutcome = Partial<
         | 'coolingDown'
         | 'finished'
         | 'noGate'
+        | 'parked'
         | 'noSnapshot'
         | 'skippedOptOut'
         | 'skippedNoRecipient',
@@ -216,6 +227,20 @@ function isOver(input: {
     return !hasNext(input.previous) && !hasNext(input.current);
 }
 
+/**
+ * When the «Avisame para la próxima fecha» link of a suspension notice stops working: the start
+ * of the date AFTER the suspended one (HOS-2267 OQ-6). `null` when the notice offers no link:
+ * only a weekly event has a next date to be notified about.
+ */
+function rearmLinkExpiry(state: VenueEventMaterialState): Date | null {
+    if (state.recurrence !== 'weekly' || state.suspendedForDate === null) return null;
+    const suspendedStart = occurrenceStartInstant({
+        date: state.suspendedForDate,
+        startTime: state.startTime
+    });
+    return computeNextOccurrence({ ...state, from: suspendedStart })?.startsAt ?? null;
+}
+
 async function processEvent(input: {
     readonly tx: VenueEventChangeTransaction;
     readonly now: Date;
@@ -226,6 +251,11 @@ async function processEvent(input: {
     const today = getLocalDateString({ instant: now });
     const current = materialState({ event, today });
     const previous = parseMaterialSnapshot(event.notifiedSnapshot);
+    if (!event.isActive) {
+        // Parked: the change is absorbed, never announced, and no cooldown starts.
+        await tx.settle({ snapshot: current, lastChangeNoticeAt: null });
+        return { parked: 1 };
+    }
     if (previous === null) {
         await tx.settle({ snapshot: current, lastChangeNoticeAt: null });
         return { noSnapshot: 1 };
@@ -267,6 +297,7 @@ async function processEvent(input: {
         skippedOptOut: 0,
         skippedNoRecipient: 0
     };
+    const rearmExpiry = kind === 'suspended' ? rearmLinkExpiry(current) : null;
     let afterId: string | undefined;
     do {
         const page = await tx.listSubscribers({
@@ -298,7 +329,15 @@ async function processEvent(input: {
                 unsubscribeToken: createVenueNotificationToken({
                     id: subscriber.subscriptionId,
                     kind: 'venue_event'
-                })
+                }),
+                ...(rearmExpiry
+                    ? {
+                          rearmToken: createVenueEventRearmToken({
+                              id: subscriber.subscriptionId,
+                              expiresAt: rearmExpiry
+                          })
+                      }
+                    : {})
             });
             const result = await tx.enqueue({
                 userId: subscriber.userId,
@@ -347,6 +386,7 @@ export async function runVenueEventChangeNotices({
         coolingDown: 0,
         finished: 0,
         noGate: 0,
+        parked: 0,
         noSnapshot: 0,
         skippedOptOut: 0,
         skippedNoRecipient: 0,

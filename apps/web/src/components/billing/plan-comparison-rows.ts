@@ -269,6 +269,18 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         status: 'available'
     },
     {
+        // HOS-2262: same row as venue and experience; included in Premium and sold as the
+        // `solo-vip` add-on for the other tiers (HOS-2706).
+        id: 'vipOnlyPromotions',
+        labelKey: 'billing.comparison.row.vipOnlyPromotions',
+        cell: {
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS,
+            addonOffered: true
+        },
+        status: 'available'
+    },
+    {
         id: 'prioritySupport',
         labelKey: 'billing.comparison.row.prioritySupport',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.PRIORITY_SUPPORT },
