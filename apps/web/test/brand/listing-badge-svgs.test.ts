@@ -59,8 +59,10 @@ describe('public badge SVGs', () => {
         const expected = variants
             .map((variant) => buildListingBadgeImagePath(variant).replace('/badge/', ''))
             .sort();
-        // Act
-        const actual = readdirSync(badgeDir).sort();
+        // Act: the PNG exports next to them (HOS-3190) have their own test.
+        const actual = readdirSync(badgeDir)
+            .filter((file) => file.endsWith('.svg'))
+            .sort();
         // Assert
         expect(actual).toEqual(expected);
     });

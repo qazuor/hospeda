@@ -34,6 +34,10 @@
  * the hex-resolved brand tokens of `@repo/design-tokens`.
  * `test/brand/listing-badge-svgs.test.ts` fails when either drifts.
  *
+ * Each SVG has a PNG next to it, at {@link LISTING_BADGE_PNG_SCALE}x, for
+ * builders that only take an uploaded image (HOS-3190). The panel offers it as
+ * a download; `test/brand/listing-badge-pngs.test.ts` checks the six files.
+ *
  * @module lib/badge/listing-badge
  */
 
@@ -142,6 +146,38 @@ export function buildListingBadgeVariantId(input: ListingBadgeVariant): string {
  */
 export function buildListingBadgeImagePath(input: ListingBadgeVariant): string {
     return `${LISTING_BADGE_PUBLIC_DIR}/hospeda-badge-${buildListingBadgeVariantId(input)}.svg`;
+}
+
+/**
+ * How many image pixels the PNG export carries per CSS pixel of
+ * {@link LISTING_BADGE_SIZES} (HOS-3190): 2x, so the uploaded image stays
+ * crisp on high-density screens when shown at its intrinsic size.
+ */
+export const LISTING_BADGE_PNG_SCALE = 2;
+
+/**
+ * Filename of one badge PNG, both on disk (next to its SVG) and as the name
+ * the browser saves it under when the owner downloads it (HOS-3190).
+ *
+ * The PNGs are rasterised from the SVGs by `scripts/generate-badge-pngs.sh`.
+ * They exist for website builders that take no HTML (Wix, for one): the owner
+ * uploads the image and links it by hand. The snippet keeps using the SVG.
+ *
+ * @param input - The variant.
+ * @returns E.g. `hospeda-badge-dark-sm.png`.
+ */
+export function buildListingBadgePngFilename(input: ListingBadgeVariant): string {
+    return `hospeda-badge-${buildListingBadgeVariantId(input)}.png`;
+}
+
+/**
+ * Site-relative path of one badge PNG (HOS-3190).
+ *
+ * @param input - The variant.
+ * @returns E.g. `/badge/hospeda-badge-light-md.png`.
+ */
+export function buildListingBadgePngPath(input: ListingBadgeVariant): string {
+    return `${LISTING_BADGE_PUBLIC_DIR}/${buildListingBadgePngFilename(input)}`;
 }
 
 /**
