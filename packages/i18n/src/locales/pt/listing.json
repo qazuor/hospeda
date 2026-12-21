@@ -77,7 +77,9 @@
             "copy": "Copiar o código",
             "copied": "Copiado! Já pode colar no seu site.",
             "copyFailed": "Não conseguimos copiar. Selecione o código e copie manualmente.",
-            "urlsIntro": "O seu site não aceita código? Envie a imagem e coloque este link nela:",
+            "download": "Baixar imagem",
+            "downloadHint": "Imagem PNG com o dobro da resolução, para ficar nítida. No seu site, mostre-a em {{width}} × {{height}} px.",
+            "urlsIntro": "O seu site não aceita código? Baixe a imagem, envie-a ao seu site e coloque este link nela:",
             "linkUrlLabel": "Endereço do link",
             "imageUrlLabel": "Endereço da imagem",
             "howTo": {
@@ -85,9 +87,9 @@
                 "wordpressTitle": "WordPress (editor de blocos)",
                 "wordpressBody": "No editor, adicione um bloco «HTML personalizado» onde quiser o selo (por exemplo, no rodapé) e cole o código. Nos widgets, use o widget «HTML personalizado».",
                 "wixTitle": "Wix (criador de sites)",
-                "wixBody": "Adicione uma imagem com o endereço da imagem acima e, na opção «Link» dessa imagem, cole o endereço do link. Assim o link fica na sua página e não dentro de uma caixa separada.",
+                "wixBody": "Use o botão «Baixar imagem», envie esse arquivo ao Wix como imagem e, na opção «Link» dessa imagem, cole o endereço do link. Assim o link fica na sua página e não dentro de uma caixa separada.",
                 "htmlTitle": "Outro site ou HTML próprio",
-                "htmlBody": "Cole o código no HTML do seu site, dentro de <body>, onde quiser que apareça. Em outros criadores procure a opção «HTML» ou «Incorporar código»."
+                "htmlBody": "Cole o código no HTML do seu site, dentro de <body>, onde quiser que apareça. Se o seu criador não tiver a opção «HTML» ou «Incorporar código», use o botão «Baixar imagem», envie a imagem e coloque nela o endereço do link."
             }
         },
         "nav": "Meu comércio",

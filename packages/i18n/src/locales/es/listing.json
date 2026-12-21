@@ -77,7 +77,9 @@
             "copy": "Copiar el código",
             "copied": "¡Copiado! Ya podés pegarlo en tu web.",
             "copyFailed": "No pudimos copiarlo. Seleccioná el código y copialo a mano.",
-            "urlsIntro": "¿Tu web no acepta código? Subí la imagen y ponele este enlace:",
+            "download": "Descargar imagen",
+            "downloadHint": "Imagen PNG con el doble de resolución, para que se vea nítida. En tu web, mostrala a {{width}} × {{height}} px.",
+            "urlsIntro": "¿Tu web no acepta código? Descargá la imagen, subila a tu web y ponele este enlace:",
             "linkUrlLabel": "Dirección del enlace",
             "imageUrlLabel": "Dirección de la imagen",
             "howTo": {
@@ -85,9 +87,9 @@
                 "wordpressTitle": "WordPress",
                 "wordpressBody": "En el editor, agregá un bloque «HTML personalizado» donde quieras el badge (por ejemplo, en el pie de página) y pegá el código. En los widgets, usá el widget «HTML personalizado».",
                 "wixTitle": "Wix",
-                "wixBody": "Agregá una imagen con la dirección de la imagen de arriba y, en la opción «Enlace» de esa imagen, pegá la dirección del enlace. Así el enlace queda en tu página y no dentro de un recuadro aparte.",
+                "wixBody": "Usá el botón «Descargar imagen», subí ese archivo a Wix como imagen y, en la opción «Enlace» de esa imagen, pegá la dirección del enlace. Así el enlace queda en tu página y no dentro de un recuadro aparte.",
                 "htmlTitle": "Otra web o HTML propio",
-                "htmlBody": "Pegá el código en el HTML de tu sitio, dentro de <body>, donde quieras que aparezca. En otros constructores buscá la opción «HTML» o «Insertar código»."
+                "htmlBody": "Pegá el código en el HTML de tu sitio, dentro de <body>, donde quieras que aparezca. Si tu constructor no tiene una opción «HTML» o «Insertar código», usá el botón «Descargar imagen», subí la imagen y ponele la dirección del enlace."
             }
         },
         "nav": "Mi comercio",

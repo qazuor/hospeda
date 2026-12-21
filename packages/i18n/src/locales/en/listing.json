@@ -77,7 +77,9 @@
             "copy": "Copy the code",
             "copied": "Copied! You can paste it on your website now.",
             "copyFailed": "We couldn’t copy it. Select the code and copy it by hand.",
-            "urlsIntro": "Your website doesn’t accept code? Upload the image and give it this link:",
+            "download": "Download image",
+            "downloadHint": "PNG image at double resolution, so it looks sharp. On your website, show it at {{width}} × {{height}} px.",
+            "urlsIntro": "Your website doesn’t accept code? Download the image, upload it and give it this link:",
             "linkUrlLabel": "Link address",
             "imageUrlLabel": "Image address",
             "howTo": {
@@ -85,9 +87,9 @@
                 "wordpressTitle": "WordPress (block editor)",
                 "wordpressBody": "In the editor, add a «Custom HTML» block where you want the badge (for example, in the footer) and paste the code. In widgets, use the «Custom HTML» widget.",
                 "wixTitle": "Wix (website builder)",
-                "wixBody": "Add an image using the image address above and, in that image’s «Link» option, paste the link address. That way the link sits on your page and not inside a separate box.",
+                "wixBody": "Use the «Download image» button, upload that file to Wix as an image and, in that image’s «Link» option, paste the link address. That way the link sits on your page and not inside a separate box.",
                 "htmlTitle": "Another website or your own HTML",
-                "htmlBody": "Paste the code into your site’s HTML, inside <body>, where you want it to appear. In other builders look for an «HTML» or «Embed code» option."
+                "htmlBody": "Paste the code into your site’s HTML, inside <body>, where you want it to appear. If your builder has no «HTML» or «Embed code» option, use the «Download image» button, upload the image and give it the link address."
             }
         },
         "nav": "My business",

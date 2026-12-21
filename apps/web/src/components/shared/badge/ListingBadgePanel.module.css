@@ -84,6 +84,21 @@
     gap: var(--space-3);
 }
 
+/* «Descargar imagen» (HOS-3190): the PNG for builders that take no code. */
+.downloadRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.downloadHint {
+    flex: 1 1 16rem;
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
 .urlsIntro {
     margin: 0;
     font-size: var(--text-body-sm, 0.9375rem);
