@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import { buildListingDiscoveryQuery } from '../../src/models/listing/listing-discovery';
@@ -42,5 +43,22 @@ describe.each([{ columns: venues }, { columns: experiences }])('listing discover
             expect.stringMatching(/"id"$/)
         ]);
         expect(limit).toBe(10);
+    });
+});
+
+describe('listing discovery destination match override (HOS-2640)', () => {
+    it('replaces the destination_id equality with the supplied condition', () => {
+        const query = { destinationId: 'destination', limit: 3 };
+
+        const { where } = buildListingDiscoveryQuery({
+            columns: experiences,
+            query,
+            destinationMatch: sql`EXISTS (SELECT 1 FROM r_experience_destination)`
+        });
+
+        const compiled = where && dialect.sqlToQuery(where);
+        expect(compiled?.sql).toContain('EXISTS (SELECT 1 FROM r_experience_destination)');
+        expect(compiled?.sql).not.toMatch(/"destination_id" = \$1/);
+        expect(compiled?.params).toEqual(['PUBLISHED']);
     });
 });

@@ -320,6 +320,23 @@
         "networkError": "No pudimos procesar la baja. Probá de nuevo en un momento.",
         "keepLink": "No, quiero seguir recibiéndolos"
     },
+    "noticeRearm": {
+        "title": "Avisame para la próxima fecha",
+        "description": "Si confirmás, te avisamos de la próxima fecha de este evento. Si no confirmás, cerramos tu aviso.",
+        "confirmButton": "Sí, avisame",
+        "confirming": "Procesando...",
+        "doneTitle": "Listo, te avisamos de la próxima fecha.",
+        "doneDescription": "El {{date}} te vamos a mandar el recordatorio del evento.",
+        "invalidTitle": "Enlace no válido.",
+        "invalidDescription": "Este enlace no es válido o está incompleto, así que no cambiamos nada.",
+        "expiredTitle": "Este enlace ya venció.",
+        "expiredDescription": "El enlace valía hasta la próxima fecha del evento. Podés volver a tocar «Avisame» en la ficha del local.",
+        "unavailableTitle": "Ese evento ya no está disponible.",
+        "unavailableDescription": "No encontramos una fecha próxima para avisarte. Mirá la ficha del local para ver las novedades.",
+        "networkError": "No pudimos procesar el pedido. Probá de nuevo en un momento.",
+        "venueLink": "Ver la ficha del local",
+        "homeLink": "Ir al inicio"
+    },
     "owner": {
         "businessLines": {
             "legend": "Rubros",

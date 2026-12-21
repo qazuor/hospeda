@@ -39,7 +39,14 @@ export const adminGetExperienceByIdRoute = createAdminRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        return result.data ?? null;
+        if (!result.data) return null;
+        // HOS-2640: read back the additional destinations for the admin form.
+        return {
+            ...result.data,
+            additionalDestinations: await experienceService.loadAdditionalDestinations(
+                result.data.id
+            )
+        };
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

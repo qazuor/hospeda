@@ -32,7 +32,8 @@ const { experienceSvc, reviewSvc, faqHelpers } = vi.hoisted(() => {
         hardDelete: vi.fn(),
         restore: vi.fn(),
         adminList: vi.fn(),
-        loadJunctionIds: vi.fn().mockResolvedValue({ amenityIds: [], featureIds: [] })
+        loadJunctionIds: vi.fn().mockResolvedValue({ amenityIds: [], featureIds: [] }),
+        loadAdditionalDestinations: vi.fn().mockResolvedValue([])
     };
 
     const reviewSvc = {
@@ -80,7 +81,9 @@ vi.mock('@repo/service-core', async (importOriginal) => {
                 hardDelete: (...args: unknown[]) => experienceSvc.hardDelete(...args),
                 restore: (...args: unknown[]) => experienceSvc.restore(...args),
                 adminList: (...args: unknown[]) => experienceSvc.adminList(...args),
-                loadJunctionIds: (...args: unknown[]) => experienceSvc.loadJunctionIds(...args)
+                loadJunctionIds: (...args: unknown[]) => experienceSvc.loadJunctionIds(...args),
+                loadAdditionalDestinations: (...args: unknown[]) =>
+                    experienceSvc.loadAdditionalDestinations(...args)
             };
         }),
         ExperienceReviewService: vi.fn().mockImplementation(function () {

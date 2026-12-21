@@ -294,6 +294,9 @@ describe('TEST:V5:3 TEST:1692:5 an unverified actor uses no staff bypass on the 
                 amenityIds: [],
                 featureIds: []
             } as never);
+            vi.spyOn(ExperienceService.prototype, 'loadAdditionalDestinations').mockResolvedValue(
+                []
+            );
             const path = `/api/v1/protected/experiences/${LISTING_ID}`;
             const without = await probe({
                 actorId: OWNER_ID,
@@ -320,6 +323,9 @@ describe('TEST:V5:3 TEST:1692:5 an unverified actor uses no staff bypass on the 
                 amenityIds: [],
                 featureIds: []
             } as never);
+            vi.spyOn(ExperienceService.prototype, 'loadAdditionalDestinations').mockResolvedValue(
+                []
+            );
             const path = `/api/v1/protected/experiences/${LISTING_ID}`;
             const without = await probe({
                 actorId: OWNER_ID,
@@ -344,6 +350,9 @@ describe('TEST:V5:3 TEST:1692:5 an unverified actor uses no staff bypass on the 
                 amenityIds: [],
                 featureIds: []
             } as never);
+            vi.spyOn(ExperienceService.prototype, 'loadAdditionalDestinations').mockResolvedValue(
+                []
+            );
             const path = `/api/v1/protected/experiences/${LISTING_ID}`;
             const unverified = await probe({
                 actorId: OWNER_ID,

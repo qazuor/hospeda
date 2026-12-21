@@ -183,6 +183,24 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5316
+    {
+        id: '2026-12-16-ai-search-results-preview-venues-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'La búsqueda con IA te muestra los primeros resultados',
+            en: 'AI search shows you the first results',
+            pt: 'A busca com IA mostra os primeiros resultados'
+        },
+        body: {
+            es: 'En «Comer y salir» y en «Experiencias», el panel de búsqueda con IA ahora muestra una vista previa de los 3 primeros resultados, con foto, nombre y un dato clave como el tipo o el precio («Desde $ 6.500 por persona»). Con «Ver todos» abrís el listado con los mismos filtros y los mismos primeros resultados, en el mismo orden. Si no hay resultados, el panel te lo dice y te ofrece «Ver todos» o reformular la búsqueda.',
+            en: 'In «Eat and go out» and «Experiences», the AI search panel now shows a preview of the first 3 results, with photo, name and a key fact such as the type or the price («From $ 6,500 per person»). «See all» opens the listing with the same filters and the same first results, in the same order. When there are no results, the panel says so and offers «See all» or to rephrase your search.',
+            pt: 'Em «Comer e sair» e em «Experiências», o painel de busca com IA agora mostra uma prévia dos 3 primeiros resultados, com foto, nome e um dado importante, como o tipo ou o preço («A partir de $ 6.500 por pessoa»). Com «Ver todos» você abre a lista com os mesmos filtros e os mesmos primeiros resultados, na mesma ordem. Se não houver resultados, o painel avisa e oferece «Ver todos» ou reformular a busca.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5342
     {
         id: '2026-12-18-referral-updates-in-my-account',

@@ -12,6 +12,8 @@ const MIGRATIONS_DIR = join(__dirname, '../../src/migrations');
 const NOT_REFERENCE_TABLES: Readonly<Record<string, string>> = {
     role_permission: 'migration 0029 backfill; re-seeded by @repo/seed required data',
     user_role: 'migration 0069 backfill; re-seeded by @repo/seed required data',
+    r_experience_destination:
+        'migration 0323 (HOS-2640) backfills one primary row per existing experience; listing-owned data, re-mirrored by the experiences trigger, never seeded',
     cutover_v6_deleted_listing:
         'migration 0148 passage table, absent from the drizzle schema; the cutover tool reads and drops it (V6.12 step 5b); transient, never seeded'
 };
