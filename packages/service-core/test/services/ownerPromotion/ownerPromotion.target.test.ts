@@ -336,4 +336,33 @@ describe('validatePromotionUpdate', () => {
 
         expect(extra).toEqual({ entityId: LISTING });
     });
+
+    it('HOS-3178: entityId null clears the target of an accommodation promotion', async () => {
+        const accommodationModel = { findById: vi.fn() };
+        const extra = await validatePromotionUpdate({
+            previous: {
+                ...previous,
+                entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION
+            },
+            data: { entityId: null },
+            ...models({ ownerId: OWNER }),
+            accommodationModel
+        });
+
+        expect(extra).toEqual({ entityId: null });
+        expect(accommodationModel.findById).not.toHaveBeenCalled();
+    });
+
+    it('HOS-3178: an update without entityId leaves the target alone', async () => {
+        const extra = await validatePromotionUpdate({
+            previous: {
+                ...previous,
+                entityType: OwnerPromotionEntityTypeEnum.ACCOMMODATION
+            },
+            data: { discountType: OwnerPromotionDiscountTypeEnum.PERCENTAGE },
+            ...models({ ownerId: OWNER })
+        });
+
+        expect(extra).toEqual({});
+    });
 });

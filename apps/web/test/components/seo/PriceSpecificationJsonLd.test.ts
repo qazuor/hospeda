@@ -2,7 +2,11 @@
  * @file PriceSpecificationJsonLd.test.ts
  * @description Source-based unit tests for PriceSpecificationJsonLd.astro.
  *
- * SPEC-096 / REQ-096-41 (T-052).
+ * SPEC-096 / REQ-096-41 (T-052), reworked by HOS-3152: the component no longer
+ * builds the schema.org shape itself (that is `buildPlanOffersJsonLd`, unit
+ * tested in `test/lib/seo/plan-offer-jsonld.test.ts`). What is asserted here is
+ * the wiring that the builder cannot see: the catalogue plans go in untouched,
+ * and the page URL comes from the configured site origin, never the request.
  */
 
 import { readFileSync } from 'node:fs';
@@ -15,57 +19,28 @@ const src = readFileSync(
 );
 
 describe('PriceSpecificationJsonLd.astro', () => {
-    describe('imports', () => {
-        it('delegates to JsonLd wrapper', () => {
-            expect(src).toContain("import JsonLd from './JsonLd.astro'");
-        });
+    it('delegates rendering to the JsonLd wrapper', () => {
+        expect(src).toContain("import JsonLd from './JsonLd.astro'");
     });
 
-    describe('Props', () => {
-        it('exports a PriceSpecificationPlan interface', () => {
-            expect(src).toContain('export interface PriceSpecificationPlan');
-        });
-
-        it('declares plans array prop', () => {
-            expect(src).toContain('readonly plans: ReadonlyArray<PriceSpecificationPlan>');
-        });
-
-        it('declares all required plan fields', () => {
-            expect(src).toContain('readonly name: string');
-            expect(src).toContain('readonly description: string');
-            expect(src).toContain('readonly priceCurrency: string');
-            expect(src).toContain('readonly price: number');
-            expect(src).toContain('readonly url: string');
-        });
+    it('takes the catalogue plans, the price mode and the page path', () => {
+        expect(src).toContain('readonly plans: readonly PublicPlanData[]');
+        expect(src).toContain('readonly priceMode: PricingPriceMode');
+        expect(src).toContain('readonly pagePath: string');
+        expect(src).toContain('readonly describePlan: (plan: PublicPlanData) => PlanOfferText');
     });
 
-    describe('schema.org shape', () => {
-        it('uses schema.org context', () => {
-            expect(src).toContain("'@context': 'https://schema.org'");
-        });
-
-        it('uses Offer type', () => {
-            expect(src).toContain("'@type': 'Offer'");
-        });
-
-        it('nests a UnitPriceSpecification', () => {
-            expect(src).toContain("'@type': 'UnitPriceSpecification'");
-            expect(src).toContain('priceSpecification:');
-        });
-
-        it('uses MON unitCode for monthly billing', () => {
-            expect(src).toMatch(/unitCode:\s*'MON'/);
-        });
-
-        it('includes a referenceQuantity', () => {
-            expect(src).toContain('referenceQuantity:');
-            expect(src).toContain("'@type': 'QuantitativeValue'");
-        });
+    it('builds the Offers through buildPlanOffersJsonLd', () => {
+        expect(src).toMatch(/buildPlanOffersJsonLd\(\{[\s\S]*?plans,[\s\S]*?priceMode,/);
     });
 
-    describe('rendering', () => {
-        it('emits one JsonLd block per plan', () => {
-            expect(src).toContain('offers.map((offer) => <JsonLd data={offer} />)');
-        });
+    it('derives the page URL from the configured site URL, never the request', () => {
+        expect(src).toContain('const siteUrl = getSiteUrl();');
+        expect(src).toContain('pageUrl: buildCanonicalUrl({ path: pagePath, siteUrl })');
+        expect(src).not.toMatch(/Astro\.(url|site)/);
+    });
+
+    it('renders nothing when the builder has nothing to publish', () => {
+        expect(src).toContain('{data && <JsonLd data={data} />}');
     });
 });

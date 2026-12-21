@@ -15,7 +15,7 @@
  */
 
 import { VENUE_RESERVATION_CAPACITY_MAX, VENUE_RESERVATION_CAPACITY_MIN } from '@repo/schemas';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
     Alert,
     Button,
@@ -73,7 +73,7 @@ export function VenueReservationSettingsForm({
     groupsState = 'locked',
     groupsUpsellPlanName = null
 }: VenueReservationSettingsFormProps) {
-    const { t } = createTranslations(locale);
+    const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [capacity, setCapacity] = useState('');
     const [enabled, setEnabled] = useState(true);
     const [status, setStatus] = useState<Status>('loading');

@@ -13,7 +13,7 @@
  * @module components/account/reservations/VenueBirthdayBenefitForm
  */
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
     Alert,
     Button,
@@ -75,7 +75,7 @@ export function VenueBirthdayBenefitForm({
     sectionState,
     upsellPlanName
 }: VenueBirthdayBenefitFormProps) {
-    const { t } = createTranslations(locale);
+    const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [draft, setDraft] = useState<BirthdayBenefitDraft>(EMPTY_BENEFIT_DRAFT);
     const [status, setStatus] = useState<Status>('loading');
     const [message, setMessage] = useState<string | null>(null);

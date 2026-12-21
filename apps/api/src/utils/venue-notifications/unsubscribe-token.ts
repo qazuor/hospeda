@@ -10,6 +10,9 @@
  *
  * - newsletter token payload: `{ sid, ch }`
  * - venue notice token payload: `{ s, k }` where `k` is the kind
+ * - re-arm token payload (HOS-2267 OQ-6): `{ s, k: 'venue_event_rearm', x }` with `x` the
+ *   expiry in epoch seconds; it lives in its own verifier, so an unsubscribe route never
+ *   accepts it as an unsubscribe
  *
  * so a newsletter token never verifies here (no `s`/`k`) and a venue token never
  * verifies as a newsletter one (no `sid`/`ch`).
@@ -89,19 +92,13 @@ export function createVenueNotificationToken({
     return `${payload}.${sign({ secret, payload }).toString('base64url')}`;
 }
 
-/**
- * Verifies a token. Never throws: any problem is a `{ ok: false, reason }`.
- * The signature is compared in constant time against the current secret and, when
- * set, the previous one. A token of the other kind family (newsletter) or with an
- * unknown kind is refused.
- *
- * @param input.token - the raw token from the link
- * @param input.secret - current secret; defaults to `HOSPEDA_NEWSLETTER_HMAC_SECRET`
- * @param input.secretPrev - previous secret; defaults to `HOSPEDA_NEWSLETTER_HMAC_SECRET_PREV`
- * (`null` means none)
- * @returns the subscription/follow id and kind, or the reason it was refused
- */
-export function verifyVenueNotificationToken({
+/** Outcome of the shared signature check of every token of this module. */
+type SignedPayloadResult =
+    | { readonly ok: true; readonly parsed: Record<string, unknown> }
+    | { readonly ok: false; readonly reason: VenueNotificationTokenFailure };
+
+/** Checks length, signature (current and previous secret) and JSON shape of a raw token. */
+function readSignedPayload({
     token,
     secret: secretOverride,
     secretPrev: secretPrevOverride
@@ -109,7 +106,7 @@ export function verifyVenueNotificationToken({
     readonly token: string;
     readonly secret?: string | null;
     readonly secretPrev?: string | null;
-}): VerifyVenueNotificationTokenResult {
+}): SignedPayloadResult {
     const secret =
         secretOverride === undefined ? env.HOSPEDA_NEWSLETTER_HMAC_SECRET : secretOverride;
     const secretPrev =
@@ -139,9 +136,108 @@ export function verifyVenueNotificationToken({
         return { ok: false, reason: 'bad_payload' };
     }
     if (typeof parsed !== 'object' || parsed === null) return { ok: false, reason: 'bad_payload' };
-    const { s, k } = parsed as { s?: unknown; k?: unknown };
+    return { ok: true, parsed: parsed as Record<string, unknown> };
+}
+
+/**
+ * Verifies a token. Never throws: any problem is a `{ ok: false, reason }`.
+ * The signature is compared in constant time against the current secret and, when
+ * set, the previous one. A token of the other kind family (newsletter), a re-arm
+ * token (own verifier below) or an unknown kind is refused.
+ *
+ * @param input.token - the raw token from the link
+ * @param input.secret - current secret; defaults to `HOSPEDA_NEWSLETTER_HMAC_SECRET`
+ * @param input.secretPrev - previous secret; defaults to `HOSPEDA_NEWSLETTER_HMAC_SECRET_PREV`
+ * (`null` means none)
+ * @returns the subscription/follow id and kind, or the reason it was refused
+ */
+export function verifyVenueNotificationToken({
+    token,
+    secret,
+    secretPrev
+}: {
+    readonly token: string;
+    readonly secret?: string | null;
+    readonly secretPrev?: string | null;
+}): VerifyVenueNotificationTokenResult {
+    const signed = readSignedPayload({ token, secret, secretPrev });
+    if (!signed.ok) return signed;
+    const { s, k } = signed.parsed as { s?: unknown; k?: unknown };
     if (typeof s !== 'string' || !UUID_PATTERN.test(s)) return { ok: false, reason: 'bad_payload' };
     const kind = VENUE_NOTIFICATION_TOKEN_KINDS.find((candidate) => candidate === k);
     if (!kind) return { ok: false, reason: 'bad_payload' };
     return { ok: true, id: s, kind };
+}
+
+/** `k` of the re-arm token. It is NOT in {@link VENUE_NOTIFICATION_TOKEN_KINDS}, on purpose. */
+const REARM_KIND = 'venue_event_rearm';
+
+/** Result of {@link verifyVenueEventRearmToken}. */
+export type VerifyVenueEventRearmTokenResult =
+    | { readonly ok: true; readonly id: string; readonly expiresAt: Date }
+    | { readonly ok: false; readonly reason: VenueNotificationTokenFailure | 'expired' };
+
+/**
+ * Builds the signed link token of «Avisame para la próxima fecha» (HOS-2267 OQ-6): it
+ * names ONE `venue_event_subscription` and dies at `expiresAt` (the start of the next
+ * date of the event). Same key as the unsubscribe token, never interchangeable with it:
+ * the kind `venue_event_rearm` is refused by {@link verifyVenueNotificationToken}, and a
+ * plain unsubscribe token has no expiry, so {@link verifyVenueEventRearmToken} refuses it.
+ *
+ * @param input.id - `venue_event_subscription.id`
+ * @param input.expiresAt - instant after which the link no longer works
+ * @param input.secret - signing secret; defaults to `HOSPEDA_NEWSLETTER_HMAC_SECRET`
+ * @returns the `<payload>.<signature>` token (base64url, no padding)
+ * @throws Error when no secret is configured or `id` is not a UUID
+ */
+export function createVenueEventRearmToken({
+    id,
+    expiresAt,
+    secret: secretOverride
+}: {
+    readonly id: string;
+    readonly expiresAt: Date;
+    readonly secret?: string | null;
+}): string {
+    const secret =
+        secretOverride === undefined ? env.HOSPEDA_NEWSLETTER_HMAC_SECRET : secretOverride;
+    if (!secret) throw new Error('Missing HOSPEDA_NEWSLETTER_HMAC_SECRET');
+    if (!UUID_PATTERN.test(id)) throw new Error('Venue notification token id must be a UUID');
+    const payload = Buffer.from(
+        JSON.stringify({ s: id, k: REARM_KIND, x: Math.floor(expiresAt.getTime() / 1000) }),
+        'utf8'
+    ).toString('base64url');
+    return `${payload}.${sign({ secret, payload }).toString('base64url')}`;
+}
+
+/**
+ * Verifies a re-arm token and its expiry. Never throws.
+ *
+ * @param input.token - the raw token from the link
+ * @param input.now - clock injection; the token is expired at or after its `expiresAt`
+ * @param input.secret - current secret; defaults to `HOSPEDA_NEWSLETTER_HMAC_SECRET`
+ * @param input.secretPrev - previous secret; defaults to `HOSPEDA_NEWSLETTER_HMAC_SECRET_PREV`
+ * @returns the subscription id and expiry, or the reason it was refused
+ */
+export function verifyVenueEventRearmToken({
+    token,
+    now = new Date(),
+    secret,
+    secretPrev
+}: {
+    readonly token: string;
+    readonly now?: Date;
+    readonly secret?: string | null;
+    readonly secretPrev?: string | null;
+}): VerifyVenueEventRearmTokenResult {
+    const signed = readSignedPayload({ token, secret, secretPrev });
+    if (!signed.ok) return signed;
+    const { s, k, x } = signed.parsed as { s?: unknown; k?: unknown; x?: unknown };
+    if (typeof s !== 'string' || !UUID_PATTERN.test(s)) return { ok: false, reason: 'bad_payload' };
+    if (k !== REARM_KIND || typeof x !== 'number' || !Number.isFinite(x)) {
+        return { ok: false, reason: 'bad_payload' };
+    }
+    const expiresAt = new Date(x * 1000);
+    if (now.getTime() >= expiresAt.getTime()) return { ok: false, reason: 'expired' };
+    return { ok: true, id: s, expiresAt };
 }

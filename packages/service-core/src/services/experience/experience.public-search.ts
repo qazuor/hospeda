@@ -10,6 +10,7 @@
 
 import {
     buildExperienceCatalogConditions,
+    buildExperienceDestinationCondition,
     buildExperiencePriceConditions,
     buildSearchCondition
 } from '@repo/db';
@@ -68,10 +69,14 @@ export function resolveExperiencePublicSearch({
         includeNoPrice,
         includeAmenities: _includeAmenities,
         includeFeatures: _includeFeatures,
+        destinationId,
         ...scalarFilters
     } = params;
 
+    // HOS-2640: `destinationId` matches the primary AND the additional
+    // destinations, so it rides as an EXISTS condition instead of a scalar.
     const additionalConditions = [
+        ...(destinationId ? [buildExperienceDestinationCondition({ destinationId })] : []),
         ...buildExperienceCatalogConditions({ amenities, features }),
         ...buildExperiencePriceConditions({ minPrice, maxPrice, includeNoPrice })
     ];

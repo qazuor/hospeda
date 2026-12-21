@@ -187,6 +187,20 @@ describe('OwnerPromotion CRUD Schemas', () => {
     });
 
     describe('OwnerPromotionUpdateInputSchema', () => {
+        it('HOS-3178: accepts entityId null (clears the target) and still refuses entityType', () => {
+            // Arrange & Act
+            const clears = OwnerPromotionUpdateInputSchema.safeParse({ entityId: null });
+            const retypes = OwnerPromotionUpdateInputSchema.safeParse({
+                entityId: null,
+                entityType: 'venue'
+            });
+
+            // Assert
+            expect(clears.success).toBe(true);
+            expect(clears.success && clears.data.entityId).toBeNull();
+            expect(retypes.success).toBe(false);
+        });
+
         it('should validate valid update input', () => {
             // Arrange
             const input = createOwnerPromotionUpdateInput();
