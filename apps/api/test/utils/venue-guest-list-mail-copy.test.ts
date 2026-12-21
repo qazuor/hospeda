@@ -53,7 +53,7 @@ describe('resolveVenueGuestListMailCopy', () => {
             closesTime: null,
             partySize: null
         });
-        expect(all).toContain('Parador de Ejemplo canceló tu anotación');
+        expect(all).toContain('Parador de Ejemplo canceló tu reserva');
         expect(all).not.toMatch(/\{\{|\}\}/);
     });
 
@@ -66,7 +66,7 @@ describe('resolveVenueGuestListMailCopy', () => {
             guestName: 'Mariana',
             partySize: 2
         });
-        expect(all).toContain('Mariana canceló su anotación de 2 personas');
+        expect(all).toContain('Mariana canceló su reserva de 2 personas');
     });
 
     it.each([

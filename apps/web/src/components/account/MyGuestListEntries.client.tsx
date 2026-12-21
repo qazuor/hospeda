@@ -97,21 +97,18 @@ export function MyGuestListEntries({ locale }: MyGuestListEntriesProps): JSX.Ele
     const cancelEntry = useCallback(
         async (entry: VenueGuestListMyEntry) => {
             await askConfirm({
-                title: t('account.reservations.cancelTitle', 'Cancelar la anotación'),
+                title: t('account.reservations.cancelTitle', 'Cancelar la reserva'),
                 description: t(
                     'account.reservations.cancelMessage',
                     'Vas a salir de la lista. El local recibe un aviso por email.'
                 ),
-                confirmLabel: t('account.reservations.cancelConfirm', 'Cancelar anotación'),
+                confirmLabel: t('account.reservations.cancelConfirm', 'Cancelar reserva'),
                 cancelLabel: t('account.reservations.keep', 'Mantener'),
                 onConfirm: async () => {
                     const result = await venueGuestListApi.cancelMine({ entryId: entry.id });
                     if (!result.ok) {
                         throw new Error(
-                            t(
-                                'account.reservations.cancelError',
-                                'No pudimos cancelar la anotación.'
-                            )
+                            t('account.reservations.cancelError', 'No pudimos cancelar la reserva.')
                         );
                     }
                     setView((current) =>
@@ -134,7 +131,7 @@ export function MyGuestListEntries({ locale }: MyGuestListEntriesProps): JSX.Ele
                     );
                     addToast({
                         type: 'success',
-                        message: t('account.reservations.cancelled', 'Anotación cancelada.')
+                        message: t('account.reservations.cancelled', 'Reserva cancelada.')
                     });
                 }
             });

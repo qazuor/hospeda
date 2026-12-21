@@ -94,7 +94,7 @@ describe('MyGuestListEntries', () => {
         fireEvent.click(await screen.findByRole('button', { name: /^Cancelar:/ }));
 
         // Act
-        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar anotación' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar reserva' }));
 
         // Assert
         await waitFor(() => expect(mockPost).toHaveBeenCalled());
