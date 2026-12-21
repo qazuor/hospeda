@@ -230,6 +230,45 @@ describe('Public destination reads hide hidden destinations (HOS-3169)', () => {
         });
     });
 
+    describe('reads built on one destination', () => {
+        /** Every public read keyed by a destination id, besides detail and hierarchy. */
+        const subReads = (id: string) => [
+            `${base}/${id}/stats`,
+            `${base}/${id}/summary`,
+            `${base}/${id}/accommodations`,
+            `${base}/${id}/points-of-interest`,
+            `${base}/${id}/weather`
+        ];
+
+        it('serves every read of the public city (control)', async () => {
+            for (const url of subReads(tree.city.id)) {
+                expect({ url, status: (await get(url)).status }).toEqual({ url, status: 200 });
+            }
+        });
+
+        it.each(
+            HIDDEN_KEYS
+        )('answers 404 on every read of a public city under a %s department', async (key) => {
+            const city = tree.cityUnderHidden[key] as Node;
+            for (const url of subReads(city.id)) {
+                expect({ url, status: (await get(url)).status }).toEqual({ url, status: 404 });
+            }
+        });
+    });
+
+    describe('public count (GET /api/v1/public/stats)', () => {
+        it('counts the public destinations only, like the list total', async () => {
+            const list = await getJson(`${base}?pageSize=100`);
+            const stats = await getJson('/api/v1/public/stats');
+            // Province, department and city; no hidden row, no row under a hidden one.
+            expect(slugsOf(list.items)).toEqual(
+                [tree.province.slug, tree.department.slug, tree.city.slug].sort()
+            );
+            expect(list.pagination.total).toBe(3);
+            expect(stats.destinations).toBe(list.pagination.total);
+        });
+    });
+
     describe('children, descendants and ancestors', () => {
         it('children of the province list only the public department', async () => {
             const data = await getJson(`${base}/${tree.province.id}/children`);
