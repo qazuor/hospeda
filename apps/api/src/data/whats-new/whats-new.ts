@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5365
+    {
+        id: '2026-12-19-experience-departures-addons',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EXPERIENCE_OWNER'],
+        section: 'experience',
+        title: {
+            es: 'Publicá salidas con cupo en tus experiencias',
+            en: 'Publish scheduled departures with limited spots for your experiences',
+            pt: 'Publique saídas com vagas limitadas nas suas experiências'
+        },
+        body: {
+            es: 'Con el plan Básico ahora podés contratar el complemento «Salidas con cupo» para publicar salidas programadas con fecha, hora y cupo, hasta 5 salidas próximas. Si ya activaste las salidas, podés sumar «Salidas extra (+5)» para ampliar ese tope de a 5.',
+            en: 'On the Basic plan you can now buy the «Departures with capacity» add-on to publish scheduled departures with a date, time and capacity, up to 5 upcoming departures. Once departures are enabled, you can add «Extra departures (+5)» to raise that cap by 5.',
+            pt: 'No plano Básico, agora você pode contratar o complemento «Saídas com vagas» para publicar saídas programadas com data, horário e vagas, até 5 saídas próximas. Se você já ativou as saídas, pode adicionar «Saídas extras (+5)» para ampliar esse limite de 5 em 5.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5316
     {
         id: '2026-12-16-ai-search-results-preview-venues-experiences',
