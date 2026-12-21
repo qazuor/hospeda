@@ -220,7 +220,7 @@
         "title": "Destinos adicionais",
         "label": "Destinos adicionais",
         "description": "Outros destinos onde esta experiência é oferecida (até {max}, além do destino principal)",
-        "placeholder": "Buscar destinos..."
+        "placeholder": "Pesquisar destinos..."
     },
     "accommodation": {
         "sections": {

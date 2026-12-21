@@ -270,7 +270,7 @@
                     "addAria": "Adicionar o destino escolhido",
                     "remove": "Remover",
                     "removeAria": "Remover {{name}}",
-                    "count": "{{count}} de {{limit}} destinos",
+                    "count": "{{count}} de {{limit}} destinos usados",
                     "limitReached": "Você atingiu o máximo de destinos. Remova um para adicionar outro."
                 },
                 "meetingPoint": "Ponto de encontro",
