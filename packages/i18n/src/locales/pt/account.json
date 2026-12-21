@@ -3064,11 +3064,11 @@
         "cancelling": "Cancelando reserva…",
         "cancelTitle": "Cancelar a reserva",
         "cancelMessage": "Você vai sair da lista. O local recebe um aviso por e-mail.",
-        "cancelConfirm": "Cancelar reserva",
+        "cancelConfirm": "Cancelar a reserva",
         "keep": "Manter",
         "cancelError": "Não conseguimos cancelar a reserva.",
         "cannotCancel": "Dá para cancelar até 2 horas antes do início.",
-        "cancelled": "Reserva cancelada.",
+        "cancelled": "A reserva foi cancelada.",
         "seeVenue": "Ver o local"
     },
     "venueReservations": {
