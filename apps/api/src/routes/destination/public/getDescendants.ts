@@ -44,7 +44,7 @@ export const publicGetDestinationDescendantsRoute = createPublicRoute({
         query?: Record<string, unknown>
     ) => {
         const actor = createGuestActor();
-        const result = await destinationService.getDescendants(actor, {
+        const result = await destinationService.getPublicDescendants(actor, {
             destinationId: params.id as string,
             maxDepth: query?.maxDepth as number | undefined,
             destinationType: query?.destinationType as
