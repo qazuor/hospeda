@@ -1264,5 +1264,11 @@
         "monthlyOnly": "O desconto por indicação vale apenas para planos mensais.",
         "invitedTitle": "Você foi convidado para a Hospeda!",
         "noticeTitle": "Desconto por indicação"
+    },
+    "planOffer": {
+        "name": {
+            "monthly": "{{plan}} — mensal",
+            "annual": "{{plan}} — anual"
+        }
     }
 }
