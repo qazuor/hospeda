@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Data migration: 0246-hos-3170-seo-i18n
+ * Data migration: 0247-hos-3170-seo-i18n
  *
  * HOS-3170: writes English and Portuguese SEO overrides (`seo_i18n`) for the
  * destinations, guides and events whose content HOS-3097 translated (0239).
@@ -31,12 +31,12 @@ import { computeTranslationSourceHash } from '@repo/service-core';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { deterministicFixtureId } from '../utils/deterministicFixtureId.js';
-import payload from './data/0246-hos-3170-seo-translations.json';
+import payload from './data/0247-hos-3170-seo-translations.json';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 /** Ledger identity for this non-destructive, required content migration. */
 export const meta = {
-    name: '0246-hos-3170-seo-i18n',
+    name: '0247-hos-3170-seo-i18n',
     group: 'required',
     destructive: false,
     contentOnly: true,

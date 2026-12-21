@@ -1,5 +1,5 @@
 /**
- * Tests for 0246 (HOS-3170): en/pt SEO overrides for the rows HOS-3097 translated.
+ * Tests for 0247 (HOS-3170): en/pt SEO overrides for the rows HOS-3097 translated.
  *
  * Covers the frozen payload (scope, Spanish sources, per-locale bounds, wording),
  * the dual-write baseline (fresh DB == migrated DB) and the live backfill guards
@@ -19,7 +19,7 @@ import {
     type SeoTranslationEntry,
     seoTranslationPayload,
     up
-} from '../../src/data-migrations/0246-hos-3170-seo-i18n';
+} from '../../src/data-migrations/0247-hos-3170-seo-i18n';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 import { buildCtx, type Live, type Row } from './__helpers__/0239-translations-fake';
 
@@ -36,7 +36,7 @@ function fixture(seedKey: string): Fixture {
     ) as Fixture;
 }
 
-/** The fixture as a live DB holds it before 0246: no seoI18n, no SEO provenance. */
+/** The fixture as a live DB holds it before 0247: no seoI18n, no SEO provenance. */
 function beforeMigration(seedKey: string): Row {
     const { seoI18n: _seoI18n, translationMeta, ...rest } = fixture(seedKey);
     const { seoTitle: _title, seoDescription: _description, ...meta } = translationMeta ?? {};
@@ -53,7 +53,7 @@ function emptyLive(): Live {
 const firstPost = seoTranslationPayload.posts[0] as SeoTranslationEntry;
 const firstEvent = seoTranslationPayload.events[0] as SeoTranslationEntry;
 
-describe('0246 HOS-3170 payload', () => {
+describe('0247 HOS-3170 payload', () => {
     it('should cover exactly the rows HOS-3097 translated', () => {
         expect(seoTranslationPayload.destinations.map(({ seedKey }) => seedKey)).toEqual(
             translationPayload.destinations.map(({ seedKey }) => seedKey)
@@ -130,10 +130,10 @@ describe('0246 HOS-3170 payload', () => {
     });
 });
 
-describe('0246 HOS-3170 baseline (dual-write)', () => {
+describe('0247 HOS-3170 baseline (dual-write)', () => {
     it.each(
         seoTranslationPayload.destinations.map((entry) => [entry.seedKey, entry] as const)
-    )('%s: migrating the pre-0246 row yields the baseline fixture', (seedKey, entry) => {
+    )('%s: migrating the pre-0247 row yields the baseline fixture', (seedKey, entry) => {
         // Arrange
         const before = beforeMigration(seedKey);
 
@@ -157,7 +157,7 @@ describe('0246 HOS-3170 baseline (dual-write)', () => {
     });
 });
 
-describe('0246 HOS-3170 up()', () => {
+describe('0247 HOS-3170 up()', () => {
     it('should declare a content-only migration that needs the new columns', () => {
         expect(meta.contentOnly).toBe(true);
         expect(meta.requiresColumns.map(({ table }) => table).sort()).toEqual([
