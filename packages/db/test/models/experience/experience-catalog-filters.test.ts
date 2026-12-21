@@ -25,6 +25,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildExperienceAmenityIntersectionClause,
     buildExperienceCatalogConditions,
+    buildExperienceDestinationCondition,
     buildExperienceFeatureIntersectionClause,
     buildExperiencePriceConditions
 } from '../../../src/models/experience/experience-catalog-filters';
@@ -152,5 +153,23 @@ describe('buildExperiencePriceConditions (HOS-3052)', () => {
 
     it('keeps a zero lower bound (0 is a bound, not "unset")', () => {
         expect(buildExperiencePriceConditions({ minPrice: 0 }).length).toBeGreaterThan(0);
+    });
+});
+
+describe('buildExperienceDestinationCondition (HOS-2640)', () => {
+    const DESTINATION_ID = '33333333-3333-4333-8333-333333333333';
+
+    it('matches through the join table so additional destinations count, not only experiences.destination_id', () => {
+        const { sql, params } = compile(
+            buildExperienceDestinationCondition({ destinationId: DESTINATION_ID })
+        );
+
+        expect(sql).toContain('EXISTS');
+        expect(sql).toContain('FROM "r_experience_destination"');
+        expect(sql).toContain('"r_experience_destination"."experience_id" = "experiences"."id"');
+        expect(sql).toContain('"r_experience_destination"."destination_id" =');
+        // Must NOT read the denormalized primary: that would hide additional destinations.
+        expect(sql).not.toContain('"experiences"."destination_id"');
+        expect(params).toEqual([DESTINATION_ID]);
     });
 });

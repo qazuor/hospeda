@@ -37,6 +37,7 @@ export const DestinationSelectField = React.forwardRef<
     // Extract configuration with defaults
     const {
         multiple = false,
+        maxItems,
         searchMode = 'client',
         clearable = true,
         minCharToSearch = 3,
@@ -59,6 +60,7 @@ export const DestinationSelectField = React.forwardRef<
             loadByIdsFn: loadDestinationsByIdsCallback,
             loadAllFn: searchMode === 'client' ? loadAllDestinationsCallback : undefined,
             multiple,
+            maxItems,
             searchable: true,
             clearable,
             minSearchLength: minCharToSearch,

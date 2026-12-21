@@ -269,6 +269,7 @@ export const LISTING_SECTIONS = {
                 'richDescription',
                 'type',
                 'destinationId',
+                'additionalDestinationIds',
                 'refreshSlugFromName',
                 'adminInfo',
                 'tags',

@@ -312,6 +312,13 @@ function buildExperiencePatchFields({
 }: VerticalPatchFieldsArgs): Record<string, unknown> {
     const payload: Record<string, unknown> = {};
 
+    // HOS-2640: the replace-list semantics of the API mean `[]` is a real clear,
+    // so the key ships whenever the list differs, empty or not. Compared as an
+    // ordered list: a reorder is a harmless redundant send, never a lost edit.
+    if (!sameStringList(current.additionalDestinationIds, baseline.additionalDestinationIds)) {
+        payload.additionalDestinationIds = [...current.additionalDestinationIds];
+    }
+
     if (current.isPriceOnRequest !== baseline.isPriceOnRequest) {
         payload.isPriceOnRequest = current.isPriceOnRequest;
     }

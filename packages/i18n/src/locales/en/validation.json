@@ -3026,6 +3026,11 @@
         "required": "El exchange rates es obligatorio"
     },
     "experience": {
+        "additionalDestinationIds": {
+            "duplicated": "Additional destinations cannot be repeated",
+            "invalidUuid": "The additional destination ID must be a valid UUID",
+            "tooMany": "An experience can have at most 4 additional destinations (5 in total with the primary one)"
+        },
         "amenityIds": {
             "invalidUuid": "El ID de servicio debe ser un UUID válido"
         },

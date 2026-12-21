@@ -377,7 +377,10 @@ export type BaseEntitySelectFieldConfig = {
 /**
  * Destination select field specific configuration
  */
-export type DestinationSelectFieldConfig = BaseEntitySelectFieldConfig;
+export type DestinationSelectFieldConfig = BaseEntitySelectFieldConfig & {
+    /** Maximum number of selected values (multiple mode). The picker stops adding past it. */
+    maxItems?: number;
+};
 
 /**
  * User select field specific configuration
