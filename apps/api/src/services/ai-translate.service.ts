@@ -40,6 +40,7 @@ import {
     i18nColumn,
     type TranslatableEntityType
 } from './translation/translatable-entities.js';
+import { shouldTranslatePair } from './translation/translation-pair-refresh.js';
 import {
     type TranslationPairWrite,
     type WriteTranslationPairsResult,
@@ -100,6 +101,14 @@ export interface TranslateEntityInput {
      * paths manage idempotency themselves).
      */
     onlyMissing?: boolean;
+    /**
+     * With {@link onlyMissing}, also treat a STALE machine pair as missing
+     * (HOS-3199): `autoTranslated: true` with a `sourceHash` that differs from
+     * the hash of the current source value in {@link fields}. MANUAL pairs and
+     * filled pairs without meta are still never touched. Only the admin batch
+     * sets it; the single-entity routes keep filling gaps only.
+     */
+    refreshStale?: boolean;
     /**
      * `"field:locale"` pairs never sent to the provider (HOS-2658). The metered
      * runner fills it with the MANUAL pairs so no paid call is made for a
@@ -635,7 +644,14 @@ async function translateFieldWithRetry(
  * @returns Translation results with usage metadata.
  */
 export async function translateEntity(input: TranslateEntityInput): Promise<TranslateEntityResult> {
-    const { entityType, entityId, fields, sourceLocale = 'es', onlyMissing = false } = input;
+    const {
+        entityType,
+        entityId,
+        fields,
+        sourceLocale = 'es',
+        onlyMissing = false,
+        refreshStale = false
+    } = input;
     const targetLocales =
         input.targetLocales ?? CONTENT_LOCALES.filter((locale) => locale !== sourceLocale);
 
@@ -658,6 +674,9 @@ export async function translateEntity(input: TranslateEntityInput): Promise<Tran
         if (!fieldValue || fieldValue.trim().length === 0) {
             continue;
         }
+        const currentSourceHash = existing
+            ? computeTranslationSourceHash({ text: fieldValue }).hash
+            : '';
 
         for (const locale of targetLocales) {
             // Never translate the source into itself.
@@ -672,13 +691,19 @@ export async function translateEntity(input: TranslateEntityInput): Promise<Tran
             ) {
                 continue;
             }
-            // Skip locales already filled when translating only the gaps.
-            // Trim guards against whitespace-only values counting as "filled".
-            if (existing?.values[fieldType]?.[locale]?.trim()) {
-                continue;
-            }
-            // ...and MANUAL pairs, empty ones included (AC-31).
-            if (existing?.manualPairs.has(`${fieldType}:${locale}`)) {
+            // When translating only the gaps, skip filled pairs (a whitespace-only
+            // value is not "filled") and MANUAL pairs, empty ones included
+            // (AC-31). With `refreshStale` a stale machine pair is a gap too
+            // (HOS-3199).
+            if (
+                existing &&
+                !shouldTranslatePair({
+                    value: existing.values[fieldType]?.[locale],
+                    pairMeta: existing.meta?.[fieldType]?.[locale],
+                    currentSourceHash,
+                    refreshStale
+                })
+            ) {
                 continue;
             }
             // Skip pairs the caller excluded (MANUAL pairs) before any provider call.
@@ -750,21 +775,21 @@ export async function translateEntity(input: TranslateEntityInput): Promise<Tran
 }
 
 /**
- * Reads the current i18n values and the MANUAL pairs of an entity.
+ * Reads the current i18n values and the `translationMeta` of an entity.
  *
  * Used by {@link translateEntity} when `onlyMissing` is set, to decide which
- * (field, locale) pairs already have content, or are MANUAL, and can be skipped.
+ * (field, locale) pairs already have content, are MANUAL, or are stale
+ * machine translations (see `shouldTranslatePair`).
  *
  * @returns Object with `values` (fieldType → { locale → value } for non-empty
- *   i18n columns) and `manualPairs` (`"field:locale"` keys whose
- *   `translationMeta` says `autoTranslated: false`).
+ *   i18n columns) and the stored `meta` (`null` when the row has none).
  */
 async function loadExistingTranslations(
     entityType: TranslatableEntityType,
     entityId: string
 ): Promise<{
     values: Record<string, Partial<Record<ContentLocale, string>>>;
-    manualPairs: ReadonlySet<string>;
+    meta: TranslationMeta | null;
 }> {
     const table = getEntityTable(entityType);
     const i18nColumnMap = I18N_COLUMN_MAP[entityType];
@@ -794,13 +819,7 @@ async function loadExistingTranslations(
         }
     }
     const meta = (existingRow.translationMeta ?? null) as TranslationMeta | null;
-    const manualPairs = new Set<string>();
-    for (const [fieldType, locales] of Object.entries(meta ?? {})) {
-        for (const [locale, pair] of Object.entries(locales ?? {})) {
-            if (pair?.autoTranslated === false) manualPairs.add(`${fieldType}:${locale}`);
-        }
-    }
-    return { values, manualPairs };
+    return { values, meta };
 }
 
 /**
@@ -1031,6 +1050,30 @@ export async function applyManualOverride(
 }
 
 /**
+ * Reads the stored translation of one target pair from a loaded row: SEO
+ * fields from `seoI18n.<locale>.<key>` (HOS-3189), the rest from the field's
+ * i18n column.
+ *
+ * @returns The stored value, `''` when absent.
+ */
+function readTranslatedValue({
+    row,
+    field,
+    column,
+    locale
+}: {
+    readonly row: Readonly<Record<string, unknown>>;
+    readonly field: string;
+    readonly column: string;
+    readonly locale: (typeof TARGET_LOCALES)[number];
+}): string {
+    if (isSeoTranslatableField(field)) {
+        return readSeoTranslatedText({ seoI18n: row[SEO_I18N_COLUMN], field, locale }).text;
+    }
+    return (row[column] as I18nText | null | undefined)?.[locale] ?? '';
+}
+
+/**
  * Batch translates entities of a given type.
  * Processes entities in pages with concurrency control.
  *
@@ -1104,24 +1147,23 @@ export async function batchTranslate(input: BatchTranslateInput): Promise<BatchT
                     return { entityId: entity.id, status: 'skipped' };
                 }
 
-                // Idempotency: skip when every translatable field already has all
-                // target locales populated (AC-13 — no redundant cost on re-runs).
-                const fullyTranslated = Object.keys(fieldValues).every((field) => {
-                    if (isSeoTranslatableField(field)) {
-                        return TARGET_LOCALES.every(
-                            (locale) =>
-                                readSeoTranslatedText({
-                                    seoI18n: row[SEO_I18N_COLUMN],
-                                    field,
-                                    locale
-                                }).text.trim() !== ''
-                        );
-                    }
+                // Idempotency: skip when no target pair needs work (AC-13 — no
+                // redundant cost on re-runs). A pair needs work when it is empty
+                // or a STALE machine translation (HOS-3199); a MANUAL pair, empty
+                // or not, and a filled pair without meta never do.
+                const meta = (row.translationMeta ?? null) as TranslationMeta | null;
+                const fullyTranslated = Object.entries(fieldValues).every(([field, source]) => {
                     const col = i18nColumnMap[field];
                     if (!col) return false;
-                    const value = row[col] as I18nText | null;
-                    return (
-                        Boolean(value) && TARGET_LOCALES.every((locale) => Boolean(value?.[locale]))
+                    const currentSourceHash = computeTranslationSourceHash({ text: source }).hash;
+                    return TARGET_LOCALES.every(
+                        (locale) =>
+                            !shouldTranslatePair({
+                                value: readTranslatedValue({ row, field, column: col, locale }),
+                                pairMeta: meta?.[field]?.[locale],
+                                currentSourceHash,
+                                refreshStale: true
+                            })
                     );
                 });
                 if (fullyTranslated) {
@@ -1132,13 +1174,16 @@ export async function batchTranslate(input: BatchTranslateInput): Promise<BatchT
                 // pairs that already hold a value or are MANUAL before any paid
                 // call (HOS-3189): without it, adding the SEO fields would have
                 // re-translated every already-translated field of each row whose
-                // SEO override was the only gap — and overwritten an SEO override
-                // typed in the SeoEditor, which records no `translationMeta`.
+                // SEO override was the only gap. `refreshStale` re-translates a
+                // machine pair whose Spanish changed (HOS-3199); an SEO value
+                // typed in the SeoEditor is MANUAL since HOS-3199, and one typed
+                // before it has no meta, so neither is ever touched.
                 const translateResult = await translateEntity({
                     entityType,
                     entityId: entity.id,
                     fields: fieldValues,
-                    onlyMissing: true
+                    onlyMissing: true,
+                    refreshStale: true
                 });
 
                 await persistTranslations(

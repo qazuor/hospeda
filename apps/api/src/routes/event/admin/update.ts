@@ -11,6 +11,7 @@ import {
 } from '@repo/schemas';
 import { EventService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { prepareStaffSeoI18nPairs } from '../../../services/translation/staff-seo-i18n-pairs';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -42,6 +43,12 @@ export const adminUpdateEventRoute = createAdminRoute({
         const { id } = params;
         const data = body as EventUpdateInput;
 
+        // HOS-3199: a SeoEditor `seoI18n` edit is recorded as MANUAL pairs.
+        const seoPairs = await prepareStaffSeoI18nPairs({
+            entityType: 'event',
+            entityId: id as string,
+            body
+        });
         const result = await eventService.update(actor, id as string, data);
 
         if (result.error) {
@@ -55,6 +62,7 @@ export const adminUpdateEventRoute = createAdminRoute({
             );
         }
 
-        return result.data;
+        const { entity } = await seoPairs.apply({ updated: result.data });
+        return entity;
     }
 });
