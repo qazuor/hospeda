@@ -9,8 +9,13 @@ import { ServiceError } from '../../../types';
  */
 export const ADDON_LISTING_SOFT_DELETED = 'ADDON_LISTING_SOFT_DELETED' as const;
 
-/** Whether the error is the verticals `ListingNotFoundError` (matched by name, as elsewhere). */
-function isListingNotFound(error: unknown): boolean {
+/**
+ * Whether the error is the verticals `ListingNotFoundError` (matched by name, as elsewhere).
+ *
+ * @param error - Anything thrown
+ * @returns True when the listing a port resolved no longer exists
+ */
+export function isListingNotFound(error: unknown): boolean {
     return error instanceof Error && error.name === 'ListingNotFoundError';
 }
 

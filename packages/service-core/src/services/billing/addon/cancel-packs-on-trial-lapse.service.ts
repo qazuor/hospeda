@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import { getDb } from '@repo/db';
+import { addonInstances, and, eq, getDb, sql, trials } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
@@ -12,8 +11,10 @@ import {
     cancelAddonComplementsAtProvider,
     emitAddonCoverageRemoved
 } from './addon-instance-a5.js';
-import { findOrphanhoodCandidates, isAddonInstanceOrphaned } from './addon-orphanhood.js';
+import { isListingNotFound } from './addon-listing-soft-deleted.js';
+import { isAddonInstanceOrphaned } from './addon-orphanhood.js';
 import type { AddonOrphanhoodPorts } from './addon-orphanhood-ports.js';
+import { findTrialLapseCandidates, findTrialLapseCover } from './trial-lapse-pack-candidates.js';
 import { enqueueTrialLapsedPacksNotice } from './trial-lapsed-packs-notice.js';
 
 const logger = createLogger('cancel-packs-on-trial-lapse');
@@ -32,13 +33,24 @@ export interface CancelPacksOnTrialLapsePorts extends AddonProviderCancellationP
     readonly billingFacts?: BillingFactSink;
 }
 
-/** What the lapse cancelled. */
+/** What the lapse did to the owner's packs. */
 export interface CancelPacksOnTrialLapseResult {
-    /** Instances that were orphaned and cancelled by A5. */
+    /** Packs cancelled by A5. */
     readonly cancelled: number;
-    /** Instances the owner's act examined and left alone (a plan or a grant still holds them). */
+    /** Packs left alone because a plan, a grant, a checkout or another trial still holds them. */
     readonly kept: number;
+    /** Packs skipped because their listing no longer resolves. */
+    readonly skipped: number;
+    /** Packs whose own act failed and rolled back alone; the retry pass picks them up. */
+    readonly failed: number;
+    /** Provider cancellations that did not go through (the sweep retries those). */
+    readonly providerFailures: number;
 }
+
+type PackOutcome =
+    | { readonly kind: 'CANCELLED'; readonly addon: CancelledAddon }
+    | { readonly kind: 'KEPT' }
+    | { readonly kind: 'SKIPPED' };
 
 /**
  * HOS-3206: when a trial lapses without a plan, cancels every pack the owner holds in that
@@ -47,17 +59,17 @@ export interface CancelPacksOnTrialLapseResult {
  * provider authorization is cancelled after the commit. It never refunds: the refund flow is
  * only entered by `REVOCATION`, and this act uses `OTHER_CAUSE`.
  *
- * The orphanhood predicate is the gate (B/16 §4.2): an instance is cancelled only when NO live
- * principal and NO live anchor holds the `(owner, vertical)`, so an owner who activated a plan
- * before the trial ended keeps every pack (AC-4). Idempotent: a second run finds nothing live.
- * After the commit: coverage notices, the provider call, the analytics fact, and the localized
- * mail, in that order, each failing alone.
+ * State-driven and idempotent: it reads what is live NOW, so the expiry callback and the cron's
+ * retry pass both call it and a second call finds nothing. Each pack is its own savepoint: one
+ * failing pack rolls back alone. A pack is kept while a live principal (including a checkout in
+ * progress or a courtesy pause), a running trial in any vertical it covers, or a live grant
+ * holds it (S1, S2, AC-4). One localized mail names every pack cancelled in the act.
  *
  * @param input.userId - The owner whose trial lapsed
  * @param input.vertical - The vertical of the trial
  * @param input.now - The instant of the act; defaults to the ports' clock
  * @param ports - A5 ports, provider ports and coverage notices
- * @returns How many packs were cancelled and how many were left alone
+ * @returns How many packs were cancelled, kept, skipped and failed
  */
 export async function cancelPacksOnTrialLapse(
     input: { readonly userId: string; readonly vertical: string; readonly now?: Date },
@@ -65,43 +77,57 @@ export async function cancelPacksOnTrialLapse(
 ): Promise<CancelPacksOnTrialLapseResult> {
     const parsed = inputSchema.parse(input);
     const now = parsed.now ?? ports.clock.now();
-    const { cancelled, kept } = await getDb().transaction(async (tx) => {
-        // No subscription left the live rows here, so the sentinel id matches no VERTICAL_SUBSCRIPTION
-        // target: only the owner-scoped groups (LISTING of the vertical, USER/GLOBAL) are reached.
-        const { candidates } = await findOrphanhoodCandidates(
-            {
-                tx,
-                leftRow: {
-                    id: randomUUID(),
-                    userId: parsed.userId,
-                    vertical: parsed.vertical,
-                    predecessorId: null
-                }
-            },
+    const done: CancelledAddon[] = [];
+    let kept = 0;
+    let skipped = 0;
+    let failed = 0;
+    await getDb().transaction(async (tx) => {
+        const found = await findTrialLapseCandidates(
+            { tx, userId: parsed.userId, vertical: parsed.vertical },
             ports.orphanhood
         );
-        const done: CancelledAddon[] = [];
-        let left = 0;
-        for (const candidate of candidates) {
-            const orphaned = await isAddonInstanceOrphaned(
-                { tx, instance: candidate, scopeType: candidate.scopeType },
-                ports.orphanhood
-            );
-            if (!orphaned) {
-                left++;
-                continue;
+        skipped += found.skipped;
+        for (const candidate of found.candidates) {
+            try {
+                const outcome = await tx.transaction(async (savepoint): Promise<PackOutcome> => {
+                    const cover = await findTrialLapseCover({
+                        tx: savepoint,
+                        userId: parsed.userId,
+                        verticals: candidate.coverVerticals
+                    });
+                    if (cover !== null) return { kind: 'KEPT' };
+                    const orphaned = await isAddonInstanceOrphaned(
+                        { tx: savepoint, instance: candidate, scopeType: candidate.scopeType },
+                        ports.orphanhood
+                    );
+                    if (!orphaned) return { kind: 'KEPT' };
+                    const result = await applyA5(
+                        {
+                            tx: savepoint,
+                            instanceId: candidate.id,
+                            clause: 'ORPHANED',
+                            now,
+                            s21Cause: 'OTHER_CAUSE'
+                        },
+                        ports.orphanhood
+                    );
+                    return result.outcome === 'CANCELLED'
+                        ? { kind: 'CANCELLED', addon: result.addon }
+                        : { kind: 'KEPT' };
+                });
+                if (outcome.kind === 'CANCELLED') done.push(outcome.addon);
+                else if (outcome.kind === 'KEPT') kept++;
+            } catch (error) {
+                if (isListingNotFound(error)) skipped++;
+                else failed++;
+                logger.error(
+                    {
+                        instanceId: candidate.id,
+                        error: error instanceof Error ? error.message : error
+                    },
+                    'A pack of a lapsed trial could not be cancelled; the retry pass will try again'
+                );
             }
-            const result = await applyA5(
-                {
-                    tx,
-                    instanceId: candidate.id,
-                    clause: 'ORPHANED',
-                    now,
-                    s21Cause: 'OTHER_CAUSE'
-                },
-                ports.orphanhood
-            );
-            if (result.outcome === 'CANCELLED') done.push(result.addon);
         }
         if (done.length > 0)
             await enqueueTrialLapsedPacksNotice({
@@ -110,25 +136,69 @@ export async function cancelPacksOnTrialLapse(
                 vertical: parsed.vertical,
                 instanceIds: done.map((addon) => addon.instanceId)
             });
-        return { cancelled: done, kept: left };
     });
-    if (cancelled.length === 0) return { cancelled: 0, kept };
-    await emitAddonCoverageRemoved({
-        cancelled,
-        coverageNotices: ports.coverageNotices,
-        end: {
-            path: 'ORPHANED',
-            actorKind: 'SYSTEM',
-            billingFacts: ports.billingFacts,
-            listing: ports.orphanhood.listing
-        },
-        beforeFacts: async () => {
-            await cancelAddonComplementsAtProvider({ cancelled }, ports);
-        }
-    });
-    logger.info(
-        { userId: parsed.userId, vertical: parsed.vertical, cancelled: cancelled.length },
-        'Packs cancelled because the trial lapsed without a plan'
-    );
-    return { cancelled: cancelled.length, kept };
+    let providerFailures = 0;
+    if (done.length > 0) {
+        await emitAddonCoverageRemoved({
+            cancelled: done,
+            coverageNotices: ports.coverageNotices,
+            end: {
+                path: 'ORPHANED',
+                actorKind: 'SYSTEM',
+                billingFacts: ports.billingFacts,
+                listing: ports.orphanhood.listing
+            },
+            beforeFacts: async () => {
+                const { results } = await cancelAddonComplementsAtProvider(
+                    { cancelled: done },
+                    ports
+                );
+                providerFailures = results.filter(
+                    (result) => result.cancelCall === 'FAILED'
+                ).length;
+            }
+        });
+        logger.info(
+            {
+                userId: parsed.userId,
+                vertical: parsed.vertical,
+                cancelled: done.length,
+                providerFailures
+            },
+            'Packs cancelled because the trial lapsed without a plan'
+        );
+    }
+    return { cancelled: done.length, kept, skipped, failed, providerFailures };
+}
+
+/**
+ * The retry pass of HOS-3206: `(owner, vertical)` pairs whose trial expired inside the lookback
+ * and whose owner still has a live pack. It is state-driven on purpose: whatever the expiry
+ * callback missed (a crash, a provider outage, a failed pack) shows up here again, and a pair
+ * whose packs a plan holds is simply examined and kept.
+ *
+ * @param input.now - The instant the lookback is counted from
+ * @param input.lookbackDays - How far back an expiry still counts
+ * @param input.limit - Most pairs returned, most recent expiry first
+ * @returns The pairs to hand to {@link cancelPacksOnTrialLapse}
+ */
+export async function findLapsedTrialsWithLivePacks(input: {
+    readonly now: Date;
+    readonly lookbackDays: number;
+    readonly limit: number;
+}): Promise<readonly { readonly userId: string; readonly vertical: string }[]> {
+    const since = new Date(input.now.getTime() - input.lookbackDays * 86_400_000);
+    return getDb()
+        .select({ userId: trials.userId, vertical: trials.vertical })
+        .from(trials)
+        .where(
+            and(
+                eq(trials.status, 'TRIAL_EXPIRED'),
+                sql`${trials.endsAt} >= ${since}`,
+                sql`${trials.endsAt} <= ${input.now}`,
+                sql`exists (select 1 from ${addonInstances} where ${addonInstances.ownerId} = ${trials.userId} and ${addonInstances.status} in ('PENDING_AUTHORIZATION', 'ACTIVE'))`
+            )
+        )
+        .orderBy(sql`${trials.endsAt} desc`)
+        .limit(input.limit);
 }
