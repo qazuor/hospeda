@@ -1,4 +1,4 @@
-import { eq, idempotencyKeys, payments, refundCalls, refunds, users } from '@repo/db';
+import { asc, eq, idempotencyKeys, payments, refundCalls, refunds, sql, users } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { creditPayment } from '../../../../src/services/billing/payment/credit-payment.service.js';
 import { requestRefund } from '../../../../src/services/billing/refund/request-refund.service.js';
@@ -53,11 +53,26 @@ export async function refundConfirmFixture(amount = 10000, refundAmount = amount
     return { fixture, payment, charge, actor, refundId: request.refundId };
 }
 
-/** Reads rows belonging to one refund, independent of unrelated database fixtures. */
+/**
+ * Reads rows belonging to one refund, independent of unrelated database fixtures.
+ *
+ * Calls come back in the order they were issued. `persistCall` stamps `created_at` from the
+ * injected clock, which a test fixes, so several calls share one instant and `created_at` alone
+ * cannot order them; `id` is a random UUID. The key `refund:<id>:<n>` carries the issue sequence,
+ * so ties break on its length first (so `:10` sorts after `:9`) and then on the key itself.
+ */
 export async function refundConfirmRows(refundId: string) {
     const db = getServiceTestDb();
     const [refund] = await db.select().from(refunds).where(eq(refunds.id, refundId));
-    const calls = await db.select().from(refundCalls).where(eq(refundCalls.refundId, refundId));
+    const calls = await db
+        .select()
+        .from(refundCalls)
+        .where(eq(refundCalls.refundId, refundId))
+        .orderBy(
+            asc(refundCalls.createdAt),
+            asc(sql`length(${refundCalls.idempotencyKey})`),
+            asc(refundCalls.idempotencyKey)
+        );
     const keys = await db
         .select()
         .from(idempotencyKeys)
