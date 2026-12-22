@@ -1,8 +1,11 @@
 /**
- * Unit tests for the SeoEditor MANUAL pair write (HOS-3199).
+ * Unit tests for the SeoEditor `seoI18n` write (HOS-3199, HOS-3201).
  *
- * The writer is mocked; the pre-update read and the post-write re-read are
- * mocked at `getDb().select(...)...limit()`, in that order.
+ * The writer is mocked, and `withServiceTransaction` runs its callback with a
+ * fake transaction whose `select(...).from(...).where(...)` answers the locked
+ * read (`.for('update')`) and the re-read (`.limit(1)`). The real database
+ * path — rollback included — is covered by
+ * `test/integration/translation/seo-editor-pairs.test.ts`.
  */
 import { computeTranslationSourceHash } from '@repo/service-core';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
@@ -23,9 +26,27 @@ vi.mock('@repo/db/schemas', () => ({
 }));
 vi.mock('../translation-pair-writer.js', () => ({ writeTranslationPairs: vi.fn() }));
 
-const { getDb } = await import('@repo/db');
+const forUpdate = vi.fn();
+const limit = vi.fn();
+const fakeTx = {
+    select: vi.fn().mockReturnValue({
+        from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({ for: forUpdate, limit })
+        })
+    })
+};
+const withServiceTransaction = vi.fn(async (fn: (ctx: unknown) => Promise<unknown>) =>
+    fn({ tx: fakeTx, hookState: {} })
+);
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/service-core')>()),
+    withServiceTransaction: (fn: (ctx: unknown) => Promise<unknown>) => withServiceTransaction(fn)
+}));
+
 const { writeTranslationPairs } = await import('../translation-pair-writer.js');
-const { diffSeoI18nPairs, prepareStaffSeoI18nPairs } = await import('../staff-seo-i18n-pairs.js');
+const { diffSeoI18nPairs, mergeSeoI18nPatch, updateWithStaffSeoI18n } = await import(
+    '../staff-seo-i18n-pairs.js'
+);
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const ES_SEO = {
@@ -35,21 +56,8 @@ const ES_SEO = {
 };
 const EN_AI_TITLE = 'Colón, Entre Ríos: beaches, hot springs and more';
 const EN_TYPED_TITLE = 'Colón: river beaches and hot springs in Entre Ríos';
-const PT_TITLE = 'Colón, Entre Ríos: praias, termas e muito mais';
-const STORED = { en: { title: EN_AI_TITLE }, pt: { title: PT_TITLE } };
-
-const limit = vi.fn();
-
-function mockDb(...rows: Array<Record<string, unknown> | undefined>): void {
-    for (const row of rows) limit.mockResolvedValueOnce(row ? [row] : []);
-    (getDb as Mock).mockReturnValue({
-        select: vi.fn().mockReturnValue({
-            from: vi.fn().mockReturnValue({
-                where: vi.fn().mockReturnValue({ limit })
-            })
-        })
-    });
-}
+const PT_AI_TITLE = 'Colón, Entre Ríos: praias, termas e muito mais';
+const STORED = { en: { title: EN_AI_TITLE }, pt: { title: PT_AI_TITLE } };
 
 function writes(): Array<Record<string, unknown>> {
     return (writeTranslationPairs as Mock).mock.calls[0]?.[0]?.writes ?? [];
@@ -57,11 +65,43 @@ function writes(): Array<Record<string, unknown>> {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    forUpdate.mockReset();
     limit.mockReset();
     (writeTranslationPairs as Mock).mockResolvedValue({
         written: [],
         skippedManual: [],
         found: true
+    });
+});
+
+describe('mergeSeoI18nPatch', () => {
+    it('keeps a locale the body does not carry exactly as stored (HOS-3201 race)', () => {
+        // Act: the editor saves `en`; `pt` was filled by the batch after the page loaded.
+        const { seoI18n } = mergeSeoI18nPatch({
+            stored: STORED,
+            sent: { en: { title: EN_TYPED_TITLE } }
+        });
+
+        // Assert
+        expect(seoI18n).toEqual({ en: { title: EN_TYPED_TITLE }, pt: { title: PT_AI_TITLE } });
+    });
+
+    it("keeps an uncarried key, clears a key sent as '' and a locale sent as null", () => {
+        // Act
+        const { seoI18n } = mergeSeoI18nPatch({
+            stored: { en: { title: EN_AI_TITLE, description: 'x'.repeat(80) }, pt: STORED.pt },
+            sent: { en: { title: '' }, pt: null }
+        });
+
+        // Assert
+        expect(seoI18n).toEqual({
+            en: { title: '', description: 'x'.repeat(80) },
+            pt: { title: '' }
+        });
+    });
+
+    it('clears everything for a null seoI18n', () => {
+        expect(mergeSeoI18nPatch({ stored: STORED, sent: null }).seoI18n).toBeNull();
     });
 });
 
@@ -79,34 +119,32 @@ describe('diffSeoI18nPairs', () => {
             { field: 'seoTitle', locale: 'pt', value: '' }
         ]);
     });
-
-    it('treats a null seoI18n as clearing every stored pair', () => {
-        // Act / Assert
-        expect(diffSeoI18nPairs({ before: STORED, sent: null })).toHaveLength(2);
-    });
 });
 
-describe('prepareStaffSeoI18nPairs', () => {
-    it('records MANUAL meta only for the pair the SeoEditor changed', async () => {
-        // Arrange: editing `en`; the editor resends the stored `pt` untouched.
+describe('updateWithStaffSeoI18n', () => {
+    it('merges, updates in the transaction and records MANUAL only the edited pair', async () => {
+        // Arrange
+        forUpdate.mockResolvedValueOnce([{ seoI18n: STORED }]);
         const reread = {
-            seoI18n: { en: { title: EN_TYPED_TITLE }, pt: { title: PT_TITLE } },
+            seoI18n: { en: { title: EN_TYPED_TITLE }, pt: { title: PT_AI_TITLE } },
             translationMeta: { seoTitle: { en: { autoTranslated: false } } }
         };
-        mockDb({ seoI18n: STORED }, reread);
-        const body = { seoI18n: { en: { title: EN_TYPED_TITLE }, pt: { title: PT_TITLE } } };
+        limit.mockResolvedValueOnce([reread]);
+        const update = vi.fn().mockResolvedValue({ data: { id: ID, seo: ES_SEO } });
 
         // Act
-        const pairs = await prepareStaffSeoI18nPairs({
+        const result = await updateWithStaffSeoI18n({
             entityType: 'destination',
             entityId: ID,
-            body
-        });
-        const { entity, written } = await pairs.apply({
-            updated: { id: ID, seo: ES_SEO, seoI18n: body.seoI18n }
+            body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
+            update
         });
 
         // Assert
+        expect(update).toHaveBeenCalledWith({
+            data: { seoI18n: { en: { title: EN_TYPED_TITLE }, pt: { title: PT_AI_TITLE } } },
+            ctx: expect.objectContaining({ tx: fakeTx })
+        });
         expect(writes()).toEqual([
             {
                 field: 'seoTitle',
@@ -116,63 +154,60 @@ describe('prepareStaffSeoI18nPairs', () => {
                 sourceHash: computeTranslationSourceHash({ text: ES_SEO.title }).hash
             }
         ]);
-        expect(written).toHaveLength(1);
-        expect(entity).toMatchObject({ id: ID, ...reread });
+        expect((writeTranslationPairs as Mock).mock.calls[0]?.[0]?.tx).toBe(fakeTx);
+        expect(result.data).toMatchObject({ id: ID, ...reread });
     });
 
-    it('records a cleared value as a MANUAL empty pair', async () => {
-        // Arrange: `pt` cleared; the editor sends only `en`.
-        mockDb({ seoI18n: STORED }, { seoI18n: { en: { title: EN_AI_TITLE } } });
-        const body = { seoI18n: { en: { title: EN_AI_TITLE } } };
-
-        // Act
-        const pairs = await prepareStaffSeoI18nPairs({
-            entityType: 'destination',
-            entityId: ID,
-            body
-        });
-        await pairs.apply({ updated: { id: ID, seo: ES_SEO } });
-
-        // Assert
-        expect(writes()).toEqual([
-            expect.objectContaining({
-                field: 'seoTitle',
-                locale: 'pt',
-                value: '',
-                origin: 'manual'
-            })
-        ]);
-    });
-
-    it('does nothing, not even a read, when the body carries no seoI18n', async () => {
+    it('returns the service error and writes no pair when the update is refused', async () => {
         // Arrange
-        mockDb();
+        forUpdate.mockResolvedValueOnce([]);
+        const refused = { error: { code: 'NOT_FOUND', message: 'Destination not found' } };
+        const update = vi.fn().mockResolvedValue(refused);
 
         // Act
-        const pairs = await prepareStaffSeoI18nPairs({
+        const result = await updateWithStaffSeoI18n({
             entityType: 'destination',
             entityId: ID,
-            body: { seo: ES_SEO }
+            body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
+            update
         });
-        const { entity } = await pairs.apply({ updated: { id: ID } });
 
         // Assert
-        expect(limit).not.toHaveBeenCalled();
+        expect(result).toBe(refused);
         expect(writeTranslationPairs).not.toHaveBeenCalled();
-        expect(entity).toEqual({ id: ID });
     });
 
-    it('writes nothing when the sent seoI18n equals the stored one', async () => {
+    it('takes the plain path, with no transaction and no read, without seoI18n', async () => {
         // Arrange
-        mockDb({ seoI18n: STORED });
+        const update = vi.fn().mockResolvedValue({ data: { id: ID } });
 
         // Act
-        const pairs = await prepareStaffSeoI18nPairs({
+        const result = await updateWithStaffSeoI18n({
             entityType: 'destination',
             entityId: ID,
-            body: { seoI18n: STORED }
+            body: { seo: ES_SEO },
+            update
         });
-        await pairs.apply({ updated: { id: ID, seo: ES_SEO } });
+
+        // Assert
+        expect(update).toHaveBeenCalledWith({ data: { seo: ES_SEO }, ctx: undefined });
+        expect(withServiceTransaction).not.toHaveBeenCalled();
+        expect(writeTranslationPairs).not.toHaveBeenCalled();
+        expect(result).toEqual({ data: { id: ID } });
+    });
+
+    it('writes nothing when the merge changes no pair', async () => {
+        // Arrange
+        forUpdate.mockResolvedValueOnce([{ seoI18n: STORED }]);
+        const update = vi.fn().mockResolvedValue({ data: { id: ID, seo: ES_SEO } });
+
+        // Act
+        await updateWithStaffSeoI18n({
+            entityType: 'destination',
+            entityId: ID,
+            body: { seoI18n: { en: {} } },
+            update
+        });
 
         // Assert
         expect(writeTranslationPairs).not.toHaveBeenCalled();
