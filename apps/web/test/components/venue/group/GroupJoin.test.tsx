@@ -54,7 +54,9 @@ describe('GroupJoin', () => {
         renderJoin();
         expect(screen.getByRole('heading', { name: 'Despedida de Sofi' })).toBeInTheDocument();
         expect(screen.getByText('En La Parrilla')).toBeInTheDocument();
-        expect(screen.getByText(/2026-12-31 22:00/)).toBeInTheDocument();
+        // The date is written the way the locale does, never as the raw `2026-12-31 22:00`.
+        expect(screen.getByText(/jueves, 31 de diciembre, 22:00/)).toBeInTheDocument();
+        expect(screen.queryByText(/2026-12-31/)).toBeNull();
         expect(screen.getByRole('button', { name: 'Confirmar que voy' })).toBeEnabled();
     });
 
@@ -80,7 +82,7 @@ describe('GroupJoin', () => {
         await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
         const target = String(assign.mock.calls[0]?.[0]);
         expect(target).toContain('/es/auth/signin/');
-        expect(decodeURIComponent(target)).toContain(`/grupo/${TOKEN}/`);
+        expect(decodeURIComponent(target)).toContain(`/es/grupo/${TOKEN}/`);
     });
 
     it.each([
