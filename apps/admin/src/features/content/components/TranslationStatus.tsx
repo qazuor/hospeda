@@ -55,7 +55,9 @@ const FIELD_LABEL_KEYS = {
     description: 'admin-common.aiTranslate.field.description',
     richDescription: 'admin-common.aiTranslate.field.richDescription',
     title: 'admin-common.aiTranslate.field.title',
-    content: 'admin-common.aiTranslate.field.content'
+    content: 'admin-common.aiTranslate.field.content',
+    seoTitle: 'admin-common.aiTranslate.field.seoTitle',
+    seoDescription: 'admin-common.aiTranslate.field.seoDescription'
 } as const;
 
 // ---------------------------------------------------------------------------

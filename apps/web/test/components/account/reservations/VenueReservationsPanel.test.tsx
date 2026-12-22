@@ -274,7 +274,7 @@ describe('VenueReservationsPanel: actions', () => {
             error: {
                 status: 409,
                 message: 'Conflict',
-                code: 'ALREADY_EXISTS',
+                code: 'INVALID_TRANSITION',
                 details: { reason: 'INVALID_TRANSITION' }
             }
         });

@@ -33,12 +33,19 @@ export type TranslatableEntityType =
 /** Content locales that participate in translation. */
 export type ContentLocale = 'es' | 'en' | 'pt';
 
-/** Fields to translate per entity type. */
+/**
+ * Fields to translate per entity type.
+ *
+ * HOS-3189: `seoTitle` / `seoDescription` (destination, event, post) are the
+ * SEO override. Their Spanish source is `seo.{title,description}` and their
+ * target is `seoI18n.{en,pt}.{title,description}` — a different shape from the
+ * `I18nText` columns, handled by `seo-translation-fields.ts`.
+ */
 export const ENTITY_FIELDS: Readonly<Record<TranslatableEntityType, readonly string[]>> = {
     accommodation: ['name', 'summary', 'description', 'richDescription'],
-    destination: ['name', 'summary', 'description'],
-    event: ['name', 'summary', 'description'],
-    post: ['title', 'summary', 'content'],
+    destination: ['name', 'summary', 'description', 'seoTitle', 'seoDescription'],
+    event: ['name', 'summary', 'description', 'seoTitle', 'seoDescription'],
+    post: ['title', 'summary', 'content', 'seoTitle', 'seoDescription'],
     // HOS-143 G-6: POI (HOS-138 v2 model) only ever had `nameI18n` /
     // `descriptionI18n` — there is no plain `name` column (see
     // `readSourceText` for how the Spanish source value is still resolved).
@@ -49,7 +56,10 @@ export const ENTITY_FIELDS: Readonly<Record<TranslatableEntityType, readonly str
     experience: ['name', 'summary', 'description', 'richDescription']
 } as const;
 
-/** Map entity type to its i18n column per field. */
+/**
+ * Map entity type to its i18n column per field. Both SEO fields share the one
+ * `seoI18n` column (HOS-3189).
+ */
 export const I18N_COLUMN_MAP: Readonly<
     Record<TranslatableEntityType, Readonly<Record<string, string>>>
 > = {
@@ -62,17 +72,23 @@ export const I18N_COLUMN_MAP: Readonly<
     destination: {
         name: 'nameI18n',
         summary: 'summaryI18n',
-        description: 'descriptionI18n'
+        description: 'descriptionI18n',
+        seoTitle: 'seoI18n',
+        seoDescription: 'seoI18n'
     },
     event: {
         name: 'nameI18n',
         summary: 'summaryI18n',
-        description: 'descriptionI18n'
+        description: 'descriptionI18n',
+        seoTitle: 'seoI18n',
+        seoDescription: 'seoI18n'
     },
     post: {
         title: 'titleI18n',
         summary: 'summaryI18n',
-        content: 'contentI18n'
+        content: 'contentI18n',
+        seoTitle: 'seoI18n',
+        seoDescription: 'seoI18n'
     },
     pointOfInterest: {
         name: 'nameI18n',

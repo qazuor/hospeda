@@ -25,6 +25,9 @@ const BASE_LAYOUT_SOURCE = readFileSync(
 
 let dialogHistory: typeof import('../../src/lib/dialog-history');
 
+/** Explicit so the test does not depend on the global `asyncUtilTimeout`. */
+const WAIT = { timeout: 5_000, interval: 10 } as const;
+
 function settle(): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, 30));
 }
@@ -67,11 +70,14 @@ describe('dialog-history pop guard (HOS-1927)', () => {
         );
 
         window.history.back();
-        await settle();
+        // Two async hops: jsdom dispatches the traversal's `popstate` on a later task,
+        // and `restoreRewrittenUrl` re-asserts the URL in a `setTimeout(0)` after it.
+        // Wait for the observable outcome instead of a fixed sleep (HOS-3166).
+        await vi.waitFor(() => expect(onPopped).toHaveBeenCalledTimes(1), WAIT);
+        await vi.waitFor(() => expect(window.location.href).toBe(FILTERED_URL), WAIT);
 
         expect(onPopped).toHaveBeenCalledTimes(1);
         expect(routerPopState).not.toHaveBeenCalled();
-        expect(window.location.href).toBe(FILTERED_URL);
     });
 
     it('delegates to the early guard instead of registering a capture listener', () => {
@@ -107,8 +113,6 @@ describe('dialog-history pop guard (HOS-1927)', () => {
         window.history.pushState({ index: 1, scrollX: 0, scrollY: 0 }, '', `${PAGE_URL}?x=1`);
 
         window.history.back();
-        await settle();
-
-        expect(routerPopState).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => expect(routerPopState).toHaveBeenCalledTimes(1), WAIT);
     });
 });

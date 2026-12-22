@@ -14,7 +14,7 @@
  * 3. The runtime 403 with the section `available` on load still names the plan.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueEventsManager } from '../../../src/components/venue/VenueEventsManager.client';
 
@@ -124,7 +124,12 @@ describe('VenueEventsManager — the upsell names the catalog plan (AC:G:10, AC:
         );
         // Act — an added (and abandoned) row dirties the draft so the save bar
         // shows; the payload drops it.
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar evento' }));
+        // HOS-3164: the add button is rendered DISABLED while the events load, so
+        // finding it is not enough: a click on it is ignored, the draft stays
+        // clean and no save bar appears. Wait for the load to finish.
+        const addButton = await screen.findByRole('button', { name: 'Agregar evento' });
+        await waitFor(() => expect(addButton).toBeEnabled());
+        fireEvent.click(addButton);
         fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         // Assert

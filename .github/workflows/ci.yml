@@ -1344,6 +1344,14 @@ jobs:
       - name: Warn when a build task missed the turbo cache (unit shard ${{ matrix.shard }}/8)
         if: always()
         run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
+      # HOS-2802 AC-F1-9: a step cut by timeout-minutes leaves no vitest line in the
+      # log (turbo prints a task's output when the task ends). The file-cost reporter
+      # keeps `<package>/.vitest-report/in-flight.txt`, and this names the files that
+      # were still running. Silent when nothing was.
+      - name: Name the test files still running when the step ended (unit shard ${{ matrix.shard }}/8)
+        if: always()
+        timeout-minutes: 1
+        run: bash scripts/ci/report-in-flight-tests.sh .
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         uses: actions/upload-artifact@v7
@@ -1637,6 +1645,14 @@ jobs:
       - name: Warn when a build task missed the turbo cache (${{ matrix.suite }})
         if: always()
         run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
+      # HOS-2802 AC-F1-9: names the test files still running when the leg's test step was
+      # cut by timeout-minutes (see the unit job's step of the same purpose). It covers
+      # every integration test step of the leg (packages, service-core, api): a skipped
+      # step leaves no in-flight file and the script stays silent.
+      - name: Name the test files still running when the step ended (${{ matrix.suite }})
+        if: always()
+        timeout-minutes: 1
+        run: bash scripts/ci/report-in-flight-tests.sh .
       # HOS-2801 (T-0.1): per-file duration data. Artifact names cannot hold the
       # `/` of the matrix suite label, so the job index names the leg.
       - name: Summarize vitest durations (${{ matrix.suite }})

@@ -1,4 +1,3 @@
-import { eq, refundCalls } from '@repo/db';
 import type { PaymentProvider } from '@repo/payments';
 import { FAKE_NOTICE_DELAY_MS } from '@repo/payments/fake';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -6,7 +5,7 @@ import { processProviderNotice } from '../../../src/services/billing/notice/proc
 import { confirmedRefundsForNotice } from '../../../src/services/billing/notice/refund-execution-on-notice.js';
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service.js';
 import { requestRefund } from '../../../src/services/billing/refund/request-refund.service.js';
-import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import { confirmedExecuteFixture, executeRows } from './support/refund-execute-fixtures.js';
 
 afterAll(closeServiceTestPool);
@@ -139,12 +138,9 @@ describe('AC:B6:5 RF3 after a payment refund notice', () => {
 
     it('keeps a row confirmed when one own part is rejected', async () => {
         const seeded = await confirmedExecuteFixture();
-        const accepted = (
-            await getServiceTestDb()
-                .select()
-                .from(refundCalls)
-                .where(eq(refundCalls.refundId, seeded.refundId))
-        ).filter((call) => call.providerRefundId !== null);
+        const accepted = (await executeRows(seeded.refundId, seeded.payment.id)).calls.filter(
+            (call) => call.providerRefundId !== null
+        );
         expect(accepted).toHaveLength(2);
         await seeded.fixture.provider.rejectRefund({
             chargeId: seeded.charge.chargeId,

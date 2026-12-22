@@ -186,7 +186,7 @@ export const protectedCheckInVenueReservationRoute = createProtectedRoute({
     path: '/{id}/reservations/{rid}/check-in',
     summary: 'Mark that the guest arrived',
     description:
-        'CONFIRMED to CHECKED_IN, by hand, from the reservation day on (Argentina time); earlier answers 409 ALREADY_EXISTS with details.reason TOO_EARLY_TO_MARK. Owner-only; not gated on venue_reservations.',
+        'CONFIRMED to CHECKED_IN, by hand, from the reservation day on (Argentina time); earlier answers 409 TOO_EARLY_TO_MARK (also details.reason). Owner-only; not gated on venue_reservations.',
     listingAccess: {
         vertical: VerticalEnum.VENUE,
         operation: 'EDIT',

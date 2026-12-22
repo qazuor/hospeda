@@ -369,7 +369,7 @@ describe('transitions', () => {
         expect(mocks.accepted).toHaveBeenCalledTimes(1);
         expect(second.status).toBe(409);
         const error = (await second.json()).error;
-        expect(error.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(error.code).toBe('INVALID_TRANSITION');
         expect(error.details).toEqual({ reason: 'INVALID_TRANSITION' });
         expect(error.reason).toBe('INVALID_TRANSITION');
         expect(mocks.accepted).toHaveBeenCalledTimes(1);
@@ -463,7 +463,7 @@ describe('transitions', () => {
 
         // Assert
         expect(response.status).toBe(409);
-        expect(body.error.code).toBe('ALREADY_EXISTS');
+        expect(body.error.code).toBe('TOO_EARLY_TO_MARK');
         expect(body.error.details.reason).toBe('TOO_EARLY_TO_MARK');
     });
 

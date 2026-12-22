@@ -1,6 +1,17 @@
 import { z } from 'zod';
 
 /**
+ * Length bounds of a non-empty SEO title override, in characters.
+ *
+ * Exported so code that PRODUCES a title (the AI translation, HOS-3189) can
+ * state the same bounds to the model that {@link SeoSchema} enforces.
+ */
+export const SEO_TITLE_LENGTH = { min: 30, max: 60 } as const;
+
+/** Length bounds of a non-empty SEO description override, in characters. */
+export const SEO_DESCRIPTION_LENGTH = { min: 70, max: 160 } as const;
+
+/**
  * SEO Schema - Search Engine Optimization information
  *
  * `.strip()` ensures legacy payloads that still carry `keywords` (removed)
@@ -35,8 +46,8 @@ export const SeoSchema = z
                         .string({
                             message: 'zodError.common.seo.title.required'
                         })
-                        .min(30, { message: 'zodError.common.seo.title.min' })
-                        .max(60, { message: 'zodError.common.seo.title.max' })
+                        .min(SEO_TITLE_LENGTH.min, { message: 'zodError.common.seo.title.min' })
+                        .max(SEO_TITLE_LENGTH.max, { message: 'zodError.common.seo.title.max' })
                 ],
                 // Zod reports `invalid_union` for a non-string input, which swallows
                 // the branch's own `invalid_type` message and emits the literal
@@ -55,8 +66,12 @@ export const SeoSchema = z
                         .string({
                             message: 'zodError.common.seo.description.required'
                         })
-                        .min(70, { message: 'zodError.common.seo.description.min' })
-                        .max(160, { message: 'zodError.common.seo.description.max' })
+                        .min(SEO_DESCRIPTION_LENGTH.min, {
+                            message: 'zodError.common.seo.description.min'
+                        })
+                        .max(SEO_DESCRIPTION_LENGTH.max, {
+                            message: 'zodError.common.seo.description.max'
+                        })
                 ],
                 { message: 'zodError.common.seo.description.required' }
             )
