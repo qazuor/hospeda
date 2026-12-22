@@ -16,35 +16,25 @@ import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { FilterDockTrigger } from './components/FilterDockTrigger';
-import { FilterGroup } from './components/FilterGroup';
 import { MobileDrawer } from './components/MobileDrawer';
-import { SectionHeader } from './components/SectionHeader';
-import { SortPopover } from './components/SortPopover';
+import { SidebarPanel, type SidebarPanelProps, type SortOption } from './components/SidebarPanel';
 import styles from './FilterSidebar.module.css';
 import {
+    applyPassthroughParams,
     buildParamsFromState,
     computeInitialCollapsed,
     filterReducer,
-    groupActiveCount,
     groupHasActiveSelection,
     initStateFromParams
 } from './filter-reducer';
-import { FilterGroupContent } from './filter-types/FilterGroupContent';
 import type {
-    FilterAction,
     FilterGroup as FilterGroupType,
-    FilterState
+    PassthroughFilter
 } from './filter-types/filter.types';
 import { useFilterDebounce } from './hooks/useFilterDebounce';
 
 // Re-export public types for consumers of this component
 export type { FilterGroup } from './filter-types/filter.types';
-
-/** Sort option for the sort dropdown. */
-interface SortOption {
-    readonly value: string;
-    readonly label: string;
-}
 
 /** Props for the FilterSidebar component. */
 export interface FilterSidebarProps {
@@ -58,6 +48,12 @@ export interface FilterSidebarProps {
      * Keys match URL param names (e.g. `q`, `type`, `minPrice`, `amenities`).
      */
     readonly initialParams?: Readonly<Record<string, string>>;
+    /**
+     * URL filters that narrow the results but have no control in the panel
+     * (HOS-3197). Each one is shown as a removable chip, counted as an active
+     * filter, kept in the URL the panel builds and dropped by "clear all".
+     */
+    readonly passthroughFilters?: readonly PassthroughFilter[];
     /**
      * Optional callback when filters change. If omitted, the component
      * navigates by updating `window.location.search` (the default behavior
@@ -77,248 +73,6 @@ export interface FilterSidebarProps {
     readonly className?: string;
 }
 
-// --- SidebarPanel sub-component ---
-
-/** Props for the SidebarPanel inner layout component. */
-interface SidebarPanelProps {
-    readonly filters: readonly FilterGroupType[];
-    readonly state: FilterState;
-    readonly dispatch: React.Dispatch<FilterAction>;
-    readonly collapsed: Record<string, boolean>;
-    readonly locale: SupportedLocale;
-    readonly t: ReturnType<typeof createTranslations>['t'];
-    readonly tPlural: ReturnType<typeof createTranslations>['tPlural'];
-    readonly activeCount: number;
-    readonly isNavigating: boolean;
-    readonly sortOptions?: readonly SortOption[];
-    readonly onToggleGroup: (groupId: string) => void;
-    readonly onClearAll: () => void;
-    readonly onResetGroup: (groupId: string) => void;
-    readonly drawerMode?: boolean;
-    readonly onCloseDrawer?: () => void;
-}
-
-/**
- * Inner panel content shared between desktop sidebar and mobile drawer.
- * Renders the header (title, badge, sort, clear-all) and the scrollable body
- * with inline toggle filters and collapsible filter groups.
- */
-function SidebarPanel({
-    filters,
-    state,
-    dispatch,
-    collapsed,
-    locale,
-    t,
-    tPlural,
-    activeCount,
-    isNavigating,
-    sortOptions,
-    onToggleGroup,
-    onClearAll,
-    onResetGroup,
-    drawerMode = false,
-    onCloseDrawer
-}: SidebarPanelProps) {
-    // When the consuming page declares section-headers, switch to a strict
-    // declaration-order render so each filter group lands under its intended
-    // section. Otherwise keep the legacy "inline toggles up top, collapsibles
-    // below" layout so events / posts (which don't use sections) don't move.
-    const useSectionedLayout = filters.some((g) => g.type === 'section-header');
-    const inlineFilters = useSectionedLayout ? [] : filters.filter((g) => g.type === 'toggle');
-    const collapsibleFilters = useSectionedLayout
-        ? []
-        : filters.filter((g) => g.type !== 'toggle' && g.type !== 'section-header');
-
-    /** Helper: render a single filter group as inline (toggles) or
-     * collapsible (everything else). Used by the sectioned layout to dispatch
-     * by type without duplicating the JSX in two places. */
-    const renderEntry = (group: (typeof filters)[number]) => {
-        if (group.type === 'section-header') {
-            return (
-                <SectionHeader
-                    key={group.id}
-                    label={group.label}
-                    icon={group.icon}
-                    locale={locale}
-                />
-            );
-        }
-        if (group.type === 'toggle') {
-            const hasActive = groupHasActiveSelection(group, state);
-            return (
-                <div
-                    key={group.id}
-                    className={styles.inlineFilter}
-                >
-                    <FilterGroupContent
-                        group={group}
-                        state={state}
-                        dispatch={dispatch}
-                        locale={locale}
-                    />
-                    {hasActive && (
-                        <button
-                            type="button"
-                            className={styles.groupReset}
-                            onClick={() => onResetGroup(group.id)}
-                            aria-label={`${t('ui.filter.reset', 'Limpiar')} ${group.label}`}
-                        >
-                            ×
-                        </button>
-                    )}
-                </div>
-            );
-        }
-        const hasActive = groupHasActiveSelection(group, state);
-        const activeCount = groupActiveCount(group, state);
-        return (
-            <FilterGroup
-                key={group.id}
-                id={group.id}
-                label={group.label}
-                locale={locale}
-                collapsed={!!collapsed[group.id]}
-                hasActive={hasActive}
-                activeCount={activeCount}
-                onToggle={() => onToggleGroup(group.id)}
-                onReset={() => onResetGroup(group.id)}
-            >
-                <FilterGroupContent
-                    group={group}
-                    state={state}
-                    dispatch={dispatch}
-                    onSearchChange={(v: string) => dispatch({ type: 'SET_SEARCH', value: v })}
-                    locale={locale}
-                />
-            </FilterGroup>
-        );
-    };
-
-    return (
-        <>
-            <div className={styles.sidebarHeader}>
-                <div className={styles.headerTop}>
-                    <h2 className={styles.title}>
-                        {t('ui.filter.title', 'Filtros')}
-                        {activeCount > 0 && (
-                            <span
-                                className={styles.titleBadge}
-                                role="img"
-                                aria-label={tPlural('ui.filter.activeCount', activeCount)}
-                            >
-                                {activeCount}
-                            </span>
-                        )}
-                        {isNavigating && (
-                            <span
-                                className={styles.loadingIndicator}
-                                aria-hidden="true"
-                            />
-                        )}
-                    </h2>
-                    <div className={styles.headerActions}>
-                        {sortOptions && sortOptions.length > 0 && (
-                            <SortPopover
-                                options={sortOptions}
-                                value={state.sort}
-                                onChange={(v) => dispatch({ type: 'SET_SORT', value: v })}
-                                locale={locale}
-                                inDrawer={drawerMode}
-                            />
-                        )}
-                        {activeCount > 0 && (
-                            <button
-                                type="button"
-                                className={styles.clearAllBtn}
-                                onClick={onClearAll}
-                            >
-                                {t('ui.filter.clearAll', 'Limpiar filtros')}
-                            </button>
-                        )}
-                        {drawerMode && (
-                            <button
-                                type="button"
-                                className={styles.drawerClose}
-                                onClick={onCloseDrawer}
-                                aria-label={t('ui.filter.closeFilters', 'Cerrar filtros')}
-                            >
-                                &times;
-                            </button>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            <div className={styles.sidebarBody}>
-                {useSectionedLayout ? (
-                    // Sectioned layout: declaration order is preserved so
-                    // headers, inline toggles and collapsibles interleave
-                    // exactly as the consuming page declared them.
-                    filters.map(renderEntry)
-                ) : (
-                    <>
-                        {/* Legacy layout: inline toggles up top, collapsibles below */}
-                        {inlineFilters.map((group) => {
-                            const hasActive = groupHasActiveSelection(group, state);
-                            return (
-                                <div
-                                    key={group.id}
-                                    className={styles.inlineFilter}
-                                >
-                                    <FilterGroupContent
-                                        group={group}
-                                        state={state}
-                                        dispatch={dispatch}
-                                        locale={locale}
-                                    />
-                                    {hasActive && (
-                                        <button
-                                            type="button"
-                                            className={styles.groupReset}
-                                            onClick={() => onResetGroup(group.id)}
-                                            aria-label={`${t('ui.filter.reset', 'Limpiar')} ${group.label}`}
-                                        >
-                                            ×
-                                        </button>
-                                    )}
-                                </div>
-                            );
-                        })}
-                        {collapsibleFilters.map((group) => {
-                            const hasActive = groupHasActiveSelection(group, state);
-                            const activeCount = groupActiveCount(group, state);
-                            return (
-                                <FilterGroup
-                                    key={group.id}
-                                    id={group.id}
-                                    label={group.label}
-                                    locale={locale}
-                                    collapsed={!!collapsed[group.id]}
-                                    hasActive={hasActive}
-                                    activeCount={activeCount}
-                                    onToggle={() => onToggleGroup(group.id)}
-                                    onReset={() => onResetGroup(group.id)}
-                                >
-                                    <FilterGroupContent
-                                        group={group}
-                                        state={state}
-                                        dispatch={dispatch}
-                                        onSearchChange={(v: string) =>
-                                            dispatch({ type: 'SET_SEARCH', value: v })
-                                        }
-                                        locale={locale}
-                                    />
-                                </FilterGroup>
-                            );
-                        })}
-                    </>
-                )}
-            </div>
-        </>
-    );
-}
-
 // --- Main component ---
 
 /**
@@ -336,6 +90,7 @@ export function FilterSidebar({
     sortOptions,
     defaultSort = '',
     initialParams,
+    passthroughFilters,
     onFiltersChange,
     position = 'left',
     className
@@ -344,6 +99,11 @@ export function FilterSidebar({
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const { debouncedNavigate, isPending, clearPending } = useFilterDebounce();
     const isInitialMount = useRef(true);
+    const [passthrough, setPassthrough] = useState<readonly PassthroughFilter[]>(
+        () => passthroughFilters ?? []
+    );
+    const passthroughRef = useRef(passthrough);
+    passthroughRef.current = passthrough;
 
     const [state, dispatch] = useReducer(
         filterReducer,
@@ -397,8 +157,8 @@ export function FilterSidebar({
     /**
      * Auto-navigate on every state change with a 500ms debounce.
      * Skips the initial mount (state already matches the URL).
-     * biome-ignore lint/correctness/useExhaustiveDependencies: `state` is intentionally the
-     * only dependency — the reducer returns a new object on every change, making this
+     * biome-ignore lint/correctness/useExhaustiveDependencies: `state` and `passthrough` are
+     * intentionally the only dependencies — the reducer returns a new object on every change, making this
      * a correct reactive trigger. All other values accessed via refs to avoid stale closures.
      */
     useEffect(() => {
@@ -407,12 +167,25 @@ export function FilterSidebar({
             return;
         }
         debouncedNavigate(
-            buildParamsFromState({ state: stateRef.current, filters: filtersRef.current }),
+            applyPassthroughParams({
+                params: buildParamsFromState({
+                    state: stateRef.current,
+                    filters: filtersRef.current
+                }),
+                passthrough: passthroughRef.current
+            }),
             onFiltersChangeRef.current
         );
-    }, [state, debouncedNavigate]);
+    }, [state, passthrough, debouncedNavigate]);
 
-    const handleClearAll = useCallback(() => dispatch({ type: 'CLEAR_ALL' }), []);
+    const handleClearAll = useCallback(() => {
+        setPassthrough([]);
+        dispatch({ type: 'CLEAR_ALL' });
+    }, []);
+
+    const handleRemovePassthrough = useCallback((id: string) => {
+        setPassthrough((prev) => prev.filter((filter) => filter.id !== id));
+    }, []);
 
     const handleResetGroup = useCallback(
         (groupId: string) => {
@@ -438,8 +211,8 @@ export function FilterSidebar({
     }, []);
 
     const activeCount = useMemo(
-        () => filters.filter((g) => groupHasActiveSelection(g, state)).length,
-        [filters, state]
+        () => filters.filter((g) => groupHasActiveSelection(g, state)).length + passthrough.length,
+        [filters, state, passthrough]
     );
 
     const panelProps: SidebarPanelProps = {
@@ -451,6 +224,8 @@ export function FilterSidebar({
         t,
         tPlural,
         activeCount,
+        passthrough,
+        onRemovePassthrough: handleRemovePassthrough,
         isNavigating: isPending,
         sortOptions,
         onToggleGroup: toggleGroup,

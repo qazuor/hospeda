@@ -587,6 +587,7 @@
         "children": "Niños",
         "bedrooms": "Dormitorios",
         "bathrooms": "Baños",
+        "activeCurrency": "Moneda: {{value}}",
         "featured": "Solo destacados",
         "clearAll": "Limpiar filtros",
         "activeFilters": "Filtros activos",

@@ -249,6 +249,7 @@
         "children": "Children",
         "bedrooms": "Bedrooms",
         "bathrooms": "Bathrooms",
+        "activeCurrency": "Currency: {{value}}",
         "featured": "Featured only",
         "clearAll": "Clear filters",
         "activeFilters": "Active filters",

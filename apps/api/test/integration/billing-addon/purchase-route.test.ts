@@ -249,7 +249,9 @@ describe('AC:B10:1 AC:B10:2 protected addon purchase route', () => {
         const refused = await post(app, fixture.ownerId, fixture.request());
 
         expect(refused.status).toBe(409);
-        expect(await refused.json()).toMatchObject({ error: { code: 'ADDON_NOT_ELIGIBLE' } });
+        expect(await refused.json()).toMatchObject({
+            error: { code: 'ADDON_NOT_ELIGIBLE', details: { reason: 'NO_BASE_CAPACITY' } }
+        });
         expect(await ownerInstances(fixture.ownerId)).toEqual([]);
     });
 });

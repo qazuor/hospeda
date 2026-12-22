@@ -389,10 +389,11 @@ describe('tourist routes', () => {
     });
 
     it.each([
-        ['LIST_FULL'],
-        ['LIST_CLOSED'],
-        ['ALREADY_REGISTERED']
-    ])('409 with the machine reason %s', async (reason) => {
+        ['LIST_FULL', 'LIST_FULL'],
+        ['LIST_CLOSED', 'LIST_CLOSED'],
+        // Really "already exists": it keeps the generic code.
+        ['ALREADY_REGISTERED', 'ALREADY_EXISTS']
+    ])('409 with the machine reason %s and error.code %s (HOS-3195)', async (reason, code) => {
         mocks.register.mockResolvedValue({
             error: { code: ServiceErrorCode.ALREADY_EXISTS, message: 'x', reason }
         });
@@ -402,6 +403,7 @@ describe('tourist routes', () => {
 
         expect(response.status).toBe(409);
         expect(body.error.reason).toBe(reason);
+        expect(body.error.code).toBe(code);
     });
 
     it("AC-10: cancelling somebody else's entry is a 404", async () => {

@@ -1,3 +1,4 @@
+import type { AddonEligibilityReason } from '@repo/billing-verticals-contract';
 import { z } from 'zod';
 
 /** Validated owner choice; payment details are intentionally absent. */
@@ -34,4 +35,9 @@ export type ChooseFreeAddonResult =
           readonly instanceId: string;
           readonly status: 'ACTIVE';
       }
-    | { readonly outcome: 'REFUSED'; readonly reason: ChooseFreeAddonRefusalReason };
+    | {
+          readonly outcome: 'REFUSED';
+          readonly reason: ChooseFreeAddonRefusalReason;
+          /** HOS-3195: why `addonEligibility` refused; present only with `NOT_ELIGIBLE`. */
+          readonly eligibilityReason?: AddonEligibilityReason;
+      };

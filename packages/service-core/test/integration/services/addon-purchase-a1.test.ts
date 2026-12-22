@@ -288,7 +288,11 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
                     reason: 'NO_BASE_CAPACITY' as const
                 })
             })
-        ).toEqual({ outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' });
+        ).toEqual({
+            outcome: 'REFUSED',
+            reason: 'NOT_ELIGIBLE',
+            eligibilityReason: 'NO_BASE_CAPACITY'
+        });
         expect(await instances(f.ownerId)).toHaveLength(0);
     });
 
