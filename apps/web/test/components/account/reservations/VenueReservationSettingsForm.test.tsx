@@ -82,9 +82,10 @@ describe('VenueReservationSettingsForm', () => {
                 isEnabled: false
             })
         );
-        expect(
-            await screen.findByText('Guardamos la configuración de reservas.')
-        ).toBeInTheDocument();
+        const saved = await screen.findByText('Guardamos la configuración de reservas.');
+        expect(saved).toBeInTheDocument();
+        // The notice is a success, never the error style (HOS-3194).
+        expect(saved.closest('[data-tone]')).toHaveAttribute('data-tone', 'success');
     });
 
     it.each([

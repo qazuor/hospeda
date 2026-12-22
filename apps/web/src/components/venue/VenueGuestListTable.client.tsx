@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { availableEntryActions } from '@/lib/venue/venue-guest-list';
+import { arDateOf } from '@/lib/venue-reservations/reservation-view';
 import styles from './VenueGuestListManager.module.css';
 
 const ACTION_LABELS: Readonly<
@@ -29,6 +30,8 @@ const ACTION_LABELS: Readonly<
 /** Props for {@link VenueGuestListTable}. */
 export interface VenueGuestListTableProps {
     readonly rows: readonly VenueGuestListRow[];
+    /** The event date these rows belong to (`YYYY-MM-DD`); check-in opens on it. */
+    readonly date: string;
     readonly locale: SupportedLocale;
     /** Id of the row whose action is in flight; its buttons are disabled. */
     readonly busyEntryId: string | null;
@@ -45,11 +48,14 @@ export interface VenueGuestListTableProps {
  */
 export function VenueGuestListTable({
     rows,
+    date,
     locale,
     busyEntryId,
     onAction
 }: VenueGuestListTableProps): JSX.Element {
     const { t } = createTranslations(locale);
+    // Check-in opens on the event day (Argentina time); the API refuses it earlier.
+    const beforeEventDay = date > arDateOf({ instant: new Date() });
 
     if (rows.length === 0) {
         return (
@@ -108,7 +114,10 @@ export function VenueGuestListTable({
                                                         : 'secondary'
                                                 }
                                                 size="sm"
-                                                disabled={busyEntryId === row.id}
+                                                disabled={
+                                                    busyEntryId === row.id ||
+                                                    (action === 'check_in' && beforeEventDay)
+                                                }
                                                 data-action={action}
                                                 onClick={() =>
                                                     onAction({ entryId: row.id, action })
@@ -121,6 +130,14 @@ export function VenueGuestListTable({
                                             </Button>
                                         ))}
                                     </div>
+                                    {beforeEventDay && actions.includes('check_in') ? (
+                                        <p className={styles.muted}>
+                                            {t(
+                                                'venue.guestList.owner.tooEarly',
+                                                'La entrada se marca desde el día del evento.'
+                                            )}
+                                        </p>
+                                    ) : null}
                                 </td>
                             </tr>
                         );

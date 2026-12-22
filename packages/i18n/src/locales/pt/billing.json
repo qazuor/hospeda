@@ -426,9 +426,9 @@
             "cta": "Ver minha assinatura"
         },
         "max_venue_guest_list_size": {
-            "title": "Você atingiu o limite da lista de convidados",
-            "message_one": "Você já tem {{currentCount}} de {{maxAllowed}} convidado na lista. Para adicionar outro, libere uma vaga ou mude de plano.",
-            "message_other": "Você já tem {{currentCount}} de {{maxAllowed}} convidados na lista. Para adicionar outro, libere uma vaga ou mude de plano.",
+            "title": "Essa capacidade passa do máximo do seu plano",
+            "message_one": "O seu plano permite uma capacidade de até {{maxAllowed}} convidado por data. Para abrir uma lista maior, mude de plano.",
+            "message_other": "O seu plano permite uma capacidade de até {{maxAllowed}} convidados por data. Para abrir uma lista maior, mude de plano.",
             "cta": "Ver minha assinatura"
         },
         "max_experience_departures": {

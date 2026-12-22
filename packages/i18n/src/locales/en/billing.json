@@ -426,9 +426,9 @@
             "cta": "View my subscription"
         },
         "max_venue_guest_list_size": {
-            "title": "You've reached the guest list limit",
-            "message_one": "You already have {{currentCount}} of {{maxAllowed}} guest on the list. To add another, free a spot or change plan.",
-            "message_other": "You already have {{currentCount}} of {{maxAllowed}} guests on the list. To add another, free a spot or change plan.",
+            "title": "That capacity is above your plan's maximum",
+            "message_one": "Your plan allows a capacity of up to {{maxAllowed}} guest per date. To open a larger list, change plan.",
+            "message_other": "Your plan allows a capacity of up to {{maxAllowed}} guests per date. To open a larger list, change plan.",
             "cta": "View my subscription"
         },
         "max_experience_departures": {

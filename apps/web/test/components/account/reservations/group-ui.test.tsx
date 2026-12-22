@@ -187,9 +187,25 @@ describe('MyGroupMemberships', () => {
         render(<MyGroupMemberships locale="es" />);
 
         fireEvent.click(await screen.findByRole('button', { name: 'Salir del grupo' }));
+        // Leaving asks first, in the page (HOS-3194): nothing is sent until the member confirms.
+        expect(groupApi.leaveGroup).not.toHaveBeenCalled();
+        fireEvent.click(await screen.findByRole('button', { name: 'Sí, salir del grupo' }));
 
         expect(await screen.findByText('Saliste del grupo.')).toBeInTheDocument();
         expect(groupApi.leaveGroup).toHaveBeenCalledWith({ membershipId: 'm-1' });
+    });
+
+    it('keeps the member in the group when the confirmation is cancelled', async () => {
+        groupApi.listMyMemberships.mockResolvedValue({ ok: true, data: { items: [membership()] } });
+        render(<MyGroupMemberships locale="es" />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Salir del grupo' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+
+        await waitFor(() =>
+            expect(screen.queryByRole('button', { name: 'Sí, salir del grupo' })).toBeNull()
+        );
+        expect(groupApi.leaveGroup).not.toHaveBeenCalled();
     });
 
     it('disables Leave with its reason when the arrival is under 2 hours away', async () => {

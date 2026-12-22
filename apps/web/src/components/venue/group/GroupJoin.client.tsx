@@ -1,9 +1,9 @@
 /**
  * @file GroupJoin.client.tsx
- * @description The "Confirmar que voy" island of `/grupo/[token]/` (HOS-2277): a person
+ * @description The "Confirmar que voy" island of `/{lang}/grupo/[token]/` (HOS-2277): a person
  * who got the link of a named group confirms they are going.
  *
- * The page is session-blind (it is language-neutral and never reads the visitor), so this
+ * The page is session-blind (it never reads the visitor), so this
  * island learns who the visitor is only from the API's answer: a `401` sends them to sign
  * in and back to this same link. The states are: ready, joining, joined, already a member,
  * full and "unavailable". Unknown, closed, past and unconfirmed links all end in the same
@@ -18,6 +18,8 @@
 import { useState } from 'react';
 import { translateApiError } from '@/lib/api-errors';
 import { buildLoginRedirect } from '@/lib/auth-redirect';
+import { formatDate } from '@/lib/format-utils';
+import { parseCalendarDate } from '@/lib/host/benefit-usage-view';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -31,7 +33,7 @@ import styles from './GroupJoin.module.css';
 
 /** Props of {@link GroupJoin}. */
 export interface GroupJoinProps {
-    /** Active locale (the page negotiates it from `Accept-Language`). */
+    /** Active locale (the `/{lang}/` of the page). */
     readonly locale: SupportedLocale;
     /** The invite token of the link. */
     readonly token: string;
@@ -63,7 +65,10 @@ export function GroupJoin({ locale, token, invite }: GroupJoinProps) {
         const outcome = joinOutcomeOf({ error: result.error });
         if (outcome === 'needs_sign_in') {
             window.location.assign(
-                buildLoginRedirect({ locale, currentUrl: `/grupo/${encodeURIComponent(token)}/` })
+                buildLoginRedirect({
+                    locale,
+                    currentUrl: buildUrl({ locale, path: `grupo/${encodeURIComponent(token)}` })
+                })
             );
             return;
         }
@@ -79,7 +84,15 @@ export function GroupJoin({ locale, token, invite }: GroupJoinProps) {
         setState(outcome);
     };
 
-    const when = `${invite.date} ${invite.time.slice(0, 5)}`;
+    const day = parseCalendarDate(invite.date);
+    // The invite carries a calendar day and a clock time; show them the way the locale writes them.
+    const when = day
+        ? `${formatDate({
+              date: day,
+              locale,
+              options: { weekday: 'long', day: 'numeric', month: 'long' }
+          })}, ${invite.time.slice(0, 5)}`
+        : `${invite.date} ${invite.time.slice(0, 5)}`;
 
     return (
         <section

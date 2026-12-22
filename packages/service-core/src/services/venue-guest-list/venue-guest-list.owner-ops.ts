@@ -34,6 +34,7 @@ import {
     toConfig,
     toErrorOutput,
     VENUE_GUEST_LIST_REASON_INVALID_TRANSITION,
+    VENUE_GUEST_LIST_REASON_TOO_EARLY_TO_MARK,
     VenueGuestListBase
 } from './venue-guest-list.base';
 import { buildGuestListCsv } from './venue-guest-list.csv';
@@ -222,6 +223,16 @@ export class VenueGuestListOwnerOps extends VenueGuestListBase {
                     });
                 }
                 const now = this.clock();
+                // Attendance is only marked from the event day on (Argentina time).
+                if (
+                    action === 'check_in' &&
+                    found.entry.occurrenceDate > getVenueEventZonedNow({ now }).date
+                ) {
+                    throw conflict({
+                        reason: VENUE_GUEST_LIST_REASON_TOO_EARLY_TO_MARK,
+                        message: 'attendance cannot be marked before the event day'
+                    });
+                }
                 await tx
                     .update(venueGuestListEntries)
                     .set({

@@ -187,6 +187,7 @@
         "NO_AVAILABILITY": "Não há mais lugar nessa noite para essa quantidade de pessoas.",
         "INVALID_TRANSITION": "Essa reserva já mudou de estado. Atualize a lista.",
         "TOO_LATE_TO_CANCEL": "Não é mais possível cancelar: faltam menos de 2 horas para a chegada.",
+        "TOO_EARLY_TO_MARK": "Ainda não é possível marcar a presença: ela abre no dia da reserva.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "Este local não oferece esse tipo de reserva.",
         "OUTSIDE_BOOKING_WINDOW": "Essa data está fora do intervalo permitido (de 2 horas até 60 dias).",
         "RESERVATIONS_DISABLED": "Este local não está recebendo reservas no momento.",

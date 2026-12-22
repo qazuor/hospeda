@@ -126,7 +126,15 @@
         },
         "venueEvents": {
             "title": "Agenda do local",
-            "weekly": "Toda {{weekday}}",
+            "weekly": {
+                "sunday": "Todo domingo",
+                "monday": "Toda segunda-feira",
+                "tuesday": "Toda terça-feira",
+                "wednesday": "Toda quarta-feira",
+                "thursday": "Toda quinta-feira",
+                "friday": "Toda sexta-feira",
+                "saturday": "Todo sábado"
+            },
             "range": "{{when}}, das {{start}} às {{end}}",
             "fromOnly": "{{when}}, a partir das {{start}}",
             "buyTicket": "Comprar ingresso",
@@ -862,6 +870,7 @@
                 "checkIn": "Registrar presença",
                 "noShow": "Registrar ausência"
             },
+            "tooEarly": "A presença é marcada a partir do dia da reserva.",
             "reason": {
                 "label": "Motivo (opcional, o cliente vê)",
                 "confirmReject": "Confirmar recusa",
@@ -953,6 +962,7 @@
             "checkIn": "Registrar entrada",
             "noShow": "Não compareceu",
             "cancel": "Cancelar",
+            "tooEarly": "A entrada é marcada a partir do dia do evento.",
             "actionError": "Não conseguimos atualizar a reserva.",
             "empty": "Ainda não há inscritos para esta data.",
             "noShowCount": "Ausências registradas no seu local: {{count}}. Só você as vê.",
@@ -996,6 +1006,9 @@
             "alreadyMember": "Você já confirmou que vai a este grupo.",
             "full": "Este grupo já está completo.",
             "unavailable": "Este link não está mais disponível.",
+            "closedTitle": "Este link está fechado",
+            "closedDescription": "Quem criou o grupo fechou o link de convite, então não dá mais para confirmar por aqui. Peça um novo se ainda quiser participar.",
+            "closedBack": "Ir para o início",
             "signInHint": "Se você não entrou na sua conta, vamos pedir que entre e você volta para cá.",
             "error": "Não conseguimos confirmar. Tente novamente."
         },

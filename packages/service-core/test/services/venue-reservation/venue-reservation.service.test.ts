@@ -581,12 +581,14 @@ describe('transitions and authorization', () => {
             reservationId: row.id
         });
         await service.accept({ actor: owner, venueId: VENUE_ID, reservationId: row.id });
-        const checkedIn = await service.checkIn({
+        // The reservation is for 2026-12-26: attendance is marked from that day on.
+        const onTheDay = makeService(new Date('2026-12-26T15:00:00Z'));
+        const checkedIn = await onTheDay.checkIn({
             actor: owner,
             venueId: VENUE_ID,
             reservationId: row.id
         });
-        const noShowAfter = await service.markNoShow({
+        const noShowAfter = await onTheDay.markNoShow({
             actor: owner,
             venueId: VENUE_ID,
             reservationId: row.id
@@ -594,6 +596,21 @@ describe('transitions and authorization', () => {
         expect(early.error?.reason).toBe('INVALID_TRANSITION');
         expect(checkedIn.data?.reservation.status).toBe(S.CHECKED_IN);
         expect(noShowAfter.error?.reason).toBe('INVALID_TRANSITION');
+    });
+
+    it('refuses check-in before the reservation day and allows it from its first minute', async () => {
+        const row = await requested();
+        await makeService().accept({ actor: owner, venueId: VENUE_ID, reservationId: row.id });
+        const input = { actor: owner, venueId: VENUE_ID, reservationId: row.id };
+
+        // 2026-12-25 23:59 in Buenos Aires.
+        const eve = await makeService(new Date('2026-12-26T02:59:00Z')).checkIn(input);
+        // 2026-12-26 00:00 in Buenos Aires.
+        const onTheDay = await makeService(new Date('2026-12-26T03:00:00Z')).checkIn(input);
+
+        expect(eve.error?.code).toBe('ALREADY_EXISTS');
+        expect(eve.error?.reason).toBe('TOO_EARLY_TO_MARK');
+        expect(onTheDay.data?.reservation.status).toBe(S.CHECKED_IN);
     });
 
     it('answers 404 to a venue operation from someone who does not own the listing', async () => {
