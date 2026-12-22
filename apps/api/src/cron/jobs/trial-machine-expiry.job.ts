@@ -1,7 +1,10 @@
 import { expireDueTrials } from '@repo/verticals';
 import { emitTrialAnalyticsFact } from '../../utils/analytics/analytics-facts.js';
 import { getClock } from '../../utils/clock.js';
-import { cancelPacksOfLapsedTrial } from '../../utils/trial/cancel-packs-of-lapsed-trial.js';
+import {
+    cancelPacksOfLapsedTrial,
+    retryPacksOfLapsedTrials
+} from '../../utils/trial/cancel-packs-of-lapsed-trial.js';
 import { getTrialMachinePorts } from '../../utils/trial/trial-machine-ports.js';
 import type { CronJobDefinition } from '../types.js';
 
@@ -27,6 +30,7 @@ export const trialMachineExpiryJob: CronJobDefinition = {
         }
         let packFailures = 0;
         let packsCancelled = 0;
+        let packProviderFailures = 0;
         try {
             const { expired, skipped, failed } = await expireDueTrials({
                 ...getTrialMachinePorts(),
@@ -48,10 +52,16 @@ export const trialMachineExpiryJob: CronJobDefinition = {
                     }
                     // HOS-3206: packs bought during the trial end with it unless a plan holds them.
                     const packs = await cancelPacksOfLapsedTrial({ userId, vertical });
-                    if (!packs.ok) packFailures++;
+                    packFailures += packs.actFailures + packs.failed;
                     packsCancelled += packs.cancelled;
+                    packProviderFailures += packs.providerFailures;
                 }
             });
+            // HOS-3206 B1: state-driven retry over recently expired trials with live packs.
+            const retry = await retryPacksOfLapsedTrials();
+            packFailures += retry.actFailures + retry.failed;
+            packsCancelled += retry.cancelled;
+            packProviderFailures += retry.providerFailures;
             const durationMs = Date.now() - startedAt.getTime();
             logger.info('Trial expiry completed', {
                 expired,
@@ -59,6 +69,8 @@ export const trialMachineExpiryJob: CronJobDefinition = {
                 failed,
                 packsCancelled,
                 packFailures,
+                packProviderFailures,
+                packRetryExamined: retry.examined,
                 durationMs
             });
             return {
@@ -67,7 +79,15 @@ export const trialMachineExpiryJob: CronJobDefinition = {
                 processed: expired,
                 errors: failed + packFailures,
                 durationMs,
-                details: { expired, skipped, failed, packsCancelled, packFailures }
+                details: {
+                    expired,
+                    skipped,
+                    failed,
+                    packsCancelled,
+                    packFailures,
+                    packProviderFailures,
+                    packRetryExamined: retry.examined
+                }
             };
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);

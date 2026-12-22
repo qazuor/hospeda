@@ -16,6 +16,7 @@ import {
     type BeforeCancelNotice,
     type BeforeCancelNoticeKind,
     type BeforeCancelNoticeStatusReader,
+    readTrialLapseNoticeForComplement,
     resolvePlanDisplayName
 } from '@repo/service-core';
 
@@ -74,6 +75,17 @@ function beforeCancelDedupKey(input: {
 /** Reads the existing before-cancel outbox row with the database clock, without enqueueing. */
 export const beforeCancelNoticeStatus: BeforeCancelNoticeStatusReader = {
     async read({ subscriptionId, userId, kind }) {
+        if (kind === 'ADDON_CANCELLED') {
+            const replaced = await readTrialLapseNoticeForComplement({
+                complementSubscriptionId: subscriptionId
+            });
+            if (replaced !== null) {
+                const { status, settledAgeMs } = replaced;
+                if (status === 'SENT') return { state: 'SENT', settledAgeMs };
+                if (status === 'NOT_YET_SENT') return { state: 'PENDING', settledAgeMs };
+                return { state: 'UNDELIVERABLE', settledAgeMs };
+            }
+        }
         const [row] = await getDb()
             .select({
                 status: emailOutbox.status,
@@ -100,6 +112,14 @@ export const beforeCancelNoticeStatus: BeforeCancelNoticeStatusReader = {
  */
 export const beforeCancelNotice: BeforeCancelNotice = {
     async beforeCancel({ subscriptionId, userId, kind, occurrenceId, content }) {
+        // HOS-3206 S3: a pack cancelled by a lapsed trial already carries its own localized mail,
+        // which stands in for the generic notice: same gating, no second mail.
+        if (kind === 'ADDON_CANCELLED') {
+            const replaced = await readTrialLapseNoticeForComplement({
+                complementSubscriptionId: subscriptionId
+            });
+            if (replaced !== null) return replaced.status;
+        }
         const [recipient] = await getDb()
             .select({ email: users.email, deletedAt: users.deletedAt })
             .from(users)

@@ -1,13 +1,13 @@
-import { TrialStatusEnum } from '@repo/schemas';
+import { SubscribeDestinationVerticalSchema, TrialStatusEnum } from '@repo/schemas';
 import { useEffect, useState } from 'react';
+import type { z } from 'zod';
 import { publishApi } from '@/lib/api/endpoints-protected';
 
-/** The listing verticals that have a Hospeda trial the owner can be inside of. */
-const TRIAL_VERTICALS = ['accommodation', 'venue', 'experience'] as const;
-type TrialVertical = (typeof TRIAL_VERTICALS)[number];
+type TrialVertical = z.infer<typeof SubscribeDestinationVerticalSchema>;
 
+/** The verticals that have a Hospeda trial, derived from the schema rather than repeated here. */
 function isTrialVertical(value: string): value is TrialVertical {
-    return (TRIAL_VERTICALS as readonly string[]).includes(value);
+    return SubscribeDestinationVerticalSchema.safeParse(value).success;
 }
 
 /**

@@ -13,9 +13,13 @@ vi.mock('@repo/verticals', async (importOriginal) => ({
 vi.mock('../../src/utils/trial/trial-machine-ports', () => ({
     getTrialMachinePorts: () => mockPorts
 }));
-const { mockCancelPacks } = vi.hoisted(() => ({ mockCancelPacks: vi.fn() }));
+const { mockCancelPacks, mockRetryPacks } = vi.hoisted(() => ({
+    mockCancelPacks: vi.fn(),
+    mockRetryPacks: vi.fn()
+}));
 vi.mock('../../src/utils/trial/cancel-packs-of-lapsed-trial', () => ({
-    cancelPacksOfLapsedTrial: mockCancelPacks
+    cancelPacksOfLapsedTrial: mockCancelPacks,
+    retryPacksOfLapsedTrials: mockRetryPacks
 }));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock }) }));
 
@@ -34,10 +38,21 @@ const context = (dryRun = false): CronJobContext => ({
     dryRun
 });
 
+const totals = (over: Record<string, number> = {}) => ({
+    cancelled: 0,
+    kept: 0,
+    skipped: 0,
+    failed: 0,
+    providerFailures: 0,
+    actFailures: 0,
+    ...over
+});
+
 beforeEach(() => {
     vi.clearAllMocks();
     mockExpire.mockResolvedValue({ expired: 2, skipped: 1, failed: 0 });
-    mockCancelPacks.mockResolvedValue({ ok: true, cancelled: 0 });
+    mockCancelPacks.mockResolvedValue(totals());
+    mockRetryPacks.mockResolvedValue({ ...totals(), examined: 0 });
 });
 afterEach(resetAnalyticsFactSinkForTests);
 
@@ -147,11 +162,13 @@ describe('trial-machine-expiry T3 cron', () => {
             expect(mockCancelPacks).toHaveBeenCalledTimes(1);
         });
 
-        it('reports a failed cancellation as a job error and the cancelled count in details', async () => {
+        it('reports failed acts as job errors and the counts in details', async () => {
             mockExpire.mockImplementation(async (args: { onTrialExpired: Callback }) => {
-                mockCancelPacks.mockResolvedValueOnce({ ok: true, cancelled: 3 });
+                mockCancelPacks.mockResolvedValueOnce(
+                    totals({ cancelled: 3, providerFailures: 1 })
+                );
                 await args.onTrialExpired(lapsed);
-                mockCancelPacks.mockResolvedValueOnce({ ok: false, cancelled: 0 });
+                mockCancelPacks.mockResolvedValueOnce(totals({ actFailures: 1 }));
                 await args.onTrialExpired(lapsed);
                 return { expired: 2, skipped: 0, failed: 0 };
             });
@@ -159,7 +176,26 @@ describe('trial-machine-expiry T3 cron', () => {
             expect(result).toMatchObject({
                 success: false,
                 errors: 1,
-                details: { packsCancelled: 3, packFailures: 1 }
+                details: { packsCancelled: 3, packFailures: 1, packProviderFailures: 1 }
+            });
+        });
+
+        it('B1: runs the state-driven retry pass after the expiry and folds its totals in', async () => {
+            mockRetryPacks.mockResolvedValue({
+                ...totals({ cancelled: 2, failed: 1, providerFailures: 1 }),
+                examined: 4
+            });
+            const result = await trialMachineExpiryJob.handler(context());
+            expect(mockRetryPacks).toHaveBeenCalledTimes(1);
+            expect(result).toMatchObject({
+                success: false,
+                errors: 1,
+                details: {
+                    packsCancelled: 2,
+                    packFailures: 1,
+                    packProviderFailures: 1,
+                    packRetryExamined: 4
+                }
             });
         });
     });
