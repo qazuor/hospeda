@@ -22,6 +22,7 @@ import {
     RECONCILIATION_MARK_REASON_CATALOG,
     reconciliationMarks,
     refunds,
+    sql,
     subscriptionPauses,
     subscriptions,
     trials
@@ -51,6 +52,7 @@ const NOW = new Date('2026-12-22T12:00:00.000Z');
 const LAPSED = 'venue';
 const TRIAL_MAIL = 'billing.trial-lapsed-packs-cancelled';
 const GENERIC_MAIL = 'billing.addon-cancelled';
+const POISON = 'partner';
 
 interface Harness {
     readonly ports: CancelPacksOnTrialLapsePorts;
@@ -84,7 +86,10 @@ function harness(): Harness {
                     throw error;
                 },
                 liveAnchors: {
-                    async hasLiveAnchor({ userId, vertical }) {
+                    async hasLiveAnchor({ userId, vertical, tx }) {
+                        // A real statement error on the act's own client: it aborts the
+                        // transaction state unless a savepoint contains it.
+                        if (vertical === POISON) await tx.execute(sql`select 1 / 0`);
                         return anchors.has(`${userId}|${vertical}`);
                     }
                 }
@@ -431,5 +436,68 @@ describe('HOS-3206 packs of a trial that lapsed without a plan', () => {
                 (pair) => pair.userId === lapsed
             )
         ).toBe(false);
+    });
+    it('a statement error on one pack rolls back only its savepoint: the other is cancelled and the mail commits', async () => {
+        const h = harness();
+        const userId = await newOwner();
+        const poisoned = await getServiceTestDb().transaction(async (raw) =>
+            seedOrphanInstance(raw as unknown as DrizzleClient, {
+                ownerId: userId,
+                scopeType: 'USER',
+                compatibleVerticals: [LAPSED, POISON],
+                status: 'ACTIVE',
+                chargeKind: 'UNA_VEZ'
+            })
+        );
+        const healthy = await oneTimePack({ userId });
+
+        const result = await cancelPacksOnTrialLapse({ userId, vertical: LAPSED }, h.ports);
+
+        expect(result).toMatchObject({ cancelled: 1, failed: 1 });
+        expect(await statusOf(poisoned.instanceId)).toBe('ACTIVE');
+        expect(await statusOf(healthy.instanceId)).toBe('CANCELLED');
+        const mails = await mailsOf(userId, TRIAL_MAIL);
+        expect(mails).toHaveLength(1);
+        const named = (mails[0]?.payload as { packs: { addonInstanceId: string }[] }).packs;
+        expect(named.map((pack) => pack.addonInstanceId)).toEqual([healthy.instanceId]);
+        // The outer transaction is healthy: a later act on the same owner still works.
+        const again = await cancelPacksOnTrialLapse({ userId, vertical: LAPSED }, h.ports);
+        expect(again).toMatchObject({ cancelled: 0, failed: 1 });
+    });
+
+    it('starvation: the retry pass leaves out pairs a plan holds and packs of other verticals', async () => {
+        const planHeld = await newOwner();
+        const elsewhere = await newOwner();
+        await oneTimePack({ userId: planHeld });
+        await getServiceTestDb().transaction(async (raw) => {
+            await seedPrincipal(raw as unknown as DrizzleClient, {
+                userId: planHeld,
+                vertical: LAPSED,
+                status: 'ACTIVE'
+            });
+            await seedOrphanInstance(raw as unknown as DrizzleClient, {
+                ownerId: elsewhere,
+                scopeType: 'USER',
+                compatibleVerticals: ['accommodation'],
+                status: 'ACTIVE',
+                chargeKind: 'UNA_VEZ'
+            });
+        });
+        for (const ownerId of [planHeld, elsewhere]) {
+            await trialFixture({ ownerId, vertical: LAPSED });
+            await getServiceTestDb()
+                .update(trials)
+                .set({ status: 'TRIAL_EXPIRED', endsAt: new Date(NOW.getTime() - 86_400_000) })
+                .where(eq(trials.userId, ownerId));
+        }
+
+        const pairs = await findLapsedTrialsWithLivePacks({
+            now: NOW,
+            lookbackDays: 30,
+            limit: 100
+        });
+
+        expect(pairs.some((pair) => pair.userId === planHeld)).toBe(false);
+        expect(pairs.some((pair) => pair.userId === elsewhere)).toBe(false);
     });
 });

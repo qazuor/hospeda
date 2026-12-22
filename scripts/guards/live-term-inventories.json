@@ -183,6 +183,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/addon/cancel-packs-on-trial-lapse.service.ts",
+            "symbol": "findLapsedTrialsWithLivePacks",
+            "row": 6,
+            "why": "HOS-3206: el pase de reintento deja afuera los pares (user, vertical) donde ya hay una principal en alguna de las seis filas vivas; ya no hay nada que cancelar ahí.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon/addon-instance-a5.ts",
             "symbol": "applyA5",
             "row": 18,

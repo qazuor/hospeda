@@ -1,4 +1,14 @@
-import { addonInstances, and, eq, getDb, sql, trials } from '@repo/db';
+import {
+    addonInstances,
+    addonProducts,
+    and,
+    eq,
+    getDb,
+    LIVE_SUBSCRIPTION_STATUSES,
+    sql,
+    subscriptions,
+    trials
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
@@ -11,7 +21,7 @@ import {
     cancelAddonComplementsAtProvider,
     emitAddonCoverageRemoved
 } from './addon-instance-a5.js';
-import { isListingNotFound } from './addon-listing-soft-deleted.js';
+import { isAddonListingSoftDeleted, isListingNotFound } from './addon-listing-soft-deleted.js';
 import { isAddonInstanceOrphaned } from './addon-orphanhood.js';
 import type { AddonOrphanhoodPorts } from './addon-orphanhood-ports.js';
 import { findTrialLapseCandidates, findTrialLapseCover } from './trial-lapse-pack-candidates.js';
@@ -63,7 +73,10 @@ type PackOutcome =
  * retry pass both call it and a second call finds nothing. Each pack is its own savepoint: one
  * failing pack rolls back alone. A pack is kept while a live principal (including a checkout in
  * progress or a courtesy pause), a running trial in any vertical it covers, or a live grant
- * holds it (S1, S2, AC-4). One localized mail names every pack cancelled in the act.
+ * holds it (S1, S2, AC-4). One localized mail names every pack cancelled in the act. A pack whose
+ * listing no longer resolves is skipped, not failed. The retry pass only looks back a bounded
+ * window (see {@link findLapsedTrialsWithLivePacks}); beyond it the reconciliation sweep's
+ * `ADDON_SIN_APAGAR` mark is the last net.
  *
  * @param input.userId - The owner whose trial lapsed
  * @param input.vertical - The vertical of the trial
@@ -118,7 +131,7 @@ export async function cancelPacksOnTrialLapse(
                 if (outcome.kind === 'CANCELLED') done.push(outcome.addon);
                 else if (outcome.kind === 'KEPT') kept++;
             } catch (error) {
-                if (isListingNotFound(error)) skipped++;
+                if (isListingNotFound(error) || isAddonListingSoftDeleted({ error })) skipped++;
                 else failed++;
                 logger.error(
                     {
@@ -173,9 +186,15 @@ export async function cancelPacksOnTrialLapse(
 
 /**
  * The retry pass of HOS-3206: `(owner, vertical)` pairs whose trial expired inside the lookback
- * and whose owner still has a live pack. It is state-driven on purpose: whatever the expiry
- * callback missed (a crash, a provider outage, a failed pack) shows up here again, and a pair
- * whose packs a plan holds is simply examined and kept.
+ * and whose owner still has a live pack compatible with that vertical. It is state-driven on
+ * purpose: whatever the expiry callback missed (a crash, a provider outage, a failed pack) shows
+ * up here again.
+ *
+ * Pairs a plan already holds (a live principal in that vertical) are excluded in SQL, so they do
+ * not occupy the batch. LIMIT: the lookback is a window, not a guarantee. A pack still failing
+ * after `lookbackDays` is no longer retried here and is left to the reconciliation sweep's
+ * `ADDON_SIN_APAGAR` mark. A pair kept only by something this query cannot see (a running trial
+ * in ANOTHER vertical, a grant) is still examined each run and kept by the act itself.
  *
  * @param input.now - The instant the lookback is counted from
  * @param input.lookbackDays - How far back an expiry still counts
@@ -188,6 +207,10 @@ export async function findLapsedTrialsWithLivePacks(input: {
     readonly limit: number;
 }): Promise<readonly { readonly userId: string; readonly vertical: string }[]> {
     const since = new Date(input.now.getTime() - input.lookbackDays * 86_400_000);
+    const liveStatuses = sql.join(
+        LIVE_SUBSCRIPTION_STATUSES.map((status) => sql`${status}`),
+        sql`, `
+    );
     return getDb()
         .select({ userId: trials.userId, vertical: trials.vertical })
         .from(trials)
@@ -196,7 +219,8 @@ export async function findLapsedTrialsWithLivePacks(input: {
                 eq(trials.status, 'TRIAL_EXPIRED'),
                 sql`${trials.endsAt} >= ${since}`,
                 sql`${trials.endsAt} <= ${input.now}`,
-                sql`exists (select 1 from ${addonInstances} where ${addonInstances.ownerId} = ${trials.userId} and ${addonInstances.status} in ('PENDING_AUTHORIZATION', 'ACTIVE'))`
+                sql`exists (select 1 from ${addonInstances} inner join ${addonProducts} on ${addonProducts.id} = ${addonInstances.productId} where ${addonInstances.ownerId} = ${trials.userId} and ${addonInstances.status} in ('PENDING_AUTHORIZATION', 'ACTIVE') and ${trials.vertical} = any(${addonProducts.compatibleVerticals}))`,
+                sql`not exists (select 1 from ${subscriptions} where ${subscriptions.userId} = ${trials.userId} and ${subscriptions.vertical} = ${trials.vertical} and ${subscriptions.class} = 'PRINCIPAL' and ${subscriptions.status} in (${liveStatuses}))`
             )
         )
         .orderBy(sql`${trials.endsAt} desc`)

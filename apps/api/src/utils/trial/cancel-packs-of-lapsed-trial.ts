@@ -83,6 +83,11 @@ export async function retryPacksOfLapsedTrials(): Promise<
         );
         return { ...EMPTY, actFailures: 1, examined: 0 };
     }
+    if (pairs.length === LAPSED_TRIAL_PACKS_BATCH)
+        apiLogger.warn(
+            { batch: LAPSED_TRIAL_PACKS_BATCH },
+            'The lapsed-trial packs retry pass filled its batch; some pairs wait for the next run'
+        );
     let totals = EMPTY;
     for (const pair of pairs) {
         const act = await cancelPacksOfLapsedTrial(pair);
