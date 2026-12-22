@@ -126,7 +126,15 @@
         },
         "venueEvents": {
             "title": "Agenda do local",
-            "weekly": "Toda {{weekday}}",
+            "weekly": {
+                "sunday": "Todo domingo",
+                "monday": "Toda segunda-feira",
+                "tuesday": "Toda terça-feira",
+                "wednesday": "Toda quarta-feira",
+                "thursday": "Toda quinta-feira",
+                "friday": "Toda sexta-feira",
+                "saturday": "Todo sábado"
+            },
             "range": "{{when}}, das {{start}} às {{end}}",
             "fromOnly": "{{when}}, a partir das {{start}}",
             "buyTicket": "Comprar ingresso",

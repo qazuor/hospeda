@@ -1650,7 +1650,7 @@
             "keep": "Manter",
             "actionError": "Não conseguimos salvar a alteração. Tente de novo.",
             "eventNotify": "Aviso do evento",
-            "weeklyAt": "Toda {{weekday}}, {{time}}",
+            "weeklyAt": "{{when}}, {{time}}",
             "onceAt": "{{date}}, {{time}}"
         }
     },

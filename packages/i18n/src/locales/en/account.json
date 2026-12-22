@@ -1650,7 +1650,7 @@
             "keep": "Keep",
             "actionError": "We could not save the change. Please try again.",
             "eventNotify": "Event notice",
-            "weeklyAt": "Every {{weekday}}, {{time}}",
+            "weeklyAt": "{{when}}, {{time}}",
             "onceAt": "{{date}}, {{time}}"
         }
     },

@@ -126,7 +126,15 @@
         },
         "venueEvents": {
             "title": "Venue schedule",
-            "weekly": "Every {{weekday}}",
+            "weekly": {
+                "sunday": "Every Sunday",
+                "monday": "Every Monday",
+                "tuesday": "Every Tuesday",
+                "wednesday": "Every Wednesday",
+                "thursday": "Every Thursday",
+                "friday": "Every Friday",
+                "saturday": "Every Saturday"
+            },
             "range": "{{when}}, {{start}} to {{end}}",
             "fromOnly": "{{when}}, from {{start}}",
             "buyTicket": "Buy tickets",
