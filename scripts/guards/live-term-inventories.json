@@ -169,6 +169,20 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/addon/trial-lapse-pack-candidates.ts",
+            "symbol": "findTrialLapseCandidates",
+            "row": 18,
+            "why": "HOS-3206: los packs que alcanza el vencimiento de una prueba son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del dueño; A5 decide y escribe.",
+            "subject": "addon_instance"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/trial-lapse-pack-candidates.ts",
+            "symbol": "findTrialLapseCover",
+            "row": 6,
+            "why": "HOS-3206 (S1, S2): un pack se conserva mientras el dueño tenga una principal en alguna de las seis filas vivas (checkout en curso y pausa de cortesía incluidos) en una vertical que el pack cubre.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon/addon-instance-a5.ts",
             "symbol": "applyA5",
             "row": 18,
