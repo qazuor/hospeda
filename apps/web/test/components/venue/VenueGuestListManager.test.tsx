@@ -150,6 +150,7 @@ async function findEnabledToggle(): Promise<HTMLElement> {
 }
 
 beforeEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
 });
 
@@ -273,8 +274,30 @@ describe('VenueGuestListManager — available', () => {
         expect(checkedIn.map((button) => button.getAttribute('data-action'))).toEqual(['no_show']);
     });
 
+    it('disables check-in before the event day and says why (HOS-3194)', async () => {
+        // Arrange: DATE is far in the future, so today is before the event day.
+        routeGets({ view: { ok: true, data: VIEW } });
+
+        // Act
+        renderPanel();
+        const rows = await screen.findAllByTestId('guest-list-row');
+
+        // Assert
+        const checkIn = within(rows[0] as HTMLElement).getByRole('button', {
+            name: 'Marcar entrada'
+        });
+        expect(checkIn).toBeDisabled();
+        expect(
+            within(rows[0] as HTMLElement).getByText('La entrada se marca desde el día del evento.')
+        ).toBeInTheDocument();
+        const noShow = within(rows[0] as HTMLElement).getByRole('button', { name: 'No vino' });
+        expect(noShow).toBeEnabled();
+    });
+
     it('marks an entry through PATCH and reloads the list', async () => {
-        // Arrange
+        // Arrange: the event day has come (Argentina time), so check-in is open.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2099-12-31T15:00:00Z'));
         routeGets({ view: { ok: true, data: VIEW } });
         mockPatch.mockResolvedValue({ ok: true, data: {} });
         renderPanel();
@@ -291,6 +314,7 @@ describe('VenueGuestListManager — available', () => {
             path: `/api/v1/protected/venues/${LISTING}/guest-list-entries/${ENTRY_ID}`,
             body: { action: 'check_in' }
         });
+        vi.useRealTimers();
     });
 
     it('exports the CSV of the selected date', async () => {

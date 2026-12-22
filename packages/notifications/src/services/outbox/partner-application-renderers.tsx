@@ -159,6 +159,7 @@ export function createPartnerApplicationRenderers(input: {
                 subject: copy.subject,
                 react: (
                     <PartnerClaimNotice
+                        locale={data.locale}
                         preview={copy.preview}
                         heading={copy.heading}
                         paragraphs={copy.paragraphs}
@@ -179,6 +180,7 @@ export function createPartnerApplicationRenderers(input: {
                 subject: copy.subject,
                 react: (
                     <PartnerApplicationRejected
+                        locale={data.locale}
                         preview={copy.preview}
                         heading={copy.heading}
                         paragraphs={copy.paragraphs}

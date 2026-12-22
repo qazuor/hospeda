@@ -500,28 +500,28 @@
         "notifications": {
             "email": {
                 "label": "Email notifications",
-                "description": "Recibir notificaciones por email"
+                "description": "Receive notifications by email"
             },
             "push": {
                 "label": "Push notifications",
-                "description": "Recibir notificaciones en el navegador"
+                "description": "Receive notifications in your browser"
             },
             "sms": {
                 "label": "SMS notifications",
-                "description": "Recibir notificaciones por SMS"
+                "description": "Receive notifications by SMS"
             }
         },
         "language": {
             "label": "Site language",
-            "description": "Idioma de la plataforma web"
+            "description": "Language of the web platform"
         },
         "newsletter": {
             "label": "Receive the email newsletter",
-            "description": "Recibir novedades, ofertas y destinos destacados"
+            "description": "Receive news, offers and featured destinations"
         },
         "errors": {
             "fetchFailed": "Error loading preferences",
-            "saveFailed": "No se pudo guardar la preferencia"
+            "saveFailed": "The preference could not be saved"
         },
         "whatsNew": {
             "title": "What's New",
@@ -1650,7 +1650,7 @@
             "keep": "Keep",
             "actionError": "We could not save the change. Please try again.",
             "eventNotify": "Event notice",
-            "weeklyAt": "Every {{weekday}}, {{time}}",
+            "weeklyAt": "{{when}}, {{time}}",
             "onceAt": "{{date}}, {{time}}"
         }
     },
@@ -3121,6 +3121,9 @@
         "empty": "You haven't joined any group yet.",
         "errorTitle": "We couldn't load your groups",
         "leave": "Leave group",
+        "leaveConfirmTitle": "Leave the group?",
+        "leaveConfirmDescription": "If you leave, the organizer stops counting on you. You can join again with the same link while it is open.",
+        "leaveConfirmAction": "Yes, leave the group",
         "left": "You left the group.",
         "leaveFailed": "We couldn't take you out of the group. Please try again.",
         "leaveTooLate": "You can no longer leave: arrival is less than 2 hours away.",

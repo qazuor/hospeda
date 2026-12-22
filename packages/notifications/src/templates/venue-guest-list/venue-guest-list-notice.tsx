@@ -1,5 +1,5 @@
 import { Text } from '@react-email/components';
-import { Button, EmailLayout } from '@repo/email';
+import { Button, type EmailFooterLocale, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 
 /** Resolved copy, link and optional door code of a venue guest-list mail (HOS-2274). */
@@ -12,6 +12,8 @@ export interface VenueGuestListNoticeProps {
     readonly ctaUrl: string;
     /** The short door code, shown large; only the sign-up confirmation carries one. */
     readonly code?: string;
+    /** Mail language: the footer and its links follow it. Absent: `es`. */
+    readonly locale?: EmailFooterLocale;
 }
 
 /**
@@ -27,10 +29,14 @@ export function VenueGuestListNotice({
     paragraphs,
     cta,
     ctaUrl,
-    code
+    code,
+    locale
 }: VenueGuestListNoticeProps) {
     return (
-        <EmailLayout previewText={preview}>
+        <EmailLayout
+            locale={locale}
+            previewText={preview}
+        >
             <Heading>{heading}</Heading>
             {paragraphs.map((paragraph, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the paragraphs are a fixed ordered list

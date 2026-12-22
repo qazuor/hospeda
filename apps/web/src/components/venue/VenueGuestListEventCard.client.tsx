@@ -36,6 +36,7 @@ import {
     useConfirm
 } from '@/components/account/ui';
 import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
+import { translateApiError } from '@/lib/api-errors';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -242,15 +243,19 @@ export function VenueGuestListEventCard({
             if (!result.ok) {
                 setMessage({
                     tone: 'danger',
-                    text: t(
-                        'venue.guestList.owner.actionError',
-                        'No pudimos actualizar la reserva.'
-                    )
+                    text: translateApiError({
+                        error: result.error,
+                        locale,
+                        fallback: t(
+                            'venue.guestList.owner.actionError',
+                            'No pudimos actualizar la reserva.'
+                        )
+                    })
                 });
             }
             await load();
         },
-        [listingId, load, t]
+        [listingId, load, locale, t]
     );
 
     const exportCsv = useCallback(async () => {
@@ -445,6 +450,7 @@ export function VenueGuestListEventCard({
                     ) : null}
                     <VenueGuestListTable
                         rows={ready.rows}
+                        date={ready.date}
                         locale={locale}
                         busyEntryId={busyEntryId}
                         onAction={(input) => void mark(input)}

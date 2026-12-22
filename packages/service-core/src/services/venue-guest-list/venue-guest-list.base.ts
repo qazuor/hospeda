@@ -35,6 +35,8 @@ import { canGuestCancel, type GuestListEventTiming } from './venue-guest-list.tr
 
 /** Reason of a refused transition (entry not in a state that allows the action). */
 export const VENUE_GUEST_LIST_REASON_INVALID_TRANSITION = 'INVALID_TRANSITION';
+/** Reason of a check-in attempted before the event day (HOS-3194). */
+export const VENUE_GUEST_LIST_REASON_TOO_EARLY_TO_MARK = 'TOO_EARLY_TO_MARK';
 /** Reason of a guest cancel attempted inside the cutoff. */
 export const VENUE_GUEST_LIST_REASON_CANCEL_WINDOW_CLOSED = 'CANCEL_WINDOW_CLOSED';
 

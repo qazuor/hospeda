@@ -48,6 +48,11 @@ export interface PublicPlanData {
      * catalog reports them. Absent when the API predates the field: nothing is promised.
      */
     readonly addonEntitlements?: readonly string[];
+    /**
+     * Limit keys the vertical raises through a priced, live add-on (HOS-3196). Absent when the
+     * API predates the field: nothing is promised.
+     */
+    readonly addonLimits?: readonly string[];
 }
 
 export type FetchPlansResult =
@@ -81,7 +86,8 @@ function mapSellablePlan(
     },
     vertical: PublicPlanCatalogVertical,
     trialOffer: TrialOffer,
-    addonEntitlements: readonly string[]
+    addonEntitlements: readonly string[],
+    addonLimits: readonly string[]
 ): PublicPlanData | null {
     const monthly = plan.billingOptions.find((option) => option.cycle === 'monthly');
     if (!monthly) return null;
@@ -104,7 +110,8 @@ function mapSellablePlan(
         entitlements: plan.entitlements,
         limits: plan.limits,
         billingOptions: { monthly: monthly.id, annual: annual?.id ?? null },
-        addonEntitlements
+        addonEntitlements,
+        addonLimits
     };
 }
 
@@ -188,10 +195,13 @@ export async function fetchPublicPlans({
         const trialOffer: TrialOffer = parsed.data.trialOffer ?? null;
         // Likewise an absent list sells no add-on (HOS-3121).
         const addonEntitlements = parsed.data.addonEntitlements ?? [];
+        const addonLimits = parsed.data.addonLimits ?? [];
         const plans = parsed.data.plans
             .slice()
             .sort((left, right) => left.pricingOrder - right.pricingOrder || left.rank - right.rank)
-            .map((plan) => mapSellablePlan(plan, vertical, trialOffer, addonEntitlements))
+            .map((plan) =>
+                mapSellablePlan(plan, vertical, trialOffer, addonEntitlements, addonLimits)
+            )
             .filter((plan): plan is PublicPlanData => plan !== null);
         const floor = parsed.data.floor ? mapFloor(parsed.data.floor, vertical) : null;
         return { ok: true, plans: floor ? [floor, ...plans] : plans };

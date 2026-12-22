@@ -220,6 +220,8 @@ describe('cancelByGuest', () => {
 describe('markByVenue', () => {
     it('check_in, no_show by hand, and the internal counter; terminal states refuse', async () => {
         const service = makeService();
+        // The event day (Argentina time): attendance can be marked from it on.
+        const onDay = makeService({ now: new Date('2099-03-06T15:00:00Z') });
         const fixture = await makeFixture();
         await configure(service, fixture, { capacity: 10 });
         const owner = actorOf(fixture.ownerId);
@@ -232,19 +234,19 @@ describe('markByVenue', () => {
             input: { eventId: fixture.eventId, date: DATE, companions: 0 }
         });
 
-        const checkedIn = await service.markByVenue({
+        const checkedIn = await onDay.markByVenue({
             actor: owner,
             venueId: fixture.venueId,
             entryId: a.data?.id as string,
             action: 'check_in'
         });
-        const noShow = await service.markByVenue({
+        const noShow = await onDay.markByVenue({
             actor: owner,
             venueId: fixture.venueId,
             entryId: b.data?.id as string,
             action: 'no_show'
         });
-        const refused = await service.markByVenue({
+        const refused = await onDay.markByVenue({
             actor: owner,
             venueId: fixture.venueId,
             entryId: b.data?.id as string,
@@ -261,6 +263,39 @@ describe('markByVenue', () => {
         expect(noShow.data?.status).toBe(VenueGuestEntryStatusEnum.NO_SHOW);
         expect(refused.error?.reason).toBe('INVALID_TRANSITION');
         expect(view.data?.noShowCount).toBe(1);
+    });
+
+    it('refuses check_in before the event day, allows it on the day, and never blocks cancel', async () => {
+        const early = makeService();
+        const fixture = await makeFixture();
+        await configure(early, fixture, { capacity: 10 });
+        const owner = actorOf(fixture.ownerId);
+        const entry = await early.register({
+            actor: await makeUser(),
+            input: { eventId: fixture.eventId, date: DATE, companions: 0 }
+        });
+        const entryId = entry.data?.id as string;
+
+        // 2099-03-05 23:59 local (UTC-3): still the day before.
+        const eve = makeService({ now: new Date('2099-03-06T02:59:00Z') });
+        const tooEarly = await eve.markByVenue({
+            actor: owner,
+            venueId: fixture.venueId,
+            entryId,
+            action: 'check_in'
+        });
+        // 2099-03-06 00:00 local.
+        const midnight = makeService({ now: new Date('2099-03-06T03:00:00Z') });
+        const onTheDay = await midnight.markByVenue({
+            actor: owner,
+            venueId: fixture.venueId,
+            entryId,
+            action: 'check_in'
+        });
+
+        expect(tooEarly.error?.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(tooEarly.error?.reason).toBe('TOO_EARLY_TO_MARK');
+        expect(onTheDay.data?.status).toBe(VenueGuestEntryStatusEnum.CHECKED_IN);
     });
 
     it('a foreign venue, and an entry of ANOTHER venue under my venue id, are 404', async () => {
@@ -332,6 +367,8 @@ describe('cancelByGuest', () => {
 describe('markByVenue', () => {
     it('check_in, no_show by hand, and the internal counter; terminal states refuse', async () => {
         const service = makeService();
+        // The event day (Argentina time): attendance can be marked from it on.
+        const onDay = makeService({ now: new Date('2099-03-06T15:00:00Z') });
         const fixture = await makeFixture();
         await configure(service, fixture, { capacity: 10 });
         const owner = actorOf(fixture.ownerId);
@@ -344,19 +381,19 @@ describe('markByVenue', () => {
             input: { eventId: fixture.eventId, date: DATE, companions: 0 }
         });
 
-        const checkedIn = await service.markByVenue({
+        const checkedIn = await onDay.markByVenue({
             actor: owner,
             venueId: fixture.venueId,
             entryId: a.data?.id as string,
             action: 'check_in'
         });
-        const noShow = await service.markByVenue({
+        const noShow = await onDay.markByVenue({
             actor: owner,
             venueId: fixture.venueId,
             entryId: b.data?.id as string,
             action: 'no_show'
         });
-        const refused = await service.markByVenue({
+        const refused = await onDay.markByVenue({
             actor: owner,
             venueId: fixture.venueId,
             entryId: b.data?.id as string,

@@ -38,6 +38,7 @@ export function ConversationAccessLink({
 
     return (
         <EmailLayout
+            locale={locale}
             footerLink="none"
             previewText={copy.previewText}
         >

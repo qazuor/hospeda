@@ -426,9 +426,9 @@
             "cta": "Ver minha assinatura"
         },
         "max_venue_guest_list_size": {
-            "title": "Você atingiu o limite da lista de convidados",
-            "message_one": "Você já tem {{currentCount}} de {{maxAllowed}} convidado na lista. Para adicionar outro, libere uma vaga ou mude de plano.",
-            "message_other": "Você já tem {{currentCount}} de {{maxAllowed}} convidados na lista. Para adicionar outro, libere uma vaga ou mude de plano.",
+            "title": "Essa capacidade passa do máximo do seu plano",
+            "message_one": "O seu plano permite uma capacidade de até {{maxAllowed}} convidado por data. Para abrir uma lista maior, mude de plano.",
+            "message_other": "O seu plano permite uma capacidade de até {{maxAllowed}} convidados por data. Para abrir uma lista maior, mude de plano.",
             "cta": "Ver minha assinatura"
         },
         "max_experience_departures": {
@@ -752,6 +752,7 @@
         "unlimited": "Ilimitado",
         "notIncluded": "Não incluído",
         "withAddon": "Com complemento",
+        "limitAddon": "Ampliável com complemento",
         "included": "Incluído",
         "upcoming": "Em breve",
         "complexTeaser": "Planos especiais para complexos e hotéis — em breve",
@@ -800,6 +801,8 @@
             "featured": "Destaque nos resultados de busca",
             "branding": "Branding personalizado",
             "verificationBadge": "Selo de propriedade verificada",
+            "venueVerificationBadge": "Selo de local verificado",
+            "experienceVerificationBadge": "Selo de experiência verificada",
             "aiTextImprove": "Melhorias de texto com IA por mês",
             "aiTranslate": "Traduções com IA por mês",
             "aiImport": "Importações com IA por mês",
@@ -863,6 +866,8 @@
             "featured": "Sua acomodação aparece em posições de destaque nos resultados de busca.",
             "branding": "Personalize a aparência da sua publicação com sua identidade visual.",
             "verificationBadge": "Um selo oficial indicando que a Hospeda verificou a sua propriedade.",
+            "venueVerificationBadge": "Um selo oficial indicando que a Hospeda verificou o seu local.",
+            "experienceVerificationBadge": "Um selo oficial indicando que a Hospeda verificou a sua experiência.",
             "aiTextImprove": "Quantidade de melhorias de texto com IA para sua publicação, por mês calendário.",
             "aiTranslate": "Quantidade de traduções automáticas com IA para seu conteúdo, por mês calendário.",
             "aiImport": "Quantidade de importações de dados com IA de outras plataformas, por mês calendário.",

@@ -19,6 +19,7 @@ describe('resolveServiceErrorOverride: business refusals', () => {
         'NO_AVAILABILITY',
         'PENDING_LIMIT_REACHED',
         'TOO_LATE_TO_CANCEL',
+        'TOO_EARLY_TO_MARK',
         'INVALID_TRANSITION',
         'GROUP_FULL',
         'LIST_FULL',
