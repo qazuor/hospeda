@@ -1,8 +1,15 @@
 import { Section, Text } from '@react-email/components';
 import { Button, EMAIL_TINTED_BOX_CLASS } from '@repo/email';
+import { formatCalendarDate } from '@repo/utils';
 import type { PromoOfferMatch } from '../../types/alert.types.js';
-import { formatCurrency, formatDate } from '../utils/index.js';
-import { ALERT_DIGEST_SITE_BASE_URL } from './constants.js';
+import { formatCurrency } from '../utils/index.js';
+import { buildAlertDigestLink } from './constants.js';
+import {
+    type AlertDigestCopy,
+    getAlertDigestCopy,
+    getAlertDigestFormatTag,
+    resolveAlertDigestLocale
+} from './copy.js';
 
 /**
  * Props for {@link PromoOfferItem}.
@@ -10,6 +17,10 @@ import { ALERT_DIGEST_SITE_BASE_URL } from './constants.js';
 export interface PromoOfferItemProps {
     /** The promo-offer match to render as a single row. */
     item: PromoOfferMatch;
+    /** Recipient's locale (`es`, `en`, `pt`; anything else renders in Spanish). */
+    locale: string;
+    /** Public site base URL (`HOSPEDA_SITE_URL`). */
+    siteUrl: string;
 }
 
 /**
@@ -31,17 +42,32 @@ export interface PromoOfferItemProps {
  * `'fixed'`-type promo ever renders as `$0.50` instead of `$50`, re-verify
  * this unit assumption against how `discountValue` is actually persisted.
  *
- * @param item - The promo-offer match to describe
+ * @param input - The promo-offer match to describe and the recipient's locale
  * @returns Human-readable discount description
  */
-function formatDiscountLabel(item: PromoOfferMatch): string {
+function formatDiscountLabel({
+    item,
+    copy,
+    locale
+}: {
+    readonly item: PromoOfferMatch;
+    readonly copy: AlertDigestCopy;
+    readonly locale: string;
+}): string {
+    const tag = getAlertDigestFormatTag({ locale });
     switch (item.discountType) {
         case 'percentage':
-            return `${item.discountValue}% de descuento`;
+            return copy.percentageDiscount(String(item.discountValue));
         case 'fixed':
-            return `${formatCurrency({ amount: item.discountValue, currency: 'ARS' })} de descuento`;
+            return copy.fixedDiscount(
+                resolveAlertDigestLocale({ locale }) === 'es'
+                    ? formatCurrency({ amount: item.discountValue, currency: 'ARS' })
+                    : new Intl.NumberFormat(tag, { style: 'currency', currency: 'ARS' }).format(
+                          item.discountValue / 100
+                      )
+            );
         case 'free_night':
-            return 'Noche gratis';
+            return copy.freeNight;
         default:
             return `${item.discountValue} (${item.discountType})`;
     }
@@ -63,12 +89,23 @@ function formatDiscountLabel(item: PromoOfferMatch): string {
  * }} />
  * ```
  */
-export function PromoOfferItem({ item }: PromoOfferItemProps) {
-    const discountLabel = formatDiscountLabel(item);
-    const validUntilLabel = item.validUntil
-        ? formatDate({ dateString: item.validUntil.toISOString() })
-        : 'Sin vencimiento';
-    const ctaUrl = `${ALERT_DIGEST_SITE_BASE_URL}/alojamientos/${item.accommodationSlug}`;
+export function PromoOfferItem({ item, locale, siteUrl }: PromoOfferItemProps) {
+    const resolvedLocale = resolveAlertDigestLocale({ locale });
+    const copy = getAlertDigestCopy({ locale });
+    const discountLabel = formatDiscountLabel({ item, copy, locale });
+    const validUntilDate = item.validUntil
+        ? formatCalendarDate({
+              value: item.validUntil.toISOString(),
+              locale: getAlertDigestFormatTag({ locale }),
+              options: { day: 'numeric', month: 'long', year: 'numeric' }
+          })
+        : null;
+    const validUntilText = validUntilDate ? copy.validUntil(validUntilDate) : copy.noExpiry;
+    const ctaUrl = buildAlertDigestLink({
+        siteUrl,
+        locale: resolvedLocale,
+        path: `alojamientos/${item.accommodationSlug}`
+    });
 
     return (
         <Section
@@ -79,12 +116,12 @@ export function PromoOfferItem({ item }: PromoOfferItemProps) {
             <Text style={styles.itemTitle}>{item.accommodationName}</Text>
             <Text style={styles.promotionTitle}>{item.promotionTitle}</Text>
             <Text style={styles.discountBadge}>{discountLabel}</Text>
-            <Text style={styles.validUntil}>Válida hasta: {validUntilLabel}</Text>
+            <Text style={styles.validUntil}>{validUntilText}</Text>
             <Button
                 href={ctaUrl}
                 variant="secondary"
             >
-                Ver alojamiento
+                {copy.viewAccommodation}
             </Button>
         </Section>
     );
