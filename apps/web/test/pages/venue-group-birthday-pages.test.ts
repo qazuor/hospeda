@@ -62,12 +62,14 @@ describe('/grupo/[token]/ page', () => {
         expect(page).not.toContain('ErrorLayout');
     });
 
-    it('answers a bare 404 for an invite that does not resolve, and says a closed one is closed', () => {
+    it('answers the same bare 404 for every invite that does not resolve, closed ones included', () => {
         expect(page).toMatch(
             /error\.status === 404[\s\S]*?new Response\(null, \{ status: 404 \}\)/
         );
-        expect(page).toContain('error.status === 410');
-        expect(page).toContain('venue.group.page.closedTitle');
+        // A closed link must stay indistinguishable from a nonexistent one (HOS-2277).
+        expect(page).not.toContain('410');
+        expect(page).not.toContain('venue.group.page.closed');
+        expect(page).not.toContain('StatusPage');
     });
 
     it('is noindex and hydrates the join island with the token', () => {
