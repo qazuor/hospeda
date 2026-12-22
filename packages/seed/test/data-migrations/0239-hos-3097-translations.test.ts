@@ -12,6 +12,10 @@ import {
     up
 } from '../../src/data-migrations/0239-hos-3097-translations';
 import { staleFactFixes } from '../../src/data-migrations/0240-hos-3151-stale-facts';
+import {
+    applyFragmentFixesToJson,
+    destinationSummaryFixes
+} from '../../src/data-migrations/0249-hos-3193-example-post-facts';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 import {
     ACTOR_ID,
@@ -63,7 +67,13 @@ describe('0239 HOS-3097 payload and baseline', () => {
                     'utf8'
                 )
             );
-            expect(fixture.summaryI18n, item.slug).toEqual(item.summary);
+            // 0249 (HOS-3193) later renamed Liebig's heritage status in the summary.
+            const summary = applyFragmentFixesToJson({
+                value: item.summary,
+                fixes: destinationSummaryFixes.filter(({ seedKey }) => seedKey === item.seedKey)
+            }).value as typeof item.summary;
+            const current = { summary, description: item.description };
+            expect(fixture.summaryI18n, item.slug).toEqual(summary);
             expect(fixture.descriptionI18n, item.slug).toEqual(item.description);
             expect(fixture.faqs, item.slug).toHaveLength(item.faqs.length);
             for (const faq of item.faqs) {
@@ -81,7 +91,7 @@ describe('0239 HOS-3097 payload and baseline', () => {
                         autoTranslated: true,
                         provider: 'agent',
                         model: 'kimi-k3.1-pro',
-                        sourceHash: computeTranslationSourceHash({ text: item[field].es }).hash
+                        sourceHash: computeTranslationSourceHash({ text: current[field].es }).hash
                     });
                 }
             }

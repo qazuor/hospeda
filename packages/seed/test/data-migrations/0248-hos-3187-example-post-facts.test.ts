@@ -11,6 +11,7 @@ import {
     meta,
     up
 } from '../../src/data-migrations/0248-hos-3187-example-post-facts';
+import { postFactFixes } from '../../src/data-migrations/0249-hos-3193-example-post-facts';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src');
@@ -112,13 +113,21 @@ const FORBIDDEN_CLAIMS = [
     'Bien Industrial de la Nación'
 ] as const;
 
+/**
+ * The baseline post as 0248 left it: the current fixture with the later content fixes of 0249
+ * (HOS-3193) undone, so this migration is still checked against its own end state.
+ */
 function readPost(slug: string): { slug: string; content: string } {
     const file = POST_FILES[slug];
     if (!file) throw new Error(`No post file for ${slug}`);
-    return JSON.parse(readFileSync(path.join(POSTS_DIR, file), 'utf-8')) as {
+    const post = JSON.parse(readFileSync(path.join(POSTS_DIR, file), 'utf-8')) as {
         slug: string;
         content: string;
     };
+    const content = postFactFixes
+        .filter((fix) => fix.key === slug && fix.field === 'content')
+        .reduceRight((v, fix) => v.split(fix.to).join(fix.from), post.content);
+    return { ...post, content };
 }
 
 /** Rebuilds the text staging was seeded with, by undoing this migration's fragments. */
