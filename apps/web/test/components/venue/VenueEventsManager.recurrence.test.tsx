@@ -77,7 +77,7 @@ describe('VenueEventsManager recurrence gate', () => {
         expect(screen.getByLabelText('Todas las semanas')).toBeInTheDocument();
     });
 
-    it('shows the draft badge and blocks reactivation without the grant', async () => {
+    it('shows the draft badge and an unchecked, disabled switch without the grant', async () => {
         // Arrange
         load({
             recurrenceAllowed: false,
@@ -97,19 +97,42 @@ describe('VenueEventsManager recurrence gate', () => {
                 }
             ]
         });
-        const active = await screen.findByLabelText('Activo');
+        const active = await screen.findByLabelText(/^Activo/);
 
-        // Assert the stored row can be edited and switched off.
+        // Assert: the draft is not live under this plan, so the switch says so (HOS-3194).
         expect(screen.getByText('Borrador: tu plan no incluye eventos recurrentes')).toBeTruthy();
-        fireEvent.click(active);
         expect(active).not.toBeChecked();
+        expect(active).toBeDisabled();
+        expect(active.closest('label')).toHaveTextContent(
+            'Para publicarlo o reactivarlo necesitás el plan Plan X.'
+        );
+    });
 
-        // Act / Assert: it cannot be switched back on.
-        fireEvent.click(active);
-        expect(active).not.toBeChecked();
-        expect(
-            screen.getByText('Tu plan no incluye eventos recurrentes. Plan: Plan X.')
-        ).toBeTruthy();
+    it('keeps the switch of a weekly event live when the plan has recurrence', async () => {
+        // Arrange
+        load({
+            recurrenceAllowed: true,
+            events: [
+                {
+                    id: '33333333-3333-4333-8333-333333333333',
+                    title: 'Semanal',
+                    description: null,
+                    recurrence: 'weekly',
+                    date: null,
+                    weekday: 2,
+                    startTime: '21:00',
+                    endTime: '23:00',
+                    isActive: true,
+                    isPast: false,
+                    isDraftByPlan: false
+                }
+            ]
+        });
+
+        // Assert
+        const active = await screen.findByLabelText(/^Activo/);
+        expect(active).toBeChecked();
+        expect(active).toBeEnabled();
     });
 
     it('clears the draft badge when a stored weekly becomes a one-off event', async () => {
