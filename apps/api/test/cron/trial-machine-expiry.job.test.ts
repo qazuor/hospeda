@@ -13,6 +13,10 @@ vi.mock('@repo/verticals', async (importOriginal) => ({
 vi.mock('../../src/utils/trial/trial-machine-ports', () => ({
     getTrialMachinePorts: () => mockPorts
 }));
+const { mockCancelPacks } = vi.hoisted(() => ({ mockCancelPacks: vi.fn() }));
+vi.mock('../../src/utils/trial/cancel-packs-of-lapsed-trial', () => ({
+    cancelPacksOfLapsedTrial: mockCancelPacks
+}));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock }) }));
 
 import { VerticalEnum } from '@repo/schemas';
@@ -33,6 +37,7 @@ const context = (dryRun = false): CronJobContext => ({
 beforeEach(() => {
     vi.clearAllMocks();
     mockExpire.mockResolvedValue({ expired: 2, skipped: 1, failed: 0 });
+    mockCancelPacks.mockResolvedValue({ ok: true, cancelled: 0 });
 });
 afterEach(resetAnalyticsFactSinkForTests);
 
@@ -106,6 +111,56 @@ describe('trial-machine-expiry T3 cron', () => {
         expect(await trialMachineExpiryJob.handler(context())).toMatchObject({
             success: false,
             message: 'Trial expiry failed: database unavailable'
+        });
+    });
+
+    describe('HOS-3206 packs of a lapsed trial', () => {
+        type Callback = (trial: {
+            userId: string;
+            vertical: VerticalEnum;
+            trialId: string;
+            startedAt: Date | null;
+            endsAt: Date;
+        }) => Promise<void>;
+        const lapsed = {
+            userId: 'user-1',
+            vertical: VerticalEnum.VENUE,
+            trialId: 'trial-1',
+            startedAt: new Date('2026-10-01T00:00:00.000Z'),
+            endsAt: new Date('2026-10-08T00:00:00.000Z')
+        };
+
+        it('cancels the owner packs in the vertical of every trial that expires', async () => {
+            await trialMachineExpiryJob.handler(context());
+            const callback = mockExpire.mock.calls[0]?.[0].onTrialExpired as Callback;
+            await callback(lapsed);
+            expect(mockCancelPacks).toHaveBeenCalledWith({
+                userId: 'user-1',
+                vertical: VerticalEnum.VENUE
+            });
+        });
+
+        it('still cancels them for a trial that never had a start instant', async () => {
+            await trialMachineExpiryJob.handler(context());
+            const callback = mockExpire.mock.calls[0]?.[0].onTrialExpired as Callback;
+            await callback({ ...lapsed, startedAt: null });
+            expect(mockCancelPacks).toHaveBeenCalledTimes(1);
+        });
+
+        it('reports a failed cancellation as a job error and the cancelled count in details', async () => {
+            mockExpire.mockImplementation(async (args: { onTrialExpired: Callback }) => {
+                mockCancelPacks.mockResolvedValueOnce({ ok: true, cancelled: 3 });
+                await args.onTrialExpired(lapsed);
+                mockCancelPacks.mockResolvedValueOnce({ ok: false, cancelled: 0 });
+                await args.onTrialExpired(lapsed);
+                return { expired: 2, skipped: 0, failed: 0 };
+            });
+            const result = await trialMachineExpiryJob.handler(context());
+            expect(result).toMatchObject({
+                success: false,
+                errors: 1,
+                details: { packsCancelled: 3, packFailures: 1 }
+            });
         });
     });
 });
