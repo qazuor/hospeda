@@ -8,10 +8,13 @@
  * - Atomicity: when the MANUAL meta write fails after the service update, the
  *   whole edit rolls back, and a retry writes the value AND its meta.
  * - The row lock: a concurrent write on the row waits from the locked read
- *   until the commit.
+ *   until the commit, sampled before and after the helper's update.
+ * - A forgotten `ctx`, under the API pool's session timeouts (HOS-2781): the
+ *   orphan update's `lock_timeout` fails it, the whole edit rolls back, and the
+ *   pool keeps serving requests.
  * - The protected destination tier no longer accepts `seoI18n` at all.
  */
-import { destinations, eq, events, getDb, posts } from '@repo/db';
+import { destinations, eq, events, getDb, posts, sql } from '@repo/db';
 import {
     EventCategoryEnum,
     EventDatePrecisionEnum,
@@ -40,6 +43,7 @@ const { writeTranslationPairs } = await import(
 const { updateWithStaffSeoI18n } = await import(
     '../../../src/services/translation/staff-seo-i18n-pairs'
 );
+const { DATABASE_SESSION_TIMEOUTS_MS } = await import('../../../src/utils/env-config-helpers');
 const { createTestUser } = await import('../../e2e/setup/seed-helpers');
 const { testDb } = await import('../../e2e/setup/test-database');
 
@@ -282,16 +286,18 @@ describe('SeoEditor seoI18n write (HOS-3201)', () => {
         expect(afterRetry.translationMeta.seoTitle?.en?.autoTranslated).toBe(false);
     });
 
-    it('holds the row lock from the read to the commit: a concurrent write waits', async () => {
+    it('holds the row lock from the read to the commit: a concurrent write waits before and after the update', async () => {
         // Arrange
         const id = await seedDestination();
         let concurrentDone = false;
         let concurrent: Promise<void> | undefined;
         let blockedBeforeTheUpdate = false;
+        let blockedAfterTheUpdate = false;
 
-        // Act: while the helper holds the row (before its own update runs), another
-        // connection tries to write the same row.
-        await updateWithStaffSeoI18n({
+        // Act: while the helper holds the row, another connection tries to write
+        // it; it is sampled before the helper's update and again after it, with
+        // the transaction still open.
+        const result = await updateWithStaffSeoI18n({
             entityType: 'destination',
             entityId: id,
             body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
@@ -312,15 +318,73 @@ describe('SeoEditor seoI18n write (HOS-3201)', () => {
                     .set({ seoI18n: data.seoI18n as never })
                     .where(eq(destinations.id, id))
                     .returning();
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                blockedAfterTheUpdate = !concurrentDone;
                 return { data: row as never };
             }
         });
         await concurrent;
 
         // Assert: it waited for the commit, then went through.
+        expect(result.error).toBeUndefined();
         expect(blockedBeforeTheUpdate).toBe(true);
+        expect(blockedAfterTheUpdate).toBe(true);
         expect(concurrentDone).toBe(true);
     });
+
+    it("a forgotten ctx, under the API pool's session timeouts, fails and rolls back whole, and the pool keeps working", async () => {
+        // Arrange: the test pool sets no session timeouts, so the orphan's
+        // connection gets the API pool's lock_timeout by hand (HOS-2781).
+        const { lock_timeout, idle_in_transaction_session_timeout } = DATABASE_SESSION_TIMEOUTS_MS;
+        // The outcome below holds only while the orphan's lock wait ends first.
+        expect(lock_timeout).toBeLessThan(idle_in_transaction_session_timeout);
+        const id = await seedDestination();
+        const startedAt = Date.now();
+
+        // Act: an update callback that ignores ctx writes on ANOTHER connection,
+        // which waits on the helper's row lock while the helper's session idles.
+        const forgotten = updateWithStaffSeoI18n({
+            entityType: 'destination',
+            entityId: id,
+            body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
+            update: async ({ data }) => {
+                const rows = await getDb().transaction(async (orphan) => {
+                    await orphan.execute(
+                        sql`SET LOCAL lock_timeout = ${sql.raw(String(lock_timeout))}`
+                    );
+                    return orphan
+                        .update(destinations)
+                        .set({ seoI18n: data.seoI18n as never })
+                        .where(eq(destinations.id, id))
+                        .returning();
+                });
+                return { data: rows[0] as never };
+            }
+        });
+
+        // Assert: the orphan's lock wait times out, so the call fails, not hangs.
+        await expect(forgotten).rejects.toThrow();
+        const elapsed = Date.now() - startedAt;
+        expect(elapsed).toBeGreaterThanOrEqual(lock_timeout - 1_000);
+        expect(elapsed).toBeLessThan(lock_timeout + 10_000);
+
+        // Assert: nothing was kept, neither the value nor a meta.
+        const stored = await readStored({ entity: 'destination', id });
+        expect(stored.seoI18n).toBeNull();
+        expect(stored.translationMeta.seoTitle).toBeUndefined();
+
+        // Assert: the pool is not poisoned, the next requests go through.
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const next = await app.request(`/api/v1/admin/destinations/${id}`, {
+                method: 'PATCH',
+                headers: headers(),
+                body: JSON.stringify({ seoI18n: { pt: { title: `${PT_AI_TITLE} ${attempt}` } } })
+            });
+            expect(next.status).toBe(200);
+        }
+        const repaired = await readStored({ entity: 'destination', id });
+        expect(repaired.translationMeta.seoTitle?.pt?.autoTranslated).toBe(false);
+    }, 40_000);
 
     it('answers 404 for a missing destination, writing nothing', async () => {
         // Act
@@ -332,6 +396,33 @@ describe('SeoEditor seoI18n write (HOS-3201)', () => {
 
         // Assert
         expect(res.status).toBe(404);
+        expect(writeTranslationPairs).not.toHaveBeenCalled();
+    });
+
+    it('returns a refused update as the service error, through the real transaction wrapper', async () => {
+        // Arrange
+        const id = await seedDestination();
+        const refused = { error: { code: 'VALIDATION_ERROR', message: 'Refused by a rule' } };
+
+        // Act: the update runs in the transaction, then answers a business-rule error.
+        const result = await updateWithStaffSeoI18n({
+            entityType: 'destination',
+            entityId: id,
+            body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
+            update: async ({ data, ctx }) => {
+                const tx = ctx?.tx;
+                if (!tx) throw new Error('expected a transaction context');
+                await tx
+                    .update(destinations)
+                    .set({ seoI18n: data.seoI18n as never })
+                    .where(eq(destinations.id, id));
+                return refused as never;
+            }
+        });
+
+        // Assert: the error comes back as is, and the write it made rolled back.
+        expect(result).toBe(refused);
+        expect((await readStored({ entity: 'destination', id })).seoI18n).toBeNull();
         expect(writeTranslationPairs).not.toHaveBeenCalled();
     });
 

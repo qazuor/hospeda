@@ -214,25 +214,48 @@ describe('updateWithStaffSeoI18n', () => {
         // Assert
         expect(writeTranslationPairs).not.toHaveBeenCalled();
     });
-    it('fails instead of hanging when the update never finishes (a forgotten ctx)', async () => {
-        // Arrange: an update that waits forever, like one blocked on the row lock.
-        vi.useFakeTimers();
+
+    it('returns the service error when the transaction wraps the rollback in a DbError', async () => {
+        // Arrange: the real withTransaction wraps an unknown error, keeping it as `cause`.
+        withServiceTransaction.mockImplementationOnce(async (fn) => {
+            try {
+                return await fn({ tx: fakeTx, hookState: {} });
+            } catch (error) {
+                throw new Error('Transaction failed: wrapped', { cause: error });
+            }
+        });
         forUpdate.mockResolvedValueOnce([{ seoI18n: STORED }]);
-        const update = vi.fn().mockReturnValue(new Promise(() => {}));
+        const refused = { error: { code: 'VALIDATION_ERROR', message: 'Invalid event dates' } };
+        const update = vi.fn().mockResolvedValue(refused);
 
         // Act
-        const run = updateWithStaffSeoI18n({
+        const result = await updateWithStaffSeoI18n({
             entityType: 'destination',
             entityId: ID,
             body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
             update
         });
-        const assertion = expect(run).rejects.toThrow(/did its service.update receive ctx/);
-        await vi.advanceTimersByTimeAsync(10_000);
 
         // Assert
-        await assertion;
+        expect(result).toBe(refused);
         expect(writeTranslationPairs).not.toHaveBeenCalled();
-        vi.useRealTimers();
+    });
+
+    it('sets no session timeout of its own (the pool timeouts must keep their order)', async () => {
+        // Arrange
+        forUpdate.mockResolvedValueOnce([{ seoI18n: STORED }]);
+        const update = vi.fn().mockResolvedValue({ data: { id: ID, seo: ES_SEO } });
+        limit.mockResolvedValueOnce([]);
+
+        // Act
+        await updateWithStaffSeoI18n({
+            entityType: 'destination',
+            entityId: ID,
+            body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
+            update
+        });
+
+        // Assert
+        expect(fakeTx.execute).not.toHaveBeenCalled();
     });
 });

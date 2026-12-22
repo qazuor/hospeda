@@ -269,6 +269,44 @@ describe('No route writes seoI18n without recording who wrote it (HOS-3199, HOS-
             expect(verdict.problems.length).toBeGreaterThan(0);
         });
 
+        it.each([
+            ['a factory call', 'getDestinationService().update', 'getDestinationService().update'],
+            ['a new instance', 'new DestinationService().update', 'DestinationService().update'],
+            ['optional chaining', 'destinationService?.update', 'destinationService.update'],
+            ['an optional call', 'destinationService.update?.', 'destinationService.update']
+        ])('flags a write through %s without the ctx, and passes it with the ctx', (_label, callee, label) => {
+            // Act
+            const without = judgeRouteSource({ source: viaHelper(`${callee}(actor, id, data)`) });
+            const withCtx = judgeRouteSource({
+                source: viaHelper(`${callee}(actor, id, data, txCtx)`)
+            });
+
+            // Assert
+            expect(without.problems).toEqual([
+                `${label}(...) does not receive the updateWithStaffSeoI18n transaction context`
+            ]);
+            expect(withCtx.problems).toEqual([]);
+        });
+
+        it.each([
+            ['plain', '({ data, ctx })'],
+            ['renamed to ctx', 'async ({ data, ctx: ctx })']
+        ])('flags a callback that binds the context as ctx (%s), the handler ctx name', (_label, params) => {
+            // Act: the handler's own `ctx` would pass the last-argument check.
+            const verdict = judgeRouteSource({
+                source: viaHelper('destinationService.update(actor, id, data, ctx)').replace(
+                    '({ data, ctx: txCtx })',
+                    params
+                )
+            });
+
+            // Assert
+            expect(verdict.problems).toEqual([
+                'binds the transaction context as `ctx`, which cannot be told apart from the handler ctx; rename it ({ ctx: txCtx })',
+                'destinationService.update(...) does not receive the updateWithStaffSeoI18n transaction context'
+            ]);
+        });
+
         it('passes a route whose body omits seoI18n', () => {
             // Act
             const verdict = judgeRouteSource({

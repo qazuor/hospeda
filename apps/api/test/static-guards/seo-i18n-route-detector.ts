@@ -222,29 +222,48 @@ export interface RouteVerdict {
     readonly problems: readonly string[];
 }
 
+/** The receiver text right before a member access, for messages only. */
+function receiverLabel({ source, index }: { readonly source: string; readonly index: number }) {
+    const before = source.slice(Math.max(0, index - 60), index).trimEnd();
+    return before.split(/[\s=,;{]/).pop() || '<expression>';
+}
+
 /**
  * Lists the service writes of a source that are not provably made with the
- * helper's transaction context. Fails closed: a member call named `update` /
- * `create` (dot or bracket access) must end with the bound ctx argument; any
- * such member that is NOT called on the spot (an alias, `.bind`, `.call`) and
- * any destructuring of `update` / `create` is a problem, because the ctx
- * cannot be proven.
+ * helper's transaction context. Fails closed:
+ *
+ * - ANY member call named `update` / `create` — dot, optional chaining or
+ *   bracket access, whatever precedes it (`svc.update`, `getSvc().update`,
+ *   `new Svc().update`, `svc?.update`, `svc['update']`) — must end with the
+ *   bound ctx argument;
+ * - such a member that is NOT called on the spot (an alias, `.bind`, `.call`)
+ *   and any destructuring of `update` / `create` is a problem;
+ * - the callback must bind the context under a name of its own
+ *   (`{ ctx: txCtx }`): bound as plain `ctx` it is indistinguishable, by text,
+ *   from the Hono handler's `ctx`, so passing the handler's would look proven.
  */
 function unprovenWrites({ source }: { readonly source: string }): string[] {
     const problems: string[] = [];
-    const ctxName = /update:\s*\(\s*\{[^}]*\bctx(?:\s*:\s*(\w+))?[^}]*\}\s*\)\s*=>/.exec(source);
-    const boundCtx = ctxName ? (ctxName[1] ?? 'ctx') : undefined;
-    const member = /(\w+)\s*(?:\.\s*(update|create)\b|\[\s*['"`](update|create)['"`]\s*\])/g;
+    const ctxName =
+        /update:\s*(?:async\s*)?\(\s*\{[^}]*\bctx(?:\s*:\s*(\w+))?[^}]*\}\s*\)\s*=>/.exec(source);
+    const boundCtx = ctxName?.[1];
+    if (ctxName && (!boundCtx || boundCtx === 'ctx')) {
+        problems.push(
+            'binds the transaction context as `ctx`, which cannot be told apart from the handler ctx; rename it ({ ctx: txCtx })'
+        );
+    }
+    const member = /(\?\.|\.)\s*(update|create)\b|(?:\?\.\s*)?\[\s*['"`](update|create)['"`]\s*\]/g;
     for (const match of source.matchAll(member)) {
-        const end = (match.index ?? 0) + match[0].length;
-        const label = `${match[1]}.${match[2] ?? match[3]}`;
-        const next = /^\s*\(/.exec(source.slice(end));
+        const index = match.index ?? 0;
+        const end = index + match[0].length;
+        const label = `${receiverLabel({ source, index })}.${match[2] ?? match[3]}`;
+        const next = /^\s*(?:\?\.\s*)?\(/.exec(source.slice(end));
         if (!next) {
             problems.push(`${label} is referenced without being called (cannot prove its ctx)`);
             continue;
         }
         const args = readCallArgs(source, end + next[0].length - 1).trim();
-        if (!boundCtx || !new RegExp(`,\\s*${boundCtx}\\s*$`).test(args)) {
+        if (!boundCtx || boundCtx === 'ctx' || !new RegExp(`,\\s*${boundCtx}\\s*$`).test(args)) {
             problems.push(
                 `${label}(...) does not receive the updateWithStaffSeoI18n transaction context`
             );
