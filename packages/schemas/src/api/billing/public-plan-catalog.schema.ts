@@ -91,6 +91,13 @@ export const PublicPlanCatalogResponseSchema = z.object({
      * table mentions the add-on next to a plan's own cap only when the key is listed here.
      * Optional on the wire for the same reason as `addonEntitlements`.
      */
-    addonLimits: z.array(z.string()).optional()
+    addonLimits: z.array(z.string()).optional(),
+    /**
+     * How much a priced, live add-on adds to each limit key (HOS-3204), read from the add-on's
+     * catalog rows. The comparison table reads «+N con complemento» from it. Optional on the
+     * wire for the same reason as `addonEntitlements`; a key absent here keeps the plain
+     * «con complemento» text.
+     */
+    addonLimitIncrements: z.record(z.string(), z.number().int().positive()).optional()
 });
 export type PublicPlanCatalogResponse = z.infer<typeof PublicPlanCatalogResponseSchema>;

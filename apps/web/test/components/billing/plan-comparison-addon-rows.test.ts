@@ -13,8 +13,10 @@ import {
     type GroupConfig,
     hasLimitAddon,
     type PlanCellSource,
-    resolveCell
+    resolveCell,
+    resolveLimitAddonDelta
 } from '@/components/billing/plan-comparison-rows';
+import { resolveAddonCellLabel } from '@/components/billing/plan-comparison-source';
 import { getComparisonGroups } from '@/components/billing/plan-comparison-table.helpers';
 
 function findRow({ groups, id }: { readonly groups: readonly GroupConfig[]; readonly id: string }) {
@@ -145,5 +147,62 @@ describe('verified seal row per vertical', () => {
             }
             expect(label.toLowerCase()).not.toMatch(/propiedad|property|propriedade/);
         }
+    });
+});
+
+describe('the add-on cell says how much the add-on adds (HOS-3204)', () => {
+    const row = findRow({
+        groups: getComparisonGroups('experience'),
+        id: 'experienceDepartureLimit'
+    });
+    const t = (key: string, fallback?: string, params?: Record<string, unknown>) =>
+        `${key}|${fallback}|${params ? JSON.stringify(params) : ''}`;
+
+    it('reads the real amount from the catalog increments', () => {
+        const plan: PlanCellSource = {
+            slug: 'pro',
+            limits: {},
+            entitlements: [],
+            addonLimits: [DEPARTURES_LIMIT],
+            addonLimitIncrements: { [DEPARTURES_LIMIT]: 5 }
+        };
+
+        expect(resolveLimitAddonDelta({ cell: row.cell, plan })).toBe(5);
+        expect(resolveAddonCellLabel({ cell: row.cell, plan, t })).toContain(
+            'billing.comparison.withAddonDelta|+{{amount}} con complemento|{"amount":5}'
+        );
+    });
+
+    it('keeps the plain text when the catalog gives no amount', () => {
+        const plan: PlanCellSource = {
+            slug: 'pro',
+            limits: {},
+            entitlements: [],
+            addonLimits: [DEPARTURES_LIMIT]
+        };
+
+        expect(resolveLimitAddonDelta({ cell: row.cell, plan })).toBeNull();
+        expect(resolveAddonCellLabel({ cell: row.cell, plan, t })).toContain(
+            'billing.comparison.withAddon|Con complemento'
+        );
+    });
+
+    it('ignores an amount for a limit the catalog does not raise', () => {
+        const plan: PlanCellSource = {
+            slug: 'pro',
+            limits: {},
+            entitlements: [],
+            addonLimitIncrements: { [DEPARTURES_LIMIT]: 5 }
+        };
+
+        expect(resolveLimitAddonDelta({ cell: row.cell, plan })).toBeNull();
+    });
+
+    it.each([
+        ['es', billingEs],
+        ['en', billingEn],
+        ['pt', billingPt]
+    ])('%s has the interpolated label', (_locale, bundle) => {
+        expect(bundle.comparison.withAddonDelta).toContain('{{amount}}');
     });
 });
