@@ -116,6 +116,7 @@
         "apps/web/test/pages/suscripcion-touchups.test.ts",
         "apps/web/test/pages/suscriptores/planes-index.test.ts",
         "apps/web/test/pages/usos-de-beneficio-page.test.ts",
+        "apps/web/test/seo/hos-3088-serp-meta-copy.test.ts",
         "apps/web/test/static-guards/account-settings-single-source.test.ts",
         "apps/web/test/static-guards/account-subscription-stat-labels.test.ts",
         "apps/web/test/static-guards/help-anchor-literals.test.ts",
