@@ -11,7 +11,11 @@ import {
     planVersions
 } from '@repo/db';
 import { type BillingCycle, type PublicPlanCatalogVertical, TRIAL_PLAN_ROLE } from '@repo/schemas';
-import { readPricedAddonEntitlements, readPricedAddonLimits } from './read-addon-entitlements';
+import {
+    readPricedAddonEntitlements,
+    readPricedAddonLimitIncrements,
+    readPricedAddonLimits
+} from './read-addon-entitlements';
 import { resolveTrialOffer } from './resolve-trial-offer';
 
 const BILLING_CYCLE_ORDER: Record<BillingCycle, number> = {
@@ -141,13 +145,17 @@ export async function readSellablePlanCatalog(args: { vertical: PublicPlanCatalo
     });
     const addonEntitlements = await readPricedAddonEntitlements({ vertical: args.vertical });
     const addonLimits = await readPricedAddonLimits({ vertical: args.vertical });
+    const addonLimitIncrements = await readPricedAddonLimitIncrements({
+        vertical: args.vertical
+    });
     return {
         vertical: args.vertical,
         plans: sellablePlans,
         floor,
         trialOffer,
         addonEntitlements,
-        addonLimits
+        addonLimits,
+        addonLimitIncrements
     };
 }
 
