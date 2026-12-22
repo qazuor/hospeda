@@ -53,8 +53,7 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 4. Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.
 5. Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.
 6. Consultá los complementos con cobro automático en «Tus complementos activos», arriba en la misma pestaña. Si recién volviste de pagar, esa sección te dice que estamos confirmando la compra y muestra el complemento apenas se activa, sin que recargues la página. Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te avisa que podés agregar complementos acá abajo, o que tu suscripción tiene que estar activa para poder agregarlos.
-7. Si después de subir de plan o de cambiar el rubro de una ficha algún complemento deja de servirte, arriba aparece «Complementos que ya no te sirven», con el motivo de cada uno («Tu plan ya incluye esto» o «Tu rubro no usa esto») y un botón «Dar de baja». También te llega un mail con esa lista. No cancelamos nada solos: el cobro sigue hasta que vos lo des de baja.
-8. Si ves «Compras pausadas», por ahora no se pueden comprar complementos: probá más tarde.
+7. Si ves «Compras pausadas», por ahora no se pueden comprar complementos: probá más tarde.
 
 ## Qué esperar
 
@@ -64,6 +63,7 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 - El resumen muestra el importe y la frecuencia antes de confirmar.
 - Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».
 - Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.
+- Si después de subir de plan o de cambiar el rubro de una ficha algún complemento deja de servirte, arriba aparece «Complementos que ya no te sirven», con el motivo de cada uno («Tu plan ya incluye esto» o «Tu rubro no usa esto») y un botón «Dar de baja». También te llega un mail con esa lista. No cancelamos nada solos: el cobro sigue hasta que vos lo des de baja.
 
 ## Qué NO esperar
 
