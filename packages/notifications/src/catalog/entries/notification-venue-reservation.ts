@@ -22,8 +22,10 @@ import { SAMPLE_RECIPIENT, SAMPLE_SITE_URL } from '../sample-data.js';
 import type { EmailCatalogEntry } from '../types.js';
 
 const SAMPLE_VENUE = 'Parrilla Don José (ejemplo)';
-const GUEST_URL = `${SAMPLE_SITE_URL}/es/mi-cuenta/reservas/`;
-const PANEL_URL = `${SAMPLE_SITE_URL}/es/mi-cuenta/comercio/venue/ejemplo/reservas/`;
+/** Own-site links follow the scenario's locale, like the mail's layout does (HOS-3196). */
+const guestUrl = (locale: string): string => `${SAMPLE_SITE_URL}/${locale}/mi-cuenta/reservas/`;
+const panelUrl = (locale: string): string =>
+    `${SAMPLE_SITE_URL}/${locale}/mi-cuenta/comercio/venue/ejemplo/reservas/`;
 
 type NoticeType = VenueReservationNoticePayload['type'];
 
@@ -49,7 +51,7 @@ function sample(args: {
         reservationTime: '21:30',
         partySize: 4,
         reservationKind: 'TABLE',
-        actionUrl: args.toOwner ? PANEL_URL : GUEST_URL,
+        actionUrl: args.toOwner ? panelUrl(args.locale) : guestUrl(args.locale),
         ...(args.extra ?? {})
     };
 }
