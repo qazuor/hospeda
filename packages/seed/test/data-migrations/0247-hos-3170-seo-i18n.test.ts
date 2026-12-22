@@ -22,6 +22,7 @@ import {
 } from '../../src/data-migrations/0247-hos-3170-seo-i18n';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 import { buildCtx, type Live, type Row } from './__helpers__/0239-translations-fake';
+import { seoBefore0250 } from './__helpers__/0250-serp-revert';
 
 type Fixture = Readonly<Record<string, unknown>> & {
     readonly slug: string;
@@ -30,10 +31,12 @@ type Fixture = Readonly<Record<string, unknown>> & {
     readonly translationMeta?: Readonly<Record<string, unknown>>;
 };
 
+/** The baseline fixture as 0247 left it: 0250 (HOS-3088) later rewrote Larroque's `seo`. */
 function fixture(seedKey: string): Fixture {
-    return JSON.parse(
+    const parsed = JSON.parse(
         readFileSync(resolve(__dirname, `../../src/data/destination/${seedKey}.json`), 'utf8')
     ) as Fixture;
+    return { ...parsed, seo: seoBefore0250({ seedKey, seo: parsed.seo }) };
 }
 
 /** The fixture as a live DB holds it before 0247: no seoI18n, no SEO provenance. */

@@ -104,8 +104,10 @@
     },
     "monthlyOnly": "Monthly plan only",
     "index": {
-        "title": "Hospeda plans",
-        "description": "Pick the audience you belong to and see the plans built for you.",
+        "title": "Plans and pricing for travellers and hosts",
+        "description": "Plans to travel, rent out your property, list your venue on Food & nightlife or share your experiences. See what each plan includes and its starting price.",
+        "descriptionWithTrial_one": "Plans to travel, rent out your property, list your venue on Food & nightlife or share your experiences. To publish, you start with a {{count}}-day free trial.",
+        "descriptionWithTrial_other": "Plans to travel, rent out your property, list your venue on Food & nightlife or share your experiences. To publish, you start with a {{count}}-day free trial.",
         "tagline": "Plans and pricing",
         "heading": "A plan for every audience",
         "subtitle": "There are four ways to join Hospeda. Pick yours and see what each one includes.",
