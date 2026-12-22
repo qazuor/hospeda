@@ -22,6 +22,7 @@
  */
 
 import { BellIcon } from '@repo/icons';
+import { canReminderStillBeSent } from '@repo/utils';
 import type { JSX } from 'react';
 import { useCallback, useState } from 'react';
 import { useVenueNotificationState } from '@/hooks/use-venue-notification-state';
@@ -45,6 +46,16 @@ export interface VenueEventNotifyButtonProps {
     readonly venueId: string;
     readonly eventId: string;
     readonly locale: SupportedLocale;
+    /**
+     * The facts of the event the reminder rule needs (HOS-3207). With them the island
+     * offers «Avisame» only while the reminder can still be sent.
+     */
+    readonly event: {
+        readonly recurrence: 'once' | 'weekly';
+        readonly date: string | null;
+        readonly weekday: number | null;
+        readonly startTime: string;
+    };
     /** Sign-in URL with the return path, built by the page. */
     readonly signInHref: string;
 }
@@ -60,6 +71,7 @@ export function VenueEventNotifyButton({
     venueId,
     eventId,
     locale,
+    event,
     signInHref
 }: VenueEventNotifyButtonProps): JSX.Element | null {
     const { t } = createTranslations(locale);
@@ -67,6 +79,7 @@ export function VenueEventNotifyButton({
     const [pending, setPending] = useState(false);
     const [failure, setFailure] = useState<VenueNotificationFailure | null>(null);
     const [prompt, setPrompt] = useState<PromptState>('closed');
+    const [refusedTooLate, setRefusedTooLate] = useState(false);
 
     const subscribed = state.status === 'ready' && state.subscribedEventIds.includes(eventId);
     const alreadyFollowing = state.status === 'ready' && state.following;
@@ -89,6 +102,10 @@ export function VenueEventNotifyButton({
         const kind = classifyVenueNotificationFailure({ error: result.error });
         if (kind === 'unavailable') {
             markVenueNotificationsUnavailable({ venueId });
+            return;
+        }
+        if (kind === 'too-late') {
+            setRefusedTooLate(true);
             return;
         }
         if (kind === 'sign-in') {
@@ -116,6 +133,54 @@ export function VenueEventNotifyButton({
         [venueId]
     );
 
+    // Time-dependent output only after the state resolved (post-mount), never during SSR.
+    // An existing subscription is judged as one made long ago: only the 2 h lead can end it.
+    const deliverable =
+        state.status === 'loading'
+            ? null
+            : canReminderStillBeSent({
+                  ...event,
+                  now: new Date(),
+                  subscribedAt: subscribed ? new Date(0) : undefined,
+                  notificationsEntitled: state.status !== 'unavailable'
+              });
+    if (deliverable && !deliverable.sendable) {
+        return (
+            <div className={styles.root}>
+                <p
+                    className={styles.notice}
+                    data-testid="venue-event-notify-disabled"
+                    data-reason={deliverable.reason}
+                >
+                    {deliverable.reason === 'TOO_LATE'
+                        ? t(
+                              'venue.detail.venueEvents.notify.tooLate',
+                              'Es muy tarde para recordártelo.'
+                          )
+                        : t(
+                              'venue.detail.venueEvents.notify.unavailable',
+                              'Este local ya no ofrece avisos.'
+                          )}
+                </p>
+            </div>
+        );
+    }
+    if (refusedTooLate) {
+        return (
+            <div className={styles.root}>
+                <p
+                    className={styles.notice}
+                    data-testid="venue-event-notify-disabled"
+                    data-reason="TOO_LATE"
+                >
+                    {t(
+                        'venue.detail.venueEvents.notify.tooLate',
+                        'Es muy tarde para recordártelo.'
+                    )}
+                </p>
+            </div>
+        );
+    }
     if (state.status === 'unavailable') return null;
 
     if (state.status === 'guest') {

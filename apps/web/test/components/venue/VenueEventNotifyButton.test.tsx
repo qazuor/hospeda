@@ -7,7 +7,7 @@
  */
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueEventNotifyButton } from '../../../src/components/venue/VenueEventNotifyButton.client';
 import { VenueFollowButton } from '../../../src/components/venue/VenueFollowButton.client';
 import { resetVenueNotificationStore } from '../../../src/lib/venue/venue-notification-store';
@@ -41,12 +41,27 @@ const state = ({
     data: { following, subscribedEventIds }
 });
 
-function renderButton(eventId = EVENT_A) {
+type EventShape = {
+    readonly recurrence: 'once' | 'weekly';
+    readonly date: string | null;
+    readonly weekday: number | null;
+    readonly startTime: string;
+};
+
+const FAR_EVENT = {
+    recurrence: 'once',
+    date: '2099-01-01',
+    weekday: null,
+    startTime: '21:00'
+} as const;
+
+function renderButton(eventId = EVENT_A, event: typeof FAR_EVENT | EventShape = FAR_EVENT) {
     return (
         <VenueEventNotifyButton
             venueId={VENUE_ID}
             eventId={eventId}
             locale="es"
+            event={event}
             signInHref={SIGN_IN}
         />
     );
@@ -161,20 +176,115 @@ describe('VenueEventNotifyButton', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(/ya no está disponible/);
     });
 
-    it('hides itself on a 422 NOTIFICATIONS_NOT_AVAILABLE', async () => {
+    it('shows the disabled «no avisos» text on a 422 NOTIFICATIONS_NOT_AVAILABLE', async () => {
         // Arrange
         mockGet.mockResolvedValue(state());
         mockPut.mockResolvedValue({
             ok: false,
             error: { status: 422, message: 'x', details: { reason: 'NOTIFICATIONS_NOT_AVAILABLE' } }
         });
-        const { container } = render(renderButton());
+        render(renderButton());
 
         // Act
         fireEvent.click(await readyButton('Avisame'));
 
         // Assert
-        await waitFor(() => expect(container.firstChild).toBeNull());
+        const note = await screen.findByTestId('venue-event-notify-disabled');
+        expect(note).toHaveTextContent('Este local ya no ofrece avisos.');
+        expect(screen.queryByRole('button', { name: 'Avisame' })).not.toBeInTheDocument();
+    });
+});
+
+describe('a reminder that can no longer be sent (HOS-3207)', () => {
+    // Event today 2026-12-22 at 13:00 local: its reminder left yesterday 18:00.
+    const TODAY_13 = {
+        recurrence: 'once',
+        date: '2026-12-22',
+        weekday: null,
+        startTime: '13:00'
+    } as const;
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('AC-1: offers a disabled text instead of «Avisame» after the send time', async () => {
+        // Arrange: 10:00 local the day of the event.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-22T13:00:00Z'));
+        mockGet.mockResolvedValue(state());
+
+        // Act
+        render(renderButton(EVENT_A, TODAY_13));
+
+        // Assert
+        const note = await screen.findByTestId('venue-event-notify-disabled');
+        expect(note).toHaveTextContent('Es muy tarde para recordártelo.');
+        expect(screen.queryByRole('button', { name: 'Avisame' })).not.toBeInTheDocument();
+        expect(mockPut).not.toHaveBeenCalled();
+    });
+
+    it('AC-1: also for a visitor without session', async () => {
+        // Arrange
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-22T13:00:00Z'));
+        mockGet.mockResolvedValue({ ok: false, error: { status: 401, message: 'no' } });
+
+        // Act
+        render(renderButton(EVENT_A, TODAY_13));
+
+        // Assert
+        await screen.findByTestId('venue-event-notify-disabled');
+        expect(screen.queryByRole('link', { name: 'Avisame' })).not.toBeInTheDocument();
+    });
+
+    it('AC-3: an existing subscription inside the last 2 hours stops showing «Te avisamos»', async () => {
+        // Arrange: 11:30 local, start 13:00.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-22T14:30:00Z'));
+        mockGet.mockResolvedValue(state({ subscribedEventIds: [EVENT_A] }));
+
+        // Act
+        render(renderButton(EVENT_A, TODAY_13));
+
+        // Assert
+        await screen.findByTestId('venue-event-notify-disabled');
+        expect(screen.queryByRole('button', { name: 'Te avisamos' })).not.toBeInTheDocument();
+    });
+
+    it('an existing subscription still shows «Te avisamos» after the send time while the lead holds', async () => {
+        // Arrange: 08:00 local, start 13:00, the reminder left yesterday for this subscriber.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-22T11:00:00Z'));
+        mockGet.mockResolvedValue(state({ subscribedEventIds: [EVENT_A] }));
+
+        // Act
+        render(renderButton(EVENT_A, TODAY_13));
+
+        // Assert
+        expect(await screen.findByRole('button', { name: 'Te avisamos' })).toBeInTheDocument();
+    });
+
+    it('swaps to the disabled text when the API answers 409 REMINDER_TOO_LATE', async () => {
+        // Arrange: the browser clock thinks it is early; the server disagrees.
+        mockGet.mockResolvedValue(state());
+        mockPut.mockResolvedValue({
+            ok: false,
+            error: {
+                status: 409,
+                code: 'REMINDER_TOO_LATE',
+                message: 'x',
+                details: { reason: 'REMINDER_TOO_LATE' }
+            }
+        });
+        render(renderButton());
+
+        // Act
+        fireEvent.click(await readyButton('Avisame'));
+
+        // Assert
+        const note = await screen.findByTestId('venue-event-notify-disabled');
+        expect(note).toHaveTextContent('Es muy tarde para recordártelo.');
     });
 });
 

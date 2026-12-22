@@ -148,6 +148,7 @@
                 "limitReached": "Você chegou ao máximo de avisos ativos. Cancele algum para pedir outro.",
                 "emailNotVerified": "Para pedir um aviso você precisa verificar seu email primeiro.",
                 "unavailable": "Este local não oferece mais avisos.",
+                "tooLate": "É tarde demais para te lembrarmos.",
                 "error": "Não conseguimos salvar o aviso. Tente de novo."
             }
         },
