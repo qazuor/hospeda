@@ -53,14 +53,15 @@ describe('readVenueNotificationSubject', () => {
         });
     });
 
-    it('excludes soft-deleted events in the query, and answers no title when none matches', async () => {
+    it('answers no title when the join finds no event (a deleted event takes its subscriptions along)', async () => {
         rows.mockResolvedValue([]);
 
-        const subject = await readVenueNotificationSubject({ id: ID, kind: 'venue_event' });
-
-        expect(subject).toEqual({ kind: 'venue_event', eventTitle: null });
-        const condition = whereSpy.mock.calls[0]?.[0] as { parts: unknown[] };
-        expect(condition.parts).toContainEqual({ op: 'isNull', column: 'event.deleted_at' });
+        await expect(
+            readVenueNotificationSubject({ id: ID, kind: 'venue_event' })
+        ).resolves.toEqual({
+            kind: 'venue_event',
+            eventTitle: null
+        });
     });
 
     it('reads nothing for a follow token', async () => {
