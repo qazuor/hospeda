@@ -26,8 +26,10 @@ const ExperienceDepartureFieldsSchema = z.strictObject({
  * accepted; yesterday and before are not.
  */
 const startsOnOrAfterToday = (startsAt: string): boolean =>
+    // An unparseable value is `.datetime()`'s to report; formatting it would throw a RangeError (a 500).
+    Number.isNaN(Date.parse(startsAt)) ||
     getLocalDateString({ instant: new Date(startsAt) }) >=
-    getLocalDateString({ instant: new Date() });
+        getLocalDateString({ instant: new Date() });
 
 /**
  * Only these fields may be supplied when creating an outing. A new outing cannot

@@ -42,6 +42,15 @@ describe('ExperienceDepartureCreateSchema startsAt', () => {
         ).toBe(false);
     });
 
+    it.each([
+        ['garbage'],
+        ['2026-13-45T00:00:00Z'],
+        ['']
+    ])('reports an unparseable startsAt %j as a failed parse and never throws', (startsAt) => {
+        expect(() => ExperienceDepartureCreateSchema.safeParse({ startsAt })).not.toThrow();
+        expect(ExperienceDepartureCreateSchema.safeParse({ startsAt }).success).toBe(false);
+    });
+
     it('accepts later today and the future', () => {
         expect(
             ExperienceDepartureCreateSchema.safeParse({ startsAt: '2026-12-22T21:00:00.000Z' })
