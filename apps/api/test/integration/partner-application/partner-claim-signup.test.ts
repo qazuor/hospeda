@@ -147,7 +147,11 @@ describe('public Partner claim signup', () => {
         expect(losers).toHaveLength(1);
         const loser = losers[0];
         if (loser?.status === 404) {
-            expect(loser.status).toBe(404);
+            expect(loser.body).toEqual(
+                expect.objectContaining({
+                    error: expect.objectContaining({ code: 'NOT_FOUND' })
+                })
+            );
         } else {
             expect(loser?.status).toBe(409);
             expect(loser?.body).toEqual(
