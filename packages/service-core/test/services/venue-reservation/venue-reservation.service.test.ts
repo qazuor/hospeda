@@ -574,20 +574,21 @@ describe('transitions and authorization', () => {
 
     it('checks in and marks no-show only from CONFIRMED', async () => {
         const row = await requested();
-        // The reservation is for 2026-12-26: check in from that day on.
-        const service = makeService(new Date('2026-12-26T15:00:00Z'));
+        const service = makeService();
         const early = await service.checkIn({
             actor: owner,
             venueId: VENUE_ID,
             reservationId: row.id
         });
         await service.accept({ actor: owner, venueId: VENUE_ID, reservationId: row.id });
-        const checkedIn = await service.checkIn({
+        // The reservation is for 2026-12-26: attendance is marked from that day on.
+        const onTheDay = makeService(new Date('2026-12-26T15:00:00Z'));
+        const checkedIn = await onTheDay.checkIn({
             actor: owner,
             venueId: VENUE_ID,
             reservationId: row.id
         });
-        const noShowAfter = await service.markNoShow({
+        const noShowAfter = await onTheDay.markNoShow({
             actor: owner,
             venueId: VENUE_ID,
             reservationId: row.id
