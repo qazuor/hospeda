@@ -1414,6 +1414,14 @@ jobs:
   # ~31 min of work, normalized for runner speed; service-core holds ~15 min. So 6 and
   # 3 legs predict ~5 min each, and ~6.7 min on a runner 1.3x slower than average.
   # Each extra leg costs ~1.7 min of setup.
+  #
+  # HOS-2885 (owner decision 2026-12-22): @repo/db leaves the `packages` leg for its
+  # own `db` leg. The `packages` leg took up to 687 s, the slowest integration leg,
+  # with no target. Busy time summed per file (run 50758824569): db 1231 s over 201
+  # files, seed 1073 s over 75, verticals 252 s over 40, so db alone and seed +
+  # verticals are about even. Both legs now share the 480 s target of the others.
+  # `packages` keeps only negated filters, so a new package with `test:integration`
+  # still lands there without editing this file.
   test-integration:
     name: Integration Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
@@ -1421,6 +1429,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - suite: db
           - suite: packages
           - suite: service-core 1/3
             shard: 1/3
@@ -1514,8 +1523,9 @@ jobs:
       # for WAL flushes on every commit and every migration.
       #
       # max_connections 200 (HOS-2799 T-5.7): every suite runs 3 vitest workers, each on
-      # its own cloned DB with its own pools, and the `packages` leg runs db, seed and
-      # verticals at once (9 workers). The per-file pools add up past the default 100
+      # its own cloned DB with its own pools, and the `packages` leg runs seed and
+      # verticals at once (6 workers; db had its share until HOS-2885 gave it its own
+      # leg). The per-file pools add up past the default 100
       # in the worst case (verticals' lock tests open 12 + 8 on purpose, seed files open
       # several default-10 pools), and shrinking them would break the tests that need
       # that concurrency. 200 needs the same restart as max_locks_per_transaction; the
@@ -1548,7 +1558,7 @@ jobs:
         run: bash scripts/ci/sample-runner-resources.sh start "$RUNNER_TEMP/resource-usage.log" "$PG_CONTAINER"
       # HOS-2799 T-5.7: build (or reuse) the migration-keyed template DB once, before
       # any vitest worker starts, so the workers never race the build. In the
-      # `packages` leg db, seed and verticals start at once and would otherwise queue
+      # `packages` leg seed and verticals start at once and would otherwise queue
       # on the template's advisory lock while one of them migrates. Each globalSetup
       # still calls ensureTemplate, which is then a fast reuse. Fatal on failure: no
       # template means no suite can run. Same cluster URL as the test steps.
@@ -1561,11 +1571,18 @@ jobs:
           HOSPEDA_DATABASE_URL: ''
       # service-core is split out of the generic step (HOS-1960) so that on PRs to
       # `main` it can run with coverage instead of twice. Everywhere else it runs
-      # exactly as before, just as its own step.
-      - name: Run integration tests (SPEC-061 db + other packages)
+      # exactly as before, just as its own step. @repo/db has its own leg too (HOS-2885).
+      - name: Run integration tests (SPEC-061 db)
+        if: matrix.suite == 'db'
+        shell: bash
+        run: pnpm turbo run test:integration --filter=@repo/db 2>&1 | tee "$RUNNER_TEMP/turbo.log"
+        env:
+          VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --reporter=../../scripts/ci/vitest-file-cost-reporter.ts
+          HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
+      - name: Run integration tests (other packages)
         if: matrix.suite == 'packages'
         shell: bash
-        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core 2>&1 | tee "$RUNNER_TEMP/turbo.log"
+        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core --filter=!@repo/db 2>&1 | tee "$RUNNER_TEMP/turbo.log"
         env:
           VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --reporter=../../scripts/ci/vitest-file-cost-reporter.ts
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
