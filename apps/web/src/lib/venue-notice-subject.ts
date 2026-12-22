@@ -46,7 +46,7 @@ export function buildVenueNoticeSubject({
     eventTitle
 }: {
     readonly kind: string | null | undefined;
-    readonly eventTitle: string | null | undefined;
+    readonly eventTitle?: string | null | undefined;
 }): VenueNoticeSubject {
     if (kind !== VENUE_EVENT_NOTICE_KIND) return GENERIC_VENUE_NOTICE_SUBJECT;
     const title = (eventTitle ?? '').trim().slice(0, MAX_EVENT_TITLE_LENGTH);
