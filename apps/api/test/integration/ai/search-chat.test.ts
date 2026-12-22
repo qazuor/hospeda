@@ -490,8 +490,10 @@ vi.mock('@repo/db', async (importOriginal) => {
                                 }
                                 // Discriminate the two lookups by their real
                                 // predicate: only `destinationRowExists` filters
-                                // on `destinations.id`.
-                                const isIdVerification = query.sql.includes('"id" =');
+                                // on `destinations.id` with a bound value. The
+                                // public predicate's ancestor walk (HOS-3188)
+                                // also compares an `"id"`, but with `= ANY(`.
+                                const isIdVerification = query.sql.includes('"id" = $');
                                 if (isIdVerification && nextDestinationIdRows.current !== null) {
                                     return Promise.resolve(nextDestinationIdRows.current);
                                 }
@@ -4339,24 +4341,28 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
 
             expect(res.status).toBe(200);
 
-            const idQueries = destinationQueries.filter((q) => q.sql.includes('"id" ='));
+            const idQueries = destinationQueries.filter((q) => q.sql.includes('"id" = $'));
             expect(idQueries).toHaveLength(1);
             const idQuery = idQueries[0];
             // The id is actually bound — not an unfiltered "does any destination
             // exist" probe.
             expect(idQuery?.params).toContain(INVENTED_UUID);
-            // ...and scoped exactly like the city lookup: public + active +
-            // not soft-deleted.
-            expect(idQuery?.sql).toContain('"deleted_at" is null');
+            // ...and scoped exactly like the city lookup: the public destination
+            // predicate (HOS-3188), approval and the ancestor walk included.
+            expect(idQuery?.sql).toContain('"deleted_at" IS NULL');
             expect(idQuery?.params).toContain('PUBLIC');
             expect(idQuery?.params).toContain('ACTIVE');
+            expect(idQuery?.params).toContain('APPROVED');
+            expect(idQuery?.sql).toContain('"ancestry_destination"');
 
-            const cityQueries = destinationQueries.filter((q) => !q.sql.includes('"id" ='));
+            const cityQueries = destinationQueries.filter((q) => !q.sql.includes('"id" = $'));
             expect(cityQueries.length).toBeGreaterThan(0);
             for (const cityQuery of cityQueries) {
-                expect(cityQuery.sql).toContain('"deleted_at" is null');
+                expect(cityQuery.sql).toContain('"deleted_at" IS NULL');
                 expect(cityQuery.params).toContain('PUBLIC');
                 expect(cityQuery.params).toContain('ACTIVE');
+                expect(cityQuery.params).toContain('APPROVED');
+                expect(cityQuery.sql).toContain('"ancestry_destination"');
             }
         });
 
