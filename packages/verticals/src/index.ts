@@ -12,6 +12,12 @@ export {
     type DecideAddonEligibilityArgs,
     decideAddonEligibility
 } from './addon-eligibility/decide-addon-eligibility';
+export {
+    type DecideRedundantAddonsArgs,
+    decideRedundantAddons,
+    type RedundantAddon,
+    type RedundantAddonCandidate
+} from './addon-eligibility/decide-redundant-addons';
 export { resolveAdministrativeActionStep } from './authorization/administrative-action-step';
 export {
     ADMINISTRATIVE_ACTION_PERMISSION_SET,
