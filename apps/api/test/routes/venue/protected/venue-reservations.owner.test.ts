@@ -369,7 +369,7 @@ describe('transitions', () => {
         expect(mocks.accepted).toHaveBeenCalledTimes(1);
         expect(second.status).toBe(409);
         const error = (await second.json()).error;
-        expect(error.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(error.code).toBe('INVALID_TRANSITION');
         expect(error.details).toEqual({ reason: 'INVALID_TRANSITION' });
         expect(error.reason).toBe('INVALID_TRANSITION');
         expect(mocks.accepted).toHaveBeenCalledTimes(1);

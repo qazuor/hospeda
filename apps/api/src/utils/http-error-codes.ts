@@ -19,7 +19,11 @@
  * to keep in sync: both formatters read this.
  */
 
-import { ServiceErrorCode } from '@repo/schemas';
+import {
+    ServiceErrorCode,
+    VENUE_RESERVATION_REASONS,
+    VenueGuestListErrorReasonEnum
+} from '@repo/schemas';
 
 /**
  * Maps an HTTP status to the `error.code` the client receives.
@@ -80,16 +84,57 @@ export const resolveErrorCodeForStatus = (status: number): ServiceErrorCode => {
 export const MAPPED_HTTP_STATUSES: readonly number[] =
     Object.keys(HTTP_STATUS_TO_ERROR_CODE).map(Number);
 
+/**
+ * Reasons of a 409 business refusal that the wire reports under their own
+ * `error.code` instead of the generic `ALREADY_EXISTS` (HOS-3195).
+ *
+ * `ALREADY_EXISTS` says "this thing is already there". A paused venue, a full
+ * guest list or a closed cancel window are not that, so the client would read
+ * the wrong cause from the code alone. The service keeps `ALREADY_EXISTS`
+ * (its callers and tests branch on it); only the transport renames the code,
+ * and `reason` / `details.reason` still carry the same machine identifier.
+ *
+ * Deliberately NOT here: `DUPLICATE_REQUEST`, `ALREADY_MEMBER` and
+ * `ALREADY_REGISTERED`, which really are "already exists".
+ */
+const BUSINESS_REFUSAL_CODE_REASONS: ReadonlySet<string> = new Set([
+    VENUE_RESERVATION_REASONS.NO_AVAILABILITY,
+    VENUE_RESERVATION_REASONS.INVALID_TRANSITION,
+    VENUE_RESERVATION_REASONS.TOO_LATE_TO_CANCEL,
+    VENUE_RESERVATION_REASONS.RESERVATIONS_DISABLED,
+    VENUE_RESERVATION_REASONS.PENDING_LIMIT_REACHED,
+    VENUE_RESERVATION_REASONS.HAS_CONFIRMED_RESERVATIONS,
+    VENUE_RESERVATION_REASONS.GROUP_FULL,
+    VENUE_RESERVATION_REASONS.GROUP_CLOSED,
+    VENUE_RESERVATION_REASONS.BIRTHDAY_NOT_AVAILABLE,
+    VENUE_RESERVATION_REASONS.BIRTHDAY_MIN_PARTY,
+    VENUE_RESERVATION_REASONS.BIRTHDAY_DAY_NOT_VALID,
+    VenueGuestListErrorReasonEnum.LIST_FULL,
+    VenueGuestListErrorReasonEnum.LIST_CLOSED,
+    VenueGuestListErrorReasonEnum.EVENT_HAS_ACTIVE_ENTRIES,
+    'CANCEL_WINDOW_CLOSED'
+]);
+
 /** Resolve transport overrides for specific typed service refusals in either error handler. */
 export function resolveServiceErrorOverride(error: {
     readonly code: ServiceErrorCode;
     readonly reason?: string;
-}): { readonly statusCode: 422; readonly code: 'SEND_MODE_NOT_AVAILABLE' } | undefined {
+}):
+    | { readonly statusCode: 422; readonly code: 'SEND_MODE_NOT_AVAILABLE' }
+    | { readonly statusCode: 409; readonly code: string }
+    | undefined {
     if (
         error.code === ServiceErrorCode.VALIDATION_ERROR &&
         error.reason === 'SEND_MODE_NOT_AVAILABLE'
     ) {
         return { statusCode: 422, code: error.reason };
+    }
+    if (
+        error.code === ServiceErrorCode.ALREADY_EXISTS &&
+        error.reason !== undefined &&
+        BUSINESS_REFUSAL_CODE_REASONS.has(error.reason)
+    ) {
+        return { statusCode: 409, code: error.reason };
     }
     return undefined;
 }
