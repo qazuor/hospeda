@@ -27,7 +27,9 @@ export const adminCreateDestinationRoute = createAdminRoute({
     description: 'Creates a new destination. Admin only.',
     tags: ['Destinations'],
     requiredPermissions: [PermissionEnum.DESTINATION_CREATE],
-    requestBody: DestinationCreateInputSchema,
+    // HOS-3201: `seoI18n` is written only through the SeoEditor PATCH/PUT
+    // (`updateWithStaffSeoI18n`), which records who wrote each pair.
+    requestBody: DestinationCreateInputSchema.omit({ seoI18n: true }),
     responseSchema: DestinationAdminSchema,
     handler: async (
         ctx: Context,

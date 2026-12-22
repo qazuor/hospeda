@@ -122,7 +122,10 @@ export const EventAdminCreateBodySchema = EventSchema.omit({
     updatedById: true,
     deletedAt: true,
     deletedById: true,
-    authorId: true
+    authorId: true,
+    // HOS-3201: `seoI18n` is written only through the SeoEditor PATCH/PUT,
+    // which records who wrote each translated SEO pair. An alta never carries it.
+    seoI18n: true
 })
     .extend({
         slug: z.string().min(1, { message: 'zodError.event.slug.min' }).optional(),
