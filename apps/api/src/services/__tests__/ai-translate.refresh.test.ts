@@ -175,6 +175,54 @@ describe('batchTranslate — stale machine pairs (HOS-3199)', () => {
     });
 });
 
+describe('batchTranslate — hashless machine pairs (HOS-3202)', () => {
+    /** The prod shape of an AI pair written before HOS-2658: no `sourceHash`. */
+    const hashlessAi = { autoTranslated: true, translatedAt: AT, provider: 'openai', model: 'm' };
+
+    it('re-translates a hashless machine pair once and writes it with a hash', async () => {
+        // Arrange: `en` is a pre-HOS-2658 AI pair, `pt` a manual pair with no hash.
+        mockDb({
+            name: NAME_NOW,
+            nameI18n: { es: NAME_NOW, en: 'Colon', pt: 'Colón digitado' },
+            translationMeta: {
+                name: { en: hashlessAi, pt: { autoTranslated: false, translatedAt: AT } }
+            }
+        });
+
+        // Act
+        const result = await batchTranslate({ entityType: 'destination' });
+
+        // Assert: only `en` is sent and written, carrying the current hash.
+        expect(result.translated).toBe(1);
+        expect(mockGenerateText).toHaveBeenCalledTimes(1);
+        expect(writtenPairs()).toEqual(['name:en']);
+        const [write] = (writeTranslationPairs as Mock).mock.calls[0]?.[0]?.writes ?? [];
+        expect(write).toMatchObject({ origin: 'ai', sourceHash: hashOf(NAME_NOW) });
+    });
+
+    it('leaves a row alone when its only hashless pair is manual', async () => {
+        // Arrange
+        mockDb({
+            name: NAME_NOW,
+            nameI18n: { es: NAME_NOW, en: 'Typed', pt: 'Digitado' },
+            translationMeta: {
+                name: {
+                    en: { autoTranslated: false, translatedAt: AT },
+                    pt: { autoTranslated: false, translatedAt: AT }
+                }
+            }
+        });
+
+        // Act
+        const result = await batchTranslate({ entityType: 'destination' });
+
+        // Assert
+        expect(result.skipped).toBe(1);
+        expect(mockGenerateText).not.toHaveBeenCalled();
+        expect(writeTranslationPairs).not.toHaveBeenCalled();
+    });
+});
+
 describe('batchTranslate — stale SEO pairs (HOS-3199)', () => {
     it('re-translates a stale machine SEO title in both locales', async () => {
         // Arrange

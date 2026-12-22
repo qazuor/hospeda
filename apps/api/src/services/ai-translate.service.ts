@@ -104,7 +104,8 @@ export interface TranslateEntityInput {
     /**
      * With {@link onlyMissing}, also treat a STALE machine pair as missing
      * (HOS-3199): `autoTranslated: true` with a `sourceHash` that differs from
-     * the hash of the current source value in {@link fields}. MANUAL pairs and
+     * the hash of the current source value in {@link fields}, or with no
+     * `sourceHash` at all (written before HOS-2658, HOS-3202). MANUAL pairs and
      * filled pairs without meta are still never touched. Only the admin batch
      * sets it; the single-entity routes keep filling gaps only.
      */
