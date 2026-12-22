@@ -344,6 +344,74 @@ describe('resolveBlocks', () => {
             expect(result.blocks[1]?.itemIds).toEqual(['a']);
         });
 
+        it('reports a manual pin taken by an earlier block as claimed_by_earlier_block', async () => {
+            const port = sourcedPort({ newest: ['a', 'b'], most_viewed: [] });
+            const result = await resolveBlocks(
+                request({
+                    port,
+                    blocks: [recent(2), viewed(2)],
+                    current: new Map([
+                        ['viewed-block', { itemIds: ['a', 'x'], manuallyEdited: true }]
+                    ])
+                })
+            );
+            expect(result.blocks[1]?.itemIds).toEqual(['x']);
+            expect(result.report.blocks[1]?.dropped).toContainEqual({
+                id: 'a',
+                reason: 'claimed_by_earlier_block'
+            });
+        });
+
+        it('does not refill from history with an item an earlier block claimed', async () => {
+            const port = sourcedPort({ newest: ['a'], most_viewed: [] });
+            const result = await resolveBlocks(
+                request({
+                    port,
+                    blocks: [
+                        recent(1),
+                        viewed(1, { excludeRecentEditions: 1, fillWithRepeats: true })
+                    ],
+                    history: [{ blockKey: 'viewed-block', sentAt: now, itemIds: ['a'] }]
+                })
+            );
+            expect(result.blocks[0]?.itemIds).toEqual(['a']);
+            expect(result.blocks[1]?.itemIds).toEqual([]);
+            expect(result.blocks[1]?.hidden).toBe(true);
+            expect(result.blocks[1]?.repeats).toEqual([]);
+        });
+
+        it("lets an unbounded What's New block claim items before a later block of its type", async () => {
+            const whatsNew = (blockKey: string) =>
+                block({
+                    blockKey,
+                    entityType: NewsletterDynamicEntityTypeEnum.WHATS_NEW,
+                    source: NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION,
+                    count: 1
+                });
+            const port = sourcedPort({ published_since_last_edition: ['n1', 'n2', 'n3'] });
+            const result = await resolveBlocks(
+                request({ port, blocks: [whatsNew('news-first'), whatsNew('news-second')] })
+            );
+            expect(result.blocks[0]?.itemIds).toEqual(['n1', 'n2', 'n3']);
+            expect(result.blocks[1]?.itemIds).toEqual([]);
+            expect(result.blocks[1]?.hidden).toBe(true);
+        });
+
+        it('does not collide ids of different entity types', async () => {
+            const port = sourcedPort({ newest: ['a', 'b'], most_viewed: ['a', 'b'] });
+            const result = await resolveBlocks(
+                request({
+                    port,
+                    blocks: [
+                        recent(2),
+                        viewed(2, { entityType: NewsletterDynamicEntityTypeEnum.ACCOMMODATION })
+                    ]
+                })
+            );
+            expect(result.blocks[0]?.itemIds).toEqual(['a', 'b']);
+            expect(result.blocks[1]?.itemIds).toEqual(['a', 'b']);
+        });
+
         it('drops claimed ids from a pinned selection', async () => {
             const port = sourcedPort({ newest: ['a', 'b'], most_viewed: ['x'] });
             const result = await resolveBlocks(

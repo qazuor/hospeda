@@ -55,6 +55,7 @@ async function resolveOne(input: {
         })
     };
     const manual = current?.manuallyEdited ?? false;
+    const keptCurrent = new Set(current?.itemIds);
     const historyIds = withoutClaimed({
         claims,
         entityType: block.entityType,
@@ -70,6 +71,10 @@ async function resolveOne(input: {
     const candidates: string[] = [];
     const dropped: DroppedItem[] = [];
     const repeats: string[] = [];
+    // The editor's pinned items taken by an earlier block stay visible in the report.
+    for (const id of rawCurrent?.itemIds ?? []) {
+        if (!keptCurrent.has(id)) dropped.push({ id, reason: 'claimed_by_earlier_block' });
+    }
 
     async function accept(input: { readonly ids: readonly string[]; readonly repeat: boolean }) {
         const ids = [...new Set(input.ids)].filter((id) => !attempted.has(id));
