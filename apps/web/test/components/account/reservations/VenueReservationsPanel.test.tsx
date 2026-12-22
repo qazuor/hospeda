@@ -234,6 +234,25 @@ describe('VenueReservationsPanel: actions', () => {
         );
     });
 
+    it('opens check-in on the reservation day and closes it on a later day with a hint (HOS-3194)', async () => {
+        mockDay([item({ status: 'CONFIRMED' })], 0);
+        renderPanel();
+
+        const today = await screen.findByRole('button', { name: 'Marcar asistencia' });
+        expect(today).toBeEnabled();
+        expect(screen.queryByText('La asistencia se marca desde el día de la reserva.')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Día siguiente' }));
+
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Marcar asistencia' })).toBeDisabled()
+        );
+        expect(
+            screen.getByText('La asistencia se marca desde el día de la reserva.')
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Marcar ausencia' })).toBeEnabled();
+    });
+
     it.each([
         'REJECTED',
         'EXPIRED',
