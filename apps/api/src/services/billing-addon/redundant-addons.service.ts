@@ -55,6 +55,8 @@ export interface RedundantPack {
     readonly targetName: string | null;
     readonly vertical: string;
     readonly reason: RedundantAddonReason;
+    /** When the plan change that explains a `PLAN_COVERS` verdict took effect; `null` without one. */
+    readonly planChangedAt: Date | null;
 }
 
 /**
@@ -108,7 +110,8 @@ export async function findRedundantPacks(input: {
                 name: pack.name,
                 targetName: pack.targetName,
                 vertical,
-                reason: verdict.reason
+                reason: verdict.reason,
+                planChangedAt: plan.previous?.changedAt ?? null
             });
         }
     }

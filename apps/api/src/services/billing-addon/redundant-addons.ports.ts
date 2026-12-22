@@ -23,7 +23,7 @@ import {
     venues
 } from '@repo/db';
 import { VerticalEnumSchema } from '@repo/schemas';
-import { resolvePlanOnlySet } from '@repo/verticals';
+import { resolveDurablePlanSet } from '@repo/verticals';
 import { ownerBusinessLines } from '../../utils/addon-eligibility';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { resolveRowVerticals } from './owner-recurring-addons.service';
@@ -127,7 +127,7 @@ async function readPackEffects({ addonVersionId }: { readonly addonVersionId: st
     };
 }
 
-async function readPlanContext({
+export async function readPlanContext({
     userId,
     vertical
 }: {
@@ -136,7 +136,12 @@ async function readPlanContext({
 }): Promise<PlanContext | null> {
     const db = getDb();
     const [current] = await db
-        .select({ id: subscriptions.id, succeedsId: subscriptions.succeedsId })
+        .select({
+            id: subscriptions.id,
+            succeedsId: subscriptions.succeedsId,
+            planVersionId: subscriptions.planVersionId,
+            createdAt: subscriptions.createdAt
+        })
         .from(subscriptions)
         .where(
             and(
@@ -151,7 +156,7 @@ async function readPlanContext({
         .limit(1);
     if (!current) return null;
     const { billing, trials } = getListingAccessPorts();
-    const planOnly = await resolvePlanOnlySet({
+    const planOnly = await resolveDurablePlanSet({
         reader: planCatalogModel,
         billing,
         trials,
@@ -159,15 +164,18 @@ async function readPlanContext({
         vertical: VerticalEnumSchema.parse(vertical)
     });
     if (!current.succeedsId) return { planOnly };
+    // The predecessor is read through `succeeds_id`, which the successor carries from its creation:
+    // the close (`succeeded_at`) lands later, and waiting for it would miss the upgrade at the very
+    // event that announces it. A successor still awaiting authorization changes nothing here,
+    // because `planOnly` is the durable set and is still the predecessor's.
     const [predecessor] = await db
-        .select({
-            planVersionId: subscriptions.planVersionId,
-            succeededAt: subscriptions.succeededAt
-        })
+        .select({ planVersionId: subscriptions.planVersionId })
         .from(subscriptions)
         .where(eq(subscriptions.id, current.succeedsId))
         .limit(1);
-    if (!predecessor?.planVersionId || !predecessor.succeededAt) return { planOnly };
+    // The same plan version means a cycle change, not a plan change.
+    if (!predecessor?.planVersionId || predecessor.planVersionId === current.planVersionId)
+        return { planOnly };
     const effects = await planCatalogModel.findPlanVersionEffects({
         id: predecessor.planVersionId
     });
@@ -175,7 +183,7 @@ async function readPlanContext({
         planOnly,
         previous: {
             limits: new Map(effects.limits.map(({ key, value }) => [key, value] as const)),
-            changedAt: predecessor.succeededAt
+            changedAt: current.createdAt
         }
     };
 }

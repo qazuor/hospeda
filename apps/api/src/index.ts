@@ -35,6 +35,7 @@ import { isEntityPubliclyVisible } from './lib/indexnow-visibility';
 import { getRequestContext, getRequestCorrelationId } from './lib/request-context';
 import { closeSentry, initializeSentry } from './lib/sentry';
 import { getDecryptedAiProviderCredential } from './services/ai-credential-vault.service';
+import { drainRedundantAddonsNotices } from './services/billing-addon/redundant-addons-notice';
 import { calendarConnectionRevocationAdapter } from './services/calendar-sync/calendar-connection-revocation.adapter';
 import { initializeMediaProvider } from './services/media';
 import {
@@ -489,6 +490,9 @@ const startServer = async (): Promise<void> => {
             unsubscribeEffectiveSetInvalidation?.();
 
             try {
+                // Let the redundant add-ons checks already running finish their outbox write.
+                await drainRedundantAddonsNotices();
+
                 // Drain in-flight BullMQ jobs first — must complete BEFORE Redis
                 // disconnects or the worker will throw on its outstanding ops.
                 if (newsletterWorker) {

@@ -37,8 +37,10 @@ export function RedundantAddonsNotice({
         >
             <Heading>{heading}</Heading>
             <Text>{intro}</Text>
-            {items.map((item) => (
-                <Text key={item}>{item}</Text>
+            {items.map((item, index) => (
+                // Two packs can read the same; the position keeps the key unique.
+                // biome-ignore lint/suspicious/noArrayIndexKey: a static email list, never reordered
+                <Text key={`${index}:${item}`}>{item}</Text>
             ))}
             <Text>{closing}</Text>
             <Button href={`${baseUrl}/${locale}/mi-cuenta/complementos/`}>{cta}</Button>

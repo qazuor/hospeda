@@ -25,6 +25,17 @@ import { findRedundantPacks, type RedundantAddonsPorts } from './redundant-addon
 /** Outbox template mailed to the owner (HOS-3205). */
 export const REDUNDANT_ADDONS_NOTICE_TEMPLATE = 'billing.redundant-addons-notice';
 
+/** What caused the check. */
+export type RedundantAddonsTrigger = 'PLAN_CHANGE' | 'RUBRO_CHANGE';
+
+/**
+ * How long after a plan change the mail may still go out. A coverage event carries no "this was
+ * an upgrade" flag (a renewal or a scheduled change emits the same one), so the data decides:
+ * only a plan change this recent explains a redundant pack. It also keeps the first coverage
+ * event after a deploy from mailing every owner whose pack went redundant long ago.
+ */
+export const PLAN_CHANGE_NOTICE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** What happened, for the callers and the tests. */
 export type RedundantAddonsNoticeOutcome =
     | 'ENQUEUED'
@@ -41,12 +52,25 @@ export type RedundantAddonsNoticeOutcome =
  */
 export async function enqueueRedundantAddonsNotice(input: {
     readonly userId: string;
+    readonly trigger: RedundantAddonsTrigger;
     readonly ports?: RedundantAddonsPorts;
+    readonly now?: Date;
 }): Promise<{ readonly outcome: RedundantAddonsNoticeOutcome }> {
-    const packs = await findRedundantPacks({
+    const now = input.now ?? new Date();
+    const found = await findRedundantPacks({
         userId: input.userId,
         ports: input.ports ?? redundantAddonsPorts
     });
+    // The mail names only what the trigger explains: a plan change explains packs the new plan
+    // covers, a rubro change explains packs the rubro does not use. Anything else that is
+    // redundant already stays visible in the panel, and is not news.
+    const packs = found.filter((pack) =>
+        input.trigger === 'RUBRO_CHANGE'
+            ? pack.reason === 'RUBRO_UNUSED'
+            : pack.reason === 'PLAN_COVERS' &&
+              pack.planChangedAt !== null &&
+              now.getTime() - pack.planChangedAt.getTime() <= PLAN_CHANGE_NOTICE_WINDOW_MS
+    );
     if (packs.length === 0) return { outcome: 'NOTHING_REDUNDANT' };
     const db = getDb();
     const [owner] = await db
@@ -96,21 +120,32 @@ export async function enqueueRedundantAddonsNotice(input: {
     return { outcome: result.enqueued ? 'ENQUEUED' : 'ALREADY_ENQUEUED' };
 }
 
+const inFlight = new Set<Promise<void>>();
+
+/** Waits until every running redundant add-ons check has finished (graceful shutdown). */
+export async function drainRedundantAddonsNotices(): Promise<void> {
+    while (inFlight.size > 0) await Promise.allSettled([...inFlight]);
+}
+
 /**
  * Fire-and-forget wrapper for the triggers: never throws and never delays the caller, because a
  * failed warning must not fail a plan change or a listing edit.
  *
  * @param input.userId - The owner whose packs to re-check.
- * @param input.trigger - What caused the check, for the log.
+ * @param input.trigger - What caused the check.
  */
 export function notifyRedundantAddons(input: {
     readonly userId: string;
-    readonly trigger: 'PLAN_CHANGE' | 'RUBRO_CHANGE';
+    readonly trigger: RedundantAddonsTrigger;
 }): void {
-    void enqueueRedundantAddonsNotice({ userId: input.userId }).catch((error: unknown) =>
-        apiLogger.error(
-            { error, userId: input.userId, trigger: input.trigger },
-            'Redundant add-ons notice failed'
-        )
-    );
+    const run = enqueueRedundantAddonsNotice({ userId: input.userId, trigger: input.trigger })
+        .then(() => undefined)
+        .catch((error: unknown) =>
+            apiLogger.error(
+                { error, userId: input.userId, trigger: input.trigger },
+                'Redundant add-ons notice failed'
+            )
+        );
+    inFlight.add(run);
+    void run.finally(() => inFlight.delete(run));
 }

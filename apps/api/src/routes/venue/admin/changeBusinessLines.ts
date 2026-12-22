@@ -86,8 +86,7 @@ export const adminChangeVenueBusinessLinesRoute = createAdminRoute({
         }
 
         // The pack owner is the listing's owner, never the admin who changed the lines.
-        const ownerId = (result.data as { ownerId?: string } | undefined)?.ownerId;
-        if (ownerId) notifyRedundantAddons({ userId: ownerId, trigger: 'RUBRO_CHANGE' });
+        notifyRedundantAddons({ userId: result.data.ownerId, trigger: 'RUBRO_CHANGE' });
 
         return result.data;
     }
