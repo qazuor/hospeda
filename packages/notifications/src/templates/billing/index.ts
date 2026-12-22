@@ -53,3 +53,4 @@ export * from './signup-incomplete.js';
 export * from './succession-predecessor-cancel.js';
 export * from './successor-cut-cancel.js';
 export * from './tourist-vip-inherited-cancel.js';
+export * from './trial-lapsed-packs-cancelled.js';

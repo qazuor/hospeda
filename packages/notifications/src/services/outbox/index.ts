@@ -15,6 +15,7 @@ export * from './billing-provider-watch-renderers.js';
 export * from './billing-reconciliation-renderers.js';
 export * from './billing-renewal-renderers.js';
 export * from './billing-signup-renderers.js';
+export * from './billing-trial-lapsed-packs-renderers.js';
 export * from './email-outbox-delivery.service.js';
 export * from './email-outbox-renderers.js';
 export * from './email-outbox-suppression.js';

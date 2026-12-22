@@ -71,6 +71,14 @@
         "closing": "Você pode ver seus complementos e o status deles na sua conta.",
         "cta": "Ver meus complementos"
     },
+    "trialLapsedPacks": {
+        "subject": "Cancelamos seus packs porque seu teste terminou",
+        "heading": "Cancelamos seus packs",
+        "intro": "Seu teste terminou sem que você ativasse um plano, então cancelamos {{packs}}. Eles não serão cobrados nem renovados novamente.",
+        "noRefund": "Como avisamos na hora da compra, a cobrança já realizada não é reembolsada.",
+        "closing": "Se você ativar um plano, poderá comprar novamente os packs de que precisar.",
+        "cta": "Escolher um plano"
+    },
     "referralProgress": {
         "signedUpSubject": "{{referee}} se cadastrou na Hospeda pela sua indicação",
         "signedUpHeading": "Sua indicação já tem conta",
