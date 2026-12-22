@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getNextPendingWelcomeTour, resolveTourStepBody, type TourPage } from '@/config/tours';
 import { useCookieConsentDecided } from '@/hooks/use-cookie-consent-decided';
 import { useTourState } from '@/hooks/use-tour-state';
@@ -15,14 +15,25 @@ interface TourControllerProps {
     readonly page: TourPage;
 }
 
+/**
+ * Stable default for `permissions`. A `= []` default parameter is a fresh array
+ * on every render, which would re-run the start effect that lists it as a dependency.
+ */
+const NO_PERMISSIONS: readonly string[] = [];
+
 type DriverInstance = {
     destroy: () => void;
     drive: () => void;
     hasNextStep: () => boolean;
 };
 
-export function TourController({ locale, userRoles, page, permissions = [] }: TourControllerProps) {
-    const { t } = createTranslations(locale);
+export function TourController({
+    locale,
+    userRoles,
+    page,
+    permissions = NO_PERMISSIONS
+}: TourControllerProps) {
+    const { t } = useMemo(() => createTranslations(locale), [locale]);
     const { isLoading, hasSeen, markSeen } = useTourState();
     // HOS-2448: the cookie banner is also a first-visit overlay. Wait for the
     // visitor's answer so the tour never opens underneath it.
