@@ -48,6 +48,9 @@ function makeFetchMock({ rememberedPayerEmail }: { readonly rememberedPayerEmail
                     }
                 ]
             });
+        // HOS-3206: the summary reads the trial of the vertical to decide on the pack warning.
+        if (url.includes('/publish/trial-summary/accommodation'))
+            return success({ status: 'TRIAL_ACTIVE', totalDays: 14 });
         throw new Error(`Unexpected API route: ${url}`);
     });
 }
@@ -73,13 +76,16 @@ describe('AC:B10:11 browser API composition', () => {
                 'data-notice-kind'
             )
         ).toBe('RECURRING');
-        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(5));
         expect(fetchMock.mock.calls.map(([url]) => new URL(url).pathname).sort()).toEqual([
             '/api/v1/protected/billing-subscription/payer-email',
             '/api/v1/protected/billing/addons/instances',
             '/api/v1/protected/billing/addons/offers',
-            '/api/v1/protected/publish/listing-notices/accommodation'
+            '/api/v1/protected/publish/listing-notices/accommodation',
+            '/api/v1/protected/publish/trial-summary/accommodation'
         ]);
+        // The fifth call is the trial read, and it turns the pack warning on (HOS-3206 AC-1).
+        expect(await screen.findByTestId('addon-trial-pack-warning')).toBeTruthy();
     });
 });
 
