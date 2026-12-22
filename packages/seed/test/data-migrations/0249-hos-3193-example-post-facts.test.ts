@@ -38,7 +38,7 @@ const EXPECTED_FACT_FRAGMENTS: readonly Omit<PostFactFix, 'field'>[] = [
     {
         key: 'destinos-imperdibles-entre-rios-2024',
         from: 'Fue la capital de la Confederación Argentina entre 1854 y 1861 y conserva la huella de esa época. Universidad histórica (la segunda más antigua del país), Casa de Andrés Lamas,',
-        to: 'Fue sede del gobierno de Urquiza en Entre Ríos y escenario de su Pronunciamiento de 1851, y conserva la huella de esa época. Colegio del Uruguay (fundado en 1849), Casa de Andrés Lamas,'
+        to: 'Fue capital de Entre Ríos (1860-1883) y escenario del Pronunciamiento de Urquiza de 1851. Conserva la huella de esa época. Colegio del Uruguay (fundado en 1849), Casa de Andrés Lamas,'
     },
     {
         key: 'museos-y-patrimonio-cultural-de-entre-rios',
@@ -383,6 +383,73 @@ describe('HOS-3193 demo post facts: up() over the frozen staging rows', () => {
         const liebig = state.destinations.get(LIEBIG_ID);
         expect(liebig?.summary).toBe(concurrent);
         expect(liebig?.summaryI18n).toEqual(snapshot.destinations[0]?.summaryI18n);
+        expect(result.counts).toEqual({ postFragmentsUpdated: 0, destinationSummariesUpdated: 0 });
+    });
+
+    it.each([
+        {
+            label: "Liebig's summary_i18n",
+            table: 'destinations',
+            key: LIEBIG_ID,
+            edit: (row: Json) => {
+                row.summaryI18n = { ...(row.summaryI18n as Json), en: 'Edited by someone else.' };
+            }
+        },
+        {
+            label: "Liebig's translation_meta",
+            table: 'destinations',
+            key: LIEBIG_ID,
+            edit: (row: Json) => {
+                row.translationMeta = { ...(row.translationMeta as Json), concurrent: {} };
+            }
+        },
+        {
+            label: "a post's summary",
+            table: 'posts',
+            key: 'tradiciones-y-costumbres-de-entre-rios',
+            edit: (row: Json) => {
+                row.summary = 'Resumen editado por otro proceso.';
+            }
+        },
+        {
+            label: "a post's seo",
+            table: 'posts',
+            key: 'eventos-culturales-concordia-agenda-2024',
+            edit: (row: Json) => {
+                row.seo = { ...(row.seo as Json), title: 'Título editado por otro proceso' };
+            }
+        },
+        {
+            label: "a post's media",
+            table: 'posts',
+            key: 'eventos-culturales-concordia-agenda-2024',
+            edit: (row: Json) => {
+                row.media = { ...(row.media as Json), editedBy: 'otro proceso' };
+            }
+        }
+    ] as const)('counts and writes nothing when $label changes between the read and the write', async ({
+        table,
+        key,
+        edit
+    }) => {
+        // Arrange: staging after 0248, reduced to the one row under test.
+        const full = stagingState();
+        await up0248(buildCtx(full).ctx);
+        const source = (table === 'posts' ? full.posts : full.destinations) as Map<string, Json>;
+        const row = source.get(key);
+        if (!row) throw new Error(`Missing row ${key}`);
+        const state: State = { posts: new Map(), destinations: new Map() };
+        (table === 'posts' ? state.posts : state.destinations).set(key, row as never);
+        const expected = structuredClone(row);
+        edit(expected);
+        const { ctx, audit } = buildCtx(state, (_table, read) => edit(read));
+
+        // Act
+        const result = await up(ctx);
+
+        // Assert: the row holds only the concurrent edit; the migration wrote nothing.
+        expect(row).toEqual(expected);
+        expect(audit).toEqual([]);
         expect(result.counts).toEqual({ postFragmentsUpdated: 0, destinationSummariesUpdated: 0 });
     });
 

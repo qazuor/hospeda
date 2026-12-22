@@ -19,6 +19,9 @@ const POSTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const FORBIDDEN_CLAIMS: readonly { readonly claim: RegExp; readonly reason: string }[] = [
     { claim: /capital de la Confederación/iu, reason: 'the capital was Paraná (HOS-3193)' },
     { claim: /Festival Nacional de la Citricultura/iu, reason: 'it is a Fiesta (HOS-3193)' },
+    { claim: /Festival de la Citricultura/iu, reason: 'it is a Fiesta (HOS-3193)' },
+    { claim: /15\.000 visitantes/iu, reason: 'unsourced figure (HOS-3193)' },
+    { claim: /1\.000 corredores/iu, reason: 'unsourced figure (HOS-3193)' },
     { claim: /ch[aá]rter/iu, reason: 'unsourced charter flights (HOS-3193)' },
     { claim: /segunda (?:universidad )?más antigua/iu, reason: 'unsourced (HOS-3193)' },
     { claim: /Bien Industrial de la Nación/iu, reason: 'owner name, 0235 (HOS-3187)' }
@@ -75,9 +78,11 @@ describe('HOS-3193 demo post baselines', () => {
     it('scans every demo post fixture', () => {
         // Arrange
         const files = new Set(postTexts().map(([key]) => key.split(':')[0]));
+        const onDisk = readdirSync(POSTS_DIR).filter((file) => file.endsWith('.json'));
 
-        // Assert
-        expect(files.size).toBe(18);
+        // Assert: every fixture yields text, and the 18 known posts are still there.
+        expect([...files].sort()).toEqual(onDisk.sort());
+        expect(files.size).toBeGreaterThanOrEqual(18);
     });
 
     it.each(FORBIDDEN_CLAIMS)('never contains $claim ($reason)', ({ claim }) => {
