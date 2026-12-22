@@ -28,6 +28,9 @@ vi.mock('@repo/db', () => ({
     addonVersionEntitlements: { addonVersionId: 'entitlement-version', key: 'entitlement-key' },
     addonVersionLimits: { addonVersionId: 'limit-version', key: 'limit-key' },
     planCatalogModel: {},
+    subscriptions: { userId: 'user', class: 'class', status: 'status', vertical: 'vertical' },
+    permanentGrants: { id: 'grant-id', beneficiaryUserId: 'beneficiary', revokedAt: 'revoked' },
+    permanentGrantVerticals: { permanentGrantId: 'grant', vertical: 'vertical' },
     getDb: () => ({
         transaction: async (read: (transaction: typeof tx) => Promise<unknown>) => read(tx)
     })
@@ -108,9 +111,11 @@ describe('readAddonOffers grants', () => {
                     { addonVersionId: firstVersion, key: 'max_accommodations' },
                     { addonVersionId: secondVersion, key: 'max_photos_per_accommodation' }
                 ])
-            );
+            )
+            .mockReturnValueOnce(query([]))
+            .mockReturnValueOnce(query([]));
         const result = await readAddonOffers({ ownerId });
-        expect(tx.select).toHaveBeenCalledTimes(3);
+        expect(tx.select).toHaveBeenCalledTimes(5);
         expect(result.items.map((item) => item.grantedKeys)).toEqual([
             ['featured_listing', 'max_accommodations'],
             ['max_photos_per_accommodation'],
@@ -122,6 +127,8 @@ describe('readAddonOffers grants', () => {
         tx.select
             .mockReturnValueOnce(query([row(firstVersion, '123e4567-e89b-42d3-a456-426614174010')]))
             .mockReturnValueOnce(query([]))
+            .mockReturnValueOnce(query([]))
+            .mockReturnValueOnce(query([]))
             .mockReturnValueOnce(query([]));
         expect((await readAddonOffers({ ownerId })).items[0]?.grantedKeys).toEqual([]);
         tx.select.mockClear().mockReturnValueOnce(query([]));
@@ -132,12 +139,20 @@ describe('readAddonOffers grants', () => {
 
 describe('readAddonOffers generic eligibility (HOS-2292)', () => {
     const productId = '123e4567-e89b-42d3-a456-426614174010';
-    const arrange = ({ compatibleVerticals }: { compatibleVerticals?: string[] } = {}) => {
+    const arrange = ({
+        compatibleVerticals,
+        titled = []
+    }: {
+        compatibleVerticals?: string[];
+        titled?: string[];
+    } = {}) => {
         tx.select
             .mockReturnValueOnce(query([row(firstVersion, productId, compatibleVerticals)]))
             .mockReturnValueOnce(
                 query([{ addonVersionId: firstVersion, key: 'view_advanced_stats' }])
             )
+            .mockReturnValueOnce(query([]))
+            .mockReturnValueOnce(query(titled.map((vertical) => ({ vertical }))))
             .mockReturnValueOnce(query([]));
     };
 
@@ -186,7 +201,10 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
     });
 
     it('shows an offer eligible in a second compatible vertical', async () => {
-        arrange({ compatibleVerticals: ['accommodation', 'venue'] });
+        arrange({
+            compatibleVerticals: ['accommodation', 'venue'],
+            titled: ['accommodation', 'venue']
+        });
         addonEligibility
             .mockResolvedValueOnce({ eligible: false, reason: 'NO_BASE_CAPACITY' })
             .mockResolvedValueOnce({ eligible: true });
@@ -200,5 +218,51 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
             addonVersionId: firstVersion,
             vertical: 'venue'
         });
+    });
+
+    it('HOS-3208 judges only the verticals the owner holds a title in', async () => {
+        arrange({
+            compatibleVerticals: ['accommodation', 'venue', 'experience'],
+            titled: ['experience']
+        });
+        addonEligibility.mockImplementation(async ({ vertical }: { vertical: string }) =>
+            vertical === 'experience'
+                ? { eligible: false, reason: 'ALREADY_GRANTED' }
+                : { eligible: true }
+        );
+        tx.select.mockReturnValueOnce(query([]));
+
+        const result = await readAddonOffers({ ownerId });
+
+        expect(result.items).toEqual([]);
+        expect(addonEligibility).toHaveBeenCalledTimes(1);
+        expect(addonEligibility).toHaveBeenCalledWith({
+            userId: ownerId,
+            addonVersionId: firstVersion,
+            vertical: 'experience'
+        });
+    });
+
+    it('HOS-3208 keeps the offer for an owner whose titled vertical still lacks the capability', async () => {
+        arrange({
+            compatibleVerticals: ['accommodation', 'experience'],
+            titled: ['experience']
+        });
+        addonEligibility.mockResolvedValue({ eligible: true });
+
+        const result = await readAddonOffers({ ownerId });
+
+        expect(result.items).toHaveLength(1);
+        expect(addonEligibility).toHaveBeenCalledTimes(1);
+    });
+
+    it('HOS-3208 judges every compatible vertical when the owner holds no title', async () => {
+        arrange({ compatibleVerticals: ['accommodation', 'experience'] });
+        addonEligibility.mockResolvedValue({ eligible: false, reason: 'NO_BASE_CAPACITY' });
+        tx.select.mockReturnValueOnce(query([]));
+
+        await readAddonOffers({ ownerId });
+
+        expect(addonEligibility).toHaveBeenCalledTimes(2);
     });
 });
