@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readAddonOffers } from '../../src/services/addon-offers/addon-offers.service';
 
-const { tx, policy, addonEligibility, warn } = vi.hoisted(() => ({
+const { tx, policy, addonEligibility, warn, covered } = vi.hoisted(() => ({
+    covered: vi.fn(),
     tx: { select: vi.fn() },
     policy: vi.fn(),
     addonEligibility: vi.fn(),
     warn: vi.fn()
 }));
 vi.mock('../../src/utils/addon-eligibility', () => ({
-    buildAddonEligibility: () => addonEligibility
+    buildAddonEligibility: () => addonEligibility,
+    readOwnerCoveredVerticals: covered
 }));
 vi.mock('../../src/utils/logger', () => ({ apiLogger: { warn } }));
 vi.mock('@repo/db', () => ({
@@ -28,9 +30,6 @@ vi.mock('@repo/db', () => ({
     addonVersionEntitlements: { addonVersionId: 'entitlement-version', key: 'entitlement-key' },
     addonVersionLimits: { addonVersionId: 'limit-version', key: 'limit-key' },
     planCatalogModel: {},
-    subscriptions: { userId: 'user', class: 'class', status: 'status', vertical: 'vertical' },
-    permanentGrants: { id: 'grant-id', beneficiaryUserId: 'beneficiary', revokedAt: 'revoked' },
-    permanentGrantVerticals: { permanentGrantId: 'grant', vertical: 'vertical' },
     getDb: () => ({
         transaction: async (read: (transaction: typeof tx) => Promise<unknown>) => read(tx)
     })
@@ -85,6 +84,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     tx.select.mockReset();
     addonEligibility.mockResolvedValue({ eligible: true });
+    covered.mockReset().mockResolvedValue([]);
     policy.mockResolvedValue({
         addonId: 'addon',
         scopeType: 'VERTICAL_SUBSCRIPTION',
@@ -111,11 +111,9 @@ describe('readAddonOffers grants', () => {
                     { addonVersionId: firstVersion, key: 'max_accommodations' },
                     { addonVersionId: secondVersion, key: 'max_photos_per_accommodation' }
                 ])
-            )
-            .mockReturnValueOnce(query([]))
-            .mockReturnValueOnce(query([]));
+            );
         const result = await readAddonOffers({ ownerId });
-        expect(tx.select).toHaveBeenCalledTimes(5);
+        expect(tx.select).toHaveBeenCalledTimes(3);
         expect(result.items.map((item) => item.grantedKeys)).toEqual([
             ['featured_listing', 'max_accommodations'],
             ['max_photos_per_accommodation'],
@@ -126,8 +124,6 @@ describe('readAddonOffers grants', () => {
     it('returns empty grants for a version with no grants and skips grant reads for an empty catalog', async () => {
         tx.select
             .mockReturnValueOnce(query([row(firstVersion, '123e4567-e89b-42d3-a456-426614174010')]))
-            .mockReturnValueOnce(query([]))
-            .mockReturnValueOnce(query([]))
             .mockReturnValueOnce(query([]))
             .mockReturnValueOnce(query([]));
         expect((await readAddonOffers({ ownerId })).items[0]?.grantedKeys).toEqual([]);
@@ -146,13 +142,12 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
         compatibleVerticals?: string[];
         titled?: string[];
     } = {}) => {
+        covered.mockResolvedValue(titled);
         tx.select
             .mockReturnValueOnce(query([row(firstVersion, productId, compatibleVerticals)]))
             .mockReturnValueOnce(
                 query([{ addonVersionId: firstVersion, key: 'view_advanced_stats' }])
             )
-            .mockReturnValueOnce(query([]))
-            .mockReturnValueOnce(query(titled.map((vertical) => ({ vertical }))))
             .mockReturnValueOnce(query([]));
     };
 
@@ -220,7 +215,7 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
         });
     });
 
-    it('HOS-3208 judges only the verticals the owner holds a title in', async () => {
+    it('HOS-3208 judges only the verticals the owner is covered in', async () => {
         arrange({
             compatibleVerticals: ['accommodation', 'venue', 'experience'],
             titled: ['experience']
@@ -256,7 +251,7 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
         expect(addonEligibility).toHaveBeenCalledTimes(1);
     });
 
-    it('HOS-3208 judges every compatible vertical when the owner holds no title', async () => {
+    it('HOS-3208 judges every compatible vertical when the owner is covered nowhere', async () => {
         arrange({ compatibleVerticals: ['accommodation', 'experience'] });
         addonEligibility.mockResolvedValue({ eligible: false, reason: 'NO_BASE_CAPACITY' });
         tx.select.mockReturnValueOnce(query([]));
@@ -264,5 +259,17 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
         await readAddonOffers({ ownerId });
 
         expect(addonEligibility).toHaveBeenCalledTimes(2);
+    });
+
+    it('HOS-3208 fails open to every compatible vertical when the coverage read throws', async () => {
+        arrange({ compatibleVerticals: ['accommodation', 'experience'] });
+        covered.mockRejectedValue(new Error('coverage down'));
+        addonEligibility.mockResolvedValue({ eligible: false, reason: 'NO_BASE_CAPACITY' });
+        tx.select.mockReturnValueOnce(query([]));
+
+        await readAddonOffers({ ownerId });
+
+        expect(addonEligibility).toHaveBeenCalledTimes(2);
+        expect(warn).toHaveBeenCalled();
     });
 });

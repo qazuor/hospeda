@@ -5,10 +5,7 @@ import {
     addonVersionEntitlements,
     addonVersionLimits,
     getDb,
-    permanentGrants,
-    permanentGrantVerticals,
-    planCatalogModel,
-    subscriptions
+    planCatalogModel
 } from '@repo/db';
 import type { AddonOffersResponse } from '@repo/schemas';
 import { AddonOffersResponseSchema, type VerticalEnum } from '@repo/schemas';
@@ -16,63 +13,48 @@ import { findIncludesAddonsAnchor } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { buildAddonEligibility } from '../../utils/addon-eligibility';
+import { buildAddonEligibility, readOwnerCoveredVerticals } from '../../utils/addon-eligibility';
 import { apiLogger } from '../../utils/logger';
 
 /**
- * HOS-3208: the verticals where the owner holds a title the add-on can hang on: an ACTIVE
- * principal subscription or a live permanent grant. Eligibility in a vertical the owner has no
- * title in says nothing about what they can buy (an experiences Premium owner is «eligible» in
- * accommodation because they have no accommodation plan), so the offer filter reads only
- * these. Same two anchors the purchase uses to find the owner's title.
- */
-async function ownerTitledVerticals(input: {
-    readonly tx: Pick<ReturnType<typeof getDb>, 'select'>;
-    readonly ownerId: string;
-}): Promise<ReadonlySet<string>> {
-    const { tx, ownerId } = input;
-    const principals = await tx
-        .select({ vertical: subscriptions.vertical })
-        .from(subscriptions)
-        .where(
-            and(
-                eq(subscriptions.userId, ownerId),
-                eq(subscriptions.class, 'PRINCIPAL'),
-                eq(subscriptions.status, 'ACTIVE')
-            )
-        );
-    const grants = await tx
-        .select({ vertical: permanentGrantVerticals.vertical })
-        .from(permanentGrantVerticals)
-        .innerJoin(
-            permanentGrants,
-            eq(permanentGrants.id, permanentGrantVerticals.permanentGrantId)
-        )
-        .where(
-            and(eq(permanentGrants.beneficiaryUserId, ownerId), isNull(permanentGrants.revokedAt))
-        );
-    return new Set(
-        [...principals, ...grants].flatMap((row) => (row.vertical ? [row.vertical] : []))
-    );
-}
-
-/**
- * HOS-2292: whether the owner is eligible to buy this addon in at least one of its
- * compatible verticals (HOS-3208: among those where they hold a title; with none, all of
- * them, so the offer still points an untitled owner at the plans). Fails OPEN: an eligibility read error keeps the offer visible,
- * because the server-side purchase rejection is the real control and the offer filter is
- * only a courtesy.
+ * HOS-2292: whether the owner is eligible to buy this addon in at least one of the verticals
+ * that matter to them. Fails OPEN: an eligibility read error keeps the offer visible, because the
+ * server-side purchase rejection is the real control and the offer filter is only a courtesy.
+ *
+ * HOS-3208: «the verticals that matter» are the compatible ones where the owner is currently
+ * COVERED (`billing.coverage`: any live title, so a paying plan, grace period, scheduled
+ * cancellation, Hospeda trial or live permanent grant). Eligibility in a vertical with no
+ * coverage says nothing about what the owner can buy (an experiences Premium owner is «eligible»
+ * in accommodation because they have no accommodation plan), and in a covered vertical «the plan
+ * already grants it» must hide the offer. With no covered vertical, all compatible ones are
+ * judged, so the offer still points an uncovered owner at the plans. This is deliberately NOT the
+ * purchase's «title» (a paying principal or live grant anchor, `resolvePurchaseTitle`): the
+ * purchase decides whether buying is possible, this filter hides add-ons that would be redundant.
+ * A failed coverage read also falls back to judging all compatible verticals (and warns).
  */
 async function ownerEligibleInSomeVertical(input: {
     readonly ownerId: string;
     readonly addonVersionId: string;
     readonly compatibleVerticals: readonly string[];
     readonly addonEligibility: ReturnType<typeof buildAddonEligibility>;
-    readonly titledVerticals: () => Promise<ReadonlySet<string>>;
 }): Promise<boolean> {
-    const titled = await input.titledVerticals();
-    const owned = input.compatibleVerticals.filter((vertical) => titled.has(vertical));
-    for (const vertical of owned.length > 0 ? owned : input.compatibleVerticals) {
+    let verticals: readonly string[] = input.compatibleVerticals;
+    try {
+        const covered = await readOwnerCoveredVerticals({
+            userId: input.ownerId,
+            verticals: input.compatibleVerticals
+        });
+        if (covered.length > 0) verticals = covered;
+    } catch (error) {
+        apiLogger.warn(
+            {
+                ownerId: input.ownerId,
+                error: error instanceof Error ? error.message : String(error)
+            },
+            'addon-offers: coverage read failed; judging every compatible vertical'
+        );
+    }
+    for (const vertical of verticals) {
         try {
             const answer = await input.addonEligibility({
                 userId: input.ownerId,
@@ -193,11 +175,6 @@ export async function readAddonOffers(input: {
             const anchor = await findIncludesAddonsAnchor({ tx, userId: ownerId, vertical });
             if (anchor) freeVerticals.add(vertical);
         }
-        let titled: Promise<ReadonlySet<string>> | undefined;
-        const titledVerticals = () => {
-            titled ??= ownerTitledVerticals({ tx, ownerId });
-            return titled;
-        };
         const items = [];
         for (const row of rows) {
             const policy = await addonPolicy({ addonVersionId: row.addonVersionId });
@@ -208,8 +185,7 @@ export async function readAddonOffers(input: {
                     ownerId,
                     addonVersionId: row.addonVersionId,
                     compatibleVerticals: row.compatibleVerticals,
-                    addonEligibility,
-                    titledVerticals
+                    addonEligibility
                 }))
             ) {
                 // HOS-3000: the plan check cannot tell the plan's key from the add-on's own.
