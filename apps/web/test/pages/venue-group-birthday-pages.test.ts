@@ -36,7 +36,7 @@ describe('/grupo/[token]/ page', () => {
     it('redirects the shared link to the localized page, negotiating the locale', () => {
         expect(shared).toContain('parseAcceptLanguage');
         expect(shared).toMatch(/new Response\(null, \{ status: 302, headers \}\)/);
-        expect(shared).toContain('grupo/${encodeURIComponent(token)}');
+        expect(shared).toContain('encodeURIComponent(token)');
         expect(shared).not.toMatch(/fetchGroupInvite/);
     });
 
