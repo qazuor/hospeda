@@ -216,4 +216,37 @@ describe('unsubscribe subject (HOS-3196)', () => {
     it('answers 400 to a preview without a token', async () => {
         expect((await preview({})).status).toBe(400);
     });
+
+    it('still unsubscribes, with no title, when the subject read throws', async () => {
+        mockSubject.mockRejectedValue(new Error('db read failed'));
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_event' });
+
+        const res = await post({ token });
+        const body = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(body.data).toEqual({
+            status: 'unsubscribed',
+            kind: 'venue_event',
+            eventTitle: null
+        });
+        expect(mockApply).toHaveBeenCalledTimes(1);
+    });
+
+    it('applies the unsubscribe before reading the title', async () => {
+        const order: string[] = [];
+        mockApply.mockImplementation(async () => {
+            order.push('apply');
+            return 'unsubscribed';
+        });
+        mockSubject.mockImplementation(async ({ kind }: { kind: string }) => {
+            order.push('subject');
+            return { kind, eventTitle: null };
+        });
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_event' });
+
+        await post({ token });
+
+        expect(order).toEqual(['apply', 'subject']);
+    });
 });

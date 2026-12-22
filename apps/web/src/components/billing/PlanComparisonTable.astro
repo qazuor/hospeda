@@ -162,12 +162,12 @@ const groups = getComparisonGroups(audience);
 										<span class="comparison-table__addon-value">{withAddonLabel}</span>
 									) : (
 										<Fragment>
-										<span class:list={['comparison-table__limit-value', { 'comparison-table__limit-value--unlimited': result === 'unlimited' }]}>
-											{result === 'unlimited' ? unlimitedLabel : result}
-										</span>
-										{hasLimitAddon({ cell: row.cell, plan }) && (
-											<span class="comparison-table__addon-note">{limitAddonLabel}</span>
-										)}
+											<span class:list={['comparison-table__limit-value', { 'comparison-table__limit-value--unlimited': result === 'unlimited' }]}>
+												{result === 'unlimited' ? unlimitedLabel : result}
+											</span>
+											{hasLimitAddon({ cell: row.cell, plan }) && (
+												<span class="comparison-table__addon-note">{limitAddonLabel}</span>
+											)}
 										</Fragment>
 									)}
 								</td>

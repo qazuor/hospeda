@@ -100,13 +100,21 @@ export async function venueNotificationUnsubscribePostHandler(c: Context): Promi
         );
     }
     try {
-        const subject = await readVenueNotificationSubject({
-            id: verified.id,
-            kind: verified.kind
-        });
         const outcome = await applyVenueNotificationUnsubscribe({
             id: verified.id,
             kind: verified.kind
+        });
+        // The title is decoration for the confirmation page: a failed read must never turn a
+        // completed unsubscribe into an error, so it degrades to "no title" (HOS-3196).
+        const subject = await readVenueNotificationSubject({
+            id: verified.id,
+            kind: verified.kind
+        }).catch((err: unknown) => {
+            apiLogger.warn(
+                { error: err instanceof Error ? err.message : String(err), kind: verified.kind },
+                'Venue notification unsubscribe: subject read failed, answering without a title'
+            );
+            return { kind: verified.kind, eventTitle: null };
         });
         apiLogger.info({ kind: verified.kind, outcome }, 'Venue notification unsubscribe');
         return c.json({

@@ -59,7 +59,7 @@ export interface VenueNotificationSubject {
 
 /**
  * Reads what a verified token refers to, so the unsubscribe pages can name the event instead
- * of a generic notice. Read-only, and it works on an already closed subscription too (the
+ * of a generic notice. Read-only. A soft-deleted event never lends its title. It works on an already closed subscription too (the
  * confirmation page still names it).
  *
  * @param input.id - `venue_event_subscription.id` or `venue_follow.id`, per `kind`
@@ -78,7 +78,7 @@ export async function readVenueNotificationSubject({
         .select({ title: venueEvents.title })
         .from(venueEventSubscriptions)
         .innerJoin(venueEvents, eq(venueEvents.id, venueEventSubscriptions.venueEventId))
-        .where(eq(venueEventSubscriptions.id, id))
+        .where(and(eq(venueEventSubscriptions.id, id), isNull(venueEvents.deletedAt)))
         .limit(1);
     return { kind, eventTitle: row?.title ?? null };
 }
