@@ -35,7 +35,13 @@ export type LocalizedCard = Readonly<Partial<Record<Locale, DynamicCard>>>;
 /** An item removed during eligibility revalidation. */
 export interface DroppedItem {
     readonly id: string;
-    readonly reason: 'not_published' | 'deleted' | 'below_min_reviews' | 'destination_mismatch';
+    readonly reason:
+        | 'not_published'
+        | 'deleted'
+        | 'below_min_reviews'
+        | 'destination_mismatch'
+        /** Already shown by an earlier block of the same campaign (HOS-3209). */
+        | 'claimed_by_earlier_block';
 }
 
 /** Ranked candidate request; the caller supplies a stable clock. */
