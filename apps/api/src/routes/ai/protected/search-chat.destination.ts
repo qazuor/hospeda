@@ -6,23 +6,32 @@
  * @module apps/api/routes/ai/protected/search-chat.destination
  */
 
-import { and, destinations, eq, getDb, isNull, safeIlike, sql } from '@repo/db';
+import {
+    and,
+    buildPublicDestinationCondition,
+    destinations,
+    eq,
+    getDb,
+    safeIlike,
+    sql
+} from '@repo/db';
 import { apiLogger } from '../../../utils/logger.js';
 
 /**
- * Visibility / lifecycle predicate shared by every destination lookup in this
- * route, so a hidden, draft, or soft-deleted destination is never resolvable —
+ * Public-destination predicate shared by every destination lookup in this
+ * route, so a destination the public cannot see is never resolvable —
  * whether it is reached by name (`resolveDestinationIdFromCity`) or by id
  * (`destinationRowExists`).
  *
- * @returns The `and(...)` predicate for public + active, non-deleted destinations.
+ * It is `buildPublicDestinationCondition` from `@repo/db` (HOS-3188), the same
+ * predicate every public destination read uses since HOS-3169: a destination
+ * in moderation, hidden, draft, inactive, soft-deleted, or under a hidden
+ * ancestor is excluded.
+ *
+ * @returns The SQL predicate for public destinations.
  */
 export function publicActiveDestinationFilter() {
-    return and(
-        isNull(destinations.deletedAt),
-        eq(destinations.visibility, 'PUBLIC'),
-        eq(destinations.lifecycleState, 'ACTIVE')
-    );
+    return buildPublicDestinationCondition();
 }
 
 /**
