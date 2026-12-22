@@ -1,3 +1,4 @@
+import type { AddonEligibilityReason } from '@repo/billing-verticals-contract';
 import { z } from 'zod';
 import type { AddonFact } from '../facts/addon-fact';
 
@@ -53,4 +54,9 @@ export type PurchaseAddonResult =
            */
           readonly startedFact?: Extract<AddonFact, { readonly kind: 'ADDON_CHECKOUT_STARTED' }>;
       }
-    | { readonly outcome: 'REFUSED'; readonly reason: PurchaseAddonRefusalReason };
+    | {
+          readonly outcome: 'REFUSED';
+          readonly reason: PurchaseAddonRefusalReason;
+          /** HOS-3195: why `addonEligibility` refused; present only with `NOT_ELIGIBLE`. */
+          readonly eligibilityReason?: AddonEligibilityReason;
+      };

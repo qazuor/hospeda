@@ -4,7 +4,7 @@ import { getActorFromContext } from '../../utils/actor';
 import { createErrorResponse } from '../../utils/response-helpers';
 import { createProtectedRoute } from '../../utils/route-factory';
 import { buildAddonPurchasePorts } from './purchase-ports';
-import { readAddonPurchaseCopy } from './purchase-rejections';
+import { eligibilityDetails, readAddonPurchaseCopy } from './purchase-rejections';
 
 const refusals: Readonly<
     Record<
@@ -74,7 +74,11 @@ export const protectedAddonFreeChoiceRoute = createProtectedRoute({
             {
                 code: answer.code,
                 message: readAddonPurchaseCopy(ctx, answer.copy),
-                reason: result.reason
+                reason: result.reason,
+                ...eligibilityDetails({
+                    reason: result.reason,
+                    eligibilityReason: result.eligibilityReason
+                })
             },
             ctx,
             answer.status

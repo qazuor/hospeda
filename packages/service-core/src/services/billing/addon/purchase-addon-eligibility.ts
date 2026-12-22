@@ -1,3 +1,4 @@
+import type { AddonEligibilityReason } from '@repo/billing-verticals-contract';
 import {
     addonProducts,
     and,
@@ -22,6 +23,8 @@ export type PurchaseTitleResult =
               PurchaseAddonRefusalReason,
               'TARGET_NOT_FOUND' | 'NO_VALID_TITLE' | 'NOT_ELIGIBLE' | 'PRODUCT_NOT_FOUND'
           >;
+          /** HOS-3195: why `addonEligibility` refused; present only with `NOT_ELIGIBLE`. */
+          readonly eligibilityReason?: AddonEligibilityReason;
       };
 
 async function hasTitle(
@@ -127,17 +130,16 @@ export async function resolvePurchaseTitle(
     const target = await resolvePurchaseTarget(input, ports);
     if ('reason' in target) return target;
 
-    const eligible = async (vertical: string): Promise<boolean> =>
-        (
-            await ports.addonEligibility({
-                userId: input.ownerId,
-                addonVersionId: input.product.versionId,
-                vertical: vertical as VerticalEnum
-            })
-        ).eligible;
+    const decide = async (vertical: string) =>
+        ports.addonEligibility({
+            userId: input.ownerId,
+            addonVersionId: input.product.versionId,
+            vertical: vertical as VerticalEnum
+        });
 
     if (target.vertical === null) {
         let sawTitle = false;
+        let firstRefusal: AddonEligibilityReason | undefined;
         for (const candidate of input.product.compatibleVerticals) {
             if (
                 !(await hasTitle(
@@ -147,15 +149,21 @@ export async function resolvePurchaseTitle(
             )
                 continue;
             sawTitle = true;
-            if (await eligible(candidate)) return { vertical: candidate };
+            const decision = await decide(candidate);
+            if (decision.eligible) return { vertical: candidate };
+            firstRefusal ??= decision.reason;
         }
-        return { reason: sawTitle ? 'NOT_ELIGIBLE' : 'NO_VALID_TITLE' };
+        if (!sawTitle) return { reason: 'NO_VALID_TITLE' };
+        return firstRefusal === undefined
+            ? { reason: 'NOT_ELIGIBLE' }
+            : { reason: 'NOT_ELIGIBLE', eligibilityReason: firstRefusal };
     }
     if (
         await hasTitle({ tx: input.tx, ownerId: input.ownerId, vertical: target.vertical }, ports)
     ) {
-        if (await eligible(target.vertical)) return target;
-        return { reason: 'NOT_ELIGIBLE' };
+        const decision = await decide(target.vertical);
+        if (decision.eligible) return target;
+        return { reason: 'NOT_ELIGIBLE', eligibilityReason: decision.reason };
     }
     return { reason: 'NO_VALID_TITLE' };
 }
