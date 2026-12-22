@@ -1,3 +1,4 @@
+import { NewsletterDynamicEntityTypeEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveBlocks } from '../../../../src/services/newsletter/dynamic/resolve-blocks.js';
 import { loadBlockHistory } from '../../../../src/services/newsletter/schedule/dedup-history.js';
@@ -16,7 +17,12 @@ vi.mock('@repo/db', async (original) => ({
 describe('loadBlockHistory', () => {
     it('scopes repeats by stable key even when blocks are reordered', async () => {
         const recent = { id: {}, sentAt: {}, slotAt: {} };
-        const other = { ...block, blockKey: 'other-key' };
+        // A different entity type: items are only de-duplicated within one entity type (HOS-3209).
+        const other = {
+            ...block,
+            blockKey: 'other-key',
+            entityType: NewsletterDynamicEntityTypeEnum.EVENT
+        };
         query.mockReturnValue({
             select: vi
                 .fn()

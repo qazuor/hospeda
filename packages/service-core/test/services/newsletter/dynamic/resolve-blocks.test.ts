@@ -237,13 +237,13 @@ describe('resolveBlocks', () => {
         expect(result.blocks[0]?.itemIds).toEqual([]);
     });
 
-    it('keeps dedup scoped to each block (D-5)', async () => {
+    it('never repeats an item across blocks of the same entity type (supersedes D-5, HOS-3209)', async () => {
         const result = await resolveBlocks(
             request({ blocks: [block({ count: 2 }), block({ blockKey: 'next-block', count: 2 })] })
         );
         expect(result.blocks.map((entry) => entry.itemIds)).toEqual([
             ['a', 'b'],
-            ['a', 'b']
+            ['c', 'd']
         ]);
     });
 
@@ -271,6 +271,91 @@ describe('resolveBlocks', () => {
             decision: 'send',
             blocks: [],
             report: { blocks: [] }
+        });
+    });
+    describe('cross-block de-duplication (HOS-3209)', () => {
+        const EXPERIENCE = NewsletterDynamicEntityTypeEnum.EXPERIENCE;
+        function sourcedPort(bySource: Record<string, readonly string[]>) {
+            const port = fake();
+            port.fetchCandidates.mockImplementation(async ({ block: b, excludeIds, limit }) =>
+                (bySource[b.source] ?? []).filter((id) => !excludeIds.includes(id)).slice(0, limit)
+            );
+            return port;
+        }
+        const recent = (count: number, extra: Partial<DynamicBlockConfig> = {}) =>
+            block({
+                blockKey: 'recent-block',
+                entityType: EXPERIENCE,
+                source: NewsletterDynamicSourceEnum.NEWEST,
+                count,
+                ...extra
+            });
+        const viewed = (count: number, extra: Partial<DynamicBlockConfig> = {}) =>
+            block({
+                blockKey: 'viewed-block',
+                entityType: EXPERIENCE,
+                source: NewsletterDynamicSourceEnum.MOST_VIEWED,
+                count,
+                ...extra
+            });
+
+        it('keeps an overlapping item only in the first block and backfills the next', async () => {
+            const port = sourcedPort({
+                newest: ['a', 'b', 'c'],
+                most_viewed: ['a', 'b', 'x', 'y']
+            });
+            const result = await resolveBlocks(request({ port, blocks: [recent(2), viewed(2)] }));
+            expect(result.blocks[0]?.itemIds).toEqual(['a', 'b']);
+            expect(result.blocks[1]?.itemIds).toEqual(['x', 'y']);
+            expect(result.blocks[1]?.hidden).toBe(false);
+        });
+
+        it('hides a block left without items', async () => {
+            const port = sourcedPort({ newest: ['a', 'b'], most_viewed: ['a', 'b'] });
+            const result = await resolveBlocks(
+                request({
+                    port,
+                    blocks: [
+                        recent(2),
+                        viewed(2, { ifBelowMin: NewsletterIfBelowMinEnum.HIDE_BLOCK })
+                    ]
+                })
+            );
+            expect(result.blocks[0]?.hidden).toBe(false);
+            expect(result.blocks[1]?.itemIds).toEqual([]);
+            expect(result.blocks[1]?.hidden).toBe(true);
+        });
+
+        it('does not let a hidden block claim items from later blocks', async () => {
+            const port = sourcedPort({ newest: ['a'], most_viewed: ['a'] });
+            const result = await resolveBlocks(
+                request({
+                    port,
+                    blocks: [
+                        recent(2, {
+                            minItems: 2,
+                            ifBelowMin: NewsletterIfBelowMinEnum.HIDE_BLOCK
+                        }),
+                        viewed(1)
+                    ]
+                })
+            );
+            expect(result.blocks[0]?.hidden).toBe(true);
+            expect(result.blocks[1]?.itemIds).toEqual(['a']);
+        });
+
+        it('drops claimed ids from a pinned selection', async () => {
+            const port = sourcedPort({ newest: ['a', 'b'], most_viewed: ['x'] });
+            const result = await resolveBlocks(
+                request({
+                    port,
+                    blocks: [recent(2), viewed(2)],
+                    current: new Map([
+                        ['viewed-block', { itemIds: ['a', 'x'], manuallyEdited: false }]
+                    ])
+                })
+            );
+            expect(result.blocks[1]?.itemIds).toEqual(['x']);
         });
     });
 });
