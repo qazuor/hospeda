@@ -22,6 +22,7 @@ import { SectionHeader } from './components/SectionHeader';
 import { SortPopover } from './components/SortPopover';
 import styles from './FilterSidebar.module.css';
 import {
+    applyPassthroughParams,
     buildParamsFromState,
     computeInitialCollapsed,
     filterReducer,
@@ -33,7 +34,8 @@ import { FilterGroupContent } from './filter-types/FilterGroupContent';
 import type {
     FilterAction,
     FilterGroup as FilterGroupType,
-    FilterState
+    FilterState,
+    PassthroughFilter
 } from './filter-types/filter.types';
 import { useFilterDebounce } from './hooks/useFilterDebounce';
 
@@ -58,6 +60,12 @@ export interface FilterSidebarProps {
      * Keys match URL param names (e.g. `q`, `type`, `minPrice`, `amenities`).
      */
     readonly initialParams?: Readonly<Record<string, string>>;
+    /**
+     * URL filters that narrow the results but have no control in the panel
+     * (HOS-3197). Each one is shown as a removable chip, counted as an active
+     * filter, kept in the URL the panel builds and dropped by "clear all".
+     */
+    readonly passthroughFilters?: readonly PassthroughFilter[];
     /**
      * Optional callback when filters change. If omitted, the component
      * navigates by updating `window.location.search` (the default behavior
@@ -89,6 +97,8 @@ interface SidebarPanelProps {
     readonly t: ReturnType<typeof createTranslations>['t'];
     readonly tPlural: ReturnType<typeof createTranslations>['tPlural'];
     readonly activeCount: number;
+    readonly passthrough: readonly PassthroughFilter[];
+    readonly onRemovePassthrough: (id: string) => void;
     readonly isNavigating: boolean;
     readonly sortOptions?: readonly SortOption[];
     readonly onToggleGroup: (groupId: string) => void;
@@ -112,6 +122,8 @@ function SidebarPanel({
     t,
     tPlural,
     activeCount,
+    passthrough,
+    onRemovePassthrough,
     isNavigating,
     sortOptions,
     onToggleGroup,
@@ -248,6 +260,29 @@ function SidebarPanel({
                         )}
                     </div>
                 </div>
+                {passthrough.length > 0 && (
+                    <ul
+                        className={styles.passthroughList}
+                        aria-label={t('ui.filter.title', 'Filtros')}
+                    >
+                        {passthrough.map((filter) => (
+                            <li
+                                key={filter.id}
+                                className={styles.passthroughChip}
+                            >
+                                <span>{filter.label}</span>
+                                <button
+                                    type="button"
+                                    className={styles.passthroughRemove}
+                                    onClick={() => onRemovePassthrough(filter.id)}
+                                    aria-label={`${t('ui.filter.remove', 'Quitar filtro')}: ${filter.label}`}
+                                >
+                                    &times;
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
 
             <div className={styles.sidebarBody}>
@@ -336,6 +371,7 @@ export function FilterSidebar({
     sortOptions,
     defaultSort = '',
     initialParams,
+    passthroughFilters,
     onFiltersChange,
     position = 'left',
     className
@@ -344,6 +380,11 @@ export function FilterSidebar({
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const { debouncedNavigate, isPending, clearPending } = useFilterDebounce();
     const isInitialMount = useRef(true);
+    const [passthrough, setPassthrough] = useState<readonly PassthroughFilter[]>(
+        () => passthroughFilters ?? []
+    );
+    const passthroughRef = useRef(passthrough);
+    passthroughRef.current = passthrough;
 
     const [state, dispatch] = useReducer(
         filterReducer,
@@ -397,8 +438,8 @@ export function FilterSidebar({
     /**
      * Auto-navigate on every state change with a 500ms debounce.
      * Skips the initial mount (state already matches the URL).
-     * biome-ignore lint/correctness/useExhaustiveDependencies: `state` is intentionally the
-     * only dependency — the reducer returns a new object on every change, making this
+     * biome-ignore lint/correctness/useExhaustiveDependencies: `state` and `passthrough` are
+     * intentionally the only dependencies — the reducer returns a new object on every change, making this
      * a correct reactive trigger. All other values accessed via refs to avoid stale closures.
      */
     useEffect(() => {
@@ -407,12 +448,25 @@ export function FilterSidebar({
             return;
         }
         debouncedNavigate(
-            buildParamsFromState({ state: stateRef.current, filters: filtersRef.current }),
+            applyPassthroughParams({
+                params: buildParamsFromState({
+                    state: stateRef.current,
+                    filters: filtersRef.current
+                }),
+                passthrough: passthroughRef.current
+            }),
             onFiltersChangeRef.current
         );
-    }, [state, debouncedNavigate]);
+    }, [state, passthrough, debouncedNavigate]);
 
-    const handleClearAll = useCallback(() => dispatch({ type: 'CLEAR_ALL' }), []);
+    const handleClearAll = useCallback(() => {
+        setPassthrough([]);
+        dispatch({ type: 'CLEAR_ALL' });
+    }, []);
+
+    const handleRemovePassthrough = useCallback((id: string) => {
+        setPassthrough((prev) => prev.filter((filter) => filter.id !== id));
+    }, []);
 
     const handleResetGroup = useCallback(
         (groupId: string) => {
@@ -438,8 +492,8 @@ export function FilterSidebar({
     }, []);
 
     const activeCount = useMemo(
-        () => filters.filter((g) => groupHasActiveSelection(g, state)).length,
-        [filters, state]
+        () => filters.filter((g) => groupHasActiveSelection(g, state)).length + passthrough.length,
+        [filters, state, passthrough]
     );
 
     const panelProps: SidebarPanelProps = {
@@ -451,6 +505,8 @@ export function FilterSidebar({
         t,
         tPlural,
         activeCount,
+        passthrough,
+        onRemovePassthrough: handleRemovePassthrough,
         isNavigating: isPending,
         sortOptions,
         onToggleGroup: toggleGroup,
