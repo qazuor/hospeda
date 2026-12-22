@@ -55,6 +55,7 @@ import { subscribeListingPurgedAddonCancellation } from './utils/listing-publica
 import { apiLogger } from './utils/logger';
 import { shutdownMercadoPagoTrafficGovernor } from './utils/mp-traffic-governor';
 import { disconnectRedis } from './utils/redis';
+import { subscribeRedundantAddonsNotice } from './utils/redundant-addons/coverage-listener';
 import { resolveLogFormat } from './utils/resolve-log-format';
 import { subscribeTrialCoverageConversion } from './utils/trial/trial-coverage-listener';
 import {
@@ -372,6 +373,7 @@ const startServer = async (): Promise<void> => {
         const app = initApp();
         const unsubscribeCoverage = subscribeListingCoverageRecalculation();
         const unsubscribeListingFeatured = subscribeListingFeaturedSync();
+        const unsubscribeRedundantAddons = subscribeRedundantAddonsNotice();
         const unsubscribeListingGalleryRevalidation = subscribeListingGalleryRevalidation();
         const unsubscribeListingPurgedAddons = subscribeListingPurgedAddonCancellation();
         const unsubscribeTrialConversion = subscribeTrialCoverageConversion();
@@ -480,6 +482,7 @@ const startServer = async (): Promise<void> => {
             apiLogger.info(`Received ${signal}, shutting down gracefully...`);
             unsubscribeCoverage?.();
             unsubscribeListingFeatured?.();
+            unsubscribeRedundantAddons?.();
             unsubscribeListingGalleryRevalidation?.();
             unsubscribeListingPurgedAddons?.();
             unsubscribeTrialConversion?.();

@@ -31,6 +31,7 @@ import {
     createBillingPromoRenderers,
     createBillingProviderWatchRenderers,
     createBillingReconciliationRenderers,
+    createBillingRedundantAddonsRenderers,
     createBillingRenewalRenderers,
     createBillingSignupRenderers,
     createListingArchivedRenderers,
@@ -48,6 +49,7 @@ import { issueReceiptAccessToken } from '@repo/service-core';
 import { resolveLatePaymentRefundMailCopy } from '../../utils/billing-late-payment-refund-mail-copy.js';
 import { resolveManualInstallmentMailCopy } from '../../utils/billing-manual-installment-mail-copy.js';
 import { resolveOneTimeAddonActivatedMailCopy } from '../../utils/billing-one-time-addon-activated-mail-copy.js';
+import { resolveRedundantAddonsMailCopy } from '../../utils/billing-redundant-addons-mail-copy.js';
 import { readListingNames } from '../../utils/listing-publication/listing-names-reader.js';
 import { apiLogger } from '../../utils/logger.js';
 import { issuePartnerClaimSecret } from '../../utils/partner-application/partner-claim-secret.js';
@@ -159,6 +161,10 @@ export function buildOutboxRendererRegistry(
             siteUrl: input.siteUrl,
             readListingNames: input.readListingNames ?? readListingNames,
             resolveCopy: resolveOneTimeAddonActivatedMailCopy
+        }),
+        ...createBillingRedundantAddonsRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveRedundantAddonsMailCopy
         }),
         ...createBillingSignupRenderers({
             siteUrl: input.siteUrl,

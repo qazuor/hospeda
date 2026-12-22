@@ -26,6 +26,7 @@ import { ServiceError, VenueService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { runListingContentCall } from '../../../middlewares/listing-access';
+import { notifyRedundantAddons } from '../../../services/billing-addon/redundant-addons-notice';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -83,6 +84,10 @@ export const adminChangeVenueBusinessLinesRoute = createAdminRoute({
                 result.error.reason
             );
         }
+
+        // The pack owner is the listing's owner, never the admin who changed the lines.
+        const ownerId = (result.data as { ownerId?: string } | undefined)?.ownerId;
+        if (ownerId) notifyRedundantAddons({ userId: ownerId, trigger: 'RUBRO_CHANGE' });
 
         return result.data;
     }

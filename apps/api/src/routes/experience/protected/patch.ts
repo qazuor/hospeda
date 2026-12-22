@@ -32,6 +32,7 @@ import { ExperienceService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { notifyRedundantAddons } from '../../../services/billing-addon/redundant-addons-notice';
 import { getActorFromContext } from '../../../utils/actor';
 import {
     experienceOwnerEditSections,
@@ -95,6 +96,9 @@ export const protectedPatchExperienceRoute = createProtectedRoute({
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message, result.error.details);
         }
+
+        if (Object.hasOwn(body, 'businessLines'))
+            notifyRedundantAddons({ userId: actor.id, trigger: 'RUBRO_CHANGE' });
 
         return result.data;
     }
