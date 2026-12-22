@@ -307,6 +307,19 @@ adminAiTranslateRoute.put('/override', async (c) => {
                     400
                 );
             }
+            if (result.code === 'INVALID_VALUE') {
+                // HOS-3189: an SEO override outside the SeoSchema length bounds.
+                return c.json(
+                    {
+                        success: false,
+                        error: {
+                            code: 'VALIDATION_ERROR',
+                            message: `Value for '${fieldType}' is outside the allowed length`
+                        }
+                    },
+                    400
+                );
+            }
             return c.json(
                 {
                     success: false,

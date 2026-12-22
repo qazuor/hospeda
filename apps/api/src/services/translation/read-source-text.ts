@@ -5,6 +5,7 @@
  */
 
 import type { I18nText } from '@repo/schemas';
+import { isSeoTranslatableField, readSeoSourceText } from './seo-translation-fields.js';
 import { I18N_COLUMN_MAP, type TranslatableEntityType } from './translatable-entities.js';
 
 /**
@@ -15,6 +16,9 @@ import { I18N_COLUMN_MAP, type TranslatableEntityType } from './translatable-ent
  * `null`) the source is the `es` key of the field's i18n column. That covers
  * `pointOfInterest.name` (HOS-138) and `venue.entryNote` (HOS-2658), whose
  * Spanish lives only in `nameI18n.es` / `entryNoteI18n.es`.
+ *
+ * The SEO fields (`seoTitle` / `seoDescription`, HOS-3189) read the Spanish
+ * override from `seo.{title,description}`; empty when there is none.
  *
  * @param input - The entity type, the raw row and the field id.
  * @returns Object with the `text` (empty string when absent or not a string).
@@ -28,6 +32,9 @@ export function readSourceText({
     readonly row: Readonly<Record<string, unknown>>;
     readonly field: string;
 }): { readonly text: string } {
+    if (isSeoTranslatableField(field)) {
+        return readSeoSourceText({ row, field });
+    }
     let value: unknown = row[field];
     if (value === undefined) {
         const i18nCol = I18N_COLUMN_MAP[entityType][field];
