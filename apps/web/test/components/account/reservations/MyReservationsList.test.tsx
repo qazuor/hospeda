@@ -137,7 +137,7 @@ describe('MyReservationsList: the 2 hour cancel cutoff', () => {
             error: {
                 status: 409,
                 message: 'Conflict',
-                code: 'ALREADY_EXISTS',
+                code: 'TOO_LATE_TO_CANCEL',
                 details: { reason: 'TOO_LATE_TO_CANCEL' }
             }
         });
