@@ -86,13 +86,29 @@ export const ALERT_DIGEST_ENTRIES: readonly EmailCatalogEntry[] = [
             {
                 id: 'english-locale',
                 locale: 'en',
-                label: 'Idioma inglés (cambia solo el asunto)',
-                input: { ...BASE, locale: 'en', priceDrop: [PRICE_DROP], promoOffers: [] }
+                label: 'Idioma inglés',
+                input: {
+                    ...BASE,
+                    locale: 'en',
+                    priceDrop: [PRICE_DROP],
+                    promoOffers: [PROMO_PERCENTAGE, PROMO_FREE_NIGHT]
+                }
+            },
+            {
+                id: 'portuguese-locale',
+                locale: 'pt',
+                label: 'Idioma portugués',
+                input: {
+                    ...BASE,
+                    locale: 'pt',
+                    priceDrop: [PRICE_DROP],
+                    promoOffers: [PROMO_PERCENTAGE, PROMO_FREE_NIGHT]
+                }
             }
         ],
-        render: ({ scenario }) => ({
+        render: ({ scenario, deps }) => ({
             subject: resolveAlertDigestSubject({ locale: scenario.locale }),
-            react: AlertDigestEmail(scenario),
+            react: AlertDigestEmail({ ...scenario, siteUrl: deps.siteUrl }),
             warnings: []
         })
     })

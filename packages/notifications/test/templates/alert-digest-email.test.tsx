@@ -17,6 +17,8 @@ import {
 } from '../../src/templates/alerts/AlertDigestEmail';
 import type { PriceDropMatch, PromoOfferMatch } from '../../src/types/alert.types';
 
+const SITE_URL = 'https://staging.example.test';
+
 function makePriceDropMatch(overrides?: Partial<PriceDropMatch>): PriceDropMatch {
     return {
         alertId: 'alert-1',
@@ -53,6 +55,7 @@ function makePayload(overrides?: Partial<AlertDigestEmailProps>): AlertDigestEma
         locale: 'es',
         priceDrop: [],
         promoOffers: [],
+        siteUrl: SITE_URL,
         ...overrides
     };
 }
@@ -191,5 +194,79 @@ describe('AlertDigestEmail', () => {
         // Assert
         expect(html).toContain('Administrar mis alertas');
         expect(html).toContain('/mi-cuenta/alertas');
+    });
+
+    describe.each([
+        ['en', 'Manage my alerts', 'Your price drop and offer alerts', '/en/mi-cuenta/alertas'],
+        ['pt', 'Gerenciar meus alertas', 'Seus alertas de preço e ofertas', '/pt/mi-cuenta/alertas']
+    ] as const)('accommodation digest in %s (HOS-3203)', (locale, manage, heading, manageHref) => {
+        const html = renderToStaticMarkup(
+            AlertDigestEmail(
+                makePayload({
+                    locale,
+                    priceDrop: [makePriceDropMatch()],
+                    promoOffers: [makePromoOfferMatch({ discountType: 'free_night' })]
+                })
+            )
+        );
+
+        it('should contain no Spanish strings', () => {
+            // Assert
+            for (const spanish of [
+                'Tus alertas de precios',
+                'Administrar mis alertas',
+                'Recibís este resumen',
+                'Bajó el precio',
+                'Ofertas activas para vos',
+                'Precio anterior',
+                'Precio actual',
+                'Ver alojamiento',
+                'Válida hasta',
+                'Sin vencimiento',
+                'Noche gratis'
+            ]) {
+                expect(html).not.toContain(spanish);
+            }
+        });
+
+        it('should render the heading and the manage CTA in the locale', () => {
+            // Assert
+            expect(html).toContain(heading);
+            expect(html).toContain(manage);
+        });
+
+        it('should link the manage page and the items to the locale on the injected site URL', () => {
+            // Assert
+            expect(html).toContain(`${SITE_URL}${manageHref}`);
+            expect(html).toContain(`${SITE_URL}/${locale}/alojamientos/cabana-del-rio`);
+            expect(html).toContain(`${SITE_URL}/${locale}/alojamientos/posada-del-litoral`);
+        });
+    });
+
+    it('should link to /es on the injected site URL for Spanish', () => {
+        // Arrange
+        const props = makePayload({
+            priceDrop: [makePriceDropMatch()],
+            promoOffers: [makePromoOfferMatch()]
+        });
+
+        // Act
+        const html = renderToStaticMarkup(AlertDigestEmail(props));
+
+        // Assert
+        expect(html).toContain(`${SITE_URL}/es/mi-cuenta/alertas`);
+        expect(html).toContain(`${SITE_URL}/es/alojamientos/cabana-del-rio`);
+    });
+
+    it('should not double the slash when the site URL ends with one', () => {
+        // Arrange
+        const props = makePayload({ siteUrl: `${SITE_URL}/`, priceDrop: [makePriceDropMatch()] });
+
+        // Act
+        const html = renderToStaticMarkup(AlertDigestEmail(props));
+
+        // Assert
+        expect(html).toContain(`${SITE_URL}/es/mi-cuenta/alertas`);
+        expect(html).not.toContain(`${SITE_URL}//`);
     });
 });

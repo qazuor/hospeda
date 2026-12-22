@@ -21,6 +21,8 @@ export interface EmailAlertChannelDeps {
     emailTransport: EmailTransport;
     /** Logger instance for structured logging. */
     logger: ILogger;
+    /** Public site base URL (`HOSPEDA_SITE_URL`) every link of the digest is built on. */
+    siteUrl: string;
 }
 
 /**
@@ -65,7 +67,8 @@ export function resolveAlertDigestSubject(input: { readonly locale: string }): s
  * ```ts
  * const emailChannel = new EmailAlertChannel({
  *   emailTransport: resendTransport,
- *   logger
+ *   logger,
+ *   siteUrl: env.HOSPEDA_SITE_URL
  * });
  *
  * const deliveryService = new AlertDigestDeliveryService({
@@ -93,13 +96,13 @@ export class EmailAlertChannel implements NotificationChannel {
             return;
         }
 
-        const { emailTransport, logger } = this.deps;
+        const { emailTransport, logger, siteUrl } = this.deps;
         const subject = resolveAlertDigestSubject({ locale: payload.locale });
 
         const result = await emailTransport.send({
             to: payload.userEmail,
             subject,
-            react: AlertDigestEmail(payload),
+            react: AlertDigestEmail({ ...payload, siteUrl }),
             attribution: ALERT_DIGEST_ATTRIBUTION,
             tags: [{ name: 'notification_type', value: 'alerts_digest' }]
         });

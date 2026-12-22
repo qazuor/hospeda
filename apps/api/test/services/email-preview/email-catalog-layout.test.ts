@@ -78,6 +78,7 @@ const deps: EmailCatalogRenderDeps = buildEmailPreviewDeps({
  * language, so adding a template here is a conscious choice.
  */
 const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
+    'alert-digest.alerts-digest',
     'notification.ai_questions_weekly_digest',
     'notification.listing_location_exception_approved',
     'notification.listing_location_exception_rejected',
