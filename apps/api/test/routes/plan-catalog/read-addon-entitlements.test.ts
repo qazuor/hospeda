@@ -118,3 +118,18 @@ describe('readPricedAddonLimitIncrements (HOS-3204)', () => {
         expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({});
     });
 });
+
+describe('readPricedAddonLimitIncrements source (the db mock cannot see the conditions)', () => {
+    it('only counts live, priced products', () => {
+        const source = readFileSync(
+            join(__dirname, '../../../src/routes/plan-catalog/public/read-addon-entitlements.ts'),
+            'utf8'
+        );
+        const start = source.indexOf('export async function readPricedAddonLimitIncrements');
+        const body = source.slice(start);
+
+        expect(start).toBeGreaterThan(-1);
+        expect(body).toContain('isNull(addonProducts.retiredAt)');
+        expect(body).toContain('gt(addonProducts.price, 0)');
+    });
+});
