@@ -1,0 +1,65 @@
+[
+    {
+        "table": "posts",
+        "key": "destinos-imperdibles-entre-rios-2024",
+        "field": "content",
+        "from": "Su Fiesta Nacional de la Citricultura, en mayo, es uno de los eventos más importantes del calendario provincial.",
+        "to": "Su Fiesta Provincial de la Citricultura es uno de los eventos más importantes de su calendario."
+    },
+    {
+        "table": "posts",
+        "key": "eventos-culturales-concordia-agenda-2024",
+        "field": "content",
+        "from": "se realiza en noviembre durante 10 días e incluye",
+        "to": "se realiza a fin de año e incluye"
+    },
+    {
+        "table": "posts",
+        "key": "eventos-culturales-concordia-agenda-2024",
+        "field": "content",
+        "from": "adicional durante festivales. Para llegar a Concordia desde Buenos Aires hay vuelos diarios al aeropuerto local.",
+        "to": "adicional durante festivales."
+    },
+    {
+        "table": "posts",
+        "key": "eventos-culturales-concordia-agenda-2024",
+        "field": "content",
+        "from": "Festival Nacional de la Citricultura (noviembre)",
+        "to": "Festival Nacional de la Citricultura (a fin de año)"
+    },
+    {
+        "table": "posts",
+        "key": "museos-y-patrimonio-cultural-de-entre-rios",
+        "field": "content",
+        "from": "instalado en 1903, llegó a ser conocido como 'la cocina más grande del mundo' por su producción de extracto de carne y corned beef exportado a Europa durante las dos guerras mundiales.",
+        "to": "instalado a comienzos del siglo XX, producía extracto de carne y corned beef exportados a Europa, también durante las dos guerras mundiales."
+    },
+    {
+        "table": "posts",
+        "key": "museos-y-patrimonio-cultural-de-entre-rios",
+        "field": "content",
+        "from": "Bien Industrial de la Nación en 2017",
+        "to": "Bien de Interés Industrial Nacional en 2017"
+    },
+    {
+        "table": "posts",
+        "key": "festivales-de-musica-y-arte-en-entre-rios",
+        "field": "content",
+        "from": "**Fiesta Nacional de la Citricultura (Chajarí y Concordia)**",
+        "to": "**Fiesta Nacional de la Citricultura (Concordia)**"
+    },
+    {
+        "table": "posts",
+        "key": "festivales-de-musica-y-arte-en-entre-rios",
+        "field": "content",
+        "from": "reúnen a miles de personas durante una semana de mayo.",
+        "to": "reúnen a miles de personas. Chajarí celebra su propia Fiesta Provincial de la Citricultura."
+    },
+    {
+        "table": "posts",
+        "key": "guia-completa-para-visitar-entre-rios",
+        "field": "content",
+        "from": "Paraná (con vuelos diarios desde Aeroparque). Concordia también tiene aeropuerto con servicios reducidos. Desde",
+        "to": "Paraná (con vuelos diarios desde Aeroparque). Desde"
+    }
+]
