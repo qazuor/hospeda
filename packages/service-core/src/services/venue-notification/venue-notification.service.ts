@@ -32,6 +32,8 @@
  * - missing, unpublished or deleted venue, an event of another venue, an
  *   inactive event, a once-event already past: 404;
  * - the owner following their own venue or event: 422 `VALIDATION_ERROR`;
+ * - "Avisame" after the reminder can still be sent (HOS-3207): 409 `ALREADY_EXISTS`
+ *   with `reason: REMINDER_TOO_LATE` (the wire code is the reason, HOS-3195);
  * - gate `false`: 422 `VALIDATION_ERROR` with `reason: NOTIFICATIONS_NOT_AVAILABLE`;
  * - per-user technical cap: 403 `LIMIT_REACHED` with `{ limitKey, currentCount, maxAllowed }`;
  * - owner summary of a venue that is not the caller's: 404 (never 403); owner
@@ -56,6 +58,7 @@ import {
     PublicationStatusEnum,
     ServiceErrorCode,
     VENUE_EVENT_NOTIFICATIONS_ENTITLEMENT_KEY,
+    VENUE_EVENT_REMINDER_TOO_LATE_REASON,
     VENUE_EVENT_SUBSCRIPTIONS_LIMIT_REACHED_REASON,
     VENUE_EVENT_SUBSCRIPTIONS_PER_USER_CAP,
     VENUE_FOLLOWS_LIMIT_REACHED_REASON,
@@ -67,7 +70,7 @@ import {
     type VenueNotificationMine,
     type VenueNotificationState
 } from '@repo/schemas';
-import { computeNextOccurrence } from '@repo/utils';
+import { canReminderStillBeSent, computeNextOccurrence } from '@repo/utils';
 import { and, count, countDistinct, desc, eq, isNull } from 'drizzle-orm';
 import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
@@ -396,6 +399,24 @@ export class VenueNotificationSubscriptionService {
             if (!event.isActive || this.isPast(event)) throw notFound('venueEvent');
             this.rejectOwner({ actor: input.actor, venue });
             await this.requireGate(venue.id);
+            // HOS-3207: the same rule the reminder job applies. A reminder that the job
+            // would discard (send time passed, under 2 h to the start) is not offered.
+            const deliverable = canReminderStillBeSent({
+                recurrence: event.recurrence,
+                date: event.date,
+                weekday: event.weekday ?? null,
+                startTime: hhmm(event.startTime),
+                now: this.clock(),
+                notificationsEntitled: true
+            });
+            if (!deliverable.sendable) {
+                throw new ServiceError(
+                    ServiceErrorCode.ALREADY_EXISTS,
+                    'The reminder of this event can no longer be sent',
+                    { reason: VENUE_EVENT_REMINDER_TOO_LATE_REASON },
+                    VENUE_EVENT_REMINDER_TOO_LATE_REASON
+                );
+            }
             const userId = input.actor.id;
             const db = getDb();
             const [live] = await db

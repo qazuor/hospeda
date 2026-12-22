@@ -6,7 +6,12 @@
  * in the market zone (`America/Argentina/Buenos_Aires`).
  */
 import { getUtcInstantForLocalMidnight, MARKET_TIMEZONE } from './local-day';
-import { occurrenceStartInstant, parseTimeToMinutes } from './venue-event-occurrence';
+import {
+    computeNextOccurrence,
+    occurrenceStartInstant,
+    parseTimeToMinutes,
+    type VenueEventOccurrenceRecurrence
+} from './venue-event-occurrence';
 
 /** Events starting before this wall-clock hour are reminded the day before. */
 export const VENUE_REMINDER_EARLY_START_THRESHOLD_HOUR = 15;
@@ -111,4 +116,72 @@ export function computeReminderTimes(input: ComputeReminderSendAtInput): {
             startTime: input.startTime
         })
     };
+}
+
+/** Why a reminder can no longer be sent (HOS-3207). */
+export type ReminderUnsendableReason = 'TOO_LATE' | 'NOTIFICATIONS_NOT_AVAILABLE';
+
+/** Input for {@link canReminderStillBeSent}. */
+export interface CanReminderStillBeSentInput {
+    readonly recurrence: VenueEventOccurrenceRecurrence;
+    /** Calendar date `YYYY-MM-DD` of a one-off event. */
+    readonly date: string | null;
+    /** Weekday of a weekly event, Sunday = 0. */
+    readonly weekday: number | null;
+    /** Start time `HH:MM` or `HH:MM:SS`. */
+    readonly startTime: string;
+    /** Evaluation instant. */
+    readonly now: Date;
+    /**
+     * When the subscription was created. Omit it for a subscription that does not
+     * exist yet: it will be created `now`.
+     */
+    readonly subscribedAt?: Date;
+    /** Whether the venue holds the notices entitlement right now. */
+    readonly notificationsEntitled: boolean;
+}
+
+/** Outcome of {@link canReminderStillBeSent}. */
+export type CanReminderStillBeSentResult =
+    | { readonly sendable: true; readonly occurrenceDate: string }
+    | { readonly sendable: false; readonly reason: ReminderUnsendableReason };
+
+/**
+ * The ONE answer to "can this reminder still be sent?" (HOS-3207), shared by the
+ * "Avisame" API, the listing island and the reminder job's own rule.
+ *
+ * It is {@link classifyReminder} applied to the next occurrence of the event, so
+ * it cannot drift from what the cron does: `discard` (less than 2 h to the
+ * start, or the subscription is newer than the send instant) is unsendable;
+ * `wait` and `send` are sendable. Without the entitlement nothing is sendable.
+ * An event with no upcoming occurrence is `TOO_LATE`.
+ *
+ * @param input - {@link CanReminderStillBeSentInput}.
+ * @returns The occurrence date when sendable, otherwise the reason.
+ */
+export function canReminderStillBeSent({
+    recurrence,
+    date,
+    weekday,
+    startTime,
+    now,
+    subscribedAt,
+    notificationsEntitled
+}: CanReminderStillBeSentInput): CanReminderStillBeSentResult {
+    if (!notificationsEntitled) return { sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' };
+    const next = computeNextOccurrence({ recurrence, date, weekday, startTime, from: now });
+    if (next === null) return { sendable: false, reason: 'TOO_LATE' };
+    const { sendAt, startsAt } = computeReminderTimes({
+        occurrenceDate: next.date,
+        startTime
+    });
+    const verdict = classifyReminder({
+        sendAt,
+        startsAt,
+        now,
+        subscribedAt: subscribedAt ?? now
+    });
+    return verdict === 'discard'
+        ? { sendable: false, reason: 'TOO_LATE' }
+        : { sendable: true, occurrenceDate: next.date };
 }

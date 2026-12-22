@@ -96,6 +96,7 @@ export type VenueFollowerSummary = z.infer<typeof VenueFollowerSummarySchema>;
 /** Machine reasons of a refused follow/subscribe. */
 export const VenueNotificationErrorReasonSchema = z.enum([
     'NOTIFICATIONS_NOT_AVAILABLE',
+    'REMINDER_TOO_LATE',
     'VENUE_FOLLOWS_CAP_REACHED',
     'VENUE_EVENT_SUBSCRIPTIONS_CAP_REACHED'
 ]);

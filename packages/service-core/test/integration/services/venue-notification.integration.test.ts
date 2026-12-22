@@ -465,6 +465,25 @@ describe('subscribeToEvent ("Avisame")', () => {
         expect(b.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
     });
 
+    it('HOS-3207: refuses with REMINDER_TOO_LATE when the send time already passed and writes nothing', async () => {
+        // Arrange: NOW is Sunday 12:00 local; an event today at 14:00 was reminded Saturday 18:00.
+        const f = await makeFixture();
+        const tourist = await makeUser();
+        const late = await addEvent(f.venueId, { date: '2099-03-01', startTime: '14:00' });
+
+        // Act
+        const result = await makeService().subscribeToEvent({
+            actor: tourist,
+            venueId: f.venueId,
+            eventId: late
+        });
+
+        // Assert
+        expect(result.error?.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(result.error?.reason).toBe('REMINDER_TOO_LATE');
+        expect(await subRows(tourist.id, late)).toHaveLength(0);
+    });
+
     it('subscribes to a weekly event (never past)', async () => {
         // Arrange
         const f = await makeFixture();

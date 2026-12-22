@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    canReminderStillBeSent,
     classifyReminder,
     computeReminderSendAt,
     computeReminderTimes
@@ -85,5 +86,90 @@ describe('computeReminderTimes', () => {
         });
         expect(sendAt).toEqual(at('2026-12-19T21:00:00Z'));
         expect(startsAt).toEqual(at('2026-12-20T03:30:00Z'));
+    });
+});
+
+describe('canReminderStillBeSent (HOS-3207)', () => {
+    // Event on 2026-12-22 at 13:00 local: its reminder left on 2026-12-21 at 18:00 local (21:00Z).
+    const once = {
+        recurrence: 'once',
+        date: '2026-12-22',
+        weekday: null,
+        startTime: '13:00',
+        notificationsEntitled: true
+    } as const;
+    const SEND_AT = at('2026-12-21T21:00:00Z');
+
+    it('regression: refuses an event today at 13:00 asked after yesterday 18:00 (the cron discards it)', () => {
+        const now = at('2026-12-22T13:00:00Z'); // 10:00 local the day of the event
+        const result = canReminderStillBeSent({ ...once, now });
+        const { sendAt, startsAt } = computeReminderTimes({
+            occurrenceDate: '2026-12-22',
+            startTime: '13:00'
+        });
+        expect(result).toEqual({ sendable: false, reason: 'TOO_LATE' });
+        // The job's own rule reaches the same verdict for that subscription.
+        expect(classifyReminder({ sendAt, startsAt, now, subscribedAt: now })).toBe('discard');
+    });
+
+    it('accepts exactly at the send instant', () => {
+        expect(canReminderStillBeSent({ ...once, now: SEND_AT })).toEqual({
+            sendable: true,
+            occurrenceDate: '2026-12-22'
+        });
+    });
+
+    it('refuses 1 ms after the send instant', () => {
+        expect(canReminderStillBeSent({ ...once, now: new Date(SEND_AT.getTime() + 1) })).toEqual({
+            sendable: false,
+            reason: 'TOO_LATE'
+        });
+    });
+
+    it('accepts well before the send instant', () => {
+        expect(canReminderStillBeSent({ ...once, now: at('2026-12-15T12:00:00Z') }).sendable).toBe(
+            true
+        );
+    });
+
+    it('an existing subscription stays sendable after the send instant until 2 h before the start', () => {
+        const subscribedAt = at('2026-12-15T12:00:00Z');
+        const starts = at('2026-12-22T16:00:00Z');
+        const edge = new Date(starts.getTime() - 2 * HOUR);
+        expect(canReminderStillBeSent({ ...once, now: edge, subscribedAt }).sendable).toBe(true);
+        expect(
+            canReminderStillBeSent({ ...once, now: new Date(edge.getTime() + 1), subscribedAt })
+                .sendable
+        ).toBe(false);
+    });
+
+    it('refuses without the notices entitlement, even when the time is fine', () => {
+        expect(
+            canReminderStillBeSent({
+                ...once,
+                now: at('2026-12-15T12:00:00Z'),
+                notificationsEntitled: false
+            })
+        ).toEqual({ sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' });
+    });
+
+    it('refuses a one-off event that already happened', () => {
+        expect(canReminderStillBeSent({ ...once, now: at('2026-12-23T12:00:00Z') })).toEqual({
+            sendable: false,
+            reason: 'TOO_LATE'
+        });
+    });
+
+    it('judges the NEXT occurrence of a weekly event', () => {
+        // Tuesday 13:00 weekly; asked Tuesday 14:00 local, the next one is a week away.
+        const result = canReminderStillBeSent({
+            recurrence: 'weekly',
+            date: null,
+            weekday: 2,
+            startTime: '13:00',
+            now: at('2026-12-22T17:00:00Z'),
+            notificationsEntitled: true
+        });
+        expect(result).toEqual({ sendable: true, occurrenceDate: '2026-12-29' });
     });
 });

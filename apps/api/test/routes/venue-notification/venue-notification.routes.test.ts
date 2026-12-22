@@ -298,6 +298,24 @@ describe('event subscription ("Avisame")', () => {
         expect(cap.status).toBe(403);
     });
 
+    it('409 REMINDER_TOO_LATE when the reminder can no longer be sent (HOS-3207)', async () => {
+        mocks.subscribeToEvent.mockResolvedValue({
+            error: {
+                code: ServiceErrorCode.ALREADY_EXISTS,
+                message: 'The reminder of this event can no longer be sent',
+                details: { reason: 'REMINDER_TOO_LATE' },
+                reason: 'REMINDER_TOO_LATE'
+            }
+        });
+
+        const response = await appFor(routes.putSubscription).request(subPath, { method: 'PUT' });
+
+        expect(response.status).toBe(409);
+        const { error } = await response.json();
+        expect(error.code).toBe('REMINDER_TOO_LATE');
+        expect(error.reason).toBe('REMINDER_TOO_LATE');
+    });
+
     it('DELETE answers 200 { subscribed: false }', async () => {
         mocks.unsubscribeFromEvent.mockResolvedValue({ data: { subscribed: false } });
 
