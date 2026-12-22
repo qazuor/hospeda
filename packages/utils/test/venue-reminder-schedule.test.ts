@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     canReminderStillBeSent,
+    classifyOccurrenceReminder,
     classifyReminder,
     computeReminderSendAt,
     computeReminderTimes
@@ -171,5 +172,55 @@ describe('canReminderStillBeSent (HOS-3207)', () => {
             notificationsEntitled: true
         });
         expect(result).toEqual({ sendable: true, occurrenceDate: '2026-12-29' });
+    });
+});
+
+describe('classifyOccurrenceReminder', () => {
+    // Event on 2026-12-22 at 13:00 local: send instant 2026-12-21T21:00:00Z.
+    const base = { date: '2026-12-22', startTime: '13:00' };
+    const long = at('2026-12-01T00:00:00Z');
+
+    it('waits before the send instant', () => {
+        expect(
+            classifyOccurrenceReminder({
+                ...base,
+                now: at('2026-12-21T20:59:59Z'),
+                subscribedAt: long
+            })
+        ).toBe('wait');
+    });
+
+    it('sends from the send instant to 2 h before the start', () => {
+        expect(
+            classifyOccurrenceReminder({
+                ...base,
+                now: at('2026-12-21T21:00:00Z'),
+                subscribedAt: long
+            })
+        ).toBe('send');
+        expect(
+            classifyOccurrenceReminder({
+                ...base,
+                now: at('2026-12-22T14:00:00Z'),
+                subscribedAt: long
+            })
+        ).toBe('send');
+    });
+
+    it('discards inside the lead and for a subscription made after the send instant', () => {
+        expect(
+            classifyOccurrenceReminder({
+                ...base,
+                now: at('2026-12-22T14:00:01Z'),
+                subscribedAt: long
+            })
+        ).toBe('discard');
+        expect(
+            classifyOccurrenceReminder({
+                ...base,
+                now: at('2026-12-22T10:00:00Z'),
+                subscribedAt: at('2026-12-22T09:00:00Z')
+            })
+        ).toBe('discard');
     });
 });

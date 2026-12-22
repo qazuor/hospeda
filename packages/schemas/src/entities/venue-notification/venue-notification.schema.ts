@@ -37,7 +37,13 @@ export type VenueEventSubscriptionResult = z.infer<typeof VenueEventSubscription
 /** Result of `GET .../notification-state`: ONE call per venue page. */
 export const VenueNotificationStateSchema = z.object({
     following: z.boolean(),
-    subscribedEventIds: z.array(IdSchema)
+    subscribedEventIds: z.array(IdSchema),
+    /**
+     * Events the caller subscribed to whose reminder will never be sent (HOS-3207): the
+     * job would discard it. They are NOT in `subscribedEventIds`. Defaults to `[]` so an
+     * older payload still parses.
+     */
+    unsendableEventIds: z.array(IdSchema).default([])
 });
 /** Result of `GET .../notification-state`. */
 export type VenueNotificationState = z.infer<typeof VenueNotificationStateSchema>;

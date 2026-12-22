@@ -339,7 +339,8 @@ describe('state and Mi cuenta', () => {
         expect(response.status).toBe(200);
         expect((await response.json()).data).toEqual({
             following: true,
-            subscribedEventIds: [EVENT_ID]
+            subscribedEventIds: [EVENT_ID],
+            unsendableEventIds: []
         });
     });
 

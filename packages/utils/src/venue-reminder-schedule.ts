@@ -118,6 +118,37 @@ export function computeReminderTimes(input: ComputeReminderSendAtInput): {
     };
 }
 
+/** Input for {@link classifyOccurrenceReminder}. */
+export interface ClassifyOccurrenceReminderInput {
+    /** Market-zone day the occurrence starts on, `YYYY-MM-DD`. */
+    readonly date: string;
+    /** Start time `HH:MM` or `HH:MM:SS`. */
+    readonly startTime: string;
+    /** Evaluation instant. */
+    readonly now: Date;
+    /** When the subscription was created (`now` for one that does not exist yet). */
+    readonly subscribedAt: Date;
+}
+
+/**
+ * The ONE decision `wait | send | discard` for one occurrence (HOS-3207): it
+ * derives the send and start instants and applies {@link classifyReminder}.
+ * Both the reminder job and {@link canReminderStillBeSent} call it, so the
+ * job and the "Avisame" offer cannot disagree.
+ *
+ * @param input - {@link ClassifyOccurrenceReminderInput}.
+ * @returns What the job does with that subscription right now.
+ */
+export function classifyOccurrenceReminder({
+    date,
+    startTime,
+    now,
+    subscribedAt
+}: ClassifyOccurrenceReminderInput): ReminderClassification {
+    const { sendAt, startsAt } = computeReminderTimes({ occurrenceDate: date, startTime });
+    return classifyReminder({ sendAt, startsAt, now, subscribedAt });
+}
+
 /** Why a reminder can no longer be sent (HOS-3207). */
 export type ReminderUnsendableReason = 'TOO_LATE' | 'NOTIFICATIONS_NOT_AVAILABLE';
 
@@ -150,8 +181,8 @@ export type CanReminderStillBeSentResult =
  * The ONE answer to "can this reminder still be sent?" (HOS-3207), shared by the
  * "Avisame" API, the listing island and the reminder job's own rule.
  *
- * It is {@link classifyReminder} applied to the next occurrence of the event, so
- * it cannot drift from what the cron does: `discard` (less than 2 h to the
+ * It is {@link classifyOccurrenceReminder} (the job's own decision) applied to the
+ * next occurrence of the event, so it cannot drift from the cron: `discard` (less than 2 h to the
  * start, or the subscription is newer than the send instant) is unsendable;
  * `wait` and `send` are sendable. Without the entitlement nothing is sendable.
  * An event with no upcoming occurrence is `TOO_LATE`.
@@ -171,13 +202,9 @@ export function canReminderStillBeSent({
     if (!notificationsEntitled) return { sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' };
     const next = computeNextOccurrence({ recurrence, date, weekday, startTime, from: now });
     if (next === null) return { sendable: false, reason: 'TOO_LATE' };
-    const { sendAt, startsAt } = computeReminderTimes({
-        occurrenceDate: next.date,
-        startTime
-    });
-    const verdict = classifyReminder({
-        sendAt,
-        startsAt,
+    const verdict = classifyOccurrenceReminder({
+        date: next.date,
+        startTime,
         now,
         subscribedAt: subscribedAt ?? now
     });

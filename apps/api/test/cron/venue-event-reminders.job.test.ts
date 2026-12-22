@@ -6,6 +6,7 @@
  * Times: Argentina is UTC-3, so 12:05 in Buenos Aires is 15:05Z.
  */
 
+import { canReminderStillBeSent } from '@repo/utils';
 import { describe, expect, it, vi } from 'vitest';
 import { OUTBOX_TEMPLATE_CLASS } from '../../../../packages/notifications/src/services/outbox/email-outbox-suppression';
 import type { CronJobContext } from '../../src/cron/types';
@@ -202,6 +203,41 @@ describe('runVenueEventReminders: when the mail leaves', () => {
         const result = await realRun({ now: new Date('2026-12-21T16:05:00.000Z'), ports: h.ports });
         expect(result.discarded).toBe(1);
         expect(h.enqueueAndClose).not.toHaveBeenCalled();
+    });
+});
+
+describe('runVenueEventReminders: agrees with canReminderStillBeSent (HOS-3207)', () => {
+    const subscribed = new Date('2026-12-10T12:00:00.000Z');
+    const lateSubscribed = new Date('2026-12-21T01:00:00.000Z');
+    it.each([
+        ['10:00:00', '2026-12-20T20:59:00.000Z', subscribed],
+        ['10:00:00', '2026-12-20T21:00:00.000Z', subscribed],
+        ['10:00:00', '2026-12-21T12:59:00.000Z', subscribed],
+        ['10:00:00', '2026-12-21T13:01:00.000Z', subscribed],
+        ['10:00:00', '2026-12-20T22:00:00.000Z', lateSubscribed],
+        ['14:00:00', '2026-12-21T15:05:00.000Z', subscribed],
+        ['22:00:00', '2026-12-21T15:05:00.000Z', subscribed],
+        ['22:00:00', '2026-12-21T15:05:00.000Z', new Date('2026-12-21T15:30:00.000Z')],
+        ['22:00:00', '2026-12-22T00:30:00.000Z', subscribed]
+    ])('start %s, now %s: the job discards exactly what the predicate refuses', async (startTime, nowIso, subscribedAt) => {
+        // Arrange
+        const now = new Date(nowIso);
+        const h = harness([candidate({ startTime, subscribedAt })]);
+
+        // Act
+        const result = await realRun({ now, ports: h.ports });
+        const verdict = canReminderStillBeSent({
+            recurrence: 'once',
+            date: '2026-12-21',
+            weekday: null,
+            startTime,
+            now,
+            subscribedAt,
+            notificationsEntitled: true
+        });
+
+        // Assert
+        expect(result.discarded === 1).toBe(!verdict.sendable);
     });
 });
 

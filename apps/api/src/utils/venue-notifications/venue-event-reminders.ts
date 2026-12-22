@@ -9,7 +9,7 @@
  *
  * Rules that are NOT free choices (owner decisions, HOS-2267 6.1 and context 4/5):
  * - the send instant and the 2 hour lead rule come from `@repo/utils`
- *   (`computeReminderTimes`, `classifyReminder`);
+ *   (`classifyOccurrenceReminder`, shared with the "Avisame" offer);
  * - a suspended date skips WITHOUT marking the row;
  * - the plan gate is read in batch right before enqueueing, and a venue the gate
  *   does not name `true` is skipped WITHOUT marking (a missing entry is `false`);
@@ -22,9 +22,8 @@
 import { buildEmailDedupKey, buildScheduleOccurrence } from '@repo/db';
 import { NotificationType, VenueEventReminderPayloadSchema } from '@repo/notifications';
 import {
-    classifyReminder,
+    classifyOccurrenceReminder,
     computeNextOccurrence,
-    computeReminderTimes,
     getLocalDateString,
     startOfMarketDay
 } from '@repo/utils';
@@ -224,13 +223,9 @@ export async function runVenueEventReminders({
                 continue;
             }
             if (date > tomorrow) continue;
-            const { sendAt, startsAt } = computeReminderTimes({
-                occurrenceDate: date,
-                startTime: row.startTime
-            });
-            const verdict = classifyReminder({
-                sendAt,
-                startsAt,
+            const verdict = classifyOccurrenceReminder({
+                date,
+                startTime: row.startTime,
                 now,
                 subscribedAt: row.subscribedAt
             });
