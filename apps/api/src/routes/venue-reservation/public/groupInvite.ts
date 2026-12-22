@@ -4,11 +4,14 @@
  * What the invite page shows before anybody signs in: the group name, the venue,
  * the night, and whether the group is full. No counts and no names.
  *
- * ## One 404 for everything that is not joinable
+ * ## One 404 for everything that is not joinable, except a closed link
  *
- * An unknown or malformed token, a closed link, a reservation that is not
- * confirmed and a night already past all answer the same 404, so a token cannot be
- * probed for what it was. The route reads no session and never the owner's plan.
+ * An unknown or malformed token, a reservation that is not confirmed and a night
+ * already past all answer the same 404, so a token cannot be probed for what it
+ * was. A link the organizer closed answers 410 `GROUP_CLOSED` (HOS-3194): the
+ * token is a 128-bit secret, so only whoever holds the link learns it, and the
+ * page can say the link is closed. The route reads no session and never the
+ * owner's plan.
  *
  * ## Cache
  *
@@ -52,7 +55,7 @@ export const publicGetVenueGroupInviteRoute = createPublicRoute({
     path: '/{token}',
     summary: 'Read a group reservation invite',
     description:
-        'Answers { groupName, venueName, date, time, full } for an invite link. No counts and no names. An unknown, malformed or closed link, a group that is not confirmed and a night already past all answer the same 404.',
+        'Answers { groupName, venueName, date, time, full } for an invite link. No counts and no names. An unknown or malformed link, a group that is not confirmed and a night already past all answer the same 404; a link the organizer closed answers 410 with reason GROUP_CLOSED.',
     tags: ['Venue Reservations'],
     // Not format-validated on purpose: a malformed token is the same 404 as an unknown one.
     requestParams: { token: z.string().min(1) },

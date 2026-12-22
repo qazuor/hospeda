@@ -114,7 +114,7 @@ export class VenueGroupService {
         readonly token: string;
     }): Promise<ServiceOutput<VenueGroupInviteView>> {
         try {
-            const row = await this.findJoinable({ token });
+            const row = await this.findJoinable({ token, reportClosed: true });
             const venue = await this.loadVenue({ venueId: row.venueId });
             const taken = await this.members.countConfirmed({ reservationId: row.id });
             return {
@@ -378,9 +378,32 @@ export class VenueGroupService {
     // ------------------------------------------------------------------
 
     /** Finds the reservation behind a token, or throws the uniform 404. */
-    private async findJoinable({ token }: { readonly token: string }): Promise<VenueReservation> {
+    private async findJoinable({
+        token,
+        reportClosed = false
+    }: {
+        readonly token: string;
+        /** The public read tells a link the organizer closed (`410`); the join never does. */
+        readonly reportClosed?: boolean;
+    }): Promise<VenueReservation> {
         if (!isInviteTokenShape({ value: token })) inviteNotFound();
         const row = await this.reservations.findByInviteToken({ token });
+        // The token is a 128-bit secret: whoever holds it already knows the link existed, so
+        // saying "closed" leaks nothing. Every other reason stays the uniform 404.
+        if (
+            reportClosed &&
+            row &&
+            !row.deletedAt &&
+            row.groupName &&
+            row.groupInviteToken === token &&
+            row.groupInviteClosedAt
+        ) {
+            refuse(
+                ServiceErrorCode.GONE,
+                VENUE_RESERVATION_REASONS.GROUP_CLOSED,
+                'The invite link was closed by the organizer'
+            );
+        }
         return this.joinableRow({ row, token, now: this.now() });
     }
 

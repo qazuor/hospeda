@@ -60,8 +60,22 @@ describe('getInvite', () => {
         expect(JSON.stringify(result.data)).not.toContain(userId(1));
     });
 
-    it('answers the SAME 404 for unknown, malformed, closed, not CONFIRMED, past and deleted-venue tokens', async () => {
+    it('says a link the organizer closed is closed (410 GROUP_CLOSED), and nothing else is (HOS-3194)', async () => {
         await h.seedGroup({ groupInviteToken: '1'.repeat(32), groupInviteClosedAt: NOW });
+        await h.seedGroup({ groupInviteToken: '2'.repeat(32), deletedAt: new Date() });
+
+        const closed = await h.groupService().getInvite({ token: '1'.repeat(32) });
+        const deleted = await h.groupService().getInvite({ token: '2'.repeat(32) });
+        const unknown = await h.groupService().getInvite({ token: 'f'.repeat(32) });
+
+        expect(closed.error?.code).toBe(ServiceErrorCode.GONE);
+        expect(closed.error?.reason).toBe('GROUP_CLOSED');
+        expect(closed.data).toBeUndefined();
+        expect(deleted.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(unknown.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
+
+    it('answers the SAME 404 for unknown, malformed, not CONFIRMED, past and deleted-venue tokens', async () => {
         await h.seedGroup({ groupInviteToken: '2'.repeat(32), status: S.REQUESTED });
         await h.seedGroup({ groupInviteToken: '3'.repeat(32), status: S.CANCELLED_BY_VENUE });
         await h.seedGroup({ groupInviteToken: '4'.repeat(32), reservationDate: '2026-12-19' });
@@ -69,7 +83,6 @@ describe('getInvite', () => {
         const tokens = [
             'f'.repeat(32),
             'short',
-            '1'.repeat(32),
             '2'.repeat(32),
             '3'.repeat(32),
             '4'.repeat(32),
@@ -299,7 +312,7 @@ describe('closeLink', () => {
     const close = (actor = organizer, reservationId = '') =>
         h.groupService().closeLink({ actor, reservationId });
 
-    it('closes the link: the invite then answers 404, and members are untouched', async () => {
+    it('closes the link: the invite then answers 410, the join 404, and members are untouched', async () => {
         const group = await h.seedGroup();
         const joined = await join(1);
 
@@ -308,7 +321,7 @@ describe('closeLink', () => {
         expect(result.error).toBeUndefined();
         expect(h.reservations.rows.get(group.id)?.groupInviteClosedAt).toEqual(NOW);
         expect((await h.groupService().getInvite({ token: TOKEN })).error?.code).toBe(
-            ServiceErrorCode.NOT_FOUND
+            ServiceErrorCode.GONE
         );
         expect((await join(2)).error?.code).toBe(ServiceErrorCode.NOT_FOUND);
         expect(h.members.rows.get(joined.data!.membership.id)?.status).toBe('CONFIRMED');
