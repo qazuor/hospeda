@@ -5,6 +5,7 @@
 import { PermissionEnum, PostAdminSchema, PostIdSchema, PostPatchInputSchema } from '@repo/schemas';
 import { PostService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { prepareStaffSeoI18nPairs } from '../../../services/translation/staff-seo-i18n-pairs';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { transformApiInputToDomain } from '../../../utils/openapi-schema';
@@ -35,13 +36,20 @@ export const adminPatchPostRoute = createAdminRoute({
         const id = params.id as string;
         const domainInput = transformApiInputToDomain(body);
 
+        // HOS-3199: a SeoEditor `seoI18n` edit is recorded as MANUAL pairs.
+        const seoPairs = await prepareStaffSeoI18nPairs({
+            entityType: 'post',
+            entityId: id,
+            body
+        });
         const result = await postService.update(actor, id, domainInput as never);
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        return result.data;
+        const { entity } = await seoPairs.apply({ updated: result.data });
+        return entity;
     },
     options: {
         customRateLimit: { requests: 20, windowMs: 60000 }
