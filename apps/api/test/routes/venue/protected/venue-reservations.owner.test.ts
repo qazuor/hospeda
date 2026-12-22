@@ -418,7 +418,12 @@ describe('transitions', () => {
 
     it('check-in and no-show move only a CONFIRMED row, send no email and count the no-show', async () => {
         // Arrange
-        const arrived = await seed({ status: S.CONFIRMED, shortCode: 'AAAA1111' });
+        // The reservation day is today (Argentina time): attendance can be marked.
+        const arrived = await seed({
+            status: S.CONFIRMED,
+            shortCode: 'AAAA1111',
+            reservationDate: '2026-12-19'
+        });
         const absent = await seed({ status: S.CONFIRMED, shortCode: 'BBBB2222' });
         const pending = await seed({ shortCode: 'CCCC3333' });
 
@@ -443,6 +448,23 @@ describe('transitions', () => {
         expect(mocks.accepted).not.toHaveBeenCalled();
         expect(mocks.rejected).not.toHaveBeenCalled();
         expect(mocks.cancelledByVenue).not.toHaveBeenCalled();
+    });
+
+    it('refuses check-in before the reservation day with 409 TOO_EARLY_TO_MARK (HOS-3194)', async () => {
+        // Arrange: the reservation is for 2026-12-26 and today is 2026-12-19.
+        const future = await seed({ status: S.CONFIRMED, shortCode: 'FFFF6666' });
+
+        // Act
+        const response = await app().request(
+            `${base()}/reservations/${future.id}/check-in`,
+            json({})
+        );
+        const body = await response.json();
+
+        // Assert
+        expect(response.status).toBe(409);
+        expect(body.error.code).toBe('ALREADY_EXISTS');
+        expect(body.error.details.reason).toBe('TOO_EARLY_TO_MARK');
     });
 
     it('AC-9: a venue that is not the caller cannot accept, reject, cancel, check in or mark', async () => {
