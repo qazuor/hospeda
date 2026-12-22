@@ -5474,6 +5474,10 @@
             "path": "/api/v1/public/venue-notifications/unsubscribe"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/public/venue-notifications/unsubscribe/preview"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/public/venues"
         },

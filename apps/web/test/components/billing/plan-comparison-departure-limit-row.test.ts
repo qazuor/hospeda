@@ -25,7 +25,11 @@ function planWith({ limits }: { readonly limits: Record<string, number> }): Plan
 describe('HOS-1040 — the departures cap comparison row', () => {
     it('is found through the experience groups and reads the departures limit key', () => {
         expect(row).toBeDefined();
-        expect(row?.cell).toEqual({ kind: 'limit', key: LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES });
+        expect(row?.cell).toEqual({
+            kind: 'limit',
+            key: LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES,
+            addonOffered: true
+        });
     });
 
     it.each([

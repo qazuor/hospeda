@@ -21,6 +21,7 @@ import {
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { fetchVenueNoticeSubject } from '@/lib/venue-notice-subject';
 import { MailIcon } from '@repo/icons';
 
 const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
@@ -30,8 +31,21 @@ const token = (Astro.url.searchParams.get('token') ?? '').trim();
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 
-const pageTitle = t('venue.noticeUnsubscribe.confirmTitle');
-const pageDescription = t('venue.noticeUnsubscribe.confirmDescription');
+// HOS-3196: a token for ONE event reminder gets copy about that event (named when known); any
+// other token, or no token, keeps the generic wording.
+const subject = await fetchVenueNoticeSubject({ token });
+const pageTitle = t(
+    subject.isEvent
+        ? 'venue.noticeUnsubscribe.eventConfirmTitle'
+        : 'venue.noticeUnsubscribe.confirmTitle'
+);
+const pageDescription = subject.isEvent
+    ? subject.eventTitle
+        ? t('venue.noticeUnsubscribe.eventConfirmDescriptionNamed', undefined, {
+              event: subject.eventTitle
+          })
+        : t('venue.noticeUnsubscribe.eventConfirmDescription')
+    : t('venue.noticeUnsubscribe.confirmDescription');
 const keepLink = t('venue.noticeUnsubscribe.keepLink');
 ---
 

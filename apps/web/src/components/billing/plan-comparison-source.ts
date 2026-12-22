@@ -17,6 +17,9 @@ import {
     resolveCell
 } from './plan-comparison-rows';
 
+/** Re-exported so the table reads both the cell value and its add-on mention from one module. */
+export { hasLimitAddon } from './plan-comparison-rows';
+
 /**
  * Pick the plan a group's cells are resolved against for one column.
  *

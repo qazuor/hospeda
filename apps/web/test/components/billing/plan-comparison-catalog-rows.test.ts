@@ -163,7 +163,8 @@ describe('TEST:6.5:2 — the menu row promises the external link (DEC-FAC-062)',
     it('uses MANAGE_VENUE_MENU and resolves from the plan entitlements', () => {
         expect(menuRow.cell).toEqual({
             kind: 'entitlement',
-            key: EntitlementKeyEnum.MANAGE_VENUE_MENU
+            key: EntitlementKeyEnum.MANAGE_VENUE_MENU,
+            addonOffered: true
         });
 
         const without = { slug: 'venue-basic', limits: {}, entitlements: [] };
@@ -334,7 +335,8 @@ describe('HOS-2271 venue promotions plans row (HOS-2262)', () => {
         expect(promotions?.entitlementKey).toBe(EntitlementKeyEnum.CREATE_PROMOTIONS);
         expect(row.cell).toEqual({
             kind: 'entitlement',
-            key: EntitlementKeyEnum.CREATE_PROMOTIONS
+            key: EntitlementKeyEnum.CREATE_PROMOTIONS,
+            addonOffered: true
         });
         expect(row.hideUntilGranted).toBe(true);
         expect(getVisibleRows({ rows: [row], plans: [plan([])] })).toHaveLength(0);
@@ -379,7 +381,8 @@ describe('HOS-2258 — the venue videos row stays hidden until a plan grants it'
     it('is generated from the catalog trait and flagged hideUntilGranted', () => {
         expect(videosRow.cell).toEqual({
             kind: 'entitlement',
-            key: EntitlementKeyEnum.CAN_EMBED_VIDEO
+            key: EntitlementKeyEnum.CAN_EMBED_VIDEO,
+            addonOffered: true
         });
         expect(videosRow.hideUntilGranted).toBe(true);
         expect(videosRow.status).toBe('available');
@@ -436,7 +439,8 @@ describe('HOS-3039 — the experience videos row stays hidden until a plan grant
     it('is flagged hideUntilGranted on the can_embed_video entitlement', () => {
         expect(videosRow.cell).toEqual({
             kind: 'entitlement',
-            key: EntitlementKeyEnum.CAN_EMBED_VIDEO
+            key: EntitlementKeyEnum.CAN_EMBED_VIDEO,
+            addonOffered: true
         });
         expect(videosRow.hideUntilGranted).toBe(true);
         expect(videosRow.icon).toBe(COMPARISON_ROW_ICONS.experienceVideos);
@@ -468,7 +472,8 @@ describe('HOS-2729 — the formatted description row of venue and experience', (
         // Assert
         expect(row.cell).toEqual({
             kind: 'entitlement',
-            key: EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION
+            key: EntitlementKeyEnum.CAN_USE_RICH_DESCRIPTION,
+            addonOffered: true
         });
         expect(row.labelKey).toBe('billing.comparison.row.richDescription');
         expect(row.status).toBe('available');

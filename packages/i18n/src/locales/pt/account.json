@@ -500,28 +500,28 @@
         "notifications": {
             "email": {
                 "label": "Notificações por e-mail",
-                "description": "Recibir notificaciones por email"
+                "description": "Receber notificações por e-mail"
             },
             "push": {
                 "label": "Notificações push",
-                "description": "Recibir notificaciones en el navegador"
+                "description": "Receber notificações no navegador"
             },
             "sms": {
                 "label": "Notificações por SMS",
-                "description": "Recibir notificaciones por SMS"
+                "description": "Receber notificações por SMS"
             }
         },
         "language": {
             "label": "Idioma do site",
-            "description": "Idioma de la plataforma web"
+            "description": "Idioma da plataforma web"
         },
         "newsletter": {
             "label": "Receber a newsletter por e-mail",
-            "description": "Recibir novedades, ofertas y destinos destacados"
+            "description": "Receber novidades, ofertas e destinos em destaque"
         },
         "errors": {
             "fetchFailed": "Erro ao carregar as preferências",
-            "saveFailed": "No se pudo guardar la preferencia"
+            "saveFailed": "Não foi possível salvar a preferência"
         },
         "whatsNew": {
             "title": "Novidades",

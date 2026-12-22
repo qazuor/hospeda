@@ -32,6 +32,13 @@ export interface LimitCell {
     readonly kind: 'limit';
     /** Strongly-typed limit key — reads the real value from plan.limits. */
     readonly key: LimitKeyEnum;
+    /**
+     * HOS-3196: when the loaded catalog sells a priced add-on that raises this limit
+     * (`PlanCellSource.addonLimits`), a plan with no cap of its own reads «con complemento»
+     * (`'addon'`), and a plan with a cap keeps its number and gains an add-on mention
+     * (`hasLimitAddon`). Absent or `false` keeps the plain number.
+     */
+    readonly addonOffered?: boolean | undefined;
 }
 export interface EntitlementCell {
     readonly kind: 'entitlement';
@@ -370,6 +377,11 @@ export interface PlanCellSource {
      * (HOS-3121). Read from the public plan catalog, never from a map in code.
      */
     readonly addonEntitlements?: readonly string[] | undefined;
+    /**
+     * Limit keys the catalog raises through a priced add-on in the plan's vertical (HOS-3196).
+     * Read from the public plan catalog, never from a map in code.
+     */
+    readonly addonLimits?: readonly string[] | undefined;
 }
 
 /**
@@ -394,7 +406,13 @@ export function resolveCell({
     switch (cell.kind) {
         case 'limit': {
             const val = plan.limits[cell.key];
-            if (typeof val !== 'number') return 'no';
+            if (typeof val !== 'number' || val === 0) {
+                return hasLimitAddon({ cell, plan })
+                    ? 'addon'
+                    : typeof val === 'number'
+                      ? val
+                      : 'no';
+            }
             return isUnlimitedLimit({ value: val }) ? 'unlimited' : val;
         }
         case 'entitlement':
@@ -405,6 +423,28 @@ export function resolveCell({
         case 'all-no':
             return 'no';
     }
+}
+
+/**
+ * Whether a priced add-on raises this limit for this plan (HOS-3196). The catalog decides: the
+ * row must opt in with `addonOffered` and the vertical's catalog must list the limit key.
+ *
+ * @param params.cell - The row's typed cell definition.
+ * @param params.plan - The plan rendered in this column.
+ * @returns `true` when the table should mention the add-on next to the plan's cap.
+ */
+export function hasLimitAddon({
+    cell,
+    plan
+}: {
+    readonly cell: RowCellDef;
+    readonly plan: PlanCellSource;
+}): boolean {
+    return (
+        cell.kind === 'limit' &&
+        cell.addonOffered === true &&
+        plan.addonLimits?.includes(cell.key) === true
+    );
 }
 
 /**

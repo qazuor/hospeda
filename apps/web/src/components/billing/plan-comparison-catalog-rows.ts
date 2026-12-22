@@ -88,9 +88,9 @@ const VENUE_CATALOG_PRESENTATION = {
             },
             // HOS-3048: the verified badge is gated by the owner's key, as in accommodation.
             verification: {
-                rowId: 'verificationBadge',
-                labelKey: 'billing.comparison.row.verificationBadge',
-                descKey: 'billing.comparison.rowDesc.verificationBadge',
+                rowId: 'venueVerificationBadge',
+                labelKey: 'billing.comparison.row.venueVerificationBadge',
+                descKey: 'billing.comparison.rowDesc.venueVerificationBadge',
                 icon: COMPARISON_ROW_ICONS.verificationBadge
             }
         }
@@ -238,9 +238,9 @@ const EXPERIENCE_CATALOG_PRESENTATION = {
             },
             // HOS-3048: the verified badge is gated by the owner's key, as in accommodation.
             verification: {
-                rowId: 'verificationBadge',
-                labelKey: 'billing.comparison.row.verificationBadge',
-                descKey: 'billing.comparison.rowDesc.verificationBadge',
+                rowId: 'experienceVerificationBadge',
+                labelKey: 'billing.comparison.row.experienceVerificationBadge',
+                descKey: 'billing.comparison.rowDesc.experienceVerificationBadge',
                 icon: COMPARISON_ROW_ICONS.verificationBadge
             }
         }
@@ -334,7 +334,9 @@ function buildRow({
     return {
         id: rowId,
         labelKey: presentation?.labelKey ?? `billing.comparison.row.${rowId}`,
-        cell: { kind: 'entitlement', key: entitlementKey },
+        // HOS-3196: every catalog row may be sold as an add-on; the cell says so only when the
+        // loaded catalog lists the key (`PlanCellSource.addonEntitlements`).
+        cell: { kind: 'entitlement', key: entitlementKey, addonOffered: true },
         status: 'available',
         icon: presentation?.icon,
         ...(presentation?.hideUntilGranted ? { hideUntilGranted: true } : {}),

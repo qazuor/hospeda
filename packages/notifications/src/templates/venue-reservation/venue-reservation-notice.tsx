@@ -281,7 +281,10 @@ export function VenueReservationNotice({
         people: partySize
     });
     return (
-        <EmailLayout previewText={notice.subject(venueName)}>
+        <EmailLayout
+            locale={locale}
+            previewText={notice.subject(venueName)}
+        >
             <Heading>{notice.heading}</Heading>
             <Text style={styles.paragraph}>{copy.greeting(recipientName)}</Text>
             <Text style={styles.paragraph}>

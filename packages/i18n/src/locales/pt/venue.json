@@ -326,7 +326,12 @@
         "confirmButton": "Confirmar cancelamento",
         "confirming": "Processando...",
         "networkError": "Não conseguimos processar o cancelamento. Tente novamente em instantes.",
-        "keepLink": "Não, quero continuar recebendo"
+        "keepLink": "Não, quero continuar recebendo",
+        "eventConfirmTitle": "Deixar de receber avisos deste evento",
+        "eventConfirmDescription": "Se você confirmar, deixa de receber os avisos deste evento. Você pode reativá-los quando quiser.",
+        "eventConfirmDescriptionNamed": "Se você confirmar, deixa de receber os avisos de “{{event}}”. Você pode reativá-los quando quiser.",
+        "eventTitle": "Pronto, você não vai mais receber avisos deste evento.",
+        "eventDescription": "Você não vai mais receber avisos deste evento. Se foi um engano, pode reativá-los na página do local."
     },
     "noticeRearm": {
         "title": "Me avise na próxima data",

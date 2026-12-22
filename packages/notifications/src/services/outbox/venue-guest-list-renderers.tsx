@@ -142,6 +142,7 @@ export function createVenueGuestListRenderers(input: {
                 react: (
                     <VenueGuestListNotice
                         {...copy}
+                        locale={data.locale}
                         ctaUrl={`${baseUrl}/${data.locale}/${GUEST_ACCOUNT_PATH}`}
                         code={data.shortCode}
                     />
@@ -166,6 +167,7 @@ export function createVenueGuestListRenderers(input: {
                 react: (
                     <VenueGuestListNotice
                         {...copy}
+                        locale={data.locale}
                         ctaUrl={`${baseUrl}/${data.locale}/${GUEST_ACCOUNT_PATH}`}
                     />
                 )
@@ -189,6 +191,7 @@ export function createVenueGuestListRenderers(input: {
                 react: (
                     <VenueGuestListNotice
                         {...copy}
+                        locale={data.locale}
                         ctaUrl={`${baseUrl}/${data.locale}/${OWNER_ACCOUNT_PATH}`}
                     />
                 )
