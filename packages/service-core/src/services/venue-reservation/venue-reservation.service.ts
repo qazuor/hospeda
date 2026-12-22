@@ -1049,6 +1049,17 @@ export class VenueReservationService {
             }
             this.assertTransition({ action, status: row.status });
             const now = this.now();
+            // Attendance is only marked from the reservation day on (Argentina time).
+            if (
+                action === 'CHECK_IN' &&
+                toBuenosAiresDate({ instant: now }) < row.reservationDate
+            ) {
+                refuse(
+                    ServiceErrorCode.ALREADY_EXISTS,
+                    VENUE_RESERVATION_REASONS.TOO_EARLY_TO_MARK,
+                    'Attendance cannot be marked before the reservation day'
+                );
+            }
             // A request whose time ran out but the cron has not swept yet is
             // already expired for every purpose: it cannot be accepted.
             if (action === 'ACCEPT' && row.expiresAt.getTime() <= now.getTime()) {

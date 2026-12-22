@@ -187,6 +187,7 @@
         "NO_AVAILABILITY": "There is no longer room that night for that many people.",
         "INVALID_TRANSITION": "That booking already changed status. Refresh the list.",
         "TOO_LATE_TO_CANCEL": "It can no longer be cancelled: arrival is less than 2 hours away.",
+        "TOO_EARLY_TO_MARK": "Attendance cannot be marked yet: it opens on the day of the booking.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "This venue does not offer that type of booking.",
         "OUTSIDE_BOOKING_WINDOW": "That date is outside the allowed range (from 2 hours from now up to 60 days).",
         "RESERVATIONS_DISABLED": "This venue is not taking bookings right now.",
