@@ -16,6 +16,22 @@ import { TouristAudienceEnumSchema } from '../../enums/tourist-audience.schema.j
 import { stripShapeDefaults } from '../../utils/utils.js';
 import { VenueEventTimeSchema } from '../venue/subtypes/venue.event.schema.js';
 
+/** Latest calendar year a promotion date may carry (the `timestamp` column and ISO-8601 stop at 4 digits). */
+export const PROMOTION_DATE_MAX_YEAR = 9999;
+
+/**
+ * Whether a parsed date has a 4-digit year (HOS-3195).
+ *
+ * `new Date('20261-01-01')` is a VALID date in V8 (year 20261). It passes
+ * `z.coerce.date()`, then serializes as `+020261-01-01T...`, which Postgres
+ * refuses with 22007: a 500 for what is plain bad input. Refusing it at the
+ * schema makes it a 400 `VALIDATION_ERROR`.
+ */
+export const hasSupportedPromotionYear = (value: Date): boolean => {
+    const year = value.getUTCFullYear();
+    return year >= 1 && year <= PROMOTION_DATE_MAX_YEAR;
+};
+
 /**
  * Refinement shared by every schema that carries the promotion target (HOS-2270).
  *
@@ -150,13 +166,20 @@ export const OwnerPromotionObjectSchema = z.object({
         .nullable()
         .optional(),
 
-    validFrom: z.coerce.date({
-        message: 'zodError.ownerPromotion.validFrom.required'
-    }),
+    validFrom: z.coerce
+        .date({
+            message: 'zodError.ownerPromotion.validFrom.required'
+        })
+        .refine(hasSupportedPromotionYear, {
+            message: 'zodError.ownerPromotion.validFrom.invalidYear'
+        }),
 
     validUntil: z.coerce
         .date({
             message: 'zodError.ownerPromotion.validUntil.invalid'
+        })
+        .refine(hasSupportedPromotionYear, {
+            message: 'zodError.ownerPromotion.validUntil.invalidYear'
         })
         .nullable()
         .optional(),

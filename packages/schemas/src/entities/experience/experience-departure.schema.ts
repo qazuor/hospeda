@@ -1,3 +1,4 @@
+import { getLocalDateString } from '@repo/utils';
 import { z } from 'zod';
 import { ExperienceIdSchema } from './experience.schema.js';
 
@@ -11,20 +12,40 @@ export const ExperienceDepartureParamsSchema = ExperienceDepartureParentSchema.e
     departureId: z.uuid()
 });
 
-/** Only these fields may be supplied when creating an outing. */
-export const ExperienceDepartureCreateSchema = z.strictObject({
+/** Fields of an outing, with no rule about when it starts (stored rows may be past). */
+const ExperienceDepartureFieldsSchema = z.strictObject({
     startsAt: z.iso.datetime({ offset: true }),
     capacity: z.int32().positive().nullable().optional(),
     status: z.enum(EXPERIENCE_DEPARTURE_STATUSES).optional(),
     notes: z.string().trim().max(300).nullable().optional()
 });
+
+/**
+ * Whether an instant falls on a day before today, both read on the market
+ * calendar (America/Argentina/Buenos_Aires). A departure earlier today is still
+ * accepted; yesterday and before are not.
+ */
+const startsOnOrAfterToday = (startsAt: string): boolean =>
+    getLocalDateString({ instant: new Date(startsAt) }) >=
+    getLocalDateString({ instant: new Date() });
+
+/**
+ * Only these fields may be supplied when creating an outing. A new outing cannot
+ * start on a day that already passed (HOS-3195); the rule lives on the create
+ * body only, because an owner list and a patch re-send stored past outings.
+ */
+export const ExperienceDepartureCreateSchema = ExperienceDepartureFieldsSchema.extend({
+    startsAt: z.iso
+        .datetime({ offset: true })
+        .refine(startsOnOrAfterToday, { message: 'zodError.experience.departure.startsAt.past' })
+});
 /** Partial edit; the parent and audit fields cannot be replaced. */
-export const ExperienceDeparturePatchSchema = ExperienceDepartureCreateSchema.partial().refine(
+export const ExperienceDeparturePatchSchema = ExperienceDepartureFieldsSchema.partial().refine(
     (value) => Object.values(value).some((field) => field !== undefined),
     'At least one field is required'
 );
 /** Owner-facing outing, without audit fields. */
-export const ExperienceDepartureSchema = ExperienceDepartureCreateSchema.required().extend({
+export const ExperienceDepartureSchema = ExperienceDepartureFieldsSchema.required().extend({
     id: z.uuid()
 });
 /** Public projection; owner notes stay private. */

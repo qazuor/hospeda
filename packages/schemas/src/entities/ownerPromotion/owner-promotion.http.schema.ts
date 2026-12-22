@@ -19,6 +19,7 @@ import { OwnerPromotionEntityTypeEnumSchema } from '../../enums/owner-promotion-
 import { TouristAudienceEnum } from '../../enums/tourist-audience.enum.js';
 import { TouristAudienceEnumSchema } from '../../enums/tourist-audience.schema.js';
 import { stripShapeDefaults } from '../../utils/utils.js';
+import { hasSupportedPromotionYear } from './owner-promotion.schema.js';
 
 /**
  * HTTP-compatible owner promotion search schema with automatic coercion
@@ -82,8 +83,15 @@ export const OwnerPromotionCreateHttpSchema = z.object({
     discountType: OwnerPromotionDiscountTypeEnumSchema,
     discountValue: z.coerce.number().min(0),
     minNights: z.coerce.number().int().min(1).optional(),
-    validFrom: z.coerce.date(),
-    validUntil: z.coerce.date().optional(),
+    validFrom: z.coerce.date().refine(hasSupportedPromotionYear, {
+        message: 'zodError.ownerPromotion.validFrom.invalidYear'
+    }),
+    validUntil: z.coerce
+        .date()
+        .refine(hasSupportedPromotionYear, {
+            message: 'zodError.ownerPromotion.validUntil.invalidYear'
+        })
+        .optional(),
     maxRedemptions: z.coerce.number().int().min(1).optional(),
     lifecycleState: LifecycleStatusEnumSchema.default(LifecycleStatusEnum.ACTIVE),
     // HOS-21 D1/D2: owner self-service VIP-only toggle.

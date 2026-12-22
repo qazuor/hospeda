@@ -20,7 +20,7 @@ import { OwnerPromotionDiscountTypeEnum } from '../../enums/owner-promotion-disc
 import { TouristAudienceEnum } from '../../enums/tourist-audience.enum.js';
 import { TouristAudienceEnumSchema } from '../../enums/tourist-audience.schema.js';
 import { VenueEventTimeSchema } from '../venue/subtypes/venue.event.schema.js';
-import { OwnerPromotionObjectSchema } from './owner-promotion.schema.js';
+import { hasSupportedPromotionYear, OwnerPromotionObjectSchema } from './owner-promotion.schema.js';
 
 /** Weekly recurring time range for a venue promotion. Sunday is 0. */
 export const PromotionWindowSchema = z.object({
@@ -145,7 +145,11 @@ export const venuePromotionFields = {
             typeof value === 'string' && calendarDate.safeParse(value).success
                 ? getUtcInstantForLocalMidnight({ date: value })
                 : value,
-        z.coerce.date({ message: 'zodError.ownerPromotion.validFrom.required' })
+        z.coerce
+            .date({ message: 'zodError.ownerPromotion.validFrom.required' })
+            .refine(hasSupportedPromotionYear, {
+                message: 'zodError.ownerPromotion.validFrom.invalidYear'
+            })
     ),
     validUntil: z
         .preprocess(
@@ -153,7 +157,11 @@ export const venuePromotionFields = {
                 typeof value === 'string' && calendarDate.safeParse(value).success
                     ? getUtcInstantForLocalEndOfDay({ date: value })
                     : value,
-            z.coerce.date({ message: 'zodError.ownerPromotion.validUntil.invalid' })
+            z.coerce
+                .date({ message: 'zodError.ownerPromotion.validUntil.invalid' })
+                .refine(hasSupportedPromotionYear, {
+                    message: 'zodError.ownerPromotion.validUntil.invalidYear'
+                })
         )
         .nullable()
         .optional(),
