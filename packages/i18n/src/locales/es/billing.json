@@ -742,10 +742,12 @@
     },
     "entitlementByAudience": {
         "venue": {
-            "ai_chat": "Consultas de IA sobre tu local"
+            "ai_chat": "Consultas de IA sobre tu local",
+            "has_verification_badge": "Sello de local verificado"
         },
         "experience": {
-            "ai_chat": "Consultas de IA sobre tu experiencia"
+            "ai_chat": "Consultas de IA sobre tu experiencia",
+            "has_verification_badge": "Sello de experiencia verificada"
         }
     },
     "comparison": {

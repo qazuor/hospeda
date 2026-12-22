@@ -8,6 +8,7 @@
 import billingEn from '@repo/i18n/locales/en/billing.json';
 import billingEs from '@repo/i18n/locales/es/billing.json';
 import billingPt from '@repo/i18n/locales/pt/billing.json';
+import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     type GroupConfig,
@@ -117,6 +118,42 @@ describe('the departures cap mentions its add-on', () => {
 
         expect(hasLimitAddon({ cell: row.cell, plan: pro })).toBe(false);
         expect(resolveCell({ cell: row.cell, plan: { ...pro, limits: {} } })).toBe('no');
+    });
+});
+
+describe('an unlimited plan never offers a limit add-on (HOS-3210)', () => {
+    const row = findRow({
+        groups: getComparisonGroups('experience'),
+        id: 'experienceDepartureLimit'
+    });
+    const catalog = {
+        addonLimits: [DEPARTURES_LIMIT],
+        addonLimitIncrements: { [DEPARTURES_LIMIT]: 5 }
+    };
+
+    it('drops the mention and the +N delta when the plan limit is unlimited', () => {
+        const premium: PlanCellSource = {
+            slug: 'premium',
+            limits: { [DEPARTURES_LIMIT]: UNLIMITED_LIMIT_VALUE },
+            entitlements: [],
+            ...catalog
+        };
+
+        expect(resolveCell({ cell: row.cell, plan: premium })).toBe('unlimited');
+        expect(hasLimitAddon({ cell: row.cell, plan: premium })).toBe(false);
+        expect(resolveLimitAddonDelta({ cell: row.cell, plan: premium })).toBeNull();
+    });
+
+    it('keeps the mention and the delta on a capped plan', () => {
+        const pro: PlanCellSource = {
+            slug: 'pro',
+            limits: { [DEPARTURES_LIMIT]: 10 },
+            entitlements: [],
+            ...catalog
+        };
+
+        expect(hasLimitAddon({ cell: row.cell, plan: pro })).toBe(true);
+        expect(resolveLimitAddonDelta({ cell: row.cell, plan: pro })).toBe(5);
     });
 });
 

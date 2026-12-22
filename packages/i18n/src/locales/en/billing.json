@@ -742,10 +742,12 @@
     },
     "entitlementByAudience": {
         "venue": {
-            "ai_chat": "AI answers about your venue listing"
+            "ai_chat": "AI answers about your venue listing",
+            "has_verification_badge": "Verified venue badge"
         },
         "experience": {
-            "ai_chat": "AI answers about your experience listing"
+            "ai_chat": "AI answers about your experience listing",
+            "has_verification_badge": "Verified experience badge"
         }
     },
     "comparison": {

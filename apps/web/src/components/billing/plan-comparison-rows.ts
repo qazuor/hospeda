@@ -432,7 +432,7 @@ export function resolveCell({
 
 /**
  * Whether a priced add-on raises this limit for this plan (HOS-3196). The catalog decides: the
- * row must opt in with `addonOffered` and the vertical's catalog must list the limit key.
+ * row must opt in with `addonOffered` and the vertical's catalog must list the limit key, and the plan's own cap must not be unlimited.
  *
  * @param params.cell - The row's typed cell definition.
  * @param params.plan - The plan rendered in this column.
@@ -445,11 +445,11 @@ export function hasLimitAddon({
     readonly cell: RowCellDef;
     readonly plan: PlanCellSource;
 }): boolean {
-    return (
-        cell.kind === 'limit' &&
-        cell.addonOffered === true &&
-        plan.addonLimits?.includes(cell.key) === true
-    );
+    if (cell.kind !== 'limit' || cell.addonOffered !== true) return false;
+    if (plan.addonLimits?.includes(cell.key) !== true) return false;
+    // HOS-3210: an unlimited plan has nothing to extend, so it never offers the add-on.
+    const own = plan.limits[cell.key];
+    return !(typeof own === 'number' && isUnlimitedLimit({ value: own }));
 }
 
 /**
