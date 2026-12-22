@@ -19,7 +19,7 @@ describe('venue weekly agenda phrases (HOS-3194)', () => {
         const weekly = spanishVenue.detail.venueEvents.weekly;
         expect(weekly.saturday).toBe('Todos los sábados');
         expect(weekly.friday).toBe('Todos los viernes');
-        for (const day of DAYS) expect(weekly[day]).toMatch(/^Todos los [a-zé]+$/u);
+        for (const day of DAYS) expect(weekly[day]).toMatch(/^Todos los [\p{Ll}]+$/u);
     });
 
     it('says «Every <Day>» in en and agrees in gender in pt', () => {
