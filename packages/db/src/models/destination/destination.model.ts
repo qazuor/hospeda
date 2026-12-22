@@ -944,9 +944,9 @@ export class DestinationModel extends BaseModelImpl<Destination> {
      * Both passes are guarded by an explicit `coordinates IS NOT NULL` clause
      * (R-1 — coordinates are optional on `destinations`; a row lacking them
      * is excluded rather than silently ranking via NULL-propagation) and by
-     * the standard public/active visibility filter (mirrors
-     * `resolveDestinationIdFromCity` in `apps/api`'s search-chat handler —
-     * never resolves to a hidden/draft/deleted destination). The anchor
+     * `buildPublicDestinationCondition` (HOS-3188): a destination in
+     * moderation, hidden, draft, inactive, deleted, or under a hidden
+     * ancestor is never suggested. The anchor
      * itself is always excluded from its own "nearby" set.
      *
      * Returns an empty array (not an error) when the anchor destination does
@@ -995,9 +995,10 @@ export class DestinationModel extends BaseModelImpl<Destination> {
             const db = this.getClient(tx);
             const { latExpr, longExpr } = buildJsonbCoordinateExprs(destinations.location);
             const baseWhereClauses: SQL<unknown>[] = [
-                isNull(destinations.deletedAt),
-                eq(destinations.visibility, 'PUBLIC'),
-                eq(destinations.lifecycleState, 'ACTIVE'),
+                // HOS-3188: the same public predicate as every other public
+                // destination read (HOS-3169). Not approved, not public, not
+                // active, deleted, or under a hidden ancestor: never suggested.
+                buildPublicDestinationCondition(),
                 ne(destinations.id, params.destinationId),
                 buildCoordinatesNotNullClause(destinations.location)
             ];
