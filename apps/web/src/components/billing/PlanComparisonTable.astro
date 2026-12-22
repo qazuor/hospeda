@@ -27,8 +27,7 @@ import PlanComparisonHeaderActions from './PlanComparisonHeaderActions.astro';
 import './comparison-scroll.css';
 import { COMPARISON_ROW_ICONS } from '@/components/billing/comparison-row-icons';
 import { getLineMarkText } from '@/components/billing/plan-comparison-catalog-rows';
-import { hasLimitAddon } from '@/components/billing/plan-comparison-rows';
-import { resolveGroupCell } from '@/components/billing/plan-comparison-source';
+import { hasLimitAddon, resolveGroupCell } from '@/components/billing/plan-comparison-source';
 import {
 	comparisonScrollsOnMobile,
 	getActivePlans,
@@ -76,7 +75,6 @@ const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
 const notIncludedLabel = t('billing.comparison.notIncluded', 'No incluido');
 const includedLabel = t('billing.comparison.included', 'Incluido');
 const withAddonLabel = t('billing.comparison.withAddon', 'Con complemento');
-const limitAddonLabel = t('billing.comparison.limitAddon', 'Ampliable con complemento');
 const upcomingLabel = t('billing.comparison.upcoming', 'Próximamente');
 
 const isAccommodationAudience = audience === 'owner' || audience === 'tourist';
@@ -161,14 +159,10 @@ const groups = getComparisonGroups(audience);
 									) : result === 'addon' ? (
 										<span class="comparison-table__addon-value">{withAddonLabel}</span>
 									) : (
-										<Fragment>
-											<span class:list={['comparison-table__limit-value', { 'comparison-table__limit-value--unlimited': result === 'unlimited' }]}>
-												{result === 'unlimited' ? unlimitedLabel : result}
-											</span>
-											{hasLimitAddon({ cell: row.cell, plan }) && (
-												<span class="comparison-table__addon-note">{limitAddonLabel}</span>
-											)}
-										</Fragment>
+										<span class:list={['comparison-table__limit-value', { 'comparison-table__limit-value--unlimited': result === 'unlimited' }]}>
+											{result === 'unlimited' ? unlimitedLabel : result}
+											{hasLimitAddon({ cell: row.cell, plan }) && <small class="comparison-table__addon-note">{t('billing.comparison.limitAddon', 'Ampliable con complemento')}</small>}
+										</span>
 									)}
 								</td>
 							);
