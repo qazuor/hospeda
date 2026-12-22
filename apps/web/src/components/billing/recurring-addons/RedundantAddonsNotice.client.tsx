@@ -9,6 +9,7 @@ import { Button } from '@/components/account/ui/Button';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { translateApiError } from '@/lib/api-errors';
 import { getAddonName } from '@/lib/billing/addon-purchase';
+import { announceAddonWithdrawn } from '@/lib/billing/addon-withdrawn';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './RedundantAddonsNotice.module.css';
 
@@ -69,6 +70,7 @@ export function RedundantAddonsNotice({ locale }: { readonly locale: SupportedLo
             }
             setItems((current) => current.filter((item) => item.addonInstanceId !== instanceId));
             setConfirmId(null);
+            announceAddonWithdrawn();
         } catch {
             setError(t('billing.addonPurchase.recurringAddons.withdrawError'));
         } finally {
