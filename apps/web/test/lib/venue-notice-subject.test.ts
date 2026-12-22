@@ -56,25 +56,36 @@ describe('buildVenueNoticeSubject', () => {
     });
 });
 
-describe('subject query round trip', () => {
-    it('carries the kind and name of an event to the confirmation page', () => {
-        const query = buildVenueNoticeSubjectQuery({
-            kind: 'venue_event',
-            eventTitle: 'Jazz & vino'
-        });
+describe('subject query', () => {
+    it('carries only the closed kind to the confirmation page', () => {
+        const query = buildVenueNoticeSubjectQuery({ kind: 'venue_event' });
 
-        const subject = readVenueNoticeSubjectFromQuery({
-            searchParams: new URLSearchParams(query)
+        expect(query).toBe('?kind=venue_event');
+        expect(
+            readVenueNoticeSubjectFromQuery({ searchParams: new URLSearchParams(query) })
+        ).toEqual({
+            isEvent: true,
+            eventTitle: null
         });
-
-        expect(subject).toEqual({ isEvent: true, eventTitle: 'Jazz & vino' });
     });
 
-    it('adds nothing for a follow, and an empty query reads as generic', () => {
-        expect(buildVenueNoticeSubjectQuery({ kind: 'venue_follow', eventTitle: null })).toBe('');
+    it('never renders a title injected through the query string', () => {
+        const searchParams = new URLSearchParams({
+            kind: 'venue_event',
+            event: 'Call +54 11 5555-0000 to claim your prize'
+        });
+
+        expect(readVenueNoticeSubjectFromQuery({ searchParams }).eventTitle).toBeNull();
+    });
+
+    it('adds nothing for a follow, and an empty or forged kind reads as generic', () => {
+        expect(buildVenueNoticeSubjectQuery({ kind: 'venue_follow' })).toBe('');
         expect(readVenueNoticeSubjectFromQuery({ searchParams: new URLSearchParams('') })).toBe(
             GENERIC_VENUE_NOTICE_SUBJECT
         );
+        expect(
+            readVenueNoticeSubjectFromQuery({ searchParams: new URLSearchParams('kind=<b>x</b>') })
+        ).toBe(GENERIC_VENUE_NOTICE_SUBJECT);
     });
 });
 

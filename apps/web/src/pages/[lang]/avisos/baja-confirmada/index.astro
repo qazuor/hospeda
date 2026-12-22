@@ -24,18 +24,24 @@ const { t } = createTranslations(lang);
 
 const invalid = (Astro.url.searchParams.get('reason') ?? '').trim() === 'invalid';
 
-// HOS-3196: after closing ONE event reminder the page talks about that event; any other kind
-// keeps the generic wording.
+// HOS-3196: after closing ONE event reminder the page talks about "this event" in general terms.
+// Only the closed `kind` comes from the query string; the event name is never read from it, so a
+// crafted URL cannot put arbitrary text on the page.
 const subject = readVenueNoticeSubjectFromQuery({ searchParams: Astro.url.searchParams });
-const doneKey = subject.isEvent ? 'eventTitle' : 'title';
-const pageTitle = t(invalid ? 'venue.noticeUnsubscribe.invalidTitle' : `venue.noticeUnsubscribe.${doneKey}`);
-const pageDescription = invalid
-    ? t('venue.noticeUnsubscribe.invalidDescription')
-    : subject.isEvent
-      ? subject.eventTitle
-          ? t('venue.noticeUnsubscribe.eventDescriptionNamed', undefined, { event: subject.eventTitle })
-          : t('venue.noticeUnsubscribe.eventDescription')
-      : t('venue.noticeUnsubscribe.description');
+const pageTitle = t(
+    invalid
+        ? 'venue.noticeUnsubscribe.invalidTitle'
+        : subject.isEvent
+          ? 'venue.noticeUnsubscribe.eventTitle'
+          : 'venue.noticeUnsubscribe.title'
+);
+const pageDescription = t(
+    invalid
+        ? 'venue.noticeUnsubscribe.invalidDescription'
+        : subject.isEvent
+          ? 'venue.noticeUnsubscribe.eventDescription'
+          : 'venue.noticeUnsubscribe.description'
+);
 const manageLink = t('venue.noticeUnsubscribe.manageLink');
 const homeLink = t('venue.noticeUnsubscribe.homeLink');
 ---

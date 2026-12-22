@@ -82,14 +82,11 @@ export function VenueNoticeUnsubscribeConfirm({
                 });
                 // HOS-3196: the answer names what was closed, so the next page can talk about it.
                 const answer = (await response.json().catch(() => null)) as {
-                    data?: { kind?: string; eventTitle?: string | null };
+                    data?: { kind?: string };
                 } | null;
                 goToConfirmation({
                     invalid: false,
-                    query: buildVenueNoticeSubjectQuery({
-                        kind: answer?.data?.kind,
-                        eventTitle: answer?.data?.eventTitle
-                    })
+                    query: buildVenueNoticeSubjectQuery({ kind: answer?.data?.kind })
                 });
                 return;
             }

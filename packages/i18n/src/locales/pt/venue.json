@@ -323,8 +323,7 @@
         "eventConfirmDescription": "Se você confirmar, deixa de receber os avisos deste evento. Você pode reativá-los quando quiser.",
         "eventConfirmDescriptionNamed": "Se você confirmar, deixa de receber os avisos de “{{event}}”. Você pode reativá-los quando quiser.",
         "eventTitle": "Pronto, você não vai mais receber avisos deste evento.",
-        "eventDescription": "Você não vai mais receber avisos deste evento. Se foi um engano, pode reativá-los na página do local.",
-        "eventDescriptionNamed": "Você não vai mais receber avisos de “{{event}}”. Se foi um engano, pode reativá-los na página do local."
+        "eventDescription": "Você não vai mais receber avisos deste evento. Se foi um engano, pode reativá-los na página do local."
     },
     "noticeRearm": {
         "title": "Me avise na próxima data",

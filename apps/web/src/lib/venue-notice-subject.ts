@@ -93,37 +93,31 @@ export async function fetchVenueNoticeSubject({
 /**
  * Reads the subject the confirmation island hands to `baja-confirmada` in the query string.
  *
+ * Only the closed `kind` travels in the URL, never free text: a title read from a query string
+ * would let anyone craft a link that shows arbitrary words on our domain. So the result never
+ * carries an event name.
+ *
  * @param input.searchParams - Query of the confirmation page.
- * @returns The subject; generic when the island passed none.
+ * @returns An unnamed event subject for `kind=venue_event`, the generic subject otherwise.
  */
 export function readVenueNoticeSubjectFromQuery({
     searchParams
 }: {
     readonly searchParams: URLSearchParams;
 }): VenueNoticeSubject {
-    return buildVenueNoticeSubject({
-        kind: searchParams.get('kind'),
-        eventTitle: searchParams.get('event')
-    });
+    return buildVenueNoticeSubject({ kind: searchParams.get('kind'), eventTitle: null });
 }
 
 /**
- * Builds the query string `baja-confirmada` reads back.
+ * Builds the query string `baja-confirmada` reads back: the closed kind only, no free text.
  *
  * @param input.kind - Token kind the API answered.
- * @param input.eventTitle - Event name the API answered.
- * @returns `?kind=...&event=...` for an event reminder, an empty string otherwise.
+ * @returns `?kind=venue_event` for an event reminder, an empty string otherwise.
  */
 export function buildVenueNoticeSubjectQuery({
-    kind,
-    eventTitle
+    kind
 }: {
     readonly kind: string | null | undefined;
-    readonly eventTitle: string | null | undefined;
 }): string {
-    const subject = buildVenueNoticeSubject({ kind, eventTitle });
-    if (!subject.isEvent) return '';
-    const params = new URLSearchParams({ kind: VENUE_EVENT_NOTICE_KIND });
-    if (subject.eventTitle) params.set('event', subject.eventTitle);
-    return `?${params.toString()}`;
+    return kind === VENUE_EVENT_NOTICE_KIND ? `?kind=${VENUE_EVENT_NOTICE_KIND}` : '';
 }
