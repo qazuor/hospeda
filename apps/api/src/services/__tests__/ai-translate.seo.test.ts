@@ -95,6 +95,37 @@ beforeEach(() => {
     });
 });
 
+describe('translateEntity — first-attempt SEO prompt (HOS-3189)', () => {
+    it('states the page context and the bounds on the FIRST SEO attempt, never on a non-SEO field', async () => {
+        // Arrange
+        setupAi();
+
+        // Act
+        await translateEntity({
+            entityType: 'destination',
+            entityId: 'd1',
+            fields: {
+                summary: 'Un resumen',
+                seoTitle: ES_SEO.title,
+                seoDescription: ES_SEO.description
+            },
+            targetLocales: ['en']
+        });
+
+        // Assert: one call per field, so every prompt is a first attempt.
+        const prompts = mockGenerateText.mock.calls.map(
+            (call) => (call[0] as { prompt: string }).prompt
+        );
+        expect(prompts).toHaveLength(3);
+        const [summaryPrompt, titlePrompt, descriptionPrompt] = prompts;
+        expect(titlePrompt).toContain('<title>');
+        expect(titlePrompt).toContain('between 30 and 60 characters');
+        expect(descriptionPrompt).toContain('meta description');
+        expect(descriptionPrompt).toContain('between 70 and 160 characters');
+        expect(summaryPrompt).not.toMatch(/characters|<title>|meta description/);
+    });
+});
+
 describe('translateEntity + persistTranslations — SEO fields (HOS-3189)', () => {
     it('translates and persists both SEO fields in both locales', async () => {
         // Arrange

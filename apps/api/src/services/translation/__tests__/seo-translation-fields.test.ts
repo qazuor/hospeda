@@ -137,7 +137,9 @@ describe('translateSeoFieldWithLengthCheck', () => {
 
         // Assert
         expect(attempt).toHaveBeenCalledTimes(1);
-        expect(attempt).toHaveBeenCalledWith({});
+        expect(attempt).toHaveBeenCalledWith({
+            lengthInstruction: expect.stringContaining('between 30 and 60 characters')
+        });
         expect(result.result).toEqual({
             fieldType: 'seoTitle',
             locale: 'en',

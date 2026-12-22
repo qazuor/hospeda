@@ -206,6 +206,24 @@ export function validateManualSeoValue({
 }
 
 /**
+ * The instruction sent on the FIRST attempt: what the text is (the page's
+ * `<title>` or meta description) and the bounds it must fit. Without it a
+ * short English title routinely lands under the minimum, and a pair that never
+ * fits is paid again on every run.
+ *
+ * @param input.field - The SEO field.
+ * @returns Object with the `instruction` text.
+ */
+export function buildSeoContextInstruction({ field }: { readonly field: SeoTranslatableField }): {
+    readonly instruction: string;
+} {
+    const { min, max } = SEO_LENGTH_BOUNDS[field];
+    return {
+        instruction: `This text is ${SEO_FIELD_DESCRIPTIONS[field]}. The translation must be between ${min} and ${max} characters long, inclusive. Return only the translated text.`
+    };
+}
+
+/**
  * The extra instruction sent on the single retry after an out-of-bounds output.
  *
  * @param input.field - The SEO field.
@@ -285,7 +303,8 @@ function sumPaid(outcomes: readonly SeoFieldOutcome[]): SeoPaidFailure | undefin
 /**
  * Translates one SEO field and guarantees the result fits {@link SeoSchema}.
  *
- * 1. Runs `attempt` once with no extra instruction.
+ * 1. Runs `attempt` once with the page context and the bounds
+ *    ({@link buildSeoContextInstruction}).
  * 2. If the output is out of bounds, runs it ONCE more with an explicit
  *    length instruction ({@link buildSeoLengthInstruction}).
  * 3. If it is still out of bounds, returns a FAILED outcome carrying
@@ -309,7 +328,9 @@ export async function translateSeoFieldWithLengthCheck({
     readonly sourceText: string;
     readonly attempt: (input: { readonly lengthInstruction?: string }) => Promise<SeoFieldOutcome>;
 }): Promise<SeoFieldOutcome> {
-    const first = await attempt({});
+    const first = await attempt({
+        lengthInstruction: buildSeoContextInstruction({ field }).instruction
+    });
     if (!first.result.success) return first;
     const firstCheck = validateSeoTranslation({ field, text: first.result.translatedText });
     if (firstCheck.ok) {
