@@ -125,7 +125,7 @@ describe('SeoEditor per-locale editing', () => {
         );
     });
 
-    it('should save PT into seoI18n, keeping the stored EN and leaving `seo` alone', async () => {
+    it('should save only the changed PT pair into seoI18n, never resending EN, and leave `seo` alone', async () => {
         // Arrange
         const { onSave, onSaveI18n } = renderEditor();
         fireEvent.click(screen.getByTestId('seo-locale-pt'));
@@ -138,8 +138,23 @@ describe('SeoEditor per-locale editing', () => {
 
         // Assert
         await waitFor(() => expect(onSaveI18n).toHaveBeenCalledTimes(1));
-        expect(onSaveI18n).toHaveBeenCalledWith({ en: ENGLISH, pt: { title: PORTUGUESE_TITLE } });
+        expect(onSaveI18n).toHaveBeenCalledWith({ pt: { title: PORTUGUESE_TITLE } });
         expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('should send only the edited EN key, so a stale PT loaded by the page is never resent (HOS-3201)', async () => {
+        // Arrange: the page loaded PT empty; an AI batch may fill it meanwhile.
+        const { onSaveI18n } = renderEditor();
+        fireEvent.click(screen.getByTestId('seo-locale-en'));
+        const editedTitle = 'Colón, Entre Ríos: hot springs and beaches';
+
+        // Act: change the EN title only.
+        fireEvent.change(screen.getByLabelText('Meta title'), { target: { value: editedTitle } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+        // Assert: no PT key, and the untouched EN description is not resent either.
+        await waitFor(() => expect(onSaveI18n).toHaveBeenCalledTimes(1));
+        expect(onSaveI18n).toHaveBeenCalledWith({ en: { title: editedTitle } });
     });
 
     it('should keep the unsaved draft of another tab after saving one tab', async () => {

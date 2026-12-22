@@ -44,33 +44,37 @@ export const SEO_EDITOR_LOCALES = ['es', 'en', 'pt'] as const;
 export type SeoEditorLocale = (typeof SEO_EDITOR_LOCALES)[number];
 
 /**
- * Builds the `seoI18n` value to save after editing ONE translated locale.
+ * Builds the `seoI18n` PATCH to save after editing ONE translated locale
+ * (HOS-3201).
  *
- * Only the edited locale comes from the form. The other translated locale is
- * copied from what is stored, so unsaved edits on another tab are never sent
- * by accident. An empty form removes that locale's override; when no locale
- * keeps one, the whole value is `null` (the page then generates every locale).
+ * The API merges `seoI18n` into what is stored: a locale or a key the body does
+ * not carry keeps its stored value, and `''` clears a key. So the payload
+ * carries ONLY the keys of the edited locale whose value differs from the
+ * server value the tab was last synced from. The other locale is never sent:
+ * the copy this page loaded may be stale (an AI batch can fill it meanwhile),
+ * and resending it would overwrite the stored value and record it as a manual
+ * edit.
  *
- * @param input.stored - The `seoI18n` currently stored.
+ * @param input.synced - Server values of that locale the tab was last synced from.
  * @param input.locale - The translated locale being saved.
  * @param input.values - Form values of that locale.
- * @returns The next `seoI18n`, or `null` when no translated override is left.
+ * @returns The `seoI18n` PATCH: `{ [locale]: changed keys }` (`{}` when nothing changed).
  */
 export const buildSeoI18nPayload = ({
-    stored,
+    synced,
     locale,
     values
 }: {
-    readonly stored: SeoI18n | null | undefined;
+    readonly synced: SeoFormValues;
     readonly locale: SeoTranslatedLocale;
     readonly values: SeoFormValues;
-}): SeoI18n | null => {
-    const next: Partial<Record<SeoTranslatedLocale, Seo>> = {};
-    for (const key of ['en', 'pt'] as const) {
-        const value = key === locale ? buildSeoPayload(values) : stored?.[key];
-        if (value && (value.title || value.description)) next[key] = value;
+}): SeoI18n => {
+    const changed: { title?: string; description?: string } = {};
+    for (const key of ['title', 'description'] as const) {
+        const next = normalizeSeoText(values[key]);
+        if (next !== normalizeSeoText(synced[key])) changed[key] = next;
     }
-    return Object.keys(next).length > 0 ? next : null;
+    return locale === 'en' ? { en: changed } : { pt: changed };
 };
 
 /** Generated title/description (and page URL) a translated locale falls back to. */

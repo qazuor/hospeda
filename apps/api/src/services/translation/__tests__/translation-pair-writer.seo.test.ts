@@ -207,4 +207,26 @@ describe('writeTranslationPairs — SEO pairs (HOS-3189)', () => {
         ).rejects.toThrow(/has no "es" translation/);
         expect(db.setMock).not.toHaveBeenCalled();
     });
+    it("writes in the caller's transaction, never opening its own, when given a tx (HOS-3201)", async () => {
+        // Arrange: the stored-row mock wires a tx; hand it over directly.
+        mockStoredRow({ seoI18n: null, translationMeta: {} });
+        const transaction = (getDb as Mock)().transaction as Mock;
+        let outerTx: unknown;
+        await transaction(async (tx: unknown) => {
+            outerTx = tx;
+        });
+        transaction.mockClear();
+
+        // Act
+        const result = await writeTranslationPairs({
+            entityType: 'destination',
+            entityId: 'dest-1',
+            writes: [{ ...aiWrite('seoTitle', 'en', EN_TITLE), origin: 'manual' as const }],
+            tx: outerTx as never
+        });
+
+        // Assert
+        expect(result.written).toHaveLength(1);
+        expect(transaction).not.toHaveBeenCalled();
+    });
 });

@@ -5,7 +5,7 @@
 import { PermissionEnum, PostAdminSchema, PostIdSchema, PostPatchInputSchema } from '@repo/schemas';
 import { PostService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
-import { prepareStaffSeoI18nPairs } from '../../../services/translation/staff-seo-i18n-pairs';
+import { updateWithStaffSeoI18n } from '../../../services/translation/staff-seo-i18n-pairs';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { transformApiInputToDomain } from '../../../utils/openapi-schema';
@@ -34,22 +34,22 @@ export const adminPatchPostRoute = createAdminRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const id = params.id as string;
-        const domainInput = transformApiInputToDomain(body);
 
-        // HOS-3199: a SeoEditor `seoI18n` edit is recorded as MANUAL pairs.
-        const seoPairs = await prepareStaffSeoI18nPairs({
+        // HOS-3199 / HOS-3201: a SeoEditor `seoI18n` edit is merged into the
+        // stored value and recorded as MANUAL pairs in the update's transaction.
+        const result = await updateWithStaffSeoI18n({
             entityType: 'post',
             entityId: id,
-            body
+            body,
+            update: ({ data, ctx: txCtx }) =>
+                postService.update(actor, id, transformApiInputToDomain(data) as never, txCtx)
         });
-        const result = await postService.update(actor, id, domainInput as never);
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        const { entity } = await seoPairs.apply({ updated: result.data });
-        return entity;
+        return result.data;
     },
     options: {
         customRateLimit: { requests: 20, windowMs: 60000 }

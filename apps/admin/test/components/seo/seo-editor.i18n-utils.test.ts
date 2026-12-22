@@ -12,34 +12,41 @@ const ENGLISH = { title: 'Colón, Entre Ríos: hot springs and river beaches' };
 const PORTUGUESE = { title: 'Colón, Entre Ríos: termas e praias de rio' };
 
 describe('buildSeoI18nPayload', () => {
-    it('should replace only the edited locale and keep the stored other one', () => {
-        expect(
-            buildSeoI18nPayload({
-                stored: { en: ENGLISH, pt: { title: 'Velho título que fica salvo' } },
-                locale: 'pt',
-                values: { title: `  ${PORTUGUESE.title}  `, description: '' }
-            })
-        ).toEqual({ en: ENGLISH, pt: PORTUGUESE });
+    it('should carry only the edited locale, never the other one (HOS-3201)', () => {
+        // Act
+        const payload = buildSeoI18nPayload({
+            synced: { title: 'Velho título que fica salvo', description: '' },
+            locale: 'pt',
+            values: { title: `  ${PORTUGUESE.title}  `, description: '' }
+        });
+
+        // Assert
+        expect(payload).toEqual({ pt: PORTUGUESE });
+        expect(payload).not.toHaveProperty('en');
     });
 
-    it('should drop a locale whose form is emptied', () => {
-        expect(
-            buildSeoI18nPayload({
-                stored: { en: ENGLISH, pt: PORTUGUESE },
-                locale: 'pt',
-                values: { title: ' ', description: '' }
-            })
-        ).toEqual({ en: ENGLISH });
+    it('should carry only the keys that differ from the synced server value', () => {
+        // Act
+        const payload = buildSeoI18nPayload({
+            synced: { title: ENGLISH.title, description: '' },
+            locale: 'en',
+            values: { title: ENGLISH.title, description: '' }
+        });
+
+        // Assert: nothing changed, nothing to overwrite.
+        expect(payload).toEqual({ en: {} });
     });
 
-    it('should return null when no translated override is left', () => {
-        expect(
-            buildSeoI18nPayload({
-                stored: { en: ENGLISH },
-                locale: 'en',
-                values: { title: '', description: '' }
-            })
-        ).toBeNull();
+    it("should clear an emptied key with ''", () => {
+        // Act
+        const payload = buildSeoI18nPayload({
+            synced: { title: PORTUGUESE.title, description: '' },
+            locale: 'pt',
+            values: { title: ' ', description: '' }
+        });
+
+        // Assert
+        expect(payload).toEqual({ pt: { title: '' } });
     });
 });
 

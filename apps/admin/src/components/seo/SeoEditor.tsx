@@ -179,7 +179,11 @@ export function SeoEditor({
                 await onSave(payload);
             } else {
                 await translations.onSave(
-                    buildSeoI18nPayload({ stored: storedI18n, locale, values })
+                    buildSeoI18nPayload({
+                        synced: syncedValuesRef.current[locale],
+                        locale,
+                        values
+                    })
                 );
             }
             addToast({

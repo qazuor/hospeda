@@ -11,7 +11,7 @@
  * @module services/translation/translation-pair-writer
  */
 
-import { getDb } from '@repo/db';
+import { type DrizzleClient, getDb } from '@repo/db';
 import type { I18nText, SeoI18n, TranslationMeta } from '@repo/schemas';
 import {
     I18nTextSchema,
@@ -76,6 +76,12 @@ export interface WriteTranslationPairsInput {
     readonly sourceMirror?: Readonly<Record<string, string>>;
     /** Locale `sourceMirror` is written in. Defaults to `'es'`. */
     readonly sourceLocale?: ContentLocale;
+    /**
+     * Transaction to write in (HOS-3201). When given, the pairs are written in
+     * the caller's transaction, so they commit or roll back with the caller's
+     * own write; otherwise the writer opens its own transaction.
+     */
+    readonly tx?: DrizzleClient;
 }
 
 /** Result of {@link writeTranslationPairs}. */
@@ -120,7 +126,7 @@ function columnSchemaFor(column: string): typeof I18nTextSchema {
 export async function writeTranslationPairs(
     input: WriteTranslationPairsInput
 ): Promise<WriteTranslationPairsResult> {
-    const { entityType, entityId, writes, sourceMirror, sourceLocale = 'es' } = input;
+    const { entityType, entityId, writes, sourceMirror, sourceLocale = 'es', tx: outerTx } = input;
     const columnMap = I18N_COLUMN_MAP[entityType];
 
     for (const write of writes) {
@@ -147,7 +153,7 @@ export async function writeTranslationPairs(
         selection[column] = i18nColumn(table, column);
     }
 
-    return getDb().transaction(async (tx) => {
+    const run = async (tx: DrizzleClient): Promise<WriteTranslationPairsResult> => {
         const [row] = await tx
             .select(selection)
             .from(table)
@@ -254,5 +260,7 @@ export async function writeTranslationPairs(
             'translation-pair-writer: pairs persisted'
         );
         return { written, skippedManual, found: true };
-    });
+    };
+
+    return outerTx ? run(outerTx) : getDb().transaction(run);
 }

@@ -11,7 +11,7 @@ import {
 } from '@repo/schemas';
 import { DestinationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
-import { prepareStaffSeoI18nPairs } from '../../../services/translation/staff-seo-i18n-pairs';
+import { updateWithStaffSeoI18n } from '../../../services/translation/staff-seo-i18n-pairs';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -41,21 +41,26 @@ export const adminUpdateDestinationRoute = createAdminRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const { id } = params;
-        const data = body as DestinationUpdateInput;
 
-        // HOS-3199: a SeoEditor `seoI18n` edit is recorded as MANUAL pairs.
-        const seoPairs = await prepareStaffSeoI18nPairs({
+        // HOS-3199 / HOS-3201: a SeoEditor `seoI18n` edit is merged into the
+        // stored value and recorded as MANUAL pairs in the update's transaction.
+        const result = await updateWithStaffSeoI18n({
             entityType: 'destination',
             entityId: id as string,
-            body
+            body,
+            update: ({ data, ctx: txCtx }) =>
+                destinationService.update(
+                    actor,
+                    id as string,
+                    data as DestinationUpdateInput,
+                    txCtx
+                )
         });
-        const result = await destinationService.update(actor, id as string, data);
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        const { entity } = await seoPairs.apply({ updated: result.data });
-        return entity;
+        return result.data;
     }
 });
