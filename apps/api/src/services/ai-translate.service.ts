@@ -24,6 +24,15 @@ import { apiLogger } from '../utils/logger.js';
 import { createConfiguredAiService } from './ai-service.factory.js';
 import { readSourceText } from './translation/read-source-text.js';
 import {
+    isSeoTranslatableField,
+    isSeoTranslatedLocale,
+    readSeoTranslatedText,
+    SEO_I18N_COLUMN,
+    translateSeoFieldWithLengthCheck,
+    validateManualSeoValue,
+    validateSeoTranslation
+} from './translation/seo-translation-fields.js';
+import {
     type ContentLocale,
     ENTITY_FIELDS,
     getEntityTable,
@@ -31,6 +40,7 @@ import {
     i18nColumn,
     type TranslatableEntityType
 } from './translation/translatable-entities.js';
+import { shouldTranslatePair } from './translation/translation-pair-refresh.js';
 import {
     type TranslationPairWrite,
     type WriteTranslationPairsResult,
@@ -91,6 +101,14 @@ export interface TranslateEntityInput {
      * paths manage idempotency themselves).
      */
     onlyMissing?: boolean;
+    /**
+     * With {@link onlyMissing}, also treat a STALE machine pair as missing
+     * (HOS-3199): `autoTranslated: true` with a `sourceHash` that differs from
+     * the hash of the current source value in {@link fields}. MANUAL pairs and
+     * filled pairs without meta are still never touched. Only the admin batch
+     * sets it; the single-entity routes keep filling gaps only.
+     */
+    refreshStale?: boolean;
     /**
      * `"field:locale"` pairs never sent to the provider (HOS-2658). The metered
      * runner fills it with the MANUAL pairs so no paid call is made for a
@@ -189,15 +207,19 @@ const PROPER_NAME_FIELDS: ReadonlySet<string> = new Set(['name']);
  * @param sourceLocale - Locale the source text is written in.
  * @param targetLocale - Locale to translate into.
  * @param fieldType - Field name (`name` is treated as a proper name).
+ * @param extraInstruction - Optional constraint placed before the text, e.g.
+ *   the SEO length bounds of a retry (HOS-3189).
  * @returns The user turn sent to the `translate` feature.
  */
 export function buildTranslationPrompt(
     fieldValue: string,
     sourceLocale: ContentLocale,
     targetLocale: ContentLocale,
-    fieldType: string
+    fieldType: string,
+    extraInstruction?: string
 ): string {
-    const instruction = `Translate the following ${LOCALE_NAMES[sourceLocale]} text to ${LOCALE_NAMES[targetLocale]}:`;
+    const base = `Translate the following ${LOCALE_NAMES[sourceLocale]} text to ${LOCALE_NAMES[targetLocale]}:`;
+    const instruction = extraInstruction ? `${base}\n\n${extraInstruction}` : base;
 
     if (PROPER_NAME_FIELDS.has(fieldType)) {
         return `${instruction}\n\nThis text is the "${fieldType}" field — the proper name the listing trades under, not prose. Reproduce it EXACTLY as written, character for character, including every descriptive word inside it. Do not translate it, adapt it, reorder it, or expand it. Returning it completely unchanged is the expected outcome.\n\n${fieldValue}`;
@@ -446,7 +468,8 @@ async function translateField(
     fieldValue: string,
     sourceLocale: ContentLocale,
     targetLocale: ContentLocale,
-    fieldType: string
+    fieldType: string,
+    extraInstruction?: string
 ): Promise<{
     text: string;
     usage: { promptTokens: number; completionTokens: number; totalTokens: number };
@@ -456,7 +479,13 @@ async function translateField(
     // HOS-1030: shield every URL in the source text before it ever reaches
     // the model — see the "URL protection" section above.
     const { protectedText, urls } = protectUrls(fieldValue);
-    const prompt = buildTranslationPrompt(protectedText, sourceLocale, targetLocale, fieldType);
+    const prompt = buildTranslationPrompt(
+        protectedText,
+        sourceLocale,
+        targetLocale,
+        fieldType,
+        extraInstruction
+    );
 
     const result = await aiService.generateText({
         feature: FEATURE,
@@ -555,7 +584,8 @@ async function translateFieldWithRetry(
     sourceLocale: ContentLocale,
     targetLocale: ContentLocale,
     fieldType: string,
-    entityId: string
+    entityId: string,
+    extraInstruction?: string
 ): Promise<FieldTranslationOutcome> {
     try {
         const result = await translateField(
@@ -563,7 +593,8 @@ async function translateFieldWithRetry(
             fieldValue,
             sourceLocale,
             targetLocale,
-            fieldType
+            fieldType,
+            extraInstruction
         );
         return {
             result: {
@@ -613,7 +644,14 @@ async function translateFieldWithRetry(
  * @returns Translation results with usage metadata.
  */
 export async function translateEntity(input: TranslateEntityInput): Promise<TranslateEntityResult> {
-    const { entityType, entityId, fields, sourceLocale = 'es', onlyMissing = false } = input;
+    const {
+        entityType,
+        entityId,
+        fields,
+        sourceLocale = 'es',
+        onlyMissing = false,
+        refreshStale = false
+    } = input;
     const targetLocales =
         input.targetLocales ?? CONTENT_LOCALES.filter((locale) => locale !== sourceLocale);
 
@@ -636,19 +674,36 @@ export async function translateEntity(input: TranslateEntityInput): Promise<Tran
         if (!fieldValue || fieldValue.trim().length === 0) {
             continue;
         }
+        const currentSourceHash = existing
+            ? computeTranslationSourceHash({ text: fieldValue }).hash
+            : '';
 
         for (const locale of targetLocales) {
             // Never translate the source into itself.
             if (locale === sourceLocale) {
                 continue;
             }
-            // Skip locales already filled when translating only the gaps.
-            // Trim guards against whitespace-only values counting as "filled".
-            if (existing?.values[fieldType]?.[locale]?.trim()) {
+            // HOS-3189: an SEO override is translated only FROM Spanish (`seo`)
+            // and only INTO `seoI18n.{en,pt}`.
+            if (
+                isSeoTranslatableField(fieldType) &&
+                (sourceLocale !== 'es' || !isSeoTranslatedLocale(locale))
+            ) {
                 continue;
             }
-            // ...and MANUAL pairs, empty ones included (AC-31).
-            if (existing?.manualPairs.has(`${fieldType}:${locale}`)) {
+            // When translating only the gaps, skip filled pairs (a whitespace-only
+            // value is not "filled") and MANUAL pairs, empty ones included
+            // (AC-31). With `refreshStale` a stale machine pair is a gap too
+            // (HOS-3199).
+            if (
+                existing &&
+                !shouldTranslatePair({
+                    value: existing.values[fieldType]?.[locale],
+                    pairMeta: existing.meta?.[fieldType]?.[locale],
+                    currentSourceHash,
+                    refreshStale
+                })
+            ) {
                 continue;
             }
             // Skip pairs the caller excluded (MANUAL pairs) before any provider call.
@@ -656,14 +711,29 @@ export async function translateEntity(input: TranslateEntityInput): Promise<Tran
                 continue;
             }
 
-            const outcome = await translateFieldWithRetry(
-                aiService,
-                fieldValue,
-                sourceLocale,
-                locale,
-                fieldType,
-                entityId
-            );
+            const outcome = isSeoTranslatableField(fieldType)
+                ? await translateSeoFieldWithLengthCheck({
+                      field: fieldType,
+                      sourceText: fieldValue,
+                      attempt: ({ lengthInstruction }) =>
+                          translateFieldWithRetry(
+                              aiService,
+                              fieldValue,
+                              sourceLocale,
+                              locale,
+                              fieldType,
+                              entityId,
+                              lengthInstruction
+                          )
+                  })
+                : await translateFieldWithRetry(
+                      aiService,
+                      fieldValue,
+                      sourceLocale,
+                      locale,
+                      fieldType,
+                      entityId
+                  );
 
             translations.push(outcome.result);
 
@@ -705,21 +775,21 @@ export async function translateEntity(input: TranslateEntityInput): Promise<Tran
 }
 
 /**
- * Reads the current i18n values and the MANUAL pairs of an entity.
+ * Reads the current i18n values and the `translationMeta` of an entity.
  *
  * Used by {@link translateEntity} when `onlyMissing` is set, to decide which
- * (field, locale) pairs already have content, or are MANUAL, and can be skipped.
+ * (field, locale) pairs already have content, are MANUAL, or are stale
+ * machine translations (see `shouldTranslatePair`).
  *
  * @returns Object with `values` (fieldType → { locale → value } for non-empty
- *   i18n columns) and `manualPairs` (`"field:locale"` keys whose
- *   `translationMeta` says `autoTranslated: false`).
+ *   i18n columns) and the stored `meta` (`null` when the row has none).
  */
 async function loadExistingTranslations(
     entityType: TranslatableEntityType,
     entityId: string
 ): Promise<{
     values: Record<string, Partial<Record<ContentLocale, string>>>;
-    manualPairs: ReadonlySet<string>;
+    meta: TranslationMeta | null;
 }> {
     const table = getEntityTable(entityType);
     const i18nColumnMap = I18N_COLUMN_MAP[entityType];
@@ -735,19 +805,21 @@ async function loadExistingTranslations(
 
     const values: Record<string, Partial<Record<ContentLocale, string>>> = {};
     for (const [fieldType, column] of Object.entries(i18nColumnMap)) {
+        if (isSeoTranslatableField(fieldType)) {
+            const seoI18n = existingRow[SEO_I18N_COLUMN];
+            values[fieldType] = {
+                en: readSeoTranslatedText({ seoI18n, field: fieldType, locale: 'en' }).text,
+                pt: readSeoTranslatedText({ seoI18n, field: fieldType, locale: 'pt' }).text
+            };
+            continue;
+        }
         const value = existingRow[column] as I18nText | null;
         if (value) {
             values[fieldType] = { es: value.es, en: value.en, pt: value.pt };
         }
     }
     const meta = (existingRow.translationMeta ?? null) as TranslationMeta | null;
-    const manualPairs = new Set<string>();
-    for (const [fieldType, locales] of Object.entries(meta ?? {})) {
-        for (const [locale, pair] of Object.entries(locales ?? {})) {
-            if (pair?.autoTranslated === false) manualPairs.add(`${fieldType}:${locale}`);
-        }
-    }
-    return { values, manualPairs };
+    return { values, meta };
 }
 
 /**
@@ -779,6 +851,14 @@ export async function persistTranslations(
     for (const result of results) {
         if (!result.success || !i18nColumnMap[result.fieldType]) continue;
         if (result.locale === sourceLocale) continue;
+        // HOS-3189: an SEO value outside the SeoSchema bounds is never saved,
+        // whichever path produced the result.
+        if (
+            isSeoTranslatableField(result.fieldType) &&
+            !validateSeoTranslation({ field: result.fieldType, text: result.translatedText }).ok
+        ) {
+            continue;
+        }
         const { hash } = computeTranslationSourceHash({
             text: fieldValues[result.fieldType] ?? ''
         });
@@ -837,6 +917,9 @@ export async function loadTranslatableFields(
             // (`pointOfInterest.name`, `venue.entryNote`) fall back to the
             // i18n column's `es` key inside `readSourceText`.
             value = readSourceText({ entityType, row: data, field }).text;
+        } else if (isSeoTranslatableField(field)) {
+            // HOS-3189: the SEO override is translated only from Spanish.
+            continue;
         } else {
             const i18nCol = i18nColumnMap[field];
             const i18nValue = i18nCol ? (data[i18nCol] as I18nText | null) : null;
@@ -917,7 +1000,7 @@ export interface ManualOverrideInput {
 /** Result of a manual override attempt. */
 export type ManualOverrideResult =
     | { ok: true }
-    | { ok: false; code: 'INVALID_FIELD' | 'NOT_FOUND' };
+    | { ok: false; code: 'INVALID_FIELD' | 'INVALID_VALUE' | 'NOT_FOUND' };
 
 /**
  * Applies an admin manual translation override for a single field/locale.
@@ -926,6 +1009,8 @@ export type ManualOverrideResult =
  * write (with the source's hash, HOS-2658 DL-6) to the single writer, so the
  * pair is flagged `autoTranslated: false` and future auto-translation never
  * overwrites it, while the editor can still tell when the Spanish changed.
+ * An SEO value (HOS-3189) outside the `SeoSchema` bounds returns
+ * `INVALID_VALUE` and writes nothing.
  */
 export async function applyManualOverride(
     input: ManualOverrideInput
@@ -934,6 +1019,13 @@ export async function applyManualOverride(
 
     if (!I18N_COLUMN_MAP[entityType][fieldType]) {
         return { ok: false, code: 'INVALID_FIELD' };
+    }
+    // HOS-3189: a manual SEO value must fit SeoSchema too ('' removes it).
+    if (
+        isSeoTranslatableField(fieldType) &&
+        !validateManualSeoValue({ field: fieldType, value }).ok
+    ) {
+        return { ok: false, code: 'INVALID_VALUE' };
     }
 
     const table = getEntityTable(entityType);
@@ -955,6 +1047,30 @@ export async function applyManualOverride(
     });
 
     return result.found ? { ok: true } : { ok: false, code: 'NOT_FOUND' };
+}
+
+/**
+ * Reads the stored translation of one target pair from a loaded row: SEO
+ * fields from `seoI18n.<locale>.<key>` (HOS-3189), the rest from the field's
+ * i18n column.
+ *
+ * @returns The stored value, `''` when absent.
+ */
+function readTranslatedValue({
+    row,
+    field,
+    column,
+    locale
+}: {
+    readonly row: Readonly<Record<string, unknown>>;
+    readonly field: string;
+    readonly column: string;
+    readonly locale: (typeof TARGET_LOCALES)[number];
+}): string {
+    if (isSeoTranslatableField(field)) {
+        return readSeoTranslatedText({ seoI18n: row[SEO_I18N_COLUMN], field, locale }).text;
+    }
+    return (row[column] as I18nText | null | undefined)?.[locale] ?? '';
 }
 
 /**
@@ -1031,26 +1147,43 @@ export async function batchTranslate(input: BatchTranslateInput): Promise<BatchT
                     return { entityId: entity.id, status: 'skipped' };
                 }
 
-                // Idempotency: skip when every translatable field already has all
-                // target locales populated (AC-13 — no redundant cost on re-runs).
-                const fullyTranslated = Object.keys(fieldValues).every((field) => {
+                // Idempotency: skip when no target pair needs work (AC-13 — no
+                // redundant cost on re-runs). A pair needs work when it is empty
+                // or a STALE machine translation (HOS-3199); a MANUAL pair, empty
+                // or not, and a filled pair without meta never do.
+                const meta = (row.translationMeta ?? null) as TranslationMeta | null;
+                const fullyTranslated = Object.entries(fieldValues).every(([field, source]) => {
                     const col = i18nColumnMap[field];
                     if (!col) return false;
-                    const value = row[col] as I18nText | null;
-                    return (
-                        Boolean(value) && TARGET_LOCALES.every((locale) => Boolean(value?.[locale]))
+                    const currentSourceHash = computeTranslationSourceHash({ text: source }).hash;
+                    return TARGET_LOCALES.every(
+                        (locale) =>
+                            !shouldTranslatePair({
+                                value: readTranslatedValue({ row, field, column: col, locale }),
+                                pairMeta: meta?.[field]?.[locale],
+                                currentSourceHash,
+                                refreshStale: true
+                            })
                     );
                 });
                 if (fullyTranslated) {
                     return { entityId: entity.id, status: 'skipped' };
                 }
 
-                // Translate then persist (persist merges, so manual overrides and
-                // already-translated locales are preserved).
+                // Translate only the gaps, then persist. `onlyMissing` skips the
+                // pairs that already hold a value or are MANUAL before any paid
+                // call (HOS-3189): without it, adding the SEO fields would have
+                // re-translated every already-translated field of each row whose
+                // SEO override was the only gap. `refreshStale` re-translates a
+                // machine pair whose Spanish changed (HOS-3199); an SEO value
+                // typed in the SeoEditor is MANUAL since HOS-3199, and one typed
+                // before it has no meta, so neither is ever touched.
                 const translateResult = await translateEntity({
                     entityType,
                     entityId: entity.id,
-                    fields: fieldValues
+                    fields: fieldValues,
+                    onlyMissing: true,
+                    refreshStale: true
                 });
 
                 await persistTranslations(

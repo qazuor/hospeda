@@ -6,7 +6,7 @@
  * a session-blind target page trusts it and paints the visitor as anonymous.
  */
 
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VerifyEmail } from '../../../src/components/auth/VerifyEmail.client';
 
@@ -14,10 +14,12 @@ vi.mock('../../../src/components/auth/VerifyEmail.module.css', () => ({
     default: new Proxy({} as Record<string, string>, { get: (_t, prop) => String(prop) })
 }));
 
-vi.mock('../../../src/lib/i18n', () => {
-    const t = (key: string, fallback?: string): string => fallback ?? key;
-    return { createTranslations: () => ({ t }) };
-});
+// Like the real `createTranslations`, every call returns a NEW `t` function.
+vi.mock('../../../src/lib/i18n', () => ({
+    createTranslations: () => ({
+        t: (key: string, fallback?: string): string => fallback ?? key
+    })
+}));
 
 const verifyEmailMock = vi.fn();
 vi.mock('../../../src/lib/auth-client', () => ({
@@ -73,5 +75,33 @@ describe('VerifyEmail invalidates the cached /auth/me snapshot (HOS-1206)', () =
         // Assert
         await findByText(/INVALID_TOKEN|verificación falló/);
         expect(sessionStorage.getItem('authMeSnapshot')).toBe(GUEST_SNAPSHOT);
+    });
+
+    it('posts the token exactly once however often the island re-renders (HOS-3198)', async () => {
+        // Arrange: a consumed token is rejected on the second post, so a re-run
+        // of the effect would flip a verified email to the error state.
+        verifyEmailMock
+            .mockResolvedValueOnce({ data: { status: true } })
+            .mockResolvedValue({ error: { message: 'INVALID_TOKEN' } });
+
+        // Act
+        const view = renderIsland();
+        for (let tick = 0; tick < 5; tick++) {
+            view.rerender(
+                <VerifyEmail
+                    locale="es"
+                    token="tok-123"
+                    redirectTo="/es/alojamientos/"
+                    redirectDelay={60_000}
+                />
+            );
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+        }
+
+        // Assert
+        expect(verifyEmailMock).toHaveBeenCalledTimes(1);
+        expect(view.queryByText(/INVALID_TOKEN|verificación falló/)).toBeNull();
     });
 });

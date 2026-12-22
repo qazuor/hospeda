@@ -309,3 +309,37 @@ describe('HOS-754 — limit toast message uses the CLDR plural entry, not the ge
         );
     });
 });
+
+describe('HOS-3194 — the guest-list limit talks about the capacity, not sign-ups', () => {
+    it('never claims the owner already has as many guests as the cap', () => {
+        // The API sends `currentCount = requested - 1` for a capacity request, so a request of
+        // 101 against a cap of 100 used to read «Ya tenés 100 de 100 invitados».
+        const payload = buildLimitReachedPayloadFromDetails({
+            details: {
+                limitKey: 'max_venue_guest_list_size',
+                currentCount: 100,
+                maxAllowed: 100
+            },
+            locale: 'es'
+        });
+
+        expect(payload.message).toContain('100');
+        expect(payload.message).not.toContain('Ya tenés');
+        expect(payload.message).toContain('cupo');
+    });
+
+    it('speaks about the capacity in en and pt too', () => {
+        for (const locale of ['en', 'pt'] as const) {
+            const payload = buildLimitReachedPayloadFromDetails({
+                details: {
+                    limitKey: 'max_venue_guest_list_size',
+                    currentCount: 10,
+                    maxAllowed: 10
+                },
+                locale
+            });
+            expect(payload.message).toContain('10');
+            expect(payload.message).toMatch(/capacity|capacidade/);
+        }
+    });
+});

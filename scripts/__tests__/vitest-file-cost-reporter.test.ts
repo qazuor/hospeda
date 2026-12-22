@@ -11,7 +11,8 @@ import {
     FILE_COSTS_NAME,
     type FileCostPhases,
     FileCostReporter,
-    fileCostMs
+    fileCostMs,
+    IN_FLIGHT_NAME
 } from '../ci/vitest-file-cost-reporter';
 
 const phases = (overrides: Partial<FileCostPhases> = {}): FileCostPhases => ({
@@ -92,5 +93,78 @@ describe('FileCostReporter', () => {
 
         // Assert
         expect(existsSync(join(root, FILE_COSTS_DIR))).toBe(false);
+    });
+});
+
+describe('FileCostReporter in-flight tracking (HOS-2802 AC-F1-9)', () => {
+    let root: string | undefined;
+    afterEach(() => {
+        if (root) rmSync(root, { recursive: true, force: true });
+        root = undefined;
+    });
+
+    const setup = (): { reporter: FileCostReporter; read: () => string; dir: string } => {
+        root = mkdtempSync(join(tmpdir(), 'in-flight-'));
+        const reporter = new FileCostReporter();
+        reporter.onInit({ config: { root } } as unknown as Vitest);
+        const dir = root;
+        return {
+            reporter,
+            dir,
+            read: () => readFileSync(join(dir, FILE_COSTS_DIR, IN_FLIGHT_NAME), 'utf8')
+        };
+    };
+
+    it('lists started modules, relative to the root and sorted', () => {
+        // Arrange
+        const { reporter, read, dir } = setup();
+
+        // Act
+        reporter.onTestModuleStart(moduleOf(`${dir}/test/b.test.ts`, phases()));
+        reporter.onTestModuleStart(moduleOf(`${dir}/test/a.test.ts`, phases()));
+
+        // Assert
+        expect(read()).toBe('test/a.test.ts\ntest/b.test.ts\n');
+    });
+
+    it('drops a module when it ends and leaves an empty file when none is left', () => {
+        // Arrange
+        const { reporter, read, dir } = setup();
+        const a = moduleOf(`${dir}/test/a.test.ts`, phases());
+        const b = moduleOf(`${dir}/test/b.test.ts`, phases());
+        reporter.onTestModuleStart(a);
+        reporter.onTestModuleStart(b);
+
+        // Act
+        reporter.onTestModuleEnd(a);
+        const afterFirst = read();
+        reporter.onTestModuleEnd(b);
+
+        // Assert
+        expect(afterFirst).toBe('test/b.test.ts\n');
+        expect(read()).toBe('');
+    });
+
+    it('is on disk before the run ends (a cut job never reaches onTestRunEnd)', () => {
+        // Arrange
+        const { reporter, read, dir } = setup();
+
+        // Act
+        reporter.onTestModuleStart(moduleOf(`${dir}/test/stuck.test.ts`, phases()));
+
+        // Assert
+        expect(read()).toBe('test/stuck.test.ts\n');
+    });
+
+    it('removes the file when the run ends', () => {
+        // Arrange
+        const { reporter, dir } = setup();
+        reporter.onTestModuleStart(moduleOf(`${dir}/test/a.test.ts`, phases()));
+
+        // Act
+        reporter.onTestRunEnd();
+
+        // Assert
+        expect(existsSync(join(dir, FILE_COSTS_DIR, IN_FLIGHT_NAME))).toBe(false);
     });
 });

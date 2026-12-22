@@ -12,11 +12,22 @@
  */
 
 import { getDb } from '@repo/db';
-import type { I18nText, TranslationMeta } from '@repo/schemas';
-import { I18nTextSchema, TranslationMetaSchema, VenueEntryNoteI18nSchema } from '@repo/schemas';
+import type { I18nText, SeoI18n, TranslationMeta } from '@repo/schemas';
+import {
+    I18nTextSchema,
+    SeoI18nSchema,
+    TranslationMetaSchema,
+    VenueEntryNoteI18nSchema
+} from '@repo/schemas';
 import { eq } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import { apiLogger } from '../../utils/logger.js';
+import {
+    isSeoTranslatableField,
+    isSeoTranslatedLocale,
+    mergeSeoI18nValue,
+    SEO_I18N_COLUMN
+} from './seo-translation-fields.js';
 import {
     type ContentLocale,
     getEntityTable,
@@ -94,7 +105,12 @@ function columnSchemaFor(column: string): typeof I18nTextSchema {
  * - every written column is validated with its Zod schema and the merged metadata
  *   with `TranslationMetaSchema` before the update; a failure throws and nothing
  *   is written;
- * - when no pair ends up written, no UPDATE is issued.
+ * - when no pair ends up written, no UPDATE is issued;
+ * - SEO pairs (`seoTitle` / `seoDescription`, HOS-3189) write into
+ *   `seoI18n.<locale>.<key>`, keeping the other locale and the other key as
+ *   stored. They accept only `en` / `pt`, are never mirrored (the Spanish
+ *   source lives in `seo`), and the merged value is gated by `SeoI18nSchema`,
+ *   so an out-of-bounds title or description throws and nothing is written.
  *
  * @param input - Entity, pair writes and optional Spanish mirror.
  * @returns The written and skipped pairs and whether the row exists.
@@ -111,6 +127,11 @@ export async function writeTranslationPairs(
         if (!columnMap[write.field]) {
             throw new Error(
                 `translation-pair-writer: field "${write.field}" is not translatable for ${entityType}`
+            );
+        }
+        if (isSeoTranslatableField(write.field) && !isSeoTranslatedLocale(write.locale)) {
+            throw new Error(
+                `translation-pair-writer: SEO field "${write.field}" has no "${write.locale}" translation (the Spanish source lives in seo)`
             );
         }
     }
@@ -140,6 +161,7 @@ export async function writeTranslationPairs(
         const storedMeta = (stored.translationMeta as TranslationMeta | null) ?? {};
         const nextMeta: TranslationMeta = { ...storedMeta };
         const nextColumns = new Map<string, I18nText>();
+        let nextSeoI18n: SeoI18n | undefined;
         const written: TranslationPairRef[] = [];
         const skippedManual: TranslationPairRef[] = [];
         const translatedAt = new Date().toISOString();
@@ -156,18 +178,27 @@ export async function writeTranslationPairs(
                 continue;
             }
 
-            const column = columnMap[field] as string;
-            const current = nextColumns.get(column) ?? {
-                es: (stored[column] as I18nText | null)?.es ?? '',
-                en: (stored[column] as I18nText | null)?.en ?? '',
-                pt: (stored[column] as I18nText | null)?.pt ?? ''
-            };
-            const mirrored = sourceMirror?.[field];
-            nextColumns.set(column, {
-                ...current,
-                [sourceLocale]: mirrored ?? current[sourceLocale],
-                [locale]: write.value
-            });
+            if (isSeoTranslatableField(field) && isSeoTranslatedLocale(locale)) {
+                nextSeoI18n = mergeSeoI18nValue({
+                    current: nextSeoI18n ?? (stored[SEO_I18N_COLUMN] as SeoI18n | null),
+                    field,
+                    locale,
+                    value: write.value
+                }).seoI18n;
+            } else {
+                const column = columnMap[field] as string;
+                const current = nextColumns.get(column) ?? {
+                    es: (stored[column] as I18nText | null)?.es ?? '',
+                    en: (stored[column] as I18nText | null)?.en ?? '',
+                    pt: (stored[column] as I18nText | null)?.pt ?? ''
+                };
+                const mirrored = sourceMirror?.[field];
+                nextColumns.set(column, {
+                    ...current,
+                    [sourceLocale]: mirrored ?? current[sourceLocale],
+                    [locale]: write.value
+                });
+            }
 
             nextMeta[field] = {
                 ...(nextMeta[field] ?? {}),
@@ -198,6 +229,15 @@ export async function writeTranslationPairs(
                 );
             }
             updateSet[column] = parsed.data;
+        }
+        if (nextSeoI18n !== undefined) {
+            const parsedSeo = SeoI18nSchema.safeParse(nextSeoI18n);
+            if (!parsedSeo.success) {
+                throw new Error(
+                    `translation-pair-writer: refusing to persist malformed seoI18n (${entityType}/${entityId}): ${parsedSeo.error.message}`
+                );
+            }
+            updateSet[SEO_I18N_COLUMN] = parsedSeo.data;
         }
         const parsedMeta = TranslationMetaSchema.safeParse(nextMeta);
         if (!parsedMeta.success) {

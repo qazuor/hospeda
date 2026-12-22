@@ -126,7 +126,15 @@
         },
         "venueEvents": {
             "title": "Agenda del local",
-            "weekly": "Todos los {{weekday}}",
+            "weekly": {
+                "sunday": "Todos los domingos",
+                "monday": "Todos los lunes",
+                "tuesday": "Todos los martes",
+                "wednesday": "Todos los miércoles",
+                "thursday": "Todos los jueves",
+                "friday": "Todos los viernes",
+                "saturday": "Todos los sábados"
+            },
             "range": "{{when}}, {{start}} a {{end}}",
             "fromOnly": "{{when}}, desde las {{start}}",
             "buyTicket": "Comprar entrada",
@@ -867,6 +875,7 @@
                 "checkIn": "Marcar asistencia",
                 "noShow": "Marcar ausencia"
             },
+            "tooEarly": "La asistencia se marca desde el día de la reserva.",
             "reason": {
                 "label": "Motivo (opcional, lo ve el cliente)",
                 "confirmReject": "Confirmar rechazo",
@@ -958,6 +967,7 @@
             "checkIn": "Marcar entrada",
             "noShow": "No vino",
             "cancel": "Cancelar",
+            "tooEarly": "La entrada se marca desde el día del evento.",
             "actionError": "No pudimos actualizar la reserva.",
             "empty": "Todavía no hay anotados para esta fecha.",
             "noShowCount": "Ausencias registradas en tu local: {{count}}. Solo las ves vos.",
@@ -1001,6 +1011,9 @@
             "alreadyMember": "Ya confirmaste que vas a este grupo.",
             "full": "Este grupo ya está completo.",
             "unavailable": "Este link ya no está disponible.",
+            "closedTitle": "Este link está cerrado",
+            "closedDescription": "Quien armó el grupo cerró el link de invitación, así que ya no se puede confirmar desde acá. Pedile que te pase uno nuevo si querés sumarte.",
+            "closedBack": "Ir al inicio",
             "signInHint": "Si no iniciaste sesión, te pedimos que lo hagas y volvés acá.",
             "error": "No pudimos confirmar. Probá de nuevo."
         },

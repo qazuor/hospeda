@@ -426,9 +426,9 @@
             "cta": "Ver mi suscripción"
         },
         "max_venue_guest_list_size": {
-            "title": "Llegaste al límite de la lista de invitados",
-            "message_one": "Ya tenés {{currentCount}} de {{maxAllowed}} invitado en la lista. Para sumar otro, liberá un lugar o cambiá de plan.",
-            "message_other": "Ya tenés {{currentCount}} de {{maxAllowed}} invitados en la lista. Para sumar otro, liberá un lugar o cambiá de plan.",
+            "title": "El cupo supera el máximo de tu plan",
+            "message_one": "El cupo de tu plan llega hasta {{maxAllowed}} invitado por fecha. Para abrir una lista más grande, cambiá de plan.",
+            "message_other": "El cupo de tu plan llega hasta {{maxAllowed}} invitados por fecha. Para abrir una lista más grande, cambiá de plan.",
             "cta": "Ver mi suscripción"
         },
         "max_experience_departures": {

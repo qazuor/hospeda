@@ -288,3 +288,18 @@ export type FilterAction =
 
 /** Dispatch function type for the filter reducer. */
 export type FilterDispatch = Dispatch<FilterAction>;
+
+/**
+ * A filter that is active in the URL but has no control in the sidebar
+ * (HOS-3197), for example `maxGuests` or `currency` on the accommodations
+ * listing. The page resolves the label; the sidebar lists it as a removable
+ * chip, counts it as an active filter and keeps its params in the URL it builds.
+ */
+export interface PassthroughFilter {
+    /** Stable identifier, unique within the sidebar. */
+    readonly id: string;
+    /** Already-translated chip label. */
+    readonly label: string;
+    /** URL params this filter owns, with their current values. */
+    readonly params: Readonly<Record<string, string>>;
+}

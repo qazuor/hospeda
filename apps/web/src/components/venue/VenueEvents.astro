@@ -130,10 +130,9 @@ const WEEKDAY_I18N_KEYS = [
 function resolveWhen(event: VenueEvent): string {
     if (event.recurrence === 'weekly' && event.weekday !== null) {
         const dayKey = WEEKDAY_I18N_KEYS[event.weekday] ?? 'monday';
-        const weekdayLabel = t(`venue.detail.openingHours.${dayKey}`, dayKey);
-        return t('venue.detail.venueEvents.weekly', 'Todos los {{weekday}}', {
-            weekday: weekdayLabel
-        });
+        // One full phrase per weekday and locale ("Todos los sábados"): agreement and
+        // case are the translator's, never built by concatenating a day name.
+        return t(`venue.detail.venueEvents.weekly.${dayKey}`, dayKey);
     }
 
     if (event.date) {

@@ -87,6 +87,9 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
         entitlementKey: EntitlementKeyEnum.VENUE_RESERVATIONS
     });
     const [date, setDate] = useState(() => arDateOf({ instant: new Date() }));
+    // Attendance is only marked from the reservation day on (Argentina time); the API refuses it
+    // earlier with `TOO_EARLY_TO_MARK`.
+    const beforeServiceDay = date > arDateOf({ instant: new Date() });
     const [state, setState] = useState<LoadState>({ kind: 'loading' });
     const [busyId, setBusyId] = useState<string | null>(null);
     /** The row and action waiting for its optional reason (reject, cancel). */
@@ -376,7 +379,11 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
                                                                     ? 'primary'
                                                                     : 'secondary'
                                                             }
-                                                            disabled={busy}
+                                                            disabled={
+                                                                busy ||
+                                                                (action === 'check-in' &&
+                                                                    beforeServiceDay)
+                                                            }
                                                             onClick={() =>
                                                                 onAction(reservation, action)
                                                             }
@@ -386,6 +393,12 @@ export function VenueReservationsPanel({ venueId, locale }: VenueReservationsPan
                                                             )}
                                                         </Button>
                                                     ))}
+                                                    {beforeServiceDay &&
+                                                    actions.includes('check-in') ? (
+                                                        <p className={styles.reason}>
+                                                            {t('venue.reservations.panel.tooEarly')}
+                                                        </p>
+                                                    ) : null}
                                                 </div>
                                             )
                                         )}

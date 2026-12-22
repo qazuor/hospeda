@@ -46,7 +46,7 @@ covers:
   - "file:apps/web/src/components/venue/VenueGuestListTable.client.tsx"
   - "file:apps/web/src/components/venue/VenueGuestListSignup.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-21"
+reviewedAt: "2026-12-22"
 ---
 
 ## Qué podés hacer
@@ -61,7 +61,7 @@ Vos ves el nombre y cuántas personas van. Nunca ves el email de nadie.
 2. En la misma página, abrí la pestaña «Lista de invitados» y activá la lista del evento.
 3. Cargá el cupo en personas, cuántos minutos antes del comienzo se cierra la lista y el máximo de acompañantes por persona. Tocá «Guardar lista».
 4. Cuando alguien se anota, aparece en la tabla de su fecha. En un evento semanal elegís la fecha que querés ver.
-5. La noche del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una reserva.
+5. Desde el día del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una reserva.
 6. Para llevar la lista a la puerta, tocá «Exportar CSV».
 
 ## Qué esperar

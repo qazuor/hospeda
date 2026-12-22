@@ -13,7 +13,15 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, DataList, ErrorState, ListRow, StatusPill } from '@/components/account/ui';
+import {
+    Alert,
+    Button,
+    DataList,
+    ErrorState,
+    ListRow,
+    StatusPill,
+    useConfirm
+} from '@/components/account/ui';
 import { translateApiError } from '@/lib/api-errors';
 import { formatDate } from '@/lib/format-utils';
 import { parseCalendarDate } from '@/lib/host/benefit-usage-view';
@@ -58,6 +66,7 @@ export function MyGroupMemberships({ locale }: MyGroupMembershipsProps) {
         null
     );
     const [now] = useState(() => new Date());
+    const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
 
     const reload = useCallback(async () => {
         setLoad('loading');
@@ -75,6 +84,13 @@ export function MyGroupMemberships({ locale }: MyGroupMembershipsProps) {
     }, [reload]);
 
     const handleLeave = async (membership: GroupMembership) => {
+        // In-page confirmation: leaving tells the organizer they lost a member.
+        const confirmed = await askConfirm({
+            title: t('account.groups.leaveConfirmTitle'),
+            description: t('account.groups.leaveConfirmDescription'),
+            confirmLabel: t('account.groups.leaveConfirmAction')
+        });
+        if (!confirmed) return;
         setBusyId(membership.id);
         setMessage(null);
         const result = await leaveGroup({ membershipId: membership.id });
@@ -194,6 +210,7 @@ export function MyGroupMemberships({ locale }: MyGroupMembershipsProps) {
                     );
                 })}
             </DataList>
+            {confirmDialog}
         </div>
     );
 }

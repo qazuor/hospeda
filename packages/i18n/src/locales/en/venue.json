@@ -126,7 +126,15 @@
         },
         "venueEvents": {
             "title": "Venue schedule",
-            "weekly": "Every {{weekday}}",
+            "weekly": {
+                "sunday": "Every Sunday",
+                "monday": "Every Monday",
+                "tuesday": "Every Tuesday",
+                "wednesday": "Every Wednesday",
+                "thursday": "Every Thursday",
+                "friday": "Every Friday",
+                "saturday": "Every Saturday"
+            },
             "range": "{{when}}, {{start}} to {{end}}",
             "fromOnly": "{{when}}, from {{start}}",
             "buyTicket": "Buy tickets",
@@ -867,6 +875,7 @@
                 "checkIn": "Mark attended",
                 "noShow": "Mark no-show"
             },
+            "tooEarly": "Attendance can be marked from the day of the booking.",
             "reason": {
                 "label": "Reason (optional, the guest sees it)",
                 "confirmReject": "Confirm rejection",
@@ -958,6 +967,7 @@
             "checkIn": "Check in",
             "noShow": "No-show",
             "cancel": "Cancel",
+            "tooEarly": "Check-in opens on the day of the event.",
             "actionError": "We could not update the reservation.",
             "empty": "Nobody has signed up for this date yet.",
             "noShowCount": "No-shows recorded at your venue: {{count}}. Only you can see them.",
@@ -1001,6 +1011,9 @@
             "alreadyMember": "You already confirmed you're coming to this group.",
             "full": "This group is already full.",
             "unavailable": "This link is no longer available.",
+            "closedTitle": "This link is closed",
+            "closedDescription": "Whoever set up the group closed the invitation link, so it can no longer be confirmed from here. Ask them for a new one if you still want to join.",
+            "closedBack": "Go to the home page",
             "signInHint": "If you're not signed in, we'll ask you to sign in and bring you back here.",
             "error": "We couldn't confirm. Please try again."
         },

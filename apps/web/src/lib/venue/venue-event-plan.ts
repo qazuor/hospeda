@@ -28,19 +28,32 @@ export function isActiveEventCapReached(input: {
     );
 }
 
-/** Decide whether an inactive row may be switched on without exceeding a plan rule. */
+/**
+ * Whether a weekly row cannot be live under the current plan: the plan has no recurrence, or the
+ * API flagged the stored row as a draft by plan. Such a row consumes no slot and is not published,
+ * whatever its stored `isActive` says.
+ */
+export function isWeeklyBlockedByPlan(input: {
+    readonly entry: EventDraft;
+    readonly recurrenceAllowed: boolean;
+}): boolean {
+    return (
+        input.entry.recurrence === 'weekly' &&
+        (!input.recurrenceAllowed || input.entry.isDraftByPlan === true)
+    );
+}
+
+/**
+ * Decide whether a row may be switched on without exceeding a plan rule. A weekly row the plan
+ * cannot run is blocked even when its stored flag is on, so the switch never shows it as live.
+ */
 export function resolveVenueEventActivationBlock(input: {
     readonly entry: EventDraft;
     readonly activeCount: number;
     readonly maxActiveEvents: number;
     readonly recurrenceAllowed: boolean;
 }): VenueEventActivationBlock {
+    if (isWeeklyBlockedByPlan(input)) return 'recurrence';
     if (input.entry.isActive) return null;
-    if (
-        input.entry.recurrence === 'weekly' &&
-        (!input.recurrenceAllowed || input.entry.isDraftByPlan)
-    ) {
-        return 'recurrence';
-    }
     return isActiveEventCapReached(input) ? 'limit' : null;
 }

@@ -343,7 +343,9 @@
             "description": "Descripción",
             "richDescription": "Descripción (rica)",
             "title": "Título",
-            "content": "Contenido"
+            "content": "Contenido",
+            "seoTitle": "Título SEO",
+            "seoDescription": "Descripción SEO"
         },
         "error": {
             "TRANSLATION_FAILED": "Error al traducir. El contenido en español no fue modificado.",

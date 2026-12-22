@@ -3048,6 +3048,11 @@
                 "required": "El resultado exitoso es obligatorio"
             }
         },
+        "departure": {
+            "startsAt": {
+                "past": "A departure cannot be created with a past date"
+            }
+        },
         "durationMinutes": {
             "int": "The duration must be a whole number of minutes",
             "max": "The duration cannot exceed {{max}} minutes",
@@ -3905,11 +3910,13 @@
             "required": "El título es obligatorio"
         },
         "validFrom": {
+            "invalidYear": "The start date has an invalid year (use 4 digits)",
             "required": "La fecha de inicio es obligatoria"
         },
         "validUntil": {
             "beforeValidFrom": "The end date must be after the start date",
-            "invalid": "La fecha de fin no es válida"
+            "invalid": "La fecha de fin no es válida",
+            "invalidYear": "The end date has an invalid year (use 4 digits)"
         },
         "window": {
             "duplicateWeekday": "Do not repeat days in the weekly window",

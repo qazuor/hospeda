@@ -1,5 +1,5 @@
 {
-  "contentHash": "aa6719177a6271cc562a96a756d7ed3217ccd288d80988e49097258227ec9563",
+  "contentHash": "7619a04c5c56feb86328ac91e63efff10c146b945fedc20d7e27b819f1004ef2",
   "locales": {
     "es": [
       {
@@ -2440,7 +2440,7 @@
           "listing-stats",
           "venue-followers"
         ],
-        "reviewedAt": "2026-12-21",
+        "reviewedAt": "2026-12-22",
         "sections": {
           "canDo": "Abrir una lista de invitados en un evento de tu agenda, para que tus clientes se anoten desde la ficha de tu comercio. Es una función de los comercios de noche: no está disponible para los que solo son gastronómicos.\n\nVos ves el nombre y cuántas personas van. Nunca ves el email de nadie.",
           "expect": "- El cupo cuenta personas, no reservas: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.\n- La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».\n- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.\n- La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.\n- Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.\n- Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.\n- La lista no descuenta lugares de tus reservas: tiene su propio cupo.\n- El contador de ausencias de tu comercio es solo tuyo y es informativo: no bloquea a nadie ni cambia nada solo.\n- Los nombres de las personas se borran noventa días después de la fecha del evento. Si exportás la lista, guardá el archivo por tu cuenta antes de ese plazo.",
@@ -2451,7 +2451,7 @@
               "En la misma página, abrí la pestaña «Lista de invitados» y activá la lista del evento.",
               "Cargá el cupo en personas, cuántos minutos antes del comienzo se cierra la lista y el máximo de acompañantes por persona. Tocá «Guardar lista».",
               "Cuando alguien se anota, aparece en la tabla de su fecha. En un evento semanal elegís la fecha que querés ver.",
-              "La noche del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una reserva.",
+              "Desde el día del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una reserva.",
               "Para llevar la lista a la puerta, tocá «Exportar CSV»."
             ]
           },
@@ -2510,7 +2510,7 @@
           "owner-promotions",
           "venue-groups-birthday"
         ],
-        "reviewedAt": "2026-12-20",
+        "reviewedAt": "2026-12-22",
         "sections": {
           "canDo": "Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector reservado (si es de noche) y responderlos desde tu cuenta. Primero definís el aforo en {{link:section:venue:reservas|la sección «Reservas» del editor}}. Después atendés los pedidos en la página «Reservas» de tu local, que abrís desde las herramientas de la ficha.",
           "expect": "- Es un pedido, no una confirmación automática: el cliente ve que tenés un día para responder. Si no respondés a tiempo, el pedido vence solo y el cliente recibe un correo.\n- Los pedidos pendientes también ocupan lugar en el aforo de esa noche, para que no te lleguen más personas de las que podés recibir.\n- Los clientes piden con unas horas de anticipación y hasta dos meses antes. Pueden cancelar hasta dos horas antes de la llegada, y vos podés cancelar cuando quieras.\n- De cada cliente ves el nombre y el teléfono que dejó, la cantidad de personas, una nota y un código corto. No ves su correo.\n- Junto a cada cliente ves cuántas veces se marcó su ausencia en tu local. Es solo informativo: no bloquea nada.\n- Las reservas ya recibidas siguen siendo tuyas aunque tu plan cambie: podés aceptarlas, cancelarlas o marcarlas.\n- Si tu plan lo incluye, también podés aceptar reservas de grupo y mostrar un beneficio de cumpleaños: mirá {{article:venue-groups-birthday|reservas de grupo y beneficio de cumpleaños}}.\n- Pasados unos tres meses de la fecha de la reserva, los datos personales del cliente se borran.",
@@ -2520,7 +2520,7 @@
               "En la sección «Reservas» del editor cargá cuántas personas podés recibir por noche (un solo número para todo el local) y dejá activado «Recibir solicitudes de reserva». Guardá.",
               "Cuando entra un pedido te llega un correo. Abrí la página «Reservas» de tu local y elegí el día: ves los pedidos agrupados por hora de llegada y cuántos están pendientes.",
               "En cada pedido pendiente tocá «Aceptar» o «Rechazar». Al rechazar podés escribir un motivo, que es opcional y lo ve el cliente.",
-              "Cuando el cliente llega, marcá «Marcar asistencia». Si no se presenta, marcá «Marcar ausencia».",
+              "Cuando el cliente llega, marcá «Marcar asistencia». Se habilita desde el día de la reserva, no antes. Si no se presenta, marcá «Marcar ausencia».",
               "Si necesitás anular una reserva, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo."
             ]
           },

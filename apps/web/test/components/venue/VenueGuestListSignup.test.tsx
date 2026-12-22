@@ -226,7 +226,7 @@ describe('VenueGuestListSignup submit', () => {
         mockGet.mockResolvedValue(OPEN_STATUS);
         mockPost.mockResolvedValue({
             ok: false,
-            error: { status: 409, message: 'full', code: 'ALREADY_EXISTS', reason: 'LIST_FULL' }
+            error: { status: 409, message: 'full', code: 'LIST_FULL', reason: 'LIST_FULL' }
         });
         renderIsland();
 
