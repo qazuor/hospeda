@@ -193,8 +193,15 @@ function readdirPosts(): (readonly [string, string])[] {
         .map((file) => [file, readFileSync(path.join(POSTS_DIR, file), 'utf-8')] as const);
 }
 
-/** In-memory stand-in for the drizzle calls 0248 makes, evaluating the params it sends. */
-function buildCtx(rows: Map<string, { content: string }>) {
+/**
+ * In-memory stand-in for the drizzle calls 0248 makes, evaluating the params it sends.
+ * `afterRead` runs right after a row is read, to simulate another process editing it
+ * between the read and the conditional write.
+ */
+function buildCtx(
+    rows: Map<string, { content: string }>,
+    afterRead?: (slug: string, row: { content: string }) => void
+) {
     const audit: string[] = [];
     const select = () => ({
         from: () => ({
@@ -202,7 +209,10 @@ function buildCtx(rows: Map<string, { content: string }>) {
                 limit: async () => {
                     const [slug] = dialect.sqlToQuery(condition).params as string[];
                     const row = rows.get(String(slug));
-                    return row ? [structuredClone(row)] : [];
+                    if (!row) return [];
+                    const read = structuredClone(row);
+                    afterRead?.(String(slug), row);
+                    return [read];
                 }
             })
         })
@@ -296,6 +306,23 @@ describe('HOS-3187 demo post facts: up()', () => {
 
         // Assert
         expect(post.content).toBe(`Nota del editor. ${readPost(slug).content} Texto agregado.`);
+    });
+
+    it('counts nothing when another process edits the post between the read and the write', async () => {
+        // Arrange
+        const rows = seedRows();
+        const concurrent = 'Editado por otro proceso mientras corría la migración.';
+        const { ctx, update } = buildCtx(rows, (_slug, row) => {
+            row.content = concurrent;
+        });
+
+        // Act
+        const result = await up(ctx);
+
+        // Assert
+        expect(update).toHaveBeenCalledTimes(Object.keys(POST_FILES).length);
+        for (const row of rows.values()) expect(row.content).toBe(concurrent);
+        expect(result.counts).toEqual({ fragmentsUpdated: 0 });
     });
 
     it('writes nothing where the demo posts do not exist (production)', async () => {

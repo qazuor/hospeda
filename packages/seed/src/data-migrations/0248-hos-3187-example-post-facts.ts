@@ -27,8 +27,8 @@
  */
 import { posts } from '@repo/db/schemas';
 import { and, eq } from 'drizzle-orm';
-import { applyFragmentFixes } from './0240-hos-3151-stale-facts.js';
 import payload from './data/0248-hos-3187-example-post-facts.json';
+import { applyFragmentFixes } from './helpers/fragmentFixes.js';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 /** Ledger identity: a non-destructive text correction whose baseline is already corrected. */
