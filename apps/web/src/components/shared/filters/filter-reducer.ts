@@ -5,7 +5,12 @@
  */
 
 import { canonicalizeFacetValues } from '@/lib/filters/canonical-facet-order';
-import type { FilterAction, FilterGroup, FilterState } from './filter-types/filter.types';
+import type {
+    FilterAction,
+    FilterGroup,
+    FilterState,
+    PassthroughFilter
+} from './filter-types/filter.types';
 
 // --- Reducer ---
 
@@ -507,6 +512,27 @@ export function buildParamsFromState({
                     params.set('radius', String(value.radius));
                 }
             }
+        }
+    }
+    return params;
+}
+
+/**
+ * Writes the params owned by the still-active passthrough filters (HOS-3197)
+ * into a params object built from the sidebar state. The state builder knows
+ * nothing about them, so without this step the first sidebar interaction would
+ * silently drop every URL filter that has no control.
+ */
+export function applyPassthroughParams({
+    params,
+    passthrough
+}: {
+    readonly params: URLSearchParams;
+    readonly passthrough: readonly PassthroughFilter[];
+}): URLSearchParams {
+    for (const filter of passthrough) {
+        for (const [key, value] of Object.entries(filter.params)) {
+            params.set(key, value);
         }
     }
     return params;

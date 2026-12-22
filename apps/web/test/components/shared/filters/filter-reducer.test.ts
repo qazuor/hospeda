@@ -24,6 +24,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+    applyPassthroughParams,
     buildParamsFromState,
     filterReducer,
     groupActiveCount,
@@ -33,7 +34,8 @@ import {
 import type {
     FilterGroup,
     FilterState,
-    GeoRadiusFilterConfig
+    GeoRadiusFilterConfig,
+    PassthroughFilter
 } from '@/components/shared/filters/filter-types/filter.types';
 
 function makeState(overrides: Partial<FilterState> = {}): FilterState {
@@ -578,5 +580,21 @@ describe('filter-reducer — guest stepper pristine-load leak (BETA-161)', () =>
         const params = buildParamsFromState({ state: nextState, filters });
 
         expect(params.get('adults')).toBe('3');
+    });
+});
+
+const PASSTHROUGH_FILTERS: readonly PassthroughFilter[] = [
+    { id: 'maxGuests', label: 'Hasta 4 huéspedes', params: { maxGuests: '4' } },
+    { id: 'currency', label: 'Moneda: ARS', params: { currency: 'ARS' } }
+];
+
+describe('applyPassthroughParams', () => {
+    it('writes every owned param onto the params object', () => {
+        const params = applyPassthroughParams({
+            params: new URLSearchParams('q=casa'),
+            passthrough: PASSTHROUGH_FILTERS
+        });
+
+        expect(params.toString()).toBe('q=casa&maxGuests=4&currency=ARS');
     });
 });
