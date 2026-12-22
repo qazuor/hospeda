@@ -18,6 +18,10 @@
  *   model-emitted id resolution);
  * - `AttractionModel.findDestinationIdsBySlugs` (attraction constraint);
  * - `PointOfInterestModel.findDestinationIdsBySlugs` (POI constraint).
+ *
+ * Plus the other AI surface that hands destinations to a model: the Custom GPT
+ * social public data (`SocialPublicDataService.getPublicData`, behind
+ * `apps/api/src/routes/ai/social/public-data.ts`).
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -31,6 +35,7 @@ import {
     rDestinationAttraction,
     rDestinationPointOfInterest
 } from '@repo/db';
+import { SocialPublicDataService } from '@repo/service-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
     destinationRowExists,
@@ -241,6 +246,31 @@ describe('AI search chat destination lookups hide non-public destinations (HOS-3
             const byPoi = await new PointOfInterestModel().findDestinationIdsBySlugs([fx.poiSlug]);
             expect([...byAttraction].sort()).toEqual(expected);
             expect([...byPoi].sort()).toEqual(expected);
+        });
+    });
+
+    describe('Custom GPT social public data (SocialPublicDataService.getPublicData)', () => {
+        /** Destination ids the social public data returns for a name query. */
+        const destinationIdsFor = async (query: string): Promise<string[]> => {
+            const result = await new SocialPublicDataService().getPublicData({ query });
+            expect(result.error).toBeUndefined();
+            return (result.data?.items ?? [])
+                .filter((item) => item.entityType === 'DESTINATION')
+                .map((item) => item.id);
+        };
+
+        it('returns the public city (control)', async () => {
+            expect(await destinationIdsFor(fx.publicCity.name)).toContain(fx.publicCity.id);
+        });
+
+        it('never returns a destination in moderation', async () => {
+            expect(await destinationIdsFor(fx.pendingCity.name)).not.toContain(fx.pendingCity.id);
+        });
+
+        it('never returns a city under a hidden department', async () => {
+            expect(await destinationIdsFor(fx.cityUnderHidden.name)).not.toContain(
+                fx.cityUnderHidden.id
+            );
         });
     });
 });
