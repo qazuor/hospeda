@@ -66,7 +66,9 @@ export function TranslationOverrideModal({
         description: t('admin-common.aiTranslate.field.description'),
         richDescription: t('admin-common.aiTranslate.field.richDescription'),
         title: t('admin-common.aiTranslate.field.title'),
-        content: t('admin-common.aiTranslate.field.content')
+        content: t('admin-common.aiTranslate.field.content'),
+        seoTitle: t('admin-common.aiTranslate.field.seoTitle'),
+        seoDescription: t('admin-common.aiTranslate.field.seoDescription')
     };
     const fieldLabel = fieldLabels[fieldType] || fieldType;
 
