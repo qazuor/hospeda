@@ -93,13 +93,14 @@ export function PromoOfferItem({ item, locale, siteUrl }: PromoOfferItemProps) {
     const resolvedLocale = resolveAlertDigestLocale({ locale });
     const copy = getAlertDigestCopy({ locale });
     const discountLabel = formatDiscountLabel({ item, copy, locale });
-    const validUntilLabel = item.validUntil
-        ? (formatCalendarDate({
+    const validUntilDate = item.validUntil
+        ? formatCalendarDate({
               value: item.validUntil.toISOString(),
               locale: getAlertDigestFormatTag({ locale }),
               options: { day: 'numeric', month: 'long', year: 'numeric' }
-          }) ?? '')
-        : copy.noExpiry;
+          })
+        : null;
+    const validUntilText = validUntilDate ? copy.validUntil(validUntilDate) : copy.noExpiry;
     const ctaUrl = buildAlertDigestLink({
         siteUrl,
         locale: resolvedLocale,
@@ -115,11 +116,7 @@ export function PromoOfferItem({ item, locale, siteUrl }: PromoOfferItemProps) {
             <Text style={styles.itemTitle}>{item.accommodationName}</Text>
             <Text style={styles.promotionTitle}>{item.promotionTitle}</Text>
             <Text style={styles.discountBadge}>{discountLabel}</Text>
-            <Text style={styles.validUntil}>
-                {validUntilLabel === copy.noExpiry
-                    ? validUntilLabel
-                    : copy.validUntil(validUntilLabel)}
-            </Text>
+            <Text style={styles.validUntil}>{validUntilText}</Text>
             <Button
                 href={ctaUrl}
                 variant="secondary"
