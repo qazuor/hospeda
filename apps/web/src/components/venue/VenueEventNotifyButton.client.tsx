@@ -133,18 +133,30 @@ export function VenueEventNotifyButton({
         [venueId]
     );
 
-    // Time-dependent output only after the state resolved (post-mount), never during SSR.
-    // An existing subscription is judged as one made long ago: only the 2 h lead can end it.
-    const deliverable =
-        state.status === 'loading'
+    // The server is the authority for an existing subscription (HOS-3207): a sent or still
+    // pending reminder keeps "Te avisamos" and the cancel option; only an event the server
+    // flags as unsendable shows the note. A new offer is judged here, after mount (never
+    // during SSR), with the same predicate the API applies.
+    const flaggedUnsendable =
+        state.status === 'ready' && state.unsendableEventIds.includes(eventId);
+    const offer =
+        state.status === 'loading' || subscribed
             ? null
             : canReminderStillBeSent({
                   ...event,
                   now: new Date(),
-                  subscribedAt: subscribed ? new Date(0) : undefined,
                   notificationsEntitled: state.status !== 'unavailable'
               });
-    if (deliverable && !deliverable.sendable) {
+    const deliverable: { readonly sendable: false; readonly reason: string } | null =
+        state.status === 'unavailable'
+            ? { sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' }
+            : flaggedUnsendable
+              ? { sendable: false, reason: 'TOO_LATE' }
+              : offer && !offer.sendable
+                ? offer
+                : null;
+    if (state.status === 'missing') return null;
+    if (deliverable) {
         return (
             <div className={styles.root}>
                 <p
@@ -181,7 +193,6 @@ export function VenueEventNotifyButton({
             </div>
         );
     }
-    if (state.status === 'unavailable') return null;
 
     if (state.status === 'guest') {
         return (

@@ -31,12 +31,16 @@ export type VenueNotificationSnapshot =
     | { readonly status: 'guest' }
     /** The venue plan has no notifications today (a cached page outlived a downgrade): no button. */
     | { readonly status: 'unavailable' }
+    /** The venue is missing or not published (404 of the state call): no button at all. */
+    | { readonly status: 'missing' }
     /** The state could not be read: the buttons stay usable, the PUT is idempotent. */
     | { readonly status: 'error' }
     | {
           readonly status: 'ready';
           readonly following: boolean;
           readonly subscribedEventIds: readonly string[];
+          /** Subscribed events whose reminder will never be sent (HOS-3207, server verdict). */
+          readonly unsendableEventIds: readonly string[];
       };
 
 const LOADING: VenueNotificationSnapshot = { status: 'loading' };
@@ -98,16 +102,18 @@ export async function ensureVenueNotificationState({
                     next: {
                         status: 'ready',
                         following: state.following,
-                        subscribedEventIds: state.subscribedEventIds
+                        subscribedEventIds: state.subscribedEventIds,
+                        unsendableEventIds: state.unsendableEventIds ?? []
                     }
                 });
                 return;
             }
             const failure = classifyVenueNotificationFailure({ error: result.error });
             if (failure === 'sign-in') publish({ venueId, next: { status: 'guest' } });
-            else if (failure === 'unavailable' || failure === 'not-found') {
+            else if (failure === 'unavailable')
                 publish({ venueId, next: { status: 'unavailable' } });
-            } else publish({ venueId, next: { status: 'error' } });
+            else if (failure === 'not-found') publish({ venueId, next: { status: 'missing' } });
+            else publish({ venueId, next: { status: 'error' } });
         } catch {
             publish({ venueId, next: { status: 'error' } });
         } finally {
@@ -132,7 +138,8 @@ export function setVenueFollowing({
         next: {
             status: 'ready',
             following,
-            subscribedEventIds: current.status === 'ready' ? current.subscribedEventIds : []
+            subscribedEventIds: current.status === 'ready' ? current.subscribedEventIds : [],
+            unsendableEventIds: current.status === 'ready' ? current.unsendableEventIds : []
         }
     });
 }
@@ -155,7 +162,9 @@ export function setVenueEventSubscribed({
         next: {
             status: 'ready',
             following: base?.following ?? false,
-            subscribedEventIds: subscribed ? [...others, eventId] : others
+            subscribedEventIds: subscribed ? [...others, eventId] : others,
+            // A fresh PUT/DELETE settles the event: it is no longer "unsendable".
+            unsendableEventIds: (base?.unsendableEventIds ?? []).filter((id) => id !== eventId)
         }
     });
 }
