@@ -29,6 +29,7 @@ vi.mock('../translation-pair-writer.js', () => ({ writeTranslationPairs: vi.fn()
 const forUpdate = vi.fn();
 const limit = vi.fn();
 const fakeTx = {
+    execute: vi.fn().mockResolvedValue(undefined),
     select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({ for: forUpdate, limit })
@@ -155,6 +156,7 @@ describe('updateWithStaffSeoI18n', () => {
             }
         ]);
         expect((writeTranslationPairs as Mock).mock.calls[0]?.[0]?.tx).toBe(fakeTx);
+        expect(forUpdate).toHaveBeenCalledWith('update');
         expect(result.data).toMatchObject({ id: ID, ...reread });
     });
 
@@ -211,5 +213,26 @@ describe('updateWithStaffSeoI18n', () => {
 
         // Assert
         expect(writeTranslationPairs).not.toHaveBeenCalled();
+    });
+    it('fails instead of hanging when the update never finishes (a forgotten ctx)', async () => {
+        // Arrange: an update that waits forever, like one blocked on the row lock.
+        vi.useFakeTimers();
+        forUpdate.mockResolvedValueOnce([{ seoI18n: STORED }]);
+        const update = vi.fn().mockReturnValue(new Promise(() => {}));
+
+        // Act
+        const run = updateWithStaffSeoI18n({
+            entityType: 'destination',
+            entityId: ID,
+            body: { seoI18n: { en: { title: EN_TYPED_TITLE } } },
+            update
+        });
+        const assertion = expect(run).rejects.toThrow(/did its service.update receive ctx/);
+        await vi.advanceTimersByTimeAsync(10_000);
+
+        // Assert
+        await assertion;
+        expect(writeTranslationPairs).not.toHaveBeenCalled();
+        vi.useRealTimers();
     });
 });

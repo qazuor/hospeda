@@ -25,6 +25,18 @@
  *    transaction, and a failure anywhere rolls back both. Before HOS-3201 the
  *    meta was written after the update committed: if that write failed the
  *    column stayed saved WITHOUT meta, and a retry diffed to nothing.
+ *    The transaction sets `lock_timeout` for its own lock waits, and the
+ *    `update` callback is bounded in time: a callback that forgets `ctx` runs
+ *    its update on another connection, which waits on this row lock forever,
+ *    and that bound turns the hang into an error.
+ *
+ * Known limit: the services' `_afterUpdate` side effects (cache revalidation,
+ * the IndexNow `onEntityChange` notice, fire-and-forget translation) run
+ * inside the transaction, before the commit, and still fire if it later rolls
+ * back. Neither `withServiceTransaction` nor `BaseCrudService` has an
+ * after-commit hook; the revalidation is debounced and the notice coalesced,
+ * and the translation only fires for `name` / `summary` / `description`
+ * changes, which a SeoEditor body does not carry.
  *
  * A body without `seoI18n` takes the plain path: no transaction, no read.
  *
@@ -44,7 +56,7 @@ import {
     type ServiceOutput,
     withServiceTransaction
 } from '@repo/service-core';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import {
     mergeSeoI18nValue,
     readSeoSourceText,
@@ -72,6 +84,40 @@ export interface ChangedSeoPair {
 }
 
 const SEO_FIELDS = Object.keys(SEO_FIELD_KEYS) as readonly SeoTranslatableField[];
+
+/** `lock_timeout` of the SeoEditor transaction (HOS-3201). */
+const LOCK_TIMEOUT = '5s';
+
+/**
+ * How long the `update` callback may take before the transaction gives up
+ * (HOS-3201). `lock_timeout` cannot catch a callback that forgets `ctx`: its
+ * `service.update` runs on ANOTHER connection, waits on this transaction's row
+ * lock, and the waiting statement is not ours to time out. This transaction is
+ * idle meanwhile, so `statement_timeout` does not fire either. Without this
+ * bound the request hangs forever (measured).
+ */
+const UPDATE_JOIN_TIMEOUT_MS = 10_000;
+
+/** Rejects when `promise` takes longer than {@link UPDATE_JOIN_TIMEOUT_MS}. */
+async function boundUpdate<T>({ promise }: { readonly promise: Promise<T> }): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+            () =>
+                reject(
+                    new Error(
+                        `staff-seo-i18n-pairs: the update did not finish in ${UPDATE_JOIN_TIMEOUT_MS}ms; did its service.update receive ctx?`
+                    )
+                ),
+            UPDATE_JOIN_TIMEOUT_MS
+        );
+    });
+    try {
+        return await Promise.race([promise, timeout]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 /**
  * Lists the SEO pairs whose next value differs from the stored one.
@@ -195,6 +241,9 @@ export async function updateWithStaffSeoI18n<TEntity>(
         return await withServiceTransaction(async (ctx): Promise<ServiceOutput<TEntity>> => {
             // biome-ignore lint/style/noNonNullAssertion: withServiceTransaction always populates tx (see its JSDoc).
             const tx = ctx.tx!;
+            // Bounds every lock wait THIS transaction makes (the row lock below,
+            // the writer's re-lock). sql.raw is safe: a constant, never input.
+            await tx.execute(sql`SET LOCAL lock_timeout = ${sql.raw(`'${LOCK_TIMEOUT}'`)}`);
             const [stored] = await tx
                 .select({ seoI18n: seoI18nColumn })
                 .from(table)
@@ -203,7 +252,9 @@ export async function updateWithStaffSeoI18n<TEntity>(
             const before = (stored as { seoI18n?: unknown } | undefined)?.seoI18n ?? null;
             const { seoI18n: merged } = mergeSeoI18nPatch({ stored: before, sent });
 
-            const result = await update({ data: { ...body, [SEO_I18N_COLUMN]: merged }, ctx });
+            const result = await boundUpdate({
+                promise: update({ data: { ...body, [SEO_I18N_COLUMN]: merged }, ctx })
+            });
             if (result.error) throw new StaffSeoUpdateRollback({ output: result });
 
             const entity = await recordManualPairs({
