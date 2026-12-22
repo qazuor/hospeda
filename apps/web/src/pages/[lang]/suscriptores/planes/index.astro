@@ -91,6 +91,7 @@ import {
 	AUDIENCE_CARD_ICONS,
 	resolveAudienceHighlights
 } from '@/lib/billing/audience-card-content';
+import { resolvePublishingTrialDays } from '@/lib/billing/publishing-trial-days';
 import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import { ArrowRightIcon, BuildingIcon, CheckIcon, CompassIcon, StarIcon } from '@repo/icons';
@@ -150,6 +151,14 @@ function trialLabelFor(id: (typeof AUDIENCE_CARD_ORDER)[number]): string | null 
 	return tPlural('pricing.index.trial', days);
 }
 
+// Search-result description (HOS-3088): it names the publishing trial only when all
+// three publishing audiences advertise the same one, read from the catalogue.
+const publishingTrial = resolvePublishingTrialDays({ trialDays });
+const metaDescription =
+	publishingTrial.days === null
+		? t('pricing.index.description')
+		: tPlural('pricing.index.descriptionWithTrial', publishingTrial.days);
+
 const highlightsLabel = t('pricing.index.highlightsLabel', 'Qué obtenés');
 
 const cards = AUDIENCE_CARD_ORDER.map((id) => ({
@@ -176,11 +185,8 @@ const headingMain = headingWords.join(' ');
 
 <MarketingLayout
 	locale={locale}
-	title={t('pricing.index.title', 'Planes de Hospeda')}
-	description={t(
-		'pricing.index.description',
-		'Elegí a qué audiencia pertenecés y mirá los planes pensados para vos.'
-	)}
+	title={t('pricing.index.title', 'Planes y precios para turistas y anfitriones')}
+	description={metaDescription}
 >
 	<MarketingHero
 		tagline={t('pricing.index.tagline', 'Planes y precios')}
