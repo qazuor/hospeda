@@ -38,7 +38,7 @@ covers:
   - "file:apps/web/src/components/venue/VenueFollowButton.client.tsx"
   - "file:apps/web/src/components/venue/VenueEventNotifyButton.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-20"
+reviewedAt: "2026-12-22"
 ---
 
 ## Qué podés hacer
@@ -46,7 +46,7 @@ reviewedAt: "2026-12-20"
 Dejar que tus clientes te sigan y que pidan un aviso de cada evento de tu agenda, y ver cuánta gente lo hizo. Es una función de tu plan: si la tenés, tu ficha muestra el botón «Seguir» arriba y el botón «Avisame» en cada evento.
 
 - **Seguir:** quien sigue tu comercio recibe un aviso por email cuando sumás eventos nuevos.
-- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame».
+- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame». Si ya pasó la hora de envío del recordatorio, o falta muy poco para el evento, el botón no se ofrece: en su lugar dice «Es muy tarde para recordártelo».
 
 Las dos cosas son independientes: alguien puede pedir el aviso de un evento sin seguir el comercio. Cuando lo hace, la ficha le pregunta si también quiere seguirte, y puede decir que no.
 
