@@ -12,6 +12,7 @@ import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
 // Type-only: pulls in the `vitest` Assertion augmentation without running
 // jest-dom's own `require('vitest')` side effect (see the extend call below).
 import type {} from '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
 import { cleanStores } from 'nanostores';
 import { afterEach, expect, inject } from 'vitest';
 import { resetInFlightAuthMe } from '../src/lib/auth-cache';
@@ -22,6 +23,13 @@ import { authClient } from '../src/lib/auth-client';
 // breaks `expect(...).rejects.toThrow(...)` for every test ("got ''"). Registering
 // the matchers on this file's own `expect` avoids that second copy.
 expect.extend(jestDomMatchers);
+
+// HOS-3164: Testing Library's default `findBy*`/`waitFor` budget is 1000ms, which a
+// loaded CI shard (3 forked workers, cold jsdom mounts) can exceed even when the
+// awaited work is correct. Raise it ONCE here for every component test instead of
+// sprinkling per-test `{ timeout }` numbers. A wait that can never succeed still
+// fails, just after 5s instead of 1s; the per-test `testTimeout` (15s) stays the cap.
+configure({ asyncUtilTimeout: 5_000 });
 
 // HOS-160 lever D: `fetchAuthMe` shares a module-level in-flight promise to dedup
 // concurrent callers. A test that renders an island with a pending `/auth/me`
