@@ -128,4 +128,13 @@ describe('decideRedundantAddons (HOS-3205)', () => {
         });
         expect(result).toEqual([]);
     });
+
+    it('never flags the rubro of a pack whose business lines are unknown', () => {
+        const result = decideRedundantAddons({
+            vertical: 'venue',
+            packs: [pack({ limits: [{ key: GUEST_LIST, amount: 100 }], businessLines: [] })],
+            planOnly: new Map([[GUEST_LIST, 100]])
+        });
+        expect(result).toEqual([]);
+    });
 });

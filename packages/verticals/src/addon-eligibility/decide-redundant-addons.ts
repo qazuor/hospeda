@@ -78,14 +78,19 @@ export function decideRedundantAddons(args: DecideRedundantAddonsArgs): readonly
     const { vertical, packs, planOnly, previousPlanLimits } = args;
     const redundant: RedundantAddon[] = [];
     for (const pack of packs) {
-        const verdict = decideAddonEligibility({
-            vertical,
-            entitlementKeys: pack.entitlementKeys,
-            limitKeys: pack.limits.map(({ key }) => key),
-            planOnly: new Map(),
-            effective: new Map(),
-            ownerBusinessLines: pack.businessLines
-        });
+        // A pack with no known business lines cannot be judged against the rubro: an empty list
+        // would read as "the rubro lacks every capability" and flag it falsely.
+        const verdict =
+            pack.businessLines.length === 0
+                ? { eligible: true as const }
+                : decideAddonEligibility({
+                      vertical,
+                      entitlementKeys: pack.entitlementKeys,
+                      limitKeys: pack.limits.map(({ key }) => key),
+                      planOnly: new Map(),
+                      effective: new Map(),
+                      ownerBusinessLines: pack.businessLines
+                  });
         if (!verdict.eligible && verdict.reason === 'RUBRO_MISMATCH') {
             redundant.push({ addonInstanceId: pack.addonInstanceId, reason: 'RUBRO_UNUSED' });
         } else if (planCovers(pack, planOnly, previousPlanLimits)) {

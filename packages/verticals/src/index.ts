@@ -103,7 +103,7 @@ export {
     resolveEffectiveLimitBreakdown
 } from './effective-set/limit-breakdown';
 export { type LimitSource, resolveLimitSources } from './effective-set/limit-sources';
-export { resolvePlanOnlySet } from './effective-set/plan-only-set';
+export { resolveDurablePlanSet, resolvePlanOnlySet } from './effective-set/plan-only-set';
 export { hasLiveNonTrialTitle, selectPlegableSources } from './effective-set/plegable';
 export {
     type ResolvedEffectiveSet,

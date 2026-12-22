@@ -353,7 +353,7 @@
         {
             "file": "packages/verticals/src/addon-eligibility/decide-redundant-addons.ts",
             "symbol": "verdict",
-            "count": 1,
+            "count": 2,
             "category": "eligibility",
             "spec": ".specs/HOS-2289-comer-y-salir-addon-carta-idiomas/spec.md:123"
         }
