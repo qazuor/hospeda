@@ -7,7 +7,7 @@
  * Redirects automatically after success (with configurable delay).
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { translateApiError } from '@/lib/api-errors';
 import { clearCachedAuthMe } from '@/lib/auth-cache';
 import { verifyEmail } from '@/lib/auth-client';
@@ -50,7 +50,7 @@ export interface VerifyEmailProps {
  * ```
  */
 export function VerifyEmail({ locale, token, redirectTo, redirectDelay = 3000 }: VerifyEmailProps) {
-    const { t } = createTranslations(locale);
+    const { t } = useMemo(() => createTranslations(locale), [locale]);
 
     const [status, setStatus] = useState<VerifyStatus>('loading');
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
