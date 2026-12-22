@@ -213,6 +213,21 @@ describe('birthday requests', () => {
         expect(screen.getByLabelText('Es mi cumpleaños')).toBeChecked();
     });
 
+    it('opens on a click of the birthday link even when the hash does not change', async () => {
+        renderIsland({ birthdayBenefit: BENEFIT });
+        const link = document.createElement('a');
+        link.setAttribute('href', '#reservar-cumple');
+        // Stops jsdom navigating, so no `hashchange` can be what opens the form.
+        link.addEventListener('click', (event) => event.preventDefault());
+        document.body.appendChild(link);
+
+        fireEvent.click(link);
+
+        await waitFor(() => expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled());
+        expect(screen.getByLabelText('Es mi cumpleaños')).toBeChecked();
+        link.remove();
+    });
+
     it('ignores the hash for a venue without a benefit', () => {
         window.location.hash = '#reservar-cumple';
         renderIsland({ birthdayBenefit: null });
