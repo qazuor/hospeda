@@ -144,6 +144,7 @@ export async function prepareStaffSeoI18nPairs(
             const changed = diffSeoI18nPairs({ before, sent });
             if (changed.length === 0) return { entity: updated, written: [] };
 
+            // TYPE-WORKAROUND: entity types have no index signature, and only `seo` is read from the row.
             const row = updated as unknown as Readonly<Record<string, unknown>>;
             const writes: TranslationPairWrite[] = changed.map(({ field, locale, value }) => ({
                 field,
