@@ -17,6 +17,7 @@ import {
     clearNewsletterConfirmationToken,
     readNewsletterConfirmationToken
 } from '@/lib/newsletter-confirmation-token';
+import { buildVenueNoticeSubjectQuery } from '@/lib/venue-notice-subject';
 import styles from './VenueNoticeUnsubscribeConfirm.module.css';
 
 /** Tab-local credential key so a reload of the scrubbed URL keeps the token. */
@@ -49,8 +50,14 @@ export function VenueNoticeUnsubscribeConfirm({
         }
     }, [token]);
 
-    const goToConfirmation = (invalid: boolean): void => {
-        const query = invalid ? '?reason=invalid' : '';
+    const goToConfirmation = ({
+        invalid,
+        query: subjectQuery = ''
+    }: {
+        readonly invalid: boolean;
+        readonly query?: string;
+    }): void => {
+        const query = invalid ? '?reason=invalid' : subjectQuery;
         window.location.assign(`/${locale}/avisos/baja-confirmada/${query}`);
     };
 
@@ -73,12 +80,22 @@ export function VenueNoticeUnsubscribeConfirm({
                     storageKey: VENUE_NOTICE_UNSUBSCRIBE_TOKEN_KEY,
                     token: credential
                 });
-                goToConfirmation(false);
+                // HOS-3196: the answer names what was closed, so the next page can talk about it.
+                const answer = (await response.json().catch(() => null)) as {
+                    data?: { kind?: string; eventTitle?: string | null };
+                } | null;
+                goToConfirmation({
+                    invalid: false,
+                    query: buildVenueNoticeSubjectQuery({
+                        kind: answer?.data?.kind,
+                        eventTitle: answer?.data?.eventTitle
+                    })
+                });
                 return;
             }
 
             if (response.status === 400 || response.status === 401 || response.status === 404) {
-                goToConfirmation(true);
+                goToConfirmation({ invalid: true });
                 return;
             }
 

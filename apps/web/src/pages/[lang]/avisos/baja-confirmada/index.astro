@@ -16,6 +16,7 @@ import StatusPage from '@/components/shared/StatusPage.astro';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { readVenueNoticeSubjectFromQuery } from '@/lib/venue-notice-subject';
 import { AlertCircleIcon, MailIcon } from '@repo/icons';
 
 const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
@@ -23,12 +24,18 @@ const { t } = createTranslations(lang);
 
 const invalid = (Astro.url.searchParams.get('reason') ?? '').trim() === 'invalid';
 
-const pageTitle = t(
-    invalid ? 'venue.noticeUnsubscribe.invalidTitle' : 'venue.noticeUnsubscribe.title'
-);
-const pageDescription = t(
-    invalid ? 'venue.noticeUnsubscribe.invalidDescription' : 'venue.noticeUnsubscribe.description'
-);
+// HOS-3196: after closing ONE event reminder the page talks about that event; any other kind
+// keeps the generic wording.
+const subject = readVenueNoticeSubjectFromQuery({ searchParams: Astro.url.searchParams });
+const doneKey = subject.isEvent ? 'eventTitle' : 'title';
+const pageTitle = t(invalid ? 'venue.noticeUnsubscribe.invalidTitle' : `venue.noticeUnsubscribe.${doneKey}`);
+const pageDescription = invalid
+    ? t('venue.noticeUnsubscribe.invalidDescription')
+    : subject.isEvent
+      ? subject.eventTitle
+          ? t('venue.noticeUnsubscribe.eventDescriptionNamed', undefined, { event: subject.eventTitle })
+          : t('venue.noticeUnsubscribe.eventDescription')
+      : t('venue.noticeUnsubscribe.description');
 const manageLink = t('venue.noticeUnsubscribe.manageLink');
 const homeLink = t('venue.noticeUnsubscribe.homeLink');
 ---

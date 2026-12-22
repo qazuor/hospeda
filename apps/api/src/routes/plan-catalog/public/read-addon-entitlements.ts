@@ -1,4 +1,4 @@
-import { addonProducts, addonVersionEntitlements, getDb } from '@repo/db';
+import { addonProducts, addonVersionEntitlements, addonVersionLimits, getDb } from '@repo/db';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 
 /**
@@ -24,6 +24,40 @@ export async function readPricedAddonEntitlements(args: {
         .innerJoin(
             addonVersionEntitlements,
             eq(addonVersionEntitlements.addonVersionId, addonProducts.versionId)
+        )
+        .where(and(isNull(addonProducts.retiredAt), gt(addonProducts.price, 0)));
+    return [
+        ...new Set(
+            rows
+                .filter((row) => row.compatibleVerticals.includes(args.vertical))
+                .map(({ key }) => key)
+        )
+    ].sort();
+}
+
+/**
+ * HOS-3196: the limit keys a vertical's owner can raise through a PRICED, live add-on (for
+ * example `extra-experience-departures-5` raising the departures cap).
+ *
+ * Same catalog rule as {@link readPricedAddonEntitlements}: live, priced, compatible with the
+ * vertical, and never a map in code. The comparison table uses it to mention the add-on next to
+ * the plan's own cap.
+ *
+ * @param args - `{ vertical }`, the catalog vertical being read.
+ * @returns The distinct, sorted limit keys raised by a priced add-on in that vertical.
+ */
+export async function readPricedAddonLimits(args: {
+    readonly vertical: string;
+}): Promise<string[]> {
+    const rows = await getDb()
+        .select({
+            key: addonVersionLimits.key,
+            compatibleVerticals: addonProducts.compatibleVerticals
+        })
+        .from(addonProducts)
+        .innerJoin(
+            addonVersionLimits,
+            eq(addonVersionLimits.addonVersionId, addonProducts.versionId)
         )
         .where(and(isNull(addonProducts.retiredAt), gt(addonProducts.price, 0)));
     return [

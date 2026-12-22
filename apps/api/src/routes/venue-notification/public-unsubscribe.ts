@@ -21,7 +21,10 @@ import { createRouter } from '../../utils/create-app';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 import { createErrorResponse } from '../../utils/response-helpers';
-import { applyVenueNotificationUnsubscribe } from '../../utils/venue-notifications/unsubscribe';
+import {
+    applyVenueNotificationUnsubscribe,
+    readVenueNotificationSubject
+} from '../../utils/venue-notifications/unsubscribe';
 import { verifyVenueNotificationToken } from '../../utils/venue-notifications/unsubscribe-token';
 
 const SUPPORTED_LOCALES = new Set(['es', 'en', 'pt']);
@@ -97,6 +100,10 @@ export async function venueNotificationUnsubscribePostHandler(c: Context): Promi
         );
     }
     try {
+        const subject = await readVenueNotificationSubject({
+            id: verified.id,
+            kind: verified.kind
+        });
         const outcome = await applyVenueNotificationUnsubscribe({
             id: verified.id,
             kind: verified.kind
@@ -104,7 +111,7 @@ export async function venueNotificationUnsubscribePostHandler(c: Context): Promi
         apiLogger.info({ kind: verified.kind, outcome }, 'Venue notification unsubscribe');
         return c.json({
             success: true,
-            data: { status: outcome },
+            data: { status: outcome, kind: subject.kind, eventTitle: subject.eventTitle },
             metadata: {
                 timestamp: new Date().toISOString(),
                 requestId: c.get('requestId') || 'unknown'
@@ -123,7 +130,71 @@ export async function venueNotificationUnsubscribePostHandler(c: Context): Promi
     }
 }
 
+/**
+ * POST preview handler (HOS-3196): what the token would unsubscribe, without changing anything.
+ * The confirmation page uses it to talk about the event of a reminder instead of a generic
+ * notice. Same token rules as the unsubscribe: 400 without a token, 401 for a bad one.
+ * Exported for tests.
+ */
+export async function venueNotificationPreviewPostHandler(c: Context): Promise<Response> {
+    let token = '';
+    try {
+        const body = (await c.req.json()) as { token?: unknown } | null;
+        token = readString(body?.token);
+    } catch {
+        // An unreadable body counts as an absent token.
+    }
+    if (!token || token.length > MAX_TOKEN_LENGTH) {
+        return createErrorResponse(
+            {
+                code: ServiceErrorCode.VALIDATION_ERROR,
+                message: 'A valid unsubscribe token is required',
+                reason: 'VENUE_NOTICE_TOKEN_INVALID'
+            },
+            c,
+            400
+        );
+    }
+    const verified = verifyVenueNotificationToken({ token });
+    if (!verified.ok) {
+        return createErrorResponse(
+            {
+                code: ServiceErrorCode.UNAUTHORIZED,
+                message: 'Unsubscribe failed',
+                reason: 'VENUE_NOTICE_TOKEN_INVALID'
+            },
+            c,
+            401
+        );
+    }
+    try {
+        const subject = await readVenueNotificationSubject({
+            id: verified.id,
+            kind: verified.kind
+        });
+        return c.json({
+            success: true,
+            data: { kind: subject.kind, eventTitle: subject.eventTitle },
+            metadata: {
+                timestamp: new Date().toISOString(),
+                requestId: c.get('requestId') || 'unknown'
+            }
+        });
+    } catch (err) {
+        apiLogger.error(
+            { error: err instanceof Error ? err.message : String(err), kind: verified.kind },
+            'Venue notification preview: read failed'
+        );
+        return createErrorResponse(
+            { code: ServiceErrorCode.INTERNAL_ERROR, message: 'Unexpected error' },
+            c,
+            500
+        );
+    }
+}
+
 /** Public router, mounted at `/api/v1/public/venue-notifications`. */
 export const publicVenueNotificationRoutes = createRouter()
     .get('/unsubscribe', unsubscribeRateLimiter, venueNotificationUnsubscribeHandler)
-    .post('/unsubscribe', unsubscribeRateLimiter, venueNotificationUnsubscribePostHandler);
+    .post('/unsubscribe', unsubscribeRateLimiter, venueNotificationUnsubscribePostHandler)
+    .post('/unsubscribe/preview', unsubscribeRateLimiter, venueNotificationPreviewPostHandler);

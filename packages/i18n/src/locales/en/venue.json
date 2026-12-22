@@ -318,7 +318,13 @@
         "confirmButton": "Confirm unsubscribe",
         "confirming": "Processing...",
         "networkError": "We could not process the unsubscribe. Please try again in a moment.",
-        "keepLink": "No, keep sending me these notices"
+        "keepLink": "No, keep sending me these notices",
+        "eventConfirmTitle": "Stop receiving notices about this event",
+        "eventConfirmDescription": "If you confirm, you stop receiving notices about this event. You can turn them back on whenever you want.",
+        "eventConfirmDescriptionNamed": "If you confirm, you stop receiving notices about “{{event}}”. You can turn them back on whenever you want.",
+        "eventTitle": "Done, you will no longer get notices about this event.",
+        "eventDescription": "You will no longer get notices about this event. If this was a mistake, you can turn them back on from the venue page.",
+        "eventDescriptionNamed": "You will no longer get notices about “{{event}}”. If this was a mistake, you can turn them back on from the venue page."
     },
     "noticeRearm": {
         "title": "Notify me for the next date",

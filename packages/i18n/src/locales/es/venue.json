@@ -318,7 +318,13 @@
         "confirmButton": "Confirmar baja",
         "confirming": "Procesando...",
         "networkError": "No pudimos procesar la baja. Probá de nuevo en un momento.",
-        "keepLink": "No, quiero seguir recibiéndolos"
+        "keepLink": "No, quiero seguir recibiéndolos",
+        "eventConfirmTitle": "Dejar de recibir avisos de este evento",
+        "eventConfirmDescription": "Si confirmás, dejás de recibir los avisos de este evento. Podés volver a activarlos cuando quieras.",
+        "eventConfirmDescriptionNamed": "Si confirmás, dejás de recibir los avisos de «{{event}}». Podés volver a activarlos cuando quieras.",
+        "eventTitle": "Listo, no vas a recibir más avisos de este evento.",
+        "eventDescription": "No vas a recibir más avisos de este evento. Si fue un error, podés volver a activarlos desde la ficha del local.",
+        "eventDescriptionNamed": "No vas a recibir más avisos de «{{event}}». Si fue un error, podés volver a activarlos desde la ficha del local."
     },
     "noticeRearm": {
         "title": "Avisame para la próxima fecha",

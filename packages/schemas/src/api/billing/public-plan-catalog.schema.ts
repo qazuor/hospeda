@@ -85,6 +85,12 @@ export const PublicPlanCatalogResponseSchema = z.object({
      * on the wire so a web deployed ahead of the API parses an older response; absent means
      * "no add-on is sold", never "unknown, assume yes".
      */
-    addonEntitlements: z.array(z.string()).optional()
+    addonEntitlements: z.array(z.string()).optional(),
+    /**
+     * Limit keys the vertical raises through a priced, live add-on (HOS-3196). The comparison
+     * table mentions the add-on next to a plan's own cap only when the key is listed here.
+     * Optional on the wire for the same reason as `addonEntitlements`.
+     */
+    addonLimits: z.array(z.string()).optional()
 });
 export type PublicPlanCatalogResponse = z.infer<typeof PublicPlanCatalogResponseSchema>;
