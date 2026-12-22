@@ -410,25 +410,12 @@ describe('GET /public/venue-group-invites/:token', () => {
         expect(response.status).toBe(200);
     });
 
-    it('answers 410 GROUP_CLOSED for a link the organizer closed (HOS-3194)', async () => {
+    it('answers ONE identical 404 for unknown, malformed, closed, unconfirmed and past invites', async () => {
         // Arrange
         await seedGroup({
             groupInviteToken: 'b'.repeat(32),
             groupInviteClosedAt: new Date(NOW_ISO)
         });
-
-        // Act
-        const response = await app().request(INVITE_URL('b'.repeat(32)));
-        const body = await response.json();
-
-        // Assert
-        expect(response.status).toBe(410);
-        expect(body.error.code).toBe(ServiceErrorCode.GONE);
-        expect(body.error.reason).toBe('GROUP_CLOSED');
-    });
-
-    it('answers ONE identical 404 for unknown, malformed, unconfirmed and past invites', async () => {
-        // Arrange
         await seedGroup({
             groupInviteToken: 'c'.repeat(32),
             status: S.REQUESTED,
@@ -439,7 +426,13 @@ describe('GET /public/venue-group-invites/:token', () => {
             reservationDate: '2026-12-01',
             shortCode: 'GROUP003'
         });
-        const tokens = ['e'.repeat(32), 'not-a-token', 'c'.repeat(32), 'd'.repeat(32)];
+        const tokens = [
+            'e'.repeat(32),
+            'not-a-token',
+            'b'.repeat(32),
+            'c'.repeat(32),
+            'd'.repeat(32)
+        ];
 
         // Act
         const answers = await Promise.all(
@@ -734,7 +727,7 @@ describe('POST /protected/me/venue-reservations/:id/group-link/close', () => {
         expect(body.reservationId).toBe(group.id);
         expect(Number.isNaN(Date.parse(body.closedAt))).toBe(false);
         expect(join.status).toBe(404);
-        expect(invite.status).toBe(410);
+        expect(invite.status).toBe(404);
         expect(world.members.rows.get(member.id)?.status).toBe(M.CONFIRMED);
     });
 
