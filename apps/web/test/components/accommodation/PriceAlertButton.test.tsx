@@ -76,6 +76,21 @@ const PROPS = {
     planName: 'Explorer'
 };
 
+/**
+ * Finds the price-alert button once the gate has settled.
+ *
+ * While the alert lookup and the effective set resolve, the component renders a
+ * disabled `aria-busy` placeholder with the same accessible name as the create
+ * and locked buttons. A bare `findByRole` can resolve on that placeholder on a
+ * slow runner (HOS-3200), so this waits until the button is no longer busy.
+ */
+const findSettledButton = (name: RegExp): Promise<HTMLElement> =>
+    waitFor(() => {
+        const button = screen.getByRole('button', { name });
+        expect(button).not.toHaveAttribute('aria-busy', 'true');
+        return button;
+    });
+
 describe('PriceAlertButton — anonymous variant', () => {
     beforeEach(() => {
         mockReadCachedAuthMe.mockReset();
@@ -137,8 +152,8 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
 
         render(<PriceAlertButton {...PROPS} />);
 
-        const button = await screen.findByRole('button', { name: /avisame si baja el precio/i });
-        await waitFor(() => expect(button).not.toBeDisabled());
+        const button = await findSettledButton(/avisame si baja el precio/i);
+        expect(button).toBeEnabled();
         expect(screen.getByText('Explorer')).toBeVisible();
         expect(mockAlertsList).toHaveBeenCalledWith({});
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -171,9 +186,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
 
         render(<PriceAlertButton {...PROPS} />);
 
-        const upsell = await screen.findByRole('button', {
-            name: /avisame si baja el precio.*explorer/i
-        });
+        const upsell = await findSettledButton(/avisame si baja el precio.*explorer/i);
         expect(upsell).toHaveAttribute('aria-haspopup', 'dialog');
         expect(upsell).toHaveTextContent('Explorer');
         expect(upsell.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
@@ -186,9 +199,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
         });
         mockAlertsList.mockResolvedValue({ ok: true, data: { items: [] } });
         const { unmount } = render(<PriceAlertButton {...PROPS} />);
-        const upsell = await screen.findByRole('button', {
-            name: /avisame si baja el precio.*explorer/i
-        });
+        const upsell = await findSettledButton(/avisame si baja el precio.*explorer/i);
         expect(upsell).toHaveAttribute('aria-haspopup', 'dialog');
         expect(upsell).toHaveTextContent('Explorer');
         expect(upsell.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
@@ -229,11 +240,10 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
         });
         mockAlertsList.mockResolvedValue({ ok: true, data: { items: [] } });
         render(<PriceAlertButton {...PROPS} />);
-        expect(
-            await screen.findByRole('button', {
-                name: /avisame si baja el precio.*explorer/i
-            })
-        ).toBeInTheDocument();
+        expect(await findSettledButton(/avisame si baja el precio.*explorer/i)).toHaveAttribute(
+            'aria-haspopup',
+            'dialog'
+        );
     });
     it('opens the paid-plan popover on click and restores focus on dismissal', async () => {
         mockGetEffectiveSet.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
@@ -241,9 +251,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
         const user = userEvent.setup({ delay: null });
         const href = window.location.href;
         render(<PriceAlertButton {...PROPS} />);
-        const trigger = await screen.findByRole('button', {
-            name: /avisame si baja el precio.*explorer/i
-        });
+        const trigger = await findSettledButton(/avisame si baja el precio.*explorer/i);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         await user.click(trigger);
         expect(screen.getByRole('dialog')).toHaveTextContent('Explorer');
@@ -266,8 +274,8 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
         );
         vi.stubGlobal('fetch', fetchMock);
         render(<PriceAlertButton {...PROPS} />);
-        const trigger = await screen.findByRole('button', { name: /avisame si baja el precio/i });
-        await waitFor(() => expect(trigger).toBeEnabled());
+        const trigger = await findSettledButton(/avisame si baja el precio/i);
+        expect(trigger).toBeEnabled();
         await user.click(trigger);
         expect(fetchMock).not.toHaveBeenCalled();
         await user.type(screen.getByRole('spinbutton'), '17');
@@ -307,7 +315,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
             )
         );
         render(<PriceAlertButton {...PROPS} />);
-        await user.click(await screen.findByRole('button', { name: /avisame si baja el precio/i }));
+        await user.click(await findSettledButton(/avisame si baja el precio/i));
         await user.type(screen.getByRole('spinbutton'), '10');
         await user.click(screen.getByRole('button', { name: 'Crear alerta' }));
         expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -337,7 +345,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
             )
         );
         render(<PriceAlertButton {...PROPS} />);
-        await user.click(await screen.findByRole('button', { name: /avisame si baja el precio/i }));
+        await user.click(await findSettledButton(/avisame si baja el precio/i));
         await user.type(screen.getByRole('spinbutton'), '10');
         await user.click(screen.getByRole('button', { name: 'Crear alerta' }));
         expect(await screen.findByRole('alert')).toHaveTextContent(
