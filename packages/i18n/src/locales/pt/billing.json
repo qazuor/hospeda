@@ -742,10 +742,12 @@
     },
     "entitlementByAudience": {
         "venue": {
-            "ai_chat": "Consultas de IA sobre o seu local"
+            "ai_chat": "Consultas de IA sobre o seu local",
+            "has_verification_badge": "Selo de local verificado"
         },
         "experience": {
-            "ai_chat": "Consultas de IA sobre a sua experiência"
+            "ai_chat": "Consultas de IA sobre a sua experiência",
+            "has_verification_badge": "Selo de experiência verificada"
         }
     },
     "comparison": {
@@ -753,6 +755,7 @@
         "notIncluded": "Não incluído",
         "withAddon": "Com complemento",
         "withAddonDelta": "+{{amount}} com complemento",
+        "withAddonDeltaFrom": "A partir de +{{amount}} com complemento",
         "limitAddon": "Ampliável com complemento",
         "included": "Incluído",
         "upcoming": "Em breve",
@@ -1202,6 +1205,13 @@
             "quarterly": "Trimestral",
             "semiannual": "Semestral",
             "annual": "Anual"
+        },
+        "redundantAddons": {
+            "title": "Complementos que não ajudam mais",
+            "intro": "Estes complementos continuam ativos e sendo cobrados, mas você não precisa mais deles. Não cancelamos nada sozinhos: a decisão é sua.",
+            "reasonPlanCovers": "Seu plano já inclui isto.",
+            "reasonRubroUnused": "Seu ramo não usa isto.",
+            "onListing": "Em {{listing}}"
         },
         "recurringAddons": {
             "title": "Seus complementos ativos",

@@ -1,6 +1,6 @@
 {
     "title": "Contact",
-    "description": "Get in touch with us. We're here to help you with any questions about accommodations and travel.",
+    "description": "Write to us by WhatsApp, email, phone or the form about accommodations, listings, subscriptions and payments. We reply within 24 business hours.",
     "tagline": "Reach out",
     "heading": "Contact us",
     "subheading": "We're here to help. Reach out to us with any questions",
@@ -147,7 +147,7 @@
         }
     },
     "trust": {
-        "responseTime": "We reply within 24 hours",
+        "responseTime": "We reply within 24 business hours",
         "secure": "Your data is protected",
         "humans": "A real person, not a bot"
     },

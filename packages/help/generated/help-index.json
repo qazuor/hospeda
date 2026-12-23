@@ -1,5 +1,5 @@
 {
-  "contentHash": "2bb0591c382fa482efb303257fd6b0f03dbad22bc2a56c9b840c4f82eeb67dbb",
+  "contentHash": "769cb64301fb22114bf1a9fb59b1953127d58bf0a56f1b60203a7d381b52beb9",
   "locales": {
     "es": [
       {
@@ -124,10 +124,10 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-22",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
-          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
+          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.\n- Si después de subir de plan o de cambiar el rubro de una ficha algún complemento deja de servirte, arriba aparece «Complementos que ya no te sirven», con el motivo de cada uno («Tu plan ya incluye esto» o «Tu rubro no usa esto») y un botón «Dar de baja». También te llega un mail con esa lista. No cancelamos nada solos: el cobro sigue hasta que vos lo des de baja.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1758,7 +1758,7 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-22",
         "sections": {
           "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
