@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5446
+    {
+        id: '2026-12-23-plans-tables-clearer-and-translated',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Tablas de planes más claras y en tu idioma',
+            en: 'Clearer plan tables, in your language',
+            pt: 'Tabelas de planos mais claras e no seu idioma'
+        },
+        body: {
+            es: 'Los planes con un límite ilimitado ya no ofrecen ampliarlo con un complemento, y el sello verificado de locales y experiencias se nombra igual en las tarjetas y en la tabla. Además, la opción «Repetir tour» de tus preferencias ya sale en inglés y portugués.',
+            en: 'Plans with an unlimited limit no longer offer to extend it with an add-on, and the verified badge for venues and experiences has the same name on the cards and in the table. The «Repeat tour» option in your preferences now also appears in English and Portuguese.',
+            pt: 'Os planos com limite ilimitado não oferecem mais ampliá-lo com um complemento, e o selo verificado de locais e experiências tem o mesmo nome nos cartões e na tabela. Além disso, a opção «Repetir tour» das suas preferências agora aparece em inglês e português.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5365
     {
         id: '2026-12-19-accommodation-extra-one-listing',
