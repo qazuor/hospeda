@@ -183,6 +183,25 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5408
+    {
+        id: '2026-12-21-badge-for-owner-websites',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Sumá el badge «Encontranos en Hospeda» a tu web',
+            en: 'Add the «Find us on Hospeda» badge to your website',
+            pt: 'Adicione o badge «Encontre-nos na Hospeda» ao seu site'
+        },
+        body: {
+            es: 'Cada ficha (alojamiento, comercio o experiencia) tiene ahora la página «Badge para tu web», enlazada desde su hub. Elegís el color (claro u oscuro) y el tamaño (chico, mediano o grande), mirás la vista previa y copiás con un botón el código HTML. Quien lo toca llega a tu ficha, y tu web suma un enlace a ella. Hay instrucciones para WordPress, Wix y otras webs, y si la ficha no está publicada, la página te pide publicarla primero.',
+            en: 'Every listing (accommodation, business or experience) now has a «Badge for your website» page, linked from its hub. You pick the color (light or dark) and the size (small, medium or large), see a preview and copy the HTML code with one button. Whoever taps it lands on your listing, and your website gains a link to it. There are instructions for WordPress, Wix and other sites, and if the listing is not published, the page asks you to publish it first.',
+            pt: 'Cada anúncio (hospedagem, comércio ou experiência) agora tem a página «Badge para o seu site», ligada a partir do seu hub. Você escolhe a cor (clara ou escura) e o tamanho (pequeno, médio ou grande), vê a pré-visualização e copia o código HTML com um botão. Quem tocar nele chega ao seu anúncio, e o seu site ganha um link para ele. Há instruções para WordPress, Wix e outros sites, e se o anúncio não estiver publicado, a página pede para publicá-lo primeiro.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5406
     {
         id: '2026-12-21-plan-prices-for-search-engines',
