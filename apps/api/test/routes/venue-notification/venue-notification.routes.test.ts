@@ -340,7 +340,8 @@ describe('state and Mi cuenta', () => {
         expect((await response.json()).data).toEqual({
             following: true,
             subscribedEventIds: [EVENT_ID],
-            unsendableEventIds: []
+            unsendableEventIds: [],
+            reminderDates: {}
         });
     });
 
