@@ -49,9 +49,9 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
     ['apps/api/src/routes/x.ts', ['api', 'code']],
     ['apps/api/docs/error-contract.md', ['api', 'code']],
     ['apps/admin/src/routes/x.tsx', ['admin', 'code']],
-    ['apps/mobile/app/index.tsx', ['code']],
-    ['apps/e2e/tests/x.spec.ts', ['code']],
-    ['apps/e2e/fixtures/rich-description-grant.ts', ['code', 'packages']],
+    ['apps/mobile/app/index.tsx', ['code', 'mobile']],
+    ['apps/e2e/tests/x.spec.ts', ['code', 'e2e']],
+    ['apps/e2e/fixtures/rich-description-grant.ts', ['code', 'e2e', 'packages']],
     ['apps/web/package.json', ['code', 'scripts_tests', 'web']],
     ['apps/web/vitest.config.ts', ['code', 'scripts_tests', 'web']],
     ['apps/api/src/data/whats-new/whats-new.ts', ['api', 'code', 'scripts_tests']],
@@ -104,6 +104,12 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
     ['.specs/HOS-2780-integraciones-salientes/spec.md', ['docs']]
 ];
 
+/** `outside_apps` (HOS-2883) is on for every row outside the five apps, so it is derived. */
+function expectedFor(file: string, expected: readonly string[]): string[] {
+    const outside = !/^apps\/(api|web|admin|mobile|e2e)\//.test(file);
+    return [...expected, ...(outside ? ['outside_apps'] : [])].sort();
+}
+
 describe('paths-filters.yml', () => {
     it('declares the outputs the changes job reads', () => {
         for (const name of [
@@ -116,6 +122,9 @@ describe('paths-filters.yml', () => {
             'scripts',
             'workflows',
             'scripts_tests',
+            'mobile',
+            'e2e',
+            'outside_apps',
             'docs'
         ]) {
             expect(filters[name]?.length ?? 0, name).toBeGreaterThan(0);
@@ -128,7 +137,7 @@ describe('paths-filters.yml', () => {
 
     it.each(CASES)('%s turns on exactly %j', (file, expected) => {
         expect(matches({ patterns: filters.any ?? [], file })).toBe(true);
-        expect(filtersOf({ set: filters, file })).toEqual([...expected].sort());
+        expect(filtersOf({ set: filters, file })).toEqual(expectedFor(file, expected));
     });
 
     it('a docs-only change set is exactly one where every file is docs', () => {
