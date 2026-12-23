@@ -30,7 +30,14 @@ export const VenueFollowResultSchema = z.object({ following: z.boolean() });
 export type VenueFollowResult = z.infer<typeof VenueFollowResultSchema>;
 
 /** Result of `PUT/DELETE .../events/:eventId/subscription`. */
-export const VenueEventSubscriptionResultSchema = z.object({ subscribed: z.boolean() });
+export const VenueEventSubscriptionResultSchema = z.object({
+    subscribed: z.boolean(),
+    /**
+     * Occurrence day (`YYYY-MM-DD`) the reminder is for (HOS-3207). For a weekly event too
+     * late this week it is the following week. Absent when not subscribed or unknown.
+     */
+    reminderDate: z.string().nullable().optional()
+});
 /** Result of `PUT/DELETE .../events/:eventId/subscription`. */
 export type VenueEventSubscriptionResult = z.infer<typeof VenueEventSubscriptionResultSchema>;
 
@@ -43,7 +50,12 @@ export const VenueNotificationStateSchema = z.object({
      * job would discard it. They are NOT in `subscribedEventIds`. Defaults to `[]` so an
      * older payload still parses.
      */
-    unsendableEventIds: z.array(IdSchema).default([])
+    unsendableEventIds: z.array(IdSchema).default([]),
+    /**
+     * Occurrence day (`YYYY-MM-DD`) of each subscribed event's reminder, keyed by event id
+     * (HOS-3207). Defaults to `{}` so an older payload still parses.
+     */
+    reminderDates: z.record(IdSchema, z.string()).default({})
 });
 /** Result of `GET .../notification-state`. */
 export type VenueNotificationState = z.infer<typeof VenueNotificationStateSchema>;

@@ -142,6 +142,7 @@
             "notify": {
                 "cta": "Avisame",
                 "subscribed": "Te avisamos",
+                "subscribedFor": "Te avisamos para el {{date}}",
                 "cancel": "Cancelar el aviso",
                 "loginRequired": "Ingresá para pedir el aviso",
                 "past": "Este evento ya no está disponible.",

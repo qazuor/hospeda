@@ -388,8 +388,8 @@ describe('subscribeToEvent ("Avisame")', () => {
         });
 
         // Assert
-        expect(first.data).toEqual({ subscribed: true });
-        expect(second.data).toEqual({ subscribed: true });
+        expect(first.data).toMatchObject({ subscribed: true });
+        expect(second.data).toMatchObject({ subscribed: true });
         const rows = await subRows(tourist.id, f.eventId);
         expect(rows).toHaveLength(1);
         expect(rows[0]?.venueId).toBe(f.venueId);
@@ -501,10 +501,10 @@ describe('subscribeToEvent ("Avisame")', () => {
         });
 
         // Assert
-        expect(result.data).toEqual({ subscribed: true });
+        expect(result.data).toMatchObject({ subscribed: true });
     });
 
-    it('HOS-3207: refuses a weekly event whose next occurrence is today and already past its send time', async () => {
+    it('HOS-3207: a weekly event already past its send time is saved for the following week', async () => {
         // Arrange: NOW is Sunday 12:00 local; a weekly Sunday 14:00 reminder left Saturday 18:00.
         const f = await makeFixture();
         const tourist = await makeUser();
@@ -523,8 +523,56 @@ describe('subscribeToEvent ("Avisame")', () => {
         });
 
         // Assert
-        expect(result.error?.reason).toBe('REMINDER_TOO_LATE');
-        expect(await subRows(tourist.id, weekly)).toHaveLength(0);
+        expect(result.data).toEqual({ subscribed: true, reminderDate: '2099-03-08' });
+        const [row] = await subRows(tourist.id, weekly);
+        expect(row?.remindForDate).toBe('2099-03-08');
+        expect(row?.remindedAt).toBeNull();
+        const state = await makeService().getNotificationState({
+            actor: tourist,
+            venueId: f.venueId
+        });
+        expect(state.data?.subscribedEventIds).toEqual([weekly]);
+        expect(state.data?.reminderDates).toEqual({ [weekly]: '2099-03-08' });
+    });
+
+    it('HOS-3207: a weekly row closed without a mail is re-armed, and an old re-armed row keeps its date', async () => {
+        // Arrange: a live weekly row the job closed (opt-out), created long ago.
+        const f = await makeFixture();
+        const tourist = await makeUser();
+        const weekly = await addEvent(f.venueId, {
+            recurrence: 'weekly',
+            date: null,
+            weekday: 0,
+            startTime: '14:00'
+        });
+        await getServiceTestDb()
+            .insert(venueEventSubscriptions)
+            .values({
+                userId: tourist.id,
+                venueId: f.venueId,
+                venueEventId: weekly,
+                remindForDate: '2099-02-22',
+                remindedAt: new Date('2099-02-21T21:00:00Z'),
+                createdAt: new Date('2099-01-01T00:00:00Z')
+            });
+
+        // Act
+        const result = await makeService().subscribeToEvent({
+            actor: tourist,
+            venueId: f.venueId,
+            eventId: weekly
+        });
+        const state = await makeService().getNotificationState({
+            actor: tourist,
+            venueId: f.venueId
+        });
+
+        // Assert: next week, not today's occurrence the old createdAt would allow.
+        expect(result.data?.reminderDate).toBe('2099-03-08');
+        const rows = await subRows(tourist.id, weekly);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.remindedAt).toBeNull();
+        expect(state.data?.reminderDates).toEqual({ [weekly]: '2099-03-08' });
     });
 
     it('HOS-3207: refuses an event with less than 2 hours of lead', async () => {
@@ -563,7 +611,7 @@ describe('subscribeToEvent ("Avisame")', () => {
         });
 
         // Assert
-        expect(result.data).toEqual({ subscribed: true });
+        expect(result.data).toMatchObject({ subscribed: true });
         const [row] = await subRows(tourist.id, weekly);
         expect(row?.remindForDate).toBe(FUTURE); // Friday 2099-03-06, NOW is Sunday 2099-03-01
     });
@@ -679,7 +727,7 @@ describe('subscribeToEvent ("Avisame")', () => {
         expect(over.error?.details).toMatchObject({
             maxAllowed: VENUE_EVENT_SUBSCRIPTIONS_PER_USER_CAP
         });
-        expect(afterFree.data).toEqual({ subscribed: true });
+        expect(afterFree.data).toMatchObject({ subscribed: true });
     }, 60_000);
 });
 
@@ -744,12 +792,14 @@ describe('getNotificationState and listMine', () => {
         expect(mine.data).toEqual({
             following: true,
             subscribedEventIds: [f.eventId],
-            unsendableEventIds: []
+            unsendableEventIds: [],
+            reminderDates: { [f.eventId]: FUTURE }
         });
         expect(none.data).toEqual({
             following: false,
             subscribedEventIds: [],
-            unsendableEventIds: []
+            unsendableEventIds: [],
+            reminderDates: {}
         });
     });
 

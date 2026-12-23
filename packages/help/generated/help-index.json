@@ -1,5 +1,5 @@
 {
-  "contentHash": "5ecd76cdf0482c96748653625c7e002a32d9f03302740db7aeed203e07c99c4e",
+  "contentHash": "43666166aca021f5b110c3d5028bb5a2f69f9ab3c087f1223983cfc1368edbb6",
   "locales": {
     "es": [
       {
@@ -2289,10 +2289,10 @@
           "change-plan",
           "free-trial"
         ],
-        "reviewedAt": "2026-12-22",
+        "reviewedAt": "2026-12-23",
         "sections": {
-          "canDo": "Dejar que tus clientes te sigan y que pidan un aviso de cada evento de tu agenda, y ver cuánta gente lo hizo. Es una función de tu plan: si la tenés, tu ficha muestra el botón «Seguir» arriba y el botón «Avisame» en cada evento.\n\n- **Seguir:** quien sigue tu comercio recibe un aviso por email cuando sumás eventos nuevos.\n- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame». Si ya pasó la hora de envío del recordatorio, o falta muy poco para el evento, el botón no se ofrece: en su lugar dice «Es muy tarde para recordártelo».\n\nLas dos cosas son independientes: alguien puede pedir el aviso de un evento sin seguir el comercio. Cuando lo hace, la ficha le pregunta si también quiere seguirte, y puede decir que no.",
-          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
+          "canDo": "Dejar que tus clientes te sigan y que pidan un aviso de cada evento de tu agenda, y ver cuánta gente lo hizo. Es una función de tu plan: si la tenés, tu ficha muestra el botón «Seguir» arriba y el botón «Avisame» en cada evento.\n\n- **Seguir:** quien sigue tu comercio recibe un aviso por email cuando sumás eventos nuevos.\n- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame».\n\nLas dos cosas son independientes: alguien puede pedir el aviso de un evento sin seguir el comercio. Cuando lo hace, la ficha le pregunta si también quiere seguirte, y puede decir que no.",
+          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Quien pide un aviso ve en la ficha para qué fecha es, por ejemplo «Te avisamos para el jueves 30/12».\n- Si en un evento semanal ya pasó la hora de envío del recordatorio de esta semana, o falta muy poco, el aviso se guarda para la semana siguiente. En un evento de una sola fecha el botón no se ofrece: en su lugar dice «Es muy tarde para recordártelo».\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
           "howTo": {
             "after": "",
             "steps": [

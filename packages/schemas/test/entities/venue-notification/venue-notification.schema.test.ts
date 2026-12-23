@@ -52,7 +52,8 @@ describe('VenueNotificationStateSchema', () => {
         expect(parsed).toEqual({
             following: true,
             subscribedEventIds: [UUID],
-            unsendableEventIds: []
+            unsendableEventIds: [],
+            reminderDates: {}
         });
     });
 

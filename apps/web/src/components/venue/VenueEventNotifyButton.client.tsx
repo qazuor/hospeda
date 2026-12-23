@@ -11,6 +11,9 @@
  * two answers (follow / no, gracias) change nothing about the saved reminder, and
  * a failed follow leaves the reminder in place.
  *
+ * While subscribed the button names the day the reminder is for. A weekly event too
+ * late this week is offered for the following week (HOS-3207).
+ *
  * A weekly event is reminded once for its next date; afterwards the API reports
  * the event as not subscribed and the button is «Avisame» again. This island only
  * renders the state it is given.
@@ -26,6 +29,7 @@ import { canReminderStillBeSent } from '@repo/utils';
 import type { JSX } from 'react';
 import { useCallback, useState } from 'react';
 import { useVenueNotificationState } from '@/hooks/use-venue-notification-state';
+import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
@@ -62,6 +66,25 @@ export interface VenueEventNotifyButtonProps {
 
 type PromptState = 'closed' | 'open' | 'following' | 'followed' | 'follow-error';
 
+/** «jueves 30/12»: weekday and day/month of a `YYYY-MM-DD` calendar day. */
+function formatReminderDay({
+    day,
+    locale
+}: {
+    readonly day: string;
+    readonly locale: SupportedLocale;
+}): string {
+    // Noon UTC keeps the calendar day whatever the visitor's zone.
+    const date = new Date(`${day}T12:00:00Z`);
+    const weekday = formatDate({ date, locale, options: { weekday: 'long', timeZone: 'UTC' } });
+    const dayMonth = formatDate({
+        date,
+        locale,
+        options: { day: 'numeric', month: 'numeric', timeZone: 'UTC' }
+    });
+    return `${weekday} ${dayMonth}`;
+}
+
 /**
  * «Avisame» control of one agenda event, with the inline follow prompt.
  *
@@ -83,6 +106,7 @@ export function VenueEventNotifyButton({
 
     const subscribed = state.status === 'ready' && state.subscribedEventIds.includes(eventId);
     const alreadyFollowing = state.status === 'ready' && state.following;
+    const reminderDate = state.status === 'ready' ? state.reminderDates[eventId] : undefined;
 
     const toggle = useCallback(async () => {
         if (pending) return;
@@ -93,7 +117,12 @@ export function VenueEventNotifyButton({
             : await venueNotificationsApi.subscribe({ venueId, eventId });
         setPending(false);
         if (result.ok) {
-            setVenueEventSubscribed({ venueId, eventId, subscribed: !subscribed });
+            setVenueEventSubscribed({
+                venueId,
+                eventId,
+                subscribed: !subscribed,
+                reminderDate: result.data.reminderDate
+            });
             // The reminder is saved. The follow question comes AFTER and is optional.
             if (!subscribed && !alreadyFollowing && state.status === 'ready') setPrompt('open');
             if (subscribed) setPrompt('closed');
@@ -238,7 +267,13 @@ export function VenueEventNotifyButton({
                     aria-hidden="true"
                 />
                 {subscribed
-                    ? t('venue.detail.venueEvents.notify.subscribed', 'Te avisamos')
+                    ? reminderDate
+                        ? t(
+                              'venue.detail.venueEvents.notify.subscribedFor',
+                              'Te avisamos para el {{date}}',
+                              { date: formatReminderDay({ day: reminderDate, locale }) }
+                          )
+                        : t('venue.detail.venueEvents.notify.subscribed', 'Te avisamos')
                     : t('venue.detail.venueEvents.notify.cta', 'Avisame')}
             </button>
 

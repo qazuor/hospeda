@@ -170,6 +170,11 @@ export interface CanReminderStillBeSentInput {
     readonly subscribedAt?: Date;
     /** Whether the venue holds the notices entitlement right now. */
     readonly notificationsEntitled: boolean;
+    /**
+     * The date an existing subscription already targets (`remind_for_date`), `YYYY-MM-DD`,
+     * today or later. Omit it (or pass `null`) to judge from the next occurrence.
+     */
+    readonly occurrenceDate?: string | null;
 }
 
 /** Outcome of {@link canReminderStillBeSent}. */
@@ -182,13 +187,14 @@ export type CanReminderStillBeSentResult =
  * "Avisame" API, the listing island and the reminder job's own rule.
  *
  * It is {@link classifyOccurrenceReminder} (the job's own decision) applied to the
- * next occurrence of the event, so it cannot drift from the cron: `discard` (less than 2 h to the
- * start, or the subscription is newer than the send instant) is unsendable;
- * `wait` and `send` are sendable. Without the entitlement nothing is sendable.
- * An event with no upcoming occurrence is `TOO_LATE`.
+ * targeted occurrence of the event (`occurrenceDate`, else the next one), so it cannot
+ * drift from the cron: `discard` (less than 2 h to the start, or the subscription is
+ * newer than the send instant) is unsendable for a one-off event, while a WEEKLY event
+ * rolls to the following occurrence. `wait` and `send` are sendable. Without the
+ * entitlement nothing is sendable. An event with no upcoming occurrence is `TOO_LATE`.
  *
  * @param input - {@link CanReminderStillBeSentInput}.
- * @returns The occurrence date when sendable, otherwise the reason.
+ * @returns The date the reminder is for when sendable, otherwise the reason.
  */
 export function canReminderStillBeSent({
     recurrence,
@@ -197,18 +203,30 @@ export function canReminderStillBeSent({
     startTime,
     now,
     subscribedAt,
-    notificationsEntitled
+    notificationsEntitled,
+    occurrenceDate
 }: CanReminderStillBeSentInput): CanReminderStillBeSentResult {
     if (!notificationsEntitled) return { sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' };
-    const next = computeNextOccurrence({ recurrence, date, weekday, startTime, from: now });
-    if (next === null) return { sendable: false, reason: 'TOO_LATE' };
-    const verdict = classifyOccurrenceReminder({
-        date: next.date,
-        startTime,
-        now,
-        subscribedAt: subscribedAt ?? now
+    const event = { recurrence, date, weekday, startTime };
+    const target = occurrenceDate ?? computeNextOccurrence({ ...event, from: now })?.date ?? null;
+    if (target === null) return { sendable: false, reason: 'TOO_LATE' };
+    const isDiscarded = (day: string): boolean =>
+        classifyOccurrenceReminder({
+            date: day,
+            startTime,
+            now,
+            subscribedAt: subscribedAt ?? now
+        }) === 'discard';
+    if (!isDiscarded(target)) return { sendable: true, occurrenceDate: target };
+    if (recurrence !== 'weekly') return { sendable: false, reason: 'TOO_LATE' };
+
+    // Weekly: the first occurrence strictly after the discarded one (and after now).
+    const discardedStart = occurrenceStartInstant({ date: target, startTime });
+    const following = computeNextOccurrence({
+        ...event,
+        from: discardedStart.getTime() > now.getTime() ? discardedStart : now
     });
-    return verdict === 'discard'
+    return following === null || isDiscarded(following.date)
         ? { sendable: false, reason: 'TOO_LATE' }
-        : { sendable: true, occurrenceDate: next.date };
+        : { sendable: true, occurrenceDate: following.date };
 }

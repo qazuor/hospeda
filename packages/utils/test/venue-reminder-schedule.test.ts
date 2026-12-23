@@ -224,3 +224,55 @@ describe('classifyOccurrenceReminder', () => {
         ).toBe('discard');
     });
 });
+
+describe('canReminderStillBeSent: weekly rollover (HOS-3207)', () => {
+    // Thursdays 13:00 local. 2026-12-24 is a Thursday; its reminder leaves 2026-12-23 18:00 (21:00Z).
+    const weekly = {
+        recurrence: 'weekly',
+        date: null,
+        weekday: 4,
+        startTime: '13:00',
+        notificationsEntitled: true
+    } as const;
+
+    it.each([
+        ['past the send instant', '2026-12-24T12:00:00Z'],
+        ['under 2 h to the start', '2026-12-24T15:00:00Z'],
+        ['already started', '2026-12-24T17:00:00Z']
+    ])('%s: takes the following week', (_label, now) => {
+        expect(canReminderStillBeSent({ ...weekly, now: at(now) })).toEqual({
+            sendable: true,
+            occurrenceDate: '2026-12-31'
+        });
+    });
+
+    it('keeps this week while the reminder can still be sent', () => {
+        expect(canReminderStillBeSent({ ...weekly, now: at('2026-12-23T20:00:00Z') })).toEqual({
+            sendable: true,
+            occurrenceDate: '2026-12-24'
+        });
+    });
+
+    it('judges the targeted date of an existing subscription, not the next occurrence', () => {
+        expect(
+            canReminderStillBeSent({
+                ...weekly,
+                occurrenceDate: '2026-12-31',
+                now: at('2026-12-24T12:00:00Z'),
+                subscribedAt: at('2026-12-01T12:00:00Z')
+            })
+        ).toEqual({ sendable: true, occurrenceDate: '2026-12-31' });
+    });
+
+    it('a one-off event never rolls', () => {
+        expect(
+            canReminderStillBeSent({
+                ...weekly,
+                recurrence: 'once',
+                date: '2026-12-24',
+                weekday: null,
+                now: at('2026-12-24T12:00:00Z')
+            })
+        ).toEqual({ sendable: false, reason: 'TOO_LATE' });
+    });
+});

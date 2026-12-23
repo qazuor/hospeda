@@ -41,6 +41,8 @@ export type VenueNotificationSnapshot =
           readonly subscribedEventIds: readonly string[];
           /** Subscribed events whose reminder will never be sent (HOS-3207, server verdict). */
           readonly unsendableEventIds: readonly string[];
+          /** `YYYY-MM-DD` each subscribed event's reminder is for, by event id (HOS-3207). */
+          readonly reminderDates: Readonly<Record<string, string>>;
       };
 
 const LOADING: VenueNotificationSnapshot = { status: 'loading' };
@@ -103,7 +105,8 @@ export async function ensureVenueNotificationState({
                         status: 'ready',
                         following: state.following,
                         subscribedEventIds: state.subscribedEventIds,
-                        unsendableEventIds: state.unsendableEventIds ?? []
+                        unsendableEventIds: state.unsendableEventIds ?? [],
+                        reminderDates: state.reminderDates ?? {}
                     }
                 });
                 return;
@@ -139,7 +142,8 @@ export function setVenueFollowing({
             status: 'ready',
             following,
             subscribedEventIds: current.status === 'ready' ? current.subscribedEventIds : [],
-            unsendableEventIds: current.status === 'ready' ? current.unsendableEventIds : []
+            unsendableEventIds: current.status === 'ready' ? current.unsendableEventIds : [],
+            reminderDates: current.status === 'ready' ? current.reminderDates : {}
         }
     });
 }
@@ -148,20 +152,28 @@ export function setVenueFollowing({
 export function setVenueEventSubscribed({
     venueId,
     eventId,
-    subscribed
+    subscribed,
+    reminderDate
 }: {
     readonly venueId: string;
     readonly eventId: string;
     readonly subscribed: boolean;
+    /** Day the reminder is for, as the API answered it. */
+    readonly reminderDate?: string | null;
 }): void {
     const current = getVenueNotificationSnapshot({ venueId });
     const base = current.status === 'ready' ? current : null;
     const others = (base?.subscribedEventIds ?? []).filter((id) => id !== eventId);
+    const { [eventId]: _previous, ...otherDates } = base?.reminderDates ?? {};
     publish({
         venueId,
         next: {
             status: 'ready',
             following: base?.following ?? false,
+            reminderDates:
+                subscribed && reminderDate
+                    ? { ...otherDates, [eventId]: reminderDate }
+                    : otherDates,
             subscribedEventIds: subscribed ? [...others, eventId] : others,
             // A fresh PUT/DELETE settles the event: it is no longer "unsendable".
             unsendableEventIds: (base?.unsendableEventIds ?? []).filter((id) => id !== eventId)

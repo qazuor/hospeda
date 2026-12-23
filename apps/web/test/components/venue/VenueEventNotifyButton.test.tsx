@@ -33,14 +33,16 @@ const SUB_PATH = (eventId: string) =>
 const state = ({
     following = false,
     subscribedEventIds = [] as string[],
-    unsendableEventIds = [] as string[]
+    unsendableEventIds = [] as string[],
+    reminderDates = {} as Record<string, string>
 }: {
     following?: boolean;
     subscribedEventIds?: string[];
     unsendableEventIds?: string[];
+    reminderDates?: Record<string, string>;
 } = {}) => ({
     ok: true as const,
-    data: { following, subscribedEventIds, unsendableEventIds }
+    data: { following, subscribedEventIds, unsendableEventIds, reminderDates }
 });
 
 type EventShape = {
@@ -300,6 +302,54 @@ describe('a reminder that can no longer be sent (HOS-3207)', () => {
         // Assert
         const note = await screen.findByTestId('venue-event-notify-disabled');
         expect(note).toHaveTextContent('Es muy tarde para recordártelo.');
+    });
+});
+
+describe('the day the reminder is for (HOS-3207)', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const WEEKLY_THU = {
+        recurrence: 'weekly',
+        date: null,
+        weekday: 4,
+        startTime: '13:00'
+    } as const;
+
+    it('names the date of an existing subscription', async () => {
+        mockGet.mockResolvedValue(
+            state({
+                subscribedEventIds: [EVENT_A],
+                reminderDates: { [EVENT_A]: '2026-12-31' }
+            })
+        );
+
+        render(renderButton(EVENT_A, WEEKLY_THU));
+
+        expect(
+            await screen.findByRole('button', { name: 'Te avisamos para el jueves 31/12' })
+        ).toBeInTheDocument();
+    });
+
+    it('offers «Avisame» on a weekly event too late this week and names next week after the PUT', async () => {
+        // Arrange: Thursday 10:00 local, the reminder of today already left.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-24T13:00:00Z'));
+        mockGet.mockResolvedValue(state({ following: true }));
+        mockPut.mockResolvedValue({
+            ok: true,
+            data: { subscribed: true, reminderDate: '2026-12-31' }
+        });
+        render(renderButton(EVENT_A, WEEKLY_THU));
+
+        // Act
+        fireEvent.click(await readyButton('Avisame'));
+
+        // Assert
+        expect(
+            await screen.findByRole('button', { name: 'Te avisamos para el jueves 31/12' })
+        ).toBeInTheDocument();
     });
 });
 

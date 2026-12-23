@@ -142,6 +142,7 @@
             "notify": {
                 "cta": "Notify me",
                 "subscribed": "We will notify you",
+                "subscribedFor": "We'll remind you for {{date}}",
                 "cancel": "Cancel the notice",
                 "loginRequired": "Sign in to ask for the notice",
                 "past": "This event is no longer available.",

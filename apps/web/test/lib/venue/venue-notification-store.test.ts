@@ -49,7 +49,8 @@ describe('ensureVenueNotificationState', () => {
             status: 'ready',
             following: true,
             subscribedEventIds: [EVENT],
-            unsendableEventIds: []
+            unsendableEventIds: [],
+            reminderDates: {}
         });
     });
 

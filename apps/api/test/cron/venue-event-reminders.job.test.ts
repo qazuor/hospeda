@@ -90,6 +90,7 @@ interface Harness {
     readonly enqueueAndClose: ReturnType<typeof vi.fn>;
     readonly closeSubscription: ReturnType<typeof vi.fn>;
     readonly backfill: ReturnType<typeof vi.fn>;
+    readonly roll: ReturnType<typeof vi.fn>;
     readonly readGate: ReturnType<typeof vi.fn>;
     readonly order: string[];
 }
@@ -121,9 +122,11 @@ function harness(
     });
     const closeSubscription = vi.fn(async () => undefined);
     const backfill = vi.fn(async () => undefined);
+    const roll = vi.fn(async () => undefined);
     const ports: VenueEventReminderPorts = {
         listCandidates: async () => rows,
         backfillRemindForDate: backfill,
+        rollRemindForDate: roll,
         closeSubscription,
         readGate,
         readRecipients: async ({ userIds }) =>
@@ -132,7 +135,7 @@ function harness(
         countRemindersQueuedSince: async () => over.alreadyToday ?? 0,
         enqueueAndClose
     };
-    return { ports, enqueueAndClose, closeSubscription, backfill, readGate, order };
+    return { ports, enqueueAndClose, closeSubscription, backfill, roll, readGate, order };
 }
 
 const AT_1205_DAY21 = new Date('2026-12-21T15:05:00.000Z');
@@ -238,6 +241,47 @@ describe('runVenueEventReminders: agrees with canReminderStillBeSent (HOS-3207)'
 
         // Assert
         expect(result.discarded === 1).toBe(!verdict.sendable);
+    });
+});
+
+describe('runVenueEventReminders: a weekly date too late rolls over (HOS-3207)', () => {
+    // Mondays; 2026-12-21 is a Monday.
+    const weekly = (over: Partial<ReminderCandidate> = {}) =>
+        candidate({ recurrence: 'weekly', eventDate: null, weekday: 1, ...over });
+
+    it.each([
+        ['under 2 h to the start', weekly({ startTime: '13:00:00' })],
+        ['subscribed after the send instant', weekly({ subscribedAt: AT_1205_DAY21 })]
+    ])('%s: moves to next week without closing the row', async (_label, row) => {
+        const h = harness([row]);
+        const result = await realRun({
+            now: new Date('2026-12-21T16:05:00.000Z'),
+            ports: h.ports
+        });
+        expect(h.roll).toHaveBeenCalledWith({
+            subscriptionId: SUB,
+            remindForDate: '2026-12-28'
+        });
+        expect(h.closeSubscription).not.toHaveBeenCalled();
+        expect(h.enqueueAndClose).not.toHaveBeenCalled();
+        expect(result).toMatchObject({ rolled: 1, discarded: 0 });
+    });
+
+    it('sends the rolled subscription for next week when it comes due', async () => {
+        const row = weekly({ remindForDate: '2026-12-28', subscribedAt: AT_1205_DAY21 });
+        const early = harness([row]);
+        await realRun({ now: AT_1205_DAY21, ports: early.ports });
+        expect(early.enqueueAndClose).not.toHaveBeenCalled();
+        expect(early.closeSubscription).not.toHaveBeenCalled();
+
+        const due = harness([row]);
+        const result = await realRun({
+            now: new Date('2026-12-28T15:05:00.000Z'),
+            ports: due.ports
+        });
+        expect(result.processed).toBe(1);
+        const call = due.enqueueAndClose.mock.calls[0]?.[0] as { payload: unknown };
+        expect(call.payload).toMatchObject({ occurrenceDate: '2026-12-28' });
     });
 });
 
