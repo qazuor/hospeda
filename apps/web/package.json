@@ -59,7 +59,7 @@
         "glightbox": "^3.3.0",
         "leaflet": "^1.9.4",
         "marked": "^18.0.9",
-        "parse5": "^8.0.1",
+        "parse5": "^8.1.1",
         "react": "19.2.8",
         "react-day-picker": "10.0.1",
         "react-dom": "19.2.8",
