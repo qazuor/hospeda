@@ -25,7 +25,10 @@ import { type AddonEligibilityBusinessLinesPort, createAddonEligibility } from '
 import { getListingAccessPorts } from './listing-access/ports';
 
 /** The business lines of the owner's live (non-deleted) listings of one vertical. */
-async function ownerBusinessLines(userId: string, vertical: string): Promise<readonly string[]> {
+export async function ownerBusinessLines(
+    userId: string,
+    vertical: string
+): Promise<readonly string[]> {
     const db = getDb();
     const rows: readonly (readonly string[])[] =
         vertical === VerticalEnum.ACCOMMODATION

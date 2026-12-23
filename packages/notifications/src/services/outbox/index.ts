@@ -13,6 +13,7 @@ export * from './billing-plan-migration-renderers.js';
 export * from './billing-promo-renderers.js';
 export * from './billing-provider-watch-renderers.js';
 export * from './billing-reconciliation-renderers.js';
+export * from './billing-redundant-addons-renderers.js';
 export * from './billing-renewal-renderers.js';
 export * from './billing-signup-renderers.js';
 export * from './email-outbox-delivery.service.js';

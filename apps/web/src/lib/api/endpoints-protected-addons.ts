@@ -7,7 +7,8 @@ import type {
     AddonPurchaseRequestSchema,
     AddonPurchaseResponseSchema,
     AddonWithdrawalResponseSchema,
-    OwnerRecurringAddonsResponseSchema
+    OwnerRecurringAddonsResponseSchema,
+    OwnerRedundantAddonsResponseSchema
 } from '@repo/schemas';
 import type { z } from 'zod';
 import { apiClient } from './client';
@@ -30,6 +31,10 @@ export const billingAddonApi = {
             params: { listingId },
             cookieHeader
         });
+    },
+    /** List this owner's live add-on packs that no longer help them (HOS-3205). */
+    listRedundantAddons(): Promise<ApiResult<z.infer<typeof OwnerRedundantAddonsResponseSchema>>> {
+        return apiClient.getProtected({ path: `${PROTECTED}/billing/addons/redundant` });
     },
     /** Withdraw one of this owner's live recurring addon instances. */
     withdrawAddon({

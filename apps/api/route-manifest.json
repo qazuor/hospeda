@@ -3486,6 +3486,10 @@
             "path": "/api/v1/protected/billing/addons/purchases/:orderRequestId"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/addons/redundant"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/billing/promo-codes/redeem"
         },

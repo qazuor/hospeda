@@ -1,6 +1,6 @@
 {
     "title": "Contato",
-    "description": "Entre em contato conosco. Estamos aqui para te ajudar com qualquer dúvida sobre acomodações e viagens.",
+    "description": "Escreva por WhatsApp, e-mail, telefone ou formulário sobre acomodações, publicações, assinaturas e pagamentos. Respondemos em até 24 horas úteis.",
     "tagline": "Escreva-nos",
     "heading": "Fale conosco",
     "subheading": "Estamos aqui para te ajudar. Entre em contato conosco para qualquer consulta",
@@ -147,7 +147,7 @@
         }
     },
     "trust": {
-        "responseTime": "Respondemos em menos de 24h",
+        "responseTime": "Respondemos em até 24 horas úteis",
         "secure": "Seus dados estão protegidos",
         "humans": "Te atende uma pessoa, não um bot"
     },

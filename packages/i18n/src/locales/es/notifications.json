@@ -47,6 +47,17 @@
         "closing": "Podés ver tus complementos y su estado desde tu cuenta.",
         "cta": "Ver mis complementos"
     },
+    "redundantAddons": {
+        "subject": "Tenés complementos que ya no te sirven",
+        "heading": "Tenés complementos que ya no te sirven",
+        "intro": "Después del último cambio en tu cuenta, estos complementos siguen activos y cobrándose, pero ya no los necesitás:",
+        "itemOnListing": "{{product}} en {{listing}}: {{reason}}",
+        "itemWithoutListing": "{{product}}: {{reason}}",
+        "reasonPlanCovers": "tu plan ya incluye esto",
+        "reasonRubroUnused": "tu rubro no usa esto",
+        "closing": "No cancelamos nada por tu cuenta: vos decidís. Podés dar de baja los que quieras desde tus complementos.",
+        "cta": "Revisar mis complementos"
+    },
     "referralProgress": {
         "signedUpSubject": "{{referee}} se registró en Hospeda con tu recomendación",
         "signedUpHeading": "Tu recomendación ya tiene cuenta",

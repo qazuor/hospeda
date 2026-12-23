@@ -47,6 +47,17 @@
         "closing": "You can see your add-ons and their status from your account.",
         "cta": "See my add-ons"
     },
+    "redundantAddons": {
+        "subject": "You have add-ons that no longer help you",
+        "heading": "You have add-ons that no longer help you",
+        "intro": "After the latest change to your account, these add-ons are still active and being charged, but you no longer need them:",
+        "itemOnListing": "{{product}} on {{listing}}: {{reason}}",
+        "itemWithoutListing": "{{product}}: {{reason}}",
+        "reasonPlanCovers": "your plan already includes this",
+        "reasonRubroUnused": "your business type does not use this",
+        "closing": "We have not cancelled anything on your behalf: it is your call. You can cancel any of them from your add-ons.",
+        "cta": "Review my add-ons"
+    },
     "referralProgress": {
         "signedUpSubject": "{{referee}} signed up for Hospeda through your referral",
         "signedUpHeading": "Your referral has an account",

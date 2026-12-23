@@ -28,6 +28,7 @@ import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
+import { notifyRedundantAddons } from '../../../services/billing-addon/redundant-addons-notice';
 import { getActorFromContext } from '../../../utils/actor';
 import {
     venueOwnerEditSections,
@@ -86,6 +87,9 @@ export const protectedPatchVenueRoute = createProtectedRoute({
                 result.error.reason
             );
         }
+
+        if (Object.hasOwn(body, 'businessLines'))
+            notifyRedundantAddons({ userId: actor.id, trigger: 'RUBRO_CHANGE' });
 
         return result.data;
     }

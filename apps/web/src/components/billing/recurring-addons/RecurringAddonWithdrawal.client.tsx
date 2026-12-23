@@ -16,6 +16,7 @@ import {
     SETTLED_REREAD_INTERVAL_MS,
     SETTLED_REREAD_MAX_ATTEMPTS
 } from '@/lib/billing/addon-purchase-settled';
+import { onAddonWithdrawn } from '@/lib/billing/addon-withdrawn';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { RecurringAddonCard } from './RecurringAddonCard';
@@ -99,6 +100,9 @@ export function RecurringAddonWithdrawal({
             }
         });
     }, [awaitingPurchase]);
+
+    // HOS-3205: a withdrawal made from the redundant packs notice changes this list too.
+    useEffect(() => onAddonWithdrawn({ listener: () => setReloadTick((value) => value + 1) }), []);
 
     useEffect(
         () => () => {

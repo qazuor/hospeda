@@ -183,6 +183,24 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5416
+    {
+        id: '2026-12-22-accommodation-filter-chips-from-url',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Quitá cada filtro de alojamientos con un solo clic',
+            en: 'Remove each accommodation filter with a single click',
+            pt: 'Remova cada filtro de hospedagens com um só clique'
+        },
+        body: {
+            es: 'Si entrás a los alojamientos con filtros ya aplicados (huéspedes, dormitorios, baños, calificación máxima o moneda), el panel de filtros ahora muestra el contador y un chip por cada uno. Con la × de cada chip lo quitás y la búsqueda se actualiza.',
+            en: 'If you open accommodations with filters already applied (guests, bedrooms, bathrooms, maximum rating or currency), the filter panel now shows the counter and a chip for each one. Use the × on a chip to remove it and the search updates.',
+            pt: 'Se você abrir as hospedagens com filtros já aplicados (hóspedes, quartos, banheiros, avaliação máxima ou moeda), o painel de filtros agora mostra o contador e um chip para cada um. Use o × de cada chip para removê-lo e a busca é atualizada.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5360
     {
         id: '2026-12-19-more-accurate-destination-guide-info',
