@@ -68,3 +68,39 @@ export async function readPricedAddonLimits(args: {
         )
     ].sort();
 }
+
+/**
+ * HOS-3204: how much a PRICED, live add-on adds to each limit key, per vertical.
+ *
+ * Same catalog rule as {@link readPricedAddonLimits} (live, priced, compatible with the
+ * vertical), and the amount is the `addon_version_limit.value` row, never a number in code.
+ * When several add-ons raise the same limit the SMALLEST positive amount wins, because that is
+ * the least a buyer gets from the cheapest step ("+N" is then never an overstatement). A limit
+ * whose rows carry no positive amount is left out, so the table keeps its plain text.
+ *
+ * @param args - `{ vertical }`, the catalog vertical being read.
+ * @returns A map of limit key to the amount an add-on adds.
+ */
+export async function readPricedAddonLimitIncrements(args: {
+    readonly vertical: string;
+}): Promise<Record<string, number>> {
+    const rows = await getDb()
+        .select({
+            key: addonVersionLimits.key,
+            value: addonVersionLimits.value,
+            compatibleVerticals: addonProducts.compatibleVerticals
+        })
+        .from(addonProducts)
+        .innerJoin(
+            addonVersionLimits,
+            eq(addonVersionLimits.addonVersionId, addonProducts.versionId)
+        )
+        .where(and(isNull(addonProducts.retiredAt), gt(addonProducts.price, 0)));
+    const increments: Record<string, number> = {};
+    for (const row of rows) {
+        if (!row.compatibleVerticals.includes(args.vertical) || row.value <= 0) continue;
+        const current = increments[row.key];
+        if (current === undefined || row.value < current) increments[row.key] = row.value;
+    }
+    return increments;
+}

@@ -382,6 +382,11 @@ export interface PlanCellSource {
      * Read from the public plan catalog, never from a map in code.
      */
     readonly addonLimits?: readonly string[] | undefined;
+    /**
+     * How much a priced add-on adds to each limit key (HOS-3204). Read from the public plan
+     * catalog, never from a map in code.
+     */
+    readonly addonLimitIncrements?: Readonly<Record<string, number>> | undefined;
 }
 
 /**
@@ -474,3 +479,22 @@ export const OWNER_GROUPS: readonly GroupConfig[] = [
     { id: 'asOwner', rows: OWNER_ROWS },
     { id: 'aiBusiness', rows: OWNER_AI_ROWS }
 ];
+
+/**
+ * The amount a priced add-on adds to this cell's limit (HOS-3204), when the catalog reports it.
+ *
+ * @param params.cell - The row's typed cell definition.
+ * @param params.plan - The plan rendered in this column.
+ * @returns The positive amount, or `null` when the cell has no add-on or the catalog gave none.
+ */
+export function resolveLimitAddonDelta({
+    cell,
+    plan
+}: {
+    readonly cell: RowCellDef;
+    readonly plan: PlanCellSource;
+}): number | null {
+    if (!hasLimitAddon({ cell, plan }) || cell.kind !== 'limit') return null;
+    const delta = plan.addonLimitIncrements?.[cell.key];
+    return typeof delta === 'number' && delta > 0 ? delta : null;
+}

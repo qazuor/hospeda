@@ -27,7 +27,7 @@ import PlanComparisonHeaderActions from './PlanComparisonHeaderActions.astro';
 import './comparison-scroll.css';
 import { COMPARISON_ROW_ICONS } from '@/components/billing/comparison-row-icons';
 import { getLineMarkText } from '@/components/billing/plan-comparison-catalog-rows';
-import { hasLimitAddon, resolveGroupCell } from '@/components/billing/plan-comparison-source';
+import { hasLimitAddon, resolveAddonCellLabel, resolveGroupCell } from '@/components/billing/plan-comparison-source';
 import {
 	comparisonScrollsOnMobile,
 	getActivePlans,
@@ -74,7 +74,6 @@ const { t } = createTranslations(locale);
 const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
 const notIncludedLabel = t('billing.comparison.notIncluded', 'No incluido');
 const includedLabel = t('billing.comparison.included', 'Incluido');
-const withAddonLabel = t('billing.comparison.withAddon', 'Con complemento');
 const upcomingLabel = t('billing.comparison.upcoming', 'Próximamente');
 
 const isAccommodationAudience = audience === 'owner' || audience === 'tourist';
@@ -157,7 +156,7 @@ const groups = getComparisonGroups(audience);
 											<MinusIcon size="sm" weight="regular" color="currentColor" />
 										</span>
 									) : result === 'addon' ? (
-										<span class="comparison-table__addon-value">{withAddonLabel}</span>
+										<span class="comparison-table__addon-value">{resolveAddonCellLabel({ cell: row.cell, plan, t })}</span>
 									) : (
 										<span class:list={['comparison-table__limit-value', { 'comparison-table__limit-value--unlimited': result === 'unlimited' }]}>
 											{result === 'unlimited' ? unlimitedLabel : result}

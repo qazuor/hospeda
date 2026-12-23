@@ -119,7 +119,13 @@ describe('fetchPublicPlans addonEntitlements', () => {
         ]
     };
 
-    async function read({ addonEntitlements }: { readonly addonEntitlements?: string[] }) {
+    async function read({
+        addonEntitlements,
+        addonLimitIncrements
+    }: {
+        readonly addonEntitlements?: string[];
+        readonly addonLimitIncrements?: Record<string, number>;
+    }) {
         const original = globalThis.fetch;
         globalThis.fetch = (async () =>
             new Response(
@@ -129,7 +135,8 @@ describe('fetchPublicPlans addonEntitlements', () => {
                         vertical: 'venue',
                         plans: [planPayload],
                         floor: null,
-                        ...(addonEntitlements ? { addonEntitlements } : {})
+                        ...(addonEntitlements ? { addonEntitlements } : {}),
+                        ...(addonLimitIncrements ? { addonLimitIncrements } : {})
                     }
                 })
             )) as typeof fetch;
@@ -150,5 +157,19 @@ describe('fetchPublicPlans addonEntitlements', () => {
         const result = await read({});
 
         expect(result.ok && result.plans[0]?.addonEntitlements).toEqual([]);
+    });
+
+    it('carries the add-on increments onto every plan (HOS-3204)', async () => {
+        const result = await read({ addonLimitIncrements: { max_experience_departures: 5 } });
+
+        expect(result.ok && result.plans[0]?.addonLimitIncrements).toEqual({
+            max_experience_departures: 5
+        });
+    });
+
+    it('sends no increments when the API predates the field', async () => {
+        const result = await read({});
+
+        expect(result.ok && result.plans[0]?.addonLimitIncrements).toEqual({});
     });
 });

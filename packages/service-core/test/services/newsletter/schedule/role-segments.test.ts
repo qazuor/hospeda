@@ -25,7 +25,7 @@ vi.mock('@repo/db', () => ({
 
 it.each([
     { name: 'swapped placement', host: [['x'], ['y']], guest: [['y'], ['x']] },
-    { name: 'hidden duplicate block', host: [['x'], ['x']], guest: [['x'], []] }
+    { name: 'hidden second block', host: [['x'], ['y']], guest: [['x'], []] }
 ])('keeps resolutions separate for $name', async ({ host, guest }) => {
     const blocks: DynamicBlockConfig[] = ['block-one', 'block-two'].map((blockKey) => ({
         blockKey,

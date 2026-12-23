@@ -752,6 +752,7 @@
         "unlimited": "Ilimitado",
         "notIncluded": "Não incluído",
         "withAddon": "Com complemento",
+        "withAddonDelta": "+{{amount}} com complemento",
         "limitAddon": "Ampliável com complemento",
         "included": "Incluído",
         "upcoming": "Em breve",

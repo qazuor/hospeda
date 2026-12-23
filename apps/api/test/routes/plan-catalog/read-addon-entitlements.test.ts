@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const rowsHolder: { rows: { key: string; compatibleVerticals: string[] }[] } = { rows: [] };
+const rowsHolder: {
+    rows: { key: string; value?: number; compatibleVerticals: string[] }[];
+} = { rows: [] };
 const whereSpy = vi.fn();
 
 vi.mock('@repo/db', () => {
@@ -26,11 +28,15 @@ vi.mock('@repo/db', () => {
             price: 'price',
             compatibleVerticals: 'compatibleVerticals'
         },
-        addonVersionEntitlements: { addonVersionId: 'addonVersionId', key: 'key' }
+        addonVersionEntitlements: { addonVersionId: 'addonVersionId', key: 'key' },
+        addonVersionLimits: { addonVersionId: 'addonVersionId', key: 'key', value: 'value' }
     };
 });
 
-import { readPricedAddonEntitlements } from '../../../src/routes/plan-catalog/public/read-addon-entitlements';
+import {
+    readPricedAddonEntitlements,
+    readPricedAddonLimitIncrements
+} from '../../../src/routes/plan-catalog/public/read-addon-entitlements';
 
 describe('readPricedAddonEntitlements', () => {
     beforeEach(() => {
@@ -73,5 +79,57 @@ describe('readPricedAddonEntitlements source (the db mock cannot see the conditi
 
         expect(source).toContain('isNull(addonProducts.retiredAt)');
         expect(source).toContain('gt(addonProducts.price, 0)');
+    });
+});
+
+describe('readPricedAddonLimitIncrements (HOS-3204)', () => {
+    beforeEach(() => {
+        rowsHolder.rows = [];
+    });
+
+    it('maps each limit to the amount its add-on adds, for the vertical only', async () => {
+        rowsHolder.rows = [
+            { key: 'max_experience_departures', value: 5, compatibleVerticals: ['experience'] },
+            { key: 'max_venue_photos', value: 9, compatibleVerticals: ['venue'] }
+        ];
+
+        expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({
+            max_experience_departures: 5
+        });
+    });
+
+    it('keeps the smallest positive amount when several add-ons raise one limit', async () => {
+        rowsHolder.rows = [
+            { key: 'max_experience_departures', value: 20, compatibleVerticals: ['experience'] },
+            { key: 'max_experience_departures', value: 5, compatibleVerticals: ['experience'] },
+            { key: 'max_experience_departures', value: 0, compatibleVerticals: ['experience'] }
+        ];
+
+        expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({
+            max_experience_departures: 5
+        });
+    });
+
+    it('leaves out a limit whose rows carry no positive amount', async () => {
+        rowsHolder.rows = [
+            { key: 'max_experience_departures', value: 0, compatibleVerticals: ['experience'] }
+        ];
+
+        expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({});
+    });
+});
+
+describe('readPricedAddonLimitIncrements source (the db mock cannot see the conditions)', () => {
+    it('only counts live, priced products', () => {
+        const source = readFileSync(
+            join(__dirname, '../../../src/routes/plan-catalog/public/read-addon-entitlements.ts'),
+            'utf8'
+        );
+        const start = source.indexOf('export async function readPricedAddonLimitIncrements');
+        const body = source.slice(start);
+
+        expect(start).toBeGreaterThan(-1);
+        expect(body).toContain('isNull(addonProducts.retiredAt)');
+        expect(body).toContain('gt(addonProducts.price, 0)');
     });
 });

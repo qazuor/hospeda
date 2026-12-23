@@ -1012,9 +1012,6 @@
             "alreadyMember": "Você já confirmou que vai a este grupo.",
             "full": "Este grupo já está completo.",
             "unavailable": "Este link não está mais disponível.",
-            "closedTitle": "Este link está fechado",
-            "closedDescription": "Quem criou o grupo fechou o link de convite, então não dá mais para confirmar por aqui. Peça um novo se ainda quiser participar.",
-            "closedBack": "Ir para o início",
             "signInHint": "Se você não entrou na sua conta, vamos pedir que entre e você volta para cá.",
             "error": "Não conseguimos confirmar. Tente novamente."
         },

@@ -17,7 +17,8 @@ export const campaignResolutionReportSchema = z.object({
                         'not_published',
                         'deleted',
                         'below_min_reviews',
-                        'destination_mismatch'
+                        'destination_mismatch',
+                        'claimed_by_earlier_block'
                     ])
                 })
             ),
