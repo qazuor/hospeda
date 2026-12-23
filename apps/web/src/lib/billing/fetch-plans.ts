@@ -58,6 +58,8 @@ export interface PublicPlanData {
      * the field: the table keeps the plain «con complemento» text.
      */
     readonly addonLimitIncrements?: Readonly<Record<string, number>>;
+    /** Limit keys sold in several add-on amounts (HOS-3204): «Desde +N». */
+    readonly addonLimitsWithSeveralIncrements?: readonly string[];
 }
 
 export type FetchPlansResult =
@@ -93,7 +95,8 @@ function mapSellablePlan(
     trialOffer: TrialOffer,
     addonEntitlements: readonly string[],
     addonLimits: readonly string[],
-    addonLimitIncrements: Readonly<Record<string, number>>
+    addonLimitIncrements: Readonly<Record<string, number>>,
+    addonLimitsWithSeveralIncrements: readonly string[]
 ): PublicPlanData | null {
     const monthly = plan.billingOptions.find((option) => option.cycle === 'monthly');
     if (!monthly) return null;
@@ -118,7 +121,8 @@ function mapSellablePlan(
         billingOptions: { monthly: monthly.id, annual: annual?.id ?? null },
         addonEntitlements,
         addonLimits,
-        addonLimitIncrements
+        addonLimitIncrements,
+        addonLimitsWithSeveralIncrements
     };
 }
 
@@ -204,6 +208,7 @@ export async function fetchPublicPlans({
         const addonEntitlements = parsed.data.addonEntitlements ?? [];
         const addonLimits = parsed.data.addonLimits ?? [];
         const addonLimitIncrements = parsed.data.addonLimitIncrements ?? {};
+        const addonLimitsWithSeveralIncrements = parsed.data.addonLimitsWithSeveralIncrements ?? [];
         const plans = parsed.data.plans
             .slice()
             .sort((left, right) => left.pricingOrder - right.pricingOrder || left.rank - right.rank)
@@ -214,7 +219,8 @@ export async function fetchPublicPlans({
                     trialOffer,
                     addonEntitlements,
                     addonLimits,
-                    addonLimitIncrements
+                    addonLimitIncrements,
+                    addonLimitsWithSeveralIncrements
                 )
             )
             .filter((plan): plan is PublicPlanData => plan !== null);

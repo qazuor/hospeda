@@ -742,10 +742,12 @@
     },
     "entitlementByAudience": {
         "venue": {
-            "ai_chat": "Consultas de IA sobre o seu local"
+            "ai_chat": "Consultas de IA sobre o seu local",
+            "has_verification_badge": "Selo de local verificado"
         },
         "experience": {
-            "ai_chat": "Consultas de IA sobre a sua experiência"
+            "ai_chat": "Consultas de IA sobre a sua experiência",
+            "has_verification_badge": "Selo de experiência verificada"
         }
     },
     "comparison": {
@@ -753,6 +755,7 @@
         "notIncluded": "Não incluído",
         "withAddon": "Com complemento",
         "withAddonDelta": "+{{amount}} com complemento",
+        "withAddonDeltaFrom": "A partir de +{{amount}} com complemento",
         "limitAddon": "Ampliável com complemento",
         "included": "Incluído",
         "upcoming": "Em breve",
