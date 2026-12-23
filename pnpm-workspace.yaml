@@ -404,6 +404,16 @@ auditConfig:
     # remove once css-select moves to domutils >=4.1.0 (check with
     #   pnpm why domutils -r --prod   # no 3.x left)
     - GHSA-42h4-gpjh-8xhf
+    # GHSA-67qx-9g9r-35qr (domutils, published 2026-12-23): nested feed items
+    # multiply media objects in getFeed(); covers >=2.8.0 <=4.0.2, fixed only
+    # in >=4.0.3. The 4.x copy is already on 4.1.x (override above). The
+    # remaining copy is domutils@3.2.2, with no 3.x fix, reached via css-select
+    # (svgo, react-native-svg) and html-to-text > htmlparser2@8 (email
+    # plain-text render). None of them calls getFeed: css-select and
+    # html-to-text only walk the DOM, htmlparser2 merely re-exports
+    # getFeed/parseFeed, and no repo code imports either. Revisit by
+    # 2027-03-22, together with GHSA-42h4-gpjh-8xhf above.
+    - GHSA-67qx-9g9r-35qr
     # GHSA-vfj7-8cjw-p6xm / CVE-2026-93687: braces@3.0.3 can exhaust the
     # stack on deeply nested patterns. All production-audit paths are under
     # apps/mobile > @better-auth/expo > expo > Metro > metro-file-map >
