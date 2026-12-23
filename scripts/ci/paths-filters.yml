@@ -13,7 +13,9 @@
 # Which outputs gate a job today: `code` (unit shards), `api`, `packages`,
 # `db_migrations`, `workflows` (integration legs) and `web`, `workflows` (CSP Headers).
 # `scripts_tests` gates steps, not a job: the script and bun suites of `Guards (2/2)`.
-# `admin`, `scripts`, `docs_only` and `shared` are informational: exposed by the
+# `outside_apps`, `mobile`, `e2e` (with `api`, `web`, `admin`) feed `unit_filter`, which
+# narrows the unit shards of an app-only PR (HOS-2883).
+# `scripts`, `docs_only` and `shared` are informational: exposed by the
 # `changes` job (and in its step summary) but read by no gate yet.
 #
 # Rule of thumb: when unsure whether a path can affect a job, include it. A wrong
@@ -65,6 +67,23 @@ packages:
   - 'scripts/guards/purged-closed-list.json'
   - 'apps/e2e/fixtures/rich-description-grant.ts'
   - *shared
+
+mobile:
+  - 'apps/mobile/**'
+
+e2e:
+  - 'apps/e2e/**'
+
+# Every file outside the five apps (HOS-2883). `false` means the PR touches app files only,
+# so the unit shards narrow to those apps; anything else runs every workspace. A new app
+# is not excluded here, so it falls back to the full run until it is added.
+outside_apps:
+  - '**'
+  - '!apps/api/**'
+  - '!apps/web/**'
+  - '!apps/admin/**'
+  - '!apps/mobile/**'
+  - '!apps/e2e/**'
 
 db_migrations:
   - 'packages/db/src/migrations/**'

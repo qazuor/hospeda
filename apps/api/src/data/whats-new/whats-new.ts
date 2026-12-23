@@ -202,6 +202,24 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5421
+    {
+        id: '2026-12-22-emails-and-preferences-in-your-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Correos y preferencias completos en tu idioma',
+            en: 'Emails and preferences fully in your language',
+            pt: 'E-mails e preferências totalmente no seu idioma'
+        },
+        body: {
+            es: 'Si usás Hospeda en inglés o portugués, el pie de los correos y las ayudas de tus preferencias ya salen en tu idioma. Además, la página para dejar de recibir avisos de un evento dice lo mismo que el correo.',
+            en: 'If you use Hospeda in English or Portuguese, the footer of our emails and the help texts in your preferences now appear in your language. The page to stop receiving notices about an event also says the same as the email.',
+            pt: 'Se você usa a Hospeda em inglês ou português, o rodapé dos e-mails e os textos de ajuda das suas preferências agora aparecem no seu idioma. A página para deixar de receber avisos de um evento também diz o mesmo que o e-mail.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5406
     {
         id: '2026-12-21-plan-prices-for-search-engines',
