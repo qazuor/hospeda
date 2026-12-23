@@ -8,6 +8,7 @@
 import billingEn from '@repo/i18n/locales/en/billing.json';
 import billingEs from '@repo/i18n/locales/es/billing.json';
 import billingPt from '@repo/i18n/locales/pt/billing.json';
+import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     type GroupConfig,
@@ -120,6 +121,42 @@ describe('the departures cap mentions its add-on', () => {
     });
 });
 
+describe('an unlimited plan never offers a limit add-on (HOS-3210)', () => {
+    const row = findRow({
+        groups: getComparisonGroups('experience'),
+        id: 'experienceDepartureLimit'
+    });
+    const catalog = {
+        addonLimits: [DEPARTURES_LIMIT],
+        addonLimitIncrements: { [DEPARTURES_LIMIT]: 5 }
+    };
+
+    it('drops the mention and the +N delta when the plan limit is unlimited', () => {
+        const premium: PlanCellSource = {
+            slug: 'premium',
+            limits: { [DEPARTURES_LIMIT]: UNLIMITED_LIMIT_VALUE },
+            entitlements: [],
+            ...catalog
+        };
+
+        expect(resolveCell({ cell: row.cell, plan: premium })).toBe('unlimited');
+        expect(hasLimitAddon({ cell: row.cell, plan: premium })).toBe(false);
+        expect(resolveLimitAddonDelta({ cell: row.cell, plan: premium })).toBeNull();
+    });
+
+    it('keeps the mention and the delta on a capped plan', () => {
+        const pro: PlanCellSource = {
+            slug: 'pro',
+            limits: { [DEPARTURES_LIMIT]: 10 },
+            entitlements: [],
+            ...catalog
+        };
+
+        expect(hasLimitAddon({ cell: row.cell, plan: pro })).toBe(true);
+        expect(resolveLimitAddonDelta({ cell: row.cell, plan: pro })).toBe(5);
+    });
+});
+
 describe('verified seal row per vertical', () => {
     it.each([
         ['venue', 'venueVerificationBadge', ['local'], ['venue'], ['local']],
@@ -173,6 +210,24 @@ describe('the add-on cell says how much the add-on adds (HOS-3204)', () => {
         );
     });
 
+    it.each([
+        ['several amounts', [DEPARTURES_LIMIT], 'withAddonDeltaFrom|Desde +{{amount}}', 3],
+        ['a single amount', [], 'withAddonDelta|+{{amount}}', 5]
+    ])('words the cell for %s', (_label, several, expected, amount) => {
+        const plan: PlanCellSource = {
+            slug: 'pro',
+            limits: {},
+            entitlements: [],
+            addonLimits: [DEPARTURES_LIMIT],
+            addonLimitIncrements: { [DEPARTURES_LIMIT]: amount },
+            addonLimitsWithSeveralIncrements: several
+        };
+
+        expect(resolveAddonCellLabel({ cell: row.cell, plan, t })).toBe(
+            `billing.comparison.${expected} con complemento|{"amount":${amount}}`
+        );
+    });
+
     it('keeps the plain text when the catalog gives no amount', () => {
         const plan: PlanCellSource = {
             slug: 'pro',
@@ -204,5 +259,6 @@ describe('the add-on cell says how much the add-on adds (HOS-3204)', () => {
         ['pt', billingPt]
     ])('%s has the interpolated label', (_locale, bundle) => {
         expect(bundle.comparison.withAddonDelta).toContain('{{amount}}');
+        expect(bundle.comparison.withAddonDeltaFrom).toContain('{{amount}}');
     });
 });

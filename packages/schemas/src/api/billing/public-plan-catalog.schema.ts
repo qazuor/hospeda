@@ -98,6 +98,12 @@ export const PublicPlanCatalogResponseSchema = z.object({
      * wire for the same reason as `addonEntitlements`; a key absent here keeps the plain
      * «con complemento» text.
      */
-    addonLimitIncrements: z.record(z.string(), z.number().int().positive()).optional()
+    addonLimitIncrements: z.record(z.string(), z.number().int().positive()).optional(),
+    /**
+     * Limit keys sold in more than one add-on amount (HOS-3204). The comparison table reads
+     * «Desde +N» for them and a bare «+N» otherwise. Optional on the wire for the same reason
+     * as `addonEntitlements`.
+     */
+    addonLimitsWithSeveralIncrements: z.array(z.string()).optional()
 });
 export type PublicPlanCatalogResponse = z.infer<typeof PublicPlanCatalogResponseSchema>;

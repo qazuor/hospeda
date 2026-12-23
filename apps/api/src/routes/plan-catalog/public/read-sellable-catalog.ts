@@ -145,9 +145,8 @@ export async function readSellablePlanCatalog(args: { vertical: PublicPlanCatalo
     });
     const addonEntitlements = await readPricedAddonEntitlements({ vertical: args.vertical });
     const addonLimits = await readPricedAddonLimits({ vertical: args.vertical });
-    const addonLimitIncrements = await readPricedAddonLimitIncrements({
-        vertical: args.vertical
-    });
+    const { addonLimitIncrements, addonLimitsWithSeveralIncrements } =
+        await readPricedAddonLimitIncrements({ vertical: args.vertical });
     return {
         vertical: args.vertical,
         plans: sellablePlans,
@@ -155,7 +154,8 @@ export async function readSellablePlanCatalog(args: { vertical: PublicPlanCatalo
         trialOffer,
         addonEntitlements,
         addonLimits,
-        addonLimitIncrements
+        addonLimitIncrements,
+        addonLimitsWithSeveralIncrements
     };
 }
 

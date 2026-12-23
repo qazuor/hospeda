@@ -81,3 +81,22 @@ describe('buildPricingCardViews - zero limits', () => {
         ]);
     });
 });
+
+describe('getDisplayFeatures - verification badge label by audience (HOS-3210)', () => {
+    const badgeDict: Record<string, string> = {
+        'billing.entitlement.has_verification_badge': 'GENERIC_SEAL',
+        'billing.entitlementByAudience.venue.has_verification_badge': 'VENUE_SEAL',
+        'billing.entitlementByAudience.experience.has_verification_badge': 'EXPERIENCE_SEAL'
+    };
+    const tb: TranslationFn = (key, fallback) => badgeDict[key] ?? fallback ?? '';
+    const labelOf = (audience: PricingAudience) =>
+        getDisplayFeatures({ keys: ['has_verification_badge'], audience, t: tb })[0]?.label;
+
+    it.each([
+        ['owner', 'GENERIC_SEAL'],
+        ['venue', 'VENUE_SEAL'],
+        ['experience', 'EXPERIENCE_SEAL']
+    ] as const)('%s card shows its own seal label', (audience, expected) => {
+        expect(labelOf(audience)).toBe(expected);
+    });
+});
