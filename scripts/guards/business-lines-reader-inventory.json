@@ -335,6 +335,27 @@
             "count": 1,
             "category": "eligibility",
             "spec": ".specs/HOS-2289-comer-y-salir-addon-carta-idiomas/spec.md:123"
+        },
+        {
+            "file": "apps/api/src/services/billing-addon/redundant-addons.ports.ts",
+            "symbol": "rows",
+            "count": 3,
+            "category": "eligibility",
+            "spec": ".specs/HOS-2289-comer-y-salir-addon-carta-idiomas/spec.md:123"
+        },
+        {
+            "file": "apps/api/src/services/billing-addon/redundant-addons.service.ts",
+            "symbol": "findRedundantPacks",
+            "count": 1,
+            "category": "eligibility",
+            "spec": ".specs/HOS-2289-comer-y-salir-addon-carta-idiomas/spec.md:123"
+        },
+        {
+            "file": "packages/verticals/src/addon-eligibility/decide-redundant-addons.ts",
+            "symbol": "verdict",
+            "count": 2,
+            "category": "eligibility",
+            "spec": ".specs/HOS-2289-comer-y-salir-addon-carta-idiomas/spec.md:123"
         }
     ],
     "imports": [

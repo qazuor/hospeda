@@ -87,6 +87,7 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'notification.venue_reservation_requested',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
+    'outbox.billing.redundant-addons-notice',
     'outbox.referral.progress',
     'outbox.referral.reward-earned',
     'outbox.venue.guest-list-cancelled-by-guest',

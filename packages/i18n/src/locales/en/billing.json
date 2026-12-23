@@ -1203,6 +1203,13 @@
             "semiannual": "Every six months",
             "annual": "Yearly"
         },
+        "redundantAddons": {
+            "title": "Add-ons that no longer help you",
+            "intro": "These add-ons are still active and being charged, but you no longer need them. We never cancel anything on our own: it is your call.",
+            "reasonPlanCovers": "Your plan already includes this.",
+            "reasonRubroUnused": "Your business type does not use this.",
+            "onListing": "On {{listing}}"
+        },
         "recurringAddons": {
             "title": "Your active add-ons",
             "loading": "Loading active add-ons…",
