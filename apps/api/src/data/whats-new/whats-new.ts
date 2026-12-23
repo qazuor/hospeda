@@ -164,6 +164,209 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5406
+    {
+        id: '2026-12-21-plan-prices-for-search-engines',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Los precios de los planes, visibles para los buscadores',
+            en: 'Plan prices are now visible to search engines',
+            pt: 'Os preços dos planos agora são visíveis para os buscadores'
+        },
+        body: {
+            es: 'Las páginas de planes (anfitriones, comer y salir, experiencias y turistas) ahora publican el precio de cada plan pago para los buscadores, leído siempre del catálogo vigente.',
+            en: 'The plans pages (hosts, eat and drink, experiences and tourists) now publish the price of each paid plan for search engines, always read from the current catalog.',
+            pt: 'As páginas de planos (anfitriões, comer e sair, experiências e turistas) agora publicam o preço de cada plano pago para os buscadores, sempre lido do catálogo vigente.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5412
+    {
+        id: '2026-12-21-plan-prices-monthly-annual-offers',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Precio mensual y anual de cada plan, por separado para los buscadores',
+            en: 'Monthly and annual plan prices listed separately for search engines',
+            pt: 'Preço mensal e anual de cada plano, separados para os buscadores'
+        },
+        body: {
+            es: 'Cada plan pago ahora informa su precio mensual y su precio anual como ofertas distintas, así los buscadores pueden mostrar cada opción por separado.',
+            en: 'Each paid plan now reports its monthly price and its annual price as separate offers, so search engines can show each option on its own.',
+            pt: 'Cada plano pago agora informa seu preço mensal e seu preço anual como ofertas distintas, para que os buscadores possam mostrar cada opção separadamente.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5415
+    {
+        id: '2026-12-22-travel-guides-facts-corrected',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Datos corregidos en las guías de viaje',
+            en: 'Facts corrected in the travel guides',
+            pt: 'Dados corrigidos nos guias de viagem'
+        },
+        body: {
+            es: 'Revisamos las guías de viaje y sacamos datos falsos o dudosos. Por ejemplo, la citricultura ya no se ubica en Chajarí y se eliminó la frase de «la cocina más grande del mundo».',
+            en: 'We reviewed the travel guides and removed false or doubtful facts. For example, citrus farming is no longer placed in Chajarí and the «biggest kitchen in the world» claim is gone.',
+            pt: 'Revisamos os guias de viagem e retiramos dados falsos ou duvidosos. Por exemplo, a citricultura deixou de ser situada em Chajarí e a frase «a maior cozinha do mundo» foi removida.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5430
+    {
+        id: '2026-12-22-travel-guides-claims-reviewed',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Más precisión en las guías: títulos, fiestas y vuelos',
+            en: 'More accuracy in the guides: titles, festivals and flights',
+            pt: 'Mais precisão nos guias: títulos, festas e voos'
+        },
+        body: {
+            es: 'Seguimos corrigiendo las guías: Concepción del Uruguay ya no figura como «capital de la Confederación», se quitó una fiesta nacional de los cítricos que no existe y se aclararon los datos sobre vuelos chárter.',
+            en: 'We kept fixing the guides: Concepción del Uruguay is no longer called «capital of the Confederation», a non-existent national citrus festival was removed and the charter flight details were clarified.',
+            pt: 'Continuamos corrigindo os guias: Concepción del Uruguay deixou de ser chamada de «capital da Confederação», foi removida uma festa nacional dos cítricos que não existe e os dados sobre voos fretados foram esclarecidos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5409
+    {
+        id: '2026-12-21-hidden-destinations-not-found',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Los destinos ocultos o en revisión ya no aparecen en el sitio',
+            en: 'Hidden or in-review destinations no longer show up on the site',
+            pt: 'Os destinos ocultos ou em revisão não aparecem mais no site'
+        },
+        body: {
+            es: 'Los destinos que están pendientes de revisión u ocultos, o que dependen de un departamento oculto, dejaron de mostrarse en todo el sitio. Si alguien entra a su dirección, ve que no se encuentra.',
+            en: 'Destinations that are pending review or hidden, or that belong to a hidden department, no longer appear anywhere on the site. Anyone opening their address sees a not found page.',
+            pt: 'Os destinos que estão pendentes de revisão ou ocultos, ou que pertencem a um departamento oculto, deixaram de aparecer em todo o site. Quem abrir o endereço vê que a página não foi encontrada.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5417
+    {
+        id: '2026-12-22-assistant-skips-hidden-destinations',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'El asistente de búsqueda no sugiere destinos ocultos',
+            en: 'The search assistant no longer suggests hidden destinations',
+            pt: 'O assistente de busca não sugere destinos ocultos'
+        },
+        body: {
+            es: 'El asistente de búsqueda con IA ya no recomienda destinos que están pendientes de revisión u ocultos.',
+            en: 'The AI search assistant no longer recommends destinations that are pending review or hidden.',
+            pt: 'O assistente de busca com IA não recomenda mais destinos que estão pendentes de revisão ou ocultos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5410
+    {
+        id: '2026-12-21-seo-per-language-admin',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'SEO propio por idioma en destinos, eventos y notas',
+            en: 'Own SEO per language for destinations, events and posts',
+            pt: 'SEO próprio por idioma em destinos, eventos e posts'
+        },
+        body: {
+            es: 'En el panel, los destinos, eventos y notas tienen título y descripción SEO por idioma, con pestañas ES, EN y PT en el editor de SEO. Las páginas en inglés y portugués usan esos textos.',
+            en: 'In the admin, destinations, events and posts have an SEO title and description per language, with ES, EN and PT tabs in the SEO editor. The English and Portuguese pages use those texts.',
+            pt: 'No painel, destinos, eventos e posts têm título e descrição de SEO por idioma, com abas ES, EN e PT no editor de SEO. As páginas em inglês e português usam esses textos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5432
+    {
+        id: '2026-12-22-seo-editor-keeps-other-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Guardar el SEO en un idioma ya no pisa el otro',
+            en: 'Saving SEO in one language no longer overwrites the other',
+            pt: 'Salvar o SEO em um idioma não sobrescreve mais o outro'
+        },
+        body: {
+            es: 'Al guardar el editor de SEO en un idioma, el otro idioma ya no se pisa ni queda congelado. El SEO manual ahora se guarda junto con el contenido.',
+            en: 'Saving the SEO editor in one language no longer overwrites or freezes the other language. Manual SEO is now saved together with the content.',
+            pt: 'Ao salvar o editor de SEO em um idioma, o outro idioma não é mais sobrescrito nem fica congelado. O SEO manual agora é salvo junto com o conteúdo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5425
+    {
+        id: '2026-12-22-translate-now-includes-seo',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: '«Traducir ahora» también traduce el título y la descripción SEO',
+            en: '«Translate now» also translates the SEO title and description',
+            pt: '«Traduzir agora» também traduz o título e a descrição de SEO'
+        },
+        body: {
+            es: 'El botón «Traducir ahora» y la traducción masiva ahora traducen también el título y la descripción SEO al inglés y al portugués, respetando los límites de largo.',
+            en: 'The «Traducir ahora» button and the bulk translation now also translate the SEO title and description into English and Portuguese, within length limits.',
+            pt: 'O botão «Traducir ahora» e a tradução em massa agora também traduzem o título e a descrição de SEO para inglês e português, respeitando os limites de tamanho.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5431
+    {
+        id: '2026-12-22-ai-seo-refreshes-manual-kept',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'El SEO traducido por IA se actualiza y el manual se respeta',
+            en: 'AI-translated SEO refreshes and manual SEO is kept',
+            pt: 'O SEO traduzido por IA é atualizado e o manual é respeitado'
+        },
+        body: {
+            es: 'Cuando cambia el texto en español, el SEO traducido por IA se actualiza solo. Lo que escribas a mano en el editor queda como manual y la IA nunca lo pisa.',
+            en: 'When the Spanish text changes, the AI-translated SEO refreshes on its own. Whatever you write by hand in the editor stays manual and the AI never overwrites it.',
+            pt: 'Quando o texto em espanhol muda, o SEO traduzido por IA é atualizado sozinho. O que você escrever à mão no editor fica como manual e a IA nunca o sobrescreve.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5436
+    {
+        id: '2026-12-22-bulk-translation-retranslates-old-ai',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'La traducción masiva retraduce una vez las traducciones viejas de IA',
+            en: 'Bulk translation re-translates old AI translations once',
+            pt: 'A tradução em massa retraduz uma vez as traduções antigas de IA'
+        },
+        body: {
+            es: 'La traducción masiva vuelve a traducir, una sola vez, las traducciones de IA más antiguas que no tenían huella del texto original. Así quedan sincronizadas de ahora en más.',
+            en: 'The bulk translation re-translates, just once, the older AI translations that had no fingerprint of the source text. From now on they stay in sync.',
+            pt: 'A tradução em massa retraduz, uma única vez, as traduções de IA mais antigas que não tinham impressão digital do texto original. Daqui em diante elas ficam sincronizadas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5416
     {
         id: '2026-12-22-accommodation-filter-chips-from-url',
