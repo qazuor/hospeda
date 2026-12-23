@@ -12,6 +12,8 @@
  *   (`classifyOccurrenceReminder`, shared with the "Avisame" offer);
  * - a WEEKLY date that is too late is never consumed: `remind_for_date` rolls to the
  *   following occurrence (HOS-3207); a one-off is closed;
+ * - a SUSPENDED date that runs out of time is closed, never rolled: only the tourist
+ *   asks for the next one (HOS-2267 AC-15);
  * - a suspended date skips WITHOUT marking the row;
  * - the plan gate is read in batch right before enqueueing, and a venue the gate
  *   does not name `true` is skipped WITHOUT marking (a missing entry is `false`);
@@ -245,12 +247,19 @@ export async function runVenueEventReminders({
                 continue;
             }
             if (verdict === 'discard') {
+                // AC-15: a suspended date never moves to the next one by itself.
+                if (row.suspendedForDate === date) {
+                    await ports.closeSubscription({ ...closeArgs(row, now), softDelete: false });
+                    counters.discarded++;
+                    continue;
+                }
                 const rolled = canReminderStillBeSent({
                     recurrence: row.recurrence,
                     date: row.eventDate,
                     weekday: row.weekday,
                     startTime: row.startTime,
                     occurrenceDate: date,
+                    suspendedForDate: row.suspendedForDate,
                     now,
                     subscribedAt: row.subscribedAt,
                     notificationsEntitled: true

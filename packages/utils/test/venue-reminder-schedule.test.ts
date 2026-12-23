@@ -264,6 +264,34 @@ describe('canReminderStillBeSent: weekly rollover (HOS-3207)', () => {
         ).toEqual({ sendable: true, occurrenceDate: '2026-12-31' });
     });
 
+    it.each([
+        ['the next occurrence is suspended', '2026-12-21T12:00:00Z', '2026-12-24', '2026-12-31'],
+        [
+            'the week after a too-late one is suspended',
+            '2026-12-24T12:00:00Z',
+            '2026-12-31',
+            '2027-01-07'
+        ]
+    ])('%s: skips the suspended date', (_label, now, suspendedForDate, occurrenceDate) => {
+        expect(canReminderStillBeSent({ ...weekly, suspendedForDate, now: at(now) })).toEqual({
+            sendable: true,
+            occurrenceDate
+        });
+    });
+
+    it('a one-off whose only date is suspended is TOO_LATE', () => {
+        expect(
+            canReminderStillBeSent({
+                ...weekly,
+                recurrence: 'once',
+                date: '2026-12-24',
+                weekday: null,
+                suspendedForDate: '2026-12-24',
+                now: at('2026-12-01T12:00:00Z')
+            })
+        ).toEqual({ sendable: false, reason: 'TOO_LATE' });
+    });
+
     it('a one-off event never rolls', () => {
         expect(
             canReminderStillBeSent({

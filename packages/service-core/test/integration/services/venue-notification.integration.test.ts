@@ -575,6 +575,85 @@ describe('subscribeToEvent ("Avisame")', () => {
         expect(state.data?.reminderDates).toEqual({ [weekly]: '2099-03-08' });
     });
 
+    it('HOS-3207: a new weekly subscription skips the suspended occurrence', async () => {
+        // Arrange: NOW is Sunday 2099-03-01; Friday 03-06 is suspended.
+        const f = await makeFixture();
+        const tourist = await makeUser();
+        const weekly = await addEvent(f.venueId, {
+            recurrence: 'weekly',
+            date: null,
+            weekday: 5,
+            suspendedForDate: '2099-03-06'
+        });
+
+        // Act
+        const result = await makeService().subscribeToEvent({
+            actor: tourist,
+            venueId: f.venueId,
+            eventId: weekly
+        });
+
+        // Assert
+        expect(result.data).toEqual({ subscribed: true, reminderDate: '2099-03-13' });
+    });
+
+    it('HOS-3207: refuses a one-off event whose only date is suspended', async () => {
+        // Arrange
+        const f = await makeFixture();
+        const tourist = await makeUser();
+        const once = await addEvent(f.venueId, { suspendedForDate: FUTURE });
+
+        // Act
+        const result = await makeService().subscribeToEvent({
+            actor: tourist,
+            venueId: f.venueId,
+            eventId: once
+        });
+
+        // Assert
+        expect(result.error?.reason).toBe('REMINDER_TOO_LATE');
+        expect(await subRows(tourist.id, once)).toHaveLength(0);
+    });
+
+    it('HOS-3207: a suspended date out of time is not "Te avisamos", and a new PUT re-arms it', async () => {
+        // Arrange: today at 13:00 local (1 h away), suspended, with a pending row on it.
+        const f = await makeFixture();
+        const tourist = await makeUser();
+        const weekly = await addEvent(f.venueId, {
+            recurrence: 'weekly',
+            date: null,
+            weekday: 0,
+            startTime: '13:00',
+            suspendedForDate: '2099-03-01'
+        });
+        await getServiceTestDb()
+            .insert(venueEventSubscriptions)
+            .values({
+                userId: tourist.id,
+                venueId: f.venueId,
+                venueEventId: weekly,
+                remindForDate: '2099-03-01',
+                createdAt: new Date('2099-01-01T00:00:00Z')
+            });
+
+        // Act
+        const before = await makeService().getNotificationState({
+            actor: tourist,
+            venueId: f.venueId
+        });
+        const result = await makeService().subscribeToEvent({
+            actor: tourist,
+            venueId: f.venueId,
+            eventId: weekly
+        });
+
+        // Assert
+        expect(before.data?.subscribedEventIds).toEqual([]);
+        expect(result.data?.reminderDate).toBe('2099-03-08');
+        const [row] = await subRows(tourist.id, weekly);
+        expect(row?.remindForDate).toBe('2099-03-08');
+    });
+
     it('HOS-3207: refuses an event with less than 2 hours of lead', async () => {
         // Arrange: today at 13:00 local, 1 h away.
         const f = await makeFixture();
@@ -843,6 +922,30 @@ describe('getNotificationState and listMine', () => {
             [sentOnce, f.eventId].sort()
         );
         expect(state.data?.unsendableEventIds).toEqual([doomed]);
+    });
+
+    it('HOS-3207: a pending weekly row whose date already passed is not "Te avisamos"', async () => {
+        // Arrange: the job will soft-delete this row and a PUT re-arms it.
+        const f = await makeFixture();
+        const tourist = await makeUser();
+        const weekly = await addEvent(f.venueId, { recurrence: 'weekly', date: null, weekday: 0 });
+        await getServiceTestDb().insert(venueEventSubscriptions).values({
+            userId: tourist.id,
+            venueId: f.venueId,
+            venueEventId: weekly,
+            remindForDate: '2099-02-22'
+        });
+
+        // Act
+        const state = await makeService().getNotificationState({
+            actor: tourist,
+            venueId: f.venueId
+        });
+
+        // Assert
+        expect(state.data?.subscribedEventIds).toEqual([]);
+        expect(state.data?.unsendableEventIds).toEqual([]);
+        expect(state.data?.reminderDates).toEqual({});
     });
 
     it('AC-6: paused follows the gate and the rows survive a downgrade', async () => {

@@ -66,7 +66,7 @@ export interface VenueEventNotifyButtonProps {
 
 type PromptState = 'closed' | 'open' | 'following' | 'followed' | 'follow-error';
 
-/** «jueves 30/12»: weekday and day/month of a `YYYY-MM-DD` calendar day. */
+/** «jueves 31/12»: weekday and day/month of a `YYYY-MM-DD` calendar day. */
 function formatReminderDay({
     day,
     locale

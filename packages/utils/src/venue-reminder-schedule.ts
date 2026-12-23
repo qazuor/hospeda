@@ -175,6 +175,11 @@ export interface CanReminderStillBeSentInput {
      * today or later. Omit it (or pass `null`) to judge from the next occurrence.
      */
     readonly occurrenceDate?: string | null;
+    /**
+     * The one suspended occurrence of the event, `YYYY-MM-DD`: no reminder leaves for
+     * it, so it is skipped like a too-late one.
+     */
+    readonly suspendedForDate?: string | null;
 }
 
 /** Outcome of {@link canReminderStillBeSent}. */
@@ -190,7 +195,9 @@ export type CanReminderStillBeSentResult =
  * targeted occurrence of the event (`occurrenceDate`, else the next one), so it cannot
  * drift from the cron: `discard` (less than 2 h to the start, or the subscription is
  * newer than the send instant) is unsendable for a one-off event, while a WEEKLY event
- * rolls to the following occurrence. `wait` and `send` are sendable. Without the
+ * rolls to the following occurrence. `wait` and `send` are sendable. A suspended
+ * occurrence (`suspendedForDate`) is never sendable: a weekly event skips it, a one-off
+ * is `TOO_LATE`. Without the
  * entitlement nothing is sendable. An event with no upcoming occurrence is `TOO_LATE`.
  *
  * @param input - {@link CanReminderStillBeSentInput}.
@@ -204,29 +211,38 @@ export function canReminderStillBeSent({
     now,
     subscribedAt,
     notificationsEntitled,
-    occurrenceDate
+    occurrenceDate,
+    suspendedForDate
 }: CanReminderStillBeSentInput): CanReminderStillBeSentResult {
     if (!notificationsEntitled) return { sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' };
     const event = { recurrence, date, weekday, startTime };
     const target = occurrenceDate ?? computeNextOccurrence({ ...event, from: now })?.date ?? null;
     if (target === null) return { sendable: false, reason: 'TOO_LATE' };
-    const isDiscarded = (day: string): boolean =>
+    const isUnsendable = (day: string): boolean =>
+        day === suspendedForDate ||
         classifyOccurrenceReminder({
             date: day,
             startTime,
             now,
             subscribedAt: subscribedAt ?? now
         }) === 'discard';
-    if (!isDiscarded(target)) return { sendable: true, occurrenceDate: target };
+    if (!isUnsendable(target)) return { sendable: true, occurrenceDate: target };
     if (recurrence !== 'weekly') return { sendable: false, reason: 'TOO_LATE' };
 
-    // Weekly: the first occurrence strictly after the discarded one (and after now).
-    const discardedStart = occurrenceStartInstant({ date: target, startTime });
-    const following = computeNextOccurrence({
-        ...event,
-        from: discardedStart.getTime() > now.getTime() ? discardedStart : now
-    });
-    return following === null || isDiscarded(following.date)
+    // Weekly: the first occurrence strictly after the rejected one (and after now).
+    const followingAfter = (day: string) => {
+        const start = occurrenceStartInstant({ date: day, startTime });
+        return computeNextOccurrence({
+            ...event,
+            from: start.getTime() > now.getTime() ? start : now
+        });
+    };
+    let following = followingAfter(target);
+    // Only one date can be suspended, so one more step is enough.
+    if (following !== null && following.date === suspendedForDate) {
+        following = followingAfter(following.date);
+    }
+    return following === null || isUnsendable(following.date)
         ? { sendable: false, reason: 'TOO_LATE' }
         : { sendable: true, occurrenceDate: following.date };
 }

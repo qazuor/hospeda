@@ -59,7 +59,7 @@ Las dos cosas son independientes: alguien puede pedir el aviso de un evento sin 
 ## Qué esperar
 
 - Los números son exactos y se actualizan cada vez que abrís la página.
-- Quien pide un aviso ve en la ficha para qué fecha es, por ejemplo «Te avisamos para el jueves 30/12».
+- Quien pide un aviso ve en la ficha para qué fecha es, por ejemplo «Te avisamos para el jueves 31/12».
 - Si en un evento semanal ya pasó la hora de envío del recordatorio de esta semana, o falta muy poco, el aviso se guarda para la semana siguiente. En un evento de una sola fecha el botón no se ofrece: en su lugar dice «Es muy tarde para recordártelo».
 - Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.
 - Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.

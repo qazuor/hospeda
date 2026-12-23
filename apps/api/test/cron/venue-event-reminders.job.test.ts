@@ -400,6 +400,34 @@ describe('runVenueEventReminders: the plan gate (AC-8)', () => {
         expect((await realRun({ now: AT_1205_DAY21, ports: resumed.ports })).processed).toBe(1);
     });
 
+    it('AC-15: a suspended weekly date that runs out of time closes and never rolls by itself', async () => {
+        // Arrange: Thursday 13:00 local, 1 h before the start, the date still suspended.
+        const h = harness([
+            candidate({
+                recurrence: 'weekly',
+                eventDate: null,
+                weekday: 4,
+                startTime: '13:00:00',
+                remindForDate: '2026-12-24',
+                suspendedForDate: '2026-12-24'
+            })
+        ]);
+
+        // Act
+        const result = await realRun({
+            now: new Date('2026-12-24T15:00:00.000Z'),
+            ports: h.ports
+        });
+
+        // Assert
+        expect(h.roll).not.toHaveBeenCalled();
+        expect(h.closeSubscription).toHaveBeenCalledWith(
+            expect.objectContaining({ subscriptionId: SUB, softDelete: false })
+        );
+        expect(result.rolled).toBe(0);
+        expect(result.discarded).toBe(1);
+    });
+
     it('a suspension of ANOTHER date does not block this one', async () => {
         const h = harness([candidate({ suspendedForDate: '2026-12-28' })]);
         expect((await realRun({ now: AT_1205_DAY21, ports: h.ports })).processed).toBe(1);
