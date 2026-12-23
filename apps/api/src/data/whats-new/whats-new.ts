@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5440
+    {
+        id: '2026-12-22-newsletter-blocks-without-repeats',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        title: {
+            es: 'El newsletter ya no repite contenido entre bloques',
+            en: 'The newsletter no longer repeats content across blocks',
+            pt: 'A newsletter não repete mais conteúdo entre blocos'
+        },
+        body: {
+            es: 'Si una experiencia, un local u otro contenido ya aparece en un bloque de la campaña, los bloques siguientes lo saltean y se completan con los próximos de su lista. Un bloque que queda vacío no se muestra.',
+            en: 'If an experience, venue or other item already appears in one block of the campaign, the following blocks skip it and fill up with the next ones on their list. A block left empty is not shown.',
+            pt: 'Se uma experiência, um local ou outro conteúdo já aparece em um bloco da campanha, os blocos seguintes o pulam e se completam com os próximos da sua lista. Um bloco que fica vazio não é exibido.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5446
     {
         id: '2026-12-23-plans-tables-clearer-and-translated',
