@@ -6,7 +6,12 @@
  * in the market zone (`America/Argentina/Buenos_Aires`).
  */
 import { getUtcInstantForLocalMidnight, MARKET_TIMEZONE } from './local-day';
-import { occurrenceStartInstant, parseTimeToMinutes } from './venue-event-occurrence';
+import {
+    computeNextOccurrence,
+    occurrenceStartInstant,
+    parseTimeToMinutes,
+    type VenueEventOccurrenceRecurrence
+} from './venue-event-occurrence';
 
 /** Events starting before this wall-clock hour are reminded the day before. */
 export const VENUE_REMINDER_EARLY_START_THRESHOLD_HOUR = 15;
@@ -111,4 +116,133 @@ export function computeReminderTimes(input: ComputeReminderSendAtInput): {
             startTime: input.startTime
         })
     };
+}
+
+/** Input for {@link classifyOccurrenceReminder}. */
+export interface ClassifyOccurrenceReminderInput {
+    /** Market-zone day the occurrence starts on, `YYYY-MM-DD`. */
+    readonly date: string;
+    /** Start time `HH:MM` or `HH:MM:SS`. */
+    readonly startTime: string;
+    /** Evaluation instant. */
+    readonly now: Date;
+    /** When the subscription was created (`now` for one that does not exist yet). */
+    readonly subscribedAt: Date;
+}
+
+/**
+ * The ONE decision `wait | send | discard` for one occurrence (HOS-3207): it
+ * derives the send and start instants and applies {@link classifyReminder}.
+ * Both the reminder job and {@link canReminderStillBeSent} call it, so the
+ * job and the "Avisame" offer cannot disagree.
+ *
+ * @param input - {@link ClassifyOccurrenceReminderInput}.
+ * @returns What the job does with that subscription right now.
+ */
+export function classifyOccurrenceReminder({
+    date,
+    startTime,
+    now,
+    subscribedAt
+}: ClassifyOccurrenceReminderInput): ReminderClassification {
+    const { sendAt, startsAt } = computeReminderTimes({ occurrenceDate: date, startTime });
+    return classifyReminder({ sendAt, startsAt, now, subscribedAt });
+}
+
+/** Why a reminder can no longer be sent (HOS-3207). */
+export type ReminderUnsendableReason = 'TOO_LATE' | 'NOTIFICATIONS_NOT_AVAILABLE';
+
+/** Input for {@link canReminderStillBeSent}. */
+export interface CanReminderStillBeSentInput {
+    readonly recurrence: VenueEventOccurrenceRecurrence;
+    /** Calendar date `YYYY-MM-DD` of a one-off event. */
+    readonly date: string | null;
+    /** Weekday of a weekly event, Sunday = 0. */
+    readonly weekday: number | null;
+    /** Start time `HH:MM` or `HH:MM:SS`. */
+    readonly startTime: string;
+    /** Evaluation instant. */
+    readonly now: Date;
+    /**
+     * When the subscription was created. Omit it for a subscription that does not
+     * exist yet: it will be created `now`.
+     */
+    readonly subscribedAt?: Date;
+    /** Whether the venue holds the notices entitlement right now. */
+    readonly notificationsEntitled: boolean;
+    /**
+     * The date an existing subscription already targets (`remind_for_date`), `YYYY-MM-DD`,
+     * today or later. Omit it (or pass `null`) to judge from the next occurrence.
+     */
+    readonly occurrenceDate?: string | null;
+    /**
+     * The one suspended occurrence of the event, `YYYY-MM-DD`: no reminder leaves for
+     * it, so it is skipped like a too-late one.
+     */
+    readonly suspendedForDate?: string | null;
+}
+
+/** Outcome of {@link canReminderStillBeSent}. */
+export type CanReminderStillBeSentResult =
+    | { readonly sendable: true; readonly occurrenceDate: string }
+    | { readonly sendable: false; readonly reason: ReminderUnsendableReason };
+
+/**
+ * The ONE answer to "can this reminder still be sent?" (HOS-3207), shared by the
+ * "Avisame" API, the listing island and the reminder job's own rule.
+ *
+ * It is {@link classifyOccurrenceReminder} (the job's own decision) applied to the
+ * targeted occurrence of the event (`occurrenceDate`, else the next one), so it cannot
+ * drift from the cron: `discard` (less than 2 h to the start, or the subscription is
+ * newer than the send instant) is unsendable for a one-off event, while a WEEKLY event
+ * rolls to the following occurrence. `wait` and `send` are sendable. A suspended
+ * occurrence (`suspendedForDate`) is never sendable: a weekly event skips it, a one-off
+ * is `TOO_LATE`. Without the
+ * entitlement nothing is sendable. An event with no upcoming occurrence is `TOO_LATE`.
+ *
+ * @param input - {@link CanReminderStillBeSentInput}.
+ * @returns The date the reminder is for when sendable, otherwise the reason.
+ */
+export function canReminderStillBeSent({
+    recurrence,
+    date,
+    weekday,
+    startTime,
+    now,
+    subscribedAt,
+    notificationsEntitled,
+    occurrenceDate,
+    suspendedForDate
+}: CanReminderStillBeSentInput): CanReminderStillBeSentResult {
+    if (!notificationsEntitled) return { sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' };
+    const event = { recurrence, date, weekday, startTime };
+    const target = occurrenceDate ?? computeNextOccurrence({ ...event, from: now })?.date ?? null;
+    if (target === null) return { sendable: false, reason: 'TOO_LATE' };
+    const isUnsendable = (day: string): boolean =>
+        day === suspendedForDate ||
+        classifyOccurrenceReminder({
+            date: day,
+            startTime,
+            now,
+            subscribedAt: subscribedAt ?? now
+        }) === 'discard';
+    if (!isUnsendable(target)) return { sendable: true, occurrenceDate: target };
+    if (recurrence !== 'weekly') return { sendable: false, reason: 'TOO_LATE' };
+
+    // Weekly: the first occurrence strictly after the rejected one (and after now).
+    const followingAfter = (day: string) => {
+        const start = occurrenceStartInstant({ date: day, startTime });
+        return computeNextOccurrence({
+            ...event,
+            from: start.getTime() > now.getTime() ? start : now
+        });
+    };
+    let following = followingAfter(target);
+    // Only one date can be suspended, so one more step is enough.
+    if (following !== null && following.date === suspendedForDate) {
+        following = followingAfter(following.date);
+    }
+    return following === null || isUnsendable(following.date)
+        ? { sendable: false, reason: 'TOO_LATE' }
+        : { sendable: true, occurrenceDate: following.date };
 }

@@ -21,6 +21,7 @@
 
 import {
     ServiceErrorCode,
+    VENUE_EVENT_REMINDER_TOO_LATE_REASON,
     VENUE_RESERVATION_REASONS,
     VenueGuestListErrorReasonEnum
 } from '@repo/schemas';
@@ -112,7 +113,8 @@ const BUSINESS_REFUSAL_CODE_REASONS: ReadonlySet<string> = new Set([
     VenueGuestListErrorReasonEnum.LIST_FULL,
     VenueGuestListErrorReasonEnum.LIST_CLOSED,
     VenueGuestListErrorReasonEnum.EVENT_HAS_ACTIVE_ENTRIES,
-    'CANCEL_WINDOW_CLOSED'
+    'CANCEL_WINDOW_CLOSED',
+    VENUE_EVENT_REMINDER_TOO_LATE_REASON
 ]);
 
 /** Resolve transport overrides for specific typed service refusals in either error handler. */

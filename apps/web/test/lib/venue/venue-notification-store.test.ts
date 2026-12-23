@@ -48,7 +48,9 @@ describe('ensureVenueNotificationState', () => {
         expect(getVenueNotificationSnapshot({ venueId: VENUE })).toEqual({
             status: 'ready',
             following: true,
-            subscribedEventIds: [EVENT]
+            subscribedEventIds: [EVENT],
+            unsendableEventIds: [],
+            reminderDates: {}
         });
     });
 
@@ -63,7 +65,7 @@ describe('ensureVenueNotificationState', () => {
         expect(getVenueNotificationSnapshot({ venueId: VENUE }).status).toBe('guest');
     });
 
-    it('stores a 422 NOTIFICATIONS_NOT_AVAILABLE and a 404 as unavailable', async () => {
+    it('stores a 422 NOTIFICATIONS_NOT_AVAILABLE and a 404 as missing', async () => {
         // Arrange
         mockGet.mockResolvedValueOnce({
             ok: false,
@@ -77,7 +79,7 @@ describe('ensureVenueNotificationState', () => {
 
         // Assert
         expect(getVenueNotificationSnapshot({ venueId: VENUE }).status).toBe('unavailable');
-        expect(getVenueNotificationSnapshot({ venueId: 'other' }).status).toBe('unavailable');
+        expect(getVenueNotificationSnapshot({ venueId: 'other' }).status).toBe('missing');
     });
 
     it('stores any other failure as error', async () => {

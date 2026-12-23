@@ -142,12 +142,14 @@
             "notify": {
                 "cta": "Notify me",
                 "subscribed": "We will notify you",
+                "subscribedFor": "We'll remind you for {{date}}",
                 "cancel": "Cancel the notice",
                 "loginRequired": "Sign in to ask for the notice",
                 "past": "This event is no longer available.",
                 "limitReached": "You reached the maximum number of active notices. Cancel one to ask for another.",
                 "emailNotVerified": "You need to verify your email before asking for a notice.",
                 "unavailable": "This place no longer offers notices.",
+                "tooLate": "It is too late for us to remind you.",
                 "error": "We could not save the notice. Please try again."
             }
         },

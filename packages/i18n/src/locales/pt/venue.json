@@ -142,12 +142,14 @@
             "notify": {
                 "cta": "Me avise",
                 "subscribed": "Vamos te avisar",
+                "subscribedFor": "Vamos te avisar para {{date}}",
                 "cancel": "Cancelar o aviso",
                 "loginRequired": "Entre para pedir o aviso",
                 "past": "Este evento não está mais disponível.",
                 "limitReached": "Você chegou ao máximo de avisos ativos. Cancele algum para pedir outro.",
                 "emailNotVerified": "Para pedir um aviso você precisa verificar seu email primeiro.",
                 "unavailable": "Este local não oferece mais avisos.",
+                "tooLate": "É tarde demais para te lembrarmos.",
                 "error": "Não conseguimos salvar o aviso. Tente de novo."
             }
         },

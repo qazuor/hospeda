@@ -27,7 +27,7 @@ export const protectedPutVenueEventSubscriptionRoute = createProtectedRoute({
     path: '/{id}/events/{eventId}/subscription',
     summary: 'Subscribe to a venue event ("Avisame")',
     description:
-        'Idempotent. Independent from following the venue. 404 when the event is not an active, upcoming event of that published venue, 422 NOTIFICATIONS_NOT_AVAILABLE when the venue plan has no notifications, 403 LIMIT_REACHED past the per-user technical cap.',
+        'Idempotent. Independent from following the venue. 404 when the event is not an active, upcoming event of that published venue, 422 NOTIFICATIONS_NOT_AVAILABLE when the venue plan has no notifications, 409 REMINDER_TOO_LATE when a one-off event reminder can no longer be sent (send time passed or under 2 hours to the start; a weekly event rolls to the following occurrence, returned as reminderDate), 403 LIMIT_REACHED past the per-user technical cap.',
     tags: ['Venue Notifications'],
     protectedTag: false,
     requestParams: VenueEventSubscriptionParamsSchema.shape,

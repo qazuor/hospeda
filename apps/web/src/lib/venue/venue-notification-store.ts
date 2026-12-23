@@ -31,12 +31,18 @@ export type VenueNotificationSnapshot =
     | { readonly status: 'guest' }
     /** The venue plan has no notifications today (a cached page outlived a downgrade): no button. */
     | { readonly status: 'unavailable' }
+    /** The venue is missing or not published (404 of the state call): no button at all. */
+    | { readonly status: 'missing' }
     /** The state could not be read: the buttons stay usable, the PUT is idempotent. */
     | { readonly status: 'error' }
     | {
           readonly status: 'ready';
           readonly following: boolean;
           readonly subscribedEventIds: readonly string[];
+          /** Subscribed events whose reminder will never be sent (HOS-3207, server verdict). */
+          readonly unsendableEventIds: readonly string[];
+          /** `YYYY-MM-DD` each subscribed event's reminder is for, by event id (HOS-3207). */
+          readonly reminderDates: Readonly<Record<string, string>>;
       };
 
 const LOADING: VenueNotificationSnapshot = { status: 'loading' };
@@ -98,16 +104,19 @@ export async function ensureVenueNotificationState({
                     next: {
                         status: 'ready',
                         following: state.following,
-                        subscribedEventIds: state.subscribedEventIds
+                        subscribedEventIds: state.subscribedEventIds,
+                        unsendableEventIds: state.unsendableEventIds ?? [],
+                        reminderDates: state.reminderDates ?? {}
                     }
                 });
                 return;
             }
             const failure = classifyVenueNotificationFailure({ error: result.error });
             if (failure === 'sign-in') publish({ venueId, next: { status: 'guest' } });
-            else if (failure === 'unavailable' || failure === 'not-found') {
+            else if (failure === 'unavailable')
                 publish({ venueId, next: { status: 'unavailable' } });
-            } else publish({ venueId, next: { status: 'error' } });
+            else if (failure === 'not-found') publish({ venueId, next: { status: 'missing' } });
+            else publish({ venueId, next: { status: 'error' } });
         } catch {
             publish({ venueId, next: { status: 'error' } });
         } finally {
@@ -132,7 +141,9 @@ export function setVenueFollowing({
         next: {
             status: 'ready',
             following,
-            subscribedEventIds: current.status === 'ready' ? current.subscribedEventIds : []
+            subscribedEventIds: current.status === 'ready' ? current.subscribedEventIds : [],
+            unsendableEventIds: current.status === 'ready' ? current.unsendableEventIds : [],
+            reminderDates: current.status === 'ready' ? current.reminderDates : {}
         }
     });
 }
@@ -141,21 +152,31 @@ export function setVenueFollowing({
 export function setVenueEventSubscribed({
     venueId,
     eventId,
-    subscribed
+    subscribed,
+    reminderDate
 }: {
     readonly venueId: string;
     readonly eventId: string;
     readonly subscribed: boolean;
+    /** Day the reminder is for, as the API answered it. */
+    readonly reminderDate?: string | null;
 }): void {
     const current = getVenueNotificationSnapshot({ venueId });
     const base = current.status === 'ready' ? current : null;
     const others = (base?.subscribedEventIds ?? []).filter((id) => id !== eventId);
+    const { [eventId]: _previous, ...otherDates } = base?.reminderDates ?? {};
     publish({
         venueId,
         next: {
             status: 'ready',
             following: base?.following ?? false,
-            subscribedEventIds: subscribed ? [...others, eventId] : others
+            reminderDates:
+                subscribed && reminderDate
+                    ? { ...otherDates, [eventId]: reminderDate }
+                    : otherDates,
+            subscribedEventIds: subscribed ? [...others, eventId] : others,
+            // A fresh PUT/DELETE settles the event: it is no longer "unsendable".
+            unsendableEventIds: (base?.unsendableEventIds ?? []).filter((id) => id !== eventId)
         }
     });
 }

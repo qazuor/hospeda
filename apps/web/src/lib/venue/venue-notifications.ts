@@ -22,6 +22,7 @@ import type { ApiError, ApiResult } from '@/lib/api/types';
 /** What a refused follow / subscribe / state call means for an island. */
 export type VenueNotificationFailure =
     | 'unavailable'
+    | 'too-late'
     | 'limit-reached'
     | 'email-not-verified'
     | 'sign-in'
@@ -31,6 +32,9 @@ export type VenueNotificationFailure =
 
 /** The 422 reason the API answers when the venue plan has no notifications. */
 export const NOTIFICATIONS_NOT_AVAILABLE_REASON = 'NOTIFICATIONS_NOT_AVAILABLE';
+
+/** The 409 reason the API answers when the reminder can no longer be sent (HOS-3207). */
+export const REMINDER_TOO_LATE_REASON = 'REMINDER_TOO_LATE';
 
 /** Reads `reason` from `error.reason`, falling back to `error.details.reason`. */
 function reasonOf({ error }: { readonly error: ApiError }): string | undefined {
@@ -57,6 +61,9 @@ export function classifyVenueNotificationFailure({
 }): VenueNotificationFailure {
     const reason = reasonOf({ error });
     if (reason === NOTIFICATIONS_NOT_AVAILABLE_REASON) return 'unavailable';
+    if (reason === REMINDER_TOO_LATE_REASON || error.code === REMINDER_TOO_LATE_REASON) {
+        return 'too-late';
+    }
     if (error.code === 'EMAIL_NOT_VERIFIED' || reason === 'EMAIL_NOT_VERIFIED') {
         return 'email-not-verified';
     }
