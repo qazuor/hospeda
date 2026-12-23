@@ -55,13 +55,13 @@
         "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/bcryptjs": "^3.0.0",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "@types/pg": "^8.21.0",
-        "@vitest/coverage-v8": "^5.1.0",
+        "@vitest/coverage-v8": "^5.1.2",
         "tsup": "^8.5.1",
-        "tsx": "^4.23.13",
+        "tsx": "^4.23.16",
         "typescript": "6.0.3",
         "vite-tsconfig-paths": "^6.1.1",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.2"
     }
 }

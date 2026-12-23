@@ -13,7 +13,7 @@
         "test:coverage": "vitest run --coverage ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests"
     },
     "devDependencies": {
-        "@vitest/coverage-v8": "^5.1.0",
-        "vitest": "^5.1.0"
+        "@vitest/coverage-v8": "^5.1.2",
+        "vitest": "^5.1.2"
     }
 }

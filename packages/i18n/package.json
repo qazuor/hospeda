@@ -39,12 +39,12 @@
     "devDependencies": {
         "@repo/schemas": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "@types/react": "^19.2.18",
-        "@vitest/coverage-v8": "^5.1.0",
-        "tsx": "^4.23.13",
+        "@vitest/coverage-v8": "^5.1.2",
+        "tsx": "^4.23.16",
         "typescript": "6.0.3",
         "vite-tsconfig-paths": "^6.1.1",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.2"
     }
 }
