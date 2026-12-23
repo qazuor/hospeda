@@ -35,6 +35,7 @@ import { isEntityPubliclyVisible } from './lib/indexnow-visibility';
 import { getRequestContext, getRequestCorrelationId } from './lib/request-context';
 import { closeSentry, initializeSentry } from './lib/sentry';
 import { getDecryptedAiProviderCredential } from './services/ai-credential-vault.service';
+import { drainRedundantAddonsNotices } from './services/billing-addon/redundant-addons-notice';
 import { calendarConnectionRevocationAdapter } from './services/calendar-sync/calendar-connection-revocation.adapter';
 import { initializeMediaProvider } from './services/media';
 import {
@@ -55,6 +56,7 @@ import { subscribeListingPurgedAddonCancellation } from './utils/listing-publica
 import { apiLogger } from './utils/logger';
 import { shutdownMercadoPagoTrafficGovernor } from './utils/mp-traffic-governor';
 import { disconnectRedis } from './utils/redis';
+import { subscribeRedundantAddonsNotice } from './utils/redundant-addons/coverage-listener';
 import { resolveLogFormat } from './utils/resolve-log-format';
 import { subscribeTrialCoverageConversion } from './utils/trial/trial-coverage-listener';
 import {
@@ -372,6 +374,7 @@ const startServer = async (): Promise<void> => {
         const app = initApp();
         const unsubscribeCoverage = subscribeListingCoverageRecalculation();
         const unsubscribeListingFeatured = subscribeListingFeaturedSync();
+        const unsubscribeRedundantAddons = subscribeRedundantAddonsNotice();
         const unsubscribeListingGalleryRevalidation = subscribeListingGalleryRevalidation();
         const unsubscribeListingPurgedAddons = subscribeListingPurgedAddonCancellation();
         const unsubscribeTrialConversion = subscribeTrialCoverageConversion();
@@ -480,12 +483,16 @@ const startServer = async (): Promise<void> => {
             apiLogger.info(`Received ${signal}, shutting down gracefully...`);
             unsubscribeCoverage?.();
             unsubscribeListingFeatured?.();
+            unsubscribeRedundantAddons?.();
             unsubscribeListingGalleryRevalidation?.();
             unsubscribeListingPurgedAddons?.();
             unsubscribeTrialConversion?.();
             unsubscribeEffectiveSetInvalidation?.();
 
             try {
+                // Let the redundant add-ons checks already running finish their outbox write.
+                await drainRedundantAddonsNotices();
+
                 // Drain in-flight BullMQ jobs first — must complete BEFORE Redis
                 // disconnects or the worker will throw on its outstanding ops.
                 if (newsletterWorker) {

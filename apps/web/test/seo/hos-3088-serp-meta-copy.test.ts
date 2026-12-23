@@ -84,18 +84,33 @@ describe('contact search-result copy', () => {
 
     it('pins the Spanish description within 140-160 characters', () => {
         expect(description).toBe(
-            'Escribinos por WhatsApp, email, teléfono o desde el formulario. Consultas sobre alojamientos, publicaciones, suscripciones y pagos, eventos y soporte técnico.'
+            'Escribinos por WhatsApp, email, teléfono o formulario con tus consultas sobre alojamientos, publicaciones y pagos. Respondemos en menos de 24 horas hábiles.'
         );
         expect(length(description)).toBeGreaterThanOrEqual(140);
         expect(length(description)).toBeLessThanOrEqual(160);
     });
 
-    it('promises no reply time and calls no locality «pueblo»', () => {
+    it('promises the 24 business hours reply in every locale', () => {
+        const promises = {
+            es: /24 horas hábiles/,
+            en: /24 business hours/,
+            pt: /24 horas úteis/
+        } as const;
+        for (const lang of LOCALES) {
+            const contact = locale('contact', lang) as { description: string };
+            expect(contact.description).toMatch(promises[lang]);
+            expect(length(contact.description)).toBeLessThanOrEqual(160);
+            expect(JSON.stringify(contact)).not.toMatch(
+                /\b24 ?(?:hs|h|hours|horas)\b(?! (?:hábiles|úteis|business))/
+            );
+        }
+    });
+
+    it('calls no locality «pueblo»', () => {
         for (const text of [
             description,
             ...LOCALES.map((lang) => pricingIndex(lang).description ?? '')
         ]) {
-            expect(text).not.toMatch(/24 horas|horas hábiles/i);
             expect(text).not.toMatch(/\b(?:pueblos?|pueblit[oa]s?)\b/i);
         }
     });

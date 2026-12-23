@@ -1,7 +1,7 @@
 import { type CoverageSource, CoverageSourceSchema } from '@repo/billing-verticals-contract';
 import { VerticalEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import { resolvePlanOnlySet } from '../../src/effective-set/plan-only-set';
+import { resolveDurablePlanSet, resolvePlanOnlySet } from '../../src/effective-set/plan-only-set';
 import { createInMemoryCatalog, planVersionRow } from '../plan-catalog/in-memory-catalog-reader';
 
 const vertical = VerticalEnum.VENUE;
@@ -122,5 +122,58 @@ describe('resolvePlanOnlySet (HOS-2292)', () => {
         // Assert: the MAX entitlement folds to a positive value, the limit to its base.
         expect(planOnly.get('manage_venue_events')).toBe(Number.POSITIVE_INFINITY);
         expect(planOnly.get('max_venue_active_events')).toBe(1);
+    });
+});
+
+describe('resolveDurablePlanSet (HOS-3205)', () => {
+    function temporarySource(type: 'COURTESY' | 'TRIAL', planVersionId: string): CoverageSource {
+        return CoverageSourceSchema.parse({
+            type,
+            reference: { kind: 'PLAN_VERSION', planVersionId },
+            scope: 'VERTICAL',
+            target: null,
+            // A trial whose clock never started is the one a fixture can resolve without a trial reader.
+            since: type === 'TRIAL' ? 'NOT_STARTED' : SINCE,
+            until: type === 'TRIAL' ? 'NOT_STARTED' : new Date('2026-02-01T00:00:00.000Z'),
+            charged: null,
+            floor: null
+        });
+    }
+
+    it('counts the paid subscription', async () => {
+        const f = fixture();
+        const billing = {
+            coverage: async () => ({ covered: true, sources: [planSource(f.planId)] })
+        };
+
+        const set = await resolveDurablePlanSet({ ...f.args, reader: f.reader, billing });
+
+        expect(set.get('max_venue_active_events')).toBe(1);
+    });
+
+    it('ignores a temporary courtesy plan, so it never marks a pack as covered', async () => {
+        const f = fixture();
+        const billing = {
+            coverage: async () => ({
+                covered: true,
+                sources: [temporarySource('COURTESY', f.planId)]
+            })
+        };
+
+        const set = await resolveDurablePlanSet({ ...f.args, reader: f.reader, billing });
+
+        expect(set.get('max_venue_active_events')).toBeUndefined();
+        expect(set.get('manage_venue_events')).toBeUndefined();
+    });
+
+    it('ignores a trial', async () => {
+        const f = fixture();
+        const billing = {
+            coverage: async () => ({ covered: true, sources: [temporarySource('TRIAL', f.planId)] })
+        };
+
+        const set = await resolveDurablePlanSet({ ...f.args, reader: f.reader, billing });
+
+        expect(set.get('max_venue_active_events')).toBeUndefined();
     });
 });

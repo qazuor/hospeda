@@ -1203,6 +1203,13 @@
             "semiannual": "Semestral",
             "annual": "Anual"
         },
+        "redundantAddons": {
+            "title": "Complementos que não ajudam mais",
+            "intro": "Estes complementos continuam ativos e sendo cobrados, mas você não precisa mais deles. Não cancelamos nada sozinhos: a decisão é sua.",
+            "reasonPlanCovers": "Seu plano já inclui isto.",
+            "reasonRubroUnused": "Seu ramo não usa isto.",
+            "onListing": "Em {{listing}}"
+        },
         "recurringAddons": {
             "title": "Seus complementos ativos",
             "loading": "Carregando complementos ativos…",

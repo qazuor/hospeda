@@ -23,3 +23,25 @@ export async function resolvePlanOnlySet(
         sources: foldable.filter(({ source }) => source.type !== 'ADDON')
     });
 }
+
+/**
+ * The durable plan set of a `user + vertical` (HOS-3205): what the owner's PAID plan and
+ * permanent grants give, and nothing temporary. Only `SUBSCRIPTION` and `GRANT` sources fold;
+ * `TRIAL`, `COURTESY`, `BASE` and `ADDON` do not.
+ *
+ * It exists so a temporary courtesy Premium never makes a pack look redundant: the owner
+ * would lose that coverage when the courtesy ends and need the pack again.
+ *
+ * @param args - The effective-set arguments.
+ * @returns One folded value per key, over the durable plegable sources only.
+ */
+export async function resolveDurablePlanSet(
+    args: ResolveEffectiveSetArgs
+): Promise<ReadonlyMap<string, number>> {
+    const { foldable } = await collectFoldableSources(args);
+    return foldPlegableSet({
+        sources: foldable.filter(
+            ({ source }) => source.type === 'SUBSCRIPTION' || source.type === 'GRANT'
+        )
+    });
+}
