@@ -1,5 +1,5 @@
 ---
-title: Entrar como otra cuenta en la web, pedir acceso y crear cuentas de clientes
+title: Entrar como otra cuenta en la web, crear cuentas de clientes y vista previa de fichas
 linear: HOS-354
 statusSource: linear
 created: 2026-12-23
@@ -11,7 +11,7 @@ areas:
   - auth
 ---
 
-# Entrar como otra cuenta en la web, pedir acceso y crear cuentas de clientes
+# Entrar como otra cuenta en la web, crear cuentas de clientes y vista previa de fichas
 
 ## 1. Summary
 
@@ -19,7 +19,8 @@ Una persona autorizada entra en la web **como** la cuenta de un cliente, durante
 hace casi todo lo que haría el cliente. Todo queda registrado a nombre de quien realmente lo
 hizo. El `SUPER_ADMIN` entra a cualquier cuenta. Los demás, sólo a las cuentas que se les
 habilitó, y pueden pedir acceso a otras. También pueden crear la cuenta de un cliente con su
-email, prepararle la ficha y avisarle para que la reclame.
+email, prepararle la ficha y avisarle para que la reclame. Al reclamarla, la ficha se publica
+sola. Aparte, cualquier ficha sin publicar se puede mostrar con un link de vista previa.
 
 ## 2. Problem
 
@@ -41,6 +42,9 @@ email, prepararle la ficha y avisarle para que la reclame.
 - G-6 Crear la cuenta de un cliente, dejarle la ficha en borrador y que él la reclame probando
   que el email es suyo.
 - G-7 Una ruta nueva que nadie clasificó queda bloqueada en este modo.
+- G-8 Que el cliente haga lo mínimo: abrir el link, elegir contraseña y aceptar. La ficha se
+  publica sola.
+- G-9 Mostrar una ficha sin publicar tal como se va a ver, a quien tenga el link.
 
 ## 4. Non-goals
 
@@ -93,6 +97,15 @@ Leído en `origin/staging` (`3c62aa2b36` y `9f0db6d5ab`), sin ejecutar.
 - `users.must_change_password` y su gate existen. `alliance_lead` ya usa un token de reclamo.
 - `POST /api/v1/admin/auth/signup-as-host` pone `emailVerified: true` y no activa
   `mustChangePassword`.
+
+### 5.5 Fichas sin publicar
+
+- No existe vista previa. Las páginas de detalle leen por slug del endpoint público, que sólo
+  devuelve fichas `PUBLISHED`.
+- Son tres páginas grandes: alojamiento (1.044 líneas), comer y salir (951) y experiencia (741).
+  Las tres declaran su respuesta cacheable en Cloudflare con `applyCacheHeaders`.
+- Publicar puede ser rechazado: ficha incompleta, dirección repetida, prueba no disponible o cuenta
+  de demostración (`listing-publication.service.ts`).
 
 ## 6. Proposed design
 
@@ -169,6 +182,7 @@ Cada ruta de escritura declara `actAs` en la fábrica de rutas:
 | `CONFIRM` | Publicar y reactivar una ficha |
 | `CONFIRM` | Responder consultas y reseñas; aceptar, rechazar o marcar reservas |
 | `ALLOW` | Contenido, fotos, videos, precios, carta, eventos, promociones, preguntas, calendario manual, reputación externa y despublicar |
+| `ALLOW` | Crear y anular links de vista previa (§6.8) |
 
 El bloqueo vale también para el `SUPER_ADMIN`: puede **entrar** a todo, pero estas operaciones las
 hace desde sus propias herramientas.
@@ -216,11 +230,13 @@ email. Abrir ese link es la verificación.
 3. El operador queda habilitado en esa cuenta y entra con el flujo de §6.3.
 4. Prepara la ficha **en borrador**. Mientras la cuenta esté sin reclamar no se publica, no se
    responde a terceros y no arranca ninguna prueba.
-5. Toca «Avisar al cliente». Sale un correo que dice quién creó la cuenta (Hospeda), qué se
-   preparó y qué hacer si no lo pidió.
-6. El cliente abre el link, elige su contraseña y acepta los términos. Recién ahí el email queda
-   verificado y la cuenta, reclamada.
-7. Entra a su cuenta, revisa la ficha y la publica.
+5. Toca «Avisar al cliente» y elige qué fichas se publican al reclamar. Sólo puede elegir fichas
+   completas. Sale un correo que dice quién creó la cuenta (Hospeda), qué se preparó y qué hacer si
+   no lo pidió.
+6. El cliente abre el link. En una sola pantalla ve la vista previa de cada ficha, elige su
+   contraseña y acepta los términos con el botón **«Aceptar y publicar mi ficha»**.
+7. El email queda verificado, la cuenta reclamada, la sesión iniciada y **la ficha publicada**. No
+   hay más pasos.
 
 Reglas:
 
@@ -234,8 +250,23 @@ Reglas:
   también tiene que terminar en una cuenta reclamada, con los términos aceptados.
 - **Sin reclamar:** a los 30 días sale un recordatorio y a los 60 se elimina la cuenta con sus
   borradores.
-- **Al reclamarse:** el acceso del operador termina, y sus sesiones abiertas también. Si lo
-  necesita, lo vuelve a pedir.
+- **Al reclamarse:** el acceso del operador **sigue activo**. La pantalla de reclamo lo dice antes de
+  aceptar, y el cliente puede quitarlo desde «Accesos de soporte» (OQ-3).
+
+**Publicación al reclamar**
+
+- La pantalla avisa que las fichas se publican y que, si corresponde, arranca la prueba gratis, con
+  su duración leída del catálogo. No se guarda ningún medio de pago.
+- Usa el mismo servicio que el botón «Publicar», con el cliente como actor. No saltea controles: se
+  vuelven a evaluar en ese momento.
+- Corre después de confirmar el reclamo. Si una ficha no se puede publicar, la cuenta queda reclamada
+  igual, las demás se publican y el cliente ve el motivo con un botón para resolverlo. El operador
+  recibe un aviso.
+- Es idempotente: un doble envío no publica dos veces ni arranca dos pruebas. Si el proceso se corta
+  entre el reclamo y la publicación, se completa solo al siguiente ingreso del cliente.
+- Vale para todas las formas de reclamar, incluidas Google y recuperar la contraseña, siempre después
+  de la pantalla de términos.
+- Se registra con el cliente como quien publicó, y con el operador como quien la preparó.
 
 El paso de estado de la persona rechaza a un email sin verificar. Se exceptúa sólo la combinación
 sesión de este modo + cuenta sin reclamar + operación permitida.
@@ -243,6 +274,27 @@ sesión de este modo + cuenta sin reclamar + operación permitida.
 **Por qué no la contraseña temporal:** otra persona la conoce, suele viajar por WhatsApp y, si el
 email está mal escrito, la cuenta queda verificada a nombre de un desconocido. Con el link, un
 email equivocado nunca se activa por error.
+
+### 6.8 Vista previa por link
+
+Sirve para que el cliente dé el OK a los datos. Es independiente de lo demás: funciona con cualquier
+ficha sin publicar de alojamiento, comer y salir o experiencia.
+
+- **Quién lo crea:** quien puede editar la ficha, o sea el dueño o un operador que entró en su cuenta.
+  Desde el editor: «Copiar link de vista previa».
+- **Qué se ve:** la ficha con el mismo diseño que tendría publicada y los datos guardados al momento de
+  abrirla. Arriba, una franja fija: «Vista previa. Esta ficha todavía no está publicada».
+- **Quién lo ve:** cualquiera que tenga el link, sin cuenta. Es sólo lectura.
+- **Qué no funciona:** consultas, reservas, chat, reseñas, favoritos y alertas se muestran
+  desactivados. No suma visitas ni estadísticas.
+- **Vencimiento:** 14 días. Se puede anular antes, y crear uno nuevo anula el anterior.
+- **Al publicarse la ficha,** el link lleva a la ficha pública. Si se borra o se modera, responde 404.
+- **Privacidad:** no se indexa (`noindex, nofollow`), no entra al sitemap ni a las versiones Markdown,
+  no se cachea (`private, no-store`) y no manda el link a otros sitios (`Referrer-Policy: no-referrer`).
+  Muestra los mismos campos que la ficha pública, nunca notas ni datos internos.
+
+La página de vista previa y la pública comparten el mismo componente de contenido, para que no se
+vayan separando. Eso obliga a extraer el cuerpo de las tres páginas de detalle.
 
 ## 7. Data model / contracts
 
@@ -257,6 +309,10 @@ Migraciones estructurales; los nombres se ajustan al generar.
   `end_reason`.
 - **`account_claim_invite`**: `user_id`, `token_hash`, `created_by`, `expires_at`, `consumed_at`,
   `cancelled_at`.
+- **`account_claim_listing`**: `invite_id`, `vertical`, `listing_id`, `published_at`,
+  `failure_reason`. Son las fichas a publicar al reclamar.
+- **`listing_preview_link`**: `vertical`, `listing_id`, `token_hash`, `created_by`, `expires_at`,
+  `revoked_at`. Un solo link vigente por ficha.
 - **`users`**: `provisioned_by` y `claimed_at`. Sin reclamar es `provisioned_by` con valor y
   `claimed_at` nulo; las cuentas actuales no cambian.
 - **`audit_log_entries`**: `subject_id` y `access_session_id`, con índice por sujeto y fecha.
@@ -274,10 +330,14 @@ Endpoints, todos en `/api/v1/protected/account-access`:
 | `POST /sessions` | `ACCOUNT_ACT_AS` o `ACCOUNT_ACT_AS_MANAGE` |
 | `POST /sessions/exit` | Sesión de este modo |
 | `POST /accounts`, `POST /accounts/{id}/invite`, `PATCH /accounts/{id}/email` | `ACCOUNT_ACT_AS_CREATE` |
-| `GET /history` | El cliente, sobre su cuenta |
+| `GET /history`, `DELETE /history/grants/{id}` | El cliente, sobre su cuenta |
 
-Públicos: `POST /api/v1/public/account-claim` y `POST /api/v1/public/account-claim/reject`, con el
-token en el cuerpo y límite de intentos.
+La vista previa agrega `POST` y `DELETE /preview-link` en las rutas protegidas de cada ficha, con el
+mismo control que editarla.
+
+Públicos, con el token en el cuerpo y límite de intentos: `POST /api/v1/public/account-claim`,
+`POST /api/v1/public/account-claim/view`, `POST /api/v1/public/account-claim/reject` y
+`POST /api/v1/public/listing-preview/view`.
 
 `/auth/me` suma `actingAs` (nulo, o cuenta y vencimiento). Los errores siguen
 `apps/api/docs/error-contract.md`: un acceso ajeno o inexistente responde 404.
@@ -293,6 +353,7 @@ token en el cuerpo y límite de intentos.
   sesión.
 - Al entrar y al salir se limpia el snapshot de `/auth/me` y se recarga la página. Si otra pestaña
   quedó con la cuenta anterior, la detecta al volver a tener foco y recarga.
+- La página de vista previa es `/{lang}/vista-previa/{token}/`. No lee la sesión.
 - Lo bloqueado se muestra deshabilitado con el motivo. El bloqueo real está en la API.
 - Textos en es, en y pt desde `@repo/i18n`. Estilos con CSS Modules.
 - Las sesiones de este modo no generan eventos de analítica a nombre del cliente.
@@ -348,10 +409,29 @@ token en el cuerpo y límite de intentos.
 - AC-25 Abrir el link sin enviar el formulario no lo consume. Enviarlo dos veces reclama una vez.
 - AC-26 Un link vencido, usado, reemplazado o cancelado responde el mismo error.
 - AC-27 Al reclamar, el email queda verificado, la contraseña es la elegida por el cliente y el
-  acceso del operador termina.
+  acceso del operador sigue vigente.
 - AC-28 Crear con un email ya registrado no modifica esa cuenta.
 - AC-29 Recuperar contraseña o entrar con Google sobre una cuenta sin reclamar termina en una
   cuenta reclamada con términos aceptados, o se rechaza. Nunca en un estado intermedio.
+- AC-30 Aceptar en la pantalla de reclamo deja publicadas las fichas elegidas, sin otra acción del
+  cliente, y arranca una sola prueba.
+- AC-31 Si una ficha no se puede publicar, la cuenta queda reclamada, las demás se publican y el
+  cliente ve el motivo.
+- AC-32 No se puede elegir una ficha incompleta para publicar al reclamar.
+- AC-33 Si el proceso se corta después del reclamo, el siguiente ingreso completa la publicación.
+- AC-34 El cliente puede quitar el acceso del operador, y se corta en el request siguiente.
+
+### Vista previa
+
+- AC-35 Con un link vigente, una persona sin cuenta ve la ficha en borrador de las tres verticales.
+- AC-36 Un link vencido, anulado, reemplazado o inexistente responde el mismo 404.
+- AC-37 La respuesta lleva `private, no-store`, `noindex, nofollow` y `no-referrer`, y ningún
+  `Cache-Tag`.
+- AC-38 La ficha sin publicar sigue respondiendo 404 en su dirección pública aunque tenga link.
+- AC-39 Desde la vista previa no se puede enviar una consulta, reserva ni reseña, y no se suman
+  visitas.
+- AC-40 La respuesta no contiene campos que la ficha pública no expone.
+- AC-41 Publicada la ficha, el link redirige a su dirección pública.
 
 ## 10. Risks
 
@@ -367,6 +447,12 @@ token en el cuerpo y límite de intentos.
   retención definida (OQ-2).
 - R-6 **Dos pestañas con cuentas distintas.** El operador puede creer que está en la suya.
   Mitigación: aviso fijo y recarga al volver el foco.
+- R-7 **Publicar sin que el cliente haya mirado.** El botón dice que publica y la vista previa está en
+  la misma pantalla. Puede despublicar cuando quiera.
+- R-8 **Acceso que nadie recuerda.** El acceso del operador queda activo sin límite. Mitigación: el
+  cliente lo ve y lo quita, y el `SUPER_ADMIN` lista los accesos vigentes.
+- R-9 **Regresión en las fichas públicas** al extraer su contenido a un componente. Mitigación: PR
+  aparte, sin cambios visibles, con smoke de las tres verticales.
 
 ## 11. Open questions
 
@@ -376,8 +462,12 @@ Cada una lleva la opción que se implementa si el owner no dice otra cosa.
   **Por defecto no**, igual que hoy con soporte. Consecuencia: una ficha mantenida sólo por un
   operador puede archivarse por inactividad.
 - OQ-2 ¿Cuánto se guarda el registro? **Por defecto 12 meses.**
-- OQ-3 Al reclamar la cuenta, ¿termina el acceso del operador que la creó? **Por defecto sí.**
-- OQ-4 ¿Publicar espera a que el cliente reclame la cuenta? **Por defecto sí.**
+- OQ-3 ¿El cliente puede quitar el acceso del operador? **Por defecto sí.**
+- OQ-4 ¿La vista previa lleva un botón «Está todo bien» que avise al operador? **Por defecto no**: el
+  OK llega por donde ya hablan, y en una cuenta sin reclamar el OK es aceptar y publicar.
+
+Resueltas por el owner el 2026-12-23: la ficha se publica sola al reclamar, y el acceso del operador
+sigue activo después del reclamo.
 
 A verificar en la implementación, no son decisiones:
 
@@ -387,7 +477,7 @@ A verificar en la implementación, no son decisiones:
 
 ## 12. Implementation notes
 
-Orden de entrega. Cada PR es inerte sin el siguiente: nadie puede entrar antes de que existan los
+Orden de entrega. Del 1 al 5, cada PR es inerte sin el siguiente: nadie puede entrar antes de que existan los
 bloqueos y el registro.
 
 1. **Base:** permisos, tablas, seed y actualización de DEC-AUTH-003.
@@ -396,12 +486,15 @@ bloqueos y el registro.
 3. **Registro:** auditoría de escrituras, `delegate` y arreglo de la acción 15.
 4. **Accesos y sesión:** pedidos, asignación, entrar, salir y validación por request.
 5. **Web:** página de cuentas, aviso fijo, confirmaciones e historial del cliente.
-6. **Creación y reclamo de cuentas.**
+6. **Contenido de ficha compartido:** extraer el cuerpo de las tres páginas de detalle.
+7. **Vista previa por link.** Con el 6, no depende de los demás y puede salir primero.
+8. **Creación y reclamo de cuentas,** con publicación automática. Usa la vista previa.
 
 - `auditMiddleware` no se monta como está: guarda el cuerpo y no conoce al sujeto.
 - Smoke: `status-needs-smoke-local` y `status-needs-smoke-staging`. Staging por cookies entre
   subdominios, Cloudflare y correos reales. Como toca suscripciones y pagos (bloqueándolos),
   corresponde la parte aplicable de `docs/billing/smoke-checklist.md`.
+- `users.must_change_password` no se usa en este flujo: el cliente elige su contraseña al reclamar.
 - Sin variables de entorno nuevas.
 - **Seguimiento fuera de esta spec:** el modal «Create host account» del panel debería usar el
   reclamo de §6.7 en lugar de la contraseña elegida por el staff.
