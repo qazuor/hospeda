@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5365
+    {
+        id: '2026-12-19-accommodation-extra-one-listing',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Sumá un solo alojamiento extra a tu plan',
+            en: 'Add just one extra accommodation to your plan',
+            pt: 'Adicione apenas uma hospedagem extra ao seu plano'
+        },
+        body: {
+            es: 'En Complementos ahora podés sumar de a un alojamiento más, sin tener que comprar el pack de cinco. Se renueva cada mes junto con tu suscripción.',
+            en: 'In Add-ons you can now add one more accommodation at a time, without having to buy the pack of five. It renews every month along with your subscription.',
+            pt: 'Em Complementos, agora você pode adicionar uma hospedagem de cada vez, sem precisar comprar o pacote de cinco. Ele é renovado todos os meses junto com a sua assinatura.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5360
     {
         id: '2026-12-19-more-accurate-destination-guide-info',
