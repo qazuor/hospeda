@@ -94,7 +94,8 @@ describe('readPricedAddonLimitIncrements (HOS-3204)', () => {
         ];
 
         expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({
-            max_experience_departures: 5
+            addonLimitIncrements: { max_experience_departures: 5 },
+            addonLimitsWithSeveralIncrements: []
         });
     });
 
@@ -106,7 +107,20 @@ describe('readPricedAddonLimitIncrements (HOS-3204)', () => {
         ];
 
         expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({
-            max_experience_departures: 5
+            addonLimitIncrements: { max_experience_departures: 5 },
+            addonLimitsWithSeveralIncrements: ['max_experience_departures']
+        });
+    });
+
+    it('does not count two add-ons of the same amount as several', async () => {
+        rowsHolder.rows = [
+            { key: 'max_experience_departures', value: 5, compatibleVerticals: ['experience'] },
+            { key: 'max_experience_departures', value: 5, compatibleVerticals: ['experience'] }
+        ];
+
+        expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({
+            addonLimitIncrements: { max_experience_departures: 5 },
+            addonLimitsWithSeveralIncrements: []
         });
     });
 
@@ -115,7 +129,10 @@ describe('readPricedAddonLimitIncrements (HOS-3204)', () => {
             { key: 'max_experience_departures', value: 0, compatibleVerticals: ['experience'] }
         ];
 
-        expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({});
+        expect(await readPricedAddonLimitIncrements({ vertical: 'experience' })).toEqual({
+            addonLimitIncrements: {},
+            addonLimitsWithSeveralIncrements: []
+        });
     });
 });
 

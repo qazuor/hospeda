@@ -382,11 +382,10 @@ export interface PlanCellSource {
      * Read from the public plan catalog, never from a map in code.
      */
     readonly addonLimits?: readonly string[] | undefined;
-    /**
-     * How much a priced add-on adds to each limit key (HOS-3204). Read from the public plan
-     * catalog, never from a map in code.
-     */
+    /** How much a priced add-on adds to each limit key (HOS-3204), from the public catalog. */
     readonly addonLimitIncrements?: Readonly<Record<string, number>> | undefined;
+    /** Limit keys sold in several add-on amounts (HOS-3204). */
+    readonly addonLimitsWithSeveralIncrements?: readonly string[] | undefined;
 }
 
 /**

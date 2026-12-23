@@ -76,14 +76,16 @@ export async function readPricedAddonLimits(args: {
  * vertical), and the amount is the `addon_version_limit.value` row, never a number in code.
  * When several add-ons raise the same limit the SMALLEST positive amount wins, because that is
  * the least a buyer gets from the cheapest step ("+N" is then never an overstatement). A limit
- * whose rows carry no positive amount is left out, so the table keeps its plain text.
+ * whose rows carry no positive amount is left out, so the table keeps its plain text. A limit
+ * with more than one distinct amount is also listed, so the table can word it «Desde +N».
  *
  * @param args - `{ vertical }`, the catalog vertical being read.
- * @returns A map of limit key to the amount an add-on adds.
+ * @returns The smallest amount per limit key, plus the sorted keys with several amounts.
  */
-export async function readPricedAddonLimitIncrements(args: {
-    readonly vertical: string;
-}): Promise<Record<string, number>> {
+export async function readPricedAddonLimitIncrements(args: { readonly vertical: string }): Promise<{
+    addonLimitIncrements: Record<string, number>;
+    addonLimitsWithSeveralIncrements: string[];
+}> {
     const rows = await getDb()
         .select({
             key: addonVersionLimits.key,
@@ -97,10 +99,15 @@ export async function readPricedAddonLimitIncrements(args: {
         )
         .where(and(isNull(addonProducts.retiredAt), gt(addonProducts.price, 0)));
     const increments: Record<string, number> = {};
+    const several = new Set<string>();
     for (const row of rows) {
         if (!row.compatibleVerticals.includes(args.vertical) || row.value <= 0) continue;
         const current = increments[row.key];
+        if (current !== undefined && row.value !== current) several.add(row.key);
         if (current === undefined || row.value < current) increments[row.key] = row.value;
     }
-    return increments;
+    return {
+        addonLimitIncrements: increments,
+        addonLimitsWithSeveralIncrements: [...several].sort()
+    };
 }

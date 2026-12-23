@@ -755,6 +755,7 @@
         "notIncluded": "Not included",
         "withAddon": "With add-on",
         "withAddonDelta": "+{{amount}} with add-on",
+        "withAddonDeltaFrom": "From +{{amount}} with an add-on",
         "limitAddon": "Expandable with add-on",
         "included": "Included",
         "upcoming": "Coming soon",

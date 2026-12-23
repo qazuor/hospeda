@@ -77,8 +77,9 @@ export function resolveGroupCell({
 }
 
 /**
- * The text of an add-on cell (HOS-3204): «+N con complemento» when the catalog reports how much
- * the add-on adds, the plain «con complemento» otherwise.
+ * The text of an add-on cell (HOS-3204): «Desde +N con complemento» when the limit is sold in
+ * several add-on amounts (N is the smallest), «+N con complemento» when there is only one, and
+ * the plain «con complemento» when the catalog reports no amount.
  *
  * @param params.cell - The row's typed cell definition.
  * @param params.plan - The plan rendered in this column.
@@ -95,7 +96,14 @@ export function resolveAddonCellLabel({
     readonly t: TranslateFn;
 }): string {
     const delta = resolveLimitAddonDelta({ cell, plan });
-    return delta === null
-        ? t('billing.comparison.withAddon', 'Con complemento')
-        : t('billing.comparison.withAddonDelta', '+{{amount}} con complemento', { amount: delta });
+    if (delta === null) return t('billing.comparison.withAddon', 'Con complemento');
+    if (
+        cell.kind === 'limit' &&
+        plan.addonLimitsWithSeveralIncrements?.includes(cell.key) === true
+    ) {
+        return t('billing.comparison.withAddonDeltaFrom', 'Desde +{{amount}} con complemento', {
+            amount: delta
+        });
+    }
+    return t('billing.comparison.withAddonDelta', '+{{amount}} con complemento', { amount: delta });
 }

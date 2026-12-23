@@ -210,6 +210,24 @@ describe('the add-on cell says how much the add-on adds (HOS-3204)', () => {
         );
     });
 
+    it.each([
+        ['several amounts', [DEPARTURES_LIMIT], 'withAddonDeltaFrom|Desde +{{amount}}', 3],
+        ['a single amount', [], 'withAddonDelta|+{{amount}}', 5]
+    ])('words the cell for %s', (_label, several, expected, amount) => {
+        const plan: PlanCellSource = {
+            slug: 'pro',
+            limits: {},
+            entitlements: [],
+            addonLimits: [DEPARTURES_LIMIT],
+            addonLimitIncrements: { [DEPARTURES_LIMIT]: amount },
+            addonLimitsWithSeveralIncrements: several
+        };
+
+        expect(resolveAddonCellLabel({ cell: row.cell, plan, t })).toBe(
+            `billing.comparison.${expected} con complemento|{"amount":${amount}}`
+        );
+    });
+
     it('keeps the plain text when the catalog gives no amount', () => {
         const plan: PlanCellSource = {
             slug: 'pro',
@@ -241,5 +259,6 @@ describe('the add-on cell says how much the add-on adds (HOS-3204)', () => {
         ['pt', billingPt]
     ])('%s has the interpolated label', (_locale, bundle) => {
         expect(bundle.comparison.withAddonDelta).toContain('{{amount}}');
+        expect(bundle.comparison.withAddonDeltaFrom).toContain('{{amount}}');
     });
 });
