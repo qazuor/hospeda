@@ -147,3 +147,5 @@ describe('Mi cuenta -> Reservas page', () => {
         expect(page).toContain('<MyGroupMemberships client:load');
     });
 });
+
+// HOS-2883 probe: web-only PR to time the narrowed unit shards. Never merged.
