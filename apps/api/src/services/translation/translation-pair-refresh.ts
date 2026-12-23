@@ -6,15 +6,24 @@
  * EMPTY value, so an AI translation stayed forever on the Spanish it was first
  * written for: the `sourceHash` was recorded but never read. A pair is now
  * also a gap when it is a STALE machine translation: its meta says
- * `autoTranslated: true` and carries a `sourceHash` that differs from the hash
- * of the current Spanish source.
+ * `autoTranslated: true` and either carries a `sourceHash` that differs from
+ * the hash of the current Spanish source, or carries no `sourceHash` at all.
+ *
+ * The hashless case (HOS-3202) is an AI translation written before HOS-2658
+ * started recording the hash (prod, 2026-12-22: 57 pairs, all
+ * `{ autoTranslated: true, translatedAt, provider, model }`). Nothing says
+ * which Spanish it was written for, so it is refreshed ONCE: the refresh goes
+ * through `writeTranslationPairs`, which records the hash, and from then on
+ * the pair follows the normal hash comparison.
  *
  * Two kinds of pair are never touched, whatever their value:
- * - a MANUAL pair (`autoTranslated: false`), empty ones included: an editor
- *   who deliberately cleared a value must not see a batch refill it;
- * - a pair with a value and NO meta (or meta without a `sourceHash`): nothing
- *   says who wrote it, so it is treated as hand-written. Values written by the
- *   SeoEditor before HOS-3199 are exactly this case.
+ * - a MANUAL pair (`autoTranslated: false`), empty ones included, with or
+ *   without a `sourceHash`: an editor who deliberately cleared a value must
+ *   not see a batch refill it;
+ * - a pair with a value and NO meta, or meta whose `autoTranslated` is not
+ *   exactly `true`: nothing says who wrote it, so it is treated as
+ *   hand-written. Values written by the SeoEditor before HOS-3199 are exactly
+ *   this case.
  *
  * @module services/translation/translation-pair-refresh
  */
@@ -30,8 +39,10 @@ export type TranslationPairMeta = TranslationMeta[string][string];
  * @param input.pairMeta - The pair's stored meta, if any.
  * @param input.currentSourceHash - Hash of the current Spanish source
  *   (`computeTranslationSourceHash`).
- * @returns `true` only for `autoTranslated: true` with a non-empty
- *   `sourceHash` different from `currentSourceHash`.
+ * @returns `true` only for `autoTranslated: true` whose `sourceHash` is
+ *   absent (or empty: written before HOS-2658, HOS-3202) or different from
+ *   `currentSourceHash`. Always `false` for a MANUAL pair and for a pair
+ *   without meta or with an unknown origin.
  */
 export function isStaleMachinePair({
     pairMeta,
@@ -42,7 +53,9 @@ export function isStaleMachinePair({
 }): boolean {
     if (pairMeta?.autoTranslated !== true) return false;
     const stored = pairMeta.sourceHash;
-    return typeof stored === 'string' && stored !== '' && stored !== currentSourceHash;
+    // HOS-3202: a machine pair without a hash predates HOS-2658, so it is stale.
+    if (typeof stored !== 'string' || stored === '') return true;
+    return stored !== currentSourceHash;
 }
 
 /**

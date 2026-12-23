@@ -53,6 +53,11 @@ export interface PublicPlanData {
      * API predates the field: nothing is promised.
      */
     readonly addonLimits?: readonly string[];
+    /**
+     * How much a priced add-on adds to each limit key (HOS-3204). Absent when the API predates
+     * the field: the table keeps the plain «con complemento» text.
+     */
+    readonly addonLimitIncrements?: Readonly<Record<string, number>>;
 }
 
 export type FetchPlansResult =
@@ -87,7 +92,8 @@ function mapSellablePlan(
     vertical: PublicPlanCatalogVertical,
     trialOffer: TrialOffer,
     addonEntitlements: readonly string[],
-    addonLimits: readonly string[]
+    addonLimits: readonly string[],
+    addonLimitIncrements: Readonly<Record<string, number>>
 ): PublicPlanData | null {
     const monthly = plan.billingOptions.find((option) => option.cycle === 'monthly');
     if (!monthly) return null;
@@ -111,7 +117,8 @@ function mapSellablePlan(
         limits: plan.limits,
         billingOptions: { monthly: monthly.id, annual: annual?.id ?? null },
         addonEntitlements,
-        addonLimits
+        addonLimits,
+        addonLimitIncrements
     };
 }
 
@@ -196,11 +203,19 @@ export async function fetchPublicPlans({
         // Likewise an absent list sells no add-on (HOS-3121).
         const addonEntitlements = parsed.data.addonEntitlements ?? [];
         const addonLimits = parsed.data.addonLimits ?? [];
+        const addonLimitIncrements = parsed.data.addonLimitIncrements ?? {};
         const plans = parsed.data.plans
             .slice()
             .sort((left, right) => left.pricingOrder - right.pricingOrder || left.rank - right.rank)
             .map((plan) =>
-                mapSellablePlan(plan, vertical, trialOffer, addonEntitlements, addonLimits)
+                mapSellablePlan(
+                    plan,
+                    vertical,
+                    trialOffer,
+                    addonEntitlements,
+                    addonLimits,
+                    addonLimitIncrements
+                )
             )
             .filter((plan): plan is PublicPlanData => plan !== null);
         const floor = parsed.data.floor ? mapFloor(parsed.data.floor, vertical) : null;

@@ -44,7 +44,11 @@ export interface NotificationChannel {
  * @example
  * ```ts
  * const deliveryService = new AlertDigestDeliveryService({
- *   channels: [new EmailAlertChannel({ transport: resendTransport, logger })],
+ *   channels: [new EmailAlertChannel({
+ *     emailTransport: resendTransport,
+ *     logger,
+ *     siteUrl: env.HOSPEDA_SITE_URL
+ *   })],
  *   logger
  * });
  *

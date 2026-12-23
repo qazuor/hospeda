@@ -1,28 +1,4 @@
 {
-    "alerts": {
-        "digest": {
-            "subject": "Your price drop and offer alerts",
-            "priceDrop": {
-                "sectionTitle": "Price dropped on your saved accommodations",
-                "currentPrice": "Current price",
-                "previousPrice": "Previous price",
-                "dropPercent": "Dropped {{percent}}%"
-            },
-            "experience": {
-                "sectionTitle": "Prices dropped for experiences you follow",
-                "previousPrice": "Previous price per person",
-                "currentPrice": "Current price per person",
-                "cta": "View experience",
-                "footer": "You received this digest because you have active price alerts on Hospeda."
-            },
-            "promoOffer": {
-                "sectionTitle": "Active offers for you",
-                "validUntil": "Valid until {{date}}"
-            },
-            "cta": "View accommodation",
-            "manageAlerts": "Manage my alerts"
-        }
-    },
     "partnerApplication": {
         "claimNotice": {
             "subject": "Claim the Partner {{partnerName}} on Hospeda",

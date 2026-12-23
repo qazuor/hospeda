@@ -140,6 +140,7 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'notification.venue_group_joined/pt:pt',
                 'notification.listing_location_exception_rejected/en-without-reason:en',
                 'alert-digest.alerts-digest/english-locale:en',
+                'alert-digest.alerts-digest/portuguese-locale:pt',
                 'outbox.billing.manual-installment-opened/en-first:en',
                 'outbox.billing.late-payment-refunded/en:en',
                 'outbox.billing.one-time-addon-activated/en-with-listing:en',

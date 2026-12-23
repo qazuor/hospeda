@@ -10,6 +10,7 @@ import {
 } from '../../src/data-migrations/helpers/hos-3097-seo-corrections';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 import { buildCtx, type Live, type Row, snapshot } from './__helpers__/0239-translations-fake';
+import { seoBefore0250 } from './__helpers__/0250-serp-revert';
 
 const PUEBLO = /\b(?:pueblos?|pueblit[oa]s?|pueblerin[oa]s?)\b/i;
 
@@ -18,10 +19,12 @@ interface Fixture {
     readonly seo: Readonly<Record<string, unknown>>;
 }
 
+/** The baseline fixture as 0239 left it: 0250 (HOS-3088) later rewrote Larroque's `seo`. */
 function fixture(seedKey: string): Fixture {
-    return JSON.parse(
+    const parsed = JSON.parse(
         readFileSync(resolve(__dirname, `../../src/data/destination/${seedKey}.json`), 'utf8')
     ) as Fixture;
+    return { ...parsed, seo: seoBefore0250({ seedKey, seo: parsed.seo }) };
 }
 
 function asText(value: SeoCorrection['previous']): string {

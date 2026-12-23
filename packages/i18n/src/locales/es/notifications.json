@@ -1,28 +1,4 @@
 {
-    "alerts": {
-        "digest": {
-            "subject": "Tus alertas de precios y ofertas",
-            "priceDrop": {
-                "sectionTitle": "Bajó el precio de tus alojamientos guardados",
-                "currentPrice": "Precio actual",
-                "previousPrice": "Precio anterior",
-                "dropPercent": "Bajó un {{percent}}%"
-            },
-            "experience": {
-                "sectionTitle": "Bajó el precio de las experiencias que seguís",
-                "previousPrice": "Precio anterior por persona",
-                "currentPrice": "Precio actual por persona",
-                "cta": "Ver experiencia",
-                "footer": "Recibís este resumen porque tenés alertas de precio activas en Hospeda."
-            },
-            "promoOffer": {
-                "sectionTitle": "Ofertas activas para vos",
-                "validUntil": "Válida hasta {{date}}"
-            },
-            "cta": "Ver alojamiento",
-            "manageAlerts": "Administrar mis alertas"
-        }
-    },
     "partnerApplication": {
         "claimNotice": {
             "subject": "Reclamá el Partner {{partnerName}} en Hospeda",
