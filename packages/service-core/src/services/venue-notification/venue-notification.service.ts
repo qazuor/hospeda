@@ -32,6 +32,9 @@
  * - missing, unpublished or deleted venue, an event of another venue, an
  *   inactive event, a once-event already past: 404;
  * - the owner following their own venue or event: 422 `VALIDATION_ERROR`;
+ * - "Avisame" on a one-off event whose reminder can no longer be sent (HOS-3207; a
+ *   weekly event rolls to the following occurrence instead): 409 `ALREADY_EXISTS`
+ *   with `reason: REMINDER_TOO_LATE` (the wire code is the reason, HOS-3195);
  * - gate `false`: 422 `VALIDATION_ERROR` with `reason: NOTIFICATIONS_NOT_AVAILABLE`;
  * - per-user technical cap: 403 `LIMIT_REACHED` with `{ limitKey, currentCount, maxAllowed }`;
  * - owner summary of a venue that is not the caller's: 404 (never 403); owner
@@ -56,6 +59,7 @@ import {
     PublicationStatusEnum,
     ServiceErrorCode,
     VENUE_EVENT_NOTIFICATIONS_ENTITLEMENT_KEY,
+    VENUE_EVENT_REMINDER_TOO_LATE_REASON,
     VENUE_EVENT_SUBSCRIPTIONS_LIMIT_REACHED_REASON,
     VENUE_EVENT_SUBSCRIPTIONS_PER_USER_CAP,
     VENUE_FOLLOWS_LIMIT_REACHED_REASON,
@@ -67,7 +71,11 @@ import {
     type VenueNotificationMine,
     type VenueNotificationState
 } from '@repo/schemas';
-import { computeNextOccurrence } from '@repo/utils';
+import {
+    canReminderStillBeSent,
+    classifyOccurrenceReminder,
+    getLocalDateString
+} from '@repo/utils';
 import { and, count, countDistinct, desc, eq, isNull } from 'drizzle-orm';
 import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
@@ -108,6 +116,8 @@ interface EventRow {
     readonly date: string | null;
     /** Weekday of a weekly event (Sunday = 0); read only where the reminder date is computed. */
     readonly weekday?: number | null;
+    /** The one suspended occurrence; read only where the reminder date is computed. */
+    readonly suspendedForDate?: string | null;
     readonly endTime: string | null;
     readonly startTime: string;
 }
@@ -188,6 +198,7 @@ export class VenueNotificationSubscriptionService {
                 recurrence: venueEvents.recurrence,
                 date: venueEvents.date,
                 weekday: venueEvents.weekday,
+                suspendedForDate: venueEvents.suspendedForDate,
                 endTime: venueEvents.endTime,
                 startTime: venueEvents.startTime
             })
@@ -372,14 +383,14 @@ export class VenueNotificationSubscriptionService {
 
     /**
      * "Avisame": subscribes to ONE event of a venue. Idempotent. Independent of
-     * following the venue. `remind_for_date` is the event's next occurrence
-     * (HOS-2267), computed here; a re-armed closed row recomputes it and clears
-     * `reminded_at`.
+     * following the venue. `remind_for_date` is the first occurrence whose reminder
+     * can still be sent (HOS-3207: a weekly event too late this week takes the
+     * following one); a re-armed closed row recomputes it and clears `reminded_at`.
      *
      * @param input.actor - A signed-in user who is not the venue owner.
      * @param input.venueId - The venue.
      * @param input.eventId - An active, not-past event of that venue.
-     * @returns `{ subscribed: true }`.
+     * @returns `{ subscribed: true, reminderDate }`.
      */
     async subscribeToEvent(input: {
         readonly actor: Actor;
@@ -398,8 +409,14 @@ export class VenueNotificationSubscriptionService {
             await this.requireGate(venue.id);
             const userId = input.actor.id;
             const db = getDb();
+            const now = this.clock();
             const [live] = await db
-                .select({ id: venueEventSubscriptions.id })
+                .select({
+                    id: venueEventSubscriptions.id,
+                    remindForDate: venueEventSubscriptions.remindForDate,
+                    remindedAt: venueEventSubscriptions.remindedAt,
+                    createdAt: venueEventSubscriptions.createdAt
+                })
                 .from(venueEventSubscriptions)
                 .where(
                     and(
@@ -409,9 +426,39 @@ export class VenueNotificationSubscriptionService {
                     )
                 )
                 .limit(1);
-            if (live) return { data: { subscribed: true } };
+            // A stale row will never send again: it is re-armed below, not kept.
+            const stale = live !== undefined && this.isStaleWeekly({ event, row: live, now });
+            if (live && !stale) {
+                return {
+                    data: {
+                        subscribed: true,
+                        reminderDate: this.reminderDateOf({ event, row: live, now })
+                    }
+                };
+            }
+            // HOS-3207: a repeated PUT of an existing subscriber stays idempotent (above);
+            // only a NEW offer is judged by the rule the reminder job applies. A one-off event the
+            // job would discard is not offered; a weekly one takes the following occurrence.
+            const deliverable = canReminderStillBeSent({
+                recurrence: event.recurrence,
+                date: event.date,
+                weekday: event.weekday ?? null,
+                startTime: hhmm(event.startTime),
+                suspendedForDate: event.suspendedForDate,
+                now,
+                notificationsEntitled: true
+            });
+            if (!deliverable.sendable) {
+                throw new ServiceError(
+                    ServiceErrorCode.ALREADY_EXISTS,
+                    'The reminder of this event can no longer be sent',
+                    { reason: VENUE_EVENT_REMINDER_TOO_LATE_REASON },
+                    VENUE_EVENT_REMINDER_TOO_LATE_REASON
+                );
+            }
 
-            const total = await this.countActiveSubscriptions(userId);
+            // A stale row being re-armed is already counted.
+            const total = live ? 0 : await this.countActiveSubscriptions(userId);
             if (total >= VENUE_EVENT_SUBSCRIPTIONS_PER_USER_CAP) {
                 throw new ServiceError(
                     ServiceErrorCode.LIMIT_REACHED,
@@ -424,14 +471,7 @@ export class VenueNotificationSubscriptionService {
                     VENUE_EVENT_SUBSCRIPTIONS_LIMIT_REACHED_REASON
                 );
             }
-            const remindForDate =
-                computeNextOccurrence({
-                    recurrence: event.recurrence,
-                    date: event.date,
-                    weekday: event.weekday ?? null,
-                    startTime: hhmm(event.startTime),
-                    from: this.clock()
-                })?.date ?? null;
+            const remindForDate = deliverable.occurrenceDate;
             try {
                 await withTransaction(async (tx) => {
                     const [closed] = await tx
@@ -472,10 +512,83 @@ export class VenueNotificationSubscriptionService {
             } catch (error) {
                 if (!isUniqueViolation(error)) throw error;
             }
-            return { data: { subscribed: true } };
+            return { data: { subscribed: true, reminderDate: remindForDate } };
         } catch (error) {
             return toErrorOutput(error);
         }
+    }
+
+    /**
+     * Whether a live WEEKLY row will never send again: the job closed it without a mail
+     * (a sent one is soft-deleted), its date passed, or its date is suspended and out of
+     * time (the job closes it and never rolls it, HOS-2267 AC-15).
+     */
+    private isStaleWeekly(input: {
+        readonly event: Pick<EventRow, 'recurrence' | 'startTime' | 'suspendedForDate'>;
+        readonly row: {
+            readonly remindForDate?: string | null;
+            readonly remindedAt?: Date | null;
+            readonly createdAt: Date;
+        };
+        readonly now: Date;
+    }): boolean {
+        const { event, row, now } = input;
+        if (event.recurrence !== 'weekly') return false;
+        if (row.remindedAt) return true;
+        const stored = row.remindForDate ?? null;
+        if (stored === null) return false;
+        if (stored < getLocalDateString({ instant: now })) return true;
+        return (
+            stored === event.suspendedForDate &&
+            classifyOccurrenceReminder({
+                date: stored,
+                startTime: hhmm(event.startTime),
+                now,
+                subscribedAt: row.createdAt
+            }) === 'discard'
+        );
+    }
+
+    /**
+     * The day a live subscription's reminder is for, or `null` when unknown or unsendable.
+     * A sent one-off keeps its stored date; a pending row is judged like the job does it.
+     */
+    private reminderDateOf(input: {
+        readonly event: Pick<EventRow, 'recurrence' | 'date' | 'weekday' | 'startTime'>;
+        readonly row: {
+            readonly remindForDate?: string | null;
+            readonly remindedAt?: Date | null;
+            readonly createdAt: Date;
+        };
+        readonly now: Date;
+    }): string | null {
+        const { event, row } = input;
+        if (row.remindedAt) return row.remindForDate ?? event.date;
+        const verdict = this.judgePending(input);
+        return verdict.sendable ? verdict.occurrenceDate : null;
+    }
+
+    /** {@link canReminderStillBeSent} for a pending row, on the date it targets. */
+    private judgePending(input: {
+        readonly event: Pick<EventRow, 'recurrence' | 'date' | 'weekday' | 'startTime'>;
+        readonly row: { readonly remindForDate?: string | null; readonly createdAt: Date };
+        readonly now: Date;
+    }): ReturnType<typeof canReminderStillBeSent> {
+        const { event, row, now } = input;
+        const today = getLocalDateString({ instant: now });
+        const stored = row.remindForDate ?? null;
+        return canReminderStillBeSent({
+            recurrence: event.recurrence,
+            date: event.date,
+            weekday: event.weekday ?? null,
+            startTime: hhmm(event.startTime),
+            // A one-off always reads its own date; a past weekly target is ignored.
+            occurrenceDate:
+                event.recurrence === 'weekly' && stored !== null && stored >= today ? stored : null,
+            now,
+            subscribedAt: row.createdAt,
+            notificationsEntitled: true
+        });
     }
 
     /**
@@ -571,9 +684,21 @@ export class VenueNotificationSubscriptionService {
                     )
                 )
                 .limit(1);
-            const subscriptions = await db
-                .select({ eventId: venueEventSubscriptions.venueEventId })
+            const now = this.clock();
+            const rows = await db
+                .select({
+                    eventId: venueEventSubscriptions.venueEventId,
+                    createdAt: venueEventSubscriptions.createdAt,
+                    remindedAt: venueEventSubscriptions.remindedAt,
+                    remindForDate: venueEventSubscriptions.remindForDate,
+                    recurrence: venueEvents.recurrence,
+                    date: venueEvents.date,
+                    weekday: venueEvents.weekday,
+                    startTime: venueEvents.startTime,
+                    suspendedForDate: venueEvents.suspendedForDate
+                })
                 .from(venueEventSubscriptions)
+                .innerJoin(venueEvents, eq(venueEvents.id, venueEventSubscriptions.venueEventId))
                 .where(
                     and(
                         eq(venueEventSubscriptions.userId, input.actor.id),
@@ -581,10 +706,36 @@ export class VenueNotificationSubscriptionService {
                         isNull(venueEventSubscriptions.deletedAt)
                     )
                 );
+            // HOS-3207: the server is the authority for "Te avisamos".
+            // - A stale WEEKLY row ({@link isStaleWeekly}) is not subscribed.
+            // - A once row that was reminded (sent) stays subscribed and cancellable.
+            // - A pending once row the job would now discard is flagged `unsendableEventIds`;
+            //   a weekly one rolls to the following occurrence and stays subscribed.
+            const subscribedEventIds: string[] = [];
+            const unsendableEventIds: string[] = [];
+            const reminderDates: Record<string, string> = {};
+            for (const row of rows) {
+                if (this.isStaleWeekly({ event: row, row, now })) continue;
+                if (row.remindedAt !== null) {
+                    subscribedEventIds.push(row.eventId);
+                    const sentFor = row.remindForDate ?? row.date;
+                    if (sentFor) reminderDates[row.eventId] = sentFor;
+                    continue;
+                }
+                const verdict = this.judgePending({ event: row, row, now });
+                if (verdict.sendable) {
+                    subscribedEventIds.push(row.eventId);
+                    reminderDates[row.eventId] = verdict.occurrenceDate;
+                } else {
+                    unsendableEventIds.push(row.eventId);
+                }
+            }
             return {
                 data: {
                     following: Boolean(follow),
-                    subscribedEventIds: subscriptions.map((row: { eventId: string }) => row.eventId)
+                    subscribedEventIds,
+                    unsendableEventIds,
+                    reminderDates
                 }
             };
         } catch (error) {

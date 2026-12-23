@@ -33,7 +33,10 @@ const NOTHING: Readonly<Record<string, string>> = {
     F_DB_MIGRATIONS: 'false',
     F_SCRIPTS: 'false',
     F_WORKFLOWS: 'false',
-    F_SCRIPTS_TESTS: 'false'
+    F_SCRIPTS_TESTS: 'false',
+    F_MOBILE: 'false',
+    F_E2E: 'false',
+    F_OUTSIDE_APPS: 'true'
 };
 
 /** Runs the real derive script and returns its outputs. */
@@ -194,6 +197,52 @@ describe('changes job: derive step', () => {
     });
 });
 
+describe('changes job: unit_filter (HOS-2883)', () => {
+    /** A PR whose files are all inside the apps. */
+    const APPS_ONLY = { ...NOTHING, F_OUTSIDE_APPS: 'false' };
+
+    it.each([
+        ['a web-only PR', { F_WEB: 'true' }, '--filter=hospeda-web'],
+        [
+            'an api + web PR',
+            { F_API: 'true', F_WEB: 'true' },
+            '--filter=hospeda-api --filter=hospeda-web'
+        ],
+        ['an admin-only PR', { F_ADMIN: 'true' }, '--filter=admin'],
+        [
+            'a mobile + e2e PR',
+            { F_MOBILE: 'true', F_E2E: 'true' },
+            '--filter=mobile --filter=hospeda-e2e'
+        ]
+    ])('%s narrows to the changed apps', (_label, env, filter) => {
+        expect(deriveWith({ ...APPS_ONLY, ...env }).unit_filter).toBe(filter);
+    });
+
+    // A packages/, root lockfile, scripts/ or workflow file all make `outside_apps` true;
+    // ci-paths-filters.test.ts pins which paths do.
+    it.each([
+        ['a file outside the apps changed', { F_OUTSIDE_APPS: 'true' }],
+        ['outside_apps is empty', { F_OUTSIDE_APPS: '' }],
+        ['one app flag is unreadable', { F_ADMIN: '' }],
+        ['no app flag is true', { F_WEB: 'false' }],
+        ['the file list is truncated', { ANY_COUNT: '2', PR_CHANGED_FILES: '5' }],
+        ['the PR is at the API cap', { ANY_COUNT: '3200', PR_CHANGED_FILES: '3000' }],
+        ['a count is missing', { ANY_COUNT: '' }],
+        ['the run is not filtered (PR to main, push, dispatch)', { FILTERED: 'false' }]
+    ])('runs every workspace when %s', (_label, override) => {
+        const out = deriveWith({ ...APPS_ONLY, F_WEB: 'true', ...override });
+        expect(out.unit_filter).toBe('');
+    });
+
+    it('feeds the no-coverage step only; the coverage path runs everything', () => {
+        const steps = (workflow.jobs['test-unit'] as unknown as LooseJob).steps ?? [];
+        const filtered = steps.filter((step) => step.env?.UNIT_FILTER !== undefined);
+        expect(filtered).toHaveLength(1);
+        expect(filtered[0]?.name).toContain('Run tests without coverage');
+        expect(filtered[0]?.env?.UNIT_FILTER).toBe(expr('needs.changes.outputs.unit_filter'));
+    });
+});
+
 describe('gated jobs read the run_* outputs', () => {
     it.each([
         ['test-unit', 'run_unit'],
@@ -218,7 +267,8 @@ describe('gated jobs read the run_* outputs', () => {
             'run_integration',
             'run_csp',
             'scripts_tests',
-            'run_scripts_tests'
+            'run_scripts_tests',
+            'unit_filter'
         ]) {
             expect(outputs[name], name).toBe(`\${{ steps.derive.outputs.${name} }}`);
         }
@@ -311,7 +361,10 @@ describe('wiring the executed scripts trust, pinned literally', () => {
             F_DB_MIGRATIONS: expr('steps.filter.outputs.db_migrations'),
             F_SCRIPTS: expr('steps.filter.outputs.scripts'),
             F_WORKFLOWS: expr('steps.filter.outputs.workflows'),
-            F_SCRIPTS_TESTS: expr('steps.filter.outputs.scripts_tests')
+            F_SCRIPTS_TESTS: expr('steps.filter.outputs.scripts_tests'),
+            F_MOBILE: expr('steps.filter.outputs.mobile'),
+            F_E2E: expr('steps.filter.outputs.e2e'),
+            F_OUTSIDE_APPS: expr('steps.filter.outputs.outside_apps')
         });
     });
 

@@ -11,6 +11,9 @@
  * two answers (follow / no, gracias) change nothing about the saved reminder, and
  * a failed follow leaves the reminder in place.
  *
+ * While subscribed the button names the day the reminder is for. A weekly event too
+ * late this week is offered for the following week (HOS-3207).
+ *
  * A weekly event is reminded once for its next date; afterwards the API reports
  * the event as not subscribed and the button is «Avisame» again. This island only
  * renders the state it is given.
@@ -22,9 +25,11 @@
  */
 
 import { BellIcon } from '@repo/icons';
+import { canReminderStillBeSent } from '@repo/utils';
 import type { JSX } from 'react';
 import { useCallback, useState } from 'react';
 import { useVenueNotificationState } from '@/hooks/use-venue-notification-state';
+import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
@@ -45,11 +50,40 @@ export interface VenueEventNotifyButtonProps {
     readonly venueId: string;
     readonly eventId: string;
     readonly locale: SupportedLocale;
+    /**
+     * The facts of the event the reminder rule needs (HOS-3207). With them the island
+     * offers «Avisame» only while the reminder can still be sent.
+     */
+    readonly event: {
+        readonly recurrence: 'once' | 'weekly';
+        readonly date: string | null;
+        readonly weekday: number | null;
+        readonly startTime: string;
+    };
     /** Sign-in URL with the return path, built by the page. */
     readonly signInHref: string;
 }
 
 type PromptState = 'closed' | 'open' | 'following' | 'followed' | 'follow-error';
+
+/** «jueves 31/12»: weekday and day/month of a `YYYY-MM-DD` calendar day. */
+function formatReminderDay({
+    day,
+    locale
+}: {
+    readonly day: string;
+    readonly locale: SupportedLocale;
+}): string {
+    // Noon UTC keeps the calendar day whatever the visitor's zone.
+    const date = new Date(`${day}T12:00:00Z`);
+    const weekday = formatDate({ date, locale, options: { weekday: 'long', timeZone: 'UTC' } });
+    const dayMonth = formatDate({
+        date,
+        locale,
+        options: { day: 'numeric', month: 'numeric', timeZone: 'UTC' }
+    });
+    return `${weekday} ${dayMonth}`;
+}
 
 /**
  * «Avisame» control of one agenda event, with the inline follow prompt.
@@ -60,6 +94,7 @@ export function VenueEventNotifyButton({
     venueId,
     eventId,
     locale,
+    event,
     signInHref
 }: VenueEventNotifyButtonProps): JSX.Element | null {
     const { t } = createTranslations(locale);
@@ -67,9 +102,11 @@ export function VenueEventNotifyButton({
     const [pending, setPending] = useState(false);
     const [failure, setFailure] = useState<VenueNotificationFailure | null>(null);
     const [prompt, setPrompt] = useState<PromptState>('closed');
+    const [refusedTooLate, setRefusedTooLate] = useState(false);
 
     const subscribed = state.status === 'ready' && state.subscribedEventIds.includes(eventId);
     const alreadyFollowing = state.status === 'ready' && state.following;
+    const reminderDate = state.status === 'ready' ? state.reminderDates[eventId] : undefined;
 
     const toggle = useCallback(async () => {
         if (pending) return;
@@ -80,7 +117,12 @@ export function VenueEventNotifyButton({
             : await venueNotificationsApi.subscribe({ venueId, eventId });
         setPending(false);
         if (result.ok) {
-            setVenueEventSubscribed({ venueId, eventId, subscribed: !subscribed });
+            setVenueEventSubscribed({
+                venueId,
+                eventId,
+                subscribed: !subscribed,
+                reminderDate: result.data.reminderDate
+            });
             // The reminder is saved. The follow question comes AFTER and is optional.
             if (!subscribed && !alreadyFollowing && state.status === 'ready') setPrompt('open');
             if (subscribed) setPrompt('closed');
@@ -89,6 +131,10 @@ export function VenueEventNotifyButton({
         const kind = classifyVenueNotificationFailure({ error: result.error });
         if (kind === 'unavailable') {
             markVenueNotificationsUnavailable({ venueId });
+            return;
+        }
+        if (kind === 'too-late') {
+            setRefusedTooLate(true);
             return;
         }
         if (kind === 'sign-in') {
@@ -116,7 +162,66 @@ export function VenueEventNotifyButton({
         [venueId]
     );
 
-    if (state.status === 'unavailable') return null;
+    // The server is the authority for an existing subscription (HOS-3207): a sent or still
+    // pending reminder keeps "Te avisamos" and the cancel option; only an event the server
+    // flags as unsendable shows the note. A new offer is judged here, after mount (never
+    // during SSR), with the same predicate the API applies.
+    const flaggedUnsendable =
+        state.status === 'ready' && state.unsendableEventIds.includes(eventId);
+    const offer =
+        state.status === 'loading' || subscribed
+            ? null
+            : canReminderStillBeSent({
+                  ...event,
+                  now: new Date(),
+                  notificationsEntitled: state.status !== 'unavailable'
+              });
+    const deliverable: { readonly sendable: false; readonly reason: string } | null =
+        state.status === 'unavailable'
+            ? { sendable: false, reason: 'NOTIFICATIONS_NOT_AVAILABLE' }
+            : flaggedUnsendable
+              ? { sendable: false, reason: 'TOO_LATE' }
+              : offer && !offer.sendable
+                ? offer
+                : null;
+    if (state.status === 'missing') return null;
+    if (deliverable) {
+        return (
+            <div className={styles.root}>
+                <p
+                    className={styles.notice}
+                    data-testid="venue-event-notify-disabled"
+                    data-reason={deliverable.reason}
+                >
+                    {deliverable.reason === 'TOO_LATE'
+                        ? t(
+                              'venue.detail.venueEvents.notify.tooLate',
+                              'Es muy tarde para recordártelo.'
+                          )
+                        : t(
+                              'venue.detail.venueEvents.notify.unavailable',
+                              'Este local ya no ofrece avisos.'
+                          )}
+                </p>
+            </div>
+        );
+    }
+    if (refusedTooLate) {
+        return (
+            <div className={styles.root}>
+                <p
+                    className={styles.notice}
+                    data-testid="venue-event-notify-disabled"
+                    data-reason="TOO_LATE"
+                >
+                    {t(
+                        'venue.detail.venueEvents.notify.tooLate',
+                        'Es muy tarde para recordártelo.'
+                    )}
+                </p>
+            </div>
+        );
+    }
 
     if (state.status === 'guest') {
         return (
@@ -162,7 +267,13 @@ export function VenueEventNotifyButton({
                     aria-hidden="true"
                 />
                 {subscribed
-                    ? t('venue.detail.venueEvents.notify.subscribed', 'Te avisamos')
+                    ? reminderDate
+                        ? t(
+                              'venue.detail.venueEvents.notify.subscribedFor',
+                              'Te avisamos para el {{date}}',
+                              { date: formatReminderDay({ day: reminderDate, locale }) }
+                          )
+                        : t('venue.detail.venueEvents.notify.subscribed', 'Te avisamos')
                     : t('venue.detail.venueEvents.notify.cta', 'Avisame')}
             </button>
 
