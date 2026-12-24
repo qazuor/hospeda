@@ -15,8 +15,7 @@ areas:
 ## 1. Summary
 
 Signing in always applies the language and theme saved on the account. A guest
-who opens a URL without a language gets the browser's language, with Spanish as
-the fallback, and always starts in the light theme. Signing out changes neither.
+who opens the root URL gets the browser's language, with Spanish as the fallback, and always starts in the light theme. Signing out changes neither.
 
 ## 2. Problem
 
@@ -29,7 +28,7 @@ language, whatever the browser says.
 
 - G-1: every sign-in applies the saved language and theme.
 - G-2: with an open session, the web is always shown in the saved language.
-- G-3: guests get the browser's language on URLs that carry no language.
+- G-3: guests get the browser's language on the root URL (`/`).
 - G-4: "never chose" and "chose" are distinguishable everywhere.
 - G-5: signing out keeps the language and theme on screen.
 
@@ -63,8 +62,9 @@ Read on `origin/staging` at `3ed10b23da`.
   `DEFAULT_LOCALE` with a 301. `Accept-Language` is read only by
   `pages/grupo/[token].astro`.
 - **The root URL.** On production and staging, `/` answers a 301 with an
-  absolute `Location` and no `cf-cache-status`, unlike `/destinos/`. That
-  suggests a Cloudflare rule. It has not been confirmed in the dashboard.
+  absolute `Location` and no `cf-cache-status`, unlike `/destinos/`. Two Cloudflare
+  Redirect Rules do it, one per host (`HOS-369 W1-4`), confirmed in the
+  dashboard on 2026-12-24.
 - **Guest choice.** `LanguageSwitcher` writes `localStorage.preferredLocale`.
   Nothing reads it.
 - **Already correct.** Guests default to light, and both sign-out helpers keep
@@ -94,6 +94,9 @@ Production, 42 non-deleted accounts, 2026-12-24:
 - **D-4, "System" theme:** stays as an explicit choice. Stored web values of
   `system` become `light` once.
 - **D-5, admin theme:** separate issue, not scheduled.
+- **D-6, URLs without a language:** only `/` resolves the visitor's language.
+  Every other one keeps its 301 to `/es/...`. The SEO review recommended it: a
+  permanent redirect keeps an unambiguous signal for old links.
 
 ### 6.2 Resolution order
 
@@ -102,7 +105,8 @@ Production, 42 non-deleted accounts, 2026-12-24:
 | Session, preference saved | Saved value | Saved value |
 | Sign-in, nothing saved | Switcher choice, then browser, then page locale. Saved afterwards | Current choice, then light. Saved afterwards |
 | Guest, URL with a language | The URL | Stored choice, then light |
-| Guest, URL without a language | Switcher choice, then browser, then `es` | Stored choice, then light |
+| Guest, `/` | Switcher choice, then browser, then `es` | Stored choice, then light |
+| Guest, any other URL without a language | `es` | Stored choice, then light |
 
 This changes the HOS-617 order (URL before account) for page views of signed-in
 web users only. `resolveDisplayLocale` keeps its order for its other callers.
@@ -144,7 +148,7 @@ resolution before continuing.
 
 - **`preferred_locale` cookie.** The last language chosen with the switcher or
   applied from the account. First party, `SameSite=Lax`, one year, no personal
-  data. The server reads it only on URLs without a language. It replaces
+  data. The server reads it only on `/`. It replaces
   `localStorage.preferredLocale`.
 - **`accountLocale` in `localStorage`.** Exists only while signed in. Pages
   served from the edge cache use it. Sign-out removes it, and so does an
@@ -171,12 +175,17 @@ those to `/es/`, so not exempting them creates an infinite loop.
 does. Otherwise the next page reads the old value and sends the user back. On
 failure it shows the error and stays on the page. Guests keep plain links.
 
-### 6.8 URLs without a language
+### 6.8 The root URL
 
-`buildLocaleRedirect` receives the resolved locale. The redirect becomes a 302
-with `Cache-Control: private, no-store`, because its answer depends on the
-visitor. The Cloudflare rule for `/`, if confirmed, is removed so the request
-reaches the app. `scripts/smoke-test.sh` expects a 301 there and is updated.
+`/` answers a 302 to the resolved locale, with `Cache-Control: private,
+no-store` and `Vary: Accept-Language, Cookie`, because its answer depends on the
+visitor. Every other URL without a language keeps its 301 to `/es/...`.
+`x-default` stays on `/es/`, and pages with a language get no `Vary`.
+
+The Cloudflare rule for `/` has to be off for the request to reach the app. The
+staging rule was disabled on 2026-12-24 with owner approval. The production rule
+stays active until the owner approves it. `scripts/smoke-test.sh` accepts both
+answers.
 
 ### 6.9 Notice for guests
 
@@ -220,9 +229,10 @@ for the session to be confirmed instead of trying once.
   and light, and both are saved.
 - AC-5: with nothing saved, a Spanish browser and no switcher use, signing in
   from a `/pt/` link lands on `/es/` and saves `es`.
-- AC-6: a guest with `Accept-Language: pt-BR` opening `/` or `/destinos/` lands
-  on `/pt/...`. With an unsupported or missing header, on `/es/...`.
-- AC-7: that redirect is a 302 with `no-store`, and keeps path and query.
+- AC-6: a guest with `Accept-Language: pt-BR` opening `/` lands on
+  `/pt/`. With an unsupported or missing header, on `/es/`. `/destinos/` keeps
+  its 301 to `/es/destinos/`.
+- AC-7: the `/` redirect is a 302 with `no-store`, and keeps the query.
 - AC-8: a guest who chose English with the switcher and opens `/` lands on
   `/en/`, whatever the browser says.
 - AC-9: a guest with a Spanish browser on a `/pt/` page stays there and sees the
@@ -248,7 +258,7 @@ for the session to be confirmed instead of trying once.
   one. Covered by the exemptions in 6.6 and by AC-12.
 - R-2: browsers that cached the old 301 keep going to `/es/` until it expires.
   It cannot be undone from the server.
-- R-3: links without a language move from a 301 to a 302. Crawlers that send no
+- R-3: `/` moves from a 301 to a 302. Crawlers that send no
   `Accept-Language` still get `/es/`.
 - R-4: an expired session leaves `accountLocale` behind for one page view.
 - R-5: a host cannot preview a listing in another language without changing
@@ -256,8 +266,8 @@ for the session to be confirmed instead of trying once.
 
 ## 11. Open questions
 
-- OQ-1: is the `/` redirect a Cloudflare rule? Confirm in the dashboard before
-  implementing 6.8. Changing it needs owner approval.
+None. OQ-1 (is the `/` redirect a Cloudflare rule?) was confirmed on 2026-12-24.
+See 5 and 6.8.
 
 ## 12. Implementation notes
 
@@ -267,7 +277,7 @@ Suggested order, each step deployable on its own:
 2. Data migration (D-4).
 3. Post-sign-in page and theme sync (6.4, 6.10). Closes HOS-2117.
 4. Open session and switcher (6.6, 6.7).
-5. URLs without a language, Cloudflare included (6.8).
+5. The root URL, Cloudflare included (6.8).
 6. Guest notice (6.9).
 
 Checks before relying on them:
