@@ -28,6 +28,7 @@ export interface PublicStatsCopy {
     readonly deviceNames: Readonly<Record<string, string>>;
     readonly contactNames: Readonly<Record<string, string>>;
     readonly ranges: Readonly<Record<string, string>>;
+    readonly rangeNotes?: Readonly<Record<string, string>>;
     readonly verticals: Readonly<Record<string, string>>;
     readonly [key: string]: unknown;
 }

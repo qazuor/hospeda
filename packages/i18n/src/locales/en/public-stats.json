@@ -16,6 +16,11 @@
         "last12m": "Last 12 months",
         "thisYear": "This year"
     },
+    "rangeNotes": {
+        "thisMonth": "On the first day of the month the previous month is shown, the latest with complete data.",
+        "last12m": "The first and last points of the chart may be partial months.",
+        "thisYear": "The first and last points of the chart may be partial months."
+    },
     "verticals": {
         "all": "All of Hospeda",
         "accommodation": "Accommodations",

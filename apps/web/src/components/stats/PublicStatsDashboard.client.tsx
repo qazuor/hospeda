@@ -193,6 +193,14 @@ export function PublicStatsDashboard({
                     </select>
                 </label>
             </fieldset>
+            {copy.rangeNotes?.[range] !== undefined && (
+                <p
+                    className={styles.help}
+                    data-testid="stats-range-note"
+                >
+                    {copy.rangeNotes[range]}
+                </p>
+            )}
 
             {state.status === 'loading' && (
                 <p

@@ -119,6 +119,21 @@ describe('PublicStatsDashboard', () => {
         expect(window.location.search).toContain('rango=last7d');
     });
 
+    it('explains partial months and the day-1 month rollover, only for those ranges', async () => {
+        answer(view());
+        renderIt();
+        await screenArea();
+        expect(screen.queryByTestId('stats-range-note')).toBeNull();
+        for (const key of ['thisMonth', 'last12m', 'thisYear'] as const) {
+            fireEvent.change(screen.getByTestId('stats-range'), { target: { value: key } });
+            expect(await screen.findByTestId('stats-range-note')).toHaveTextContent(
+                (copy.rangeNotes as Record<string, string>)[key] as string
+            );
+        }
+        fireEvent.change(screen.getByTestId('stats-range'), { target: { value: 'lastMonth' } });
+        await waitFor(() => expect(screen.queryByTestId('stats-range-note')).toBeNull());
+    });
+
     it('shows the empty state when no snapshot exists and no CTA', async () => {
         answer({ snapshotDate: null, scopes: {} });
         renderIt();

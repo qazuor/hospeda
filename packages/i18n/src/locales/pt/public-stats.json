@@ -16,6 +16,11 @@
         "last12m": "Últimos 12 meses",
         "thisYear": "Este ano"
     },
+    "rangeNotes": {
+        "thisMonth": "No primeiro dia do mês aparece o mês anterior, o último com dados completos.",
+        "last12m": "O primeiro e o último ponto do gráfico podem ser meses incompletos.",
+        "thisYear": "O primeiro e o último ponto do gráfico podem ser meses incompletos."
+    },
     "verticals": {
         "all": "Toda a Hospeda",
         "accommodation": "Hospedagens",
