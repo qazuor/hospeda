@@ -28,6 +28,7 @@ import type {
     PaidSignupsFreezeValue,
     PlatformSettingsKey,
     ProviderWatchAuthorizationValue,
+    PublicStatsConfigValue,
     SeoDefaultsValue,
     SessionRecordingValue,
     TrackingModeValue
@@ -59,9 +60,11 @@ export type PlatformSettingValue<K extends PlatformSettingsKey> = K extends 'seo
               ? SessionRecordingValue
               : K extends 'analytics.trackingMode'
                 ? TrackingModeValue
-                : K extends 'billing.providerWatchAuthorization'
-                  ? ProviderWatchAuthorizationValue
-                  : never;
+                : K extends 'analytics.publicStats'
+                  ? PublicStatsConfigValue
+                  : K extends 'billing.providerWatchAuthorization'
+                    ? ProviderWatchAuthorizationValue
+                    : never;
 
 /**
  * Shape of a single row returned by `GET /api/v1/admin/platform-settings/{key}`.

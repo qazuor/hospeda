@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Data migration: 0253-hos-354-account-act-as-permissions
+ * Data migration: 0254-hos-354-account-act-as-permissions
  *
  * HOS-354 grants the three permissions of "entering another account" to
  * SUPER_ADMIN only. `account.actAs` and `account.actAs.create` can later be
@@ -18,7 +18,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Required additive migration metadata. */
 export const meta = {
-    name: '0253-hos-354-account-act-as-permissions',
+    name: '0254-hos-354-account-act-as-permissions',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];

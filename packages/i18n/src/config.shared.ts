@@ -79,7 +79,8 @@ export const webNamespaces = [
     'notifications',
     'alliance-leads',
     'authors',
-    'presentations'
+    'presentations',
+    'public-stats'
 ] as const;
 
 export type WebNamespace = (typeof webNamespaces)[number];
@@ -157,6 +158,7 @@ import partnersEn from './locales/en/partners.json';
 import presentationsEn from './locales/en/presentations.json';
 import pricingEn from './locales/en/pricing.json';
 import privacyEn from './locales/en/privacy.json';
+import publicStatsEn from './locales/en/public-stats.json';
 import publishEn from './locales/en/publish.json';
 import revalidationEn from './locales/en/revalidation.json';
 import reviewEn from './locales/en/review.json';
@@ -217,6 +219,7 @@ import partnersEs from './locales/es/partners.json';
 import presentationsEs from './locales/es/presentations.json';
 import pricingEs from './locales/es/pricing.json';
 import privacyEs from './locales/es/privacy.json';
+import publicStatsEs from './locales/es/public-stats.json';
 import publishEs from './locales/es/publish.json';
 import revalidationEs from './locales/es/revalidation.json';
 import reviewEs from './locales/es/review.json';
@@ -278,6 +281,7 @@ import partnersPt from './locales/pt/partners.json';
 import presentationsPt from './locales/pt/presentations.json';
 import pricingPt from './locales/pt/pricing.json';
 import privacyPt from './locales/pt/privacy.json';
+import publicStatsPt from './locales/pt/public-stats.json';
 import publishPt from './locales/pt/publish.json';
 import revalidationPt from './locales/pt/revalidation.json';
 import reviewPt from './locales/pt/review.json';
@@ -358,7 +362,8 @@ export const rawWebTranslations = {
         notifications: notificationsEs,
         'alliance-leads': allianceLeadsEs,
         authors: authorsEs,
-        presentations: presentationsEs
+        presentations: presentationsEs,
+        'public-stats': publicStatsEs
     },
     en: {
         about: aboutEn,
@@ -417,7 +422,8 @@ export const rawWebTranslations = {
         notifications: notificationsEn,
         'alliance-leads': allianceLeadsEn,
         authors: authorsEn,
-        presentations: presentationsEn
+        presentations: presentationsEn,
+        'public-stats': publicStatsEn
     },
     pt: {
         about: aboutPt,
@@ -476,7 +482,8 @@ export const rawWebTranslations = {
         notifications: notificationsPt,
         'alliance-leads': allianceLeadsPt,
         authors: authorsPt,
-        presentations: presentationsPt
+        presentations: presentationsPt,
+        'public-stats': publicStatsPt
     }
 } as const;
 

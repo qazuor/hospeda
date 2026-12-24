@@ -43,7 +43,7 @@ const VALID_ACTOR_UUID = '22222222-2222-4222-8222-222222222222';
 const VALID_TIMESTAMP = '2026-05-28T12:34:56.000Z';
 
 describe('PlatformSettingsKeySchema', () => {
-    it('accepts each of the 8 supported keys', () => {
+    it('accepts each of the 9 supported keys', () => {
         for (const key of [
             'seo.defaults',
             'maintenance.mode',
@@ -52,7 +52,8 @@ describe('PlatformSettingsKeySchema', () => {
             'billing.addonPurchasesFreeze',
             'billing.providerWatchAuthorization',
             'analytics.sessionRecording',
-            'analytics.trackingMode'
+            'analytics.trackingMode',
+            'analytics.publicStats'
         ]) {
             expect(PlatformSettingsKeySchema.safeParse(key).success).toBe(true);
         }
@@ -661,6 +662,27 @@ describe('HOS-3216 tracking mode', () => {
         const mismatched = PlatformSettingsResponseSchema.safeParse({
             key: 'analytics.trackingMode',
             value: { enabled: true },
+            updatedAt: VALID_TIMESTAMP,
+            updatedBy: VALID_ACTOR_UUID
+        });
+        expect(valid.success).toBe(true);
+        expect(mismatched.success).toBe(false);
+    });
+
+    it('routes the analytics.publicStats branch of the response union', () => {
+        const valid = PlatformSettingsResponseSchema.safeParse({
+            key: 'analytics.publicStats',
+            value: {
+                metrics: { visitors: { visible: true, minimum: 0 } },
+                hideBelowMinimum: false,
+                roundValues: true
+            },
+            updatedAt: VALID_TIMESTAMP,
+            updatedBy: VALID_ACTOR_UUID
+        });
+        const mismatched = PlatformSettingsResponseSchema.safeParse({
+            key: 'analytics.publicStats',
+            value: { mode: 'all' },
             updatedAt: VALID_TIMESTAMP,
             updatedBy: VALID_ACTOR_UUID
         });

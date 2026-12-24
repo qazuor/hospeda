@@ -498,6 +498,7 @@ export type { PostHookState } from './post/post.types';
 export * from './postSponsor/postSponsor.service';
 export * from './postSponsorship/postSponsorship.service';
 export * from './providerContact/index.js';
+export * from './publicStats/index.js';
 export * from './qr-code';
 export * from './recommendation';
 export * from './slug-redirect/index.js';

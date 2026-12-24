@@ -52,6 +52,7 @@ export * from './postSponsor/index.js';
 export * from './postSponsorship/index.js';
 export * from './price-alert/index.js';
 export * from './providerWatch/provider-watch.schema.js';
+export * from './publicStats/index.js';
 export * from './qr-code/index.js';
 export * from './recommendation/index.js';
 export * from './revalidation/index.js';

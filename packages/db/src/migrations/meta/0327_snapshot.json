@@ -1,5 +1,5 @@
 {
-  "id": "c3d73777-5a5a-40d1-a977-a082fe0d1740",
+  "id": "fe3da313-70d1-4b53-8da6-6ccd3c2c5e1a",
   "prevId": "539aec31-4bd1-4a7f-8d6b-eccb7072488b",
   "version": "7",
   "dialect": "postgresql",
@@ -3817,747 +3817,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.account_access_grant": {
-      "name": "account_access_grant",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "grantee_user_id": {
-          "name": "grantee_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject_user_id": {
-          "name": "subject_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requested_email": {
-          "name": "requested_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origin": {
-          "name": "origin",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "decided_by_id": {
-          "name": "decided_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_by_id": {
-          "name": "revoked_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "account_access_grant_pending_uidx": {
-          "name": "account_access_grant_pending_uidx",
-          "columns": [
-            {
-              "expression": "grantee_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "requested_email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"account_access_grant\".\"status\" = 'PENDING'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_access_grant_live_uidx": {
-          "name": "account_access_grant_live_uidx",
-          "columns": [
-            {
-              "expression": "grantee_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "subject_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"account_access_grant\".\"status\" = 'APPROVED'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_access_grant_subject_idx": {
-          "name": "account_access_grant_subject_idx",
-          "columns": [
-            {
-              "expression": "subject_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_access_grant_status_idx": {
-          "name": "account_access_grant_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "account_access_grant_grantee_user_id_users_id_fk": {
-          "name": "account_access_grant_grantee_user_id_users_id_fk",
-          "tableFrom": "account_access_grant",
-          "tableTo": "users",
-          "columnsFrom": [
-            "grantee_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "account_access_grant_subject_user_id_users_id_fk": {
-          "name": "account_access_grant_subject_user_id_users_id_fk",
-          "tableFrom": "account_access_grant",
-          "tableTo": "users",
-          "columnsFrom": [
-            "subject_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "account_access_grant_decided_by_id_users_id_fk": {
-          "name": "account_access_grant_decided_by_id_users_id_fk",
-          "tableFrom": "account_access_grant",
-          "tableTo": "users",
-          "columnsFrom": [
-            "decided_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "account_access_grant_revoked_by_id_users_id_fk": {
-          "name": "account_access_grant_revoked_by_id_users_id_fk",
-          "tableFrom": "account_access_grant",
-          "tableTo": "users",
-          "columnsFrom": [
-            "revoked_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "account_access_grant_origin_check": {
-          "name": "account_access_grant_origin_check",
-          "value": "\"account_access_grant\".\"origin\" IN ('REQUESTED', 'ASSIGNED', 'CREATED')"
-        },
-        "account_access_grant_status_check": {
-          "name": "account_access_grant_status_check",
-          "value": "\"account_access_grant\".\"status\" IN ('PENDING', 'APPROVED', 'REJECTED', 'REVOKED')"
-        },
-        "account_access_grant_approved_subject_check": {
-          "name": "account_access_grant_approved_subject_check",
-          "value": "\"account_access_grant\".\"status\" <> 'APPROVED' OR \"account_access_grant\".\"subject_user_id\" IS NOT NULL"
-        },
-        "account_access_grant_not_self_check": {
-          "name": "account_access_grant_not_self_check",
-          "value": "\"account_access_grant\".\"subject_user_id\" IS NULL OR \"account_access_grant\".\"subject_user_id\" <> \"account_access_grant\".\"grantee_user_id\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.account_access_session": {
-      "name": "account_access_session",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "session_id": {
-          "name": "session_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "operator_session_id": {
-          "name": "operator_session_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_user_id": {
-          "name": "actor_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject_user_id": {
-          "name": "subject_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grant_id": {
-          "name": "grant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "end_reason": {
-          "name": "end_reason",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "account_access_session_session_uidx": {
-          "name": "account_access_session_session_uidx",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_access_session_subject_idx": {
-          "name": "account_access_session_subject_idx",
-          "columns": [
-            {
-              "expression": "subject_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "started_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_access_session_actor_idx": {
-          "name": "account_access_session_actor_idx",
-          "columns": [
-            {
-              "expression": "actor_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "started_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_access_session_grant_idx": {
-          "name": "account_access_session_grant_idx",
-          "columns": [
-            {
-              "expression": "grant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "account_access_session_actor_user_id_users_id_fk": {
-          "name": "account_access_session_actor_user_id_users_id_fk",
-          "tableFrom": "account_access_session",
-          "tableTo": "users",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "account_access_session_subject_user_id_users_id_fk": {
-          "name": "account_access_session_subject_user_id_users_id_fk",
-          "tableFrom": "account_access_session",
-          "tableTo": "users",
-          "columnsFrom": [
-            "subject_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "account_access_session_grant_id_account_access_grant_id_fk": {
-          "name": "account_access_session_grant_id_account_access_grant_id_fk",
-          "tableFrom": "account_access_session",
-          "tableTo": "account_access_grant",
-          "columnsFrom": [
-            "grant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "account_access_session_end_reason_check": {
-          "name": "account_access_session_end_reason_check",
-          "value": "\"account_access_session\".\"end_reason\" IS NULL OR \"account_access_session\".\"end_reason\" IN ('EXIT', 'EXPIRED', 'REVOKED')"
-        },
-        "account_access_session_ended_check": {
-          "name": "account_access_session_ended_check",
-          "value": "(\"account_access_session\".\"ended_at\" IS NULL) = (\"account_access_session\".\"end_reason\" IS NULL)"
-        },
-        "account_access_session_not_self_check": {
-          "name": "account_access_session_not_self_check",
-          "value": "\"account_access_session\".\"actor_user_id\" <> \"account_access_session\".\"subject_user_id\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.account_claim_invite": {
-      "name": "account_claim_invite",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_digest": {
-          "name": "token_digest",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by_id": {
-          "name": "created_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "consumed_at": {
-          "name": "consumed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancelled_at": {
-          "name": "cancelled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "account_claim_invite_token_digest_uidx": {
-          "name": "account_claim_invite_token_digest_uidx",
-          "columns": [
-            {
-              "expression": "token_digest",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_claim_invite_live_uidx": {
-          "name": "account_claim_invite_live_uidx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"account_claim_invite\".\"consumed_at\" IS NULL AND \"account_claim_invite\".\"cancelled_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_claim_invite_user_idx": {
-          "name": "account_claim_invite_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "account_claim_invite_user_id_users_id_fk": {
-          "name": "account_claim_invite_user_id_users_id_fk",
-          "tableFrom": "account_claim_invite",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "account_claim_invite_created_by_id_users_id_fk": {
-          "name": "account_claim_invite_created_by_id_users_id_fk",
-          "tableFrom": "account_claim_invite",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.account_claim_listing": {
-      "name": "account_claim_listing",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vertical": {
-          "name": "vertical",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "listing_id": {
-          "name": "listing_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "preview_token_digest": {
-          "name": "preview_token_digest",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "prepared_by_id": {
-          "name": "prepared_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "published_at": {
-          "name": "published_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "failure_reason": {
-          "name": "failure_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "account_claim_listing_listing_uidx": {
-          "name": "account_claim_listing_listing_uidx",
-          "columns": [
-            {
-              "expression": "vertical",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "listing_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_claim_listing_preview_uidx": {
-          "name": "account_claim_listing_preview_uidx",
-          "columns": [
-            {
-              "expression": "preview_token_digest",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "account_claim_listing_user_idx": {
-          "name": "account_claim_listing_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "account_claim_listing_user_id_users_id_fk": {
-          "name": "account_claim_listing_user_id_users_id_fk",
-          "tableFrom": "account_claim_listing",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "account_claim_listing_prepared_by_id_users_id_fk": {
-          "name": "account_claim_listing_prepared_by_id_users_id_fk",
-          "tableFrom": "account_claim_listing",
-          "tableTo": "users",
-          "columnsFrom": [
-            "prepared_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "account_claim_listing_vertical_check": {
-          "name": "account_claim_listing_vertical_check",
-          "value": "\"account_claim_listing\".\"vertical\" IN ('accommodation', 'venue', 'experience')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.ai_conversations": {
       "name": "ai_conversations",
       "schema": "",
@@ -6529,18 +5788,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "subject_id": {
-          "name": "subject_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "access_session_id": {
-          "name": "access_session_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "actor_role": {
           "name": "actor_role",
           "type": "varchar(50)",
@@ -6659,42 +5906,6 @@
               "expression": "logged_at",
               "isExpression": false,
               "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "auditLogEntries_subject_logged_idx": {
-          "name": "auditLogEntries_subject_logged_idx",
-          "columns": [
-            {
-              "expression": "subject_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "logged_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "auditLogEntries_access_session_idx": {
-          "name": "auditLogEntries_access_session_idx",
-          "columns": [
-            {
-              "expression": "access_session_id",
-              "isExpression": false,
-              "asc": true,
               "nulls": "last"
             }
           ],
@@ -10717,11 +9928,11 @@
         },
         "domain_event_actor_type_check": {
           "name": "domain_event_actor_type_check",
-          "value": "\"domain_event\".\"actor_type\" IN ('owner', 'admin', 'job', 'provider', 'delegate')"
+          "value": "\"domain_event\".\"actor_type\" IN ('owner', 'admin', 'job', 'provider')"
         },
         "domain_event_person_actor_check": {
           "name": "domain_event_person_actor_check",
-          "value": "\"domain_event\".\"actor_type\" NOT IN ('owner', 'admin', 'delegate') OR \"domain_event\".\"actor_id\" IS NOT NULL"
+          "value": "\"domain_event\".\"actor_type\" NOT IN ('owner', 'admin') OR \"domain_event\".\"actor_id\" IS NOT NULL"
         },
         "domain_event_changes_array_check": {
           "name": "domain_event_changes_array_check",
@@ -23547,6 +22758,144 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.public_stats_snapshots": {
+      "name": "public_stats_snapshots",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "snapshot_date": {
+          "name": "snapshot_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "public_stats_scope_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "range_key": {
+          "name": "range_key",
+          "type": "public_stats_range_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "range_from": {
+          "name": "range_from",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "range_to": {
+          "name": "range_to",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tracking_mode": {
+          "name": "tracking_mode",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tracking_mode_since": {
+          "name": "tracking_mode_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tracking_mode_history": {
+          "name": "tracking_mode_history",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metrics": {
+          "name": "metrics",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "generated_at": {
+          "name": "generated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "public_stats_snapshots_date_scope_range_uq": {
+          "name": "public_stats_snapshots_date_scope_range_uq",
+          "columns": [
+            {
+              "expression": "snapshot_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "scope",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "range_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "public_stats_snapshots_range_scope_date_idx": {
+          "name": "public_stats_snapshots_range_scope_date_idx",
+          "columns": [
+            {
+              "expression": "range_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "scope",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "snapshot_date",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.posts": {
       "name": "posts",
       "schema": "",
@@ -32040,24 +31389,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "provisioned_at": {
-          "name": "provisioned_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provisioned_by_id": {
-          "name": "provisioned_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claimed_at": {
-          "name": "claimed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -32238,19 +31569,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "internal_account_marked_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "users_provisioned_by_id_users_id_fk": {
-          "name": "users_provisioned_by_id_users_id_fk",
-          "tableFrom": "users",
-          "tableTo": "users",
-          "columnsFrom": [
-            "provisioned_by_id"
           ],
           "columnsTo": [
             "id"
@@ -46845,9 +46163,6 @@
         "user.view.profile",
         "user.block",
         "user.block.privileged",
-        "account.actAs",
-        "account.actAs.create",
-        "account.actAs.manage",
         "user.restore",
         "user.hardDelete",
         "user.softDelete.view",
@@ -47894,6 +47209,29 @@
         "PENDING",
         "APPROVED",
         "REJECTED"
+      ]
+    },
+    "public.public_stats_range_enum": {
+      "name": "public_stats_range_enum",
+      "schema": "public",
+      "values": [
+        "yesterday",
+        "last7d",
+        "last30d",
+        "thisMonth",
+        "lastMonth",
+        "last12m",
+        "thisYear"
+      ]
+    },
+    "public.public_stats_scope_enum": {
+      "name": "public_stats_scope_enum",
+      "schema": "public",
+      "values": [
+        "all",
+        "accommodation",
+        "venue",
+        "experience"
       ]
     },
     "public.post_media_state_enum": {

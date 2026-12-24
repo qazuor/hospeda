@@ -70,6 +70,12 @@ export const NO_CACHE_ENDPOINTS = [
     // answer would outlive the token's revocation or expiry (HOS-2779).
     '/api/v1/public/conversations',
     '/api/v1/admin/metrics',
+    // HOS-3217: the public stats snapshot honours the admin's visibility config within 60 s.
+    // It shares the `/api/v1/public/stats` prefix (home counters, cached) and
+    // `generateCacheKey` matches with a loose `startsWith`, so without this entry a metric
+    // hidden in the admin could keep being served from the home-stats slot. NO_CACHE is
+    // evaluated first. Follow-up: segment-aware prefix matching in `generateCacheKey`.
+    '/api/v1/public/stats-snapshot',
     // Both Better Auth instances are cookie-bound (HOS-2766).
     WEB_AUTH_BASE_PATH,
     ADMIN_AUTH_BASE_PATH

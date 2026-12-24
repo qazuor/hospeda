@@ -15,6 +15,7 @@ import {
     ProviderWatchAuthorizationInputSchema,
     type ProviderWatchAuthorizationValue,
     ProviderWatchAuthorizationValueSchema,
+    PublicStatsConfigValueSchema,
     SeoDefaultsValueSchema,
     ServiceErrorCode,
     SessionRecordingPatchSchema,
@@ -56,6 +57,9 @@ import { ServiceError } from '../../types';
  *   - `analytics.trackingMode` (read or write) → `ANALYTICS_TRACKING_MODE_MANAGE`
  *     (HOS-3216; SUPER_ADMIN by the seed, not locked; its OWN permission, never the
  *     session recording one; same read+write collapse).
+ *   - `analytics.publicStats` (read or write) → `ANALYTICS_TRACKING_MODE_MANAGE`
+ *     (HOS-3217 D-6: the public sales stats screens reuse HOS-3216's permission; same
+ *     read+write collapse).
  *
  * Side effect (per tech-analysis D7; tag purge since HOS-369 W1-1): a
  * successful write to `seo.defaults` purges the `site-config` and `home`
@@ -92,7 +96,9 @@ const UpsertInputSchema = z.discriminatedUnion('key', [
         value: SessionRecordingPatchSchema
     }),
     // A complete write: the value is one switch, there is nothing to merge.
-    z.object({ key: z.literal('analytics.trackingMode'), value: TrackingModeValueSchema })
+    z.object({ key: z.literal('analytics.trackingMode'), value: TrackingModeValueSchema }),
+    // A complete write (HOS-3217): visibility, minimums and rounding replace the stored value.
+    z.object({ key: z.literal('analytics.publicStats'), value: PublicStatsConfigValueSchema })
     // `billing.providerWatchAuthorization` is deliberately absent: it is written only through
     // `setProviderWatchAuthorization`, after the API confirmed the provider account (HOS-1512 D5).
 ]);
@@ -115,6 +121,7 @@ function requiredReadPermission(key: PlatformSettingsKey): PermissionEnum {
         case 'analytics.sessionRecording':
             return PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE;
         case 'analytics.trackingMode':
+        case 'analytics.publicStats':
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         default: {
             const exhaustive: never = key;
@@ -138,6 +145,7 @@ function requiredWritePermission(key: PlatformSettingsKey): PermissionEnum {
         case 'analytics.sessionRecording':
             return PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE;
         case 'analytics.trackingMode':
+        case 'analytics.publicStats':
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         default: {
             const exhaustive: never = key;
