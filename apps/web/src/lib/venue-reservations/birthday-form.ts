@@ -11,7 +11,8 @@ import {
     VENUE_BIRTHDAY_BENEFIT_DESCRIPTION_MAX,
     VENUE_BIRTHDAY_BENEFIT_MIN_PARTY_MAX,
     VENUE_BIRTHDAY_BENEFIT_MIN_PARTY_MIN,
-    VENUE_BIRTHDAY_BENEFIT_TITLE_MAX
+    VENUE_BIRTHDAY_BENEFIT_TITLE_MAX,
+    type VenueBirthdayBenefitBody
 } from '@repo/schemas';
 
 /** The three languages of a benefit text. */
@@ -113,23 +114,49 @@ export function toggleWeekday({
 }
 
 /**
- * Normalizes a draft for the API: trims every text.
+ * Copies only the draft fields of a benefit. The API answers carry more than the
+ * draft (e.g. `venueId`), and the body schema is strict: any extra key is a 400.
+ *
+ * @param params.benefit - A benefit as read from the API, or a draft.
+ * @returns A draft with exactly the editable fields.
+ */
+export function toBenefitDraft({
+    benefit
+}: {
+    readonly benefit: BirthdayBenefitDraft;
+}): BirthdayBenefitDraft {
+    return {
+        titleI18n: benefit.titleI18n,
+        descriptionI18n: benefit.descriptionI18n,
+        minPartySize: benefit.minPartySize,
+        requiresId: benefit.requiresId,
+        validWeekdays: benefit.validWeekdays,
+        isActive: benefit.isActive
+    };
+}
+
+/**
+ * Builds the API body from a draft: only the body fields, with every text trimmed.
  *
  * @param params.draft - The draft to send.
+ * @returns The `PUT .../birthday-benefit` body.
  */
 export function toBenefitBody({
     draft
 }: {
     readonly draft: BirthdayBenefitDraft;
-}): BirthdayBenefitDraft {
-    const trim = (text: BenefitText): BenefitText => ({
+}): VenueBirthdayBenefitBody {
+    const trim = (text: BenefitText) => ({
         es: text.es.trim(),
         en: text.en.trim(),
         pt: text.pt.trim()
     });
     return {
-        ...draft,
         titleI18n: trim(draft.titleI18n),
-        descriptionI18n: trim(draft.descriptionI18n)
+        descriptionI18n: trim(draft.descriptionI18n),
+        minPartySize: draft.minPartySize,
+        requiresId: draft.requiresId,
+        validWeekdays: draft.validWeekdays === null ? null : [...draft.validWeekdays],
+        isActive: draft.isActive
     };
 }
