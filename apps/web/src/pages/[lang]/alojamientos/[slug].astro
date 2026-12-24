@@ -85,7 +85,7 @@ import {
 	buildLodgingPriceRange,
 	buildLodgingTelephone
 } from '@/lib/seo/lodging-jsonld';
-import { pickLocalizedSeo } from '@/lib/seo';
+import { pickLocalizedSeo, resolveSeoDescription } from '@/lib/seo';
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
@@ -464,10 +464,17 @@ const seoTitle = pickLocalizedSeo({
     fallback: accommodation.name,
     locale
 });
-const seoDescription = pickLocalizedSeo({
+// HOS-3212: on en/pt a summary that fell back to Spanish is never the description;
+// it is generated in the page language instead (like the title).
+const accommodationPlace = accommodation.destination?.name;
+const seoDescription = resolveSeoDescription({
+    locale,
     stored: accommodation.seo?.description,
-    fallback: accommodation.summary,
-    locale
+    summary: accommodation.summary,
+    summaryLang: blockLang.summary,
+    generated: accommodationPlace
+        ? t('accommodations.serp.descriptionAt', undefined, { name: accommodation.name, place: accommodationPlace })
+        : t('accommodations.serp.description', undefined, { name: accommodation.name })
 });
 
 // --- OG card (PHOTO mode) ---
@@ -652,7 +659,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
     <LodgingBusinessJsonLd
         slot="head-extra"
         name={accommodation.name}
-        description={accommodation.summary}
+        description={seoDescription}
         url={jsonLdUrl}
         image={galleryImages.map(({ url }) => url).filter((url) => url !== '/assets/images/placeholder-accommodation.svg')}
         destination={lodgingDestination}
