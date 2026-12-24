@@ -15,6 +15,7 @@
  */
 
 import type { AuthSurface } from '@repo/config';
+import { operatorOf } from '../../lib/auth-act-as-plugin';
 import { getAuthForSurface } from '../../lib/auth-instance';
 import { withSignupNewsletterIp } from '../../lib/auth-newsletter';
 import { Sentry } from '../../lib/sentry';
@@ -26,6 +27,7 @@ import {
     resetLockout
 } from '../../middlewares/auth-lockout';
 import { getClientIp } from '../../middlewares/rate-limit';
+import { exitAccount } from '../../services/account-access/account-access';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { createRouter } from '../../utils/create-app';
 import { apiLogger } from '../../utils/logger';
@@ -730,6 +732,27 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
             }
 
             return response;
+        });
+    }
+
+    if (surface === 'web') {
+        /** Signing out inside a customer's account only leaves that account (HOS-354 §6.4). */
+        app.post('/sign-out', async (c) => {
+            if (!c.get('actAs')) return getAuthForSurface({ surface }).handler(c.req.raw);
+            await exitAccount({ c });
+            return c.json({ success: true });
+        });
+
+        /** The customer's own list, without the stays of an operator (HOS-354 §6.6). */
+        app.get('/list-sessions', async (c) => {
+            const response = await getAuthForSurface({ surface }).handler(c.req.raw);
+            if (!response.ok) return response;
+            const list: unknown = await response.clone().json();
+            if (!Array.isArray(list)) return response;
+            return new Response(JSON.stringify(list.filter((session) => !operatorOf(session))), {
+                status: response.status,
+                headers: response.headers
+            });
         });
     }
 

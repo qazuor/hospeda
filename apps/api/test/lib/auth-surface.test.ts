@@ -14,6 +14,11 @@ describe('resolveAuthSurface', () => {
         ['/api/v1/admin/users', 'web', 'admin'],
         ['/api/v1/admin/users', 'something-else', 'admin'],
         ['/api/v1/admin/', undefined, 'admin'],
+        // Better Auth is decided by its mount path, never by the header (HOS-354).
+        ['/api/auth/change-email', 'admin', 'web'],
+        ['/api/auth/get-session', undefined, 'web'],
+        ['/api/admin-auth/sign-in/email', undefined, 'admin'],
+        ['/api/admin-auth/get-session', 'web', 'admin'],
         // Rule 2: the header, trimmed and lowercased, equal to admin.
         ['/api/v1/public/auth/me', 'admin', 'admin'],
         ['/api/v1/public/auth/me', '  Admin ', 'admin'],
