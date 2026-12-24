@@ -66,6 +66,17 @@ const MUST_STRIP = [
     'stack'
 ] as const;
 
+describe('sanitizeTrackedUrl on the stats page (HOS-3217 F2)', () => {
+    it('drops the personal token and keeps the shared view params', () => {
+        const token = 'hst_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+        const out = sanitizeTrackedUrl({
+            url: `https://hospeda.test/es/estadisticas/?acceso=${token}&rango=last30d&vertical=venue`
+        });
+        expect(out).toBe('https://hospeda.test/es/estadisticas/?rango=last30d&vertical=venue');
+        expect(out).not.toContain(token);
+    });
+});
+
 describe('sanitizeTrackedUrl', () => {
     it.each(MUST_STRIP)('removes `%s` and keeps the rest', (param) => {
         expect(

@@ -79,6 +79,34 @@
         "topCategories": {
             "title": "Most viewed categories",
             "help": "The kinds of business people look at most."
+        },
+        "visits": {
+            "title": "Site visits",
+            "help": "Every time someone arrives, even if it is the same person more than once."
+        },
+        "bounceRate": {
+            "title": "Left without looking further",
+            "help": "Share of visits that viewed a single page and left."
+        },
+        "pages": {
+            "title": "Most viewed pages",
+            "help": "The public pages with the most visits in the period."
+        },
+        "browsers": {
+            "title": "Browsers",
+            "help": "Which browser people use to visit us."
+        },
+        "operatingSystems": {
+            "title": "Operating systems",
+            "help": "Which operating system people use to visit us."
+        },
+        "cities": {
+            "title": "Cities of origin",
+            "help": "Which cities people visit us from."
+        },
+        "publishedListingsByType": {
+            "title": "Listings by type",
+            "help": "How the listings published today are split."
         }
     },
     "channelNames": {
@@ -123,5 +151,20 @@
         "TICKET_CLICK": "Tickets",
         "WHATSAPP_CLICK": "WhatsApp",
         "PROVIDER_CONTACT_CLICK": "Provider contact"
+    },
+    "detail": {
+        "banner": "Detailed view for {{label}}",
+        "expires": "This link expires on {{date}}.",
+        "invalid": "This link is not available. Showing the public view.",
+        "sessionError": "We could not open the detailed view.",
+        "queryError": "We could not compute these figures right now. Try again in a few minutes.",
+        "degraded": "With the vertical filter, Umami cannot tell the pages apart reliably: only page views are shown.",
+        "fromLabel": "From",
+        "toLabel": "To",
+        "apply": "Apply",
+        "customRange": "Custom range",
+        "exactNote": "Exact figures, no rounding or minimums.",
+        "loadingDetail": "Computing the exact figures…",
+        "presetLabel": "Shortcut"
     }
 }

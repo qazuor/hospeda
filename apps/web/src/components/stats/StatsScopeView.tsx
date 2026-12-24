@@ -5,11 +5,7 @@
  * charts. A metric the owner hides has no key in the response, so no card.
  */
 
-import type {
-    PublicStatMetricKey,
-    PublicStatsPublicMetric,
-    PublicStatsPublicScope
-} from '@repo/schemas';
+import type { PublicStatsDetailMetricKey } from '@repo/schemas';
 import styles from './PublicStatsDashboard.module.css';
 import {
     countryName,
@@ -33,8 +29,31 @@ export interface PublicStatsCopy {
     readonly [key: string]: unknown;
 }
 
+/** Every card the page can draw: the 13 public metrics and the detailed-mode extras. */
+export type StatsCardKey = PublicStatsDetailMetricKey;
+
+/**
+ * What a card needs of a metric. Both the published (rounded, `approximate`) and
+ * the detailed (exact) metric satisfy it, so one view draws both modes.
+ */
+export interface StatsCardMetric {
+    readonly value?: number;
+    readonly approximate?: boolean;
+    readonly points?: readonly { readonly t: string; readonly value: number }[];
+    readonly rows?: readonly {
+        readonly key: string;
+        readonly value: number;
+        readonly sharePct: number;
+        readonly approximate?: boolean;
+    }[];
+    readonly granularity?: 'day' | 'month';
+}
+
+/** The metrics of one scope, in either mode. */
+export type StatsScopeMetrics = Readonly<Partial<Record<StatsCardKey, StatsCardMetric>>>;
+
 /** Order the cards are drawn in. */
-export const CARD_ORDER: readonly PublicStatMetricKey[] = [
+export const CARD_ORDER: readonly StatsCardKey[] = [
     'visitors',
     'pageviews',
     'inquiries',
@@ -47,17 +66,30 @@ export const CARD_ORDER: readonly PublicStatMetricKey[] = [
     'regions',
     'topDestinations',
     'topCategories',
-    'seasonality'
+    'seasonality',
+    // Detailed mode only (HOS-3217 F2): a public response never carries these.
+    'visits',
+    'bounceRate',
+    'pages',
+    'browsers',
+    'operatingSystems',
+    'cities',
+    'publishedListingsByType'
 ];
 
-const RANKED: ReadonlySet<PublicStatMetricKey> = new Set([
+const RANKED: ReadonlySet<StatsCardKey> = new Set([
     'countries',
     'regions',
     'devices',
     'channels',
     'topDestinations',
     'topCategories',
-    'contactClicks'
+    'contactClicks',
+    'pages',
+    'browsers',
+    'operatingSystems',
+    'cities',
+    'publishedListingsByType'
 ]);
 
 /** `COUNTRY_HOUSE` becomes `Country house`: the fallback label of a category. */
@@ -72,7 +104,7 @@ function rowLabel({
     copy,
     locale
 }: {
-    readonly metric: PublicStatMetricKey;
+    readonly metric: StatsCardKey;
     readonly key: string;
     readonly copy: PublicStatsCopy;
     readonly locale: StatsLocale;
@@ -89,6 +121,7 @@ function rowLabel({
         case 'contactClicks':
             return copy.contactNames[key] ?? humanize(key);
         case 'topCategories':
+        case 'publishedListingsByType':
             return humanize(key);
         default:
             return key;
@@ -119,8 +152,8 @@ function Card({
     locale,
     note
 }: {
-    readonly metric: PublicStatMetricKey;
-    readonly data: PublicStatsPublicMetric;
+    readonly metric: StatsCardKey;
+    readonly data: StatsCardMetric;
     readonly copy: PublicStatsCopy;
     readonly locale: StatsLocale;
     readonly note: TrackingModeNote | null;
@@ -143,6 +176,7 @@ function Card({
                     data-testid={`stats-value-${metric}`}
                 >
                     {formatStatValue({ value: data.value, approximate: data.approximate, locale })}
+                    {metric === 'bounceRate' ? '%' : ''}
                 </p>
             )}
             {metric === 'seasonality' ? (
@@ -212,7 +246,7 @@ export function StatsScopeView({
     note,
     emptyText
 }: {
-    readonly scope: PublicStatsPublicScope | undefined;
+    readonly scope: StatsScopeMetrics | undefined;
     readonly copy: PublicStatsCopy;
     readonly locale: StatsLocale;
     readonly note: TrackingModeNote | null;

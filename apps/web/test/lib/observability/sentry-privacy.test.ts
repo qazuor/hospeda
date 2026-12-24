@@ -49,6 +49,21 @@ describe('scrubSentryEvent', () => {
         expect(result.request).toEqual({ url: 'https://hospeda.com.ar/es/auth/callback' });
     });
 
+    it('never keeps the personal stats token of the page url or its query (HOS-3217 F2)', () => {
+        const token = 'hst_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+        const result = scrubSentryEvent(
+            asEvent({
+                request: {
+                    url: `https://hospeda.com.ar/es/estadisticas/?acceso=${token}&rango=last30d`,
+                    query_string: `acceso=${token}&rango=last30d`
+                }
+            })
+        );
+
+        expect(JSON.stringify(result)).not.toContain(token);
+        expect(result.request).toEqual({ url: 'https://hospeda.com.ar/es/estadisticas/' });
+    });
+
     it('removes credential headers regardless of casing and keeps the rest', () => {
         const result = scrubSentryEvent(
             asEvent({

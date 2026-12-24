@@ -29,8 +29,9 @@ import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import StatsBrandBar from '@/components/stats/StatsBrandBar.astro';
 import StatsFooter from '@/components/stats/StatsFooter.astro';
-import { PublicStatsDashboard } from '@/components/stats/PublicStatsDashboard.client';
+import { PublicStatsAccessGate } from '@/components/stats/PublicStatsAccessGate.client';
 import type { PublicStatsCopy } from '@/components/stats/StatsScopeView';
+import type { DetailCopy } from '@/components/stats/DetailedStatsDashboard.client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { BRAND_WHATSAPP_URL } from '@repo/config';
@@ -50,6 +51,7 @@ const copy = (locale === 'en' ? en : locale === 'pt' ? pt : es) as unknown as Pu
 	footer: string;
 	footerNote: string;
 	ctaMessage: string;
+	detail: DetailCopy & { invalid: string; sessionError: string };
 };
 
 // Copy only: the page reads no catalog and no session, so it is cacheable.
@@ -85,12 +87,13 @@ const whatsappUrl = `${BRAND_WHATSAPP_URL}?text=${encodeURIComponent(copy.ctaMes
 			<h1>{copy.heading}</h1>
 			<p>{copy.lede}</p>
 		</header>
-		<PublicStatsDashboard
+		<PublicStatsAccessGate
 			client:load
 			locale={locale}
 			copy={copy}
 			apiUrl={getApiUrl()}
 			whatsappUrl={whatsappUrl}
+			detail={copy.detail}
 		/>
 		<StatsFooter text={copy.footer} note={copy.footerNote} />
 	</div>
