@@ -3,7 +3,17 @@
  * three verticals (AC-35 to AC-41, API side).
  */
 import { createHash } from 'node:crypto';
-import { accommodations, eq, experiences, getDb, listingPreviewLinks, venues } from '@repo/db';
+import {
+    accommodations,
+    and,
+    eq,
+    experiences,
+    getDb,
+    listingPreviewLinks,
+    planCatalogModel,
+    trials,
+    venues
+} from '@repo/db';
 import { LISTING_PREVIEW_TTL_DAYS, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
@@ -102,6 +112,23 @@ async function setListing(
     await getDb().update(table).set(values).where(eq(table.id, listingId));
 }
 
+/**
+ * Floors the trial where the first publish would: on the top-ranked sellable version.
+ * `createTrial` skips versions without entitlements, which other suites sharing this
+ * database leave at the top, and then the two reads would compare different plans.
+ */
+async function floorTrialOnTopSellableVersion(args: { userId: string; vertical: Vertical }) {
+    const versions = await planCatalogModel.findSellableCurrentVersions({
+        vertical: args.vertical
+    });
+    const top = [...versions].sort((a, b) => b.rank - a.rank)[0];
+    if (!top) throw new Error('No sellable version');
+    await getDb()
+        .update(trials)
+        .set({ floorEntitlementsVersionId: top.id })
+        .where(and(eq(trials.userId, args.userId), eq(trials.vertical, args.vertical)));
+}
+
 beforeAll(async () => {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
     await testDb.setup();
@@ -141,6 +168,7 @@ describe.each(VERTICALS)('listing preview link: %s', (vertical) => {
 
         // The first publish starts the trial, so the public page is read with it running.
         await createTrial({ userId: listing.ownerId, vertical, status: 'TRIAL_ACTIVE' });
+        await floorTrialOnTopSellableVersion({ userId: listing.ownerId, vertical });
         await setListing(vertical, listing.listingId, {
             publicationStatus: PublicationStatusEnum.PUBLISHED
         });
