@@ -183,6 +183,9 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
     // ACCESS_PANEL_ADMIN. Nobody navigates to it on purpose and it says
     // nothing to a crawler.
     '/acceso-denegado/': 'noindex',
+    // HOS-3217: unlisted sales stats page. NOT in SITEMAP_EXCLUDED_PATHS on purpose: that
+    // list also emits a robots.txt `Disallow`, and a crawler must be able to read the noindex.
+    '/estadisticas/': 'noindex',
     '/alojamientos/comparar/': 'noindex',
     '/comer-y-salir/comparar/': 'noindex',
     '/experiencias/comparar/': 'noindex',

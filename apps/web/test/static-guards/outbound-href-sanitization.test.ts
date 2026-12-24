@@ -82,6 +82,8 @@ const SRC_ROOT = join(__dirname, '../../src');
  * instead.
  */
 const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
+    'components/stats/PublicStatsDashboard.client.tsx#{whatsappUrl}':
+        'HOS-3217: composed by the page frontmatter from the `BRAND_WHATSAPP_URL` constant plus an `encodeURIComponent`-ed i18n message; no user or DB value reaches it',
     'pages/[lang]/nosotros/index.astro#{FOUNDER_URL}':
         'HOS-2647: `FOUNDER_URL` is the literal constant `https://qazuor.com` declared in the same page frontmatter (the founder link the owner approved); no user or DB value reaches it',
     'components/listing/contact/ListingContactBlock.astro#{href}':
