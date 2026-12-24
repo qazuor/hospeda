@@ -47,6 +47,26 @@
         "closing": "You can see your add-ons and their status from your account.",
         "cta": "See my add-ons"
     },
+    "accountAccess": {
+        "requested": {
+            "subject": "{{operator}} is asking to enter a customer's account",
+            "heading": "Account access request",
+            "intro": "{{operator}} ({{operatorEmail}}) is asking to enter the account {{account}}.",
+            "reason": "Reason: {{reason}}",
+            "cta": "See the request"
+        },
+        "decided": {
+            "approvedSubject": "You can now enter your customer's account",
+            "approvedHeading": "Access granted",
+            "approved": "You can now enter the account {{account}}.",
+            "until": "The access expires on {{date}}.",
+            "rules": "Every entry asks for a reason, and your customer can see when you entered.",
+            "rejectedSubject": "The access you asked for was not granted",
+            "rejectedHeading": "Request not granted",
+            "rejected": "Access to the account {{account}} was not granted.",
+            "cta": "See my customer accounts"
+        }
+    },
     "redundantAddons": {
         "subject": "You have add-ons that no longer help you",
         "heading": "You have add-ons that no longer help you",

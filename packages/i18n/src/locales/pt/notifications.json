@@ -47,6 +47,26 @@
         "closing": "Você pode ver seus complementos e o status deles na sua conta.",
         "cta": "Ver meus complementos"
     },
+    "accountAccess": {
+        "requested": {
+            "subject": "{{operator}} pede para entrar na conta de um cliente",
+            "heading": "Pedido de acesso a uma conta",
+            "intro": "{{operator}} ({{operatorEmail}}) pede para entrar na conta {{account}}.",
+            "reason": "Motivo do pedido: {{reason}}",
+            "cta": "Ver o pedido"
+        },
+        "decided": {
+            "approvedSubject": "Você já pode entrar na conta do seu cliente",
+            "approvedHeading": "Acesso liberado",
+            "approved": "Você já pode entrar na conta {{account}}.",
+            "until": "O acesso expira em {{date}}.",
+            "rules": "Cada entrada pede um motivo, e seu cliente vê quando você entrou.",
+            "rejectedSubject": "O acesso que você pediu não foi liberado",
+            "rejectedHeading": "Pedido não liberado",
+            "rejected": "O acesso à conta {{account}} não foi liberado.",
+            "cta": "Ver minhas contas de clientes"
+        }
+    },
     "redundantAddons": {
         "subject": "Você tem complementos que não ajudam mais",
         "heading": "Você tem complementos que não ajudam mais",
