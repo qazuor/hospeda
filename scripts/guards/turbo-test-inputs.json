@@ -160,6 +160,7 @@
         "packages/seed/test/integration/pointsOfInterest.seed.integration.test.ts",
         "packages/seed/test/integration/support/scratch-database.ts",
         "packages/seed/test/integration/venue-bootstrap-from-empty.integration.test.ts",
+        "packages/seed/test/locality-wording.guard.test.ts",
         "packages/service-core/test/revalidation/every-entity-type-has-config.guard.test.ts",
         "packages/service-core/test/services/billing/coverage/b9a-sources-composition.guard.test.ts",
         "packages/service-core/test/services/billing/reconciliation/before-cancel-notice-kinds.guard.test.ts",
@@ -318,14 +319,16 @@
                 "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
                 "$TURBO_ROOT$/scripts/generate-catalog-sql.ts",
-                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts"
+                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts",
+                "$TURBO_ROOT$/packages/i18n/src/locales/**"
             ],
             "test:coverage": [
                 "$TURBO_ROOT$/docs/deployment/first-time-setup.md",
                 "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
                 "$TURBO_ROOT$/scripts/generate-catalog-sql.ts",
-                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts"
+                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts",
+                "$TURBO_ROOT$/packages/i18n/src/locales/**"
             ],
             "test:integration": [
                 "$TURBO_ROOT$/package.json",
