@@ -21,6 +21,7 @@ import type {
 } from '@repo/notifications';
 import {
     createAccountAccessRenderers,
+    createAccountClaimRenderers,
     createAiChatQuotaThresholdRenderers,
     createBillingCourtesyRenderers,
     createBillingGraceReminderRenderers,
@@ -48,6 +49,7 @@ import {
 } from '@repo/notifications';
 import { issueReceiptAccessToken } from '@repo/service-core';
 import { resolveAccountAccessMailCopy } from '../../utils/account-access-mail-copy.js';
+import { resolveAccountClaimMailCopy } from '../../utils/account-claim-mail-copy.js';
 import { resolveLatePaymentRefundMailCopy } from '../../utils/billing-late-payment-refund-mail-copy.js';
 import { resolveManualInstallmentMailCopy } from '../../utils/billing-manual-installment-mail-copy.js';
 import { resolveOneTimeAddonActivatedMailCopy } from '../../utils/billing-one-time-addon-activated-mail-copy.js';
@@ -62,6 +64,7 @@ import { resolveReferralProgressMailCopy } from '../../utils/referral-progress-m
 import { resolveReferralRewardEarnedMailCopy } from '../../utils/referral-reward-earned-mail-copy.js';
 import { resolveVenueEventMailCopy } from '../../utils/venue-event-mail-copy.js';
 import { resolveVenueGuestListMailCopy } from '../../utils/venue-guest-list/mail-copy.js';
+import { claimTokenOf } from '../account-claim/account-claim-token.js';
 
 /** Input of {@link buildOutboxRendererRegistry}. */
 export interface BuildOutboxRendererRegistryInput {
@@ -167,6 +170,11 @@ export function buildOutboxRendererRegistry(
         ...createAccountAccessRenderers({
             siteUrl: input.siteUrl,
             resolveCopy: resolveAccountAccessMailCopy
+        }),
+        ...createAccountClaimRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveAccountClaimMailCopy,
+            claimTokenOf
         }),
         ...createBillingRedundantAddonsRenderers({
             siteUrl: input.siteUrl,

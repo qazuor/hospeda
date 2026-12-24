@@ -86,6 +86,8 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'notification.venue_group_joined',
     'notification.venue_reservation_requested',
     'outbox.account.access-decided',
+    'outbox.account.claim-invite',
+    'outbox.account.claim-operator',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
     'outbox.billing.redundant-addons-notice',

@@ -204,5 +204,34 @@
             "unsubscribe": "Dejar de recibir avisos de este evento",
             "footer": "Recibís este correo porque pediste que te avisemos sobre un evento de {{venue}}."
         }
+    },
+    "accountClaim": {
+        "invite": {
+            "subject": "Tu cuenta en Hospeda está lista",
+            "reminderSubject": "Tu cuenta en Hospeda sigue esperándote",
+            "heading": "Tu cuenta está lista",
+            "headingNamed": "{{name}}, tu cuenta está lista",
+            "intro": "Como nos pediste, armamos tu cuenta en Hospeda.",
+            "introListings": "Como nos pediste, armamos tu cuenta en Hospeda y dejamos listo esto para publicar:",
+            "steps": "Elegí tu contraseña y aceptá los términos para empezar a usarla.",
+            "stepsListings": "Miralo, elegí tu contraseña y aceptá los términos. Se publica en ese momento, sin más pasos.",
+            "expires": "El link funciona hasta el {{date}}.",
+            "cta": "Activar mi cuenta",
+            "ctaListings": "Ver y publicar",
+            "reject": "Yo no pedí esto: borrar la cuenta"
+        },
+        "publishFailed": {
+            "subject": "No se pudo publicar una ficha de {{account}}",
+            "heading": "Quedó una ficha sin publicar",
+            "intro": "{{account}} activó su cuenta, pero esto no se pudo publicar:",
+            "next": "Entrá a su cuenta para ver qué falta y publicarlo."
+        },
+        "expiring": {
+            "subject": "{{account}} todavía no activó su cuenta",
+            "heading": "Una cuenta que creaste sigue sin activar",
+            "intro": "{{account}} todavía no activó la cuenta que le creaste. A los {{days}} días de creada se borra, con las fichas que cargaste.",
+            "next": "Si el email está mal, corregilo y volvé a avisarle."
+        },
+        "operatorCta": "Ver mis cuentas de clientes"
     }
 }

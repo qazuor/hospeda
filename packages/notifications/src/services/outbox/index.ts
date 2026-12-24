@@ -1,4 +1,5 @@
 export * from './account-access-renderers.js';
+export * from './account-claim-renderers.js';
 export * from './account-listing-paths.js';
 export * from './ai-chat-quota-threshold-renderers.js';
 export * from './billing-addon-renderers.js';

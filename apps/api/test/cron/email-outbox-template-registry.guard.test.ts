@@ -210,6 +210,11 @@ const ENQUEUE_SITES: Readonly<
         'account.access-decided',
         'account.access-requested'
     ],
+    // HOS-354 §6.7: accounts created for a customer.
+    'apps/api/src/services/account-claim/account-claim-notices.ts': [
+        'account.claim-invite',
+        'account.claim-operator'
+    ],
     // HOS-3205: owner mail about packs a plan upgrade or a rubro change made redundant.
     'apps/api/src/services/billing-addon/redundant-addons-notice.ts': [
         'billing.redundant-addons-notice'
