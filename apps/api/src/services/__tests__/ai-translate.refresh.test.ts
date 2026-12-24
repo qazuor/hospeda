@@ -24,6 +24,7 @@ vi.mock('@repo/db/schemas', () => ({
 }));
 vi.mock('../ai-service.factory.js', () => ({ createConfiguredAiService: vi.fn() }));
 vi.mock('../translation/translation-pair-writer.js', () => ({ writeTranslationPairs: vi.fn() }));
+vi.mock('../../utils/ai-usage-metering.js', () => ({ meterAiUsage: vi.fn() }));
 
 const { getDb } = await import('@repo/db');
 const { createConfiguredAiService } = await import('../ai-service.factory.js');
@@ -103,7 +104,7 @@ describe('batchTranslate — stale machine pairs (HOS-3199)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert: only the stale `en` pair, never the in-sync `pt`.
         expect(result.translated).toBe(1);
@@ -122,7 +123,7 @@ describe('batchTranslate — stale machine pairs (HOS-3199)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.skipped).toBe(1);
@@ -139,7 +140,7 @@ describe('batchTranslate — stale machine pairs (HOS-3199)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.skipped).toBe(1);
@@ -165,7 +166,7 @@ describe('batchTranslate — stale machine pairs (HOS-3199)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.skipped).toBe(1);
@@ -190,7 +191,7 @@ describe('batchTranslate — hashless machine pairs (HOS-3202)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert: only `en` is sent and written, carrying the current hash.
         expect(result.translated).toBe(1);
@@ -214,7 +215,7 @@ describe('batchTranslate — hashless machine pairs (HOS-3202)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.skipped).toBe(1);
@@ -238,7 +239,7 @@ describe('batchTranslate — stale SEO pairs (HOS-3199)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.translated).toBe(1);
@@ -260,7 +261,7 @@ describe('batchTranslate — stale SEO pairs (HOS-3199)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.skipped).toBe(1);
@@ -279,7 +280,7 @@ describe('batchTranslate — stale SEO pairs (HOS-3199)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.skipped).toBe(1);
