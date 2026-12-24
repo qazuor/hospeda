@@ -46,7 +46,14 @@ const MUST_STRIP = [
     'external_reference',
     'merchant_order_id',
     'claim',
-    'lead'
+    'lead',
+    'pregunta',
+    'respuesta',
+    'mensaje',
+    'message',
+    'error',
+    'error_description',
+    'referral'
 ] as const;
 
 describe('sanitizeTrackedUrl', () => {
@@ -138,6 +145,18 @@ describe('umamiBeforeSend (every request: pageview, event, identify)', () => {
         expect(payload.url).toBe('/es/?token=a');
         expect(umamiBeforeSend('event', null)).toBeNull();
         expect(umamiBeforeSend('event', 'x')).toBe('x');
+    });
+});
+
+describe('kept on purpose', () => {
+    it('keeps `q`, the public search term', () => {
+        expect(sanitizeTrackedUrl({ url: '/es/alojamientos/?q=rio' })).toBe(
+            '/es/alojamientos/?q=rio'
+        );
+    });
+
+    it('re-encodes %20 as + (same decoded value)', () => {
+        expect(sanitizeTrackedUrl({ url: '/es/x/?q=a%20b&token=1' })).toBe('/es/x/?q=a+b');
     });
 });
 

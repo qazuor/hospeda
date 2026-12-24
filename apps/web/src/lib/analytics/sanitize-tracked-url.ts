@@ -5,17 +5,25 @@
  * `stripReceiptToken`).
  *
  * Why it matters: in the `all` tracking mode visitors who never consented are
- * measured, so a credential or an email sitting in a query string (password
- * reset, email verification, unsubscribe and notice tokens, signed receipts,
- * the newsletter confirmation page, payment-provider return params) would be
- * stored in Umami for people who never agreed to anything. The same holds for
- * the `referrer`, which carries the previous page's full URL.
+ * measured, so a credential, an email or free text sitting in a query string
+ * (password reset, email verification, unsubscribe and notice tokens, signed
+ * receipts, the newsletter confirmation page, payment-provider return params,
+ * the owner FAQ prefill `pregunta`/`respuesta`/`mensaje`, the contact form
+ * `message`, OAuth `error`/`error_description`, `referral`) would be stored in
+ * Umami for people who never agreed to anything. The same holds for the
+ * `referrer`, which carries the previous page's full URL.
  *
  * It is a DENYLIST: the web has dozens of legitimate listing filters (`page`,
- * `q`, `sortBy`, `minPrice`, `destinationId`, ...), and an allowlist would
- * silently drop new ones from the stats. The list is exported so a test
- * enumerates it, and the URL fragment is always dropped (OAuth fragments carry
- * tokens and no analytics report reads it).
+ * `sortBy`, `minPrice`, `destinationId`, ...), and an allowlist would silently
+ * drop new ones from the stats. `q` (the search term) is KEPT on purpose: it is
+ * normal analytics and the listing search is public content, not personal data.
+ * The list is exported, and a guard test (`query-param-inventory.guard.test.ts`)
+ * forces every query param the web reads to be either stripped here or on an
+ * explicit allowed list with a reason. The URL fragment is always dropped (OAuth
+ * fragments carry tokens and no analytics report reads it).
+ *
+ * Note: the URL is re-serialised, so a `%20` in the query comes out as `+`.
+ * Both decode to a space; only the raw string differs.
  *
  * Applied at two points so no call path can skip it: the pageview builder
  * (`umami-pageview.ts`) and the tracker's `data-before-send` hook
@@ -55,6 +63,15 @@ export const DENIED_QUERY_PARAMS: readonly string[] = [
     // Personal data.
     'email',
     'phone',
+    'referral',
+    // Free text typed by a person or prefilled from an owner/contact flow.
+    'pregunta',
+    'respuesta',
+    'mensaje',
+    'message',
+    // OAuth error responses echo provider text.
+    'error',
+    'error_description',
     'acceso',
     // Where to go next: can embed another URL that carries one of the above.
     'returnurl',
