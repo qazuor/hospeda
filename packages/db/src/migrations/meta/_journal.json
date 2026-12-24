@@ -2276,6 +2276,13 @@
       "when": 1798090702995,
       "tag": "0325_hos3216_tracking_mode_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 326,
+      "version": "7",
+      "when": 1798093824504,
+      "tag": "0326_hos3217_public_stats_snapshots",
+      "breakpoints": true
     }
   ]
 }
