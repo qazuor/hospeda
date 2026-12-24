@@ -2754,7 +2754,7 @@
             "retry": "Retry",
             "empty": "You have not created any link yet.",
             "colLabel": "Client",
-            "colHint": "Token",
+            "colHint": "Token end",
             "colCreator": "Created by",
             "colStatus": "Status",
             "colExpires": "Expires",

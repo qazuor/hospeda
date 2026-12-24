@@ -33,8 +33,7 @@ export const PUBLIC_STATS_PUBLIC_SECTIONS: ReadonlySet<string> = new Set([
     'colaborar',
     'sumate',
     'publicar',
-    'publicar-experiencia',
-    'publicar-restaurante'
+    'publicar-experiencia'
 ]);
 
 const LOCALES: ReadonlySet<string> = new Set(['es', 'en', 'pt']);
