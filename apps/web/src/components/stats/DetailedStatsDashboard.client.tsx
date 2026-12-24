@@ -24,6 +24,10 @@ import { type PublicStatsCopy, StatsScopeView } from './StatsScopeView';
 
 /** Copy of the detailed mode (the `detail` block of the page copy). */
 export interface DetailCopy {
+    /** Page intro of the detailed mode: the figures are exact, so it never says "rounded". */
+    readonly lede: string;
+    /** Footer note of the detailed mode (replaces the public rounding note). */
+    readonly footerNote: string;
     readonly banner: string;
     readonly expires: string;
     readonly queryError: string;
@@ -272,6 +276,7 @@ export function DetailedStatsDashboard({
                     )}
                     <StatsScopeView
                         scope={view.metrics}
+                        vertical={view.scope}
                         copy={copy}
                         locale={locale}
                         note={note}

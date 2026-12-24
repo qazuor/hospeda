@@ -415,7 +415,7 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
     },
     {
         name: 'public-stats-snapshot',
-        displayName: 'Snapshot de estadisticas publicas',
+        displayName: 'Snapshot de estadísticas públicas',
         category: 'system',
         schedule: '50 2 * * *',
         description:

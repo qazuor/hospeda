@@ -101,17 +101,17 @@ export function publishedListingsCte(scope: PublicStatsReaderScope) {
         scope === 'all' ? `'${vertical}'` : `${table}.type::text`;
     if (scope === 'all' || scope === 'accommodation') {
         parts.push(
-            `SELECT 'ACCOMMODATION'::entity_type_enum AS entity_type, accommodations.id, ${label('accommodations', 'accommodation')} AS label FROM accommodations WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
+            `SELECT 'ACCOMMODATION'::entity_type_enum AS entity_type, accommodations.id AS id, ${label('accommodations', 'accommodation')} AS label FROM accommodations WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
         );
     }
     if (scope === 'all' || scope === 'venue') {
         parts.push(
-            `SELECT 'VENUE'::entity_type_enum, venues.id, ${label('venues', 'venue')} FROM venues WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
+            `SELECT 'VENUE'::entity_type_enum AS entity_type, venues.id AS id, ${label('venues', 'venue')} AS label FROM venues WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
         );
     }
     if (scope === 'all' || scope === 'experience') {
         parts.push(
-            `SELECT 'EXPERIENCE'::entity_type_enum, experiences.id, ${label('experiences', 'experience')} FROM experiences WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
+            `SELECT 'EXPERIENCE'::entity_type_enum AS entity_type, experiences.id AS id, ${label('experiences', 'experience')} AS label FROM experiences WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
         );
     }
     return sql.raw(parts.join(' UNION ALL '));

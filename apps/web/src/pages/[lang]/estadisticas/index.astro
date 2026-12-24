@@ -40,9 +40,29 @@ import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import en from '@repo/i18n/locales/en/public-stats.json';
 import es from '@repo/i18n/locales/es/public-stats.json';
 import pt from '@repo/i18n/locales/pt/public-stats.json';
+import { buildStatsTypeNames } from '@/components/stats/public-stats-format';
+import commonEs from '@repo/i18n/locales/es/common.json';
+import commonEn from '@repo/i18n/locales/en/common.json';
+import commonPt from '@repo/i18n/locales/pt/common.json';
+import venueEs from '@repo/i18n/locales/es/venue.json';
+import venueEn from '@repo/i18n/locales/en/venue.json';
+import venuePt from '@repo/i18n/locales/pt/venue.json';
+import experienceEs from '@repo/i18n/locales/es/experience.json';
+import experienceEn from '@repo/i18n/locales/en/experience.json';
+import experiencePt from '@repo/i18n/locales/pt/experience.json';
 
 const locale = Astro.locals.locale as SupportedLocale;
-const copy = (locale === 'en' ? en : locale === 'pt' ? pt : es) as unknown as PublicStatsCopy & {
+const pageCopy = locale === 'en' ? en : locale === 'pt' ? pt : es;
+const common = locale === 'en' ? commonEn : locale === 'pt' ? commonPt : commonEs;
+const venueCopy = locale === 'en' ? venueEn : locale === 'pt' ? venuePt : venueEs;
+const experienceCopy = locale === 'en' ? experienceEn : locale === 'pt' ? experiencePt : experienceEs;
+// Listing-type names come from the labels the site already translates, never a copy of them.
+const typeNames = buildStatsTypeNames({
+	accommodation: common.enums.accommodationType,
+	venue: venueCopy.types,
+	experience: experienceCopy.type
+});
+const copy = { ...pageCopy, typeNames } as unknown as PublicStatsCopy & {
 	pageTitle: string;
 	pageDescription: string;
 	brandBar: string;
@@ -111,7 +131,7 @@ const whatsappUrl = `${BRAND_WHATSAPP_URL}?text=${encodeURIComponent(copy.ctaMes
 		<StatsBrandBar label={copy.brandBar} />
 		<header class="stats-head">
 			<h1>{copy.heading}</h1>
-			<p>{copy.lede}</p>
+			<p id="stats-lede">{copy.lede}</p>
 		</header>
 		<PublicStatsAccessGate
 			client:load
