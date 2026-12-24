@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5435
+    {
+        id: '2026-12-22-price-alerts-email-in-your-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        roles: ['USER'],
+        title: {
+            es: 'El resumen de alertas de precio llega en tu idioma',
+            en: 'Your price alert summary now arrives in your language',
+            pt: 'O resumo de alertas de preço agora chega no seu idioma'
+        },
+        body: {
+            es: 'El mail con las bajas de precio de tus alojamientos guardados ahora llega en español, inglés o portugués, según el idioma de tu cuenta. El link «Administrar mis alertas» te lleva a la página en ese mismo idioma.',
+            en: 'The email with price drops on your saved accommodations now arrives in Spanish, English or Portuguese, matching your account language. The «Manage my alerts» link opens the page in that same language.',
+            pt: 'O e-mail com as quedas de preço dos seus alojamentos salvos agora chega em espanhol, inglês ou português, conforme o idioma da sua conta. O link «Gerenciar meus alertas» abre a página nesse mesmo idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5440
     {
         id: '2026-12-22-newsletter-blocks-without-repeats',
