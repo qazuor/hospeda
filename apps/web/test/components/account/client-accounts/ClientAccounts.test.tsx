@@ -42,6 +42,7 @@ const mineItem = (over: object = {}) => ({
     canEnter: true,
     createdAt: '2026-12-01T12:00:00.000Z',
     expiresAt: null,
+    unclaimed: null,
     ...over
 });
 const managedItem = (over: object = {}) => ({
@@ -78,6 +79,7 @@ describe('an operator', () => {
                 locale="es"
                 canOperate
                 canManage={false}
+                canCreate={false}
             />
         );
         return userEvent.setup({ delay: null });
@@ -151,6 +153,7 @@ describe('a manager', () => {
                 locale="es"
                 canOperate
                 canManage
+                canCreate={false}
             />
         );
         return userEvent.setup({ delay: null });

@@ -82,6 +82,12 @@ const SRC_ROOT = join(__dirname, '../../src');
  * instead.
  */
 const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
+    "components/account-claim/AccountClaim.client.tsx#{buildUrl({ locale, path: 'legal/terminos' })}":
+        'HOS-354: `buildUrl` of a fixed page of this site, opened in a new tab so the claim form is not lost',
+    "components/account-claim/AccountClaim.client.tsx#{buildUrl({ locale, path: 'legal/privacidad' })}":
+        'HOS-354: `buildUrl` of a fixed page of this site, opened in a new tab so the claim form is not lost',
+    "components/account-claim/AccountClaim.client.tsx#{buildListingPreviewUrl({ origin: '', vertical, locale, slug, token: previewToken })}":
+        'HOS-354: `buildListingPreviewUrl` with an empty origin, so always a path of this site: the detail route of a known vertical, an encoded slug and an encoded token',
     'pages/[lang]/nosotros/index.astro#{FOUNDER_URL}':
         'HOS-2647: `FOUNDER_URL` is the literal constant `https://qazuor.com` declared in the same page frontmatter (the founder link the owner approved); no user or DB value reaches it',
     'components/listing/contact/ListingContactBlock.astro#{href}':

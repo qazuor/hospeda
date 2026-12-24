@@ -27,6 +27,7 @@ if (!user) {
 
 const canOperate = user.permissions.includes(PermissionEnum.ACCOUNT_ACT_AS);
 const canManage = user.permissions.includes(PermissionEnum.ACCOUNT_ACT_AS_MANAGE);
+const canCreate = user.permissions.includes(PermissionEnum.ACCOUNT_ACT_AS_CREATE);
 // No nesting: from inside a customer's account there is nowhere else to enter.
 if ((!canOperate && !canManage) || user.actingAs) {
 	return Astro.rewrite(buildAccountNotFoundTarget({ locale }));
@@ -42,5 +43,5 @@ const description = t('account.clientAccounts.subtitle');
 		<PageHelpLink slot="help" locale={locale} />
 	</PageHeader>
 
-	<ClientAccounts client:load locale={locale} canOperate={canOperate} canManage={canManage} />
+	<ClientAccounts client:load locale={locale} canOperate={canOperate} canManage={canManage} canCreate={canCreate} />
 </AccountLayout>

@@ -20,6 +20,7 @@ import { isListingPreviewPath } from '@/lib/listing-preview/listing-preview-head
 export const RECORDING_EXCLUDED_ROUTE_PREFIXES = [
     'auth',
     'mi-cuenta',
+    'cuenta',
     'guest',
     'suscriptores/checkout',
     'publicar',

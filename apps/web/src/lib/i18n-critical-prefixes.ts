@@ -101,6 +101,7 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     // HOS-354: `apiClient` asks before a confirmable operation from any island.
     'account.actAs.confirm',
     'account.actAs.refused',
+    'account.actAs.unclaimed',
     'account.aiAssistants.resetReview',
     'account.doors.common',
     'account.doors.partner',

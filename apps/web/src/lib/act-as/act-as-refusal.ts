@@ -19,6 +19,13 @@ import { addToast } from '@/store/toast-store';
 /** Header that carries the confirmation. */
 export const ACT_AS_CONFIRM_HEADERS = { 'X-Act-As-Confirm': 'true' } as const;
 
+const HANDLED_REASONS: readonly string[] = [
+    'ACT_AS_FORBIDDEN',
+    'ACT_AS_CONFIRMATION_REQUIRED',
+    // The customer has not claimed the account: it can only be prepared (§6.7).
+    'ACCOUNT_UNCLAIMED'
+];
+
 function currentLocale(): SupportedLocale {
     const segment = window.location?.pathname?.split('/')[1] ?? '';
     return isValidLocale(segment) ? segment : DEFAULT_LOCALE;
@@ -44,11 +51,15 @@ export async function resolveActAsRefusal({
     readonly reason: string | undefined;
     readonly path: string;
 }): Promise<boolean> {
-    if (reason !== 'ACT_AS_FORBIDDEN' && reason !== 'ACT_AS_CONFIRMATION_REQUIRED') return false;
+    if (!reason || !HANDLED_REASONS.includes(reason)) return false;
     const locale = currentLocale();
     const { t } = createTranslations(locale);
     if (reason === 'ACT_AS_FORBIDDEN') {
         if (wasAskedFor()) addToast({ type: 'warning', message: t('account.actAs.refused') });
+        return false;
+    }
+    if (reason === 'ACCOUNT_UNCLAIMED') {
+        if (wasAskedFor()) addToast({ type: 'warning', message: t('account.actAs.unclaimed') });
         return false;
     }
     const publishes = /\/(publish|reactivate)\/?$/.test(path);
