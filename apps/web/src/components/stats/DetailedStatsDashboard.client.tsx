@@ -5,11 +5,12 @@
  * a personal link. Every query is `POST /api/v1/public/stats-access/query` with the
  * token in the body; the answer is computed live and never cached.
  *
- * The token lives only in memory here (and in `sessionStorage`, handled by the
- * gate). It is never put in a URL, a header or a log.
+ * The token lives only in memory here (the gate hands it down). It is never put in
+ * a URL, a header, a log or any storage.
  */
 
 import {
+    PUBLIC_STATS_DETAIL_MAX_DAYS,
     PUBLIC_STATS_SCOPES,
     type PublicStatsAccessSessionResponse,
     type PublicStatsDetailResponse,
@@ -57,6 +58,10 @@ type LoadState =
     | { readonly status: 'loading' }
     | { readonly status: 'error' }
     | { readonly status: 'ready'; readonly view: PublicStatsDetailResponse };
+
+/** Days between the two ends, inclusive. Inputs are `YYYY-MM-DD`. */
+const spanDays = ({ from, to }: Window): number =>
+    Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 
 const fill = (template: string, values: Readonly<Record<string, string>>): string =>
     Object.entries(values).reduce(
@@ -123,7 +128,11 @@ export function DetailedStatsDashboard({
           })
         : null;
     const draftValid =
-        draft.from !== '' && draft.to !== '' && draft.from <= draft.to && draft.to <= session.today;
+        draft.from !== '' &&
+        draft.to !== '' &&
+        draft.from <= draft.to &&
+        draft.to <= session.today &&
+        spanDays(draft) <= PUBLIC_STATS_DETAIL_MAX_DAYS;
 
     return (
         <div className={styles.root}>

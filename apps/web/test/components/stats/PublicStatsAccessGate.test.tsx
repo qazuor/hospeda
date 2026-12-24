@@ -194,6 +194,12 @@ describe('PublicStatsAccessGate', () => {
         });
         fireEvent.change(to, { target: { value: '2027-01-05' } });
         expect(screen.getByTestId('detail-apply')).toBeDisabled();
+        // More than 366 days is refused on the client too, not only by the API.
+        fireEvent.change(to, { target: { value: '2026-12-24' } });
+        fireEvent.change(screen.getByTestId('detail-from'), { target: { value: '2025-12-23' } });
+        expect(screen.getByTestId('detail-apply')).toBeDisabled();
+        fireEvent.change(screen.getByTestId('detail-from'), { target: { value: '2025-12-24' } });
+        expect(screen.getByTestId('detail-apply')).toBeEnabled();
     });
 
     it('falls back to the public view with a neutral notice on a refused token and forgets it', async () => {
