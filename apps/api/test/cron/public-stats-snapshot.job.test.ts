@@ -68,6 +68,11 @@ describe('publicStatsSnapshotJob', () => {
         ).toBe(true);
     });
 
+    it('shows the admin a Spanish display name with its accents', () => {
+        const entry = CRON_SCHEDULES.find((job) => job.name === 'public-stats-snapshot');
+        expect(entry?.displayName).toBe('Snapshot de estadísticas públicas');
+    });
+
     it('writes and reports the rows on success', async () => {
         mockGenerate.mockResolvedValueOnce({
             snapshotDate: '2026-12-23',
