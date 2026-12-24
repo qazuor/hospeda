@@ -253,7 +253,7 @@ Reglas:
 - **Al reclamarse:** el acceso del operador **sigue activo**. La pantalla de reclamo lo dice antes de
   aceptar, y el cliente puede quitarlo desde «Accesos de soporte» (OQ-3).
 
-**Publicación al reclamar**
+#### Publicación al reclamar
 
 - La pantalla avisa que las fichas se publican y que, si corresponde, arranca la prueba gratis, con
   su duración leída del catálogo. No se guarda ningún medio de pago.
@@ -293,8 +293,14 @@ ficha sin publicar de alojamiento, comer y salir o experiencia.
   no se cachea (`private, no-store`) y no manda el link a otros sitios (`Referrer-Policy: no-referrer`).
   Muestra los mismos campos que la ficha pública, nunca notas ni datos internos.
 
-La página de vista previa y la pública comparten el mismo componente de contenido, para que no se
-vayan separando. Eso obliga a extraer el cuerpo de las tres páginas de detalle.
+La vista previa **es** la página pública, no una copia: la ruta valida el link, guarda la ficha en la
+request y reescribe (`Astro.rewrite`) a la página de detalle real, que la lee de ahí en lugar de
+pedirla a la API pública. No hay dos diseños que se puedan ir separando ni hace falta extraer el
+cuerpo de las tres páginas. Los controles desactivados van con `inert` y, mientras se muestra una
+vista previa, el navegador rechaza cualquier pedido que no sea de lectura.
+
+La dirección termina en `/preview/` para que las reglas de caché de Cloudflare la puedan excluir
+(`infra/cloudflare/rules/cache-rules.md`).
 
 ## 7. Data model / contracts
 
@@ -311,8 +317,8 @@ Migraciones estructurales; los nombres se ajustan al generar.
   `cancelled_at`.
 - **`account_claim_listing`**: `invite_id`, `vertical`, `listing_id`, `published_at`,
   `failure_reason`. Son las fichas a publicar al reclamar.
-- **`listing_preview_link`**: `vertical`, `listing_id`, `token_hash`, `created_by`, `expires_at`,
-  `revoked_at`. Un solo link vigente por ficha.
+- **`listing_preview_link`**: `entity_type`, `entity_id`, `token_digest`, `issued_by_id`, `issued_at`,
+  `expires_at`, `revoked_at`. Una sola fila por ficha, así que hay un solo link vigente.
 - **`users`**: `provisioned_by` y `claimed_at`. Sin reclamar es `provisioned_by` con valor y
   `claimed_at` nulo; las cuentas actuales no cambian.
 - **`audit_log_entries`**: `subject_id` y `access_session_id`, con índice por sujeto y fecha.
@@ -332,7 +338,7 @@ Endpoints, todos en `/api/v1/protected/account-access`:
 | `POST /accounts`, `POST /accounts/{id}/invite`, `PATCH /accounts/{id}/email` | `ACCOUNT_ACT_AS_CREATE` |
 | `GET /history`, `DELETE /history/grants/{id}` | El cliente, sobre su cuenta |
 
-La vista previa agrega `POST` y `DELETE /preview-link` en las rutas protegidas de cada ficha, con el
+La vista previa agrega `GET` (estado, nunca el link), `POST` y `DELETE /{id}/preview-link` en las rutas protegidas de cada ficha, con el
 mismo control que editarla.
 
 Públicos, con el token en el cuerpo y límite de intentos: `POST /api/v1/public/account-claim`,
@@ -353,7 +359,8 @@ Públicos, con el token en el cuerpo y límite de intentos: `POST /api/v1/public
   sesión.
 - Al entrar y al salir se limpia el snapshot de `/auth/me` y se recarga la página. Si otra pestaña
   quedó con la cuenta anterior, la detecta al volver a tener foco y recarga.
-- La página de vista previa es `/{lang}/vista-previa/{token}/`. No lee la sesión.
+- La vista previa es `/{lang}/{alojamientos|comer-y-salir|experiencias}/{slug}/preview/?t={token}`.
+  No lee la sesión.
 - Lo bloqueado se muestra deshabilitado con el motivo. El bloqueo real está en la API.
 - Textos en es, en y pt desde `@repo/i18n`. Estilos con CSS Modules.
 - Las sesiones de este modo no generan eventos de analítica a nombre del cliente.
@@ -451,8 +458,9 @@ Públicos, con el token en el cuerpo y límite de intentos: `POST /api/v1/public
   la misma pantalla. Puede despublicar cuando quiera.
 - R-8 **Acceso que nadie recuerda.** El acceso del operador queda activo sin límite. Mitigación: el
   cliente lo ve y lo quita, y el `SUPER_ADMIN` lista los accesos vigentes.
-- R-9 **Regresión en las fichas públicas** al extraer su contenido a un componente. Mitigación: PR
-  aparte, sin cambios visibles, con smoke de las tres verticales.
+- R-9 **Regresión en las fichas públicas,** porque la vista previa se dibuja con las mismas páginas.
+  Mitigación: fuera de una vista previa no cambian su HTML ni sus cabeceras, y smoke de las tres
+  verticales.
 
 ## 11. Open questions
 
@@ -486,9 +494,8 @@ bloqueos y el registro.
 3. **Registro:** auditoría de escrituras, `delegate` y arreglo de la acción 15.
 4. **Accesos y sesión:** pedidos, asignación, entrar, salir y validación por request.
 5. **Web:** página de cuentas, aviso fijo, confirmaciones e historial del cliente.
-6. **Contenido de ficha compartido:** extraer el cuerpo de las tres páginas de detalle.
-7. **Vista previa por link.** Con el 6, no depende de los demás y puede salir primero.
-8. **Creación y reclamo de cuentas,** con publicación automática. Usa la vista previa.
+6. **Vista previa por link.** No depende de los demás: sale primero.
+7. **Creación y reclamo de cuentas,** con publicación automática. Usa la vista previa.
 
 - `auditMiddleware` no se monta como está: guarda el cuerpo y no conoce al sujeto.
 - Smoke: `status-needs-smoke-local` y `status-needs-smoke-staging`. Staging por cookies entre

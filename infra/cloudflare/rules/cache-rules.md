@@ -146,6 +146,20 @@ cache object. Any other param still fails the clause, as today. When this
 expression changes, change the rewrite's filter in the same edit: it copies the
 host, method, cookie and path clauses verbatim.
 
+**Listing previews (HOS-354, drafted 2026-12-24, not yet applied).** A preview link of an
+unpublished listing is `/{lang}/<section>/<slug>/preview/?t=<token>`. Its path starts with a
+prefix of this rule and of its production twin (rule 4). Two things already keep it out of the
+cache: the query is never empty, so `http.request.uri.query eq ""` fails, and the origin answers
+`private, no-store`. This clause makes the exclusion explicit, so that relaxing the query clause
+some day cannot expose a preview. Add it to **both** rules, right after the cookie clause:
+
+```
+ and not ends_with(http.request.uri.path, "/preview/")
+```
+
+Rule 1 goes from 3,247 to 3,301 characters on one line, under the 4,096 cap. Nothing public ends in
+`/preview/`. No `Vary`, TTL or purge change.
+
 **Applied and verified, 2026-09-04.** Both rules now carry all thirty-six
 `starts_with` terms above — see
 [W2-5 (HOS-519)](#w2-5-hos-519--partner-gold-pages) and
