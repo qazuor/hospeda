@@ -4,7 +4,7 @@
  */
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import * as migration from '../../src/data-migrations/0252-hos-354-account-act-as-permissions.js';
+import * as migration from '../../src/data-migrations/0253-hos-354-account-act-as-permissions.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
