@@ -272,4 +272,34 @@ describe('readAddonOffers generic eligibility (HOS-2292)', () => {
         expect(addonEligibility).toHaveBeenCalledTimes(2);
         expect(warn).toHaveBeenCalled();
     });
+
+    it('HOS-3221 reports the covered verticals that already include the add-on', async () => {
+        arrange({
+            compatibleVerticals: ['accommodation', 'experience'],
+            titled: ['accommodation', 'experience']
+        });
+        addonEligibility.mockImplementation(async ({ vertical }: { vertical: string }) =>
+            vertical === 'experience'
+                ? { eligible: false, reason: 'ALREADY_GRANTED' }
+                : { eligible: true }
+        );
+
+        const result = await readAddonOffers({ ownerId });
+
+        expect(result.items[0]?.alreadyGrantedVerticals).toEqual(['experience']);
+    });
+
+    it('HOS-3221 does not report other refusals as already included', async () => {
+        arrange({
+            compatibleVerticals: ['accommodation', 'experience'],
+            titled: ['accommodation', 'experience']
+        });
+        addonEligibility
+            .mockResolvedValueOnce({ eligible: false, reason: 'NO_BASE_CAPACITY' })
+            .mockResolvedValueOnce({ eligible: true });
+
+        const result = await readAddonOffers({ ownerId });
+
+        expect(result.items[0]?.alreadyGrantedVerticals).toEqual([]);
+    });
 });
