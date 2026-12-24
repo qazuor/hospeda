@@ -1,0 +1,115 @@
+import es from '@repo/i18n/locales/es/admin-pages.json';
+import { PermissionEnum } from '@repo/schemas';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PublicStatsAdminPage } from '../components/PublicStatsAdminPage';
+
+type FetchApiInput = { readonly path: string; readonly method?: string; readonly body?: unknown };
+const fetchApi = vi.hoisted(() =>
+    vi.fn<(input: FetchApiInput) => Promise<{ data: { data?: unknown } }>>()
+);
+const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
+vi.mock('@/lib/api/client', () => ({ fetchApi }));
+vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
+vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
+
+const copy = es.publicStats;
+const SETTING = '/api/v1/admin/platform-settings/analytics.publicStats';
+
+const latest = (date: string) => ({
+    snapshotDate: date,
+    scopes: { all: { visitors: { value: 1234, points: [] } } }
+});
+
+function serve({ snapshotDate = '2999-01-01' } = {}) {
+    fetchApi.mockImplementation(async ({ path, method }) => {
+        if (path.startsWith(SETTING) && method === 'PATCH') {
+            return {
+                data: {
+                    data: {
+                        key: 'analytics.publicStats',
+                        value: { metrics: {}, hideBelowMinimum: true, roundValues: true },
+                        updatedAt: '2026-12-24T18:00:00.000Z',
+                        updatedBy: 'u1'
+                    }
+                }
+            };
+        }
+        if (path.startsWith(SETTING)) return { data: { data: null } };
+        if (path.includes('/public-stats/latest')) return { data: { data: latest(snapshotDate) } };
+        if (path.includes('/public-stats/preview')) {
+            return { data: { data: { snapshotDate, scopes: {} } } };
+        }
+        throw new Error(`unexpected ${path}`);
+    });
+}
+
+function renderPage() {
+    const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
+    });
+    return render(
+        <QueryClientProvider client={queryClient}>
+            <PublicStatsAdminPage />
+        </QueryClientProvider>
+    );
+}
+
+describe('PublicStatsAdminPage (HOS-3217)', () => {
+    beforeEach(() => {
+        fetchApi.mockReset();
+        permissions.mockReturnValue([PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE]);
+    });
+
+    it('renders nothing and reads nothing without the permission', () => {
+        permissions.mockReturnValue([PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE]);
+        serve();
+        const { container } = renderPage();
+        expect(container).toBeEmptyDOMElement();
+        expect(fetchApi).not.toHaveBeenCalled();
+    });
+
+    it('shows the exact value, every metric hidden by default, and previews the config', async () => {
+        serve();
+        renderPage();
+        expect(await screen.findByTestId('public-stats-exact-visitors')).toHaveTextContent(
+            /1.?234/
+        );
+        expect(screen.getByTestId('public-stats-visible-visitors')).toHaveAttribute(
+            'data-state',
+            'unchecked'
+        );
+        await waitFor(() =>
+            expect(
+                fetchApi.mock.calls.some(([call]) => call.path.includes('/public-stats/preview'))
+            ).toBe(true)
+        );
+        expect(await screen.findByTestId('public-stats-preview-empty')).toBeInTheDocument();
+    });
+
+    it('warns when the latest snapshot is more than 2 days old', async () => {
+        serve({ snapshotDate: '2020-01-01' });
+        renderPage();
+        expect(await screen.findByTestId('public-stats-stale')).toHaveTextContent(copy.stale);
+    });
+
+    it('saves only after the confirmation dialog, with the toggled metric', async () => {
+        serve();
+        const user = userEvent.setup({ delay: null });
+        renderPage();
+        await user.click(await screen.findByTestId('public-stats-visible-visitors'));
+        await user.click(screen.getByTestId('public-stats-save'));
+        expect(fetchApi.mock.calls.filter(([c]) => c.method === 'PATCH')).toHaveLength(0);
+        await user.click(await screen.findByRole('button', { name: copy.confirm }));
+        await waitFor(() =>
+            expect(fetchApi.mock.calls.filter(([c]) => c.method === 'PATCH')).toHaveLength(1)
+        );
+        const patch = fetchApi.mock.calls.find(([c]) => c.method === 'PATCH')?.[0];
+        expect(patch?.body).toMatchObject({
+            value: { metrics: { visitors: { visible: true, minimum: 0 } } }
+        });
+        expect(await screen.findByTestId('public-stats-saved')).toBeInTheDocument();
+    });
+});
