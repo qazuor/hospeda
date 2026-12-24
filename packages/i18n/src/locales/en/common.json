@@ -208,7 +208,12 @@
         "ACCOUNT_UNCLAIMED": "The customer has not activated the account yet.",
         "ACCOUNT_EXISTS": "That email already has an account. Request access instead of creating it.",
         "ACCOUNT_ALREADY_CLAIMED": "The customer already activated the account.",
-        "LISTING_INCOMPLETE": "One listing is incomplete. Complete it or take it off the list."
+        "LISTING_INCOMPLETE": "One listing is incomplete. Complete it or take it off the list.",
+        "ACCOUNT_NOT_FOUND": "That email does not belong to an active account.",
+        "ACCOUNT_IS_OWN": "That person does not need access to their own account.",
+        "ACCOUNT_IS_STAFF": "Team accounts cannot be assigned.",
+        "OPERATOR_NOT_FOUND": "The email of the person who will enter does not belong to an active account.",
+        "OPERATOR_WITHOUT_PERMISSION": "That person is not allowed to enter customer accounts."
     },
     "filters": "Filters",
     "filterChips": {

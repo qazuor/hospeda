@@ -79,6 +79,8 @@ export interface AuthMeSnapshot {
     readonly actingAs?: AuthMeActingAs | null;
     /** A guest whose stay in a customer's account ended and who can return to their own. */
     readonly canReturnToOwnAccount?: boolean;
+    /** The server could not be asked: this guest snapshot says nothing about the session. */
+    readonly failed?: boolean;
     readonly cachedAt: number;
 }
 
@@ -239,6 +241,7 @@ function guestAuthMeSnapshot(): AuthMeSnapshot {
         user: null,
         permissions: [],
         roles: [],
+        failed: true,
         cachedAt: Date.now()
     };
 }

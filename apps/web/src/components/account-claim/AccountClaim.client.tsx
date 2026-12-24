@@ -82,12 +82,23 @@ function ClaimDone({
         >
             {listings.length > 0 && (
                 <ul className={styles.list}>
-                    {listings.map(({ vertical, id, slug, name, state: listingState }) => (
+                    {listings.map(({ vertical, id, slug, name, state: listingState, reason }) => (
                         <li
                             key={id}
                             className={styles.item}
                         >
-                            <span className={styles.itemName}>{name}</span>
+                            <span className={styles.itemName}>
+                                {name}
+                                {reason && (
+                                    <span className={styles.itemReason}>
+                                        {translateApiError({
+                                            error: { code: reason, reason },
+                                            t,
+                                            fallback: t('account.claim.done.refused')
+                                        })}
+                                    </span>
+                                )}
+                            </span>
                             <a
                                 className={styles.link}
                                 href={

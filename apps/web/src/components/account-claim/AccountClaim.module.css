@@ -66,6 +66,11 @@
     overflow-wrap: anywhere;
 }
 
+.itemReason {
+    display: block;
+    font-weight: 400;
+}
+
 .link {
     display: inline-flex;
     align-items: center;

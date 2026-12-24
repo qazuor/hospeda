@@ -3362,7 +3362,8 @@
             "see": "Ver publicado",
             "fix": "Ver o que falta",
             "toAccount": "Ir para minha conta",
-            "signIn": "Entrar"
+            "signIn": "Entrar",
+            "refused": "Não conseguimos publicá-lo."
         },
         "reject": {
             "title": "Excluímos esta conta?",

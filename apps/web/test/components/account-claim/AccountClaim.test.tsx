@@ -32,13 +32,13 @@ const VIEW = {
     ],
     trials: [{ vertical: 'accommodation', days: 17 }]
 };
-const listing = (state: string) => ({
+const listing = (state: string, reason: string | null = null) => ({
     vertical: 'accommodation',
     id: 'l1',
     slug: 'cabanas-del-rio',
     name: 'Cabañas del Río',
     state,
-    reason: null
+    reason
 });
 const refused = (status: number) => ({ ok: false, error: { status, message: 'x' } });
 
@@ -104,7 +104,7 @@ describe('claiming the account', () => {
     it('AC-31 a listing that was not published links to what is missing', async () => {
         api.claim.mockResolvedValue({
             ok: true,
-            data: { signedIn: false, listings: [listing('FAILED')] }
+            data: { signedIn: false, listings: [listing('FAILED', 'LISTING_INCOMPLETE')] }
         });
         render(<AccountClaim locale="es" />);
 
@@ -114,6 +114,7 @@ describe('claiming the account', () => {
             'href',
             expect.stringContaining('l1')
         );
+        expect(screen.getByText(/Hay una ficha incompleta/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Ingresar' })).toBeInTheDocument();
         expect(refresh).not.toHaveBeenCalled();
     });

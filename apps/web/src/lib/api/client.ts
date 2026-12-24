@@ -319,7 +319,10 @@ async function request<T>({
             result.ok ||
             method === 'GET' ||
             typeof window === 'undefined' ||
-            !result.error.reason?.startsWith('ACT_AS_')
+            !(
+                result.error.reason?.startsWith('ACT_AS_') ||
+                result.error.reason === 'ACCOUNT_UNCLAIMED'
+            )
         ) {
             return result;
         }

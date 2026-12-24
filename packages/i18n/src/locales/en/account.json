@@ -3362,7 +3362,8 @@
             "see": "See it live",
             "fix": "See what is missing",
             "toAccount": "Go to my account",
-            "signIn": "Sign in"
+            "signIn": "Sign in",
+            "refused": "We could not publish it."
         },
         "reject": {
             "title": "Should we delete this account?",

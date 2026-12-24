@@ -63,6 +63,8 @@ export function ActAsBar({ locale }: ActAsBarProps) {
     /** Asks the server again, because only it knows whether the stay is still open. */
     const refresh = useCallback(async () => {
         const snapshot = await fetchAuthMe();
+        // A failure does not mean the stay ended, and the way out must not disappear.
+        if (snapshot.failed) return;
         if (!snapshot.actingAs) clearCachedAuthMe();
         writeCachedAuthMe(snapshot);
         show(snapshot);
@@ -77,7 +79,7 @@ export function ActAsBar({ locale }: ActAsBarProps) {
         void (async () => {
             const cached = readCachedAuthMe();
             const snapshot = cached ?? (await fetchAuthMe());
-            if (cancelled) return;
+            if (cancelled || snapshot.failed) return;
             if (!cached) writeCachedAuthMe(snapshot);
             show(snapshot);
         })();

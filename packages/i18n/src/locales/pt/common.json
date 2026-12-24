@@ -208,7 +208,12 @@
         "ACCOUNT_UNCLAIMED": "O cliente ainda não ativou a conta.",
         "ACCOUNT_EXISTS": "Esse email já tem uma conta. Peça acesso em vez de criá-la.",
         "ACCOUNT_ALREADY_CLAIMED": "O cliente já ativou a conta.",
-        "LISTING_INCOMPLETE": "Há um anúncio incompleto. Complete-o ou tire-o da lista."
+        "LISTING_INCOMPLETE": "Há um anúncio incompleto. Complete-o ou tire-o da lista.",
+        "ACCOUNT_NOT_FOUND": "Esse email não corresponde a uma conta ativa.",
+        "ACCOUNT_IS_OWN": "Essa pessoa não precisa de acesso à própria conta.",
+        "ACCOUNT_IS_STAFF": "Contas da equipe não podem ser atribuídas.",
+        "OPERATOR_NOT_FOUND": "O email de quem vai entrar não corresponde a uma conta ativa.",
+        "OPERATOR_WITHOUT_PERMISSION": "Essa pessoa não tem permissão para entrar em contas de clientes."
     },
     "filters": "Filtros",
     "filterChips": {
