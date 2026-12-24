@@ -215,7 +215,9 @@ const SCHEME_PREDICATE_EXEMPTIONS: Readonly<Record<string, string>> = Object.fre
     'components/host/editor/forms/social-handle.ts':
         'composeSocialUrl — a write-side handle/URL discriminator, not a link gate',
     'lib/api/hosted-video.ts':
-        'HOS-2033: requires https on the API-signed Cloudinary video `src` and `poster` (a media source, never an href)'
+        'HOS-2033: requires https on the API-signed Cloudinary video `src` and `poster` (a media source, never an href)',
+    'lib/analytics/sanitize-tracked-url.ts':
+        'HOS-3216: drops a query param whose VALUE is an absolute URL before analytics sees it — a redaction test, never a link gate'
 });
 
 describe('outbound hrefs — every link off this site goes through the allow-list', () => {

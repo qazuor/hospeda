@@ -13,7 +13,8 @@
  * token for another identity.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import { identifyUser, resetUser, setPersonProperties } from '@/lib/analytics/umami-client';
 import { saveConsent } from '@/lib/cookie-consent';
 import {
@@ -26,6 +27,11 @@ import {
 function grantConsent(): void {
     saveConsent({ crashReporting: false, analytics: true, marketing: false });
 }
+
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
+});
 
 afterEach(() => {
     resetUser();

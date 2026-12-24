@@ -107,6 +107,7 @@
     "amenity.update",
     "amenity.view",
     "analytics.sessionRecording.manage",
+    "analytics.trackingMode.manage",
     "analytics.view",
     "attraction.create",
     "attraction.delete",

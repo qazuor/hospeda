@@ -56,7 +56,7 @@
         },
         "cookiesWeUse": {
             "title": "Qué cookies utilizamos",
-            "body": "Usamos cookies para funciones como iniciar sesión y recordar tus preferencias de privacidad. El idioma, el tema y otras preferencias de la interfaz (por ejemplo, el comparador de alojamientos) se guardan en el almacenamiento local de tu navegador. La analítica de uso con Umami y las grabaciones de sesión dependen de tu consentimiento. Sin ese consentimiento, desde tu navegador solo medimos el rendimiento de las páginas con Cloudflare Web Analytics, de forma agregada y sin cookies. Algunas acciones que hacés en Hospeda se registran también desde nuestros servidores, sin pasar por esta decisión: lo explicamos en la Política de Privacidad. Actualmente no usamos cookies de marketing ni publicidad."
+            "body": "Usamos cookies para funciones como iniciar sesión y recordar tus preferencias de privacidad. El idioma, el tema y otras preferencias de la interfaz (por ejemplo, el comparador de alojamientos) se guardan en el almacenamiento local de tu navegador. Algunas acciones que hacés en Hospeda se registran también desde nuestros servidores, sin pasar por esta decisión: lo explicamos en la Política de Privacidad. Actualmente no usamos cookies de marketing ni publicidad."
         },
         "sessionRecording": {
             "title": "Grabaciones de sesión y mapas de calor",
@@ -82,5 +82,10 @@
             "title": "Contacto",
             "body": "Si tenés preguntas sobre el uso de cookies en Hospeda, podés escribirnos a info@hospeda.com.ar o a través de nuestro formulario de contacto."
         }
+    },
+    "trackingMode": {
+        "neutral": "Según la configuración vigente del sitio, la medición de uso con Umami (páginas vistas y eventos) puede realizarse aunque no hayas aceptado las cookies de analítica y, si iniciaste sesión, puede quedar asociada al identificador interno de tu cuenta, nunca a tu email. Con tu consentimiento de analítica se suman las grabaciones de sesión y los mapas de calor. Desde tu navegador medimos además el rendimiento de las páginas con Cloudflare Web Analytics, de forma agregada y sin cookies.",
+        "consent": "La analítica de uso con Umami y las grabaciones de sesión dependen de tu consentimiento. Sin ese consentimiento, desde tu navegador solo medimos el rendimiento de las páginas con Cloudflare Web Analytics, de forma agregada y sin cookies.",
+        "all": "Medimos cada visita con Umami, una herramienta de analítica que alojamos nosotros mismos (páginas vistas y eventos), aceptes o no las cookies de analítica; hoy no hay una opción para excluirte de esa medición. Si iniciaste sesión, esa medición puede quedar asociada al identificador interno de tu cuenta, nunca a tu email. Tu consentimiento de analítica rige solo las grabaciones de sesión y los mapas de calor, que no se hacen sin él. Desde tu navegador medimos además el rendimiento de las páginas con Cloudflare Web Analytics, de forma agregada y sin cookies."
     }
 }

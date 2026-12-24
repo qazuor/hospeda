@@ -11,7 +11,8 @@
  * browser while their server events went to the per-user session.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import {
     identifyUser,
     markVisitorAnonymous,
@@ -57,6 +58,11 @@ function loadBaseLayoutPage(): UmamiTrackerStub {
     document.dispatchEvent(new Event('astro:page-load'));
     return umami;
 }
+
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
+});
 
 afterEach(() => {
     resetUser();

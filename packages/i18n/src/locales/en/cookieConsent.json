@@ -12,7 +12,8 @@
         },
         "analytics": {
             "label": "Usage analytics",
-            "description": "Statistics about how the site is browsed (most-viewed pages, search flows), with Umami. If you are signed in, they may be linked to your account’s internal identifier, never to your email. When active, it may include session recordings and heatmaps with all text and fields masked; never on sign-in, your account, checkout, publishing listings or the contact page. Does not include error monitoring."
+            "description": "Statistics about how the site is browsed (most-viewed pages, search flows), with Umami. If you are signed in, they may be linked to your account’s internal identifier, never to your email. When active, it may include session recordings and heatmaps with all text and fields masked; never on sign-in, your account, checkout, publishing listings or the contact page. Does not include error monitoring.",
+            "descriptionAllMode": "Statistics about how the site is browsed (most-viewed pages, search flows), with Umami. Every visit is measured, whether or not you accept this category, and there is currently no option to exclude yourself; if you are signed in, they may be linked to your account’s internal identifier, never to your email. Your choice here only governs session recordings and heatmaps, with all text and fields masked; never on sign-in, your account, checkout, publishing listings or the contact page. Does not include error monitoring."
         },
         "marketing": {
             "label": "Marketing",

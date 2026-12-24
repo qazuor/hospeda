@@ -787,6 +787,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "AMENITY_UPDATE": "amenity.update",
     "AMENITY_VIEW": "amenity.view",
     "ANALYTICS_SESSION_RECORDING_MANAGE": "analytics.sessionRecording.manage",
+    "ANALYTICS_TRACKING_MODE_MANAGE": "analytics.trackingMode.manage",
     "ANALYTICS_VIEW": "analytics.view",
     "ATTRACTION_CREATE": "attraction.create",
     "ATTRACTION_DELETE": "attraction.delete",

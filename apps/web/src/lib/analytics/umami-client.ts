@@ -9,12 +9,16 @@
  * Built on `createBrowserAnalytics` so catalog validation, `prepareAnalyticsEvent`
  * and the anti-PII guards stay in force.
  *
- * Consent model (AC-5, tightened by HOS-2681):
- * - Nothing is sent before analytics consent: the tracker is not even loaded
- *   (`umami-loader.ts`), and `trackEvent` / `trackTaggedEvent` drop events
- *   fired before consent or after a revoke (never queued, never flushed later).
+ * Consent model (AC-5, tightened by HOS-2681, widened by HOS-3216):
+ * - Every gate below asks `isAnalyticsAllowed()` (`tracking-mode.ts`): the
+ *   visitor accepted analytics, or the platform tracking mode is `all`. In
+ *   `consent` mode (the default) nothing is sent before consent: the tracker
+ *   is not even loaded (`umami-loader.ts`), and `trackEvent` /
+ *   `trackTaggedEvent` drop events fired before consent or after a revoke
+ *   (never queued, never flushed later). In `all` mode a revoke does not stop
+ *   the measurement, so it does not forget the identity either.
  * - `identifyUser` attaches a distinct id to the Umami session, so it only runs
- *   once analytics consent is granted. Within a document it is sent again only
+ *   once measuring is allowed (consent, or the `all` mode: HOS-3216 D-2). Within a document it is sent again only
  *   when the person properties change. Before consent, or before the tracker
  *   script is present, the identity stays pending and is flushed on
  *   `CONSENT_CHANGED_EVENT` or when the tracker appears.
@@ -54,12 +58,17 @@ import {
     validateDistinctId
 } from '@repo/analytics';
 import {
+    ensureTrackingModeLoaded,
+    isAnalyticsAllowed,
+    TRACKING_MODE_CHANGED_EVENT
+} from '@/lib/analytics/tracking-mode';
+import {
     settleVisitorIdentity,
     shouldHoldForVisitorIdentity,
     waitForVisitorIdentity
 } from '@/lib/analytics/umami-identity-gate';
 import { getUmamiTracker, waitForUmamiTracker } from '@/lib/analytics/umami-tracker';
-import { CONSENT_CHANGED_EVENT, getConsent } from '@/lib/cookie-consent';
+import { CONSENT_CHANGED_EVENT } from '@/lib/cookie-consent';
 import { webLogger } from '@/lib/logger';
 
 function resolveBrowserEnvironment():
@@ -110,9 +119,9 @@ const analytics = createBrowserAnalytics({
 function sendAfterIdentityHold(send: () => void): void {
     // HOS-2681: nothing is sent before analytics consent. Dropped, never queued,
     // and re-checked when a held send runs (consent may be revoked meanwhile).
-    if (!hasAnalyticsConsent()) return;
+    if (!isAnalyticsAllowed()) return;
     const guarded = (): void => {
-        if (hasAnalyticsConsent()) send();
+        if (isAnalyticsAllowed()) send();
     };
     if (shouldHoldForVisitorIdentity()) {
         waitForVisitorIdentity({ onSettled: guarded });
@@ -184,10 +193,6 @@ export function trackTaggedEvent<TName extends AnalyticsEventName>(
     }
 }
 
-function hasAnalyticsConsent(): boolean {
-    return getConsent()?.analytics === true;
-}
-
 /** What was last sent to `umami.identify` by THIS document. */
 interface IdentifiedMarker {
     /** Distinct id that was identified. */
@@ -253,7 +258,7 @@ function flushPendingIdentity(): void {
 
 function deliverPendingIdentity(): void {
     const target = pendingUserId;
-    if (target === null || !hasAnalyticsConsent()) return;
+    if (target === null || !isAnalyticsAllowed()) return;
     pendingUserId = null;
     if (identified && alreadySent(identified, target)) return;
     if (identified?.userId !== target && hasUmamiCacheToken({ tracker: getUmamiTracker() })) {
@@ -319,11 +324,18 @@ function attachConsentListenerOnce(): void {
     window.addEventListener(CONSENT_CHANGED_EVENT, (event) => {
         const detail = (event as CustomEvent<{ analytics?: boolean }>).detail;
         if (detail?.analytics !== true) {
-            forgetIdentityOnRevocation();
+            // In `all` mode the measurement goes on after a revoke, so the
+            // identity stays too (HOS-3216): only forget it when nothing is allowed.
+            if (!isAnalyticsAllowed()) forgetIdentityOnRevocation();
             return;
         }
         if (pendingUserId === null) return;
         sendIdentify(pendingUserId);
+    });
+    // The mode went to `all` after the identity was stashed: send it now.
+    // A change to `consent` never reloads: the gates stop every send.
+    window.addEventListener(TRACKING_MODE_CHANGED_EVENT, () => {
+        if (isAnalyticsAllowed() && pendingUserId !== null) sendIdentify(pendingUserId);
     });
 }
 
@@ -369,13 +381,22 @@ export function identifyUser(userId: string, props?: AnalyticsPersonProperties):
     }
     if (props) personProperties = { ...personProperties, ...props };
     attachConsentListenerOnce();
-    if (hasAnalyticsConsent()) {
+    if (isAnalyticsAllowed()) {
         sendIdentify(userId);
         return;
     }
     pendingUserId = userId;
-    // No identify before consent (AC-5): the first pageview goes out anonymous.
-    settleVisitorIdentity();
+    // Not allowed yet: no identify before consent (AC-5), unless the tracking
+    // mode turns out to be `all` (HOS-3216). Wait for the mode (bounded) so the
+    // identify still precedes the first pageview; otherwise release the first
+    // pageview, which then goes out anonymous.
+    void ensureTrackingModeLoaded().then(() => {
+        if (pendingUserId === userId && isAnalyticsAllowed()) {
+            sendIdentify(userId);
+            return;
+        }
+        settleVisitorIdentity();
+    });
 }
 
 /**
@@ -403,7 +424,7 @@ export function setPersonProperties(props: AnalyticsPersonProperties): void {
     if (typeof window === 'undefined') return;
     personProperties = { ...personProperties, ...props };
     const current = pendingUserId ?? identified?.userId;
-    if (current && hasAnalyticsConsent()) sendIdentify(current);
+    if (current && isAnalyticsAllowed()) sendIdentify(current);
 }
 
 /**

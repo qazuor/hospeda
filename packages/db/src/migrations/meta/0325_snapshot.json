@@ -1,5 +1,5 @@
 {
-  "id": "05f0bc27-40db-494b-8045-e5c734e7d064",
+  "id": "1ca22484-6c68-49ff-b7ca-c2ea4525e778",
   "prevId": "7fb12157-6c6e-43a4-8070-01f24edfccd5",
   "version": "7",
   "dialect": "postgresql",
@@ -17712,125 +17712,6 @@
         "fix_request_closed_by_requires_closed_at_check": {
           "name": "fix_request_closed_by_requires_closed_at_check",
           "value": "\"fix_request\".\"closed_by_id\" IS NULL OR \"fix_request\".\"closed_at\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.listing_preview_link": {
-      "name": "listing_preview_link",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "entity_type": {
-          "name": "entity_type",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity_id": {
-          "name": "entity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_digest": {
-          "name": "token_digest",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "issued_by_id": {
-          "name": "issued_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "issued_at": {
-          "name": "issued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "listing_preview_link_entity_uidx": {
-          "name": "listing_preview_link_entity_uidx",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entity_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "listing_preview_link_token_digest_uidx": {
-          "name": "listing_preview_link_token_digest_uidx",
-          "columns": [
-            {
-              "expression": "token_digest",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "listing_preview_link_issued_by_id_users_id_fk": {
-          "name": "listing_preview_link_issued_by_id_users_id_fk",
-          "tableFrom": "listing_preview_link",
-          "tableTo": "users",
-          "columnsFrom": [
-            "issued_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "listing_preview_link_entity_type_check": {
-          "name": "listing_preview_link_entity_type_check",
-          "value": "\"listing_preview_link\".\"entity_type\" IN ('accommodation', 'venue', 'experience')"
         }
       },
       "isRLSEnabled": false
@@ -46061,6 +45942,7 @@
         "errors.view",
         "analytics.view",
         "analytics.sessionRecording.manage",
+        "analytics.trackingMode.manage",
         "system.debugTools.access",
         "entities.bulk.import",
         "entities.bulk.export",
