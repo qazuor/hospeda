@@ -50,6 +50,7 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/lib/ai-search/render-chat-markdown.test.ts',
     'test/lib/analytics/interaction-capture.test.ts',
     'test/lib/analytics/tracking-mode.test.ts',
+    'test/lib/analytics/umami-tracking-mode-all.test.ts',
     'test/lib/analytics/umami-client-identify-order.test.ts',
     'test/lib/analytics/umami-client.test.ts',
     'test/lib/analytics/umami-first-pageview-gate.test.ts',

@@ -159,6 +159,18 @@ export function getTrackingMode(): TrackingMode {
 }
 
 /**
+ * Whether the visitor themselves granted the `analytics` cookie category,
+ * regardless of the mode. Only for callers that must skip the mode read (the
+ * pageview does not wait for the mode when the visitor consented). Never use
+ * it to decide whether to measure: that is {@link isAnalyticsAllowed}.
+ *
+ * @returns `true` when the stored consent has `analytics: true`.
+ */
+export function hasOwnAnalyticsConsent(): boolean {
+    return getConsent()?.analytics === true;
+}
+
+/**
  * THE decision: may Umami measure this visitor? True with `analytics` consent
  * or when the mode is `all`. Synchronous, so every caller can use it in a
  * gate. The session recorder must NOT use it (it always needs consent).
@@ -166,7 +178,7 @@ export function getTrackingMode(): TrackingMode {
  * @returns Whether Umami may load, count pageviews, send events and identify.
  */
 export function isAnalyticsAllowed(): boolean {
-    return getConsent()?.analytics === true || currentMode === 'all';
+    return hasOwnAnalyticsConsent() || currentMode === 'all';
 }
 
 /**

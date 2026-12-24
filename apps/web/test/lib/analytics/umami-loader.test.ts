@@ -7,6 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import {
     startUmamiLoader,
     UMAMI_DISABLED_STORAGE_KEY,
@@ -37,6 +38,11 @@ let stoppers: Array<() => void> = [];
 
 beforeEach(() => {
     renderConfig();
+});
+
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
 });
 
 afterEach(() => {

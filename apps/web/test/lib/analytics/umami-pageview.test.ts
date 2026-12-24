@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import {
     buildPageviewPayload,
     getCurrentPageReferrer,
@@ -96,6 +97,11 @@ beforeEach(() => {
 
 beforeEach(() => {
     saveConsent({ crashReporting: false, analytics: true, marketing: false });
+});
+
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
 });
 
 afterEach(() => {
