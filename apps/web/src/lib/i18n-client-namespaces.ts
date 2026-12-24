@@ -77,6 +77,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // desktop header dropdown) and `MobileMenuAccountSection.client.tsx` (the
     // mobile "Publicar" submenu), reusing the same keys the `/mi-cuenta/publica`
     // hub already named — see `discovery-doors.ts`.
+    // HOS-354: the page of the customer who claims an account prepared for them.
+    'account.claim',
     'account.clientAccounts',
     'account.doors',
     'account.editProfile',

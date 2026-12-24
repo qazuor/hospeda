@@ -229,7 +229,8 @@
         "expiring": {
             "subject": "{{account}} has not activated their account yet",
             "heading": "An account you created is still not active",
-            "intro": "{{account}} has not activated the account you created for them. It is deleted {{days}} days after it was created, along with the listings you prepared.",
+            "intro_one": "{{account}} has not activated the account you created for them. It is deleted {{count}} day after it was created, along with the listings you prepared.",
+            "intro_other": "{{account}} has not activated the account you created for them. It is deleted {{count}} days after it was created, along with the listings you prepared.",
             "next": "If the email is wrong, fix it and send the link again."
         },
         "operatorCta": "See my customer accounts"

@@ -229,7 +229,8 @@
         "expiring": {
             "subject": "{{account}} ainda não ativou a conta",
             "heading": "Uma conta que você criou continua sem ativação",
-            "intro": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{days}} dias depois de criada, junto com os anúncios que você preparou.",
+            "intro_one": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dia depois de criada, junto com os anúncios que você preparou.",
+            "intro_other": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dias depois de criada, junto com os anúncios que você preparou.",
             "next": "Se o email estiver errado, corrija-o e envie o link de novo."
         },
         "operatorCta": "Ver minhas contas de clientes"

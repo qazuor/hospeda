@@ -229,7 +229,8 @@
         "expiring": {
             "subject": "{{account}} todavía no activó su cuenta",
             "heading": "Una cuenta que creaste sigue sin activar",
-            "intro": "{{account}} todavía no activó la cuenta que le creaste. A los {{days}} días de creada se borra, con las fichas que cargaste.",
+            "intro_one": "{{account}} todavía no activó la cuenta que le creaste. A {{count}} día de creada se borra, con las fichas que cargaste.",
+            "intro_other": "{{account}} todavía no activó la cuenta que le creaste. A los {{count}} días de creada se borra, con las fichas que cargaste.",
             "next": "Si el email está mal, corregilo y volvé a avisarle."
         },
         "operatorCta": "Ver mis cuentas de clientes"

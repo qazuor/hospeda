@@ -1,4 +1,4 @@
-import { formatDate, trans } from '@repo/i18n';
+import { formatDate, pluralize, trans } from '@repo/i18n';
 import type { AccountClaimMailCopy, AccountClaimMailCopyResolver } from '@repo/notifications';
 import { ACCOUNT_CLAIM_REMOVAL_DAYS } from '@repo/schemas';
 
@@ -17,17 +17,22 @@ export const resolveAccountClaimMailCopy: AccountClaimMailCopyResolver = (
         return value.replace(/\{\{(\w+)\}\}/g, (raw, name: string) => values[name] ?? raw);
     };
     if (input.mail === 'OPERATOR') {
-        const section = input.kind === 'EXPIRING' ? 'expiring' : 'publishFailed';
-        const values = {
-            account: input.accountEmail,
-            days: String(ACCOUNT_CLAIM_REMOVAL_DAYS)
-        };
+        const expiring = input.kind === 'EXPIRING';
+        const section = expiring ? 'expiring' : 'publishFailed';
+        const values = { account: input.accountEmail, count: String(ACCOUNT_CLAIM_REMOVAL_DAYS) };
+        const intro = expiring
+            ? pluralize({
+                  t: (key) => line(key, values),
+                  key: 'expiring.intro',
+                  count: ACCOUNT_CLAIM_REMOVAL_DAYS
+              })
+            : line('publishFailed.intro', values);
         const heading = line(`${section}.heading`);
         return {
             subject: line(`${section}.subject`, values),
             preview: heading,
             heading,
-            paragraphs: [line(`${section}.intro`, values), line(`${section}.next`)],
+            paragraphs: [intro, line(`${section}.next`)],
             cta: line('operatorCta'),
             reject: null
         };
