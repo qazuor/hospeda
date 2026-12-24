@@ -72,8 +72,22 @@ export async function resolveActAsSession(input: {
     }
 }
 
-/** Expires the session cookies of a stay that is over. The operator's own cookie stays. */
+/**
+ * Expires the session cookies of a stay that is over. The operator's own cookie stays.
+ * It never throws: the response is already built, and the session is refused either way.
+ */
 export async function clearStaySessionCookies(input: { readonly c: Context }): Promise<void> {
+    try {
+        await expireSessionCookies(input);
+    } catch (error) {
+        apiLogger.warn(
+            { error: error instanceof Error ? error.message : String(error) },
+            '[act-as] Could not expire the cookies of a finished stay'
+        );
+    }
+}
+
+async function expireSessionCookies(input: { readonly c: Context }): Promise<void> {
     const { c } = input;
     const { authCookies } = await getAuth().$context;
     const sent = (c.req.header('cookie') ?? '')

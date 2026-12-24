@@ -85,6 +85,7 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'notification.listing_review_received',
     'notification.venue_group_joined',
     'notification.venue_reservation_requested',
+    'outbox.account.access-decided',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
     'outbox.billing.redundant-addons-notice',

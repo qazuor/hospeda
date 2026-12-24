@@ -20,6 +20,7 @@ import type {
     ReferralProgramReader
 } from '@repo/notifications';
 import {
+    createAccountAccessRenderers,
     createAiChatQuotaThresholdRenderers,
     createBillingCourtesyRenderers,
     createBillingGraceReminderRenderers,
@@ -46,6 +47,7 @@ import {
     OUTBOX_MAIL_RENDERERS
 } from '@repo/notifications';
 import { issueReceiptAccessToken } from '@repo/service-core';
+import { resolveAccountAccessMailCopy } from '../../utils/account-access-mail-copy.js';
 import { resolveLatePaymentRefundMailCopy } from '../../utils/billing-late-payment-refund-mail-copy.js';
 import { resolveManualInstallmentMailCopy } from '../../utils/billing-manual-installment-mail-copy.js';
 import { resolveOneTimeAddonActivatedMailCopy } from '../../utils/billing-one-time-addon-activated-mail-copy.js';
@@ -161,6 +163,10 @@ export function buildOutboxRendererRegistry(
             siteUrl: input.siteUrl,
             readListingNames: input.readListingNames ?? readListingNames,
             resolveCopy: resolveOneTimeAddonActivatedMailCopy
+        }),
+        ...createAccountAccessRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveAccountAccessMailCopy
         }),
         ...createBillingRedundantAddonsRenderers({
             siteUrl: input.siteUrl,

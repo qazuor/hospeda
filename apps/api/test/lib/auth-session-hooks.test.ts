@@ -20,10 +20,17 @@ const calls = vi.hoisted(() => ({
 
 vi.mock('@repo/db', () => {
     return {
-        sessions: { id: 'id', userId: 'userId', createdAt: 'createdAt', surface: 'surface' },
+        sessions: {
+            id: 'id',
+            userId: 'userId',
+            createdAt: 'createdAt',
+            surface: 'surface',
+            impersonatedBy: 'by'
+        },
         userRole: { role: 'role', userId: 'userId' },
         eq: (...args: unknown[]) => ({ eq: args }),
         and: (...args: unknown[]) => ({ and: args }),
+        isNull: (...args: unknown[]) => ({ isNull: args }),
         asc: (...args: unknown[]) => ({ asc: args }),
         getDb: () => ({
             select: (...args: unknown[]) => {
@@ -136,8 +143,21 @@ describe('createSessionCreateBefore', () => {
         // Assert
         expect(calls.order).toEqual(['deleted-guard', 'select-sessions', 'delete-session']);
         expect(calls.sessionWhere).toEqual([
-            { and: [{ eq: ['userId', 'u-1'] }, { eq: ['surface', surface] }] }
+            {
+                and: [{ eq: ['userId', 'u-1'] }, { eq: ['surface', surface] }, { isNull: ['by'] }]
+            }
         ]);
+    });
+
+    it('HOS-354: an operator entering the account evicts no session', async () => {
+        calls.existing = makeSessions(MAX_SESSIONS_PER_USER);
+
+        await createSessionCreateBefore({ surface: 'web' })(
+            { userId: 'u-1', impersonatedBy: 'operator' },
+            null
+        );
+
+        expect(calls.order).toEqual(['deleted-guard']);
     });
 
     it('writes authMethod and surface and keeps the original session fields', async () => {
@@ -192,6 +212,15 @@ describe('sessionCreateAfter', () => {
             distinctId: 'u-1',
             properties: { role: 'HOST', user_type: 'owner' }
         });
+    });
+
+    it('HOS-354: an operator entering the account is not a sign-in of its owner', async () => {
+        await sessionCreateAfter(
+            { userId: 'u-1', impersonatedBy: 'operator' },
+            { path: '/sign-in/email' }
+        );
+
+        expect(calls.captureServerAnalyticsEvent).not.toHaveBeenCalled();
     });
 
     it('never throws when analytics fails', async () => {

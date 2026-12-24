@@ -32,6 +32,8 @@ import {
 } from './accommodation-external-reputation/google-routes.js';
 import { protectedExternalReputationRoutes } from './accommodation-external-reputation/protected/index.js';
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
+// ─── Non-entity route imports ─────────────────────────────────────────────────
+import { protectedAccountAccessRoutes } from './account-access/protected';
 import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
 import { mountAdminContentRoutes } from './admin-content-routes';
 import {
@@ -63,7 +65,6 @@ import {
     publicAttractionRoutes
 } from './attraction';
 import { adminAuditLogRoutes, adminSecurityLogRoutes } from './audit-logs';
-// ─── Non-entity route imports ─────────────────────────────────────────────────
 import { adminAuthRoutes, authRoutes, protectedAuthRoutes } from './auth';
 import { createBetterAuthRouter } from './auth/handler';
 import { publicAuthorRoutes } from './author/public/index.js';
@@ -579,6 +580,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
             '/api/v1/protected/user-bookmark-collections',
             protectedUserBookmarkCollectionRoutes
         );
+        // Entering customers' accounts: requests, grants, stays and history (HOS-354).
+        app.route('/api/v1/protected/account-access', protectedAccountAccessRoutes);
         // Connected AI assistants: list and revoke (HOS-2184 T-026). Not behind the
         // MCP flag: a user can still disconnect while the feature is off.
         app.route('/api/v1/protected/ai-connections', protectedAiConnectionRoutes);

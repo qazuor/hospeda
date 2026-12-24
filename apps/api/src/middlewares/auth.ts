@@ -183,8 +183,11 @@ export const authMiddleware = () => {
                         : ({ kind: 'OWN' } as const);
                 if (verdict.kind === 'OVER' || verdict.kind === 'UNREADABLE') {
                     if (isGetSessionPath(c.req.path)) {
-                        // Better Auth would answer from its cookie cache.
-                        c.res = c.json(null, verdict.kind === 'OVER' ? 200 : 503);
+                        // Better Auth would answer from its cookie cache. Its client reads
+                        // a bare `null`: `c.json` would wrap it in the API envelope.
+                        c.res = c.body('null', verdict.kind === 'OVER' ? 200 : 503, {
+                            'content-type': 'application/json'
+                        });
                     } else {
                         await next();
                     }
