@@ -180,6 +180,8 @@ export function AddonPurchase(input: {
 
     const selectOffer = useCallback(
         async (selected: Offer) => {
+            // Any selection ends the `?product=` preselection.
+            productPreselectionAttempted.current = true;
             setOffer(selected);
             setTarget(null);
             setSubscriptionTarget(null);
@@ -244,9 +246,9 @@ export function AddonPurchase(input: {
         ) {
             return;
         }
-        productPreselectionAttempted.current = true;
+        // HOS-3221: not marked done while the product is absent: an add-on the owner holds can
+        // stay hidden until the active instances load.
         const slug = new URLSearchParams(window.location.search).get('product');
-        if (!slug) return;
         const selected = offers.find((candidate) => candidate.slug === slug);
         if (selected) void selectOffer(selected);
     }, [input.returnOrderRequestId, offers, selectOffer, view]);
