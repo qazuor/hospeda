@@ -285,6 +285,29 @@ export class VenueModel extends BaseModelImpl<Venue> {
     }
 
     /**
+     * Counts the venue listings visible on the public web: `PUBLISHED` and not
+     * deleted. The same predicate as `findPublicFilterOptions` and the public
+     * reads (HOS-3217 D-9); coverage is already inside that state because losing
+     * it moves the listing out of `PUBLISHED`.
+     *
+     * @param tx - Optional transaction client.
+     * @returns The number of published listings.
+     */
+    async countPublished(tx?: DrizzleClient): Promise<number> {
+        const db = this.getClient(tx);
+        const rows = await db
+            .select({ total: count() })
+            .from(venues)
+            .where(
+                and(
+                    isNull(venues.deletedAt),
+                    eq(venues.publicationStatus, PublicationStatusEnum.PUBLISHED)
+                )
+            );
+        return Number(rows[0]?.total ?? 0);
+    }
+
+    /**
      * Finds distinct public filter values for a collection. Visibility matches
      * VenueService._executeSearch in `packages/service-core/src/services/venue/venue.service.ts`.
      */

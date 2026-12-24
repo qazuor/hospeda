@@ -1,0 +1,322 @@
+/**
+ * Integration test: PublicStatsReaderModel (HOS-3217 T-7).
+ *
+ * Contract of D-9 / D-3: only a live PUBLISHED listing counts, deleted and
+ * unsent conversations never do, and a month is never counted twice at the
+ * live/rollup edge (AC-4, AC-5). Counts are read as deltas so rows already in the
+ * test database do not matter.
+ */
+import { getLocalDateString } from '@repo/utils';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+    PublicStatsReaderModel,
+    wholeMonthsInside
+} from '../../src/models/platform/public-stats-reader.model.ts';
+import { accommodations } from '../../src/schemas/accommodation/accommodation.dbschema.ts';
+import { conversations } from '../../src/schemas/conversation/conversations.dbschema.ts';
+import { destinations } from '../../src/schemas/destination/destination.dbschema.ts';
+import { entityInteractions } from '../../src/schemas/entity-interaction/entity_interaction.dbschema.ts';
+import { entityInteractionMonthlyRollups } from '../../src/schemas/entity-interaction/entity_interaction_monthly_rollup.dbschema.ts';
+import { entityViews } from '../../src/schemas/entity-view/entity_view.dbschema.ts';
+import { experiences } from '../../src/schemas/experience/experiences.dbschema.ts';
+import { users } from '../../src/schemas/user/user.dbschema.ts';
+import { venues } from '../../src/schemas/venue/venue.dbschema.ts';
+import type { DrizzleClient } from '../../src/types.ts';
+import { closeTestPool, testData, withTestTransaction } from './helpers.ts';
+
+afterAll(async () => {
+    await closeTestPool();
+});
+
+const reader = new PublicStatsReaderModel();
+const STATUSES = [
+    'DRAFT',
+    'PUBLISHED',
+    'UNPUBLISHED_BY_BILLING',
+    'ARCHIVED',
+    'MODERATED',
+    'PURGED'
+] as const;
+
+async function seed(tx: DrizzleClient) {
+    const [owner] = await tx.insert(users).values(testData.user()).returning({ id: users.id });
+    const [destination] = await tx
+        .insert(destinations)
+        .values(testData.destination())
+        .returning({ id: destinations.id, name: destinations.name });
+    if (!owner || !destination) throw new Error('fixture');
+    const uid = crypto.randomUUID().slice(0, 8);
+    const base = (status: string, tag: string, deleted = false) => ({
+        ownerId: owner.id,
+        destinationId: destination.id,
+        publicationStatus: status as 'DRAFT',
+        inactiveSince: new Date(),
+        deadlinesVersion: 1,
+        slug: `hos3217-${tag}-${status.toLowerCase()}${deleted ? '-del' : ''}-${uid}`,
+        name: `${tag} ${status}`,
+        summary: 'Listing for the HOS-3217 reader test.',
+        description: 'Listing inserted for the HOS-3217 reader test.',
+        ...(deleted ? { deletedAt: new Date() } : {})
+    });
+    const rows = (tag: string) => [
+        ...STATUSES.map((s) => base(s, tag)),
+        base('PUBLISHED', tag, true)
+    ];
+    const accs = await tx
+        .insert(accommodations)
+        .values(rows('acc').map((r) => ({ ...r, type: 'HOUSE' as const })))
+        .returning({
+            id: accommodations.id,
+            status: accommodations.publicationStatus,
+            del: accommodations.deletedAt
+        });
+    const vens = await tx
+        .insert(venues)
+        .values(
+            rows('ven').map((r) => ({ ...r, type: 'RESTAURANT' as const, businessLines: ['food'] }))
+        )
+        .returning({ id: venues.id, status: venues.publicationStatus, del: venues.deletedAt });
+    const exps = await tx
+        .insert(experiences)
+        .values(rows('exp').map((r) => ({ ...r, type: 'KAYAK_RENTAL' as const })))
+        .returning({
+            id: experiences.id,
+            status: experiences.publicationStatus,
+            del: experiences.deletedAt
+        });
+    const live = <T extends { status: string; del: Date | null }>(list: T[]) =>
+        list.find((r) => r.status === 'PUBLISHED' && r.del === null);
+    const draft = <T extends { status: string }>(list: T[]) =>
+        list.find((r) => r.status === 'DRAFT');
+    return {
+        destination,
+        liveAcc: live(accs)?.id as string,
+        draftAcc: draft(accs)?.id as string,
+        liveVen: live(vens)?.id as string,
+        liveExp: live(exps)?.id as string
+    };
+}
+
+describe('PublicStatsReaderModel.countPublishedListings (D-9 contract per state)', () => {
+    it('counts only the PUBLISHED, not deleted listing of each vertical', async () => {
+        await withTestTransaction(async (tx) => {
+            const before = {
+                all: await reader.countPublishedListings({ scope: 'all', tx }),
+                accommodation: await reader.countPublishedListings({ scope: 'accommodation', tx }),
+                venue: await reader.countPublishedListings({ scope: 'venue', tx }),
+                experience: await reader.countPublishedListings({ scope: 'experience', tx })
+            };
+            await seed(tx);
+            // Seven rows per vertical (six statuses plus one deleted PUBLISHED); one counts.
+            expect(
+                (await reader.countPublishedListings({ scope: 'accommodation', tx })) -
+                    before.accommodation
+            ).toBe(1);
+            expect(
+                (await reader.countPublishedListings({ scope: 'venue', tx })) - before.venue
+            ).toBe(1);
+            expect(
+                (await reader.countPublishedListings({ scope: 'experience', tx })) -
+                    before.experience
+            ).toBe(1);
+            expect((await reader.countPublishedListings({ scope: 'all', tx })) - before.all).toBe(
+                3
+            );
+        });
+    });
+});
+
+describe('PublicStatsReaderModel.countInquiries and reviews', () => {
+    it('counts only sent, not deleted conversations of the scope', async () => {
+        await withTestTransaction(async (tx) => {
+            const today = getLocalDateString({ instant: new Date() });
+            const window = { from: today, to: today };
+            const before = await reader.countInquiries({ scope: 'all', window, unit: 'day', tx });
+            const beforeVen = await reader.countInquiries({
+                scope: 'venue',
+                window,
+                unit: 'day',
+                tx
+            });
+            const f = await seed(tx);
+            await tx.insert(conversations).values([
+                { accommodationId: f.liveAcc, status: 'PENDING_VERIFICATION' },
+                { accommodationId: f.liveAcc, status: 'PENDING_OWNER' },
+                { accommodationId: f.liveAcc, status: 'PENDING_OWNER', deletedAt: new Date() },
+                { venueId: f.liveVen, status: 'PENDING_OWNER' }
+            ]);
+            const after = await reader.countInquiries({ scope: 'all', window, unit: 'day', tx });
+            const afterVen = await reader.countInquiries({
+                scope: 'venue',
+                window,
+                unit: 'day',
+                tx
+            });
+            expect(after.total - before.total).toBe(2);
+            expect(afterVen.total - beforeVen.total).toBe(1);
+            expect(after.buckets.every((b) => /^\d{4}-\d{2}-\d{2}$/.test(b.key))).toBe(true);
+        });
+    });
+
+    it('reads the review tables of every vertical without error', async () => {
+        await withTestTransaction(async (tx) => {
+            const total = await reader.countPublishedReviews({
+                scope: 'all',
+                window: { from: '2026-01-01', to: '2026-12-31' },
+                tx
+            });
+            expect(total).toBeGreaterThanOrEqual(0);
+        });
+    });
+});
+
+describe('PublicStatsReaderModel clicks and views', () => {
+    it('deduplicates clicks in 30-minute buckets and ignores unpublished listings', async () => {
+        await withTestTransaction(async (tx) => {
+            const today = getLocalDateString({ instant: new Date() });
+            const window = { from: today, to: today };
+            const before = await reader.countContactClicks({ scope: 'accommodation', window, tx });
+            const f = await seed(tx);
+            const at = new Date();
+            const row = (
+                entityId: string,
+                kind: 'WHATSAPP_CLICK' | 'PHONE_CLICK',
+                visitor: string
+            ) => ({
+                entityType: 'ACCOMMODATION' as const,
+                entityId,
+                kind,
+                visitorHash: visitor,
+                occurredAt: at
+            });
+            await tx
+                .insert(entityInteractions)
+                .values([
+                    row(f.liveAcc, 'WHATSAPP_CLICK', 'v-a'),
+                    row(f.liveAcc, 'WHATSAPP_CLICK', 'v-a'),
+                    row(f.liveAcc, 'PHONE_CLICK', 'v-b'),
+                    row(f.draftAcc, 'WHATSAPP_CLICK', 'v-c')
+                ]);
+            const out = await reader.countContactClicks({ scope: 'accommodation', window, tx });
+            const value = (r: typeof out, key: string) =>
+                r.rows.find((x) => x.key === key)?.value ?? 0;
+            expect(out.granularity).toBe('day');
+            // v-a clicked twice in one bucket (1), the draft listing's click is excluded.
+            expect(value(out, 'WHATSAPP_CLICK') - value(before, 'WHATSAPP_CLICK')).toBe(1);
+            expect(value(out, 'PHONE_CLICK') - value(before, 'PHONE_CLICK')).toBe(1);
+        });
+    });
+
+    it('never counts a month twice when a finalized rollup and raw rows both exist (AC-5)', async () => {
+        await withTestTransaction(async (tx) => {
+            const f = await seed(tx);
+            const before = await reader.countContactClicks({
+                scope: 'accommodation',
+                window: { from: '2025-01-01', to: '2025-12-31' },
+                tx
+            });
+            const march = new Date('2025-03-10T15:00:00.000Z');
+            const april = new Date('2025-04-10T15:00:00.000Z');
+            await tx.insert(entityInteractions).values([
+                ...['v1', 'v2', 'v3'].map((v) => ({
+                    entityType: 'ACCOMMODATION' as const,
+                    entityId: f.liveAcc,
+                    kind: 'WHATSAPP_CLICK' as const,
+                    visitorHash: v,
+                    occurredAt: march
+                })),
+                ...['v1', 'v2'].map((v) => ({
+                    entityType: 'ACCOMMODATION' as const,
+                    entityId: f.liveAcc,
+                    kind: 'WHATSAPP_CLICK' as const,
+                    visitorHash: v,
+                    occurredAt: april
+                }))
+            ]);
+            await tx.insert(entityInteractionMonthlyRollups).values({
+                entityType: 'ACCOMMODATION',
+                entityId: f.liveAcc,
+                kind: 'WHATSAPP_CLICK',
+                month: '2025-03-01',
+                total: 5,
+                uniqueVisitors: 5,
+                finalizedAt: new Date('2025-04-02T00:00:00.000Z')
+            });
+            const after = await reader.countContactClicks({
+                scope: 'accommodation',
+                window: { from: '2025-01-01', to: '2025-12-31' },
+                tx
+            });
+            const value = (r: typeof after) =>
+                r.rows.find((x) => x.key === 'WHATSAPP_CLICK')?.value ?? 0;
+            // March from the rollup (5, not 5 + 3) and April from raw rows (2).
+            expect(value(after) - value(before)).toBe(7);
+            expect(after.granularity).toBe('month');
+        });
+    });
+
+    it('ranks destinations and listing categories by deduplicated views', async () => {
+        await withTestTransaction(async (tx) => {
+            const today = getLocalDateString({ instant: new Date() });
+            const window = { from: today, to: today };
+            const f = await seed(tx);
+            const at = new Date();
+            await tx.insert(entityViews).values([
+                {
+                    entityType: 'DESTINATION',
+                    entityId: f.destination.id,
+                    visitorHash: 'a',
+                    viewedAt: at
+                },
+                {
+                    entityType: 'DESTINATION',
+                    entityId: f.destination.id,
+                    visitorHash: 'b',
+                    viewedAt: at
+                },
+                {
+                    entityType: 'ACCOMMODATION',
+                    entityId: f.liveAcc,
+                    visitorHash: 'a',
+                    viewedAt: at
+                },
+                {
+                    entityType: 'ACCOMMODATION',
+                    entityId: f.draftAcc,
+                    visitorHash: 'a',
+                    viewedAt: at
+                }
+            ]);
+            const dest = await reader.topDestinations({ window, tx });
+            expect(
+                dest.rows.find((r) => r.key === f.destination.name)?.value
+            ).toBeGreaterThanOrEqual(2);
+            const cats = await reader.topCategories({ scope: 'accommodation', window, tx });
+            expect(cats.rows.find((r) => r.key === 'HOUSE')?.value).toBeGreaterThanOrEqual(1);
+            const all = await reader.topCategories({ scope: 'all', window, tx });
+            expect(all.rows.some((r) => r.key === 'accommodation')).toBe(true);
+        });
+    });
+});
+
+describe('wholeMonthsInside', () => {
+    it('keeps only calendar months fully inside the window', () => {
+        expect(wholeMonthsInside({ window: { from: '2025-12-24', to: '2026-12-23' } })).toEqual([
+            '2026-01-01',
+            '2026-02-01',
+            '2026-03-01',
+            '2026-04-01',
+            '2026-05-01',
+            '2026-06-01',
+            '2026-07-01',
+            '2026-08-01',
+            '2026-09-01',
+            '2026-10-01',
+            '2026-11-01'
+        ]);
+        expect(
+            wholeMonthsInside({ window: { from: '2026-01-01', to: '2026-12-31' } })
+        ).toHaveLength(12);
+        expect(wholeMonthsInside({ window: { from: '2026-01-05', to: '2026-01-20' } })).toEqual([]);
+    });
+});

@@ -267,6 +267,29 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
     }
 
     /**
+     * Counts the experience listings visible on the public web: `PUBLISHED` and not
+     * deleted. The same predicate as `findPublicFilterOptions` and the public
+     * reads (HOS-3217 D-9); coverage is already inside that state because losing
+     * it moves the listing out of `PUBLISHED`.
+     *
+     * @param tx - Optional transaction client.
+     * @returns The number of published listings.
+     */
+    async countPublished(tx?: DrizzleClient): Promise<number> {
+        const db = this.getClient(tx);
+        const rows = await db
+            .select({ total: count() })
+            .from(experiences)
+            .where(
+                and(
+                    isNull(experiences.deletedAt),
+                    eq(experiences.publicationStatus, PublicationStatusEnum.PUBLISHED)
+                )
+            );
+        return Number(rows[0]?.total ?? 0);
+    }
+
+    /**
      * Reads the catalog values held by at least one published experience
      * (HOS-2085). Mirrors `VenueModel.findPublicFilterOptions`: the public
      * listing narrows its amenity and feature sidebar to these ids so it never
