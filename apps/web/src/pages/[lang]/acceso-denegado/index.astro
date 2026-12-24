@@ -31,7 +31,7 @@ const { t } = createTranslations(locale);
 const contactUrl = buildUrl({ locale, path: 'contacto' });
 ---
 
-<ErrorLayout locale={locale} title={t('error.forbidden.title')} description={t('error.forbidden.defaultDescription')} noindex={true}>
+<ErrorLayout locale={locale} title={t('error.forbidden.title')} description={t('error.forbidden.defaultDescription')} noindex={true} followsAccountLocale>
 	<StatusPage
 		variant="warning"
 		title={t('error.forbidden.heading')}

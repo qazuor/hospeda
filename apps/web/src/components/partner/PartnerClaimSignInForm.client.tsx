@@ -3,6 +3,7 @@ import { PasswordField, type PasswordFieldI18n } from '@/components/ui/PasswordF
 import { signIn } from '@/lib/auth-client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { applySessionPreferences } from '@/lib/sign-in-preferences';
 import styles from './PartnerClaim.module.css';
 
 /** Props for the fixed-email Partner claim sign-in form. */
@@ -37,7 +38,12 @@ export function PartnerClaimSignInForm({
         try {
             const result = await signIn.email({ email, password });
             if (result.error) setError(t('partners.claim.signInError'));
-            else onSuccess();
+            else {
+                // This form never leaves the page, so it cannot go through
+                // `/auth/continuar/`: same resolution, in place (HOS-3226).
+                await applySessionPreferences({ pageLocale: locale });
+                onSuccess();
+            }
         } catch {
             setError(t('partners.claim.signInError'));
         } finally {

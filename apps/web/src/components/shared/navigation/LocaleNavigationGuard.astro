@@ -1,0 +1,14 @@
+---
+/**
+ * @file LocaleNavigationGuard.astro
+ * @description Installs `@/lib/locale-navigation-guard`. Every layout that
+ * mounts `<ClientRouter />` mounts this next to it
+ * (`locale-navigation-guard.guard.test.ts`).
+ */
+---
+
+<script>
+    import { installLocaleNavigationGuard } from '@/lib/locale-navigation-guard';
+
+    installLocaleNavigationGuard();
+</script>

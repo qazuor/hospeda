@@ -8,6 +8,7 @@ import { GradientButton } from '@/components/ui/GradientButtonReact';
 import { partnerApplicationApi } from '@/lib/api/endpoints';
 import { fetchAuthMe } from '@/lib/auth-cache';
 import { resendVerificationEmail } from '@/lib/auth-client';
+import { buildAuthContinuePath } from '@/lib/auth-continue';
 import { formatDate } from '@/lib/format-utils';
 import { usePublicFormVisitor } from '@/lib/forms/use-public-form-visitor';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -167,7 +168,13 @@ export function PartnerApplication({ locale, turnstileSiteKey }: PartnerApplicat
         setResendState('sending');
         try {
             const callbackURL = new URL(
-                buildUrl({ locale, path: 'sumate/partner' }),
+                buildAuthContinuePath({
+                    locale,
+                    destination: {
+                        kind: 'internal',
+                        path: buildUrl({ locale, path: 'sumate/partner' })
+                    }
+                }),
                 window.location.origin
             ).href;
             const result = await resendVerificationEmail({ email: accountEmail, callbackURL });

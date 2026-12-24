@@ -30,9 +30,7 @@ import {
 
 /** Every `settings` key that declares a `.default()` on `UserSettingsSchema`. */
 const DEFAULTED_SETTINGS_KEYS = [
-    'themeWeb',
     'themeAdmin',
-    'languageWeb',
     'languageAdmin',
     'newsletter',
     'searchHistoryEnabled',
@@ -159,8 +157,9 @@ describe('UserCreateInputSchema — defaults preserved (HOS-375 non-vacuity part
         expect([...Object.keys(parsed.settings)].sort()).toEqual(
             [...DEFAULTED_SETTINGS_KEYS].sort()
         );
-        expect(parsed.settings.themeWeb).toBe('system');
-        expect(parsed.settings.languageWeb).toBe('es');
+        // HOS-3226: the web theme and language are never invented, not even here.
+        expect(parsed.settings).not.toHaveProperty('themeWeb');
+        expect(parsed.settings).not.toHaveProperty('languageWeb');
         expect(parsed.settings.newsletter).toBe(false);
         expect(parsed.settings.searchHistoryEnabled).toBe(true);
         expect(parsed.settings.publicProfileShowSocialNetworks).toBe(false);

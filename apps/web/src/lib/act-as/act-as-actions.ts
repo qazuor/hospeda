@@ -10,6 +10,7 @@ import { accountAccessApi } from '@/lib/api/endpoints-account-access';
 import type { ApiError } from '@/lib/api/types';
 import { clearCachedAuthMe } from '@/lib/auth-cache';
 import type { SupportedLocale } from '@/lib/i18n';
+import { clearAccountLocale } from '@/lib/locale-preference';
 import { clearCachedPendingItems } from '@/lib/pending-items-cache';
 import { clearThemeSyncMarker } from '@/lib/theme';
 import { buildUrl } from '@/lib/urls';
@@ -24,6 +25,7 @@ function dropAccountState(): void {
         clearCachedPendingItems();
         resetUser();
         clearThemeSyncMarker();
+        clearAccountLocale();
     } catch {
         // Best effort: the full page load that follows starts from the new session.
     }

@@ -10,6 +10,7 @@
 import { resetUser } from '@/lib/analytics/umami-client';
 import { clearCachedAuthMe } from '@/lib/auth-cache';
 import { signOut } from '@/lib/auth-client';
+import { clearAccountLocale } from '@/lib/locale-preference';
 import { clearCachedPendingItems } from '@/lib/pending-items-cache';
 import { clearThemeSyncMarker } from '@/lib/theme';
 
@@ -35,6 +36,7 @@ export async function signOutAndClearClientState(): Promise<SignOutResult> {
         clearCachedPendingItems();
         resetUser();
         clearThemeSyncMarker();
+        clearAccountLocale();
     } catch {
         // Local cleanup is best-effort; it must never block ending the session.
     }

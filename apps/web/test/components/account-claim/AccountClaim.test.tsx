@@ -11,9 +11,13 @@ import { AccountClaim } from '@/components/account-claim/AccountClaim.client';
 import { AccountClaimReject } from '@/components/account-claim/AccountClaimReject.client';
 
 const api = vi.hoisted(() => ({ view: vi.fn(), claim: vi.fn(), reject: vi.fn() }));
-const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+const { refresh, applyPreferences } = vi.hoisted(() => ({
+    refresh: vi.fn(),
+    applyPreferences: vi.fn()
+}));
 vi.mock('@/lib/api/endpoints-account-claim', () => ({ accountClaimApi: api }));
 vi.mock('@/lib/auth-client', () => ({ refreshBetterAuthSession: refresh }));
+vi.mock('@/lib/sign-in-preferences', () => ({ applySessionPreferences: applyPreferences }));
 
 const TOKEN = 'a'.repeat(43);
 const PREVIEW = 'b'.repeat(43);
@@ -94,6 +98,7 @@ describe('claiming the account', () => {
             acceptTerms: true
         });
         expect(refresh).toHaveBeenCalledOnce();
+        expect(applyPreferences).toHaveBeenCalledExactlyOnceWith({ pageLocale: 'es' });
         expect(screen.getByRole('link', { name: 'Ver publicada' })).toHaveAttribute(
             'href',
             '/es/alojamientos/cabanas-del-rio/'
@@ -117,6 +122,7 @@ describe('claiming the account', () => {
         expect(screen.getByText(/Hay una ficha incompleta/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Ingresar' })).toBeInTheDocument();
         expect(refresh).not.toHaveBeenCalled();
+        expect(applyPreferences).not.toHaveBeenCalled();
     });
 
     it('asks for a valid password and the terms before sending anything', async () => {

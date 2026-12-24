@@ -5,13 +5,14 @@
  *
  * The verification token is extracted from the `?token=` query string server-side
  * and passed as a prop to the React island so the island never reads the URL itself.
- * On success the user is redirected to the sign-in page.
+ * On success the user continues through `/auth/continuar/` (HOS-3226).
  *
  * @route    /[lang]/auth/verify-email/
  * @rendering SSR (reads `token` from query params)
  */
 
 import type { SupportedLocale } from '@/lib/i18n';
+import { buildAuthContinuePath } from '@/lib/auth-continue';
 import { createT } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import AuthLayout from '@/layouts/AuthLayout.astro';
@@ -33,8 +34,14 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
 // Extract the verification token from the URL query string.
 const token = Astro.url.searchParams.get('token') ?? '';
 
-// After successful verification, redirect the user to sign in.
-const redirectTo = buildUrl({ locale, path: 'auth/signin' });
+// The API signs the visitor in on verification, so success continues like any
+// other sign-in (HOS-3226): `/auth/continuar/` falls back to the sign-in page
+// when there is no session after all.
+const redirectTo = buildAuthContinuePath({
+    locale,
+    destination: { kind: 'internal', path: buildUrl({ locale, path: 'mi-cuenta' }) }
+});
+const signInHref = buildUrl({ locale, path: 'auth/signin' });
 ---
 
 <AuthLayout locale={locale} title={title} description={description}>
@@ -44,7 +51,7 @@ const redirectTo = buildUrl({ locale, path: 'auth/signin' });
         <span class="verify-email-deco__dot verify-email-deco__dot--2"></span>
     </div>
 
-    <VerifyEmail client:load locale={locale} token={token} redirectTo={redirectTo} />
+    <VerifyEmail client:load locale={locale} token={token} redirectTo={redirectTo} signInHref={signInHref} />
 </AuthLayout>
 
 <style is:global>
