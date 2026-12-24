@@ -376,5 +376,8 @@
             "durationHourShort": "h",
             "durationMinuteShort": "min"
         }
+    },
+    "serp": {
+        "description": "{{name}}: experiencia turística en el Litoral entrerriano. Conocé los detalles y contactá directo al organizador."
     }
 }
