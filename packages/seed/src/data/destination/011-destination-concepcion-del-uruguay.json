@@ -3,11 +3,11 @@
     "id": "011-destination-concepcion-del-uruguay",
     "slug": "concepcion-del-uruguay",
     "name": "Concepción del Uruguay",
-    "summary": "Primera capital histórica de Entre Ríos, ciudad universitaria a orillas del río Uruguay con patrimonio jesuítico, playas en Banco Pelay e Isla del Puerto y cercanía al Palacio San José.",
+    "summary": "Capital de Entre Ríos entre 1860 y 1883, ciudad universitaria a orillas del río Uruguay con patrimonio jesuítico, playas en Banco Pelay e Isla del Puerto y cercanía al Palacio San José.",
     "summaryI18n": {
-        "es": "Primera capital histórica de Entre Ríos, ciudad universitaria a orillas del río Uruguay con patrimonio jesuítico, playas en Banco Pelay e Isla del Puerto y cercanía al Palacio San José.",
-        "pt": "Foi a primeira capital histórica de Entre Ríos, cidade universitária às margens do rio Uruguai com patrimônio jesuítico, praias em Banco Pelay e Isla del Puerto e proximidade do Palacio San José.",
-        "en": "It was the first historical capital of Entre Ríos, a university city on the banks of the Uruguay River with Jesuit heritage, beaches at Banco Pelay and Isla del Puerto and proximity to Palacio San José."
+        "es": "Capital de Entre Ríos entre 1860 y 1883, ciudad universitaria a orillas del río Uruguay con patrimonio jesuítico, playas en Banco Pelay e Isla del Puerto y cercanía al Palacio San José.",
+        "pt": "Capital de Entre Ríos entre 1860 e 1883, cidade universitária às margens do rio Uruguai com patrimônio jesuítico, praias em Banco Pelay e Isla del Puerto e proximidade do Palacio San José.",
+        "en": "Capital of Entre Ríos between 1860 and 1883, a university city on the banks of the Uruguay River with Jesuit heritage, beaches at Banco Pelay and Isla del Puerto and proximity to Palacio San José."
     },
     "description": "## Concepción del Uruguay, \"La Histórica\"\n\nFundada en 1783 a orillas del río Uruguay, **Concepción del Uruguay** es una de las ciudades más antiguas del Litoral argentino y fue la primera capital histórica de Entre Ríos. Cabecera del Departamento Uruguay, conserva un valioso patrimonio ligado a la figura del general **Justo José de Urquiza**, primer presidente constitucional del país. En 2014 fue declarada Capital Histórica de la provincia, un reconocimiento que sintetiza su rol central en la formación institucional argentina.\n\n## Patrimonio histórico\n\nEl corazón cívico de la ciudad late en torno a la **Plaza Ramírez** y a la **Basílica de la Inmaculada Concepción**, templo de estilo neorrenacentista con planta en cruz latina, tres naves y cúpula sobre el crucero. Desde 1871 alberga, en un mausoleo, los restos de Urquiza junto a los de su esposa Dolores Costa. A pocos kilómetros se alza el **Palacio San José**, residencia de Urquiza edificada entre 1848 y 1857, hoy Monumento Histórico Nacional y museo con mobiliario original. El **Colegio del Uruguay**, fundado por Urquiza en 1849, fue el primer colegio laico y gratuito del país y formó a buena parte de la dirigencia nacional.\n\n## Río, playas y naturaleza\n\nLa identidad fluvial es inseparable de la ciudad. La **costanera**, la **Isla del Puerto** y balnearios como **Banco Pelay**, **Paseo Vera** e **Isla Cambacuá** ofrecen arena, sombra y deportes náuticos durante la temporada estival. El complejo **Termas Concepción** suma piscinas de aguas termales de entre 37° y 41°C, rodeadas de naturaleza, áreas verdes y propuestas gastronómicas para disfrutar durante todo el año.\n\n## Cultura y carnaval\n\nConcepción del Uruguay vibra con uno de los **carnavales más tradicionales del país**: cada verano, decenas de miles de personas se acercan al corsódromo del Predio Multieventos para ver el paso de sus comparsas, con música, danza y plumas. Museos, festivales y una intensa cartelera cultural completan una propuesta que combina historia, río y descanso a unos 300 km de Buenos Aires.",
     "descriptionI18n": {
@@ -22,14 +22,14 @@
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "b5ab6e66aa15666a3152ee30db6a0e823b88ffc1d59124f6572c82e7a39310c8"
+                "sourceHash": "bd1ba802f8fbdb8d37e71ea67b68afbfb58f443729dbef8e74820c6ebfc9f0c5"
             },
             "en": {
                 "autoTranslated": true,
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "b5ab6e66aa15666a3152ee30db6a0e823b88ffc1d59124f6572c82e7a39310c8"
+                "sourceHash": "bd1ba802f8fbdb8d37e71ea67b68afbfb58f443729dbef8e74820c6ebfc9f0c5"
             }
         },
         "description": {
