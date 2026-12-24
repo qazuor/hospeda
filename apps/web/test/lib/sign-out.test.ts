@@ -16,6 +16,11 @@ vi.mock('../../src/lib/analytics/umami-client', () => ({ resetUser: () => resetU
 vi.mock('../../src/lib/theme', () => ({ clearThemeSyncMarker: () => clearThemeSyncMarkerMock() }));
 vi.mock('../../src/lib/auth-client', () => ({ signOut: () => signOutMock() }));
 
+import {
+    readAccountLocale,
+    readPreferredLocale,
+    rememberAccountLocale
+} from '../../src/lib/locale-preference';
 import { PENDING_ITEMS_CACHE_KEY } from '../../src/lib/pending-items-cache';
 import { signOutAndClearClientState } from '../../src/lib/sign-out';
 
@@ -40,6 +45,18 @@ describe('signOutAndClearClientState', () => {
         expect(clearCachedAuthMeMock).toHaveBeenCalledTimes(1);
         expect(resetUserMock).toHaveBeenCalledTimes(1);
         expect(clearThemeSyncMarkerMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the account language and keeps the visitor choice (HOS-3226, AC-13)', async () => {
+        rememberAccountLocale({ locale: 'en' });
+        localStorage.setItem('theme', 'dark');
+        signOutMock.mockResolvedValue({ data: {}, error: null });
+
+        await signOutAndClearClientState();
+
+        expect(readAccountLocale()).toBeNull();
+        expect(readPreferredLocale()).toBe('en');
+        expect(localStorage.getItem('theme')).toBe('dark');
     });
 
     it('removes the pending-items snapshot (AC-15)', async () => {

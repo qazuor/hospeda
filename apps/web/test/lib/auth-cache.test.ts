@@ -12,9 +12,12 @@ import {
     type AuthMeSnapshot,
     clearCachedAuthMe,
     fetchAuthMe,
+    isConfirmedGuest,
     readCachedAuthMe,
+    resolveSession,
     writeCachedAuthMe
 } from '../../src/lib/auth-cache';
+import { readAccountLocale, storeAccountLocale } from '../../src/lib/locale-preference';
 
 vi.mock('../../src/lib/env', () => ({
     getApiUrl: () => 'https://api.test'
@@ -290,5 +293,73 @@ describe('clearCachedAuthMe (HOS-1206)', () => {
 
         expect(() => clearCachedAuthMe()).not.toThrow();
         spy.mockRestore();
+    });
+});
+
+describe('account language (HOS-3226)', () => {
+    const answer = (data: unknown, status = 200) =>
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ data }, { status })));
+    const signedIn = (languageWeb: unknown) => ({
+        isAuthenticated: true,
+        actor: { id: 'u1', roles: [], permissions: [] },
+        languageWeb
+    });
+
+    beforeEach(() => {
+        sessionStorage.clear();
+        localStorage.clear();
+        document.documentElement.removeAttribute('data-user-authenticated');
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('fills accountLocale from a signed-in answer', async () => {
+        answer(signedIn('pt'));
+        expect((await fetchAuthMe()).languageWeb).toBe('pt');
+        expect(readAccountLocale()).toBe('pt');
+    });
+
+    it('keeps the applied language when the account has none saved', async () => {
+        storeAccountLocale({ locale: 'en' });
+        answer(signedIn(null));
+        await fetchAuthMe();
+        expect(readAccountLocale()).toBe('en');
+    });
+
+    it('removes it on a confirmed signed-out answer', async () => {
+        storeAccountLocale({ locale: 'en' });
+        answer({ isAuthenticated: false });
+        expect((await fetchAuthMe()).isConfirmed).toBe(true);
+        expect(readAccountLocale()).toBeNull();
+    });
+
+    it.each([
+        ['a 500', () => answer({}, 500)],
+        ['an empty body', () => answer(undefined)],
+        [
+            'a network error',
+            () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
+        ]
+    ])('keeps it on %s', async (_name, arrange) => {
+        storeAccountLocale({ locale: 'en' });
+        arrange();
+        expect((await fetchAuthMe()).isConfirmed).not.toBe(true);
+        expect(readAccountLocale()).toBe('en');
+    });
+
+    it('does not trust a cached guest on a page rendered for a signed-in user', async () => {
+        answer({ isAuthenticated: false });
+        writeCachedAuthMe(await fetchAuthMe());
+        expect(isConfirmedGuest()).toBe(true);
+
+        document.documentElement.setAttribute('data-user-authenticated', 'true');
+        answer(signedIn('es'));
+        expect(isConfirmedGuest()).toBe(false);
+        expect((await resolveSession()).isAuthenticated).toBe(true);
+    });
+
+    it('does not cache an unconfirmed guest, so the next reader asks again', async () => {
+        answer({}, 500);
+        await resolveSession();
+        expect(readCachedAuthMe()).toBeNull();
     });
 });

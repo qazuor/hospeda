@@ -35,6 +35,7 @@ import { clearCachedAuthMe } from '@/lib/auth-cache';
 import { authClient } from '@/lib/auth-client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { clearAccountLocale } from '@/lib/locale-preference';
 import { maskEmail } from '@/lib/mask-email';
 import {
     buildConsentSigninUrl,
@@ -193,6 +194,7 @@ export function OAuthConsent({ locale }: OAuthConsentProps) {
         setSwitching(true);
         try {
             clearCachedAuthMe();
+            clearAccountLocale();
             await authClient.signOut();
         } catch {
             // Best effort: the sign-in page re-checks the session anyway.

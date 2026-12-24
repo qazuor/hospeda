@@ -29,11 +29,14 @@ import NavigationProgress from '@/components/shared/navigation/NavigationProgres
 import I18nClientData from '@/components/shared/I18nClientData.astro';
 import IconSpriteClientData from '@/components/shared/IconSpriteClientData.astro';
 import FontsLoader from '@/components/shared/FontsLoader.astro';
+import AccountLocaleRedirectScript from '@/components/shared/AccountLocaleRedirectScript.astro';
 import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
 import { CookieConsentBanner } from '@/components/legal/CookieConsentBanner.client';
 import UmamiScript from '@/components/analytics/UmamiScript.astro';
 import { ToastViewport } from '@/components/ui/ToastViewport.client';
 import { GuestPreferenceNudge } from '@/components/shared/preferences/GuestPreferenceNudge.client';
+import { LanguageNotice } from '@/components/shared/preferences/LanguageNotice.client';
+import { buildLanguageNoticeCopy } from '@/lib/language-notice-copy';
 import { AuthedPreferenceSync } from '@/components/shared/preferences/AuthedPreferenceSync.client';
 import { AiResetReviewPrompt } from '@/components/shared/ai-assistants/AiResetReviewPrompt.client';
 import { FeedbackHeadlessHost } from '@/components/feedback/FeedbackHeadlessHost.client';
@@ -83,6 +86,10 @@ const apiOrigin = new URL(apiUrl).origin;
 const deployVersion = getDeployVersion();
 const turnstileSiteKey = getTurnstileSiteKey();
 
+// HOS-3226: the notice speaks the VISITOR's language, which the page dictionary
+// does not carry. Same three texts for everyone, so the HTML stays shared.
+const languageNoticeCopy = buildLanguageNoticeCopy();
+
 /**
  * Hint for client islands (UserMenu, GuestPreferenceNudge) about whether the
  * visitor is authenticated. Only reliable on routes where middleware parses
@@ -98,6 +105,10 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+		<!-- HOS-3226: runs before anything paints, so a signed-in visitor never sees
+		     the page in a language other than the one saved on their account. -->
+		<AccountLocaleRedirectScript />
 
 		<!--
 		  HOS-2575: priority resource hints (the page's LCP image preload). This
@@ -285,6 +296,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 
 		<slot name="chrome-toasts"><ToastViewport client:idle locale={locale} /></slot>
 		<GuestPreferenceNudge client:idle />
+		<LanguageNotice client:idle locale={locale} copy={languageNoticeCopy} />
 		<AuthedPreferenceSync client:idle />
 		<AiResetReviewPrompt client:idle locale={locale} apiUrl={apiUrl} />
 		<PaginationLoading client:idle />

@@ -458,6 +458,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'ui.errors',
     'ui.favorite',
     'ui.filter',
+    'ui.preferenceErrors',
     'ui.searchableSelect',
     'ui.tradeCategorySelect',
     'validation'

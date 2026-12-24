@@ -1,0 +1,103 @@
+---
+/**
+ * @file continuar.astro
+ * @description Step every web sign-in goes through (HOS-3226, section 6.4):
+ * password, OAuth and the verification link land here, the account's language
+ * and theme are applied, and the page replaces itself with the destination.
+ *
+ * Session-aware by design (the auth flow is never edge-cached), so the
+ * HTML carries the user id and saved language. The response is not storable and
+ * `AuthLayout` marks it `noindex`.
+ *
+ * SECURITY: `returnUrl`/`callbackUrl` are attacker-controlled. They are
+ * validated here through `resolveSignInDestination`, whatever built the URL.
+ *
+ * @route    /[lang]/auth/continuar/
+ * @rendering SSR (reads the session from locals and query params)
+ */
+
+import AuthLayout from '@/layouts/AuthLayout.astro';
+import { resolveSignInDestination } from '@/lib/auth-continue';
+import { getAdminUrl, getSiteUrl, isProduction } from '@/lib/env';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createT } from '@/lib/i18n';
+import { buildUrlWithParams } from '@/lib/urls';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const user = Astro.locals.user;
+
+const destination = resolveSignInDestination({
+    rawReturn: Astro.url.searchParams.get('returnUrl') ?? '',
+    rawCallbackUrl: Astro.url.searchParams.get('callbackUrl') ?? '',
+    locale,
+    siteUrl: getSiteUrl(),
+    adminUrl: getAdminUrl(),
+    isProduction: isProduction()
+});
+const destinationHref = destination.kind === 'external' ? destination.url : destination.path;
+
+// No session: a verification link that had expired, or a visitor who opened
+// this URL by hand. Sign in first, keeping the destination.
+if (!user) {
+    return Astro.redirect(
+        buildUrlWithParams({
+            locale,
+            path: 'auth/signin',
+            params:
+                destination.kind === 'external'
+                    ? { callbackUrl: destination.url }
+                    : { returnUrl: destination.path }
+        })
+    );
+}
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const t = createT(locale);
+---
+
+<AuthLayout
+    locale={locale}
+    title={t('auth.continue.title')}
+    description={t('auth.continue.message')}
+>
+    <div
+        class="auth-continue"
+        data-auth-continue
+        data-user-id={user.id}
+        data-page-locale={locale}
+        data-saved-locale={user.languageWeb ?? undefined}
+        data-destination={destinationHref}
+        data-external={destination.kind === 'external' ? 'true' : 'false'}
+    >
+        <h1 class="auth-continue__title">{t('auth.continue.title')}</h1>
+        <p role="status">{t('auth.continue.message')}</p>
+        <a href={destinationHref} class="auth-page__link auth-page__link--strong" data-astro-reload>
+            {t('auth.continue.action')}
+        </a>
+    </div>
+</AuthLayout>
+
+<script>
+    import { AUTH_CONTINUE_SELECTOR, runAuthContinue } from '@/lib/auth-continue-client';
+
+    document.addEventListener('astro:page-load', () => {
+        void runAuthContinue({
+            root: document.querySelector<HTMLElement>(AUTH_CONTINUE_SELECTOR)
+        });
+    });
+</script>
+
+<style>
+    .auth-continue {
+        display: grid;
+        gap: var(--space-3);
+        text-align: center;
+    }
+
+    .auth-continue__title {
+        margin: 0;
+        font-family: var(--font-heading);
+        font-size: var(--text-h3);
+    }
+</style>

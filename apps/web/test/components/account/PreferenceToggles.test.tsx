@@ -171,6 +171,16 @@ describe('PreferenceToggles: sections', () => {
         expect(screen.queryByText(/themeAdmin|languageAdmin/)).not.toBeInTheDocument();
     });
 
+    it('shows light when the account never chose a theme (HOS-3226, 6.3)', async () => {
+        installApi({ settings: {} });
+        renderPage();
+        await waitFor(() =>
+            expect(
+                screen.getAllByRole('combobox').map((el) => (el as HTMLSelectElement).value)
+            ).toContain('light')
+        );
+    });
+
     it('reads the saved states into the switches', async () => {
         installApi({
             settings: {

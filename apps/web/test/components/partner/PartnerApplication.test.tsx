@@ -283,7 +283,10 @@ describe('PartnerApplication row 34 (AC:V8b:5)', () => {
         );
         expect(resendVerificationEmail).toHaveBeenCalledExactlyOnceWith({
             email: 'cuenta@example.com',
-            callbackURL: new URL('/es/sumate/partner/', window.location.origin).href
+            callbackURL: new URL(
+                '/es/auth/continuar/?returnUrl=%2Fes%2Fsumate%2Fpartner%2F',
+                window.location.origin
+            ).href
         });
     });
 

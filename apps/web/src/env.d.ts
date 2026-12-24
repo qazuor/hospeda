@@ -126,6 +126,11 @@ declare namespace App {
              */
             readonly ownsHostTradeListing: boolean;
             /**
+             * Web language saved on the account (HOS-3226), `null` when none
+             * was ever chosen. From `/auth/me` `languageWeb`.
+             */
+            readonly languageWeb?: import('@/lib/i18n').SupportedLocale | null;
+            /**
              * Whether the account owns a LIVE partner listing (HOS-2551): not
              * revoked, not soft-deleted. From `/auth/me` `ownsPartner`; `false`
              * on a malformed payload, like `ownsHostTradeListing`.

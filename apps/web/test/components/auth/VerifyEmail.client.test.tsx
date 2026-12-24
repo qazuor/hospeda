@@ -40,6 +40,7 @@ function renderIsland() {
             locale="es"
             token="tok-123"
             redirectTo="/es/alojamientos/"
+            signInHref="/es/auth/signin/"
             // Long enough that the redirect never fires inside the test.
             redirectDelay={60_000}
         />
@@ -92,6 +93,7 @@ describe('VerifyEmail invalidates the cached /auth/me snapshot (HOS-1206)', () =
                     locale="es"
                     token="tok-123"
                     redirectTo="/es/alojamientos/"
+                    signInHref="/es/auth/signin/"
                     redirectDelay={60_000}
                 />
             );

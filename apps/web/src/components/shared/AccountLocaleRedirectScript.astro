@@ -1,0 +1,61 @@
+---
+/**
+ * @file AccountLocaleRedirectScript.astro
+ * @description Moves a signed-in visitor to the language saved on their account
+ * before the first paint (HOS-3226, section 6.6), on pages the server cannot
+ * redirect because their HTML is shared by everyone.
+ *
+ * The body is STATIC, like `ThemeFoucScript`: `middleware.ts` hashes it, and the
+ * exempt routes arrive in `data-*` attributes rendered from
+ * `@/lib/locale-exemptions`. It reads only `localStorage.accountLocale`, so the
+ * HTML is identical with and without a session.
+ *
+ * It does nothing when the server already knew the user
+ * (`data-user-authenticated="true"`): the middleware decided that page from the
+ * account itself, and a stale local value must not fight it, or the two would
+ * redirect to each other forever.
+ *
+ * Do NOT add a `nonce` (see `ThemeFoucScript.astro`).
+ */
+import { ACCOUNT_LOCALE_EXEMPT_SEGMENTS } from '@/lib/locale-exemptions';
+import { LANGUAGE_NEUTRAL_PREFIXES } from '@/lib/routes';
+---
+
+<script
+    is:inline
+    data-account-locale-redirect
+    data-exempt-segments={ACCOUNT_LOCALE_EXEMPT_SEGMENTS.join(' ')}
+    data-neutral-prefixes={LANGUAGE_NEUTRAL_PREFIXES.join(' ')}
+>
+    (function () {
+        var config = document.currentScript.dataset;
+        var exemptSegments = config.exemptSegments.split(' ');
+        var neutralPrefixes = config.neutralPrefixes.split(' ');
+
+        function followAccountLocale() {
+            if (document.documentElement.getAttribute('data-user-authenticated') === 'true') return;
+            var saved;
+            try {
+                saved = localStorage.getItem('accountLocale');
+            } catch (_error) {
+                return;
+            }
+            if (!/^(?:es|en|pt)$/.test(saved || '')) return;
+
+            var path = window.location.pathname;
+            var match = /^\/(es|en|pt)(\/.*)?$/.exec(path);
+            if (!match || match[1] === saved) return;
+            if (exemptSegments.indexOf(path.split('/')[2] || '') !== -1) return;
+            for (var i = 0; i < neutralPrefixes.length; i++) {
+                if (path.indexOf(neutralPrefixes[i]) === 0) return;
+            }
+            window.location.replace(
+                '/' + saved + (match[2] || '/') + window.location.search + window.location.hash
+            );
+        }
+
+        followAccountLocale();
+        // Astro does not re-run identical inline scripts on a soft navigation.
+        document.addEventListener('astro:after-swap', followAccountLocale);
+    })();
+</script>

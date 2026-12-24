@@ -2,14 +2,16 @@
  * @file LanguageSwitcher.client.tsx
  * @description Segmented control for switching between supported locales.
  *
- * Renders three anchor links (ES / EN / PT) styled as a segmented switch.
- * Clicking a locale dispatches a `preferences:change` CustomEvent so the
- * guest nudge island can react before the navigation happens, then follows
- * the link to the locale-swapped URL. The browser handles the rest.
+ * Renders three anchor links (ES / EN / PT) styled as a segmented switch, so
+ * they work without JavaScript.
  *
- * Locale persistence lives in two places:
- *   1. The URL prefix (`/es/...`, authoritative for the request).
- *   2. `localStorage.preferredLocale` as a hint for cross-tab consistency.
+ * - A guest's click follows the link. The choice is remembered in the
+ *   `preferred_locale` cookie (HOS-3226).
+ * - A signed-in click is held until the account accepts the language, and only
+ *   then navigates: leaving first would let the next page read the old saved
+ *   language and send the visitor back. A failed save shows an error and stays.
+ *
+ * Every accepted choice dispatches `preferences:change`.
  *
  * The query string of the current page is carried over to the target locale
  * (HOS-2559: `/es/mi-cuenta/comercio/?vertical=experience` must switch to
@@ -24,10 +26,20 @@
  *   - "mobile": vertical stack inside the MobileMenu overlay.
  */
 
-import type { JSX } from 'react';
-import { useEffect, useState } from 'react';
+import type { JSX, MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { saveAccountPreferences } from '@/lib/account-preferences-api';
+import { isConfirmedGuest, resolveSession, updateCachedAccountLocale } from '@/lib/auth-cache';
 import { cn } from '@/lib/cn';
+import { hardNavigate } from '@/lib/hard-navigate';
 import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import {
+    readAccountLocale,
+    rememberAccountLocale,
+    rememberPreferredLocale
+} from '@/lib/locale-preference';
+import { addToast } from '@/store/toast-store';
 import styles from './LanguageSwitcher.module.css';
 
 const LOCALES = ['es', 'en', 'pt'] as const;
@@ -74,6 +86,36 @@ function readCurrentSearch(): string {
     return typeof window === 'undefined' ? '' : window.location.search;
 }
 
+function announceLocaleChange({ locale }: { readonly locale: LocaleOption }): void {
+    window.dispatchEvent(
+        new CustomEvent('preferences:change', { detail: { kind: 'locale', value: locale } })
+    );
+}
+
+/**
+ * Saves the language on the account when there is one, then stores it locally.
+ *
+ * @returns `false` only when a signed-in account did not accept it.
+ */
+async function commitLocale({ locale }: { readonly locale: LocaleOption }): Promise<boolean> {
+    const session = await resolveSession();
+    if (session.isAuthenticated && session.user) {
+        const isSaved = await saveAccountPreferences({
+            userId: session.user.id,
+            preferences: { languageWeb: locale }
+        });
+        if (!isSaved) return false;
+        rememberAccountLocale({ locale });
+        updateCachedAccountLocale({ locale });
+        return true;
+    }
+    // `/auth/me` did not answer, but this browser holds an account language:
+    // somebody is signed in and the choice could not be saved.
+    if (!session.isConfirmed && readAccountLocale() !== null) return false;
+    rememberPreferredLocale({ locale });
+    return true;
+}
+
 /**
  * LanguageSwitcher - segmented locale control.
  *
@@ -94,20 +136,58 @@ export function LanguageSwitcher({
         setSearch(readCurrentSearch());
     }, []);
 
-    const handleSelect = (targetLocale: LocaleOption) => {
+    const [isSaving, setIsSaving] = useState(false);
+    const isSavingRef = useRef(false);
+
+    const switchAccountLocale = async ({
+        targetLocale,
+        href
+    }: {
+        readonly targetLocale: LocaleOption;
+        readonly href: string;
+    }): Promise<void> => {
+        if (isSavingRef.current) return;
+        isSavingRef.current = true;
+        setIsSaving(true);
+        if (await commitLocale({ locale: targetLocale })) {
+            announceLocaleChange({ locale: targetLocale });
+            hardNavigate({ href });
+            return;
+        }
+        isSavingRef.current = false;
+        setIsSaving(false);
+        const { t } = createTranslations(locale);
+        addToast({ type: 'error', message: t('ui.preferenceErrors.languageNotSaved') });
+    };
+
+    const handleClick = ({
+        event,
+        targetLocale
+    }: {
+        readonly event: MouseEvent<HTMLAnchorElement>;
+        readonly targetLocale: LocaleOption;
+    }): void => {
+        // The leave-warning registry claims this click while it asks the host to
+        // confirm leaving. Persist the locale only once the confirmed click is
+        // replayed, so cancelling changes nothing.
+        if (event.defaultPrevented) return;
+        // The query may have been rewritten since mount.
+        const href = buildLocaleUrl({
+            currentPath,
+            targetLocale,
+            search: `${readCurrentSearch()}${window.location.hash}`
+        });
+        event.currentTarget.setAttribute('href', href);
         if (targetLocale === locale) return;
 
-        try {
-            localStorage.setItem('preferredLocale', targetLocale);
-        } catch {
-            // Storage may be unavailable (private mode, quota). Ignore.
+        if (isConfirmedGuest()) {
+            rememberPreferredLocale({ locale: targetLocale });
+            announceLocaleChange({ locale: targetLocale });
+            return;
         }
-
-        window.dispatchEvent(
-            new CustomEvent('preferences:change', {
-                detail: { kind: 'locale', value: targetLocale }
-            })
-        );
+        // Signed in, or not known yet: the link waits for the account.
+        event.preventDefault();
+        void switchAccountLocale({ targetLocale, href });
     };
 
     return (
@@ -115,6 +195,7 @@ export function LanguageSwitcher({
         <div
             role="group"
             aria-label="Cambiar idioma"
+            aria-busy={isSaving || undefined}
             className={cn(styles.root, styles[`root--${variant}`], className)}
         >
             {LOCALES.map((loc) => (
@@ -126,23 +207,7 @@ export function LanguageSwitcher({
                 <a
                     key={loc}
                     href={buildLocaleUrl({ currentPath, targetLocale: loc, search })}
-                    onClick={(event) => {
-                        // The leave-warning registry claims this click while it asks the
-                        // host to confirm leaving. Persist the locale only once the
-                        // confirmed click is replayed, so cancelling changes nothing.
-                        if (event.defaultPrevented) return;
-                        // The query may have been rewritten since mount; the browser
-                        // follows the href it reads after the click handlers run.
-                        event.currentTarget.setAttribute(
-                            'href',
-                            buildLocaleUrl({
-                                currentPath,
-                                targetLocale: loc,
-                                search: readCurrentSearch()
-                            })
-                        );
-                        handleSelect(loc);
-                    }}
+                    onClick={(event) => handleClick({ event, targetLocale: loc })}
                     className={cn(styles.option, loc === locale && styles.optionActive)}
                     aria-current={loc === locale ? 'true' : undefined}
                     title={LOCALE_NAMES[loc]}

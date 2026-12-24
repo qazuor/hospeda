@@ -1399,8 +1399,25 @@ describe('parseSessionUser — /auth/me (HOS-296)', () => {
             // Absent from this payload, so it reads as "owns no listing" —
             // the lowest-privilege default (H-158).
             ownsHostTradeListing: false,
-            ownsPartner: false
+            ownsPartner: false,
+            languageWeb: null
         });
+    });
+
+    it.each([
+        ['pt', 'pt'],
+        [null, null],
+        [undefined, null],
+        ['fr', null],
+        ['//evil.example', null]
+    ])('reads the saved web language %s as %s (HOS-3226)', async (languageWeb, expected) => {
+        mockAuthMe({
+            data: { actor: { id: 'u1', roles: [] }, isAuthenticated: true, languageWeb }
+        });
+
+        const user = await parseSessionUser({ cookieHeader: COOKIE });
+
+        expect(user?.languageWeb).toBe(expected);
     });
 
     // HOS-374 OQ-1: the "trusted editor" is two per-user grants in

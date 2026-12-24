@@ -17,7 +17,14 @@
  */
 
 import { getApiUrl } from '@/lib/env';
+import type { SupportedLocale } from '@/lib/i18n';
 import { AUTH_CLEARED_EVENT } from './auth-cleared-event';
+import {
+    clearAccountLocale,
+    isLocaleValue,
+    readAccountLocale,
+    storeAccountLocale
+} from './locale-preference';
 
 /**
  * sessionStorage key under which the `/auth/me` snapshot is cached.
@@ -65,6 +72,17 @@ export interface AuthMeSnapshot {
      * reason as `ownsHostTradeListing`. Gates «Administrar ficha de aliado».
      */
     readonly ownsPartner?: boolean;
+    /**
+     * Language saved on the account, or `null` when none was chosen (HOS-3226).
+     * Optional so a snapshot written by an older bundle still reads.
+     */
+    readonly languageWeb?: SupportedLocale | null;
+    /**
+     * `true` when `/auth/me` actually answered (HOS-3226). A failed request
+     * also yields a guest snapshot, without this flag: that guest is unknown,
+     * not signed out, and must never clear account state.
+     */
+    readonly isConfirmed?: boolean;
     readonly cachedAt: number;
 }
 
@@ -155,6 +173,8 @@ interface AuthMeResponseBody {
         readonly ownsHostTradeListing?: boolean;
         /** HOS-2551: top-level, computed for authenticated callers only. */
         readonly ownsPartner?: boolean;
+        /** HOS-3226: top-level; `null` when the account never chose one. */
+        readonly languageWeb?: string | null;
     };
 }
 
@@ -245,6 +265,13 @@ async function performAuthMeFetch({ apiUrl }: FetchAuthMeParams): Promise<AuthMe
 
         const actor = json.data?.actor;
         const isAuthenticated = json.data?.isAuthenticated === true;
+        const isConfirmed = typeof json.data?.isAuthenticated === 'boolean';
+        const languageWeb = isLocaleValue(json.data?.languageWeb) ? json.data.languageWeb : null;
+
+        // HOS-3226: `accountLocale` follows every confirmed answer. A signed-in
+        // account with nothing saved keeps what the sign-in already applied.
+        if (isConfirmed && !isAuthenticated) clearAccountLocale();
+        if (isAuthenticated && languageWeb) storeAccountLocale({ locale: languageWeb });
 
         return {
             isAuthenticated,
@@ -269,10 +296,65 @@ async function performAuthMeFetch({ apiUrl }: FetchAuthMeParams): Promise<AuthMe
             roles: isAuthenticated && Array.isArray(actor?.roles) ? actor.roles : [],
             ownsHostTradeListing: isAuthenticated && json.data?.ownsHostTradeListing === true,
             ownsPartner: isAuthenticated && json.data?.ownsPartner === true,
+            languageWeb: isAuthenticated ? languageWeb : null,
+            isConfirmed,
             cachedAt: Date.now()
         };
     } catch {
         // Network/DNS/CORS failure or malformed JSON — treat as guest.
         return guestAuthMeSnapshot();
     }
+}
+
+/**
+ * Waits until the visitor's session is actually known, cache first.
+ *
+ * A cached guest is trusted only when `/auth/me` confirmed it AND the server
+ * did not render this page for a signed-in user: a guest snapshot left by the
+ * page the visitor signed in from must not win (HOS-1206, HOS-2117).
+ *
+ * @returns The snapshot. Check `isAuthenticated` for a session and
+ *   `isConfirmed` to tell a signed-out visitor from an unanswered request.
+ */
+export async function resolveSession(): Promise<AuthMeSnapshot> {
+    const cached = readCachedAuthMe();
+    if (cached?.isAuthenticated && cached.user) {
+        if (cached.languageWeb && readAccountLocale() === null) {
+            storeAccountLocale({ locale: cached.languageWeb });
+        }
+        return cached;
+    }
+    const isRenderedSignedIn =
+        document.documentElement.getAttribute('data-user-authenticated') === 'true';
+    if (cached?.isConfirmed && !isRenderedSignedIn) return cached;
+
+    const snapshot = await fetchAuthMe();
+    if (snapshot.isAuthenticated || snapshot.isConfirmed) writeCachedAuthMe(snapshot);
+    return snapshot;
+}
+
+/**
+ * Whether the visitor is already known to be signed out, without waiting.
+ *
+ * @returns `true` only for a fresh, confirmed guest answer.
+ */
+export function isConfirmedGuest(): boolean {
+    const cached = readCachedAuthMe();
+    return (
+        cached !== null &&
+        !cached.isAuthenticated &&
+        cached.isConfirmed === true &&
+        document.documentElement.getAttribute('data-user-authenticated') !== 'true'
+    );
+}
+
+/**
+ * Updates the saved language inside a cached signed-in snapshot, so the next
+ * page does not read back the language the user just replaced.
+ *
+ * @param params.locale - The language now saved on the account.
+ */
+export function updateCachedAccountLocale({ locale }: { readonly locale: SupportedLocale }): void {
+    const cached = readCachedAuthMe();
+    if (cached?.isAuthenticated) writeCachedAuthMe({ ...cached, languageWeb: locale });
 }

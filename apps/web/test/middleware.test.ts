@@ -730,7 +730,7 @@ describe('middleware onRequest — Step 4 locale redirect preserves the query st
 
         expect(context.redirect).toHaveBeenCalledWith(
             '/es/?utm_source=newsletter&utm_campaign=verano',
-            301
+            302
         );
     });
 
@@ -751,7 +751,7 @@ describe('middleware onRequest — Step 4 locale redirect preserves the query st
 
         await onRequest(context as any, vi.fn());
 
-        expect(context.redirect).toHaveBeenCalledWith('/es/', 301);
+        expect(context.redirect).toHaveBeenCalledWith('/es/', 302);
     });
 });
 
@@ -1172,9 +1172,9 @@ describe('middleware onRequest — redirects carrying a query are no-store (HOS-
 
         const response = await onRequest(context as any, vi.fn());
 
-        expect(response?.status).toBe(301);
+        expect(response?.status).toBe(302);
         expect(response?.headers.get('location')).toBe('/es/?utm_source=x');
-        expect(response?.headers.get('cache-control')).toBe('no-store');
+        expect(response?.headers.get('cache-control')).toBe('private, no-store');
     });
 
     it('trailing-slash redirect: /alojamientos?utm_source=x keeps the query and answers no-store', async () => {
@@ -1208,7 +1208,6 @@ describe('middleware onRequest — redirects carrying a query are no-store (HOS-
     });
 
     it.each([
-        '/',
         '/alojamientos',
         '/es/blog/'
     ])('a query-less redirect (%s) carries no no-store', async (pathname) => {
@@ -1276,5 +1275,115 @@ describe('middleware onRequest — HOS-2277 /grupo/ is language-neutral', () => 
         await onRequest(context as any, vi.fn());
 
         expect(context.redirect).toHaveBeenCalledWith('/es/algo/grupo/abc/', 301);
+    });
+});
+
+describe('middleware language resolution (HOS-3226)', () => {
+    const next = () => vi.fn().mockResolvedValue(new Response('ok'));
+
+    /** Runs a GET for a pathname and returns the response. */
+    async function request({
+        pathname,
+        headers = {},
+        method = 'GET'
+    }: {
+        readonly pathname: string;
+        readonly headers?: Record<string, string>;
+        readonly method?: string;
+    }): Promise<Response> {
+        const context = createContext({ pathname });
+        const request = { method, headers: new Headers(headers) };
+        return (await onRequest({ ...context, request } as any, next())) as Response;
+    }
+
+    /** Signs the next requests in with this saved language. */
+    function signInWith(languageWeb: string | null): void {
+        parseSessionUserMock.mockResolvedValue({
+            id: 'u1',
+            name: 'Test User',
+            email: 'test@example.com',
+            roles: ['USER'],
+            permissions: [],
+            image: null,
+            mustChangePassword: false,
+            languageWeb
+        });
+    }
+
+    describe('the root', () => {
+        it.each([
+            ['a Portuguese browser (AC-6)', { 'accept-language': 'pt-BR,pt;q=0.9' }, '/pt/'],
+            ['an unsupported language (AC-6)', { 'accept-language': 'fr-FR' }, '/es/'],
+            ['no header (AC-6)', {}, '/es/'],
+            [
+                'the switcher choice over the browser (AC-8)',
+                { cookie: 'preferred_locale=en', 'accept-language': 'pt-BR' },
+                '/en/'
+            ]
+        ])('answers 302 for %s', async (_name, headers, location) => {
+            const response = await request({ pathname: '/', headers });
+            expect(response.status).toBe(302);
+            expect(response.headers.get('location')).toBe(location);
+        });
+
+        it('is never storable, varies by visitor and keeps the query (AC-7)', async () => {
+            const response = await request({ pathname: '/?utm_source=a&b=2' });
+            expect(response.headers.get('location')).toBe('/es/?utm_source=a&b=2');
+            expect(response.headers.get('cache-control')).toBe('private, no-store');
+            expect(response.headers.get('vary')).toBe('Accept-Language, Cookie');
+        });
+    });
+
+    it('keeps the fixed 301 to /es/ on every other URL without a language', async () => {
+        const response = await request({
+            pathname: '/alojamientos/',
+            headers: { cookie: 'preferred_locale=en', 'accept-language': 'pt-BR' }
+        });
+        expect(response.status).toBe(301);
+        expect(response.headers.get('location')).toBe('/es/alojamientos/');
+        expect(response.headers.get('vary')).toBeNull();
+    });
+
+    it('does not vary or redirect a URL that names its language', async () => {
+        const response = await request({
+            pathname: '/pt/',
+            headers: { cookie: 'preferred_locale=en', 'accept-language': 'es' }
+        });
+        expect(response.status).toBe(200);
+        // `Accept` is the Markdown negotiation (HOS-962), not the language.
+        expect(response.headers.get('vary') ?? '').not.toMatch(/Accept-Language|Cookie/);
+    });
+
+    describe('session-reading pages', () => {
+        it('moves an account to its saved language, query kept (AC-10)', async () => {
+            signInWith('es');
+            const response = await request({ pathname: '/pt/mi-cuenta/comercio/?vertical=venue' });
+            expect(response.status).toBe(302);
+            expect(response.headers.get('location')).toBe('/es/mi-cuenta/comercio/?vertical=venue');
+            expect(response.headers.get('cache-control')).toBe('private, no-store');
+        });
+
+        it.each([
+            ['the saved language', '/es/publicar/', 'es', 'GET'],
+            ['nothing saved', '/pt/publicar/', null, 'GET'],
+            ['a form POST', '/pt/publicar/', 'es', 'POST'],
+            ['the sign-in step', '/pt/auth/continuar/', 'es', 'GET'],
+            ['the sign-in page', '/pt/auth/signin/', 'es', 'GET']
+        ])('leaves %s alone', async (_name, pathname, languageWeb, method) => {
+            signInWith(languageWeb);
+            const response = await request({ pathname, method });
+            expect(response.headers.get('location') ?? '').not.toMatch(/^\/es\/(auth|publicar)/);
+        });
+
+        it.each([
+            'en',
+            'pt'
+        ])('lets a %s account open the Spanish-only pages without a loop (AC-12)', async (languageWeb) => {
+            signInWith(languageWeb);
+            const spanish = await request({ pathname: '/es/presentacion/' });
+            expect(spanish.status).toBe(200);
+            const translated = await request({ pathname: `/${languageWeb}/presentacion/` });
+            expect(translated.headers.get('location')).toBe('/es/presentacion/');
+        });
     });
 });

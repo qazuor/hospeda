@@ -6,8 +6,17 @@
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePhotoAltWarningGuard } from '@/components/host/editor/use-photo-alt-warning-guard';
+import { clearCachedAuthMe, writeCachedAuthMe } from '@/lib/auth-cache';
 import { __resetLeaveWarningRegistry } from '@/lib/forms/leave-warning-registry';
+import {
+    readAccountLocale,
+    readPreferredLocale,
+    rememberAccountLocale
+} from '@/lib/locale-preference';
+import { clearToasts, getToasts } from '@/store/toast-store';
 import { LanguageSwitcher } from '../../../../src/components/shared/preferences/LanguageSwitcher.client';
+import { buildAuthSnapshot } from '../../../helpers/auth-session';
+import { clearPreferredLocaleCookie } from '../../../helpers/visitor-language';
 
 const { showConfirmationDialogMock } = vi.hoisted(() => ({
     showConfirmationDialogMock: vi.fn<(options: unknown) => Promise<boolean>>()
@@ -17,9 +26,26 @@ vi.mock('@/lib/forms/show-confirmation-dialog', () => ({
     showConfirmationDialog: showConfirmationDialogMock
 }));
 
+const hardNavigateMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: hardNavigateMock }));
+vi.mock('@/lib/env', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/env')>()),
+    getApiUrl: () => 'https://api.test'
+}));
+
+/** A visitor `/auth/me` already confirmed as signed out. */
+function signInAsGuest(): void {
+    writeCachedAuthMe({ ...buildAuthSnapshot({ isAuthenticated: false }), isConfirmed: true });
+}
+
 describe('LanguageSwitcher', () => {
     beforeEach(() => {
         localStorage.clear();
+        sessionStorage.clear();
+        clearPreferredLocaleCookie();
+        hardNavigateMock.mockReset();
+        document.documentElement.removeAttribute('data-user-authenticated');
+        signInAsGuest();
     });
 
     afterEach(() => {
@@ -142,7 +168,7 @@ describe('LanguageSwitcher', () => {
         });
     });
 
-    it('persists the chosen locale to localStorage on click', () => {
+    it('remembers a guest choice in the cookie and lets the link navigate', () => {
         render(
             <LanguageSwitcher
                 locale="es"
@@ -157,7 +183,9 @@ describe('LanguageSwitcher', () => {
         document.addEventListener('click', preventNavigation);
         fireEvent.click(link);
         document.removeEventListener('click', preventNavigation);
-        expect(localStorage.getItem('preferredLocale')).toBe('en');
+        expect(readPreferredLocale()).toBe('en');
+        expect(localStorage.getItem('preferredLocale')).toBeNull();
+        expect(hardNavigateMock).not.toHaveBeenCalled();
     });
 
     it('dispatches a preferences:change event when a non-active locale is clicked', () => {
@@ -201,6 +229,93 @@ describe('LanguageSwitcher', () => {
         window.removeEventListener('preferences:change', listener);
     });
 
+    describe('signed in (HOS-3226, 6.7)', () => {
+        const fetchMock = vi.fn();
+
+        beforeEach(() => {
+            clearToasts();
+            fetchMock.mockReset();
+            vi.stubGlobal('fetch', fetchMock);
+            rememberAccountLocale({ locale: 'es' });
+            writeCachedAuthMe(buildAuthSnapshot({ isAuthenticated: true, id: 'u1' }));
+            window.history.replaceState(null, '', '/es/destinos/?a=1#mapa');
+            render(
+                <LanguageSwitcher
+                    locale="es"
+                    currentPath="/es/destinos/"
+                />
+            );
+        });
+
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            window.history.replaceState(null, '', '/');
+        });
+
+        const clickEnglish = () =>
+            fireEvent.click(screen.getByRole('link', { name: 'EN English' }));
+
+        it('navigates only after the account accepted the language (AC-11)', async () => {
+            let release: (value: Response) => void = () => undefined;
+            fetchMock.mockReturnValue(
+                new Promise<Response>((resolve) => {
+                    release = resolve;
+                })
+            );
+
+            // `false` means the default action (following the link) was prevented.
+            expect(clickEnglish()).toBe(false);
+            await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+            clickEnglish();
+            expect(hardNavigateMock).not.toHaveBeenCalled();
+            expect(readAccountLocale()).toBe('es');
+
+            release(new Response('{}'));
+            await waitFor(() =>
+                expect(hardNavigateMock).toHaveBeenCalledExactlyOnceWith({
+                    href: '/en/destinos/?a=1#mapa'
+                })
+            );
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+            expect(url).toBe('https://api.test/api/v1/protected/users/u1');
+            expect(JSON.parse(init.body as string)).toEqual({ settings: { languageWeb: 'en' } });
+            expect(readAccountLocale()).toBe('en');
+            expect(readPreferredLocale()).toBe('en');
+        });
+
+        it.each([
+            ['the API refuses', () => Promise.resolve(new Response('{}', { status: 500 }))],
+            ['the network fails', () => Promise.reject(new Error('down'))]
+        ])('shows an error and stays when %s', async (_name, answer) => {
+            fetchMock.mockImplementation(answer);
+            clickEnglish();
+            await waitFor(() => expect(getToasts()).toHaveLength(1));
+            expect(getToasts()[0]).toMatchObject({
+                type: 'error',
+                message: 'No pudimos guardar el idioma en tu cuenta. Intentá de nuevo.'
+            });
+            expect(hardNavigateMock).not.toHaveBeenCalled();
+            expect(readAccountLocale()).toBe('es');
+        });
+
+        it('treats an unanswered session as signed in when an account language is stored', async () => {
+            clearCachedAuthMe();
+            fetchMock.mockRejectedValue(new Error('down'));
+            clickEnglish();
+            await waitFor(() => expect(getToasts()).toHaveLength(1));
+            expect(hardNavigateMock).not.toHaveBeenCalled();
+        });
+
+        it('waits for a session it does not know yet, then follows a guest', async () => {
+            clearCachedAuthMe();
+            fetchMock.mockResolvedValue(Response.json({ data: { isAuthenticated: false } }));
+            clickEnglish();
+            await waitFor(() => expect(hardNavigateMock).toHaveBeenCalledTimes(1));
+            expect(readPreferredLocale()).toBe('en');
+        });
+    });
+
     describe('on the Fotos page with photos missing alt text (HOS-2032)', () => {
         const mountGuard = (): void => {
             renderHook(() =>
@@ -224,6 +339,7 @@ describe('LanguageSwitcher', () => {
         beforeEach(() => {
             showConfirmationDialogMock.mockReset();
             window.sessionStorage.clear();
+            signInAsGuest();
             __resetLeaveWarningRegistry();
             // jsdom cannot navigate; swallow the default action of the replayed click.
             document.addEventListener('click', swallowNavigation);
@@ -252,7 +368,7 @@ describe('LanguageSwitcher', () => {
             fireEvent.click(screen.getByRole('link', { name: 'EN English' }));
             await waitFor(() => expect(showConfirmationDialogMock).toHaveBeenCalledTimes(1));
 
-            expect(localStorage.getItem('preferredLocale')).toBeNull();
+            expect(readPreferredLocale()).toBeNull();
         });
 
         it('persists the locale once the host confirms leaving', async () => {
@@ -267,7 +383,7 @@ describe('LanguageSwitcher', () => {
 
             fireEvent.click(screen.getByRole('link', { name: 'EN English' }));
 
-            await waitFor(() => expect(localStorage.getItem('preferredLocale')).toBe('en'));
+            await waitFor(() => expect(readPreferredLocale()).toBe('en'));
             expect(showConfirmationDialogMock).toHaveBeenCalledTimes(1);
         });
     });
