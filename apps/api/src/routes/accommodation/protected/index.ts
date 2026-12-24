@@ -8,6 +8,7 @@
  */
 import { createRouter } from '../../../utils/create-app';
 import { ownerAccommodationLocationRoutes } from '../../listing-location/index';
+import { ownerAccommodationPreviewLinkRoutes } from '../../listing-preview/protected/index';
 import { ownerAccommodationTranslationRoutes } from '../../listing-translations/index';
 import { protectedAccommodationReviewRoutes } from '../reviews/protected/index.js';
 import { addFaqRoute } from './addFaq';
@@ -120,6 +121,9 @@ app.route('/', protectedAccommodationEngagementStatsRoute);
 // defensive reason as the media routes below.
 app.route('/', protectedGetAccommodationQrSheetRoute);
 app.route('/', protectedGetAccommodationQrCodeRoute);
+
+// GET/POST/DELETE /:id/preview-link - secret link to an unpublished listing (HOS-354)
+app.route('/', ownerAccommodationPreviewLinkRoutes);
 
 // GET /:id/sections - Section and trait availability for the owner (HOS-1809)
 app.route('/', protectedGetAccommodationSectionStatesRoute);

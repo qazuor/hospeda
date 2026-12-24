@@ -253,7 +253,9 @@ export function applyCacheHeaders({
     readonly cacheClass: CacheClass;
     readonly tags: CacheTagList;
 }): AppliedCacheHeaders {
-    if (!cacheable) {
+    // HOS-354: the preview of an unpublished listing renders through the real detail
+    // page, which declares itself cacheable. It never may be.
+    if (!cacheable || locals.listingPreview !== undefined) {
         headers.set('Cache-Control', LISTING_PRIVATE_CONTROL);
         return { cacheControl: LISTING_PRIVATE_CONTROL, cacheable: false, tagCount: 0 };
     }

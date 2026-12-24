@@ -1345,6 +1345,28 @@ describe('parseSessionUser — /auth/me (HOS-296)', () => {
         });
     });
 
+    it.each([
+        [{ name: 'Ana', email: 'a@test', expiresAt: '2026-12-24T12:00:00.000Z' }, true],
+        [null, false]
+    ])('carries the stay of an operator (HOS-354): %o', async (actingAs, inside) => {
+        mockAuthMe({
+            data: {
+                actor: { id: 'u1', name: 'Ana', email: 'a@test', roles: ['USER'] },
+                isAuthenticated: true,
+                languageWeb: 'pt',
+                actingAs
+            }
+        });
+
+        const user = await parseSessionUser({ cookieHeader: COOKIE });
+
+        expect(user?.actingAs).toEqual(
+            inside ? { expiresAt: '2026-12-24T12:00:00.000Z' } : undefined
+        );
+        // HOS-3226: the middleware moves pages to this language, and it is the customer's.
+        expect(user?.languageWeb).toBe(inside ? null : 'pt');
+    });
+
     it('carries ownsPartner from the payload onto the session user (HOS-2551)', async () => {
         mockAuthMe({
             data: {

@@ -23,6 +23,7 @@ const amenityService = new AmenityService({ logger: apiLogger });
  */
 export const protectedCreateAmenityRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Create amenity',
     description: 'Creates a new amenity. Requires AMENITY_CREATE permission.',

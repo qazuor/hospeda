@@ -25,6 +25,7 @@ const eventOrganizerService = new EventOrganizerService({ logger: apiLogger });
  */
 export const protectedUpdateEventOrganizerRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Update event organizer',
     description:

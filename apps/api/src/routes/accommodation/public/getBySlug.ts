@@ -11,8 +11,9 @@ import {
     rAccommodationFeature,
     users
 } from '@repo/db';
-import { AccommodationPublicSchema } from '@repo/schemas';
+import { type Accommodation, AccommodationPublicSchema } from '@repo/schemas';
 import { AccommodationService, ServiceError } from '@repo/service-core';
+import type { RehydratedEffectiveSet } from '@repo/verticals';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -176,6 +177,64 @@ async function fetchFaqs(accommodationId: string) {
 }
 
 /**
+ * Builds the public detail payload of one accommodation: relations, owner-effective
+ * gating and derived fields. The caller has already decided the listing may be
+ * read. Shared by this public route and the preview link read (HOS-354), so both
+ * show the same thing.
+ *
+ * @param args.accommodation - The listing row as the service returned it.
+ * @param args.onEffectiveSetFailure - Called when the owner's grants cannot be read.
+ * @param args.previewSet - Only the preview of a DRAFT passes it; see `readOwnerEffectiveSets`.
+ */
+export async function buildPublicAccommodationDetail(args: {
+    readonly accommodation: Accommodation;
+    readonly onEffectiveSetFailure: () => void;
+    readonly previewSet?: RehydratedEffectiveSet;
+}) {
+    // HOS-929: the public `isFeatured` is derived from `featuredByEntitlement`
+    // (the only featuring source since HOS-1419); the raw column itself is
+    // stripped by the public schema (never in its pick).
+    const accommodation = {
+        ...args.accommodation,
+        isFeatured: resolvePublicIsFeatured(args.accommodation)
+    };
+    const [gated] = await projectPublicAccommodations({
+        listings: [accommodation],
+        onEffectiveSetFailure: args.onEffectiveSetFailure,
+        previewSet: args.previewSet
+    });
+    const filteredAccommodation = gated as typeof accommodation;
+
+    // Fetch related data in parallel
+    const [owner, amenitiesData, featuresData, faqsData, hostedVideo] = await Promise.all([
+        filteredAccommodation.ownerId
+            ? fetchOwner(filteredAccommodation.ownerId)
+            : Promise.resolve(null),
+        fetchAmenities(filteredAccommodation.id),
+        fetchFeatures(filteredAccommodation.id),
+        fetchFaqs(filteredAccommodation.id),
+        // HOS-2033: owner-gated and approval-gated own MP4.
+        resolvePublicHostedVideo({
+            accommodationId: filteredAccommodation.id,
+            ownerId: filteredAccommodation.ownerId
+        })
+    ]);
+
+    return {
+        ...filteredAccommodation,
+        createdAt:
+            filteredAccommodation.createdAt instanceof Date
+                ? filteredAccommodation.createdAt.toISOString()
+                : filteredAccommodation.createdAt,
+        owner: owner ?? undefined,
+        amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
+        features: featuresData.length > 0 ? featuresData : undefined,
+        faqs: faqsData.length > 0 ? faqsData : undefined,
+        hostedVideo
+    };
+}
+
+/**
  * GET /api/v1/public/accommodations/slug/:slug
  * Get accommodation by slug - Public endpoint
  */
@@ -210,46 +269,10 @@ export const publicGetAccommodationBySlugRoute = createPublicRoute({
             return null;
         }
 
-        // HOS-929: the public `isFeatured` is derived from `featuredByEntitlement`
-        // (the only featuring source since HOS-1419); the raw column itself is
-        // stripped by the public schema (never in its pick).
-        const accommodation = {
-            ...result.data,
-            isFeatured: resolvePublicIsFeatured(result.data)
-        };
-        const [gated] = await projectPublicAccommodations({
-            listings: [accommodation],
+        return buildPublicAccommodationDetail({
+            accommodation: result.data,
             onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
         });
-        const filteredAccommodation = gated as typeof accommodation;
-
-        // Fetch related data in parallel
-        const [owner, amenitiesData, featuresData, faqsData, hostedVideo] = await Promise.all([
-            filteredAccommodation.ownerId
-                ? fetchOwner(filteredAccommodation.ownerId)
-                : Promise.resolve(null),
-            fetchAmenities(filteredAccommodation.id),
-            fetchFeatures(filteredAccommodation.id),
-            fetchFaqs(filteredAccommodation.id),
-            // HOS-2033: owner-gated and approval-gated own MP4.
-            resolvePublicHostedVideo({
-                accommodationId: filteredAccommodation.id,
-                ownerId: filteredAccommodation.ownerId
-            })
-        ]);
-
-        return {
-            ...filteredAccommodation,
-            createdAt:
-                filteredAccommodation.createdAt instanceof Date
-                    ? filteredAccommodation.createdAt.toISOString()
-                    : filteredAccommodation.createdAt,
-            owner: owner ?? undefined,
-            amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
-            features: featuresData.length > 0 ? featuresData : undefined,
-            faqs: faqsData.length > 0 ? faqsData : undefined,
-            hostedVideo
-        };
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

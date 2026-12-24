@@ -93,6 +93,7 @@ export async function handleUpdateReply(
  */
 export const protectedCreateReplyRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/reviews/{id}/reply',
     summary: 'Answer a review of your listing',
     description:
@@ -116,6 +117,7 @@ export const protectedCreateReplyRoute = createProtectedRoute({
  */
 export const protectedUpdateReplyRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'CONFIRM',
     path: '/replies/{id}',
     summary: 'Edit your own reply',
     description:

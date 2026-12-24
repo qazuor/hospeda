@@ -64,6 +64,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedAddExperienceFeaturedMediaRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/media/featured',
     summary: 'Upload the experience listing cover image',
     description:

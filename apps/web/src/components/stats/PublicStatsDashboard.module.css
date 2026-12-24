@@ -1,0 +1,224 @@
+/* Public stats dashboard island (HOS-3217). CSS Modules only, no Tailwind. */
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.filters {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: flex-end;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-body-sm);
+    color: var(--core-muted-foreground);
+}
+
+.select {
+    min-height: 2.5rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--core-card);
+    color: var(--core-foreground);
+    font-family: var(--font-sans);
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    font-size: var(--text-body-sm);
+    color: var(--core-muted-foreground);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: var(--space-4);
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--core-card);
+    break-inside: avoid;
+}
+
+.cardTitle {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    color: var(--core-foreground);
+}
+
+.help {
+    margin: 0;
+    font-size: var(--text-body-sm);
+    color: var(--core-muted-foreground);
+}
+
+.value {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--brand-primary);
+}
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--text-body-sm);
+    color: var(--core-foreground);
+}
+
+.rowShare {
+    grid-column: 1 / -1;
+    height: 0.4rem;
+    border-radius: var(--radius-pill);
+    background: var(--border);
+    overflow: hidden;
+}
+
+.rowShareFill {
+    display: block;
+    height: 100%;
+    background: var(--brand-primary);
+}
+
+.chart {
+    width: 100%;
+    height: auto;
+}
+
+.line {
+    stroke: var(--brand-primary);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.bar {
+    fill: var(--brand-primary);
+}
+
+.barLabel,
+.markerText {
+    font-size: 8px;
+    fill: var(--core-muted-foreground);
+}
+
+.marker {
+    stroke: var(--brand-accent);
+    stroke-width: 1;
+    stroke-dasharray: 3 2;
+}
+
+.notice {
+    padding: var(--space-3) var(--space-4);
+    border-left: 3px solid var(--brand-accent);
+    background: var(--core-card);
+    font-size: var(--text-body-sm);
+    color: var(--core-foreground);
+}
+
+.state {
+    padding: var(--space-8, 2rem) var(--space-4);
+    text-align: center;
+    color: var(--core-muted-foreground);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 var(--space-5);
+    border: 1px solid var(--brand-primary);
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--brand-primary);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.buttonPrimary {
+    background: var(--brand-primary);
+    color: #fff;
+}
+
+.printOnly {
+    display: none;
+}
+
+.printScope {
+    break-before: page;
+}
+
+.printScope:first-child {
+    break-before: auto;
+}
+
+.printScopeTitle {
+    font-family: var(--font-heading);
+    font-size: 1.3rem;
+    margin: 0 0 var(--space-3);
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 14mm;
+    }
+
+    .screenOnly,
+    .filters,
+    .actions {
+        display: none !important;
+    }
+
+    .printOnly {
+        display: block;
+    }
+
+    .card {
+        border-color: #999;
+        background: #fff;
+        color: #000;
+    }
+
+    .value {
+        color: #000;
+    }
+}

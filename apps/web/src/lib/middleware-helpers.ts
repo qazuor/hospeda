@@ -625,6 +625,12 @@ export interface SessionUser {
      * reasoning and same fail-closed default as `ownsHostTradeListing`.
      */
     readonly ownsPartner: boolean;
+    /**
+     * Set when an operator is inside this customer's account (HOS-354), from the
+     * top-level `actingAs` of `/auth/me`. Everything else here is then the
+     * CUSTOMER's, so the personal gates (password, profile completion) do not apply.
+     */
+    readonly actingAs?: { readonly expiresAt: string };
 }
 
 /**
@@ -775,6 +781,7 @@ export async function parseSessionUser({
                         ownsPartner?: boolean;
                         // HOS-3226: same placement; `null` = never chosen.
                         languageWeb?: string | null;
+                        actingAs?: { readonly expiresAt?: string } | null;
                     };
                 };
 
@@ -813,9 +820,15 @@ export async function parseSessionUser({
                     // account may not own.
                     ownsHostTradeListing: data?.data?.ownsHostTradeListing === true,
                     ownsPartner: data?.data?.ownsPartner === true,
-                    languageWeb: isLocaleValue(data?.data?.languageWeb)
-                        ? data.data.languageWeb
-                        : null
+                    // HOS-354: inside a customer's account the saved language is
+                    // the customer's, and the page belongs to the operator.
+                    languageWeb:
+                        !data?.data?.actingAs && isLocaleValue(data?.data?.languageWeb)
+                            ? data.data.languageWeb
+                            : null,
+                    ...(data?.data?.actingAs?.expiresAt
+                        ? { actingAs: { expiresAt: data.data.actingAs.expiresAt } }
+                        : {})
                 };
             } catch {
                 span?.setStatus({ code: 2, message: 'internal_error' });

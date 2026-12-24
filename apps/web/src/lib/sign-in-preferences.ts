@@ -3,7 +3,8 @@
  * @description The one place that decides which language and theme a sign-in
  * ends with (HOS-3226, sections 6.2 and 6.4). `/auth/continuar/` runs it for
  * every flow that leaves the page; the partner claim forms, which sign in
- * without leaving it, call {@link applySessionPreferences}.
+ * without leaving it, call {@link applySessionPreferences}. An operator inside a
+ * customer's account (HOS-354) goes through neither.
  *
  * - Saved on the account: that value wins.
  * - Nothing saved, language: what a guest picked, then the browser, then the
@@ -16,7 +17,12 @@
  */
 
 import { readAccountPreferences, saveAccountPreferences } from '@/lib/account-preferences-api';
-import { clearCachedAuthMe, resolveSession, updateCachedAccountLocale } from '@/lib/auth-cache';
+import {
+    clearCachedAuthMe,
+    preferenceOwnerId,
+    resolveSession,
+    updateCachedAccountLocale
+} from '@/lib/auth-cache';
 import type { SupportedLocale } from '@/lib/i18n';
 import { readGuestLocaleChoice, rememberAccountLocale } from '@/lib/locale-preference';
 import { applySignInThemeChoice, readStoredThemeChoice } from '@/lib/theme';
@@ -88,9 +94,10 @@ export async function applySessionPreferences({
     try {
         clearCachedAuthMe();
         const session = await resolveSession();
-        if (!session.user) return;
+        const userId = preferenceOwnerId(session);
+        if (!userId) return;
         await applySignInPreferences({
-            userId: session.user.id,
+            userId,
             pageLocale,
             knownLocale: session.languageWeb
         });

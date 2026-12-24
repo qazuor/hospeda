@@ -2141,7 +2141,8 @@
             "owner": "Titular da conta",
             "admin": "Administração",
             "job": "Processo automático",
-            "provider": "Provedor de pagamentos"
+            "provider": "Provedor de pagamentos",
+            "delegate": "Equipe, a partir da conta do titular"
         },
         "outcomes": {
             "OPENED": "Marca aberta",

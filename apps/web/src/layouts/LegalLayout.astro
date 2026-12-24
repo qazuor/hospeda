@@ -12,6 +12,7 @@ import BaseLayout from './BaseLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { ChevronDownIcon } from '@repo/icons';
+import { TrackingModeNotice } from '@/components/legal/TrackingModeNotice.client';
 
 /**
  * Resolved article copy and optional supplementary paragraphs or links.
@@ -29,6 +30,11 @@ export interface LegalArticle {
     readonly table?: { readonly columns: readonly string[]; readonly rows: readonly (readonly string[])[] };
     readonly links?: readonly { readonly href: string; readonly label: string }[];
     readonly managePreferences?: string;
+    /**
+     * Analytics tracking mode paragraph (HOS-3216). The server renders `neutral`
+     * (true in both modes); the island swaps in the text of the mode in force.
+     */
+    readonly trackingNotice?: { readonly neutral: string; readonly consent: string; readonly all: string };
 }
 
 interface Props {
@@ -68,9 +74,9 @@ const updatedLabel = lastUpdated ? new Intl.DateTimeFormat(locale, { dateStyle: 
 		canonical={canonicalUrl}
 	/>
 	<slot name="head-extra" slot="head" />
-	{showToc && <FAQPageJsonLd slot="head" sections={articles.map(({ heading, body, bullets, table }) => ({
+	{showToc && <FAQPageJsonLd slot="head" sections={articles.map(({ heading, body, bullets, table, trackingNotice }) => ({
 		heading,
-		body: [body, ...(bullets ?? []), ...(table?.rows.map((row) => row.join(' — ')) ?? [])].join('\n')
+		body: [trackingNotice?.neutral, body, ...(bullets ?? []), ...(table?.rows.map((row) => row.join(' — ')) ?? [])].filter(Boolean).join('\n')
 	}))} />}
 
 	<!-- Page header -->
@@ -109,9 +115,10 @@ const updatedLabel = lastUpdated ? new Intl.DateTimeFormat(locale, { dateStyle: 
 			)}
 			<div class="legal-prose">
 				<slot />
-				{articles.map(({ id, heading, body, bullets, table, links, managePreferences }, index) => (
+				{articles.map(({ id, heading, body, bullets, table, links, managePreferences, trackingNotice }, index) => (
 					<section id={id} class="legal-article">
 						<h2>{index + 1}. {heading}</h2>
+						{trackingNotice && <TrackingModeNotice client:idle {...trackingNotice} />}
 						<p>{body}</p>
 						{bullets && <ul>{bullets.map((bullet) => <li>{bullet}</li>)}</ul>}
 						{table && <table aria-label={heading}>

@@ -11,6 +11,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mail = vi.hoisted(() => ({
+    sendClaimLinkInstead: vi.fn(async () => false),
     sendAppEmail: vi.fn(async () => ({ success: true })),
     template: vi.fn((props: { name: string; resetUrl: string }) => props)
 }));
@@ -34,6 +35,12 @@ vi.mock('@repo/email', async (importOriginal) => ({
     createEmailClient: vi.fn(() => ({})),
     RESET_PASSWORD_EMAIL_SUBJECT: 'reset',
     ResetPasswordTemplate: mail.template
+}));
+vi.mock('../../src/lib/auth-unclaimed-guard', () => ({
+    accountCreateBefore: vi.fn(),
+    assertAccountClaimed: vi.fn(),
+    resumeInterruptedClaim: vi.fn(),
+    sendClaimLinkInstead: mail.sendClaimLinkInstead
 }));
 vi.mock('../../src/utils/email-sender', () => ({ sendAppEmail: mail.sendAppEmail }));
 
@@ -104,6 +111,23 @@ describe('sendResetPassword link (HOS-2766)', () => {
         expect(await sentLink(baUrl(`${SITE}/es/auth/reset-password/`))).toBe(
             `${SITE}/es/auth/reset-password?token=tok-9`
         );
+    });
+
+    it('HOS-354 AC-29: an account nobody claimed gets its claim link and no reset link', async () => {
+        mail.sendClaimLinkInstead.mockResolvedValueOnce(true);
+        const { sendResetPassword } = buildBaseAuthOptions(webInput).emailAndPassword;
+
+        await sendResetPassword?.({
+            user: { id: 'u1', email: 'marta@example.com', name: 'Marta' },
+            token: 'tok-9',
+            url: baUrl(`${SITE}/es/auth/reset-password/`)
+        });
+        await vi.waitFor(() =>
+            expect(mail.sendClaimLinkInstead).toHaveBeenLastCalledWith({ userId: 'u1' })
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(mail.sendAppEmail).not.toHaveBeenCalled();
     });
 
     it('drops a callback on a foreign origin', async () => {

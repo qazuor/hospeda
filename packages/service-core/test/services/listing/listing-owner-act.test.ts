@@ -36,12 +36,16 @@ import {
     recordListingSubEntityEdit
 } from '../../../src/services/listing/listing-owner-act';
 import type { Actor, ServiceContext } from '../../../src/types';
-import { runWithAdministrativeAuthorization } from '../../../src/utils/administrative-authorization';
+import {
+    runWithAdministrativeAuthorization,
+    runWithForeignEditRecord
+} from '../../../src/utils/administrative-authorization';
 import {
     _resetCorrelationIdResolver,
     resolveServiceCorrelationId,
     setCorrelationIdResolver
 } from '../../../src/utils/correlation';
+import { runWithDelegatedActor } from '../../../src/utils/delegated-actor';
 import { domainEventModelDouble, FAKE_SERVICE_TX } from '../../helpers/owner-act-doubles';
 
 const OWNER_ID = '00000000-0000-4000-a000-000000000001';
@@ -345,5 +349,80 @@ describe('resolveServiceCorrelationId', () => {
 
         _resetCorrelationIdResolver();
         expect(resolveServiceCorrelationId({}).correlationId).toMatch(UUID_RE);
+    });
+});
+
+describe('an operator inside the owner account (HOS-354)', () => {
+    const edit = (editor: Actor, ownerId: string) =>
+        recordListingSubEntityEdit({
+            entityType: 'venue',
+            listing: { id: LISTING_ID, ownerId },
+            actor: editor,
+            field: 'menu'
+        });
+
+    it('records the operator as a delegate, never the owner', async () => {
+        await runWithDelegatedActor({
+            delegatedActor: { operatorId: OTHER_ID, subjectId: OWNER_ID },
+            run: () => edit(actor(OWNER_ID), OWNER_ID)
+        });
+
+        expect(domainEventModelDouble.writes).toHaveLength(1);
+        expect(domainEventModelDouble.writes[0]).toMatchObject({
+            actorId: OTHER_ID,
+            actorType: 'delegate',
+            changes: [{ field: 'menu' }]
+        });
+    });
+
+    it('keeps the owner when the scope names another account', async () => {
+        await runWithDelegatedActor({
+            delegatedActor: { operatorId: OTHER_ID, subjectId: LISTING_ID },
+            run: () => edit(actor(OWNER_ID), OWNER_ID)
+        });
+
+        expect(domainEventModelDouble.writes[0]).toMatchObject({
+            actorId: OWNER_ID,
+            actorType: 'owner'
+        });
+    });
+});
+
+describe('action 15 through a web route (HOS-354 AC-21)', () => {
+    const edit = (editor: Actor, ownerId = OWNER_ID) =>
+        recordListingSubEntityEdit({
+            entityType: 'experience',
+            listing: { id: LISTING_ID, ownerId },
+            actor: editor,
+            field: 'faqs'
+        });
+
+    it('leaves the admin event and sends no email', async () => {
+        const result = await runWithForeignEditRecord({
+            subjectId: OWNER_ID,
+            run: () => edit(admin15)
+        });
+
+        expect(result).toEqual({ recorded: true });
+        expect(domainEventModelDouble.writes).toHaveLength(1);
+        expect(domainEventModelDouble.writes[0]).toMatchObject({
+            actorId: OTHER_ID,
+            actorType: 'admin',
+            changes: [{ field: 'faqs' }]
+        });
+        expect(outbox.calls).toHaveLength(0);
+    });
+
+    it.each([
+        ['another owner', admin15, LISTING_ID],
+        ['an actor without the permission of action 15', actor(OTHER_ID), OWNER_ID]
+    ])('writes nothing for %s', async (_case, editor, ownerId) => {
+        const result = await runWithForeignEditRecord({
+            subjectId: OWNER_ID,
+            run: () => edit(editor, ownerId)
+        });
+
+        expect(result).toEqual({ recorded: false });
+        expect(domainEventModelDouble.writes).toHaveLength(0);
     });
 });

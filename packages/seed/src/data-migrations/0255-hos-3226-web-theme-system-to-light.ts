@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Data migration: 0252-hos-3226-web-theme-system-to-light
+ * Data migration: 0255-hos-3226-web-theme-system-to-light
  *
  * HOS-3226 (owner decision D-4): stored web themes of `system` become `light`
  * once. `system` was mostly an invented value: `UserSettingsSchema` defaulted
@@ -32,7 +32,7 @@ import { sql, users } from '@repo/db';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 export const meta = {
-    name: '0252-hos-3226-web-theme-system-to-light',
+    name: '0255-hos-3226-web-theme-system-to-light',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];

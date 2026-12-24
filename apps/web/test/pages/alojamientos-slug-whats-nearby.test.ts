@@ -41,7 +41,7 @@ describe('[slug].astro — WhatsNearbySection wiring (HOS-145 T-009)', () => {
         // Mirrors the activePromos/extractItems graceful-degradation pattern:
         // Promise.allSettled + extractItems() never throws and defaults to [].
         expect(slugPageSrc).toContain(
-            'const nearbyPois = extractItems(nearbyPoisResult) as unknown as NearbyPoi[];'
+            'const nearbyPois = preview?.nearbyPois ?? (extractItems(nearbyPoisResult) as unknown as NearbyPoi[]);'
         );
     });
 

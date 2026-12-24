@@ -61,6 +61,10 @@ import { DEFAULT_LOCALE, isValidLocale } from './lib/i18n';
 import { initIconSprite } from './lib/icon-sprite';
 import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
+import {
+    applyListingPreviewHeaders,
+    isListingPreviewPath
+} from './lib/listing-preview/listing-preview-headers';
 import { isAccountLocaleExempt, localizePath } from './lib/locale-exemptions';
 import { answerMarkdownNotFound } from './lib/markdown-export/markdown-not-found';
 import {
@@ -552,8 +556,11 @@ async function runMiddlewarePipeline(
         //   - The cambiar-contrasena page itself (prevents redirect loop).
         //   - Auth routes (signout must always work).
         // Fail-open: if mustChangePassword is missing/false, pass through.
+        // HOS-354: an operator inside the account cannot answer this gate or the
+        // next one for the customer, so neither applies to them.
         if (
             user &&
+            !user.actingAs &&
             user.mustChangePassword === true &&
             isProtectedRoute({ path }) &&
             !isChangePasswordRoute({ path }) &&
@@ -579,6 +586,7 @@ async function runMiddlewarePipeline(
         // are never caught in a redirect loop.
         const guardApplies =
             user &&
+            !user.actingAs &&
             (isProtectedRoute({ path }) ||
                 isProfileCompletionRequiredSessionOptionalRoute({ path }));
 
@@ -876,6 +884,13 @@ async function runMiddlewarePipeline(
     // (`no-store` is not edge-cacheable). 410 keeps its own semantics (HOS-562).
     if (response.status === 404) {
         response.headers.set('Cache-Control', NO_STORE_CONTROL);
+    }
+
+    // Step 11c (HOS-354): the preview of an unpublished listing is reachable only with
+    // its secret link: never stored, never indexed, and the link never travels in a
+    // `Referer`. `/preview/` misses are covered by the path, so a dead link says the same.
+    if (context.locals.listingPreview !== undefined || isListingPreviewPath({ path })) {
+        applyListingPreviewHeaders({ headers: response.headers });
     }
 
     if (context.locals.cacheTags.size > 0) {

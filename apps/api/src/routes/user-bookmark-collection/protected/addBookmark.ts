@@ -22,6 +22,7 @@ const collectionService = new UserBookmarkCollectionService({ logger: apiLogger 
 
 export const addBookmarkToCollectionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/bookmarks/{bookmarkId}',
     summary: 'Add bookmark to collection',
     description:

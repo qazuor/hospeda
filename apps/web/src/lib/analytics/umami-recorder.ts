@@ -124,6 +124,13 @@ function findTrackerTarget(): TrackerTarget | null {
     return { origin: new URL(config.scriptUrl).origin, websiteId: config.websiteId };
 }
 
+/**
+ * HOS-3216 lock: the recorder ALWAYS needs the visitor's own consent, in both
+ * tracking modes. It deliberately reads the consent directly and never asks
+ * `isAnalyticsAllowed()` (`tracking-mode.ts`), which is also true in `all` mode
+ * without consent. Pinned by the `all` cases of `umami-recorder.test.ts` and by
+ * `analytics-permission.guard.test.ts`.
+ */
 function consentGranted(): boolean {
     return getConsent()?.analytics === true;
 }

@@ -43,6 +43,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedReorderFaqsRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/faqs/reorder',
     summary: 'Reorder FAQs on accommodation (owner)',
     description:

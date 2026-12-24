@@ -34,6 +34,7 @@ const ONE_HOUR_MS = 3_600_000;
 /** POST /guest-list-entries: sign up to one date of an event's list. */
 export const protectedRegisterGuestListEntryRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Sign up to the guest list of a venue event',
     description:
@@ -82,6 +83,7 @@ export const protectedListMyGuestListEntriesRoute = createProtectedRoute({
 /** POST /me/guest-list-entries/{id}/cancel: cancel one of my entries. */
 export const protectedCancelMyGuestListEntryRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/cancel',
     summary: 'Cancel my guest list entry',
     description:

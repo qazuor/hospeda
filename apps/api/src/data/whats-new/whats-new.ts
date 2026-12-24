@@ -164,6 +164,42 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5443
+    {
+        id: '2026-12-23-notify-me-only-when-it-can-arrive',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: '«Avisame» aparece solo cuando el aviso te puede llegar',
+            en: '«Notify me» only appears when the reminder can reach you',
+            pt: '«Me avise» só aparece quando o aviso pode chegar'
+        },
+        body: {
+            es: 'Si ya es muy tarde para recordarte un evento, la ficha del local te lo dice en lugar de ofrecerte «Avisame», y un aviso que ya no se va a poder enviar deja de mostrarse como «Te avisamos». Tampoco aparece en los locales que no envían avisos.',
+            en: "If it is too late to remind you about an event, the venue's page tells you so instead of offering «Notify me», and a reminder that can no longer be sent stops showing as «We'll notify you». It does not appear for venues that do not send reminders either.",
+            pt: 'Se já for tarde demais para lembrar você de um evento, a página do local avisa em vez de oferecer «Me avise», e um aviso que não poderá mais ser enviado deixa de aparecer como «Vamos te avisar». Ele também não aparece nos locais que não enviam avisos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5464
+    {
+        id: '2026-12-24-addons-you-no-longer-need',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Te mostramos los complementos que ya no te sirven',
+            en: 'We show you the add-ons you no longer need',
+            pt: 'Mostramos os complementos que você não precisa mais'
+        },
+        body: {
+            es: 'En Mi cuenta → Complementos aparece «Complementos que ya no te sirven»: los packs que tu plan ya incluye o que tu rubro no usa, cada uno con su motivo y un botón para darlo de baja. No cancelamos nada solos: vos decidís.',
+            en: 'In My account → Add-ons you now see «Add-ons that no longer help you»: the packs your plan already includes or your business type does not use, each with its reason and a button to withdraw it. We never cancel anything on our own: it is your call.',
+            pt: 'Em Minha conta → Complementos aparece «Complementos que você não precisa mais»: os pacotes que seu plano já inclui ou que seu ramo não usa, cada um com o motivo e um botão para cancelá-lo. Não cancelamos nada sozinhos: a decisão é sua.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5460
     {
         id: '2026-12-24-destination-hard-delete-ok',

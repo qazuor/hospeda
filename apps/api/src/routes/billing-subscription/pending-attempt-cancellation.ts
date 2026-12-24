@@ -20,6 +20,7 @@ import { beforeCancelNotice } from './before-cancel-notice';
 /** Cancel the authenticated person's pending signup or plan-change attempt (S40). */
 export const protectedPendingAttemptCancellationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{subscriptionId}/pending-attempt-cancellation',
     summary: 'Cancel own pending signup or plan-change attempt',
     description:

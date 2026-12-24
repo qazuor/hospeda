@@ -48,8 +48,15 @@
  */
 
 import { getConsent } from './src/lib/cookie-consent';
+import { isListingPreviewPath } from './src/lib/listing-preview/listing-preview-headers';
 import { registerSentry } from './src/lib/observability/sentry-lazy';
-import { SENTRY_DATA_COLLECTION, scrubSentryEvent } from './src/lib/observability/sentry-privacy';
+import {
+    isReplayExcludedPath,
+    SENTRY_DATA_COLLECTION,
+    scrubSentryBreadcrumb,
+    scrubSentryEvent,
+    scrubSentrySpan
+} from './src/lib/observability/sentry-privacy';
 
 const dsn = import.meta.env.PUBLIC_SENTRY_DSN;
 // Prefer PUBLIC_SENTRY_ENVIRONMENT over MODE so staging and prod (both
@@ -73,7 +80,10 @@ const tunnel = import.meta.env.PUBLIC_SENTRY_TUNNEL || undefined;
 // reporting that helps us fix bugs that affect them. If no consent cookie
 // exists (first visit), Sentry stays silent until the user opts in.
 const consent = getConsent();
-const crashReportingAllowed = consent?.crashReporting === true;
+// A listing preview carries its secret token in the URL, which replays and breadcrumbs
+// record (HOS-354): the SDK stays off there.
+const crashReportingAllowed =
+    consent?.crashReporting === true && !isListingPreviewPath({ path: window.location.pathname });
 
 /**
  * Exceptions that happen between page parse and the deferred SDK load. Captured
@@ -132,14 +142,20 @@ async function loadAndInitSentry(): Promise<void> {
 
             integrations: [
                 Sentry.browserTracingIntegration(),
-                Sentry.replayIntegration({
-                    // Privacy hardening (production launch, Argentina real users):
-                    // mask all text content and block all media in session replays
-                    // so replays never leak personal data (names, addresses,
-                    // booking details, photos) rendered in the DOM.
-                    maskAllText: true,
-                    blockAllMedia: true
-                })
+                // No replay on a page whose URL can hold a private link (HOS-3217 F2):
+                // a replay records every URL it visits.
+                ...(isReplayExcludedPath(window.location.pathname)
+                    ? []
+                    : [
+                          Sentry.replayIntegration({
+                              // Privacy hardening (production launch, Argentina real users):
+                              // mask all text content and block all media in session replays
+                              // so replays never leak personal data (names, addresses,
+                              // booking details, photos) rendered in the DOM.
+                              maskAllText: true,
+                              blockAllMedia: true
+                          })
+                      ])
             ],
 
             // v11 `dataCollection` defaults are permissive; pin the restrictive posture.
@@ -149,11 +165,14 @@ async function loadAndInitSentry(): Promise<void> {
             // HOS-2765: transactions carry the request URL too; same scrub (receipt links hold a token).
             beforeSendTransaction: scrubSentryEvent,
 
+            // HOS-3217 F2: spans repeat the URL of an http call or a navigation.
+            beforeSendSpan: scrubSentrySpan,
+
             beforeBreadcrumb(breadcrumb) {
                 if (breadcrumb.category === 'console' && breadcrumb.level === 'debug') {
                     return null;
                 }
-                return breadcrumb;
+                return scrubSentryBreadcrumb(breadcrumb);
             }
         });
 

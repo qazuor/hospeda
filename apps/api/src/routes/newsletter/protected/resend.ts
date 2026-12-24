@@ -54,6 +54,7 @@ export const resendHandler = async (
 
 export const newsletterResendRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/newsletter/resend-verification',
     summary: 'Re-send the double opt-in verification email',
     description:

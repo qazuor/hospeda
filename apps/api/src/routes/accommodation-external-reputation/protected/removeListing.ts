@@ -40,6 +40,7 @@ const listingService = new AccommodationExternalListingService(
 export const createRemoveExternalListingRoute = (config?: GoogleReputationRoute) =>
     createProtectedRoute({
         method: 'delete',
+        actAs: 'ALLOW',
         path: '/{id}/external-listings/{listingId}',
         anyOfPermissions: config ? [[config.own, config.editAll]] : undefined,
         summary: 'Remove external listing config',

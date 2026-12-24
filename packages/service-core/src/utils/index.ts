@@ -2,6 +2,7 @@ export * from './action-reason';
 export * from './administrative-authorization';
 export * from './catalog-sort';
 export * from './correlation';
+export * from './delegated-actor';
 export * from './foreign-row';
 export * from './identifier';
 export * from './listing-readable';

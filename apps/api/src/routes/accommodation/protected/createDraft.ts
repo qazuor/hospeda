@@ -34,6 +34,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedCreateAccommodationDraftRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/draft',
     summary: 'Create accommodation draft',
     description:

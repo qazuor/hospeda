@@ -22,6 +22,7 @@ const featureService = new FeatureService({ logger: apiLogger });
  */
 export const protectedCreateFeatureRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Create feature',
     description: 'Creates a new feature. Requires FEATURE_CREATE permission.',

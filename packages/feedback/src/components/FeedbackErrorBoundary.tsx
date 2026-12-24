@@ -16,6 +16,7 @@ import type { ErrorInfo, ReactNode } from 'react';
 import { Component } from 'react';
 import { FEEDBACK_STRINGS } from '../config/strings.js';
 import { serializeFeedbackParams } from '../lib/query-params.js';
+import { stripUrlToken } from '../lib/strip-url-token.js';
 import { Button } from '../ui/Button.js';
 import './FeedbackErrorBoundary.css';
 import { FeedbackModal } from './FeedbackModal.js';
@@ -114,7 +115,8 @@ function truncate(text: string, maxLength: number): string {
  * @param appSource - App source identifier
  */
 function openFeedbackTab(feedbackPageUrl: string, error: Error, appSource: AppSourceId): void {
-    const currentUrl = typeof window === 'undefined' ? undefined : window.location.href;
+    const currentUrl =
+        typeof window === 'undefined' ? undefined : stripUrlToken({ url: window.location.href });
 
     const qs = serializeFeedbackParams({
         type: ERROR_REPORT_TYPE,

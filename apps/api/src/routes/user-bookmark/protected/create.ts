@@ -37,6 +37,7 @@ const ToggleBookmarkResponseSchema = z.object({
 
 export const createUserBookmarkRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Toggle user bookmark',
     description:

@@ -34,6 +34,15 @@ describe('/auth/continuar/', () => {
         expect(guest).toContain('callbackUrl: destination.url');
     });
 
+    it("sends an operator inside a customer's account straight on (HOS-354)", () => {
+        const operator = source.indexOf('if (user.actingAs) {');
+        expect(operator).toBeGreaterThan(source.indexOf('const destinationHref ='));
+        expect(operator).toBeLessThan(source.indexOf('data-auth-continue'));
+        expect(source.slice(operator)).toMatch(
+            /^if \(user\.actingAs\) \{\s*return Astro\.redirect\(destinationHref\);\s*\}/
+        );
+    });
+
     it('offers a plain link when the script cannot run', () => {
         expect(source).toMatch(/<a href=\{destinationHref\}/);
     });

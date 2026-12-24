@@ -123,7 +123,9 @@ router.get('/:id', async (c) => {
                 conversationId,
                 actorSide: 'GUEST',
                 cursor,
-                limit: query.limit
+                limit: query.limit,
+                // HOS-354: an operator reading it must not clear the customer's unread mark.
+                markAsRead: !c.get('actAs')
             },
             [] // Guest route: no owner accommodation IDs needed
         );

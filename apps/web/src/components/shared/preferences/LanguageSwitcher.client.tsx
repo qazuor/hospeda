@@ -11,6 +11,8 @@
  *   then navigates: leaving first would let the next page read the old saved
  *   language and send the visitor back. A failed save shows an error and stays.
  *
+ * - An operator inside a customer's account (HOS-354) only
+ *   navigates, and so does anybody on the preview of an unpublished listing.
  * - Unsaved edits are asked about BEFORE the account changes, and only once.
  * - A click that opens another tab or window is left to the browser and saves
  *   nothing: for an account the saved language still decides that tab.
@@ -33,7 +35,12 @@
 import type { JSX, MouseEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { saveAccountPreferences } from '@/lib/account-preferences-api';
-import { isConfirmedGuest, resolveSession, updateCachedAccountLocale } from '@/lib/auth-cache';
+import {
+    isConfirmedGuest,
+    preferenceOwnerId,
+    resolveSession,
+    updateCachedAccountLocale
+} from '@/lib/auth-cache';
 import { cn } from '@/lib/cn';
 import { allowConfirmedUnload, confirmLeavingPage } from '@/lib/forms/leave-confirmation';
 import { hardNavigate } from '@/lib/hard-navigate';
@@ -104,9 +111,13 @@ function announceLocaleChange({ locale }: { readonly locale: LocaleOption }): vo
  */
 async function commitLocale({ locale }: { readonly locale: LocaleOption }): Promise<boolean> {
     const session = await resolveSession();
-    if (session.isAuthenticated && session.user) {
+    // Inside a customer's account the choice lives only in the URL: it is not the
+    // customer's, and the operator's own language is back when they return.
+    if (session.actingAs) return true;
+    const userId = preferenceOwnerId(session);
+    if (userId) {
         const isSaved = await saveAccountPreferences({
-            userId: session.user.id,
+            userId,
             preferences: { languageWeb: locale }
         });
         if (!isSaved) return false;
@@ -116,7 +127,7 @@ async function commitLocale({ locale }: { readonly locale: LocaleOption }): Prom
     }
     // `/auth/me` did not answer, but this browser holds an account language:
     // somebody is signed in and the choice could not be saved.
-    if (!session.isConfirmed && readAccountLocale() !== null) return false;
+    if (session.failed && readAccountLocale() !== null) return false;
     rememberGuestLocaleChoice({ locale });
     return true;
 }
@@ -210,6 +221,9 @@ export function LanguageSwitcher({
             announceLocaleChange({ locale: targetLocale });
             return;
         }
+        // A listing preview refuses every write and ignores the account language
+        // (HOS-354): there the choice is only the URL.
+        if (document.querySelector('[data-listing-preview]')) return;
         // Signed in, or not known yet: the link waits for the account.
         event.preventDefault();
         void switchAccountLocale({ targetLocale, href });

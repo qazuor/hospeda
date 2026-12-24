@@ -9,6 +9,7 @@ import { usePhotoAltWarningGuard } from '@/components/host/editor/use-photo-alt-
 import { clearCachedAuthMe, writeCachedAuthMe } from '@/lib/auth-cache';
 import { __resetLeaveWarningRegistry } from '@/lib/forms/leave-warning-registry';
 import { useUnsavedChangesGuard } from '@/lib/forms/use-unsaved-changes-guard';
+import { LISTING_PREVIEW_ATTRIBUTE } from '@/lib/listing-preview/read-only.snippet';
 import {
     readAccountLocale,
     readGuestLocaleChoice,
@@ -17,7 +18,7 @@ import {
 } from '@/lib/locale-preference';
 import { clearToasts, getToasts } from '@/store/toast-store';
 import { LanguageSwitcher } from '../../../../src/components/shared/preferences/LanguageSwitcher.client';
-import { buildAuthSnapshot } from '../../../helpers/auth-session';
+import { ACTING_AS, buildAuthSnapshot } from '../../../helpers/auth-session';
 import { clearPreferredLocaleCookie } from '../../../helpers/visitor-language';
 
 const { showConfirmationDialogMock } = vi.hoisted(() => ({
@@ -37,7 +38,7 @@ vi.mock('@/lib/env', async (importOriginal) => ({
 
 /** A visitor `/auth/me` already confirmed as signed out. */
 function signInAsGuest(): void {
-    writeCachedAuthMe({ ...buildAuthSnapshot({ isAuthenticated: false }), isConfirmed: true });
+    writeCachedAuthMe(buildAuthSnapshot({ isAuthenticated: false }));
 }
 
 describe('LanguageSwitcher', () => {
@@ -299,6 +300,46 @@ describe('LanguageSwitcher', () => {
                 message: 'No pudimos guardar el idioma en tu cuenta. Intentá de nuevo.'
             });
             expect(hardNavigateMock).not.toHaveBeenCalled();
+            expect(readAccountLocale()).toBe('es');
+        });
+
+        it("only navigates for an operator inside a customer's account (HOS-354)", async () => {
+            writeCachedAuthMe({
+                ...buildAuthSnapshot({ isAuthenticated: true, id: 'customer' }),
+                actingAs: ACTING_AS
+            });
+
+            expect(clickEnglish()).toBe(false);
+
+            await waitFor(() =>
+                expect(hardNavigateMock).toHaveBeenCalledExactlyOnceWith({
+                    href: '/en/destinos/?a=1#mapa'
+                })
+            );
+            expect(fetchMock).not.toHaveBeenCalled();
+            // The next page finds no account language, so nothing sends them back.
+            expect(readAccountLocale()).toBeNull();
+            expect(readPreferredLocale()).toBe('es');
+            expect(readGuestLocaleChoice()).toBeNull();
+        });
+
+        it('only follows the link on a listing preview, where nothing can be saved', async () => {
+            const band = document.createElement('p');
+            band.setAttribute(LISTING_PREVIEW_ATTRIBUTE, '');
+            document.body.append(band);
+            const isLinkFollowed = vi.fn((event: Event) => {
+                const followed = !event.defaultPrevented;
+                event.preventDefault();
+                return followed;
+            });
+            document.addEventListener('click', isLinkFollowed);
+
+            clickEnglish();
+
+            document.removeEventListener('click', isLinkFollowed);
+            band.remove();
+            expect(isLinkFollowed).toHaveReturnedWith(true);
+            expect(fetchMock).not.toHaveBeenCalled();
             expect(readAccountLocale()).toBe('es');
         });
 

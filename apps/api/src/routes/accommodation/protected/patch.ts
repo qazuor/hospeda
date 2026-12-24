@@ -30,6 +30,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedPatchAccommodationRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     summary: 'Patch accommodation',

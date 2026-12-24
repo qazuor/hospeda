@@ -7,6 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import {
     startUmamiLoader,
     UMAMI_DISABLED_STORAGE_KEY,
@@ -37,6 +38,11 @@ let stoppers: Array<() => void> = [];
 
 beforeEach(() => {
     renderConfig();
+});
+
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
 });
 
 afterEach(() => {
@@ -72,6 +78,21 @@ describe('startUmamiLoader', () => {
         expect(scripts[0]?.src).toBe(SCRIPT_URL);
         expect(scripts[0]?.getAttribute('data-website-id')).toBe('site-id');
         expect(scripts[0]?.getAttribute('data-auto-pageview')).toBe('false');
+    });
+
+    it('routes every tracker request through the URL sanitizer (data-before-send)', () => {
+        setConsent({ analytics: true });
+        stoppers.push(startUmamiLoader().stop);
+
+        const name = trackerScripts()[0]?.getAttribute('data-before-send');
+        expect(name).toBe('hospedaUmamiBeforeSend');
+        const hook = Reflect.get(window, name ?? '') as (
+            t: string,
+            p: { url: string }
+        ) => {
+            url: string;
+        };
+        expect(hook('event', { url: '/es/x/?token=SECRET' }).url).toBe('/es/x/');
     });
 
     it('should inject the tracker without a reload when the banner is accepted', () => {

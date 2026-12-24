@@ -49,6 +49,7 @@ export async function handlePutBirthdayBenefit(
 /** PUT /{id}/birthday-benefit */
 export const protectedPutVenueBirthdayBenefitRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/birthday-benefit',
     summary: 'Set the birthday benefit of a venue listing',
     description:

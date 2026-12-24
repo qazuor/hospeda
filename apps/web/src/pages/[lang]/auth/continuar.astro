@@ -51,6 +51,12 @@ if (!user) {
     );
 }
 
+// HOS-354: entering a customer's account is not a sign-in. An operator inside one
+// who opens this step must neither apply nor save the customer's preferences.
+if (user.actingAs) {
+    return Astro.redirect(destinationHref);
+}
+
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const t = createT(locale);

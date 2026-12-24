@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Integration tests for `0252-hos-3226-web-theme-system-to-light.ts` (HOS-3226).
+ * Integration tests for `0255-hos-3226-web-theme-system-to-light.ts` (HOS-3226).
  *
  * Runs against the REAL integration database with rollback isolation: every test
  * opens a transaction, runs setup, `up()` and assertions inside it, then throws
@@ -16,7 +16,7 @@ import type { Actor } from '@repo/service-core';
 import { config as loadEnv } from 'dotenv';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as webTheme from '../../src/data-migrations/0252-hos-3226-web-theme-system-to-light.js';
+import * as webTheme from '../../src/data-migrations/0255-hos-3226-web-theme-system-to-light.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -91,7 +91,7 @@ async function readSettings(tx: DrizzleClient, email: string): Promise<unknown> 
     return rows[0]?.settings;
 }
 
-describe('HOS-3226: 0252-hos-3226-web-theme-system-to-light (integration)', () => {
+describe('HOS-3226: 0255-hos-3226-web-theme-system-to-light (integration)', () => {
     beforeAll(async () => {
         if (!process.env.HOSPEDA_DATABASE_URL) {
             throw new Error('HOSPEDA_DATABASE_URL is not set in this worktree');

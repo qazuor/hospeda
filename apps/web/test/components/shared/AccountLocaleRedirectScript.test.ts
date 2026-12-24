@@ -130,6 +130,18 @@ describe('AccountLocaleRedirectScript', () => {
         );
     });
 
+    it('leaves a listing preview in the language of its link (HOS-354)', () => {
+        const layout = read('src/layouts/BaseLayout.astro');
+        for (const tag of [
+            'AccountLocaleRedirectScript',
+            'LanguageNotice client:idle',
+            'AuthedPreferenceSync client:idle'
+        ]) {
+            expect(layout.split(`<${tag}`)).toHaveLength(2);
+            expect(layout).toContain(`{!isListingPreview && <${tag}`);
+        }
+    });
+
     it.each([
         'BaseLayout',
         'ErrorLayout',

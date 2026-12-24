@@ -21,6 +21,7 @@ const userService = new UserService({ logger: apiLogger });
  */
 export const publicUserBatchRoute = createPublicRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/batch',
     summary: 'Get multiple users by IDs',
     description: 'Retrieves multiple users by their IDs for entity select components',

@@ -17,6 +17,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedLikePostRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/like',
     summary: 'Like post',
     description: 'Likes a post. Requires authentication.',

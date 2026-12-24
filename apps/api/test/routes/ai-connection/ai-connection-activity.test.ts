@@ -153,6 +153,8 @@ function row(input: {
         actorId: input.actorId,
         actorRole: null,
         targetId: null,
+        subjectId: null,
+        accessSessionId: null,
         ip: null,
         method: null,
         path: null,

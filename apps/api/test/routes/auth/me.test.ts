@@ -198,6 +198,26 @@ describe('GET /auth/me — languageWeb (HOS-3226)', () => {
         expect(after.languageWeb).toBe('en');
     });
 
+    it('travels next to the stay of an operator, both of the same account (HOS-354)', async () => {
+        const expiresAt = '2026-12-24T12:00:00.000Z';
+        mockFindUser.mockResolvedValue({ settings: { languageWeb: 'pt' } });
+        const context = {
+            get: (key: string) =>
+                ({
+                    actor: { ...AUTHENTICATED, name: 'Ana', email: 'a@test.com' },
+                    actAs: { expiresAt }
+                })[key]
+        } as never;
+
+        const result = await handleAuthMe(context);
+
+        expect(result).toMatchObject({
+            languageWeb: 'pt',
+            actingAs: { name: 'Ana', email: 'a@test.com', expiresAt },
+            canReturnToOwnAccount: false
+        });
+    });
+
     it('does not read any row for a guest', async () => {
         mockFindUser.mockReset();
 

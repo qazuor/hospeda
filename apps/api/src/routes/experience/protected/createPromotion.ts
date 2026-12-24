@@ -63,6 +63,7 @@ export async function handleCreateExperiencePromotion(
 /** POST /protected/experiences/{id}/promotions: creates a promotion of the experience. */
 export const protectedCreateExperiencePromotionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/promotions',
     summary: 'Create a promotion of an experience listing',
     description:

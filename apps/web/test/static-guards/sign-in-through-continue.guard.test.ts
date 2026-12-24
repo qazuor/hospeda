@@ -5,6 +5,10 @@
  * hands somebody a URL, `applySessionPreferences` when it stays on the page. A
  * path that skips both signs people in with the wrong language and theme.
  *
+ * Entering and leaving a customer's account (HOS-354, `accountAccessApi`) also
+ * change the session, but they are not sign-ins and must NOT apply preferences:
+ * `test/lib/act-as/act-as-actions.test.ts` covers them.
+ *
  * What it does NOT see: a session created through a raw `fetch` to
  * `/api/auth/*`, or a client imported under another module path.
  */
@@ -16,7 +20,7 @@ const SRC = join(__dirname, '../../src');
 
 /** Calls that create a session, or send a link that creates one. */
 const SIGN_IN_CALLS =
-    /\b(?:signIn|authClientSignIn|signUp|authClient\.signIn|authClient\.signUp)\.[a-zA-Z]+\(|\bverifyEmail\(|\bresendVerificationEmail\(|\bpartnerClaimsPublicApi\.signUp\(/;
+    /\b(?:signIn|authClientSignIn|signUp|authClient\.signIn|authClient\.signUp)\.[a-zA-Z]+\(|\bverifyEmail\(|\bresendVerificationEmail\(|\bpartnerClaimsPublicApi\.signUp\(|\baccountClaimApi\.claim\(/;
 
 /** The shared step, called. An import alone does not count. */
 const SHARED_STEP = /\b(?:buildAuthContinuePath|applySessionPreferences)\(/;
@@ -64,6 +68,7 @@ describe('every web sign-in goes through the shared step', () => {
         expect(paths).toEqual(expect.arrayContaining(Object.keys(PROP_FED)));
         expect(paths).toContain('components/partner/PartnerClaimSignInForm.client.tsx');
         expect(paths).toContain('components/partner/PartnerClaimSignUpForm.client.tsx');
+        expect(paths).toContain('components/account-claim/AccountClaim.client.tsx');
     });
 
     it('no sign-in file skips it', () => {

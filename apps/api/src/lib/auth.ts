@@ -27,6 +27,7 @@ import {
 } from '../utils/email-attribution';
 import { sendAppEmail } from '../utils/email-sender';
 import { env } from '../utils/env';
+import { createActAsPlugin } from './auth-act-as-plugin';
 import { adminPluginRoles } from './auth-admin-access';
 import { buildBaseAuthOptions } from './auth-base-options';
 import { logAuthEmailOutcome } from './auth-email-log';
@@ -34,6 +35,7 @@ import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { syncSignupNewsletter } from './auth-newsletter';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
+import { sendClaimLinkInstead } from './auth-unclaimed-guard';
 import { readSandboxAccountFlag } from './sandbox-account';
 import { resolveVerificationUrl } from './verification-callback';
 
@@ -142,6 +144,7 @@ function buildAuth() {
                 // Fire-and-forget to prevent timing attacks (BA recommendation)
                 void (async () => {
                     try {
+                        if (await sendClaimLinkInstead({ userId: user.id })) return;
                         const apiKey = env.HOSPEDA_EMAIL_API_KEY;
                         if (!apiKey) {
                             // Dev/test convenience: when no mailer is configured
@@ -379,6 +382,8 @@ function buildAuth() {
                 readSandboxFlag: readSandboxAccountFlag,
                 basePath: WEB_AUTH_BASE_PATH
             }),
+            /** HOS-354: an operator's session inside a customer's account. */
+            createActAsPlugin(),
             /**
              * HOS-2184: `jwt`, `oauthProvider` and `cimd`, only when
              * HOSPEDA_MCP_ENABLED is on. See `./auth-mcp-oauth.ts`.

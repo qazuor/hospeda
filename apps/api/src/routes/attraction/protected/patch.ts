@@ -23,6 +23,7 @@ const attractionService = new AttractionService({ logger: apiLogger });
  */
 export const protectedPatchAttractionRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Patch attraction',
     description: 'Partially updates an attraction by ID. Requires ATTRACTION_UPDATE permission.',

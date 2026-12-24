@@ -136,7 +136,14 @@ export const getCorsConfig = () => {
                     'Content-Type,Authorization,X-Requested-With,X-Client-Locale'
                 )
             );
-            const REQUIRED_HEADERS = ['X-Client-Locale', 'X-Correlation-ID', 'X-Hospeda-Surface'];
+            // - X-Act-As-Confirm: the web sends it when an operator inside a customer's
+            //   account confirmed the dialog of a sensitive action (HOS-354).
+            const REQUIRED_HEADERS = [
+                'X-Client-Locale',
+                'X-Correlation-ID',
+                'X-Hospeda-Surface',
+                'X-Act-As-Confirm'
+            ];
             const lowerParsed = new Set(parsed.map((h) => h.toLowerCase()));
             const missing = REQUIRED_HEADERS.filter((h) => !lowerParsed.has(h.toLowerCase()));
             return [...parsed, ...missing];

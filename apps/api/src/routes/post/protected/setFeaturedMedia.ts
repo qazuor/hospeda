@@ -34,6 +34,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedSetFeaturedPostMediaRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}/featured',
     summary: 'Set featured photo for post gallery',
     description:

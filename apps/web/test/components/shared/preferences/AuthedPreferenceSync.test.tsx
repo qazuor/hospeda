@@ -10,7 +10,7 @@ import { AuthedPreferenceSync } from '../../../../src/components/shared/preferen
 import { writeCachedAuthMe } from '../../../../src/lib/auth-cache';
 import { THEME_SYNC_MARKER_KEY } from '../../../../src/lib/theme';
 import { clearToasts, getToasts } from '../../../../src/store/toast-store';
-import { buildAuthSnapshot } from '../../../helpers/auth-session';
+import { ACTING_AS, buildAuthSnapshot } from '../../../helpers/auth-session';
 
 vi.mock('../../../../src/lib/env', () => ({
     getApiUrl: () => 'https://api.test'
@@ -52,7 +52,7 @@ describe('AuthedPreferenceSync', () => {
     });
 
     it('does nothing for a confirmed guest', async () => {
-        writeCachedAuthMe({ ...buildAuthSnapshot({ isAuthenticated: false }), isConfirmed: true });
+        writeCachedAuthMe(buildAuthSnapshot({ isAuthenticated: false }));
         render(<AuthedPreferenceSync />);
         dispatch({ kind: 'theme', value: 'dark' });
         await settle();
@@ -68,6 +68,23 @@ describe('AuthedPreferenceSync', () => {
         const [url, init] = patches()[0] as [string, RequestInit];
         expect(url).toBe('https://api.test/api/v1/protected/users/user-123');
         expect(JSON.parse(init.body as string)).toEqual({ settings: { themeWeb: 'dark' } });
+    });
+
+    it("neither applies nor saves the customer's theme for an operator (HOS-354)", async () => {
+        writeCachedAuthMe({
+            ...buildAuthSnapshot({ isAuthenticated: true, id: 'customer' }),
+            actingAs: ACTING_AS
+        });
+        fetchMock.mockImplementation(async () => settings({ themeWeb: 'dark' }));
+        render(<AuthedPreferenceSync />);
+        await settle();
+        dispatch({ kind: 'theme', value: 'light' });
+        await settle();
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(isDark()).toBe(false);
+        expect(sessionStorage.getItem(THEME_SYNC_MARKER_KEY)).toBeNull();
+        expect(getToasts()).toEqual([]);
     });
 
     it('leaves a language change to the switcher, which awaits it', async () => {

@@ -17,6 +17,7 @@ const featureService = new FeatureService({ logger: apiLogger });
  */
 export const protectedSoftDeleteFeatureRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Soft delete feature',
     description: 'Marks a feature as deleted. Requires FEATURE_SOFT_DELETE permission.',

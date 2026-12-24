@@ -1,5 +1,5 @@
 {
-  "contentHash": "68ee2292f98c856be0dae79b6cd873bf4a8f961e530bacbac2230cf3945d3b29",
+  "contentHash": "251c59a32a33711e268b97804b00e68d05e20a364b5157a51be6247842984c49",
   "locales": {
     "es": [
       {
@@ -1007,7 +1007,7 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
           "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
@@ -1499,7 +1499,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-19",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
@@ -2008,7 +2008,7 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",

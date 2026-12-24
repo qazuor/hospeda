@@ -149,6 +149,7 @@ export const subscribeHandler = async (
 
 export const newsletterSubscribeRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/newsletter/subscribe',
     summary: 'Subscribe the authenticated user to the newsletter',
     description:

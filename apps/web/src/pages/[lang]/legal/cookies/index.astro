@@ -38,7 +38,9 @@ const articles = Object.entries(sections).map(([id, key]) => ({
         columns: [t('cookies.inventory.name'), t('cookies.inventory.purpose'), t('cookies.inventory.duration')],
         rows: cookies.map(({ name, key }) => [name, t(`cookies.inventory.${key}.purpose`), t(`cookies.inventory.${key}.duration`)])
     } : undefined,
-    managePreferences: key === 'manageCookies' ? t('cookies.managePreferences') : undefined
+    managePreferences: key === 'manageCookies' ? t('cookies.managePreferences') : undefined,
+    // HOS-3216: the measurement paragraph depends on the tracking mode, resolved in the browser.
+    trackingNotice: key === 'cookiesWeUse' ? { neutral: t('cookies.trackingMode.neutral'), consent: t('cookies.trackingMode.consent'), all: t('cookies.trackingMode.all') } : undefined
 }));
 ---
 <LegalLayout locale={locale} title={t('cookies.title')} description={t('cookies.description')} lastUpdated="2026-12-24" articles={articles} />

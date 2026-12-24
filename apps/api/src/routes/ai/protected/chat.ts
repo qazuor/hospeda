@@ -118,6 +118,7 @@ const VERTICAL_BY_ENTITY_TYPE = {
 } as const;
 
 export const protectedAiChatRoute = createProtectedStreamingRoute({
+    actAs: 'DENY',
     path: '/',
     summary: 'AI accommodation chat (streaming SSE)',
     description:

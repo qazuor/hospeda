@@ -21,6 +21,7 @@ const ownerAccess: MiddlewareHandler = async (ctx, next) => {
 /** Owner PB12 route for venue listings. */
 export const protectedPurgeVenueRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     successStatusCode: 200,
     path: '/{id}/purge',
     listingAccess: { vertical: VerticalEnum.VENUE, operation: 'DELETE', idParam: 'id' },

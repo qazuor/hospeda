@@ -14,12 +14,13 @@
  *   it navigates, so it does it itself.
  *
  * A failed save shows a toast and keeps the local theme, which is already
- * applied. Guests are ignored; `GuestPreferenceNudge` handles them.
+ * applied. Guests are ignored; `GuestPreferenceNudge` handles them. So is an
+ * operator inside a customer's account: the saved theme is not theirs (HOS-354).
  */
 
 import { useEffect } from 'react';
 import { readAccountPreferences, saveAccountPreferences } from '@/lib/account-preferences-api';
-import { resolveSession } from '@/lib/auth-cache';
+import { preferenceOwnerId, resolveSession } from '@/lib/auth-cache';
 import { createTranslations, DEFAULT_LOCALE, isValidLocale } from '@/lib/i18n';
 import { isThemeChoice, isThemeSynced, markThemeSynced, syncSavedThemeChoice } from '@/lib/theme';
 import { addToast } from '@/store/toast-store';
@@ -37,10 +38,9 @@ function showSaveError(): void {
 
 async function persistTheme({ value }: { readonly value: string }): Promise<void> {
     if (!isThemeChoice(value)) return;
-    const session = await resolveSession();
-    if (!session.isAuthenticated || !session.user) return;
+    const userId = preferenceOwnerId(await resolveSession());
+    if (!userId) return;
 
-    const userId = session.user.id;
     // A signed-in toggle wins over the saved value for the rest of the
     // session, even if the save is still in flight on the next page.
     markThemeSynced({ userId });
@@ -64,9 +64,8 @@ export function AuthedPreferenceSync(): null {
         let isCancelled = false;
 
         const loadSavedTheme = async (): Promise<void> => {
-            const session = await resolveSession();
-            if (!session.isAuthenticated || !session.user) return;
-            const userId = session.user.id;
+            const userId = preferenceOwnerId(await resolveSession());
+            if (!userId) return;
             if (isThemeTouched || isThemeSynced({ userId })) return;
 
             const saved = await readAccountPreferences({ userId });

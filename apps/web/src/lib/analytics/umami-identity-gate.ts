@@ -31,7 +31,7 @@
  * navigation never re-arms it.
  */
 
-import { getConsent } from '@/lib/cookie-consent';
+import { isAnalyticsAllowed } from '@/lib/analytics/tracking-mode';
 
 /** How long the first pageview waits for the identity before going out anonymously. */
 export const FIRST_PAGEVIEW_IDENTITY_TIMEOUT_MS = 3000;
@@ -69,15 +69,15 @@ export function isVisitorIdentitySettled(): boolean {
 /**
  * Whether a request sent now must wait for the visitor identity: the identity
  * is not settled yet, the page mounts an auth-aware island (the
- * `umami-await-identity` meta) and analytics consent is granted (without it no
- * identify is sent anyway, AC-5).
+ * `umami-await-identity` meta) and measuring is allowed (analytics consent, or
+ * the `all` tracking mode, HOS-3216): without it no identify is sent anyway.
  *
  * @returns `true` while the first-pageview hold is pending.
  */
 export function shouldHoldForVisitorIdentity(): boolean {
     if (settled || typeof document === 'undefined') return false;
     if (!document.querySelector(`meta[name="${UMAMI_AWAIT_IDENTITY_META_NAME}"]`)) return false;
-    return getConsent()?.analytics === true;
+    return isAnalyticsAllowed();
 }
 
 /** Input of {@link waitForVisitorIdentity}. */

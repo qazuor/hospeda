@@ -5,6 +5,7 @@
  * at /api/auth/*. These routes provide Hospeda-specific auth utilities.
  */
 import { createRouter } from '../../utils/create-app';
+import { authActAsExitRoute } from './act-as-exit';
 import { cacheStatsRoute } from './cache-stats';
 import { changePasswordRoute } from './change-password';
 import { authMeRoute } from './me';
@@ -18,6 +19,7 @@ const app = createRouter();
 app.route('/', authStatusRoute);
 app.route('/', authMeRoute);
 app.route('/', authSignOutRoute);
+app.route('/', authActAsExitRoute);
 app.route('/', resetPasswordCheckRoute);
 
 export const authRoutes = app;

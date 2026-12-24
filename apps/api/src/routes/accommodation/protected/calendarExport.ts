@@ -89,6 +89,7 @@ export const protectedCalendarExportStatusRoute = createProtectedRoute({
 /** POST issue or regenerate the export URL. */
 export const protectedCalendarExportIssueRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/calendar-sync/export',
     requiredPermissions,
     listingAccess: {
@@ -136,6 +137,7 @@ export const protectedCalendarExportIssueRoute = createProtectedRoute({
 /** DELETE revoke the export URL. */
 export const protectedCalendarExportRevokeRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}/calendar-sync/export',
     requiredPermissions,
     summary: 'Revoke the iCal export URL (owner)',

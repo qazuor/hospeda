@@ -19,6 +19,7 @@ import {
 } from '@/lib/locale-preference';
 import { applySessionPreferences, applySignInPreferences } from '@/lib/sign-in-preferences';
 import { THEME_SYNC_MARKER_KEY } from '@/lib/theme';
+import { actingAsAnswer } from '../helpers/auth-session';
 import { clearPreferredLocaleCookie, setBrowserLanguages } from '../helpers/visitor-language';
 
 const fetchMock = vi.fn();
@@ -173,6 +174,24 @@ describe('applySessionPreferences', () => {
         await applySessionPreferences({ pageLocale: 'es' });
         expect(isDark()).toBe(true);
         expect(readAccountLocale()).toBe('en');
+    });
+
+    it("does nothing for an operator inside a customer's account (HOS-354)", async () => {
+        localStorage.setItem('theme', 'light');
+        fetchMock.mockImplementation(async (url: string) =>
+            url.endsWith('/auth/me')
+                ? actingAsAnswer({ languageWeb: 'pt' })
+                : Response.json({ data: { settings: { themeWeb: 'dark' } } })
+        );
+
+        await applySessionPreferences({ pageLocale: 'en' });
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(isDark()).toBe(false);
+        expect(localStorage.getItem('theme')).toBe('light');
+        expect(sessionStorage.getItem(THEME_SYNC_MARKER_KEY)).toBeNull();
+        expect(readAccountLocale()).toBeNull();
+        expect(readPreferredLocale()).toBeNull();
     });
 
     it('never throws', async () => {

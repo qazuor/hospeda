@@ -33,6 +33,7 @@ function withoutStartedFact(result: PurchaseAddonResult): PurchaseAddonResult {
  */
 export const protectedAddonPurchaseRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/purchases',
     summary: 'Purchase an addon',
     description:

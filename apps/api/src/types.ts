@@ -4,6 +4,7 @@ import type { SelectIntegrationClient } from '@repo/db';
 import type { BusinessLine, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import type { MiddlewareHandler, Schema } from 'hono';
+import type { ActAsContext } from './types/act-as';
 import type { ApiLogger } from './utils/logger';
 
 /**
@@ -105,6 +106,11 @@ export interface AppBindings {
          * request (HOS-2766 §6.6). For logs and tests.
          */
         authSurface?: AuthSurface;
+        /**
+         * Set only when the session belongs to an operator inside a customer's account
+         * (HOS-354). `actor` is still the customer; this is who is really at the keyboard.
+         */
+        actAs?: ActAsContext;
         /** Better Auth session for the current request */
         session?: AuthSession;
         /** Better Auth user for the current request */

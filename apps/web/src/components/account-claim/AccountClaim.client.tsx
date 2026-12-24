@@ -1,0 +1,378 @@
+/**
+ * @file AccountClaim.client.tsx
+ * @description The one screen of a customer whose account was prepared by Hospeda
+ * (HOS-354 §6.7): see the listings, choose a password, accept, and they are live.
+ *
+ * Hydration: `client:load`, it is the whole page.
+ */
+
+import {
+    type AccountClaimResult,
+    type AccountClaimView,
+    StrongPasswordSchema
+} from '@repo/schemas';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { GradientButton } from '@/components/ui/GradientButtonReact';
+import { PasswordField, type PasswordFieldI18n } from '@/components/ui/PasswordField.client';
+import { accountClaimApi } from '@/lib/api/endpoints-account-claim';
+import { translateApiError } from '@/lib/api-errors';
+import { refreshBetterAuthSession } from '@/lib/auth-client';
+import { formatDate } from '@/lib/format-utils';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import {
+    buildListingPath,
+    buildListingPreviewUrl
+} from '@/lib/listing-preview/listing-preview-url';
+import { resolvePublishEditorPath } from '@/lib/publish/publish-listing';
+import { applySessionPreferences } from '@/lib/sign-in-preferences';
+import { buildUrl } from '@/lib/urls';
+import styles from './AccountClaim.module.css';
+import { ClaimMessage } from './ClaimMessage';
+import { useClaimToken } from './use-claim-token';
+
+/** Props of {@link AccountClaim}. */
+export interface AccountClaimProps {
+    readonly locale: SupportedLocale;
+}
+
+type State =
+    | { readonly kind: 'loading' | 'invalid' | 'failed' }
+    | { readonly kind: 'form'; readonly view: AccountClaimView }
+    | { readonly kind: 'done'; readonly result: AccountClaimResult };
+
+/** The link is worth nothing, or the account could not be read. */
+function ClaimProblem({
+    locale,
+    problem
+}: AccountClaimProps & { readonly problem: 'invalid' | 'failed' }) {
+    const { t } = createTranslations(locale);
+    return (
+        <ClaimMessage
+            tone="warning"
+            title={t(`account.claim.${problem}.title`)}
+            text={t(`account.claim.${problem}.text`)}
+        >
+            <div className={styles.actions}>
+                <GradientButton
+                    as="a"
+                    href={buildUrl({ locale, path: 'contacto' })}
+                    label={t('account.claim.contact')}
+                    variant="primary"
+                    shape="rounded"
+                />
+            </div>
+        </ClaimMessage>
+    );
+}
+
+/** The account is claimed: what was published and what still needs something. */
+function ClaimDone({
+    locale,
+    result
+}: AccountClaimProps & { readonly result: AccountClaimResult }) {
+    const { t } = createTranslations(locale);
+    const { listings, signedIn } = result;
+    const pending = listings.some((listing) => listing.state !== 'PUBLISHED');
+    const outcome = listings.length === 0 ? 'account' : pending ? 'someMissing' : 'published';
+    return (
+        <ClaimMessage
+            tone="success"
+            title={t('account.claim.done.title')}
+            text={t(`account.claim.done.${outcome}`)}
+        >
+            {listings.length > 0 && (
+                <ul className={styles.list}>
+                    {listings.map(({ vertical, id, slug, name, state: listingState, reason }) => (
+                        <li
+                            key={id}
+                            className={styles.item}
+                        >
+                            <span className={styles.itemName}>
+                                {name}
+                                {reason && (
+                                    <span className={styles.itemReason}>
+                                        {translateApiError({
+                                            error: { code: reason, reason },
+                                            t,
+                                            fallback: t('account.claim.done.refused')
+                                        })}
+                                    </span>
+                                )}
+                            </span>
+                            <a
+                                className={styles.link}
+                                href={
+                                    listingState === 'PUBLISHED'
+                                        ? buildListingPath({ vertical, locale, slug })
+                                        : buildUrl({
+                                              locale,
+                                              path: resolvePublishEditorPath({ vertical, id })
+                                          })
+                                }
+                            >
+                                {t(
+                                    listingState === 'PUBLISHED'
+                                        ? 'account.claim.done.see'
+                                        : 'account.claim.done.fix'
+                                )}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <div className={styles.actions}>
+                <GradientButton
+                    as="a"
+                    href={buildUrl({ locale, path: signedIn ? 'mi-cuenta' : 'auth/signin' })}
+                    label={t(
+                        signedIn ? 'account.claim.done.toAccount' : 'account.claim.done.signIn'
+                    )}
+                    variant="primary"
+                    shape="rounded"
+                />
+            </div>
+        </ClaimMessage>
+    );
+}
+
+/** Reads the link and lets its owner claim the account. */
+export function AccountClaim({ locale }: AccountClaimProps) {
+    const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
+    const token = useClaimToken();
+    const [state, setState] = useState<State>({ kind: 'loading' });
+    const [password, setPassword] = useState('');
+    const [accepted, setAccepted] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        if (token === undefined) return;
+        if (token === null) {
+            setState({ kind: 'invalid' });
+            return;
+        }
+        let active = true;
+        void accountClaimApi.view({ token }).then((result) => {
+            if (!active) return;
+            if (result.ok) setState({ kind: 'form', view: result.data });
+            else setState({ kind: result.error.status === 404 ? 'invalid' : 'failed' });
+        });
+        return () => {
+            active = false;
+        };
+    }, [token]);
+
+    if (state.kind !== 'form' && state.kind !== 'done') {
+        if (state.kind !== 'loading')
+            return (
+                <ClaimProblem
+                    locale={locale}
+                    problem={state.kind}
+                />
+            );
+        return (
+            <section
+                className={styles.card}
+                aria-busy="true"
+            >
+                <p className={styles.text}>{t('account.claim.loading')}</p>
+            </section>
+        );
+    }
+    if (state.kind === 'done') {
+        return (
+            <ClaimDone
+                locale={locale}
+                result={state.result}
+            />
+        );
+    }
+
+    const { view } = state;
+    const publishes = view.listings.length > 0;
+    const passwordI18n: PasswordFieldI18n = {
+        showPassword: t('auth.signUp.showPassword'),
+        hidePassword: t('auth.signUp.hidePassword'),
+        strength: {
+            weak: t('auth.signUp.strength.weak'),
+            medium: t('auth.signUp.strength.medium'),
+            strong: t('auth.signUp.strength.strong')
+        },
+        rules: {
+            length: t('auth.signUp.rules.length'),
+            upper: t('auth.signUp.rules.upper'),
+            lower: t('auth.signUp.rules.lower'),
+            digit: t('auth.signUp.rules.digit'),
+            special: t('auth.signUp.rules.special')
+        }
+    };
+
+    const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+        event.preventDefault();
+        if (busy || !token) return;
+        if (!StrongPasswordSchema.safeParse(password).success) {
+            setError(t('auth.signUp.errors.passwordWeak'));
+            return;
+        }
+        if (!accepted) {
+            setError(t('account.claim.termsMissing'));
+            return;
+        }
+        setBusy(true);
+        setError(null);
+        const result = await accountClaimApi.claim({ token, password, acceptTerms: true });
+        if (result.ok) {
+            if (result.data.signedIn) {
+                await refreshBetterAuthSession();
+                // This sign-in never leaves the page: same resolution, in place (HOS-3226).
+                await applySessionPreferences({ pageLocale: locale });
+            }
+            setState({ kind: 'done', result: result.data });
+            return;
+        }
+        setBusy(false);
+        if (result.error.status === 404) setState({ kind: 'invalid' });
+        else setError(translateApiError({ error: result.error, t }));
+    };
+
+    return (
+        <section
+            className={styles.card}
+            aria-labelledby="account-claim-heading"
+        >
+            <h1
+                id="account-claim-heading"
+                className={styles.heading}
+            >
+                {view.name
+                    ? t('account.claim.titleNamed', undefined, { name: view.name })
+                    : t('account.claim.title')}
+            </h1>
+            <p className={styles.text}>
+                {t(publishes ? 'account.claim.introListings' : 'account.claim.intro')}
+            </p>
+            {publishes && (
+                <ul className={styles.list}>
+                    {view.listings.map(({ vertical, slug, name, previewToken }) => (
+                        <li
+                            key={previewToken}
+                            className={styles.item}
+                        >
+                            <span className={styles.itemName}>{name}</span>
+                            <a
+                                className={styles.link}
+                                href={buildListingPreviewUrl({
+                                    origin: '',
+                                    vertical,
+                                    locale,
+                                    slug,
+                                    token: previewToken
+                                })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={t('account.claim.previewOf', undefined, { name })}
+                            >
+                                {t('account.claim.preview')}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {view.trials.map(({ vertical, days }) => (
+                <p
+                    key={vertical}
+                    className={styles.text}
+                >
+                    {tPlural(`account.claim.trial.${vertical}`, days)}
+                </p>
+            ))}
+            <form
+                className={styles.form}
+                onSubmit={(event) => void submit(event)}
+                noValidate
+            >
+                <p className={styles.text}>
+                    {t('account.claim.email', undefined, { email: view.email })}
+                </p>
+                {/* Lets a password manager store the pair. */}
+                <input
+                    type="email"
+                    name="username"
+                    autoComplete="username"
+                    value={view.email}
+                    readOnly
+                    hidden
+                />
+                <PasswordField
+                    id="account-claim-password"
+                    name="password"
+                    label={t('account.claim.password')}
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete="new-password"
+                    required
+                    showStrength
+                    showRuleChecklist
+                    i18n={passwordI18n}
+                />
+                <label className={styles.terms}>
+                    <input
+                        type="checkbox"
+                        name="acceptTerms"
+                        checked={accepted}
+                        onChange={(event) => setAccepted(event.target.checked)}
+                        required
+                    />
+                    <span className={styles.text}>
+                        {t('account.claim.accept')}{' '}
+                        <a
+                            href={buildUrl({ locale, path: 'legal/terminos' })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {t('auth.signUp.legalTerms')}
+                        </a>{' '}
+                        {t('auth.signUp.legalAnd')}{' '}
+                        <a
+                            href={buildUrl({ locale, path: 'legal/privacidad' })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {t('auth.signUp.legalPrivacy')}
+                        </a>
+                        .
+                    </span>
+                </label>
+                <p className={styles.text}>{t('account.claim.access')}</p>
+                {error && (
+                    <p
+                        className={styles.error}
+                        role="alert"
+                    >
+                        {error}
+                    </p>
+                )}
+                <GradientButton
+                    as="button"
+                    type="submit"
+                    variant="accent"
+                    shape="rounded"
+                    disabled={busy}
+                    label={t(
+                        busy
+                            ? 'account.claim.submitting'
+                            : publishes
+                              ? 'account.claim.submitListings'
+                              : 'account.claim.submit'
+                    )}
+                />
+                <p className={styles.text}>
+                    {t('account.claim.expires', undefined, {
+                        date: formatDate({ date: view.expiresAt, locale })
+                    })}
+                </p>
+            </form>
+        </section>
+    );
+}

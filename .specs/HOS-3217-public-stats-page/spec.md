@@ -47,7 +47,7 @@ Tiene **dos modos** en la misma URL:
   y por rango preestablecido (ayer, 7 días, 30 días, este mes, mes pasado, 12 meses, este año).
   El servidor aplica la configuración del admin (qué métricas, mínimos, redondeo) y **nunca**
   consulta Umami en vivo ni envía lo oculto.
-- **Detallado (Fase 2):** quien abre `?acceso=<token>`, un enlace personal con vencimiento que el
+- **Detallado (Fase 2):** quien abre `#acceso=<token>` (fragmento), un enlace personal con vencimiento que el
   admin genera y puede revocar, ve **valores exactos, todas las métricas, desgloses extra y un
   rango de fechas libre**, consultado en vivo a Umami y a la DB del lado servidor, con
   `Cache-Control: private, no-store`.
@@ -101,7 +101,7 @@ conversación, entregado por un enlace que se puede vencer y revocar.
 
 ## 4.1 Decisiones del dueño
 
-**2026-12-23**
+2026-12-23
 
 - D-1 Página no listada, `noindex,nofollow`, fuera del sitemap, sin enlaces, es/en/pt, sin
   sesión.
@@ -112,7 +112,7 @@ conversación, entregado por un enlace que se puede vencer y revocar.
   previa. El endpoint público filtra y redondea en el servidor.
 - D-5 Filtro por vertical sin re-render SSR. PDF por `window.print()`. Estado vacío sin ceros.
 
-**2026-12-24**
+2026-12-24
 
 - D-6 Permiso de las pantallas de admin de esta spec: el **nuevo**
   `ANALYTICS_TRACKING_MODE_MANAGE` (HOS-3216, D-1).
@@ -134,11 +134,14 @@ conversación, entregado por un enlace que se puede vencer y revocar.
 - D-13 CTA "Ver el panel completo": formulario corto (nombre, negocio, WhatsApp) o enlace de
   WhatsApp al equipo. Antes de proponer algo nuevo, revisar si se puede reutilizar uno existente.
 - D-14 **Modo detallado por enlace personal generado desde el admin**: vencimiento (30 días por
-  defecto), revocable; la misma página con `?acceso=<token>` pasa a valores exactos, sin ocultar
+  defecto), revocable; la misma página con `#acceso=<token>` pasa a valores exactos, sin ocultar
   por mínimo, sin redondeo, todas las métricas, desgloses extra y **rango libre (calendario)**.
   Consulta Umami **en vivo** del lado servidor (solo con token válido), respuestas
   `Cache-Control: private, no-store`, nunca cacheadas en el borde, más lecturas en vivo de la DB.
   Se registra el acceso (primera y última apertura, cantidad), visible en el admin.
+  **Decisión 2026-12-24: el token viaja en el fragmento (`#acceso=`), no en query, para que no
+  llegue a logs de servidor/CDN** (el fragmento nunca se envía al servidor ni en un Referer). La
+  query `?acceso=` NO se acepta.
 
 ## 5. Current baseline
 
@@ -535,7 +538,7 @@ según el contrato):
     llamadas a la API en el frontmatter.
   - **Sin Umami en esta página:** `StandaloneLayout` gana una prop `analytics` (default `true`,
     sin cambio para las demás páginas) y la de estadísticas la pasa en `false`. Es lo que garantiza
-    que ni el pageview, ni los eventos, ni el `referrer` lleven `?acceso=` (6.12); una página
+    que ni el pageview, ni los eventos, ni el `referrer` lleven el token (6.12); una página
     comercial para un tercero tampoco debe ensuciar los números que ella misma muestra. La
     decisión se toma por página, estática, así que sigue session-blind.
   - `/estadisticas/` entra en `SITEMAP_EXCLUDED_PATHS`; se verifica que no esté en
@@ -652,26 +655,28 @@ bajan a granularidad mensual y la respuesta lo marca (R-5).
 
 **Admin (F2):** pantalla `apps/admin/src/routes/_authed/platform/public-stats/links.tsx` (con
 pestaña o ítem de menú junto a la config): crear (etiqueta + vencimiento; el diálogo muestra el
-enlace completo `.../estadisticas/?acceso=<token>` con "Copiar"), listar (etiqueta, `token_hint`,
+enlace completo `.../estadisticas/#acceso=<token>` con "Copiar"), listar (etiqueta, `token_hint`,
 creado por, estado vigente/vencido/revocado, vencimiento, primera y última apertura, cantidad) y
 revocar (confirmación; efecto inmediato). Rutas
 `GET|POST /api/v1/admin/public-stats/links` y `POST /api/v1/admin/public-stats/links/{id}/revoke`,
 mismo permiso nuevo; un enlace de otro id responde 404. TanStack Form + Zod, Tailwind.
 
-**Web (F2):** la isla lee `acceso` de `location.search` **antes de cualquier otra cosa**, lo guarda
-en memoria y en `sessionStorage` (para sobrevivir a un reload de la pestaña) y **lo borra de la URL
-con `history.replaceState`** de inmediato, de modo que no queda en la barra, en el historial ni en
-un enlace copiado desde la barra. Llama a `.../session`; si responde 404 muestra el modo público
-con un aviso neutro ("este enlace ya no está disponible"), sin distinguir el motivo. Con sesión
-válida muestra el modo detallado: marca "Vista detallada para <label>", el calendario, las métricas
+**Web (F2):** el enlace es `/{lang}/estadisticas/#acceso=<token>`. Un script `is:inline` síncrono
+en el `<head>` lee `location.hash`, deja el token en un global de un solo uso y **borra el
+fragmento con `history.replaceState`** antes que cualquier otra cosa; la isla lo toma de ahí (o,
+si el script no corrió, lee y borra el hash ella misma como primera acción). El token **no se
+guarda en ningún storage**: recargar la pestaña pide el enlace de nuevo. Llama a `.../session`; si
+responde 404 (también si un `query` responde 404 con la sesión abierta) muestra el modo público
+con un aviso neutro ("este enlace ya no está disponible"), sin distinguir el motivo y sin
+reintentar. Con sesión válida muestra el modo detallado: marca "Vista detallada para <label>", el
+calendario, las métricas
 extra, y oculta la CTA de venta. El SSR y su HTML siguen idénticos para todos.
 
 **Fuga del token (defensas combinadas):** (1) la página no carga Umami (6.10), así que no hay
-pageview ni eventos con la URL ni `referrer`; (2) `history.replaceState` quita el parámetro
-enseguida; (3) `Referrer-Policy: no-referrer`; (4) `sentry-privacy.ts` ya descarta query y
-fragmento, y un test lo fija; (5) el token no se loguea en la API (los logs de acceso registran la
-ruta, no el body); (6) en el borde el token puede quedar en los logs de acceso de la URL, que es
-inherente a `?acceso=` (R-9).
+pageview ni eventos con la URL ni `referrer`; (2) el fragmento no viaja al servidor y `history.replaceState` lo quita
+enseguida; (3) `Referrer-Policy: no-referrer`; (4) `sentry-privacy.ts` descarta query y
+fragmento de eventos, breadcrumbs y spans, no hay replay en esta página, y un test lo fija; (5) el token no se loguea en la API (los logs de acceso registran la
+ruta, no el body); (6) al ir en el fragmento no queda en los logs de acceso del borde ni del origen (R-9).
 
 ## 7. Data model / contracts
 
@@ -703,7 +708,7 @@ inherente a `?acceso=` (R-9).
 
 ## 9. Acceptance criteria
 
-**F1**
+F1:
 
 - AC-1 Given una corrida con Umami sano, then existen 28 filas (4 alcances x 7 rangos) para
   `snapshot_date` = ayer en hora de mercado, cada una con `range_from`/`range_to`, `tracking_mode`,
@@ -756,7 +761,7 @@ inherente a `?acceso=` (R-9).
 - AC-22 Given que el día 1 de un mes corre el cron, then `thisMonth` y `lastMonth` no son iguales y
   ninguna ventana queda vacía.
 
-**F2**
+F2:
 
 - AC-23 Given que el admin crea un enlace, then se muestra el enlace completo una sola vez, la DB
   guarda solo el hash SHA-256 y los últimos 4 caracteres, y no hay forma de recuperar el token
@@ -773,8 +778,8 @@ inherente a `?acceso=` (R-9).
   valores **exactos**, sin ocultar por mínimo ni redondear, con todas las métricas y los desgloses
   extra, calculados en vivo, con `Cache-Control: private, no-store`; un rango de más de 366 días o
   con `to` futuro responde 400.
-- AC-28 Given la página con `?acceso=<token>`, then el HTML SSR es idéntico al de la página sin
-  token, el parámetro desaparece de la URL en cuanto carga la isla, ningún request a Umami lleva el
+- AC-28 Given la página con `#acceso=<token>`, then el HTML SSR es idéntico al de la página sin
+  token, el fragmento desaparece de la URL antes de cualquier request, ningún request a Umami lleva el
   token ni la URL con el token, y los eventos de Sentry no lo contienen.
 - AC-29 Given un token válido y Umami caído, then 503 `SERVICE_UNAVAILABLE` sin cuerpo que revele
   detalles internos.
@@ -804,11 +809,11 @@ inherente a `?acceso=` (R-9).
 - R-8 **Desfase de cobertura (D-9).** Una ficha de una cuenta que perdió la cobertura sigue
   `PUBLISHED` hasta que corre el recálculo (listener de avisos o `listing-coverage-reconciler`
   diario); el conteo hereda ese desfase, que es el mismo que ve cualquier visitante de la web.
-- R-9 **El token en la URL** puede quedar en los logs de acceso del borde y del origen y en el
-  historial del navegador antes de que corra `replaceState`. Es inherente a `?acceso=`; lo acotan el
-  vencimiento corto, la revocación y que el token no da acceso a nada más. Una alternativa más
-  estricta sería aceptar también `#acceso=` (el fragmento no viaja al servidor); no se incluye
-  porque el dueño fijó `?acceso=`, y se puede sumar sin cambiar nada más.
+- R-9 **El token en la URL** iría a los logs de acceso del borde y del origen si viajara en la
+  query. Decisión 2026-12-24: viaja en el fragmento (`#acceso=`), que nunca se envía al servidor,
+  y se quita de la barra con `replaceState` antes de cualquier request. Queda el historial del
+  navegador de quien pegó el enlace y lo que haga con él; lo acotan el vencimiento corto, la
+  revocación y que el token no da acceso a nada más.
 - R-10 Cloudflare puede cachear la página y el endpoint más de lo esperado; el endpoint usa 30+30 s
   y las respuestas con token `no-store`; se verifica en el smoke.
 - R-11 Impresión: `window.print()` depende del navegador; se verifica en Chrome y Safari.
@@ -818,7 +823,7 @@ inherente a `?acceso=` (R-9).
 
 ## 11. Tests and guards
 
-**F1, nuevos**
+F1, nuevos:
 
 - `packages/schemas/test/entities/publicStats/*.test.ts`: forma cruda, forma pública `.strict()`,
   config (fail-closed ante inválido), rangos, tabla de provincias completa.
@@ -854,7 +859,7 @@ inherente a `?acceso=` (R-9).
 - Admin: `apps/admin/src/features/public-stats/__tests__/*.test.tsx` (formulario, validación,
   vista previa, permiso).
 
-**F2, nuevos**
+F2, nuevos:
 
 - `packages/service-core/test/services/publicStats/access-link.service.test.ts`: generación (43
   caracteres, prefijo, hash en reposo, nunca el token), validación, vencimiento, revocación,
@@ -866,12 +871,13 @@ inherente a `?acceso=` (R-9).
 - `apps/api/test/routes/admin-public-stats-links.test.ts`: crear (token mostrado una vez),
   listar, revocar, permiso, 404 de id ajeno.
 - Guards de fuga del token en la web: `apps/web/test/pages/estadisticas-token-leak.test.ts`
-  (la isla borra `acceso` de la URL antes del primer request; ni `fetch` ni el `Referrer` lo
-  llevan), y un caso en el test de `sentry-privacy.ts` con `?acceso=` en `request.url`.
+  (el script del head y la isla borran `#acceso` de la URL antes del primer request; ni `fetch` ni
+  el `Referrer` lo llevan), y casos en el test de `sentry-privacy.ts` con `?acceso=` y `#acceso=`
+  en `request.url`, breadcrumbs y spans.
 - `apps/web/test/components/stats/PublicStatsDashboard.detail.test.tsx`: 404 de sesión muestra el
   público con aviso neutro sin distinguir motivo; calendario; métricas extra; CTA oculta.
 
-**Modificados**
+Modificados:
 
 - `apps/api/test/cron/schedules-manifest.test.ts` (se sincroniza solo; debe quedar verde).
 - `packages/schemas/test/entities/platformSettings/platform-settings.schema.test.ts`: clave
@@ -885,7 +891,7 @@ inherente a `?acceso=` (R-9).
 
 Atómico: cada tarea es un commit o un PR chico. Fase 1 se puede mergear y smokear sola.
 
-**Fase 1 (página pública)**
+Fase 1 (página pública):
 
 1. **T-1 Medición en Umami 3.5.0** (sin código de producción): `docs/umami-measurements.md` con los
    seis puntos de 6.2 y la decisión (filtro `c.` o fallback). Bloquea solo el diseño de los
@@ -916,7 +922,7 @@ Atómico: cada tarea es un commit o un PR chico. Fase 1 se puede mergear y smoke
     (≤ 60 s), activar redondeo, imprimir (Chrome y Safari), revisar cabeceras y caché de
     Cloudflare, cortar Umami (key inválida) y ver que se conserva el snapshot.
 
-**Fase 2 (modo detallado), propuesta como issue hijo o tanda propia de PRs**
+Fase 2 (modo detallado), propuesta como issue hijo o tanda propia de PRs:
 
 14. **T-14 DB y servicio de enlaces**: tabla, migración, generación y hash del token, validación,
     revocación, conteo de aperturas + tests.
@@ -927,7 +933,7 @@ Atómico: cada tarea es un commit o un PR chico. Fase 1 se puede mergear y smoke
     caché en memoria de 60 s y semáforo + tests.
 18. **T-18 Endpoints públicos por token** (`session`, `query`) con `privateNoStoreMiddleware`, 404
     uniforme, límite, tests de contrato de errores.
-19. **T-19 Web detallado**: lectura y borrado del `acceso`, `sessionStorage`, modo detallado,
+19. **T-19 Web detallado**: lectura y borrado del `#acceso` (script del head), sin storage, modo detallado,
     calendario, métricas extra, aviso neutro ante 404, tests de fuga del token.
 20. **T-20 Smoke F2** (`status-needs-smoke-staging`): emitir un enlace, abrirlo (aperturas en el
     admin), ver exactos y rango libre, revocar y comprobar el 404, vencer uno, confirmar que el token

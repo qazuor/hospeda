@@ -56,6 +56,7 @@ const PROVIDER_BY_TOKEN: Record<CalendarProviderToken, OccupancySourceEnum> = {
  */
 export const protectedCalendarDisconnectRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}/calendar-sync/{provider}',
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     summary: 'Disconnect an external calendar connection (owner)',

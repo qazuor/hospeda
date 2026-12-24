@@ -28,6 +28,7 @@ const userService = new UserService({ logger: apiLogger });
  */
 export const patchSearchHistoryPreferencesRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/preferences',
     summary: 'Update search history preferences',
     description:

@@ -16,6 +16,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActAsBlocked } from '@/components/shared/act-as/ActAsBlocked.client';
 import { updateCachedAccountLocale } from '@/lib/auth-cache';
 import { getEntitlementsCached } from '@/lib/entitlements-cache';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -318,48 +319,51 @@ export function PreferenceToggles({
                         helpId="section:preferences.appearance"
                         actions={chip(appearanceSave)}
                     >
-                        <div className={styles.fields}>
-                            <Field
-                                label={t('account.preferences.theme.label')}
-                                hint={t('account.preferences.theme.description')}
-                                locale={locale}
-                            >
-                                <Select
-                                    value={settings.themeWeb}
-                                    onChange={(event) => {
-                                        void changeTheme(event.target.value as ThemeWeb).catch(
-                                            () => undefined
-                                        );
-                                    }}
+                        {/* HOS-354: the operator's language and theme are not the customer's. */}
+                        <ActAsBlocked locale={locale}>
+                            <div className={styles.fields}>
+                                <Field
+                                    label={t('account.preferences.theme.label')}
+                                    hint={t('account.preferences.theme.description')}
+                                    locale={locale}
                                 >
-                                    <option value="system">
-                                        {t('account.preferences.theme.system')}
-                                    </option>
-                                    <option value="light">
-                                        {t('account.preferences.theme.light')}
-                                    </option>
-                                    <option value="dark">
-                                        {t('account.preferences.theme.dark')}
-                                    </option>
-                                </Select>
-                            </Field>
-                            <Field
-                                label={t('account.preferences.language.label')}
-                                hint={t('account.preferences.language.description')}
-                                locale={locale}
-                            >
-                                <Select
-                                    value={settings.languageWeb}
-                                    onChange={(event) => {
-                                        void changeLanguage(event.target.value as LanguageWeb);
-                                    }}
+                                    <Select
+                                        value={settings.themeWeb}
+                                        onChange={(event) => {
+                                            void changeTheme(event.target.value as ThemeWeb).catch(
+                                                () => undefined
+                                            );
+                                        }}
+                                    >
+                                        <option value="system">
+                                            {t('account.preferences.theme.system')}
+                                        </option>
+                                        <option value="light">
+                                            {t('account.preferences.theme.light')}
+                                        </option>
+                                        <option value="dark">
+                                            {t('account.preferences.theme.dark')}
+                                        </option>
+                                    </Select>
+                                </Field>
+                                <Field
+                                    label={t('account.preferences.language.label')}
+                                    hint={t('account.preferences.language.description')}
+                                    locale={locale}
                                 >
-                                    <option value="es">Español</option>
-                                    <option value="en">English</option>
-                                    <option value="pt">Português</option>
-                                </Select>
-                            </Field>
-                        </div>
+                                    <Select
+                                        value={settings.languageWeb}
+                                        onChange={(event) => {
+                                            void changeLanguage(event.target.value as LanguageWeb);
+                                        }}
+                                    >
+                                        <option value="es">Español</option>
+                                        <option value="en">English</option>
+                                        <option value="pt">Português</option>
+                                    </Select>
+                                </Field>
+                            </div>
+                        </ActAsBlocked>
                     </Section>
 
                     <Section

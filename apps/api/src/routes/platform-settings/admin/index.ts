@@ -15,6 +15,7 @@
  *       billing.providerWatchAuthorization → BILLING_SETTINGS_VIEW (read) / BILLING_PROVIDER_WATCH_MANAGE
  *                                        (write, only through /admin/provider-watch/authorization)
  *       analytics.sessionRecording → ANALYTICS_SESSION_RECORDING_MANAGE (HOS-2347)
+ *       analytics.trackingMode → ANALYTICS_TRACKING_MODE_MANAGE (HOS-3216)
  *     A static `requiredPermissions` array on the route would either be too
  *     permissive (drop the check) or too strict (require the union of all),
  *     so the per-key gate lives in the service layer (T-004) and the

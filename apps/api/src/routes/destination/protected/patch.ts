@@ -22,6 +22,7 @@ const destinationService = new DestinationService({ logger: apiLogger });
  */
 export const protectedPatchDestinationRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Patch destination',
     description: 'Partially updates a destination by ID. Requires DESTINATION_UPDATE permission.',

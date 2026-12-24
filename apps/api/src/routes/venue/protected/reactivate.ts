@@ -10,6 +10,7 @@ const listingPublicationService = new ListingPublicationService();
 /** POST /api/v1/protected/venues/{id}/reactivate */
 export const protectedReactivateVenueRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     successStatusCode: 200,
     path: '/{id}/reactivate',
     listingAccess: { vertical: VerticalEnum.VENUE, operation: 'REACTIVATE', idParam: 'id' },

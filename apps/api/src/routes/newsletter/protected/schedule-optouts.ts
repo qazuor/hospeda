@@ -32,6 +32,7 @@ export const listScheduleOptOutsRoute = createProtectedRoute({
 /** Revert the session user's opt-out for a single template. */
 export const revertScheduleOptOutRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: `${path}/{scheduleId}`,
     summary: 'Revert own newsletter template opt-out',
     tags: ['Newsletter'],

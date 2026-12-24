@@ -135,6 +135,7 @@ export const EXPERIENCE_OWNER_CREATE_LISTING_ACCESS: ListingAccessWithSections =
  */
 export const protectedCreateExperienceListingRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     ...EXPERIENCE_OWNER_CREATE_ROUTE_ACCESS,
     summary: 'Create an experience listing (owner self-service)',

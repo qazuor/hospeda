@@ -42,6 +42,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedReorderMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/reorder',
     summary: 'Reorder accommodation gallery photos (owner)',
     description:

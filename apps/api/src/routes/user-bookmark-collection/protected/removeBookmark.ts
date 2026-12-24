@@ -24,6 +24,7 @@ const collectionService = new UserBookmarkCollectionService({ logger: apiLogger 
 
 export const removeBookmarkFromCollectionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}/bookmarks/{bookmarkId}',
     summary: 'Remove bookmark from collection',
     description:

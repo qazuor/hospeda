@@ -914,5 +914,25 @@
             "label": "Política de cancelación",
             "placeholder": "Si hay alerta meteorológica o baja el río, avisamos con 12 horas de anticipación y reprogramamos sin cargo."
         }
+    },
+    "preview": {
+        "band": {
+            "title": "Vista previa.",
+            "text": "Esta ficha todavía no está publicada."
+        },
+        "link": {
+            "title": "Mostrá la ficha antes de publicarla",
+            "hint_one": "Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence en {{count}} día.",
+            "hint_other": "Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los {{count}} días.",
+            "create": "Copiar link de vista previa",
+            "replace": "Crear un link nuevo",
+            "replaceHint": "Hay un link activo hasta el {{date}}. Si creás uno nuevo, el anterior deja de funcionar.",
+            "revoke": "Anular link",
+            "copied": "Link copiado. Guardalo: no lo volvemos a mostrar.",
+            "copyManual": "Copiá este link. No lo volvemos a mostrar.",
+            "linkLabel": "Link de vista previa",
+            "revoked": "Link anulado. Ya no se puede abrir.",
+            "error": "No pudimos completar la acción. Probá de nuevo."
+        }
     }
 }

@@ -111,6 +111,7 @@ export const protectedGetMyHostTradeRoute = createProtectedRoute({
  */
 export const protectedUpdateMyHostTradeRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/mine',
     summary: "Update the caller's own host-trade listing",
     description:

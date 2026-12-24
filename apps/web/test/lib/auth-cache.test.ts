@@ -13,11 +13,14 @@ import {
     clearCachedAuthMe,
     fetchAuthMe,
     isConfirmedGuest,
+    preferenceOwnerId,
     readCachedAuthMe,
     resolveSession,
+    updateCachedAccountLocale,
     writeCachedAuthMe
 } from '../../src/lib/auth-cache';
 import { readAccountLocale, storeAccountLocale } from '../../src/lib/locale-preference';
+import { ACTING_AS, actingAsAnswer } from '../helpers/auth-session';
 
 vi.mock('../../src/lib/env', () => ({
     getApiUrl: () => 'https://api.test'
@@ -328,7 +331,7 @@ describe('account language (HOS-3226)', () => {
     it('removes it on a confirmed signed-out answer', async () => {
         storeAccountLocale({ locale: 'en' });
         answer({ isAuthenticated: false });
-        expect((await fetchAuthMe()).isConfirmed).toBe(true);
+        expect((await fetchAuthMe()).failed).toBeUndefined();
         expect(readAccountLocale()).toBeNull();
     });
 
@@ -342,7 +345,7 @@ describe('account language (HOS-3226)', () => {
     ])('keeps it on %s', async (_name, arrange) => {
         storeAccountLocale({ locale: 'en' });
         arrange();
-        expect((await fetchAuthMe()).isConfirmed).not.toBe(true);
+        expect((await fetchAuthMe()).failed).toBe(true);
         expect(readAccountLocale()).toBe('en');
     });
 
@@ -385,9 +388,75 @@ describe('account language (HOS-3226)', () => {
         expect(isConfirmedGuest()).toBe(true);
     });
 
+    it('does not take a cached failure for a signed-out visitor', async () => {
+        answer({}, 500);
+        writeCachedAuthMe(await fetchAuthMe());
+        expect(isConfirmedGuest()).toBe(false);
+
+        answer(signedIn('es'));
+        expect((await resolveSession()).isAuthenticated).toBe(true);
+    });
+
     it('does not cache an unconfirmed guest, so the next reader asks again', async () => {
         answer({}, 500);
         await resolveSession();
         expect(readCachedAuthMe()).toBeNull();
+    });
+
+    describe("inside a customer's account (HOS-354)", () => {
+        it('never takes the language of the customer, and drops the one of the operator', async () => {
+            storeAccountLocale({ locale: 'es' });
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(actingAsAnswer({ languageWeb: 'pt' }))
+            );
+
+            const session = await resolveSession();
+
+            expect(session.actingAs).toEqual(ACTING_AS);
+            expect(session.languageWeb).toBeNull();
+            expect(preferenceOwnerId(session)).toBeNull();
+            expect(readAccountLocale()).toBeNull();
+        });
+
+        it('drops a language another tab stored meanwhile, from the cache too', async () => {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(actingAsAnswer({ languageWeb: 'pt' }))
+            );
+            await resolveSession();
+            storeAccountLocale({ locale: 'es' });
+
+            await resolveSession();
+            updateCachedAccountLocale({ locale: 'en' });
+
+            expect(readAccountLocale()).toBeNull();
+            expect(readCachedAuthMe()?.languageWeb).toBeNull();
+        });
+
+        it('gives the operator their own language back once they returned', async () => {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(actingAsAnswer({ languageWeb: 'pt' }))
+            );
+            await resolveSession();
+
+            clearCachedAuthMe();
+            answer(signedIn('es'));
+
+            expect(preferenceOwnerId(await resolveSession())).toBe('u1');
+            expect(readAccountLocale()).toBe('es');
+        });
+
+        it('reads an ended stay as signed out', async () => {
+            storeAccountLocale({ locale: 'es' });
+            answer({ isAuthenticated: false, canReturnToOwnAccount: true });
+
+            const session = await resolveSession();
+
+            expect(session.canReturnToOwnAccount).toBe(true);
+            expect(preferenceOwnerId(session)).toBeNull();
+            expect(readAccountLocale()).toBeNull();
+        });
     });
 });

@@ -140,6 +140,7 @@ export async function startHostOnboardingDraft(input: {
  */
 export const protectedHostOnboardingStartRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/start',
     summary: 'Start host onboarding',
     description:

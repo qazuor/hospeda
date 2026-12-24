@@ -10,6 +10,7 @@ const listingPublicationService = new ListingPublicationService();
 /** POST /api/v1/protected/venues/{id}/publish */
 export const protectedPublishVenueRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/{id}/publish',
     listingAccess: { vertical: VerticalEnum.VENUE, operation: 'PUBLISH', idParam: 'id' },
     summary: 'Publish venue listing',

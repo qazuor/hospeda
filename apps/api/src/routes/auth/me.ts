@@ -6,6 +6,7 @@ import {
     PermissionEnum
 } from '@repo/schemas';
 import type { Context } from 'hono';
+import { hasOperatorCookie } from '../../services/account-access/account-access';
 import { createGuestActor, isGuestActor } from '../../utils/actor';
 import { probeBusinessOwnership } from '../../utils/business-ownership';
 import { apiLogger } from '../../utils/logger';
@@ -65,6 +66,7 @@ export async function handleAuthMe(c: Context) {
     try {
         // Get actor from context (set by actor middleware)
         const actor = c.get('actor');
+        const actAs = c.get('actAs');
 
         // Check if user is authenticated by checking if actor is not a guest
         const isAuthenticated = !isGuestActor(actor);
@@ -113,7 +115,15 @@ export async function handleAuthMe(c: Context) {
             passwordChangeRequired,
             ownsHostTradeListing,
             ownsPartner,
-            languageWeb
+            languageWeb,
+            actingAs: actAs
+                ? {
+                      name: actor.name ?? null,
+                      email: actor.email ?? '',
+                      expiresAt: actAs.expiresAt
+                  }
+                : null,
+            canReturnToOwnAccount: !isAuthenticated && hasOperatorCookie(c)
         };
         apiLogger.debug({ message: 'AuthMe: Returning result', result });
         return result;
@@ -130,7 +140,9 @@ export async function handleAuthMe(c: Context) {
             passwordChangeRequired: false,
             ownsHostTradeListing: false,
             ownsPartner: false,
-            languageWeb: null
+            languageWeb: null,
+            actingAs: null,
+            canReturnToOwnAccount: false
         };
     }
 }

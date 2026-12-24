@@ -8,6 +8,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PreferenceToggles } from '../../../src/components/account/PreferenceToggles.client';
+import { createT } from '../../../src/lib/i18n';
 
 const API = 'http://localhost:3001';
 
@@ -418,5 +419,27 @@ describe('PreferenceToggles: search history (D11)', () => {
         expect(
             screen.queryByRole('switch', { name: 'Historial de búsquedas' })
         ).not.toBeInTheDocument();
+    });
+});
+
+describe("PreferenceToggles: inside a customer's account (HOS-354)", () => {
+    afterEach(() => document.documentElement.removeAttribute('data-acting-as'));
+
+    it("disables the customer's theme and language and says why", async () => {
+        document.documentElement.setAttribute('data-acting-as', '');
+        installApi();
+        renderPage();
+
+        await screen.findByText(createT('es')('account.actAs.blocked.reason'));
+
+        const selects = screen.getAllByRole('combobox');
+        expect(selects).toHaveLength(2);
+        for (const select of selects) expect(select).toBeDisabled();
+    });
+
+    it('leaves them enabled in the own account', async () => {
+        installApi();
+        renderPage();
+        for (const select of await screen.findAllByRole('combobox')) expect(select).toBeEnabled();
     });
 });

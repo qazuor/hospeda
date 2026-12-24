@@ -32,6 +32,7 @@
                 "invalid_scope": "As permissões solicitadas a {{provider}} não são válidas. Por favor, entre em contato.",
                 "server_error": "{{provider}} está com problemas. Tente novamente em alguns minutos.",
                 "temporarily_unavailable": "{{provider}} não está disponível no momento. Tente novamente em alguns minutos.",
+                "unable_to_link_account": "Não conseguimos vincular {{provider}} à sua conta. Se a Hospeda criou a conta para você, ative-a primeiro com o link que enviamos por email.",
                 "oauth_state_mismatch": "Sua sessão expirou durante o login. Tente novamente.",
                 "unknown": "Não foi possível completar o login com {{provider}}. Tente novamente mais tarde."
             }

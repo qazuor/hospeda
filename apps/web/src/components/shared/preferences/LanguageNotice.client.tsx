@@ -98,7 +98,7 @@ export function LanguageNotice({ locale, copy }: LanguageNoticeProps): JSX.Eleme
             if (!visitorLocale || visitorLocale === locale || isDismissed()) return;
             if (!isPageAvailableIn({ target: visitorLocale })) return;
             const session = await resolveSession();
-            if (cancelled || session.isAuthenticated || !session.isConfirmed) return;
+            if (cancelled || session.isAuthenticated || session.failed) return;
             setTarget(visitorLocale);
         };
         void evaluate();

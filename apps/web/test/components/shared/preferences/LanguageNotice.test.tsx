@@ -25,7 +25,7 @@ import {
 import { clearPreferredLocaleCookie, setBrowserLanguages } from '../../../helpers/visitor-language';
 
 const copy = buildLanguageNoticeCopy();
-const GUEST = { isAuthenticated: false, isConfirmed: true };
+const GUEST = { isAuthenticated: false };
 
 /** Head of a page translated into these languages. */
 function setHead({
@@ -164,8 +164,8 @@ describe('LanguageNotice', () => {
     });
 
     it.each([
-        ['a signed-in user', { isAuthenticated: true, isConfirmed: true }],
-        ['an unanswered session', { isAuthenticated: false, isConfirmed: false }]
+        ['a signed-in user', { isAuthenticated: true }],
+        ['an unanswered session', { isAuthenticated: false, failed: true }]
     ])('is not shown to %s', async (_name, session) => {
         resolveSessionMock.mockResolvedValue(session);
         await renderNotice();

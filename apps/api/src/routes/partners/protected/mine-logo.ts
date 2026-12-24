@@ -175,6 +175,7 @@ export async function handleUploadMyPartnerLogo(ctx: Context) {
  */
 export const protectedUploadMyPartnerLogoRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/mine/logo',
     summary: "Upload the caller's own partner logo",
     description:

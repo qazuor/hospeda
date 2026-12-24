@@ -47,6 +47,13 @@ export interface AuthMeUser {
     readonly avatarUrl?: string;
 }
 
+/** The customer's account of an operator's stay (HOS-354). */
+export interface AuthMeActingAs {
+    readonly name: string | null;
+    readonly email: string;
+    readonly expiresAt: string;
+}
+
 /** Full `/auth/me` snapshot cached in `sessionStorage`. */
 export interface AuthMeSnapshot {
     readonly isAuthenticated: boolean;
@@ -74,15 +81,23 @@ export interface AuthMeSnapshot {
     readonly ownsPartner?: boolean;
     /**
      * Language saved on the account, or `null` when none was chosen (HOS-3226).
+     * Always `null` inside a customer's account: it is not the operator's.
      * Optional so a snapshot written by an older bundle still reads.
      */
     readonly languageWeb?: SupportedLocale | null;
     /**
-     * `true` when `/auth/me` actually answered (HOS-3226). A failed request
-     * also yields a guest snapshot, without this flag: that guest is unknown,
-     * not signed out, and must never clear account state.
+     * The customer's account an operator is inside of (HOS-354), or `null`. When set,
+     * every other field of the snapshot is the customer's.
      */
-    readonly isConfirmed?: boolean;
+    readonly actingAs?: AuthMeActingAs | null;
+    /** A guest whose stay in a customer's account ended and who can return to their own. */
+    readonly canReturnToOwnAccount?: boolean;
+    /**
+     * The server could not be asked: this guest snapshot says nothing about the
+     * session. That guest is unknown, not signed out, and must never clear
+     * account state (HOS-3226).
+     */
+    readonly failed?: boolean;
     readonly cachedAt: number;
 }
 
@@ -175,6 +190,10 @@ interface AuthMeResponseBody {
         readonly ownsPartner?: boolean;
         /** HOS-3226: top-level; `null` when the account never chose one. */
         readonly languageWeb?: string | null;
+        /** HOS-354: set while an operator is inside this account. */
+        readonly actingAs?: AuthMeActingAs | null;
+        /** HOS-354: a guest that can go back to their own session. */
+        readonly canReturnToOwnAccount?: boolean;
     };
 }
 
@@ -241,6 +260,7 @@ function guestAuthMeSnapshot(): AuthMeSnapshot {
         user: null,
         permissions: [],
         roles: [],
+        failed: true,
         cachedAt: Date.now()
     };
 }
@@ -265,13 +285,21 @@ async function performAuthMeFetch({ apiUrl }: FetchAuthMeParams): Promise<AuthMe
 
         const actor = json.data?.actor;
         const isAuthenticated = json.data?.isAuthenticated === true;
-        const isConfirmed = typeof json.data?.isAuthenticated === 'boolean';
-        const languageWeb = isLocaleValue(json.data?.languageWeb) ? json.data.languageWeb : null;
+        // An answer without the flag is not an answer about the session.
+        if (typeof json.data?.isAuthenticated !== 'boolean') return guestAuthMeSnapshot();
+        const actingAs = (isAuthenticated && json.data.actingAs) || null;
+        // HOS-354: inside a customer's account the saved language is theirs.
+        const languageWeb =
+            isAuthenticated && !actingAs && isLocaleValue(json.data.languageWeb)
+                ? json.data.languageWeb
+                : null;
 
         // HOS-3226: `accountLocale` follows every confirmed answer. A signed-in
-        // account with nothing saved keeps what the sign-in already applied.
-        if (isConfirmed && !isAuthenticated) clearAccountLocale();
-        if (isAuthenticated && languageWeb) storeAccountLocale({ locale: languageWeb });
+        // account with nothing saved keeps what the sign-in already applied. An
+        // operator inside a customer's account has none until they return, or
+        // the pages would undo the language they pick meanwhile.
+        if (!isAuthenticated || actingAs) clearAccountLocale();
+        if (languageWeb) storeAccountLocale({ locale: languageWeb });
 
         return {
             isAuthenticated,
@@ -296,8 +324,9 @@ async function performAuthMeFetch({ apiUrl }: FetchAuthMeParams): Promise<AuthMe
             roles: isAuthenticated && Array.isArray(actor?.roles) ? actor.roles : [],
             ownsHostTradeListing: isAuthenticated && json.data?.ownsHostTradeListing === true,
             ownsPartner: isAuthenticated && json.data?.ownsPartner === true,
-            languageWeb: isAuthenticated ? languageWeb : null,
-            isConfirmed,
+            languageWeb,
+            actingAs,
+            canReturnToOwnAccount: json.data?.canReturnToOwnAccount === true,
             cachedAt: Date.now()
         };
     } catch {
@@ -319,7 +348,7 @@ function isTrustedGuest(snapshot: AuthMeSnapshot | null): boolean {
     return (
         snapshot !== null &&
         !snapshot.isAuthenticated &&
-        snapshot.isConfirmed === true &&
+        !snapshot.failed &&
         document.documentElement.getAttribute('data-user-authenticated') !== 'true' &&
         readAccountLocale() === null
     );
@@ -330,12 +359,14 @@ function isTrustedGuest(snapshot: AuthMeSnapshot | null): boolean {
  * guest is revalidated unless {@link isTrustedGuest} accepts it.
  *
  * @returns The snapshot. Check `isAuthenticated` for a session and
- *   `isConfirmed` to tell a signed-out visitor from an unanswered request.
+ *   `failed` to tell an unanswered request from a signed-out visitor.
  */
 export async function resolveSession(): Promise<AuthMeSnapshot> {
     const cached = readCachedAuthMe();
     if (cached?.isAuthenticated && cached.user) {
-        if (cached.languageWeb && readAccountLocale() === null) {
+        if (cached.actingAs) {
+            clearAccountLocale();
+        } else if (cached.languageWeb && readAccountLocale() === null) {
             storeAccountLocale({ locale: cached.languageWeb });
         }
         return cached;
@@ -343,8 +374,21 @@ export async function resolveSession(): Promise<AuthMeSnapshot> {
     if (cached && isTrustedGuest(cached)) return cached;
 
     const snapshot = await fetchAuthMe();
-    if (snapshot.isAuthenticated || snapshot.isConfirmed) writeCachedAuthMe(snapshot);
+    if (!snapshot.failed) writeCachedAuthMe(snapshot);
     return snapshot;
+}
+
+/**
+ * The account whose saved language and theme belong to the person using this
+ * browser. An operator inside a customer's account has none: those preferences
+ * are the customer's, so they are neither applied nor saved (HOS-354).
+ *
+ * @param snapshot - The resolved session.
+ * @returns The user id, or `null` for a guest and for an operator.
+ */
+export function preferenceOwnerId(snapshot: AuthMeSnapshot): string | null {
+    if (!snapshot.isAuthenticated || snapshot.actingAs) return null;
+    return snapshot.user?.id ?? null;
 }
 
 /**
@@ -364,5 +408,7 @@ export function isConfirmedGuest(): boolean {
  */
 export function updateCachedAccountLocale({ locale }: { readonly locale: SupportedLocale }): void {
     const cached = readCachedAuthMe();
-    if (cached?.isAuthenticated) writeCachedAuthMe({ ...cached, languageWeb: locale });
+    if (cached && preferenceOwnerId(cached)) {
+        writeCachedAuthMe({ ...cached, languageWeb: locale });
+    }
 }

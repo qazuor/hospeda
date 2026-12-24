@@ -22,6 +22,7 @@ const bookmarkService = new UserBookmarkService({ logger: apiLogger });
 
 export const checkBulkUserBookmarksRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/check-bulk',
     summary: 'Bulk-check bookmark status',
     description:

@@ -55,13 +55,22 @@ import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
 import I18nClientData from '@/components/shared/I18nClientData.astro';
 import IconSpriteClientData from '@/components/shared/IconSpriteClientData.astro';
 import CriticalStyles from '@/components/shared/CriticalStyles.astro';
+import { ActAsBar } from '@/components/shared/act-as/ActAsBar.client';
 import UmamiScript from '@/components/analytics/UmamiScript.astro';
 
 interface Props {
 	readonly locale: SupportedLocale;
+	/**
+	 * Whether the page loads the Umami tag. Default `true`: every existing
+	 * standalone page is measured as before. A page passes `false` when its own
+	 * URL must never reach the analytics (HOS-3217: the stats page can be opened
+	 * with a private link, and a commercial page for a third party should not
+	 * add to the numbers it shows). Static per page, so it stays session-blind.
+	 */
+	readonly analytics?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, analytics = true } = Astro.props;
 ---
 
 <!doctype html>
@@ -110,7 +119,7 @@ const { locale } = Astro.props;
 
 		<!-- Umami analytics tag (HOS-2119): external deferred script, renders
 		     nothing unless both PUBLIC_UMAMI_* values are set. -->
-		<UmamiScript />
+		{analytics && <UmamiScript />}
 
 		<!-- Named slot for page-specific head content: SEOHead + JSON-LD.
 		     This layout does NOT render SEOHead itself — the page supplies it. -->
@@ -136,6 +145,8 @@ const { locale } = Astro.props;
 		<main id="main-content">
 			<slot />
 		</main>
+		{/* HOS-354: renders nothing except for an operator inside a customer's account. */}
+		<ActAsBar client:idle locale={locale} />
 
 		<script>
 			import { initScrollReveal } from '@/lib/scroll-reveal';

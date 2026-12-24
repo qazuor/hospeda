@@ -55,6 +55,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedUpdateEventMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Correct photo text metadata in event gallery',
     description:
