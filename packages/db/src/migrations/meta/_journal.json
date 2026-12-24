@@ -2304,6 +2304,13 @@
       "when": 1798110032438,
       "tag": "0329_greedy_tana_nile",
       "breakpoints": true
+    },
+    {
+      "idx": 330,
+      "version": "7",
+      "when": 1798139749364,
+      "tag": "0330_hos2669_drop_global_addon_scope",
+      "breakpoints": true
     }
   ]
 }
