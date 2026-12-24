@@ -19,22 +19,29 @@
  * every value is a bound parameter.
  */
 
-import {
-    EntityInteractionKindEnum,
-    EntityTypeEnum,
-    LifecycleStatusEnum,
-    ModerationStatusEnum,
-    TRACKABLE_ENTITY_TYPES
-} from '@repo/schemas';
+import { LifecycleStatusEnum, ModerationStatusEnum } from '@repo/schemas';
 import { getUtcInstantForLocalEndOfDay, getUtcInstantForLocalMidnight } from '@repo/utils';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { marketTimezoneSql } from '../../utils/drizzle-helpers.ts';
 import { AccommodationModel } from '../accommodation/accommodation.model.ts';
-import { buildPublicDestinationCondition } from '../destination/destination-subtree.ts';
 import { ExperienceModel } from '../experience/experience.model.ts';
 import { VenueModel } from '../venue/venue.model.ts';
+import {
+    BUCKET_FORMAT,
+    dayCount,
+    entityTypesSql,
+    pad,
+    publishedDestinationsCte,
+    publishedListingsCte,
+    wholeMonthsInside
+} from './public-stats-reader.sql.ts';
+
+export {
+    PUBLIC_STATS_ALL_INTERACTION_KINDS,
+    wholeMonthsInside
+} from './public-stats-reader.sql.ts';
 
 /** Scopes the reader knows. */
 export type PublicStatsReaderScope = 'all' | 'accommodation' | 'venue' | 'experience';
@@ -71,119 +78,7 @@ export const PUBLIC_STATS_LIVE_WINDOW_MAX_DAYS = 100;
 
 const CONTACT_KINDS = ['PHONE_CLICK', 'WHATSAPP_CLICK'] as const;
 
-/** Every interaction kind the platform records, for the detailed mode. */
-export const PUBLIC_STATS_ALL_INTERACTION_KINDS: readonly string[] = Object.values(
-    EntityInteractionKindEnum
-).filter((kind) => kind !== EntityInteractionKindEnum.EVENT_IMPRESSION);
-/** The listing verticals the stats page covers, taken from the canonical trackable list (HOS-1188). */
-const LISTING_TYPES: readonly string[] = TRACKABLE_ENTITY_TYPES.filter(
-    (type) =>
-        type !== EntityTypeEnum.POST &&
-        type !== EntityTypeEnum.EVENT &&
-        type !== EntityTypeEnum.PARTNER
-);
 const TOP_ROWS = 10;
-
-const BUCKET_FORMAT: Readonly<Record<PublicStatsReaderUnit, string>> = {
-    hour: 'YYYY-MM-DD"T"HH24',
-    day: 'YYYY-MM-DD',
-    month: 'YYYY-MM'
-};
-
-const pad = (n: number): string => String(n).padStart(2, '0');
-
-function dayCount({ from, to }: PublicStatsReaderWindow): number {
-    const a = Date.UTC(
-        Number(from.slice(0, 4)),
-        Number(from.slice(5, 7)) - 1,
-        Number(from.slice(8, 10))
-    );
-    const b = Date.UTC(Number(to.slice(0, 4)), Number(to.slice(5, 7)) - 1, Number(to.slice(8, 10)));
-    return Math.round((b - a) / 86_400_000) + 1;
-}
-
-/**
- * First days (`YYYY-MM-01`) of the calendar months FULLY inside the window.
- *
- * @param input.window - The day window
- */
-export function wholeMonthsInside({
-    window
-}: {
-    readonly window: PublicStatsReaderWindow;
-}): string[] {
-    let y = Number(window.from.slice(0, 4));
-    let m = Number(window.from.slice(5, 7));
-    if (Number(window.from.slice(8, 10)) !== 1) {
-        m += 1;
-        if (m > 12) {
-            m = 1;
-            y += 1;
-        }
-    }
-    const out: string[] = [];
-    for (;;) {
-        const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-        const monthEnd = `${y}-${pad(m)}-${pad(lastDay)}`;
-        if (monthEnd > window.to) break;
-        out.push(`${y}-${pad(m)}-01`);
-        m += 1;
-        if (m > 12) {
-            m = 1;
-            y += 1;
-        }
-    }
-    return out;
-}
-
-function typeList(scope: PublicStatsReaderScope): string[] {
-    return scope === 'all' ? [...LISTING_TYPES] : [scope.toUpperCase()];
-}
-
-/** SQL list literal of listing entity types for a scope (constants only). */
-function entityTypesSql(scope: PublicStatsReaderScope) {
-    return sql.raw(
-        typeList(scope)
-            .map((t) => `'${t}'::entity_type_enum`)
-            .join(', ')
-    );
-}
-
-/**
- * Published, not deleted listings of a scope with a `label` column: the vertical
- * for `all`, the listing `type` for one vertical.
- */
-function publishedListingsCte(scope: PublicStatsReaderScope) {
-    const parts: string[] = [];
-    const label = (table: string, vertical: string) =>
-        scope === 'all' ? `'${vertical}'` : `${table}.type::text`;
-    if (scope === 'all' || scope === 'accommodation') {
-        parts.push(
-            `SELECT 'ACCOMMODATION'::entity_type_enum AS entity_type, accommodations.id, ${label('accommodations', 'accommodation')} AS label FROM accommodations WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
-        );
-    }
-    if (scope === 'all' || scope === 'venue') {
-        parts.push(
-            `SELECT 'VENUE'::entity_type_enum, venues.id, ${label('venues', 'venue')} FROM venues WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
-        );
-    }
-    if (scope === 'all' || scope === 'experience') {
-        parts.push(
-            `SELECT 'EXPERIENCE'::entity_type_enum, experiences.id, ${label('experiences', 'experience')} FROM experiences WHERE publication_status = 'PUBLISHED' AND deleted_at IS NULL`
-        );
-    }
-    return sql.raw(parts.join(' UNION ALL '));
-}
-
-/**
- * Destinations the public web shows, labelled by name. Uses the SAME predicate as
- * the public destination reads (`buildPublicDestinationCondition`): not deleted,
- * `PUBLIC`, `ACTIVE`, `APPROVED` and no hidden ancestor. Never re-typed here, so
- * a change of that floor reaches this reader too.
- */
-function publishedDestinationsCte(): SQL {
-    return sql`SELECT 'DESTINATION'::entity_type_enum AS entity_type, destinations.id AS id, destinations.name AS label FROM destinations WHERE ${buildPublicDestinationCondition()}`;
-}
 
 type Source = 'interactions' | 'views';
 
