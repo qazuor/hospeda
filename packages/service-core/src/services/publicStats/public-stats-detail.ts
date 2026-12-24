@@ -19,6 +19,7 @@ import type {
     PublicStatsScope,
     PublicStatsTrackingModeEntry
 } from '@repo/schemas';
+import { sanitizePathRows } from './public-stats-paths.js';
 import type {
     PublicStatsDayWindow,
     PublicStatsSeriesUnit,
@@ -38,6 +39,9 @@ import {
     PUBLIC_STATS_VERTICAL_SEGMENTS,
     topRows
 } from './public-stats-snapshot-composer.js';
+
+/** Raw `path` rows read from Umami, before the public allowlist is applied. */
+export const PATH_FETCH_LIMIT = 500;
 
 /** Rows kept per ranked list of the detailed mode. */
 export const PUBLIC_STATS_DETAIL_ROWS = 50;
@@ -232,7 +236,13 @@ export async function composePublicStatsDetail(
                 umamiRead(async () =>
                     item === 'series'
                         ? umami.getSeries({ window, unit, ...pathArg })
-                        : umami.getBreakdown({ window, dimension: item, ...pathArg })
+                        : umami.getBreakdown({
+                              window,
+                              dimension: item,
+                              // Most rows of a page list are filtered out, so read deep.
+                              ...(item === 'path' ? { limit: PATH_FETCH_LIMIT } : {}),
+                              ...pathArg
+                          })
                 )
         });
         const byDim = new Map(dims.map((d, i) => [d, breakdowns[i] as Rows]));
@@ -262,7 +272,12 @@ export async function composePublicStatsDetail(
                 })
             )
         );
-        set(out, 'pages', rowsMetric(topRows(asMap(raw('path')), limit)));
+        // Raw URLs: allowlist and merge FIRST, rank and cap after (HOS-3217 F2 security).
+        set(
+            out,
+            'pages',
+            rowsMetric(topRows(asMap(sanitizePathRows({ rows: raw('path') })), limit))
+        );
         set(out, 'browsers', rowsMetric(topRows(asMap(raw('browser')), limit)));
         set(out, 'operatingSystems', rowsMetric(topRows(asMap(raw('os')), limit)));
         set(out, 'cities', rowsMetric(topRows(asMap(raw('city')), limit)));

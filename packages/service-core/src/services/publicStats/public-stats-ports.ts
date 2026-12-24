@@ -79,6 +79,8 @@ export interface PublicStatsUmamiPort {
     getBreakdown(input: {
         readonly window: PublicStatsDayWindow;
         readonly dimension: PublicStatsUmamiDimension;
+        /** Rows to read; defaults to the client's own cap. */
+        readonly limit?: number;
         readonly pathSegment?: string;
     }): Promise<readonly PublicStatsUmamiRow[]>;
     /**

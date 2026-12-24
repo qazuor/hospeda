@@ -5,6 +5,7 @@ export * from './public-stats-db-port.js';
 export * from './public-stats-detail.js';
 export * from './public-stats-detail-db-port.js';
 export * from './public-stats-live.service.js';
+export * from './public-stats-paths.js';
 export * from './public-stats-policy.js';
 export * from './public-stats-ports.js';
 export * from './public-stats-ranges.js';

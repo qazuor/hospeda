@@ -147,13 +147,13 @@ export function createUmamiSiteStatsClient(
             };
         },
 
-        async getBreakdown({ window, dimension, pathSegment }) {
+        async getBreakdown({ window, dimension, pathSegment, limit }) {
             const rows = await request({
                 path: 'metrics',
                 params: {
                     ...range(window),
                     type: dimension,
-                    limit: BREAKDOWN_LIMIT,
+                    limit: limit ?? BREAKDOWN_LIMIT,
                     ...scope(pathSegment)
                 },
                 schema: MetricsSchema
