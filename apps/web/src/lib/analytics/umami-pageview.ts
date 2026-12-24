@@ -80,6 +80,8 @@ import {
 } from '@/lib/analytics/umami-identity-gate';
 import { readUmamiConfig, waitForUmamiTracker } from '@/lib/analytics/umami-tracker';
 import { CONSENT_CHANGED_EVENT, getConsent } from '@/lib/cookie-consent';
+import { isListingPreviewPath } from '@/lib/listing-preview/listing-preview-headers';
+import { LISTING_PREVIEW_ATTRIBUTE } from '@/lib/listing-preview/read-only.snippet';
 
 /** `name` of the per-page `<meta>` carrying the Umami tag (detail pages only). */
 export const UMAMI_TAG_META_NAME = 'umami-tag';
@@ -177,14 +179,16 @@ export function buildPageviewPayload({
 }
 
 /**
- * Removes the `t` query param from receipt page URLs (HOS-2765): it is a credential
- * and must never reach an analytics payload.
+ * Removes the `t` query param from receipt (HOS-2765) and listing preview (HOS-354)
+ * URLs: it is a credential and must never reach an analytics payload.
  */
-export function stripReceiptToken({ url }: { readonly url: string }): string {
+export function stripUrlToken({ url }: { readonly url: string }): string {
     try {
         const parsed = new URL(url, 'https://hospeda.invalid');
-        if (!/\/mi-cuenta\/recibos\//.test(parsed.pathname) || !parsed.searchParams.has('t'))
-            return url;
+        const carriesToken =
+            /\/mi-cuenta\/recibos\//.test(parsed.pathname) ||
+            isListingPreviewPath({ path: parsed.pathname });
+        if (!carriesToken || !parsed.searchParams.has('t')) return url;
         parsed.searchParams.delete('t');
         return url.startsWith('http')
             ? parsed.toString()
@@ -205,7 +209,7 @@ function stripOrigin(url: string): string {
  * time, then sends one pageview once the tracker is present (bounded wait).
  */
 function countCurrentPage(): void {
-    const url = stripReceiptToken({ url: window.location.href });
+    const url = stripUrlToken({ url: window.location.href });
     const title = document.title;
     const tag = readPageTag({ doc: document });
     // A synthetic page-load (ListingLayout's own fetch-and-swap) changes the
@@ -216,6 +220,8 @@ function countCurrentPage(): void {
     // never reaches its pushState hook), so send the page we came from.
     const referrer = softNavFromUrl === null ? undefined : stripOrigin(softNavFromUrl);
     lastPageUrl = url;
+    // HOS-354: a preview counts no visit, also when the visitor comes back to it.
+    if (document.querySelector(`[${LISTING_PREVIEW_ATTRIBUTE}]`)) return;
 
     // HOS-2681: no pageview before analytics consent. The page is dropped, not
     // queued; `onConsentGranted` counts the page then shown. `firstPageCounted`
@@ -270,7 +276,7 @@ function onConsentChanged(event: Event): void {
         if (
             started &&
             lastPageUrl !== null &&
-            stripReceiptToken({ url: window.location.href }) !== lastSentUrl
+            stripUrlToken({ url: window.location.href }) !== lastSentUrl
         ) {
             countCurrentPage();
         }
@@ -296,7 +302,7 @@ function holdFirstPageview(send: () => void): void {
 function rememberPageBeingLeft(): void {
     // Back/forward has already changed `location` when this fires, so the page
     // being left is the one the last pageview counted.
-    softNavFromUrl = lastPageUrl ?? stripReceiptToken({ url: window.location.href });
+    softNavFromUrl = lastPageUrl ?? stripUrlToken({ url: window.location.href });
 }
 
 /** Result of {@link startUmamiPageviews}. */

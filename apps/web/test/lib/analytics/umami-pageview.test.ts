@@ -166,6 +166,26 @@ describe('startUmamiPageviews with ClientRouter', () => {
         expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email#confirm`);
         expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email#confirm`);
     });
+    it('counts no visit on a listing preview reached with Back, nor leaks its token (HOS-354)', () => {
+        renderHead({ clientRouter: true });
+        const umami = installUmami();
+        handle = startUmamiPageviews();
+        firstLoad();
+        expect(umami.track).toHaveBeenCalledTimes(1);
+
+        const band = document.createElement('div');
+        band.setAttribute('data-listing-preview', '');
+        document.body.append(band);
+        softNavigate({ path: '/es/alojamientos/casa-a/preview/?t=SECRET', tag: null });
+        expect(umami.track).toHaveBeenCalledTimes(1);
+
+        band.remove();
+        softNavigate({ path: '/es/destinos/', tag: null });
+        expect(umami.track).toHaveBeenCalledTimes(2);
+        expect(payloads(umami)[1]?.referrer).toBe('/es/alojamientos/casa-a/preview/');
+        expect(JSON.stringify(payloads(umami))).not.toContain('SECRET');
+    });
+
     it('sends the tag of the first page on the initial load', () => {
         renderHead({ clientRouter: true });
         window.history.replaceState({}, '', '/es/alojamientos/casa-a/');
