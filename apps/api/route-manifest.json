@@ -5439,6 +5439,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/tracking-mode"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/user-bookmarks/count"
         },
         {

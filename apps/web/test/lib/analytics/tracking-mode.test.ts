@@ -234,6 +234,63 @@ describe('tracking mode (HOS-3216)', () => {
         });
     });
 
+    describe('refresh on visibilitychange', () => {
+        function setVisibility(state: 'visible' | 'hidden'): void {
+            Object.defineProperty(document, 'visibilityState', {
+                configurable: true,
+                get: () => state
+            });
+            document.dispatchEvent(new Event('visibilitychange'));
+        }
+
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            Reflect.deleteProperty(document, 'visibilityState');
+        });
+
+        it('re-reads an expired mode when the tab becomes visible, with no navigation', async () => {
+            vi.useFakeTimers();
+            const fetchMock = vi
+                .fn()
+                .mockResolvedValueOnce(modeResponse('all'))
+                .mockResolvedValue(modeResponse('consent'));
+            vi.stubGlobal('fetch', fetchMock);
+            await ensureTrackingModeLoaded();
+            expect(getTrackingMode()).toBe('all');
+            await vi.advanceTimersByTimeAsync(TRACKING_MODE_TTL_MS + 1);
+
+            setVisibility('visible');
+            await vi.advanceTimersByTimeAsync(10);
+
+            expect(getTrackingMode()).toBe('consent');
+            expect(isAnalyticsAllowed()).toBe(false);
+        });
+
+        it('respects the TTL: a fresh read is not repeated', async () => {
+            const fetchMock = vi.fn().mockResolvedValue(modeResponse('all'));
+            vi.stubGlobal('fetch', fetchMock);
+            await ensureTrackingModeLoaded();
+
+            setVisibility('visible');
+            await Promise.resolve();
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
+
+        it('does nothing while the tab is hidden', async () => {
+            vi.useFakeTimers();
+            const fetchMock = vi.fn().mockResolvedValue(modeResponse('all'));
+            vi.stubGlobal('fetch', fetchMock);
+            await ensureTrackingModeLoaded();
+            await vi.advanceTimersByTimeAsync(TRACKING_MODE_TTL_MS + 1);
+
+            setVisibility('hidden');
+            await vi.advanceTimersByTimeAsync(10);
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('isAnalyticsAllowed (consent x mode)', () => {
         it.each([
             { consent: null, mode: 'consent', allowed: false },

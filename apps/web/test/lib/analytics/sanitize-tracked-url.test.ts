@@ -46,7 +46,24 @@ const MUST_STRIP = [
     'external_reference',
     'merchant_order_id',
     'claim',
-    'lead'
+    'lead',
+    'pregunta',
+    'respuesta',
+    'mensaje',
+    'message',
+    'error',
+    'error_description',
+    'referral',
+    'latitude',
+    'longitude',
+    'lat',
+    'lng',
+    'long',
+    'lon',
+    'url',
+    'description',
+    'title',
+    'stack'
 ] as const;
 
 describe('sanitizeTrackedUrl', () => {
@@ -138,6 +155,41 @@ describe('umamiBeforeSend (every request: pageview, event, identify)', () => {
         expect(payload.url).toBe('/es/?token=a');
         expect(umamiBeforeSend('event', null)).toBeNull();
         expect(umamiBeforeSend('event', 'x')).toBe('x');
+    });
+});
+
+describe('risky values (defence in depth)', () => {
+    it('drops a param whose value is an absolute URL, whatever its name', () => {
+        expect(
+            sanitizeTrackedUrl({ url: '/es/x/?foo=https%3A%2F%2Fa.test%2F%3Ftoken%3D1&page=2' })
+        ).toBe('/es/x/?page=2');
+        expect(sanitizeTrackedUrl({ url: '/es/x/?foo=HTTP://a.test&page=2' })).toBe(
+            '/es/x/?page=2'
+        );
+    });
+
+    it('drops a param whose value embeds a denied param', () => {
+        expect(sanitizeTrackedUrl({ url: '/es/x/?foo=a%3D1%26token%3DSECRET&page=2' })).toBe(
+            '/es/x/?page=2'
+        );
+    });
+
+    it('keeps harmless values with an equals sign or a path', () => {
+        expect(sanitizeTrackedUrl({ url: '/es/x/?foo=a%3D1&back=%2Fes%2Fhome&page=2' })).toBe(
+            '/es/x/?foo=a%3D1&back=%2Fes%2Fhome&page=2'
+        );
+    });
+});
+
+describe('kept on purpose', () => {
+    it('keeps `q`, the public search term', () => {
+        expect(sanitizeTrackedUrl({ url: '/es/alojamientos/?q=rio' })).toBe(
+            '/es/alojamientos/?q=rio'
+        );
+    });
+
+    it('re-encodes %20 as + (same decoded value)', () => {
+        expect(sanitizeTrackedUrl({ url: '/es/x/?q=a%20b&token=1' })).toBe('/es/x/?q=a+b');
     });
 });
 
