@@ -13,6 +13,7 @@ import {
     type AccountAccessUser,
     accountAccessGrantModel,
     accountAccessSessionModel,
+    auditLogEntryModel,
     withTransaction
 } from '@repo/db';
 import {
@@ -36,6 +37,7 @@ import {
     isAccountUsable,
     isStaffAccount
 } from './account-access.policy.js';
+import { areasByStay } from './account-access-areas.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -61,7 +63,7 @@ export type StayVerdict =
     | { readonly valid: true; readonly stay: AccountAccessSessionRow }
     | {
           readonly valid: false;
-          readonly why: AccountEntryRefusal | 'UNKNOWN' | 'ENDED' | 'EXPIRED';
+          readonly why: AccountEntryRefusal | 'UNKNOWN' | 'ENDED' | 'EXPIRED' | 'SESSION_CLOSED';
       };
 
 const accessNotFound = () => entityNotFoundError({ entityName: 'Account' });
@@ -341,6 +343,7 @@ export class AccountAccessService {
     /** Records a stay. Without this row the session is worth nothing. */
     async openStay(input: {
         readonly sessionId: string;
+        readonly operatorSessionId: string;
         readonly operatorId: string;
         readonly subjectId: string;
         readonly grantId: string | null;
@@ -350,6 +353,7 @@ export class AccountAccessService {
     }): Promise<AccountAccessSessionRow> {
         return accountAccessSessionModel.open({
             sessionId: input.sessionId,
+            operatorSessionId: input.operatorSessionId,
             actorUserId: input.operatorId,
             subjectUserId: input.subjectId,
             grantId: input.grantId,
@@ -375,11 +379,16 @@ export class AccountAccessService {
         readonly now: Date;
     }): Promise<StayVerdict> {
         const { sessionId, operatorId, subjectId, now } = input;
-        const stay = await accountAccessSessionModel.findBySessionId({ sessionId });
+        const found = await accountAccessSessionModel.findBySessionId({ sessionId });
+        const stay = found?.stay;
         if (stay?.actorUserId !== operatorId || stay.subjectUserId !== subjectId) {
             return { valid: false, why: 'UNKNOWN' };
         }
         if (stay.endedAt) return { valid: false, why: 'ENDED' };
+        if (!found?.sessionsAlive) {
+            await accountAccessSessionModel.close({ sessionId, endReason: 'REVOKED', now });
+            return { valid: false, why: 'SESSION_CLOSED' };
+        }
         if (stay.expiresAt <= now) {
             await accountAccessSessionModel.close({ sessionId, endReason: 'EXPIRED', now });
             return { valid: false, why: 'EXPIRED' };
@@ -416,7 +425,19 @@ export class AccountAccessService {
                 pageSize: input.pageSize
             })
         ]);
-        return { grants: [...grants], sessions: [...stays.items], totalSessions: stays.total };
+        const writes = await auditLogEntryModel.listWritesByStay({
+            accessSessionIds: stays.items.map(({ id }) => id)
+        });
+        const areas = areasByStay({ writes });
+        return {
+            grants: [...grants],
+            sessions: stays.items.map(({ id, startedAt, endedAt }) => ({
+                startedAt,
+                endedAt,
+                areas: [...(areas.get(id) ?? [])]
+            })),
+            totalSessions: stays.total
+        };
     }
 
     /**

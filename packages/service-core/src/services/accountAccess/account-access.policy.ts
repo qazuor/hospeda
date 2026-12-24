@@ -39,11 +39,17 @@ export function isAccountUsable(input: {
     return !(account.banned === true && (!account.banExpires || account.banExpires > now));
 }
 
-/** A staff account is one that can open the admin panel. */
+/**
+ * A staff account is one that can open the admin panel, or one that enters other people's
+ * accounts: being inside it would show whose accounts those are.
+ */
 export function isStaffAccount(input: {
     readonly permissions: readonly PermissionEnum[];
 }): boolean {
-    return input.permissions.includes(PermissionEnum.ACCESS_PANEL_ADMIN);
+    return (
+        input.permissions.includes(PermissionEnum.ACCESS_PANEL_ADMIN) ||
+        input.permissions.includes(PermissionEnum.ACCOUNT_ACT_AS)
+    );
 }
 
 /**
