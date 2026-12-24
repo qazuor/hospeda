@@ -69,16 +69,18 @@ describe('0239 HOS-3097 payload and baseline', () => {
                 )
             );
             // 0249 (HOS-3193) later renamed Liebig's heritage status in the summary, and 0251
-            // (HOS-3211) dropped the unsourced «primera capital» claim from Concepción del Uruguay's.
-            const summary = applyFragmentFixesToJson({
-                value: item.summary,
-                fixes: [...destinationSummaryFixes, ...localityDestinationFixes].filter(
-                    ({ seedKey }) => seedKey === item.seedKey
-                )
-            }).value as typeof item.summary;
-            const current = { summary, description: item.description };
+            // (HOS-3211) dropped the unsourced «primera capital» claim from Concepción del Uruguay's
+            // summary and description.
+            const fixes = [...destinationSummaryFixes, ...localityDestinationFixes].filter(
+                ({ seedKey }) => seedKey === item.seedKey
+            );
+            const summary = applyFragmentFixesToJson({ value: item.summary, fixes })
+                .value as typeof item.summary;
+            const description = applyFragmentFixesToJson({ value: item.description, fixes })
+                .value as typeof item.description;
+            const current = { summary, description };
             expect(fixture.summaryI18n, item.slug).toEqual(summary);
-            expect(fixture.descriptionI18n, item.slug).toEqual(item.description);
+            expect(fixture.descriptionI18n, item.slug).toEqual(description);
             expect(fixture.faqs, item.slug).toHaveLength(item.faqs.length);
             for (const faq of item.faqs) {
                 expect(

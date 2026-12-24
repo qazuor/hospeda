@@ -20,9 +20,11 @@ const OFFENDING = /\bpueb(?:lo|lito)s?\b/gi;
 
 /** Phrases where the word is legitimate. Each is a proper name or the «people» sense. */
 const ALLOWED = [
-    /Pueblo (?:Liebig|General Belgrano|Belgrano|Nuevo)\b/gi,
+    /Pueblo (?:Liebig|General Belgrano|Belgrano|Nuevo)\b/g,
     /pueblos originarios/gi,
-    /mueven al pueblo/gi
+    /mueven al pueblo/gi,
+    // A whole-string keyword that is the lowercase proper name «Pueblo Liebig».
+    /^pueblo liebig$/g
 ] as const;
 
 interface Hit {
@@ -86,13 +88,19 @@ describe('HOS-3211 locality wording guard', () => {
         // Arrange
         const sample = {
             ok: 'Pueblo Liebig, los pueblos originarios y lo que mueven al pueblo.',
-            bad: 'Un pueblo tranquilo y un pueblito de la costa.'
+            bad: 'Un pueblo tranquilo y un pueblito de la costa.',
+            lowercaseName: 'Un pueblo nuevo y un pueblo liebig.'
         };
 
         // Act
         const hits = collect({ node: sample, file: 'sample', at: '' });
 
         // Assert
-        expect(hits.map((hit) => hit.path)).toEqual(['.bad', '.bad']);
+        expect(hits.map((hit) => hit.path)).toEqual([
+            '.bad',
+            '.bad',
+            '.lowercaseName',
+            '.lowercaseName'
+        ]);
     });
 });

@@ -15,6 +15,7 @@ import {
 } from '../../src/data-migrations/0251-hos-3211-locality-wording';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
+import { revertLocalityDestination } from './__helpers__/0251-locality-revert';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src');
 const POSTS_DIR = path.join(SRC, 'data-migrations/data/real-blog-posts');
@@ -25,7 +26,15 @@ const dialect = new PgDialect();
 
 type Json = Record<string, unknown>;
 type PostRow = { title: string; summary: string; content: string; seo: Json };
-type DestinationRow = { summary: string; summaryI18n: Json | null; translationMeta: Json | null };
+type DestinationRow = {
+    summary: string;
+    summaryI18n: Json | null;
+    description: string;
+    descriptionI18n: Json | null;
+    seo: Json | null;
+    seoI18n: Json | null;
+    translationMeta: Json | null;
+};
 interface State {
     posts: Map<string, PostRow>;
     destinations: Map<string, DestinationRow>;
@@ -53,6 +62,18 @@ const EXPECTED_POST_FRAGMENTS = [
         field: 'title',
         from: 'estancias, campo y vida de pueblo',
         to: 'estancias, campo y vida en localidades chicas'
+    },
+    {
+        key: 'escapadas-fin-de-semana-rio-uruguay',
+        field: 'content',
+        from: 'una vida de pueblo isleño que sorprende',
+        to: 'una vida isleña que sorprende'
+    },
+    {
+        key: 'turismo-rural-entre-rios',
+        field: 'content',
+        from: 'alojamientos rurales y de pueblo]',
+        to: 'alojamientos rurales y en localidades chicas]'
     },
     {
         key: 'escapadas-fin-de-semana-rio-uruguay',
@@ -102,28 +123,12 @@ function livePost(slug: string): PostRow {
     return live;
 }
 
-/** The Concepción del Uruguay row as it was before this migration (old es/pt/en summary). */
+/** The Concepción del Uruguay row as it was before this migration. */
 function liveCdu(): DestinationRow {
-    const live = structuredClone(baselineCdu());
-    const previousHash = computeTranslationSourceHash({
-        text: baselineCdu()
-            .summary.split(localityDestinationFixes[0]?.to ?? '')
-            .join(localityDestinationFixes[0]?.from ?? '')
-    }).hash;
-    for (const fix of localityDestinationFixes) {
-        live.summary = live.summary.split(fix.to).join(fix.from);
-        for (const locale of Object.keys(live.summaryI18n)) {
-            live.summaryI18n[locale] = (live.summaryI18n[locale] as string)
-                .split(fix.to)
-                .join(fix.from);
-        }
-    }
-    const summaryMeta = (live.translationMeta?.summary ?? {}) as Record<
-        string,
-        { sourceHash: string }
-    >;
-    for (const entry of Object.values(summaryMeta)) entry.sourceHash = previousHash;
-    return live;
+    return revertLocalityDestination({
+        seedKey: CDU_SEED_KEY,
+        fixture: structuredClone(baselineCdu()) as unknown as Json
+    }) as unknown as DestinationRow;
 }
 
 function liveState(): State {
@@ -137,6 +142,8 @@ function liveState(): State {
 
 const CAMEL: Readonly<Record<string, string>> = {
     summary_i18n: 'summaryI18n',
+    description_i18n: 'descriptionI18n',
+    seo_i18n: 'seoI18n',
     translation_meta: 'translationMeta'
 };
 
@@ -228,6 +235,42 @@ describe('HOS-3211 locality wording: payload contents', () => {
                 field: 'summary',
                 from: 'It was the first historical capital of Entre Ríos, a university city',
                 to: 'Capital of Entre Ríos between 1860 and 1883, a university city'
+            },
+            {
+                seedKey: CDU_SEED_KEY,
+                field: 'description',
+                from: 'y fue la primera capital histórica de Entre Ríos.',
+                to: 'y fue capital de Entre Ríos entre 1860 y 1883.'
+            },
+            {
+                seedKey: CDU_SEED_KEY,
+                field: 'description',
+                from: 'e foi a primeira capital histórica de Entre Ríos.',
+                to: 'e foi capital de Entre Ríos entre 1860 e 1883.'
+            },
+            {
+                seedKey: CDU_SEED_KEY,
+                field: 'description',
+                from: 'and was the first historical capital of Entre Ríos.',
+                to: 'and was the capital of Entre Ríos between 1860 and 1883.'
+            },
+            {
+                seedKey: CDU_SEED_KEY,
+                field: 'seoTitle',
+                from: 'Primera Capital de Entre Ríos',
+                to: 'Capital Histórica de Entre Ríos'
+            },
+            {
+                seedKey: CDU_SEED_KEY,
+                field: 'seoTitle',
+                from: 'First Capital of Entre Ríos',
+                to: 'Historic Capital of Entre Ríos'
+            },
+            {
+                seedKey: CDU_SEED_KEY,
+                field: 'seoTitle',
+                from: 'Primeira Capital de Entre Ríos',
+                to: 'Capital Histórica de Entre Ríos'
             }
         ]);
     });
@@ -255,24 +298,46 @@ describe('HOS-3211 locality wording: baseline parity', () => {
         expect(fix.to).not.toContain(fix.from);
     });
 
-    it('carries the corrected summary in es, pt and en, with its source hashes', () => {
+    it('carries the corrected summary, description and SEO title in es, pt and en, with their source hashes', () => {
         // Arrange
         const cdu = baselineCdu();
-        const hash = computeTranslationSourceHash({ text: cdu.summary }).hash;
-        const summaryMeta = (cdu.translationMeta?.summary ?? {}) as Record<
+        const meta = (cdu.translationMeta ?? {}) as Record<
             string,
-            { sourceHash?: string }
+            Record<string, { sourceHash?: string }>
         >;
+        const seoI18n = cdu.seoI18n as Record<string, { title: string }>;
+        const descriptionI18n = cdu.descriptionI18n as Record<string, string>;
+        const claim = /primera|primeira|first/i;
 
         // Assert
         expect(Object.keys(cdu.summaryI18n).sort()).toEqual(['en', 'es', 'pt']);
         expect(cdu.summaryI18n.es).toBe(cdu.summary);
+        expect(descriptionI18n.es).toBe(cdu.description);
         for (const text of [cdu.summary, ...Object.values(cdu.summaryI18n)]) {
-            expect(text).not.toMatch(/primera|primeira|first/i);
+            expect(text).not.toMatch(claim);
             expect(text).toMatch(/1860/);
         }
-        expect(summaryMeta.en?.sourceHash).toBe(hash);
-        expect(summaryMeta.pt?.sourceHash).toBe(hash);
+        for (const text of [cdu.description, ...Object.values(descriptionI18n)]) {
+            expect(text).not.toMatch(/(?:primera|primeira|first) (?:capital|historical)/i);
+            expect(text).toMatch(/1860 (?:y|e|and) 1883/);
+        }
+        const titles = [(cdu.seo as { title: string }).title, seoI18n.en?.title, seoI18n.pt?.title];
+        for (const title of titles) expect(title).not.toMatch(claim);
+        expect(titles).toEqual([
+            'Concepción del Uruguay | Capital Histórica de Entre Ríos',
+            'Concepción del Uruguay | Historic Capital of Entre Ríos',
+            'Concepción del Uruguay | Capital Histórica de Entre Ríos'
+        ]);
+        const sources = {
+            summary: cdu.summary,
+            description: cdu.description,
+            seoTitle: titles[0] as string
+        };
+        for (const [key, text] of Object.entries(sources)) {
+            const hash = computeTranslationSourceHash({ text }).hash;
+            expect(meta[key]?.en?.sourceHash, key).toBe(hash);
+            expect(meta[key]?.pt?.sourceHash, key).toBe(hash);
+        }
     });
 });
 
@@ -286,6 +351,8 @@ describe('HOS-3211 locality wording: up() over the pre-migration rows', () => {
             /pueblos? (tranquilos?|seguros)/i
         );
         expect(state.destinations.get(CDU_ID)?.summary).toContain('Primera capital histórica');
+        expect(state.destinations.get(CDU_ID)?.description).toContain('primera capital histórica');
+        expect(state.destinations.get(CDU_ID)?.seo?.title).toContain('Primera Capital');
     });
 
     it('brings the rows to exactly the baseline text', async () => {
@@ -308,7 +375,11 @@ describe('HOS-3211 locality wording: up() over the pre-migration rows', () => {
         const base = baselineCdu();
         expect(cdu?.summary).toBe(base.summary);
         expect(cdu?.summaryI18n).toEqual(base.summaryI18n);
-        expect(cdu?.translationMeta?.summary).toEqual(base.translationMeta?.summary);
+        expect(cdu?.description).toBe(base.description);
+        expect(cdu?.descriptionI18n).toEqual(base.descriptionI18n);
+        expect(cdu?.seo).toEqual(base.seo);
+        expect(cdu?.seoI18n).toEqual(base.seoI18n);
+        expect(cdu?.translationMeta).toEqual(base.translationMeta);
         expect(result.counts).toEqual({
             postFragmentsUpdated: localityPostFixes.length,
             destinationSummariesUpdated: 1
