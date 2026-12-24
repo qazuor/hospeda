@@ -66,8 +66,12 @@ export const METERING_TIMEOUT_MS = 1500;
  * Input for {@link meterAiUsage}.
  */
 export type MeterAiUsageInput = {
-    /** UUID of the user the usage is billed to. */
-    readonly userId: string;
+    /**
+     * UUID of the user the usage is billed to. `null` for system-initiated
+     * work with no acting user (same contract as `recordAiUsage`), e.g. the
+     * unattended auto-translation on save of staff-managed content.
+     */
+    readonly userId: string | null;
     /**
      * AI feature key. Typed as {@link AiFeature} rather than `string` on
      * purpose: this value is the join key between the writer (this helper) and
