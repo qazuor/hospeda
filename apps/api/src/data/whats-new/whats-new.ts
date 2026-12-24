@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5437
+    {
+        id: '2026-12-22-plans-table-shows-add-on-amount',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'La tabla de planes dice cuánto suma cada complemento',
+            en: 'The plans table shows how much each add-on adds',
+            pt: 'A tabela de planos mostra quanto cada complemento soma'
+        },
+        body: {
+            es: 'Al comparar planes, los límites que podés ampliar con un complemento ahora dicen cuánto suman, por ejemplo «+5 con complemento», en lugar de solo «Con complemento».',
+            en: 'When you compare plans, limits you can extend with an add-on now say how much they add, for example «+5 with add-on», instead of just «With add-on».',
+            pt: 'Ao comparar planos, os limites que você pode ampliar com um complemento agora dizem quanto somam, por exemplo «+5 com complemento», em vez de só «Com complemento».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5443
     {
         id: '2026-12-23-notify-me-only-when-it-can-arrive',
