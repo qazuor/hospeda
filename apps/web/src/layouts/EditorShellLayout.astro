@@ -158,12 +158,12 @@ const saveModel = isHub
 		container-type: inline-size;
 		/* Below 64rem the AccountBar (3rem) sits sticky under the 4rem site
 		   header; the switcher sticks right under it. */
-		--editor-switcher-top: 7rem;
+		--editor-switcher-top: calc(7rem + var(--act-as-bar-h, 0px));
 	}
 
 	@media (min-width: 64rem) {
 		.editor-shell {
-			--editor-switcher-top: 4rem;
+			--editor-switcher-top: calc(4rem + var(--act-as-bar-h, 0px));
 		}
 	}
 

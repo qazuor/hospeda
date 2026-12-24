@@ -32,16 +32,12 @@
  *
  * ## Status codes
  *
- * - 404 for every link that does not resolve (unknown, unconfirmed, past): the API answers
- *   one identical body and this page does not try to tell the reasons apart.
- * - 410 for a link the organizer closed: the API says so (`GROUP_CLOSED`), and the page shows
- *   a "this link is closed" state instead of the generic 404. The token is a secret, so only
- *   whoever holds the link learns it.
+ * - 404 for every link that does not resolve (unknown, unconfirmed, past, closed by the
+ *   organizer): the API answers one identical body and this page does not try to tell the
+ *   reasons apart, so a closed link never reveals that it ever existed (HOS-2277).
  */
 
 import { CACHE_TAG_ALL } from '@repo/cache-tags';
-import { LinkIcon } from '@repo/icons';
-import StatusPage from '@/components/shared/StatusPage.astro';
 import { GroupJoin } from '@/components/venue/group/GroupJoin.client';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
@@ -73,8 +69,6 @@ if (!result.ok && result.error.status === 404) {
 
 const { t } = createTranslations(lang);
 const invite = result.ok ? result.data : null;
-const closed = !result.ok && result.error.status === 410;
-if (closed) Astro.response.status = 410;
 ---
 
 <DefaultLayout
@@ -85,16 +79,6 @@ if (closed) Astro.response.status = 410;
 >
     {invite ? (
         <GroupJoin client:load locale={lang} token={token} invite={invite} />
-    ) : closed ? (
-        <StatusPage
-            variant="info"
-            Icon={LinkIcon}
-            title={t('venue.group.page.closedTitle')}
-            description={t('venue.group.page.closedDescription')}
-            hideBlob
-        >
-            <a slot="footer" href={`/${lang}/`}>{t('venue.group.page.closedBack')}</a>
-        </StatusPage>
     ) : (
         <p role="alert">{t('venue.group.page.error')}</p>
     )}

@@ -37,6 +37,7 @@ const aiConnectionService = new AiConnectionService({ logger: apiLogger });
  */
 export const resolveResetReviewRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/reset-review',
     summary: 'Answer the post-password-reset AI assistants question',
     description:

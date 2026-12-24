@@ -1,0 +1,2 @@
+-- HOS-3216: the web analytics tracking mode switch permission. The new label is only added here, never used in this transaction, so ADD VALUE inside the migration transaction is safe. The SUPER_ADMIN grant is seed data-migration 0252 (run db:seed:migrate after this).
+ALTER TYPE "public"."permission_enum" ADD VALUE 'analytics.trackingMode.manage' BEFORE 'system.debugTools.access';

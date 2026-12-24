@@ -73,6 +73,7 @@ export async function handlePutVenueMenu(
 
 export const protectedPutVenueMenuRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/menu',
     summary: 'Replace the structured menu of a venue listing',
     description:

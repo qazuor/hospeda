@@ -22,6 +22,7 @@ const destinationService = new DestinationService({ logger: apiLogger });
  */
 export const protectedUpdateDestinationRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Update destination',
     description: 'Updates a destination by ID. Requires DESTINATION_UPDATE permission.',

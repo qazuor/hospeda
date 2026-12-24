@@ -238,6 +238,12 @@ const entries = venueEvents.map((event) => ({
                         venueId={venueId}
                         eventId={event.id}
                         locale={locale}
+                        event={{
+                            recurrence: event.recurrence,
+                            date: event.date,
+                            weekday: event.weekday,
+                            startTime: event.startTime
+                        }}
                         signInHref={signInHref}
                     />
                 )}

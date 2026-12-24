@@ -131,6 +131,8 @@ declare namespace App {
              * on a malformed payload, like `ownsHostTradeListing`.
              */
             readonly ownsPartner: boolean;
+            /** Set while an operator is inside this customer's account (HOS-354). */
+            readonly actingAs?: { readonly expiresAt: string };
             /**
              * Force-password-change flag (SPEC-239), from the same
              * `/api/v1/public/auth/me` payload (`actor.mustChangePassword`).
@@ -191,6 +193,15 @@ declare namespace App {
          * remember.
          */
         responseDegraded: boolean;
+
+        /**
+         * Set only while a detail page renders as a PREVIEW of an unpublished
+         * listing (HOS-354): the `.../{slug}/preview/` route validates the link,
+         * fills this and rewrites to the real detail page. It is visitor
+         * independent (the link decides it, never the session). Its presence makes
+         * the response private and non-indexable; see `lib/listing-preview`.
+         */
+        listingPreview?: import('./lib/listing-preview/listing-preview').ListingPreviewData;
 
         // NOTE (HOS-369 WB0-1): there is deliberately no `cspNonce` here
         // anymore. Inline scripts/styles are allowed by the sha256 of their own

@@ -28,6 +28,7 @@ const DeleteCollectionResponseSchema = z.object({
 
 export const deleteUserBookmarkCollectionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Delete user bookmark collection',
     description:

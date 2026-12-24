@@ -1,0 +1,19 @@
+/* ActAsBlocked.module.css - controls disabled inside a customer's account (HOS-354). */
+
+.group {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.group :disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.reason {
+    margin-block: var(--space-2) 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+}

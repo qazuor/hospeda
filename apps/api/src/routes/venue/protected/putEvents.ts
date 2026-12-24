@@ -122,6 +122,7 @@ export async function handlePutVenueEvents(
 
 export const protectedPutVenueEventsRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/events',
     summary: 'Replace the venue events agenda of a venue listing',
     description:

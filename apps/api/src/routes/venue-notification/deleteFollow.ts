@@ -21,6 +21,7 @@ import { VENUE_NOTIFICATION_RATE_LIMIT } from './rate-limit';
 /** DELETE /{id}/follow: stop following a venue. Idempotent, never plan-gated. */
 export const protectedDeleteVenueFollowRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}/follow',
     summary: 'Unfollow a venue',
     description:

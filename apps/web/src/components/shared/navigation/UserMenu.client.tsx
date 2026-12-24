@@ -37,6 +37,7 @@ import { LanguageSwitcher } from '@/components/shared/preferences/LanguageSwitch
 import { ThemeControl } from '@/components/shared/preferences/ThemeControl.client';
 import { PlanBadge } from '@/components/shared/ui/PlanBadge';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
+import { isActingAsPage } from '@/lib/act-as/act-as-state';
 import { buildAdminPanelItem, STAFF_DISCRIMINATOR_PERMISSION } from '@/lib/admin-panel-link';
 import {
     identifyUser,
@@ -191,9 +192,8 @@ export function UserMenu({
 
     // SSR-reconciling mode (see the hook's JSDoc) — this is the component
     // responsible for the `data-user-authenticated` attribute.
-    const { user, permissions, roles, ownsHostTradeListing, ownsPartner } = useAccountPermissions({
-        initialUser
-    });
+    const { user, permissions, roles, ownsHostTradeListing, ownsPartner, isActingAs } =
+        useAccountPermissions({ initialUser });
     const plan = useTouristMenuPlan({ account: user?.id, open: isOpen });
 
     // ── Umami identify ──────────────────────────────────────────────────
@@ -244,6 +244,11 @@ export function UserMenu({
             if (permissions !== null) markVisitorAnonymous();
             return;
         }
+        // HOS-354: an operator inside a customer's account is not that customer.
+        if (isActingAs || isActingAsPage()) {
+            markVisitorAnonymous();
+            return;
+        }
         const props =
             permissions === null
                 ? undefined
@@ -256,15 +261,15 @@ export function UserMenu({
                       is_staff: permissions.includes(STAFF_DISCRIMINATOR_PERMISSION)
                   };
         identifyUser(user.id, props);
-    }, [user, permissions, rolesKey]);
+    }, [user, permissions, rolesKey, isActingAs]);
 
     // ── Umami locale person property ───────────────────────────────────
     // The active locale is already known client-side, so this is free (no
     // server hit) and updates if the user switches language mid-session.
     useEffect(() => {
-        if (!user) return;
+        if (!user || isActingAs || isActingAsPage()) return;
         setPersonProperties({ locale });
-    }, [user, locale]);
+    }, [user, locale, isActingAs]);
 
     // ── Click-outside dismissal ─────────────────────────────────────────
     useEffect(() => {

@@ -48,6 +48,7 @@ const requestParams = {
 /** POST: write the reply. */
 export const protectedCreateReviewReplyRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/{accommodationId}/reviews/{reviewId}/reply',
     summary: 'Reply to a review of an own accommodation',
     description:
@@ -78,6 +79,7 @@ export const protectedCreateReviewReplyRoute = createProtectedRoute({
 /** PATCH: edit the live reply. */
 export const protectedEditReviewReplyRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'CONFIRM',
     path: '/{accommodationId}/reviews/{reviewId}/reply',
     summary: 'Edit the reply to a review of an own accommodation',
     description:
@@ -114,6 +116,7 @@ export const protectedEditReviewReplyRoute = createProtectedRoute({
  */
 export const protectedDeleteReviewReplyRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'CONFIRM',
     path: '/{accommodationId}/reviews/{reviewId}/reply',
     summary: 'Delete the reply to a review of an own accommodation',
     description:

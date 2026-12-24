@@ -37,6 +37,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const compareExperiencesRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/compare',
     summary: 'Compare experiences side by side',
     description:

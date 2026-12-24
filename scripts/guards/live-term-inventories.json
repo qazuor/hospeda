@@ -295,6 +295,13 @@
             "why": "AC:B13b:1 and AC:B13b:2: the owner's withdrawal screen lists only PENDING_AUTHORIZATION and ACTIVE recurring addon instances."
         },
         {
+            "file": "apps/api/src/services/billing-addon/redundant-addons.ports.ts",
+            "symbol": "readPlanContext",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3205: reads the owner's live principal subscription and its predecessor to compare plan limits; read-only, it never writes a subscription."
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon-catalog/admin-addon-catalog.read.ts",
             "symbol": "readAdminAddonCatalog",
             "row": 20,

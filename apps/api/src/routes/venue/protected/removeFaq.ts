@@ -25,6 +25,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedRemoveVenueFaqRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/faqs/{faqId}',
     summary: 'Remove FAQ from venue listing',
     description: 'Soft-deletes a FAQ from a venue listing',

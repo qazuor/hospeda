@@ -76,6 +76,7 @@ export async function handlePutVenueDailySpecials(
 
 export const protectedPutVenueDailySpecialsRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/daily-specials',
     summary: 'Replace the menú del día of a venue listing',
     description:

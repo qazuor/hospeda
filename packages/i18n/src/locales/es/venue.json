@@ -142,12 +142,14 @@
             "notify": {
                 "cta": "Avisame",
                 "subscribed": "Te avisamos",
+                "subscribedFor": "Te avisamos para el {{date}}",
                 "cancel": "Cancelar el aviso",
                 "loginRequired": "Ingresá para pedir el aviso",
                 "past": "Este evento ya no está disponible.",
                 "limitReached": "Llegaste al máximo de avisos activos. Cancelá alguno para pedir otro.",
                 "emailNotVerified": "Para pedir un aviso tenés que verificar tu email primero.",
                 "unavailable": "Este local ya no ofrece avisos.",
+                "tooLate": "Es muy tarde para recordártelo.",
                 "error": "No pudimos guardar el aviso. Probá de nuevo."
             }
         },
@@ -1011,9 +1013,6 @@
             "alreadyMember": "Ya confirmaste que vas a este grupo.",
             "full": "Este grupo ya está completo.",
             "unavailable": "Este link ya no está disponible.",
-            "closedTitle": "Este link está cerrado",
-            "closedDescription": "Quien armó el grupo cerró el link de invitación, así que ya no se puede confirmar desde acá. Pedile que te pase uno nuevo si querés sumarte.",
-            "closedBack": "Ir al inicio",
             "signInHint": "Si no iniciaste sesión, te pedimos que lo hagas y volvés acá.",
             "error": "No pudimos confirmar. Probá de nuevo."
         },
@@ -1083,5 +1082,9 @@
                 "weekdays": "Elegí al menos un día."
             }
         }
+    },
+    "serp": {
+        "description": "{{name}}: lugar para comer y salir en el Litoral entrerriano. Mirá fotos, horarios y cómo llegar.",
+        "descriptionAt": "{{name}}: lugar para comer y salir en {{place}}. Mirá fotos, horarios y cómo llegar."
     }
 }

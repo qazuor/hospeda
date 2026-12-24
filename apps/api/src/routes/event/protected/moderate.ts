@@ -45,6 +45,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedModerateEventRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/moderate',
     summary: 'Approve own event (trusted editor)',
     description:

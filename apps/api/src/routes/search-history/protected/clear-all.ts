@@ -20,6 +20,7 @@ const searchHistoryService = new SearchHistoryService({ logger: apiLogger });
  */
 export const clearAllSearchHistoryRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/',
     summary: 'Clear all search history',
     description: 'Permanently removes all search history entries for the authenticated user.',

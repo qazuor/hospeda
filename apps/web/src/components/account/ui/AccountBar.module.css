@@ -6,7 +6,7 @@
 .bar {
     position: sticky;
     /* Below the 64px account header (HOS-2550). */
-    inset-block-start: 4rem;
+    inset-block-start: calc(4rem + var(--act-as-bar-h, 0px));
     z-index: 10;
     display: flex;
     align-items: center;

@@ -100,6 +100,7 @@ export const protectedCancellationPreviewRoute = createProtectedRoute({
 /** Execute the owner-only self-service cancellation act. */
 export const protectedCancelSubscriptionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{subscriptionId}/cancellation',
     summary: 'Cancel own subscription',
     description: 'Cancels the authenticated owner subscription at its state-specific service end.',

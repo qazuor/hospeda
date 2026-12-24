@@ -145,6 +145,8 @@ const SENSITIVE_PATTERNS = [
     /eyJ[a-zA-Z0-9_-]{1,2048}(?:\.[a-zA-Z0-9_-]{1,2048}){2}/g,
     // Bearer tokens
     /Bearer\s+[a-zA-Z0-9_-]+/gi,
+    // Public stats personal access tokens (HOS-3217 F2): `hst_` + 43 base64url chars.
+    /\bhst_[a-zA-Z0-9_-]{16,128}/g,
     // Credit card numbers (basic pattern - 13-19 digits with optional separators)
     /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,7}\b/g,
     // SSN pattern (US)

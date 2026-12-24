@@ -121,6 +121,17 @@ describe('web sentry.client.config', () => {
         expect(options).not.toHaveProperty('sendDefaultPii');
     });
 
+    it('stays off on a listing preview, whose URL carries a secret token (HOS-354)', async () => {
+        window.history.replaceState({}, '', '/es/alojamientos/casa/preview/?t=SECRET');
+        try {
+            await import('../sentry.client.config');
+            await Promise.resolve();
+            expect(idleCallbacks).toHaveLength(0);
+        } finally {
+            window.history.replaceState({}, '', '/');
+        }
+    });
+
     it('does not schedule any SDK load without crash-reporting consent', async () => {
         consentMock.mockReturnValue({ ...grantedConsent(), crashReporting: false });
 

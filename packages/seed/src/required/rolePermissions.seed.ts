@@ -174,6 +174,12 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         // HOS-2766 (D-10): ban or unban an account that can block users itself —
         // SUPER_ADMIN-only, NOT granted to ADMIN. Live envs get it from data-migration 0216.
         PermissionEnum.USER_BLOCK_PRIVILEGED,
+        // HOS-354: entering customer accounts from the web. SUPER_ADMIN-only by role
+        // grant; ACT_AS and ACT_AS_CREATE can be assigned to any user by hand.
+        // Live envs get the three from data-migration 0254.
+        PermissionEnum.ACCOUNT_ACT_AS,
+        PermissionEnum.ACCOUNT_ACT_AS_CREATE,
+        PermissionEnum.ACCOUNT_ACT_AS_MANAGE,
         PermissionEnum.USER_RESTORE,
         PermissionEnum.USER_HARD_DELETE,
         PermissionEnum.USER_SOFT_DELETE_VIEW,
@@ -279,6 +285,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.ANALYTICS_VIEW,
         // HOS-2347: the web session recording switch (Umami replays + heatmaps) — SUPER_ADMIN-only.
         PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE,
+        // HOS-3216: the web analytics tracking mode switch (consent | all) — SUPER_ADMIN-only.
+        PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE,
 
         // DEBUG & DEPLOY: All permissions
         PermissionEnum.DEBUG_TOOLS_ACCESS,

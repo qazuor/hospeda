@@ -42,6 +42,10 @@ export const RENDER_TIME_INLINE_SCRIPT_ALLOWLIST: readonly RenderTimeInlineScrip
         reason: 'DIALOG_POP_GUARD_SNIPPET is a constant (HOS-1927).'
     },
     {
+        component: 'src/layouts/DetailLayout.astro',
+        reason: 'LISTING_PREVIEW_READ_ONLY_SNIPPET is a constant (HOS-354).'
+    },
+    {
         component: 'src/components/shared/IconSpriteClientData.astro',
         reason: 'iconSpriteClientScript() is deterministic for a build: the content-addressed sprite URL plus the committed symbol manifest.'
     }

@@ -23,11 +23,13 @@ export const SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS = [
 /**
  * SUPER_ADMIN-only permissions that belong to no administrative action row.
  * `USER_BLOCK_PRIVILEGED` gates banning a user who can block users (HOS-2766
- * owner decision D-10); it is outside the NUCLEO/08 action catalog, so it must
- * not take part in the action-row cross-check.
+ * owner decision D-10) and `ACCOUNT_ACT_AS_MANAGE` gates entering any account in
+ * the web and deciding who else may (HOS-354); they are outside the NUCLEO/08 action
+ * catalog, so they must not take part in the action-row cross-check.
  */
 export const SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS = [
-    PermissionEnum.USER_BLOCK_PRIVILEGED
+    PermissionEnum.USER_BLOCK_PRIVILEGED,
+    PermissionEnum.ACCOUNT_ACT_AS_MANAGE
 ] as const;
 
 /**

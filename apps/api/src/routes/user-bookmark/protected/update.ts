@@ -19,6 +19,7 @@ const bookmarkService = new UserBookmarkService({ logger: apiLogger });
 
 export const updateUserBookmarkRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Update user bookmark notes',
     description:

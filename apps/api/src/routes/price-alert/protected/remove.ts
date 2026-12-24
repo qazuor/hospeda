@@ -29,6 +29,7 @@ const alertSubscriptionService = new AlertSubscriptionService({ logger: apiLogge
  */
 export const deletePriceAlertRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{alertId}',
     summary: 'Cancel a price-alert subscription',
     description:

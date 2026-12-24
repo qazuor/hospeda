@@ -10,6 +10,7 @@ const listingPublicationService = new ListingPublicationService();
 /** POST /api/v1/protected/venues/{id}/unpublish */
 export const protectedUnpublishVenueRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/unpublish',
     listingAccess: { vertical: VerticalEnum.VENUE, operation: 'UNPUBLISH', idParam: 'id' },
     summary: 'Unpublish venue listing',

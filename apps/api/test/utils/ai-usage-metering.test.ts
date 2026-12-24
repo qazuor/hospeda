@@ -15,9 +15,10 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { mockRecordAiUsage, mockWarn, mockDebug } = vi.hoisted(() => ({
+const { mockRecordAiUsage, mockWarn, mockError, mockDebug } = vi.hoisted(() => ({
     mockRecordAiUsage: vi.fn(),
     mockWarn: vi.fn(),
+    mockError: vi.fn(),
     mockDebug: vi.fn()
 }));
 
@@ -30,7 +31,7 @@ vi.mock('../../src/utils/logger', () => ({
     apiLogger: {
         warn: mockWarn,
         info: vi.fn(),
-        error: vi.fn(),
+        error: mockError,
         debug: mockDebug
     }
 }));
@@ -80,21 +81,41 @@ describe('meterAiUsage', () => {
         });
     });
 
+    describe('quota attribution', () => {
+        it('passes countsTowardQuota: false through to the insert (HOS-3213)', async () => {
+            mockRecordAiUsage.mockResolvedValueOnce({ id: 'row-1' });
+
+            await meterAiUsage(makeInput({ countsTowardQuota: false }));
+
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+            expect(mockRecordAiUsage.mock.calls[0]?.[0]).toHaveProperty('countsTowardQuota', false);
+        });
+
+        it('omits countsTowardQuota when the caller does not set it', async () => {
+            mockRecordAiUsage.mockResolvedValueOnce({ id: 'row-1' });
+
+            await meterAiUsage(makeInput());
+
+            expect(mockRecordAiUsage.mock.calls[0]?.[0]).not.toHaveProperty('countsTowardQuota');
+        });
+    });
+
     describe('failure is swallowed', () => {
         it('resolves instead of rejecting when the insert fails', async () => {
             mockRecordAiUsage.mockRejectedValueOnce(new Error('connection reset'));
 
             await expect(meterAiUsage(makeInput())).resolves.toBeUndefined();
 
-            expect(mockWarn).toHaveBeenCalledTimes(1);
-            expect(mockWarn.mock.calls[0]?.[0]).toMatchObject({
+            expect(mockError).toHaveBeenCalledTimes(1);
+            expect(mockWarn).not.toHaveBeenCalled();
+            expect(mockError.mock.calls[0]?.[0]).toMatchObject({
                 userId: 'user-1',
                 feature: 'text_improve',
                 error: 'connection reset'
             });
         });
 
-        it('merges logContext into the warning payload', async () => {
+        it('merges logContext into the error payload', async () => {
             mockRecordAiUsage.mockRejectedValueOnce(new Error('boom'));
 
             await meterAiUsage(
@@ -104,7 +125,7 @@ describe('meterAiUsage', () => {
                 })
             );
 
-            expect(mockWarn.mock.calls[0]?.[0]).toMatchObject({
+            expect(mockError.mock.calls[0]?.[0]).toMatchObject({
                 entityType: 'accommodation',
                 entityId: 'acc-9',
                 feature: 'translate'
@@ -116,7 +137,7 @@ describe('meterAiUsage', () => {
 
             await meterAiUsage(makeInput());
 
-            expect(mockWarn.mock.calls[0]?.[0]).toMatchObject({
+            expect(mockError.mock.calls[0]?.[0]).toMatchObject({
                 error: 'plain string failure'
             });
         });
@@ -190,20 +211,19 @@ describe('meterAiUsage', () => {
             await vi.advanceTimersByTimeAsync(METERING_TIMEOUT_MS + 1);
             await pending;
 
-            // Only ONE warn so far: the timeout. Under a stalled pool every
-            // request would otherwise emit two warns for the same row, doubling
-            // the noise in exactly the incident where the log matters most.
+            // Only ONE warn so far: the timeout (the row is at risk, not yet lost).
             expect(mockWarn).toHaveBeenCalledTimes(1);
+            expect(mockError).not.toHaveBeenCalled();
 
             // Late rejection: must be caught by the helper's own handler, not
             // escalate to an unhandled rejection that could crash the process.
-            // It is logged at debug because the timeout already reported the row
-            // as at-risk — the failure is the expected follow-up, not news.
+            // It is logged at error (HOS-3213): the timeout only said the row was at
+            // risk, the late rejection confirms it was lost.
             rejectWrite(new Error('late failure'));
             await vi.advanceTimersByTimeAsync(1);
 
             expect(
-                mockDebug.mock.calls.some(
+                mockError.mock.calls.some(
                     (call) => (call[0] as { error?: string })?.error === 'late failure'
                 )
             ).toBe(true);
@@ -219,8 +239,8 @@ describe('meterAiUsage', () => {
             });
 
             await expect(meterAiUsage(makeInput())).resolves.toBeUndefined();
-            expect(mockWarn).toHaveBeenCalledTimes(1);
-            expect(mockWarn.mock.calls[0]?.[0]).toMatchObject({
+            expect(mockError).toHaveBeenCalledTimes(1);
+            expect(mockError.mock.calls[0]?.[0]).toMatchObject({
                 error: 'module wiring broken'
             });
         });

@@ -12,6 +12,7 @@
  * elements marked with `data-feedback-skip` / `data-private`.
  */
 import type { FeedbackInteraction } from '@repo/schemas';
+import { stripUrlToken } from './strip-url-token.js';
 
 /** Maximum number of URLs retained in the navigation history ring buffer. */
 const MAX_NAV_HISTORY = 10;
@@ -93,7 +94,7 @@ function loadFromSession(): void {
 function readCurrentPath(): string | undefined {
     try {
         if (typeof window === 'undefined') return undefined;
-        return `${window.location.pathname}${window.location.search}`;
+        return stripUrlToken({ url: `${window.location.pathname}${window.location.search}` });
     } catch {
         return undefined;
     }

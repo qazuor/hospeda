@@ -26,6 +26,7 @@
 import type { ListingLostAddon } from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { type JSX, useEffect, useMemo, useRef, useState } from 'react';
+import { ActAsBlocked } from '@/components/shared/act-as/ActAsBlocked.client';
 import { type PublishVerticalSlug, publishApi } from '@/lib/api/endpoints-protected';
 import { formatDate, formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -94,7 +95,16 @@ export interface DeleteButtonProps {
  *
  * @param props - See `DeleteButtonProps`.
  */
-export function DeleteButton({
+export function DeleteButton(props: DeleteButtonProps): JSX.Element {
+    // HOS-354: only the customer deletes a listing, never an operator inside the account.
+    return (
+        <ActAsBlocked locale={props.locale}>
+            <DeleteButtonFlow {...props} />
+        </ActAsBlocked>
+    );
+}
+
+function DeleteButtonFlow({
     listingId,
     vertical = 'accommodation',
     locale,

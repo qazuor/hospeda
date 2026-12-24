@@ -33,6 +33,11 @@ import { PERMISSION_TO_CATEGORY } from '../../src/utils/permission-grouping.js';
  * those match a real prefix and are not using the fallback at all.
  */
 const KNOWN_SYSTEM_FALLBACK_KEYS: readonly string[] = [
+    // HOS-354: deliberate. Entering somebody else's account sits next to the other
+    // sensitive platform permissions; it is not a user-profile permission.
+    'ACCOUNT_ACT_AS',
+    'ACCOUNT_ACT_AS_CREATE',
+    'ACCOUNT_ACT_AS_MANAGE',
     'AD_MEDIA_ASSET_CREATE',
     'AD_MEDIA_ASSET_DELETE',
     'AD_MEDIA_ASSET_HARD_DELETE',
@@ -70,6 +75,7 @@ const KNOWN_SYSTEM_FALLBACK_KEYS: readonly string[] = [
     'AMENITY_UPDATE',
     'AMENITY_VIEW',
     'ANALYTICS_SESSION_RECORDING_MANAGE',
+    'ANALYTICS_TRACKING_MODE_MANAGE',
     'ANALYTICS_VIEW',
     'AUDIT_LOG_VIEW',
     'DASHBOARD_BASE_VIEW',

@@ -32,12 +32,18 @@ const seoHead = readFileSync(resolve(ROOT, 'components/seo/SEOHead.astro'), 'utf
 describe('SPEC-268 SEO regressions', () => {
     it('venue detail treats empty SEO fields as absent and falls back', () => {
         expect(venueDetail).toContain('seo?.title?.trim() || venue.name');
-        expect(venueDetail).toContain('seo?.description?.trim() ||');
+        // Trimmed (so an empty override is falsy) and handed to resolveSeoDescription,
+        // which falls back to the summary and then to the generated copy.
+        expect(venueDetail).toMatch(
+            /resolveSeoDescription\(\{[\s\S]*?stored:\s*venue\.seo\?\.description\?\.trim\(\)/
+        );
     });
 
     it('experience detail treats empty SEO fields as absent and falls back', () => {
         expect(experienceDetail).toContain('seo?.title?.trim() || experience.name');
-        expect(experienceDetail).toContain('seo?.description?.trim() ||');
+        expect(experienceDetail).toMatch(
+            /resolveSeoDescription\(\{[\s\S]*?stored:\s*experience\.seo\?\.description\?\.trim\(\)/
+        );
     });
 
     it('map pages are noindex', () => {

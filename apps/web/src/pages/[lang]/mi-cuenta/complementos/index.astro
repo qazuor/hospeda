@@ -21,6 +21,7 @@ import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
 import { AddonPurchase } from '@/components/billing/addon-purchase/AddonPurchase.client';
 import { RecurringAddonWithdrawal } from '@/components/billing/recurring-addons/RecurringAddonWithdrawal.client';
+import { RedundantAddonsNotice } from '@/components/billing/recurring-addons/RedundantAddonsNotice.client';
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import { hasBillingPresence } from '@/lib/account-billing-presence';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
@@ -88,6 +89,9 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
         title={t('billing.addonPurchase.recurringAddons.title')}
         helpId="section:complementos.recurrentes"
     >
+        {/* client:idle, NOT client:visible (HOS-3222): the notice renders null until its
+            fetch answers, so the island has no box for the observer to ever see. */}
+        <RedundantAddonsNotice client:idle locale={locale} />
         <RecurringAddonWithdrawal client:visible locale={locale} listingId={listingId} purchaseBelow={addonVerticals.length > 0} needsActiveSubscription={needsActiveSubscription} awaitingPurchase={returnOrderRequestId !== null} />
     </Section>
     {addonsLoadFailed && (

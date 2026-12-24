@@ -29,6 +29,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedRemovePostMediaRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Remove photo from post gallery',
     description:

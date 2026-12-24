@@ -54,7 +54,7 @@ entryFor:
   - "section:venue.horarios"
   - "section:experience.horarios"
   - "section:experience.salidas"
-reviewedAt: "2026-12-19"
+reviewedAt: "2026-12-24"
 ---
 
 ## Qué podés hacer

@@ -236,6 +236,8 @@ export type UserRoleMutationResponse = z.infer<typeof UserRoleMutationResponseSc
 export const RoleGrantReason = {
     /** Better Auth signup hook — the baseline `USER` hat every account starts with. */
     SIGNUP: 'signup',
+    /** An operator created the account for a customer (HOS-354). */
+    ACCOUNT_PROVISIONED: 'account_provisioned',
     /** Staff-provisioned host account (`POST /auth/signup-as-host`). */
     SIGNUP_AS_HOST: 'signup_as_host',
     /** Admin created the account through the admin panel. */

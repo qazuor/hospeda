@@ -755,7 +755,12 @@ const plataformaSidebar: SidebarInput = {
             },
             icon: 'SettingsIcon',
             defaultOpen: true,
-            permissions: ['SETTINGS_MANAGE', 'SEO_MANAGE', 'NOTIFICATION_TEMPLATE_PREVIEW'],
+            permissions: [
+                'SETTINGS_MANAGE',
+                'SEO_MANAGE',
+                'NOTIFICATION_TEMPLATE_PREVIEW',
+                'ANALYTICS_TRACKING_MODE_MANAGE'
+            ],
             items: [
                 {
                     type: 'link',
@@ -776,6 +781,34 @@ const plataformaSidebar: SidebarInput = {
                     // permission than its route enforces is an entry shown to
                     // somebody who then eats a 403.
                     permissions: ['QR_CODE_VIEW']
+                },
+                {
+                    type: 'link',
+                    id: 'public-stats',
+                    label: {
+                        es: 'Estadísticas públicas',
+                        en: 'Public stats',
+                        pt: 'Estatísticas públicas'
+                    },
+                    icon: 'AnalyticsIcon',
+                    route: '/platform/public-stats',
+                    // Same gate as the route's beforeLoad (the HOS-981 rule).
+                    permissions: ['ANALYTICS_TRACKING_MODE_MANAGE'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'public-stats-links',
+                    label: {
+                        es: 'Enlaces de estadísticas',
+                        en: 'Stats links',
+                        pt: 'Links de estatísticas'
+                    },
+                    icon: 'AnalyticsIcon',
+                    route: '/platform/public-stats/links',
+                    // Same gate as the route's beforeLoad (the HOS-981 rule).
+                    permissions: ['ANALYTICS_TRACKING_MODE_MANAGE'],
+                    onMissing: 'hide'
                 },
                 {
                     type: 'link',

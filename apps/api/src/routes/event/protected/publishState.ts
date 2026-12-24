@@ -31,6 +31,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedSetEventPublishStateRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/{id}/publish-state',
     summary: 'Set publication state of own event',
     description:

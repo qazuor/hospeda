@@ -87,7 +87,7 @@ export function VenueFollowButton({
         setFailure(kind);
     }, [following, pending, venueId]);
 
-    if (state.status === 'unavailable') return null;
+    if (state.status === 'unavailable' || state.status === 'missing') return null;
 
     const label = t('venue.detail.follow.follow', 'Seguir');
 

@@ -25,6 +25,7 @@ const eventLocationService = new EventLocationService({ logger: apiLogger });
  */
 export const protectedPatchEventLocationRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Patch event location',
     description:

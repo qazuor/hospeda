@@ -1011,6 +1011,7 @@ const DEFAULT_SEARCH_VERTICAL: AiSearchVertical = 'accommodation';
  *     - `done` frame with `{ conversationId }` (real persisted id, or null).
  */
 export const protectedAiSearchChatRoute = createProtectedStreamingRoute({
+    actAs: 'DENY',
     path: '/',
     summary: 'Conversational AI accommodation search (streaming SSE)',
     description:

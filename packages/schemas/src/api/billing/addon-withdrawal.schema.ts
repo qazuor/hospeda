@@ -44,6 +44,31 @@ export const AddonWithdrawalResponseSchema = z.object({
     providerCall: z.enum(['SENT', 'NOT_NEEDED', 'NOTICE_PENDING', 'FAILED'])
 });
 
+/** Why an add-on pack no longer helps its owner (HOS-3205). */
+export const RedundantAddonReasonSchema = z.enum(['PLAN_COVERS', 'RUBRO_UNUSED']);
+
+/** One live add-on pack that no longer helps the owner, with the reason. */
+export const OwnerRedundantAddonSchema = z.object({
+    addonInstanceId: z.uuid(),
+    /** Stable catalog key used to resolve the addon's localized display name. */
+    slug: z.string().min(1),
+    name: z.string().min(1),
+    targetName: z.string().nullable(),
+    reason: RedundantAddonReasonSchema
+});
+
+/** Response for the owner's redundant add-on packs. */
+export const OwnerRedundantAddonsResponseSchema = z.object({
+    items: z.array(OwnerRedundantAddonSchema)
+});
+
+/** Reason an add-on pack no longer helps its owner. */
+export type RedundantAddonReason = z.infer<typeof RedundantAddonReasonSchema>;
+/** One redundant add-on pack returned by the API. */
+export type OwnerRedundantAddon = z.infer<typeof OwnerRedundantAddonSchema>;
+/** Redundant add-on packs returned by the API. */
+export type OwnerRedundantAddonsResponse = z.infer<typeof OwnerRedundantAddonsResponseSchema>;
+
 /** One owner recurring addon returned by the API. */
 export type OwnerRecurringAddon = z.infer<typeof OwnerRecurringAddonSchema>;
 /** Owner recurring addon list returned by the API. */

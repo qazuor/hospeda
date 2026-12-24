@@ -272,6 +272,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:802"
     },
     {
+        "table": "listing_preview_link",
+        "specTable": "listing_preview_link",
+        "hangsBy": "entity_type",
+        "owner": "listing owner",
+        "inPurged": "the row is kept; the link answers 404 because the read refuses a purged listing",
+        "spec": ".specs/HOS-354-act-as-account/spec.md"
+    },
+    {
         "table": "tourist_price_alerts",
         "specTable": "tourist_price_alerts",
         "hangsBy": "fk",

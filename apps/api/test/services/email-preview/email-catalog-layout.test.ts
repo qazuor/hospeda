@@ -78,14 +78,19 @@ const deps: EmailCatalogRenderDeps = buildEmailPreviewDeps({
  * language, so adding a template here is a conscious choice.
  */
 const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
+    'alert-digest.alerts-digest',
     'notification.ai_questions_weekly_digest',
     'notification.listing_location_exception_approved',
     'notification.listing_location_exception_rejected',
     'notification.listing_review_received',
     'notification.venue_group_joined',
     'notification.venue_reservation_requested',
+    'outbox.account.access-decided',
+    'outbox.account.claim-invite',
+    'outbox.account.claim-operator',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
+    'outbox.billing.redundant-addons-notice',
     'outbox.billing.trial-lapsed-packs-cancelled',
     'outbox.referral.progress',
     'outbox.referral.reward-earned',

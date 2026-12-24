@@ -65,6 +65,7 @@ export const protectedPausePreviewRoute = createProtectedRoute({
 /** Execute an owner-requested pause. */
 export const protectedPauseRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{subscriptionId}/pause',
     summary: 'Pause own subscription',
     tags: ['Billing subscriptions'],
@@ -124,6 +125,7 @@ export const protectedPauseRoute = createProtectedRoute({
 /** Execute an early owner-requested resume. */
 export const protectedResumeRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{subscriptionId}/resume',
     summary: 'Resume own subscription',
     tags: ['Billing subscriptions'],

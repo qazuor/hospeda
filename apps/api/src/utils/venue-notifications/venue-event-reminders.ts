@@ -9,7 +9,11 @@
  *
  * Rules that are NOT free choices (owner decisions, HOS-2267 6.1 and context 4/5):
  * - the send instant and the 2 hour lead rule come from `@repo/utils`
- *   (`computeReminderTimes`, `classifyReminder`);
+ *   (`classifyOccurrenceReminder`, shared with the "Avisame" offer);
+ * - a WEEKLY date that is too late is never consumed: `remind_for_date` rolls to the
+ *   following occurrence (HOS-3207); a one-off is closed;
+ * - a SUSPENDED date that runs out of time is closed, never rolled: only the tourist
+ *   asks for the next one (HOS-2267 AC-15);
  * - a suspended date skips WITHOUT marking the row;
  * - the plan gate is read in batch right before enqueueing, and a venue the gate
  *   does not name `true` is skipped WITHOUT marking (a missing entry is `false`);
@@ -22,9 +26,9 @@
 import { buildEmailDedupKey, buildScheduleOccurrence } from '@repo/db';
 import { NotificationType, VenueEventReminderPayloadSchema } from '@repo/notifications';
 import {
-    classifyReminder,
+    canReminderStillBeSent,
+    classifyOccurrenceReminder,
     computeNextOccurrence,
-    computeReminderTimes,
     getLocalDateString,
     startOfMarketDay
 } from '@repo/utils';
@@ -98,6 +102,11 @@ export interface VenueEventReminderPorts {
         readonly subscriptionId: string;
         readonly remindForDate: string;
     }) => Promise<void>;
+    /** Moves a still-open weekly row to a later occurrence. */
+    readonly rollRemindForDate: (input: {
+        readonly subscriptionId: string;
+        readonly remindForDate: string;
+    }) => Promise<void>;
     /** Marks `reminded_at` (and soft-deletes when asked) without enqueueing. */
     readonly closeSubscription: (input: CloseSubscriptionInput) => Promise<void>;
     /** Plan gate, in batch. */
@@ -136,6 +145,8 @@ export interface VenueEventRemindersResult {
     readonly skippedCap: number;
     /** Closed without a mail: lead time too short, subscribed after the send instant. */
     readonly discarded: number;
+    /** Weekly rows moved to the following occurrence because this one is too late. */
+    readonly rolled: number;
     /** Past dates consumed (reminded_at + soft delete). */
     readonly consumedPast: number;
     readonly backfilled: number;
@@ -182,6 +193,7 @@ export async function runVenueEventReminders({
         skippedNoRecipient: 0,
         skippedCap: 0,
         discarded: 0,
+        rolled: 0,
         consumedPast: 0,
         backfilled: 0,
         errors: 0
@@ -224,13 +236,9 @@ export async function runVenueEventReminders({
                 continue;
             }
             if (date > tomorrow) continue;
-            const { sendAt, startsAt } = computeReminderTimes({
-                occurrenceDate: date,
-                startTime: row.startTime
-            });
-            const verdict = classifyReminder({
-                sendAt,
-                startsAt,
+            const verdict = classifyOccurrenceReminder({
+                date,
+                startTime: row.startTime,
                 now,
                 subscribedAt: row.subscribedAt
             });
@@ -239,6 +247,31 @@ export async function runVenueEventReminders({
                 continue;
             }
             if (verdict === 'discard') {
+                // AC-15: a suspended date never moves to the next one by itself.
+                if (row.suspendedForDate === date) {
+                    await ports.closeSubscription({ ...closeArgs(row, now), softDelete: false });
+                    counters.discarded++;
+                    continue;
+                }
+                const rolled = canReminderStillBeSent({
+                    recurrence: row.recurrence,
+                    date: row.eventDate,
+                    weekday: row.weekday,
+                    startTime: row.startTime,
+                    occurrenceDate: date,
+                    suspendedForDate: row.suspendedForDate,
+                    now,
+                    subscribedAt: row.subscribedAt,
+                    notificationsEntitled: true
+                });
+                if (rolled.sendable) {
+                    await ports.rollRemindForDate({
+                        subscriptionId: row.subscriptionId,
+                        remindForDate: rolled.occurrenceDate
+                    });
+                    counters.rolled++;
+                    continue;
+                }
                 await ports.closeSubscription({ ...closeArgs(row, now), softDelete: false });
                 counters.discarded++;
                 continue;

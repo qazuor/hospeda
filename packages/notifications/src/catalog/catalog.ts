@@ -17,6 +17,7 @@ import { NOTIFICATION_COMMUNITY_ENTRIES } from './entries/notification-community
 import { NOTIFICATION_SUBSCRIPTION_ENTRIES } from './entries/notification-subscription.js';
 import { NOTIFICATION_TRIAL_ENTRIES } from './entries/notification-trial.js';
 import { NOTIFICATION_WHATSAPP_ENTRIES } from './entries/notification-whatsapp.js';
+import { OUTBOX_ACCOUNT_ENTRIES } from './entries/outbox-account.js';
 import { OUTBOX_AI_ENTRIES } from './entries/outbox-ai.js';
 import { OUTBOX_BILLING_CANCELLATION_ENTRIES } from './entries/outbox-billing-cancellation.js';
 import { OUTBOX_BILLING_NOTICES_ENTRIES } from './entries/outbox-billing-notices.js';
@@ -33,6 +34,7 @@ import type { EmailCatalogEntry } from './types.js';
 /** Every email the platform can send, in admin display order. */
 export const EMAIL_CATALOG: readonly EmailCatalogEntry[] = Object.freeze([
     ...AUTH_ENTRIES,
+    ...OUTBOX_ACCOUNT_ENTRIES,
     ...NOTIFICATION_BILLING_ENTRIES,
     ...OUTBOX_BILLING_NOTICES_ENTRIES,
     ...OUTBOX_BILLING_OPS_ENTRIES,

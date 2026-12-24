@@ -84,5 +84,5 @@ const inquiryRows = owned ? await loadOwnerInquirySummary({ listings: owned.list
     </div>
 
     <!-- What's New + Tour: auto-trigger controllers (D12 gate) -->
-    <DashboardController locale={locale} userRoles={user.roles} permissions={user.permissions} client:idle />
+    {!user.actingAs && <DashboardController locale={locale} userRoles={user.roles} permissions={user.permissions} client:idle />}
 </AccountLayout>

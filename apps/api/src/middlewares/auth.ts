@@ -18,6 +18,7 @@ import { getAuthForSurface } from '../lib/auth-instance';
 import { resolveAuthSurface } from '../lib/auth-surface';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import { clearStaySessionCookies, isGetSessionPath, resolveActAsSession } from './act-as-session';
 
 /**
  * Check if mock authentication is allowed.
@@ -174,6 +175,26 @@ export const authMiddleware = () => {
                     return;
                 }
 
+                // HOS-354: a session an operator holds in this account is worth only what
+                // its record says right now. When it is over the request is a guest's.
+                const verdict =
+                    surface === 'web'
+                        ? await resolveActAsSession({ session: sessionData.session })
+                        : ({ kind: 'OWN' } as const);
+                if (verdict.kind === 'OVER' || verdict.kind === 'UNREADABLE') {
+                    if (isGetSessionPath(c.req.path)) {
+                        // Better Auth would answer from its cookie cache. Its client reads
+                        // a bare `null`: `c.json` would wrap it in the API envelope.
+                        c.res = c.body('null', verdict.kind === 'OVER' ? 200 : 503, {
+                            'content-type': 'application/json'
+                        });
+                    } else {
+                        await next();
+                    }
+                    if (verdict.kind === 'OVER') await clearStaySessionCookies({ c });
+                    return;
+                }
+
                 // H-163: a soft-deleted account keeps every session it ever
                 // minted. `BaseModel.softDelete` writes `users.deleted_at` and
                 // nothing else, and the `onDelete: 'cascade'` on `session` only
@@ -199,6 +220,7 @@ export const authMiddleware = () => {
 
                 c.set('session', sessionData.session);
                 c.set('user', sessionData.user);
+                if (verdict.kind === 'ACTIVE') c.set('actAs', verdict.actAs);
             }
         } catch {
             // Non-blocking: session resolution failure results in guest access.

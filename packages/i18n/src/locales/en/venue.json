@@ -142,12 +142,14 @@
             "notify": {
                 "cta": "Notify me",
                 "subscribed": "We will notify you",
+                "subscribedFor": "We'll remind you for {{date}}",
                 "cancel": "Cancel the notice",
                 "loginRequired": "Sign in to ask for the notice",
                 "past": "This event is no longer available.",
                 "limitReached": "You reached the maximum number of active notices. Cancel one to ask for another.",
                 "emailNotVerified": "You need to verify your email before asking for a notice.",
                 "unavailable": "This place no longer offers notices.",
+                "tooLate": "It is too late for us to remind you.",
                 "error": "We could not save the notice. Please try again."
             }
         },
@@ -1011,9 +1013,6 @@
             "alreadyMember": "You already confirmed you're coming to this group.",
             "full": "This group is already full.",
             "unavailable": "This link is no longer available.",
-            "closedTitle": "This link is closed",
-            "closedDescription": "Whoever set up the group closed the invitation link, so it can no longer be confirmed from here. Ask them for a new one if you still want to join.",
-            "closedBack": "Go to the home page",
             "signInHint": "If you're not signed in, we'll ask you to sign in and bring you back here.",
             "error": "We couldn't confirm. Please try again."
         },
@@ -1083,5 +1082,9 @@
                 "weekdays": "Pick at least one day."
             }
         }
+    },
+    "serp": {
+        "description": "{{name}}: a place to eat and go out in the Entre Ríos Litoral. See photos, opening hours and how to get there.",
+        "descriptionAt": "{{name}}: a place to eat and go out in {{place}}. See photos, opening hours and how to get there."
     }
 }

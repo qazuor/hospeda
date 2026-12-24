@@ -21,11 +21,13 @@
  * or `authMiddleware` serves a guest. It relies on browsers sending `Origin`
  * on cross-origin requests; a request with no `Origin` is not refused.
  *
- * Better Auth's own endpoints do not go through this rule: `/api/auth/*` is
- * served by the web instance and `/api/admin-auth/*` by the admin one.
+ * Better Auth's own endpoints are decided by their mount path, before the header:
+ * `/api/auth/*` is served by the web instance and `/api/admin-auth/*` by the admin one,
+ * so the guards must look at that same session. Honouring the header there let a caller
+ * show the guards one session and act on the other (HOS-354).
  */
 
-import type { AuthSurface } from '@repo/config';
+import { ADMIN_AUTH_BASE_PATH, type AuthSurface, WEB_AUTH_BASE_PATH } from '@repo/config';
 
 /** Path prefix of the admin route tree. */
 const ADMIN_ROUTE_PREFIX = '/api/v1/admin/';
@@ -47,8 +49,11 @@ export interface ResolveAuthSurfaceInput {
  * @returns `admin` or `web`, per the precedence in the file header.
  */
 export function resolveAuthSurface({ path, surfaceHeader }: ResolveAuthSurfaceInput): AuthSurface {
-    if (path.startsWith(ADMIN_ROUTE_PREFIX)) {
+    if (path.startsWith(ADMIN_ROUTE_PREFIX) || path.startsWith(`${ADMIN_AUTH_BASE_PATH}/`)) {
         return 'admin';
+    }
+    if (path.startsWith(`${WEB_AUTH_BASE_PATH}/`)) {
+        return 'web';
     }
     if (surfaceHeader?.trim().toLowerCase() === 'admin') {
         return 'admin';

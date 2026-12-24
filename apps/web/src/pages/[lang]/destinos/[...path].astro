@@ -674,6 +674,8 @@ const { title: seoTitle, description: seoDescription } = buildDestinationDetailM
 	seoI18n: result.data.seoI18n,
 	province: result.data.location?.state,
 	summary,
+	// HOS-3212: a summary that fell back to Spanish never becomes the en/pt description.
+	summaryLang: blockLang.summary,
 	accommodationsCount: seoAccommodationsCount
 });
 // HOS-1386: when a read feeding the counts failed (or the fetch block threw), the
@@ -711,7 +713,7 @@ const isThinContent = resolveDestinationNoindex({
 	<PlaceJsonLd
 		slot="head-extra"
 		name={name}
-		description={summary || description}
+		description={seoDescription}
 		url={placeUrl}
 		dateModified={readJsonLdDate({ value: dest.updatedAt })}
 		image={placeImage}

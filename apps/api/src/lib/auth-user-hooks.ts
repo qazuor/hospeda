@@ -5,13 +5,14 @@
  * instance and can be imported instead of living inside the `betterAuth()` call.
  */
 
-import { and, conversations, eq, getDb, isNull } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { GenericEndpointContext, User } from 'better-auth';
 import { isPartnerSignup, readSignupNewsletter, syncSignupNewsletter } from './auth-newsletter';
 import { captureSignupCompleted } from './auth-signup-analytics';
 import { grantBaselineUserRole } from './auth-signup-baseline-role';
 import { attributeSignupReferral } from './auth-signup-referral';
+import { linkAnonymousConversations } from './link-anonymous-conversations';
+import { buildUserSlug } from './user-slug';
 
 const logger = createLogger('auth');
 
@@ -38,12 +39,7 @@ export async function userCreateBefore(
     user: User & Record<string, unknown>,
     context: GenericEndpointContext | null
 ) {
-    // Generate a unique slug from the user's display name or email
-    const baseName = (user.name || user.email?.split('@')[0] || 'user')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-    const slug = `${baseName}-${crypto.randomUUID().slice(0, 8)}`;
+    const slug = buildUserSlug({ name: user.name, email: user.email });
 
     // HOS-296: no real role here. This hook mutates the
     // PRE-insert payload, so it has no `user.id` yet and
@@ -131,50 +127,7 @@ export async function userCreateAfter(
     // Non-blocking — attributeSignupReferral never throws.
     await attributeSignupReferral({ userId: user.id, context });
 
-    // Anonymous conversation linking (non-blocking)
-    // Links all verified anonymous conversations where anonymousEmail matches
-    // the newly registered user's email, setting userId on each unlinked row.
-    try {
-        const db = getDb();
-        const pendingConversations = await db
-            .select({ id: conversations.id })
-            .from(conversations)
-            .where(
-                and(
-                    eq(conversations.anonymousEmail, user.email),
-                    eq(conversations.anonymousEmailVerified, true),
-                    isNull(conversations.userId),
-                    isNull(conversations.deletedAt)
-                )
-            );
-
-        for (const conv of pendingConversations) {
-            // Race guard: only update when userId is still null
-            await db
-                .update(conversations)
-                .set({ userId: user.id })
-                .where(and(eq(conversations.id, conv.id), isNull(conversations.userId)));
-        }
-
-        if (pendingConversations.length > 0) {
-            logger.info(
-                {
-                    userId: user.id,
-                    linkedCount: pendingConversations.length
-                },
-                'Linked anonymous conversations to new user'
-            );
-        }
-    } catch (err) {
-        // Registration MUST NOT fail because of this. Log and continue.
-        logger.error(
-            {
-                err,
-                userId: user.id
-            },
-            'Failed to link anonymous conversations on user registration'
-        );
-    }
+    await linkAnonymousConversations({ userId: user.id, email: user.email });
 
     if (!isPartnerSignup()) await syncSignupNewsletter({ user, linkGuest: true });
 }

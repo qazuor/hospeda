@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, lt, lte, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, lt, lte, type SQL } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { auditLogEntries } from '../../schemas/audit-log/audit_log_entry.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -65,6 +65,27 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
             throw new Error(`Insert failed for entity '${this.entityName}'`);
         }
         return result[0] as AuditLogEntry;
+    }
+
+    /**
+     * Stamps the response status on an entry written before its operation ran
+     * (HOS-354). It fills a null once and never rewrites a recorded result. Emits no
+     * DB-layer log, like {@link createQuiet}.
+     *
+     * @param input.id - The entry.
+     * @param input.statusCode - HTTP status the operation answered with.
+     * @returns `true` when the entry was waiting for its result.
+     */
+    async setStatusCodeQuiet(
+        input: { readonly id: string; readonly statusCode: number },
+        tx?: DrizzleClient
+    ): Promise<boolean> {
+        const rows = await this.getClient(tx)
+            .update(auditLogEntries)
+            .set({ statusCode: input.statusCode })
+            .where(and(eq(auditLogEntries.id, input.id), isNull(auditLogEntries.statusCode)))
+            .returning({ id: auditLogEntries.id });
+        return rows.length > 0;
     }
 
     /**
@@ -199,6 +220,33 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
             .from(auditLogEntries)
             .where(this.purgeCondition(input));
         return row?.total ?? 0;
+    }
+
+    /**
+     * The distinct routes that changed something during some stays (HOS-354). A write
+     * that was refused, or whose result was never stamped, changed nothing we can claim.
+     *
+     * @param input.accessSessionIds - Stays to look at.
+     * @param tx - Optional transaction client.
+     * @returns One entry per stay and message (`METHOD route`).
+     */
+    async listWritesByStay(
+        input: { readonly accessSessionIds: readonly string[] },
+        tx?: DrizzleClient
+    ): Promise<readonly { readonly accessSessionId: string | null; readonly message: string }[]> {
+        if (input.accessSessionIds.length === 0) return [];
+        return this.getClient(tx)
+            .selectDistinct({
+                accessSessionId: auditLogEntries.accessSessionId,
+                message: auditLogEntries.message
+            })
+            .from(auditLogEntries)
+            .where(
+                and(
+                    inArray(auditLogEntries.accessSessionId, [...input.accessSessionIds]),
+                    lt(auditLogEntries.statusCode, 400)
+                )
+            );
     }
 }
 

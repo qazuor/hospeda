@@ -1,0 +1,39 @@
+/* Brand bar and footer of the public stats page (HOS-3217). */
+.brandBar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--core-foreground);
+    text-decoration: none;
+}
+
+.logo {
+    width: 2rem;
+    height: auto;
+}
+
+.word {
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+    color: var(--core-muted-foreground);
+}
+
+.note {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+}
+
+@media print {
+    .brandBar {
+        color: #000;
+    }
+}

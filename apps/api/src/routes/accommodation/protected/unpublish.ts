@@ -24,6 +24,7 @@ const listingPublicationService = new ListingPublicationService();
  */
 export const protectedUnpublishAccommodationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/unpublish',
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'UNPUBLISH', idParam: 'id' },
     summary: 'Unpublish accommodation',

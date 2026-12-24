@@ -186,6 +186,7 @@ const resolveEntityService = (
  */
 export const protectedDeleteEntityRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/delete-entity',
     summary: 'Delete entity media asset (owner only)',
     description:

@@ -1,8 +1,9 @@
 import { Section, Text } from '@react-email/components';
 import { Button, EMAIL_TINTED_BOX_CLASS } from '@repo/email';
-import type { ExperienceDigestCopy, PriceDropMatch } from '../../types/alert.types.js';
+import type { PriceDropMatch } from '../../types/alert.types.js';
 import { formatCurrency } from '../utils/index.js';
-import { ALERT_DIGEST_SITE_BASE_URL } from './constants.js';
+import { buildAlertDigestLink } from './constants.js';
+import { getAlertDigestCopy, getAlertDigestFormatTag, resolveAlertDigestLocale } from './copy.js';
 
 /**
  * Props for {@link PriceDropItem}.
@@ -10,8 +11,10 @@ import { ALERT_DIGEST_SITE_BASE_URL } from './constants.js';
 export interface PriceDropItemProps {
     /** The price-drop match to render as a single row. */
     item: PriceDropMatch;
-    locale?: string;
-    experienceCopy?: ExperienceDigestCopy;
+    /** Recipient's locale (`es`, `en`, `pt`; anything else renders in Spanish). */
+    locale: string;
+    /** Public site base URL (`HOSPEDA_SITE_URL`). */
+    siteUrl: string;
 }
 
 /**
@@ -35,19 +38,30 @@ export interface PriceDropItemProps {
  * }} />
  * ```
  */
-export function PriceDropItem({ item, locale = 'es', experienceCopy }: PriceDropItemProps) {
+export function PriceDropItem({ item, locale, siteUrl }: PriceDropItemProps) {
+    const resolvedLocale = resolveAlertDigestLocale({ locale });
+    const copy = getAlertDigestCopy({ locale });
     const isExperience = item.listingType === 'experience';
     const currency = item.currency ?? 'ARS';
     const money = (amount: number) =>
-        isExperience
-            ? new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount / 100)
+        isExperience || resolvedLocale !== 'es'
+            ? new Intl.NumberFormat(getAlertDigestFormatTag({ locale }), {
+                  style: 'currency',
+                  currency
+              }).format(amount / 100)
             : formatCurrency({ amount, currency });
     const previousPrice = money(item.basePriceSnapshot);
     const currentPrice = money(item.currentPrice);
-    const ctaUrl = isExperience
-        ? `${ALERT_DIGEST_SITE_BASE_URL}/${locale}/experiencias/${encodeURIComponent(item.experienceSlug)}/`
-        : `${ALERT_DIGEST_SITE_BASE_URL}/alojamientos/${item.accommodationSlug}`;
-    const copy = isExperience ? experienceCopy : undefined;
+    const ctaUrl = buildAlertDigestLink({
+        siteUrl,
+        locale: resolvedLocale,
+        path: isExperience
+            ? `experiencias/${encodeURIComponent(item.experienceSlug)}/`
+            : `alojamientos/${item.accommodationSlug}`
+    });
+    const percent = new Intl.NumberFormat(getAlertDigestFormatTag({ locale }), {
+        maximumFractionDigits: 2
+    }).format(item.dropPercent);
 
     return (
         <Section
@@ -59,24 +73,18 @@ export function PriceDropItem({ item, locale = 'es', experienceCopy }: PriceDrop
                 {isExperience ? item.experienceName : item.accommodationName}
             </Text>
             <Text style={styles.previousPrice}>
-                {copy?.previousPrice ?? 'Precio anterior'}: {previousPrice}
+                {isExperience ? copy.previousPricePerPerson : copy.previousPrice}: {previousPrice}
             </Text>
             <Text style={styles.currentPrice}>
-                {copy?.currentPrice ?? 'Precio actual'}: <strong>{currentPrice}</strong>
+                {isExperience ? copy.currentPricePerPerson : copy.currentPrice}:{' '}
+                <strong>{currentPrice}</strong>
             </Text>
-            <Text style={styles.dropBadge}>
-                {copy?.dropPercent.replace(
-                    '{{percent}}',
-                    new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
-                        item.dropPercent
-                    )
-                ) ?? `Bajó un ${item.dropPercent}%`}
-            </Text>
+            <Text style={styles.dropBadge}>{copy.dropPercent(percent)}</Text>
             <Button
                 href={ctaUrl}
                 variant="secondary"
             >
-                {copy?.cta ?? (isExperience ? item.experienceName : 'Ver alojamiento')}
+                {isExperience ? copy.viewExperience : copy.viewAccommodation}
             </Button>
         </Section>
     );

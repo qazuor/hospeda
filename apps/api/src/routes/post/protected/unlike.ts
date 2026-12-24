@@ -17,6 +17,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedUnlikePostRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}/like',
     summary: 'Unlike post',
     description: 'Unlikes a post. Requires authentication.',

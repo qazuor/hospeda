@@ -18,6 +18,7 @@ const eventLocationService = new EventLocationService({ logger: apiLogger });
  */
 export const protectedSoftDeleteEventLocationRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Soft delete event location',
     description:

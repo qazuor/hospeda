@@ -39,6 +39,7 @@ const listingService = new AccommodationExternalListingService(
 export const createUpdateExternalListingRoute = (config?: GoogleReputationRoute) =>
     createProtectedRoute({
         method: 'patch',
+        actAs: 'ALLOW',
         path: '/{id}/external-listings/{listingId}',
         anyOfPermissions: config ? [[config.own, config.editAll]] : undefined,
         summary: 'Update external listing config',

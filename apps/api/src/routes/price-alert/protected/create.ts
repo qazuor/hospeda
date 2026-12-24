@@ -24,6 +24,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
 
 export const createPriceAlertRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Subscribe to price-drop alerts',
     description:

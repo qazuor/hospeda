@@ -58,6 +58,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedUpdateVenueMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Correct photo text metadata in venue gallery',
     description:

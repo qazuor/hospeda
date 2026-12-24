@@ -29,6 +29,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 /** Marks the authenticated user's referrals as seen. */
 export const protectedMarkMyReferralsSeenRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/me/seen',
     summary: 'Mark my referrals as seen',
     description:

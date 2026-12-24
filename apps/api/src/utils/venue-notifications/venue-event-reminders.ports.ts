@@ -140,6 +140,17 @@ export function createDefaultVenueEventReminderPorts(
                     )
                 );
         },
+        rollRemindForDate: async ({ subscriptionId, remindForDate }) => {
+            await getDb()
+                .update(venueEventSubscriptions)
+                .set({ remindForDate, updatedAt: new Date() })
+                .where(
+                    and(
+                        eq(venueEventSubscriptions.id, subscriptionId),
+                        isNull(venueEventSubscriptions.remindedAt)
+                    )
+                );
+        },
         closeSubscription: (args) => closeWith(getDb(), args),
         readGate: input.readGate ?? readVenueNotificationGate,
         readRecipients: async ({ userIds }) => {

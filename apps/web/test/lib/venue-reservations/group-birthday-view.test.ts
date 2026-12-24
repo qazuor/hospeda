@@ -5,6 +5,7 @@
  * outcomes, the leave cutoff and the benefit form model.
  */
 
+import { VenueBirthdayBenefitBodySchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     birthdayConditionIssues,
@@ -172,5 +173,26 @@ describe('benefit form model', () => {
             draft: { ...valid, titleI18n: { es: '  Torta ', en: '', pt: '' } }
         });
         expect(body.titleI18n.es).toBe('Torta');
+    });
+
+    it('sends only the body keys when the draft carries response extras', () => {
+        // Arrange: a draft as it came from the GET response (venueId and audit keys).
+        const fromResponse = {
+            ...valid,
+            titleI18n: { es: 'Torta', en: '', pt: '' },
+            descriptionI18n: { es: 'Gratis', en: '', pt: '' },
+            venueId: '7f0f5d0e-3b0a-4a52-9a55-0a2f3a1c9d11',
+            id: 'c1a1b6b2-6a2f-4a55-8a1b-2f9f1a7b3c22',
+            createdAt: '2026-12-01T00:00:00.000Z'
+        };
+
+        // Act
+        const body = toBenefitBody({ draft: fromResponse });
+
+        // Assert: exactly the strict schema keys, and empty optional locales are accepted.
+        expect(Object.keys(body).sort()).toEqual(
+            Object.keys(VenueBirthdayBenefitBodySchema.shape).sort()
+        );
+        expect(VenueBirthdayBenefitBodySchema.safeParse(body).success).toBe(true);
     });
 });

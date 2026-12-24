@@ -41,6 +41,7 @@ const replyPath = '/{experienceId}/reviews/{reviewId}/reply';
 /** POST: write the reply. */
 export const protectedCreateExperienceReviewReplyRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: replyPath,
     summary: 'Reply to a review of an own experience',
     description:
@@ -62,6 +63,7 @@ export const protectedCreateExperienceReviewReplyRoute = createProtectedRoute({
 /** PATCH: edit the live reply. */
 export const protectedEditExperienceReviewReplyRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'CONFIRM',
     path: replyPath,
     summary: 'Edit the reply to a review of an own experience',
     description:
@@ -83,6 +85,7 @@ export const protectedEditExperienceReviewReplyRoute = createProtectedRoute({
 /** DELETE: soft-delete the live reply. Needs no plan: a downgraded owner can still take it down. */
 export const protectedDeleteExperienceReviewReplyRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'CONFIRM',
     path: replyPath,
     summary: 'Delete the reply to a review of an own experience',
     description:

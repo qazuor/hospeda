@@ -25,6 +25,13 @@ export const VENUE_EVENT_NOTIFICATIONS_ENTITLEMENT_KEY = 'venue_event_notificati
 /** Machine reason carried by the 422 when the venue plan has no notifications. */
 export const VENUE_NOTIFICATIONS_NOT_AVAILABLE_REASON = 'NOTIFICATIONS_NOT_AVAILABLE';
 
+/**
+ * Machine reason of the 409 when an "Avisame" cannot be fulfilled any more: the
+ * reminder send time has passed, or less than 2 h remain to the start (HOS-3207).
+ * Also the `error.code` on the wire (the `BUSINESS_REFUSAL_CODE_REASONS` rule of HOS-3195).
+ */
+export const VENUE_EVENT_REMINDER_TOO_LATE_REASON = 'REMINDER_TOO_LATE';
+
 /** Machine reason carried by the `LIMIT_REACHED` of the follow cap. */
 export const VENUE_FOLLOWS_LIMIT_REACHED_REASON = 'VENUE_FOLLOWS_CAP_REACHED';
 

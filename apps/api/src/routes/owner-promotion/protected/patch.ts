@@ -35,6 +35,7 @@ const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
  */
 export const protectedPatchOwnerPromotionRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Patch owner promotion',
     description:

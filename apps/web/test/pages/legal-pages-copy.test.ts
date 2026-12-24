@@ -226,11 +226,11 @@ describe('legal copy states what the product does (HOS-2681)', () => {
         ['en', 'If you accept analytics'],
         ['pt', 'Se você aceitar a análise']
     ] as const)('places Umami after analytics consent and keeps Cloudflare cookieless (%s)', (locale, consent) => {
-        const body = text({ locale, key: 'privacy.sections.usageMeasurement.body' });
+        const body = text({ locale, key: 'privacy.trackingMode.consent' });
         expect(body).toContain('Cloudflare Web Analytics');
         expect(body.indexOf('Umami')).toBeGreaterThan(body.indexOf(consent));
         expect(body.indexOf(consent)).toBeGreaterThan(-1);
-        const cookiesBody = text({ locale, key: 'cookies.sections.cookiesWeUse.body' });
+        const cookiesBody = text({ locale, key: 'cookies.trackingMode.consent' });
         expect(cookiesBody).toContain('Cloudflare Web Analytics');
     });
 
@@ -308,12 +308,16 @@ describe('legal copy states what the product does (HOS-2681)', () => {
             'Seu navegador envia erros'
         ]
     ] as const)('scopes consent to the browser and discloses server records (%s)', (locale, privacyScope, servers, cookiesScope, sentryScope) => {
-        const privacy = text({ locale, key: 'privacy.sections.usageMeasurement.body' });
+        // HOS-3216: the consent-scoped sentences moved to `trackingMode.consent`;
+        // the server records stay in the section body, true in both modes.
+        const privacy = text({ locale, key: 'privacy.trackingMode.consent' });
         expect(privacy).toContain(privacyScope);
-        expect(privacy).toContain(servers);
-        const cookiesWeUse = text({ locale, key: 'cookies.sections.cookiesWeUse.body' });
+        expect(
+            text({ locale, key: 'privacy.sections.usageMeasurement.body' }).toLowerCase()
+        ).toContain(servers);
+        const cookiesWeUse = text({ locale, key: 'cookies.trackingMode.consent' });
         expect(cookiesWeUse).toContain(cookiesScope);
-        expect(cookiesWeUse).toContain(servers);
+        expect(text({ locale, key: 'cookies.sections.cookiesWeUse.body' })).toContain(servers);
         expect(text({ locale, key: 'cookies.sections.thirdPartyCookies.body' })).toContain(
             sentryScope
         );

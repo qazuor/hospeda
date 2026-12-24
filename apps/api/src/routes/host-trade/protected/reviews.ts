@@ -155,6 +155,7 @@ export async function handleGetMyReview(ctx: Context, params: Record<string, unk
  */
 export const protectedCreateReviewRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/reviews',
     summary: 'Review a provider',
     description:
@@ -181,6 +182,7 @@ export const protectedCreateReviewRoute = createProtectedRoute({
  */
 export const protectedUpdateReviewRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/reviews/{id}',
     summary: 'Edit your own review',
     description:

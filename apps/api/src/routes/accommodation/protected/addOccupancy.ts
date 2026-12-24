@@ -38,6 +38,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
  */
 export const protectedAddOccupancyRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/occupancy',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

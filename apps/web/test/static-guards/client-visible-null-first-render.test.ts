@@ -15,11 +15,20 @@
  * instead, which does not depend on layout size (see
  * `CompareCardSelect.client.tsx` for the same fix applied earlier, HOS-85).
  *
+ * HOS-3222 was the same bug with a different spelling: `RedundantAddonsNotice`
+ * starts with `useState([])` and returns `null` through
+ * `if (items.length === 0 && !error)`, so it never appeared in production.
+ *
  * WHAT IT CHECKS. For every JSX tag carrying `client:visible` in a `.astro`
  * file, resolve the mounted component's source (via the astro file's own
- * import) and flag it if the component both (a) initializes a state variable
- * with `useState(true)` and (b) has an unconditional `if (<thatVar>) { return
- * null; }` guarding its render — the exact shape of the bug above. A loading
+ * import) and flag it if the component has either:
+ *   (a) a `useState(true)` variable with `if (<var>) { return null; }`, or a
+ *       `useState(false)` variable with `if (!<var>) { return null; }`;
+ *   (b) a variable seeded with a literal empty value (`[]`, `null`, `false`,
+ *       `''`, `0`) and a top-level `if (...) return null` whose condition TESTS
+ *       IT FOR EMPTINESS (`!x`, `x.length === 0`, `x === null`, and so on),
+ *       alone or as part of a compound condition.
+ * A loading
  * state that renders a skeleton/placeholder instead of `null`
  * (`RecommendationsFeed.client.tsx`) is not flagged: rendering SOMETHING keeps
  * the wrapper non-zero-size, which is what actually matters here.
@@ -30,8 +39,17 @@
  *     — that value is known at SSR time from server-rendered props, so the
  *     wrapper already has the right size (0 or not) before the browser ever
  *     gets to decide, and no observer race exists.
- *   - A loading flag not literally named via `useState(true)` (e.g. derived
- *     from a ref, a reducer, or `useState(someVariable)`). This is a text
+ *   - State not seeded with one of the literals above (a ref, a reducer, an
+ *     external store, `useState(someVariable)`, `useState({})`,
+ *     `useState(new Map())`), or a value derived from state before it is
+ *     tested (`const visible = items.filter(...)`).
+ *   - A null render that is not an `if (...) return null`: a ternary,
+ *     `return x && <div />`, a fragment with nothing inside, or a child
+ *     component that renders `null` itself.
+ *   - It does not evaluate the condition. `x.length === 0 && flag` is flagged
+ *     even if `flag` is false on first paint. The one thing it does follow: an
+ *     earlier top-level `if (<var> === <its own seed>) return <markup>` decides
+ *     the first paint, so nothing below it is flagged by (b). This is a text
  *     heuristic, not a data-flow analysis; it catches the shape that has
  *     actually recurred in this codebase, not every way the bug could in
  *     principle be written.
@@ -45,6 +63,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { findNullOnLoadVariable } from './client-visible-null-first-render.detectors';
 
 const WEB_ROOT = path.resolve(__dirname, '../..');
 const WEB_SRC = path.join(WEB_ROOT, 'src');
@@ -236,41 +255,6 @@ function extractComponentBody({
     return null;
 }
 
-/**
- * The bug shape itself, in its two mirrored spellings:
- *   - a state variable seeded `true` (i.e. "loading" by default) with an
- *     unconditional `if (<var>) { return null; }` (HOS-1031);
- *   - a state variable seeded `false` (i.e. "not mounted/ready yet") with an
- *     unconditional `if (!<var>) { return null; }` (HOS-2392:
- *     `PromotionWindowStatus.client.tsx` waits for the client clock this way,
- *     so the venue detail page's «Ahora» badge never hydrated).
- *
- * @returns The offending state variable's name, or `null` if the body is clean.
- */
-function findNullOnLoadVariable(body: string): string | null {
-    const shapes = [
-        { seed: 'true', negation: '' },
-        { seed: 'false', negation: '!\\s*' }
-    ] as const;
-
-    for (const { seed, negation } of shapes) {
-        const stateBindingRe = new RegExp(
-            `const\\s*\\[\\s*(\\w+)\\s*,\\s*set\\w+\\s*]\\s*=\\s*useState(?:<[^>]*>)?\\(\\s*${seed}\\s*\\)`,
-            'g'
-        );
-        let bindingMatch: RegExpExecArray | null;
-        // biome-ignore lint/suspicious/noAssignInExpressions: standard regex-exec loop
-        while ((bindingMatch = stateBindingRe.exec(body))) {
-            const varName = bindingMatch[1];
-            const nullReturnRe = new RegExp(
-                `if\\s*\\(\\s*${negation}${varName}\\s*\\)\\s*\\{?\\s*return null\\s*;`
-            );
-            if (nullReturnRe.test(body)) return varName;
-        }
-    }
-    return null;
-}
-
 /** One flagged mount: which `.astro` file mounts which component, and why. */
 interface Violation {
     readonly astroFile: string;
@@ -358,6 +342,44 @@ export function PromotionWindowStatus({ window, locale }: Props) {
         });
         expect(body).not.toBeNull();
         expect(findNullOnLoadVariable(body ?? '')).toBe('live');
+    });
+
+    it.each([
+        ['[]', 'items.length === 0 && !error'],
+        ['[]', '!items.length'],
+        ['null', '!items'],
+        ['null', 'items === null'],
+        ['false', 'busy || !items'],
+        ["''", "items === ''"],
+        ['0', 'items === 0']
+    ])('recognises the HOS-3222 shape: useState(%s) + if (%s) return null', (seed, condition) => {
+        const removedShape = `
+export function Notice({ locale }: Props) {
+    const [items, setItems] = useState<readonly Item[]>(${seed});
+    const [error, setError] = useState<string | null>(null);
+    useEffect(() => {}, []);
+    if (${condition}) return null;
+    return <section />;
+}`;
+        const body = extractComponentBody({ source: removedShape, exportedName: 'Notice' });
+        expect(findNullOnLoadVariable(body ?? '')).toBe('items');
+    });
+
+    it('does not fire on a null return inside a callback, or below the first-paint branch', () => {
+        const safeShape = `
+export function Cancel({ locale }: Props) {
+    const [state, setState] = useState<State>('idle');
+    const [preview, setPreview] = useState<Preview | null>(null);
+    const rows = list.map((row) => {
+        if (!preview) return null;
+        return <li />;
+    });
+    if (state === 'idle') return <button />;
+    if (!preview) return null;
+    return <div>{rows}</div>;
+}`;
+        const body = extractComponentBody({ source: safeShape, exportedName: 'Cancel' });
+        expect(findNullOnLoadVariable(body ?? '')).toBeNull();
     });
 
     it('does not fire on a false-seeded flag whose null return is not negated', () => {

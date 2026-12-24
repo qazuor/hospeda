@@ -40,6 +40,7 @@ import type {
 import type { Context, MiddlewareHandler } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type { ZodTypeAny } from 'zod';
+import { type ActAsClass, describeActAs } from '../middlewares/act-as-class';
 import { protectedAuthMiddleware } from '../middlewares/authorization';
 import { mapAiEngineErrorToHttpStatus } from './ai-error-mapper';
 import { createRouter } from './create-app';
@@ -372,6 +373,8 @@ export const createStreamingRoute = (options: StreamingRouteOptions) => {
 export interface ProtectedStreamingRouteOptions extends StreamingRouteOptions {
     /** Permissions the authenticated actor must hold. */
     readonly requiredPermissions?: PermissionEnum[];
+    /** What an operator inside the customer's account may do here (HOS-354). Writes must declare it. */
+    readonly actAs?: ActAsClass;
     /**
      * When `true` (default) prefixes each tag with `"Protected - "` to match
      * the naming convention of the other tier-aware factories.
@@ -405,13 +408,16 @@ export interface ProtectedStreamingRouteOptions extends StreamingRouteOptions {
  * ```
  */
 export const createProtectedStreamingRoute = (options: ProtectedStreamingRouteOptions) => {
-    const { protectedTag = true, requiredPermissions, ...routeOptions } = options;
+    const { protectedTag = true, requiredPermissions, actAs, ...routeOptions } = options;
 
     const tags = protectedTag
         ? options.tags.map((tag) => (tag.startsWith('Protected') ? tag : `Protected - ${tag}`))
         : options.tags;
 
-    const authMw: MiddlewareHandler = protectedAuthMiddleware(requiredPermissions);
+    const authMw: MiddlewareHandler = describeActAs({
+        handler: protectedAuthMiddleware(requiredPermissions),
+        actAs
+    });
 
     return createStreamingRoute({
         ...routeOptions,

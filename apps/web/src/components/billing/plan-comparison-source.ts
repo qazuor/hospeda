@@ -14,11 +14,15 @@ import {
     type GroupConfig,
     type PlanCellSource,
     type RowCellDef,
-    resolveCell
+    resolveCell,
+    resolveLimitAddonDelta
 } from './plan-comparison-rows';
 
 /** Re-exported so the table reads both the cell value and its add-on mention from one module. */
-export { hasLimitAddon } from './plan-comparison-rows';
+export { hasLimitAddon, resolveLimitAddonDelta } from './plan-comparison-rows';
+
+/** The translate function shape the add-on label needs (`createTranslations(locale).t`). */
+type TranslateFn = (key: string, fallback?: string, params?: Record<string, unknown>) => string;
 
 /**
  * Pick the plan a group's cells are resolved against for one column.
@@ -70,4 +74,36 @@ export function resolveGroupCell({
     readonly touristVipPlan: PlanCellSource | null;
 }): CellRendered {
     return resolveCell({ cell, plan: resolveGroupCellSource({ group, plan, touristVipPlan }) });
+}
+
+/**
+ * The text of an add-on cell (HOS-3204): «Desde +N con complemento» when the limit is sold in
+ * several add-on amounts (N is the smallest), «+N con complemento» when there is only one, and
+ * the plain «con complemento» when the catalog reports no amount.
+ *
+ * @param params.cell - The row's typed cell definition.
+ * @param params.plan - The plan rendered in this column.
+ * @param params.t - The locale's translate function.
+ * @returns The localized label.
+ */
+export function resolveAddonCellLabel({
+    cell,
+    plan,
+    t
+}: {
+    readonly cell: RowCellDef;
+    readonly plan: PlanCellSource;
+    readonly t: TranslateFn;
+}): string {
+    const delta = resolveLimitAddonDelta({ cell, plan });
+    if (delta === null) return t('billing.comparison.withAddon', 'Con complemento');
+    if (
+        cell.kind === 'limit' &&
+        plan.addonLimitsWithSeveralIncrements?.includes(cell.key) === true
+    ) {
+        return t('billing.comparison.withAddonDeltaFrom', 'Desde +{{amount}} con complemento', {
+            amount: delta
+        });
+    }
+    return t('billing.comparison.withAddonDelta', '+{{amount}} con complemento', { amount: delta });
 }

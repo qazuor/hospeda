@@ -23,6 +23,7 @@ const featureService = new FeatureService({ logger: apiLogger });
  */
 export const protectedUpdateFeatureRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Update feature',
     description: 'Updates an existing feature. Requires FEATURE_UPDATE permission.',

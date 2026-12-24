@@ -1,5 +1,5 @@
 {
-  "contentHash": "7619a04c5c56feb86328ac91e63efff10c146b945fedc20d7e27b819f1004ef2",
+  "contentHash": "eafc9ef729e408e059270df540a626862b4cb66124e5380397f1a9e3df015a3f",
   "locales": {
     "es": [
       {
@@ -124,10 +124,10 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
-          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
+          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.\n- Si después de subir de plan o de cambiar el rubro de una ficha algún complemento deja de servirte, arriba aparece «Complementos que ya no te sirven», con el motivo de cada uno («Tu plan ya incluye esto» o «Tu rubro no usa esto») y un botón «Dar de baja». También te llega un mail con esa lista. No cancelamos nada solos: el cobro sigue hasta que vos lo des de baja.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1007,7 +1007,7 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
           "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
@@ -1499,7 +1499,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-19",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
@@ -1758,7 +1758,7 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
@@ -2008,7 +2008,7 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",
@@ -2289,10 +2289,10 @@
           "change-plan",
           "free-trial"
         ],
-        "reviewedAt": "2026-12-20",
+        "reviewedAt": "2026-12-23",
         "sections": {
           "canDo": "Dejar que tus clientes te sigan y que pidan un aviso de cada evento de tu agenda, y ver cuánta gente lo hizo. Es una función de tu plan: si la tenés, tu ficha muestra el botón «Seguir» arriba y el botón «Avisame» en cada evento.\n\n- **Seguir:** quien sigue tu comercio recibe un aviso por email cuando sumás eventos nuevos.\n- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame».\n\nLas dos cosas son independientes: alguien puede pedir el aviso de un evento sin seguir el comercio. Cuando lo hace, la ficha le pregunta si también quiere seguirte, y puede decir que no.",
-          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
+          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Quien pide un aviso ve en la ficha para qué fecha es, por ejemplo «Te avisamos para el jueves 31/12».\n- Si en un evento semanal ya pasó la hora de envío del recordatorio de esta semana, o falta muy poco, el aviso se guarda para la semana siguiente. En un evento de una sola fecha el botón no se ofrece: en su lugar dice «Es muy tarde para recordártelo».\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
           "howTo": {
             "after": "",
             "steps": [

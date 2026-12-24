@@ -23,6 +23,7 @@ const eventLocationService = new EventLocationService({ logger: apiLogger });
  */
 export const protectedCreateEventLocationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     summary: 'Create event location',
     description: 'Creates a new event location. Requires EVENT_LOCATION_CREATE permission.',

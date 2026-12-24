@@ -43,7 +43,8 @@ const {
     mockEnv: {
         HOSPEDA_EMAIL_API_KEY: 'test-brevo-key' as string | undefined,
         HOSPEDA_EMAIL_FROM_EMAIL: 'noreply@hospeda.test',
-        HOSPEDA_EMAIL_FROM_NAME: 'Hospeda Test'
+        HOSPEDA_EMAIL_FROM_NAME: 'Hospeda Test',
+        HOSPEDA_SITE_URL: 'https://staging.hospeda.test'
     }
 }));
 
@@ -101,7 +102,7 @@ vi.mock('../../src/utils/logger.js', () => ({
     }
 }));
 
-import { AlertDigestDeliveryService } from '@repo/notifications';
+import { AlertDigestDeliveryService, EmailAlertChannel } from '@repo/notifications';
 import { PriceDropEvaluatorService, PromoOfferEvaluatorService } from '@repo/service-core';
 import { alertsDigestJob } from '../../src/cron/jobs/alerts-digest.job.js';
 import type { CronJobContext } from '../../src/cron/types.js';
@@ -314,10 +315,10 @@ describe('Alerts Digest Cron Job', () => {
 
     describe('Successful delivery', () => {
         it.each([
-            ['es', 'Ver experiencia'],
-            ['en', 'View experience'],
-            ['pt', 'Ver experiência']
-        ])('delivers localized experience copy in %s', async (languageWeb, cta) => {
+            'es',
+            'en',
+            'pt'
+        ])('delivers the %s locale without pre-rendered copy (the template localizes)', async (languageWeb) => {
             const match = {
                 ...PRICE_DROP_MATCH,
                 listingType: 'experience',
@@ -334,12 +335,23 @@ describe('Alerts Digest Cron Job', () => {
 
             expect(result.success).toBe(true);
             expect(mockDeliverBatch).toHaveBeenCalledWith([
-                expect.objectContaining({
-                    locale: languageWeb,
-                    priceDrop: [match],
-                    experienceCopy: expect.objectContaining({ cta })
-                })
+                expect.objectContaining({ locale: languageWeb, priceDrop: [match] })
             ]);
+            const [batch] = mockDeliverBatch.mock.calls[0] ?? [];
+            expect(batch[0]).not.toHaveProperty('experienceCopy');
+        });
+
+        it('builds the email channel on the site URL from the environment (HOS-3203)', async () => {
+            mockEvaluatePriceDrops.mockResolvedValue(new Map([['user-1', [PRICE_DROP_MATCH]]]));
+            mockFindByIds.mockResolvedValue([
+                { id: 'user-1', email: 'user1@example.com', settings: { languageWeb: 'en' } }
+            ]);
+
+            await alertsDigestJob.handler(mockContext);
+
+            expect(EmailAlertChannel).toHaveBeenCalledWith(
+                expect.objectContaining({ siteUrl: 'https://staging.hospeda.test' })
+            );
         });
 
         it('constructs the delivery service with an email channel and delivers the batch', async () => {

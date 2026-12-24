@@ -83,6 +83,7 @@ keep the order and document it, rather than move the gate after auth.
 | Venue event guest list (HOS-2274): an agenda save that would delete an event with a live entry on a date still to come (`PUT /protected/venues/:id/events`); the venue closes the list first (`DELETE .../events/:eventId/guest-list`), which cancels and emails the guests. `error.reason = EVENT_HAS_ACTIVE_ENTRIES` | **409** | `EVENT_HAS_ACTIVE_ENTRIES` (HOS-3195) |
 | Venue event guest list (HOS-2274): a venue, event or entry that is not the caller's (owner routes and `POST /protected/me/guest-list-entries/:id/cancel`) | **404** | `NOT_FOUND` |
 | Venue notifications (HOS-2266): `PUT /protected/venues/:id/follow` or `PUT .../events/:eventId/subscription` on a venue whose owner plan lacks `venue_event_notifications` (the gate is read on follow and subscribe only, never on unfollow, unsubscribe or reads, and fails closed). `error.reason` and `error.details.reason` are both `NOTIFICATIONS_NOT_AVAILABLE`; the owner following their own venue answers the same status with `details.reason = OWNER_CANNOT_FOLLOW` | **422** | `VALIDATION_ERROR` |
+| Venue notifications (HOS-3207): `PUT /protected/venues/:id/events/:eventId/subscription` ("Avisame") on a ONE-OFF event whose reminder could not be sent any more (a weekly event never answers it: the reminder rolls to the following occurrence): the send instant already passed, or less than 2 h remain to the start (the rule is `canReminderStillBeSent` in `@repo/utils`, the same the reminder job applies). `error.code`, `error.reason` and `error.details.reason` are all `REMINDER_TOO_LATE` (HOS-3195 rename at the transport). Read after the 404s, the owner check and the plan gate (a venue without notifications still answers 422 `NOTIFICATIONS_NOT_AVAILABLE`) | **409** | `REMINDER_TOO_LATE` |
 | Venue event suspension (HOS-2269, `POST /protected/venues/:id/events/:eventId/suspend` and `/resume`): the event is not one of that venue's (the venue is the caller's, the event id is another venue's or unknown). Step 4, before any business rule | **404** | `NOT_FOUND` |
 | Venue event suspension (HOS-2269): `suspend` on a date that is already suspended (`error.reason = ALREADY_SUSPENDED`), `resume` on an event that is not suspended or whose suspension already passed (`error.reason = NOT_SUSPENDED`) | **409** | `ALREADY_EXISTS` |
 | Venue event suspension (HOS-2269): `suspend` on a `once` event with no upcoming date (`error.reason` and `error.details.reason` are both `NO_NEXT_OCCURRENCE`). The route answers the 422 itself, like the venue notification routes | **422** | `VALIDATION_ERROR` |
@@ -102,6 +103,27 @@ keep the order and document it, rather than move the gate after auth.
 | Server fault | **5xx** | `INTERNAL_ERROR` |
 
 ACC:25 Partner presence emptying uses these typed rejections: missing Partner → 404 `NOT_FOUND`; forbidden actor → 403 `FORBIDDEN`; already empty or changed presence → 409 `ALREADY_EXISTS`; missing remote provider or failed remote deletion → 503 `SERVICE_UNAVAILABLE`.
+
+### Step 2 — inside a customer's account (HOS-354)
+
+When an operator is inside a customer's account, the central guard
+(`apps/api/src/middlewares/act-as-guard.ts`) runs right after the actor exists and
+answers before any permission, shape or existence check:
+
+| Situation | Status | `error.code` |
+|---|---|---|
+| The route is `DENY` or declares nothing; any `/api/v1/admin/*` route; any `/api/auth/*` route other than `get-session` and `sign-out` | **403** | `FORBIDDEN`, `error.reason = ACT_AS_FORBIDDEN` |
+| The route is `CONFIRM` and the request lacks `X-Act-As-Confirm: true` | **409** | `CONFLICT`, `error.reason = ACT_AS_CONFIRMATION_REQUIRED` |
+
+Entering, `POST /protected/account-access/sessions`, answers one identical **404** for an account that
+does not exist, a deleted or banned one, a staff account without `ACCOUNT_ACT_AS_MANAGE`, the caller's
+own and one without a live access. `POST /protected/account-access/requests` always answers 200. A
+manager who approves or assigns gets **409** `ALREADY_EXISTS` with `error.reason`: `ACCOUNT_NOT_FOUND`,
+`ACCOUNT_IS_OWN`, `ACCOUNT_IS_STAFF`, `OPERATOR_NOT_FOUND` or `OPERATOR_WITHOUT_PERMISSION`. A stay that
+ended turns the request into a guest's: 401 on a protected route.
+
+Every protected write declares `actAs` (`ALLOW`, `CONFIRM` or `DENY`);
+`test/static-guards/act-as-declaration.guard.test.ts` names the ones that do not.
 
 ### Step 2 — the person's state
 

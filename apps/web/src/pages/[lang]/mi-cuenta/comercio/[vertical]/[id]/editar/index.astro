@@ -20,6 +20,8 @@
 
 import ListingHub from '@/components/host/editor/ListingHub.astro';
 import { ListingHubPublish } from '@/components/host/editor/ListingHubPublish.client';
+import { ListingPreviewLink } from '@/components/host/editor/ListingPreviewLink.client';
+import { isPreviewableStatus } from '@/lib/listing-preview/listing-preview-url';
 import { HiddenByBusinessLinesSummary } from '@/components/listing/HiddenByBusinessLinesSummary.client';
 import ListingNotices from '@/components/listing/ListingNotices.astro';
 import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
@@ -204,6 +206,9 @@ const hubModel = buildListingHubModel({
 			<SupportEditNotice locale={locale} items={supportEdits.items} />
 		</Fragment>
 		<Fragment slot="after-sections">
+			{isPreviewableStatus({ status: detail.publicationStatus }) && (
+				<ListingPreviewLink client:visible listingId={listingId} vertical={vertical} locale={locale} />
+			)}
 			<HiddenByBusinessLinesSummary
 				client:load
 				locale={locale}

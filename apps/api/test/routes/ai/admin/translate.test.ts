@@ -47,7 +47,8 @@ const { dbState } = vi.hoisted(() => ({
             description: 'Une Concepción del Uruguay con Paysandú',
             translationMeta: {}
         } as Record<string, unknown> | null,
-        updateSetCalls: [] as Array<Record<string, unknown>>
+        updateSetCalls: [] as Array<Record<string, unknown>>,
+        updateError: null as Error | null
     }
 }));
 
@@ -117,7 +118,13 @@ vi.mock('@repo/db', () => {
         update: vi.fn(() => ({
             set: vi.fn((setArg: Record<string, unknown>) => {
                 dbState.updateSetCalls.push(setArg);
-                return { where: vi.fn().mockResolvedValue(undefined) };
+                return {
+                    where: vi.fn(() =>
+                        dbState.updateError
+                            ? Promise.reject(dbState.updateError)
+                            : Promise.resolve(undefined)
+                    )
+                };
             })
         })),
         transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(db))
@@ -156,6 +163,13 @@ const { quotaSpies } = vi.hoisted(() => ({
     quotaSpies: { enforceAiQuota: vi.fn(), evaluateAiQuota: vi.fn() }
 }));
 vi.mock('../../../../src/utils/listing-access/ai-quota-gate', () => quotaSpies);
+
+/**
+ * HOS-3213: spy on the usage meter. The route must hand it one row per
+ * translate request; the meter itself is covered by `ai-usage-metering.test.ts`.
+ */
+const { meterSpy } = vi.hoisted(() => ({ meterSpy: vi.fn() }));
+vi.mock('../../../../src/utils/ai-usage-metering', () => ({ meterAiUsage: meterSpy }));
 
 /**
  * `create-app.ts` transitively imports a large middleware chain. The route
@@ -500,5 +514,93 @@ describe('admin AI translate route — venue and experience (HOS-2658)', () => {
             success: false,
             error: { code: 'VALIDATION_ERROR', message: 'Invalid request body' }
         });
+    });
+});
+
+describe('admin AI translate route — usage metering (HOS-3213)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        dbState.updateError = null;
+        generateTextCalls.length = 0;
+        dbState.updateSetCalls.length = 0;
+        dbState.row = {
+            id: POI_ENTITY_ID,
+            nameI18n: { es: 'Puente Internacional Gral. Artigas', en: '', pt: '' },
+            descriptionI18n: { es: 'Une Concepción del Uruguay con Paysandú', en: '', pt: '' },
+            description: 'Une Concepción del Uruguay con Paysandú',
+            translationMeta: {}
+        };
+    });
+
+    it('writes one translate usage row, summing every provider call, attributed to the admin', async () => {
+        // Act
+        const res = await POST({
+            entityType: 'pointOfInterest',
+            entityId: POI_ENTITY_ID,
+            sourceLocale: 'es'
+        });
+
+        // Assert: 4 provider calls (2 fields x 2 locales) -> ONE row with the summed tokens.
+        expect(res.status).toBe(200);
+        expect(generateTextCalls).toHaveLength(4);
+        expect(meterSpy).toHaveBeenCalledTimes(1);
+        const row = meterSpy.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(row.userId).toBe('admin-test-id');
+        expect(row.feature).toBe('translate');
+        expect(row.provider).toBe('stub');
+        expect(row.model).toBe('stub-model');
+        expect(row.promptTokens).toBe(80);
+        expect(row.completionTokens).toBe(40);
+        expect(row.status).toBe('success');
+        // Staff work is cost, not owner quota (HOS-2658 AC-31).
+        expect(row.countsTowardQuota).toBe(false);
+    });
+
+    it('writes no row when no provider call was made', async () => {
+        // Arrange: every target pair already filled.
+        dbState.row = {
+            id: POI_ENTITY_ID,
+            nameI18n: { es: 'Puente', en: 'Bridge', pt: 'Ponte' },
+            descriptionI18n: { es: 'Une', en: 'Joins', pt: 'Une-se' },
+            description: 'Une',
+            translationMeta: {}
+        };
+
+        // Act
+        const res = await POST({
+            entityType: 'pointOfInterest',
+            entityId: POI_ENTITY_ID,
+            sourceLocale: 'es'
+        });
+
+        // Assert
+        expect(res.status).toBe(200);
+        expect(generateTextCalls).toEqual([]);
+        expect(meterSpy).not.toHaveBeenCalled();
+    });
+
+    it('meters the spend as error and still fails the request when persistence throws', async () => {
+        // Arrange: the provider answers, the write fails.
+        dbState.updateError = new Error('db down');
+
+        // Act
+        const res = await POST({
+            entityType: 'pointOfInterest',
+            entityId: POI_ENTITY_ID,
+            sourceLocale: 'es'
+        });
+
+        // Assert: error propagates to the route's 500, and the paid spend is still recorded.
+        expect(res.status).toBe(500);
+        expect(await res.json()).toMatchObject({
+            success: false,
+            error: { code: 'TRANSLATION_FAILED' }
+        });
+        expect(meterSpy).toHaveBeenCalledTimes(1);
+        const row = meterSpy.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(row.status).toBe('error');
+        expect(row.promptTokens).toBe(80);
+        expect(row.completionTokens).toBe(40);
+        expect(row.countsTowardQuota).toBe(false);
     });
 });

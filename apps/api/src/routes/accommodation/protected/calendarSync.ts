@@ -64,6 +64,7 @@ const ICAL_PROVIDER_BY_TOKEN: Record<'airbnb' | 'booking' | 'other', IcalProvide
  */
 export const protectedCalendarSyncRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/calendar-sync/sync',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

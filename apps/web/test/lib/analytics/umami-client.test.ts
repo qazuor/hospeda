@@ -13,7 +13,8 @@
  */
 
 import type { AnalyticsEventProperties } from '@repo/analytics';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import {
     identifyUser,
     resetUser,
@@ -52,6 +53,11 @@ function grantConsent(): void {
 function clearConsentCookie(): void {
     document.cookie = 'cookie-consent=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 }
+
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
+});
 
 afterEach(() => {
     resetUser();

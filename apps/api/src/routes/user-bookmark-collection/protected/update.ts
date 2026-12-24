@@ -24,6 +24,7 @@ const collectionService = new UserBookmarkCollectionService({ logger: apiLogger 
 
 export const updateUserBookmarkCollectionRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Update user bookmark collection',
     description:

@@ -160,5 +160,8 @@
     "byTag": {
         "description": "Publicaciones con etiqueta",
         "tagline": "Etiqueta"
+    },
+    "serp": {
+        "description": "{{name}}: leia este artigo do guia de viagem do Hospeda sobre o Litoral entrerriano."
     }
 }

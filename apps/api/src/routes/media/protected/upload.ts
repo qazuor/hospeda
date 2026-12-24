@@ -67,6 +67,7 @@ const CONTENT_LENGTH_MARGIN = MULTIPART_ENVELOPE_SLACK_BYTES;
  */
 export const protectedUploadAvatarRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/upload',
     summary: 'Upload user avatar',
     description:

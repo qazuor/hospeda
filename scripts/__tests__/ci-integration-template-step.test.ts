@@ -104,11 +104,12 @@ describe('ci.yml test-integration: template step', () => {
         expect(template?.env?.HOSPEDA_TEST_DATABASE_URL).toMatch(/@localhost:5436\/postgres$/);
     });
 
-    it('covers each leg: packages, service-core (both paths) and api', () => {
+    it('covers each leg: db, packages, service-core (both paths) and api', () => {
         const names = stepsOf(ciText, 'test-integration')
             .filter(runsIntegration)
             .map((step) => step.name ?? '');
-        expect(names.some((name) => name.includes('db + other packages'))).toBe(true);
+        expect(names).toContain('Run integration tests (SPEC-061 db)');
+        expect(names).toContain('Run integration tests (other packages)');
         expect(names.filter((name) => name.includes('service-core'))).toHaveLength(2);
         expect(names.some((name) => name.startsWith('Run API integration tests'))).toBe(true);
     });

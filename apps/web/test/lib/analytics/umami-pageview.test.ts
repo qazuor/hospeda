@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import {
     buildPageviewPayload,
     getCurrentPageReferrer,
@@ -98,6 +99,11 @@ beforeEach(() => {
     saveConsent({ crashReporting: false, analytics: true, marketing: false });
 });
 
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
+});
+
 afterEach(() => {
     // biome-ignore lint/suspicious/noDocumentCookie: Clear the consent fixture in jsdom.
     document.cookie = 'cookie-consent=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
@@ -163,9 +169,29 @@ describe('startUmamiPageviews with ClientRouter', () => {
         firstLoad();
         softNavigate({ path: '/es/destinos/', tag: null });
 
-        expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email#confirm`);
-        expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email#confirm`);
+        expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email`);
+        expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email`);
     });
+    it('counts no visit on a listing preview reached with Back, nor leaks its token (HOS-354)', () => {
+        renderHead({ clientRouter: true });
+        const umami = installUmami();
+        handle = startUmamiPageviews();
+        firstLoad();
+        expect(umami.track).toHaveBeenCalledTimes(1);
+
+        const band = document.createElement('div');
+        band.setAttribute('data-listing-preview', '');
+        document.body.append(band);
+        softNavigate({ path: '/es/alojamientos/casa-a/preview/?t=SECRET', tag: null });
+        expect(umami.track).toHaveBeenCalledTimes(1);
+
+        band.remove();
+        softNavigate({ path: '/es/destinos/', tag: null });
+        expect(umami.track).toHaveBeenCalledTimes(2);
+        expect(payloads(umami)[1]?.referrer).toBe('/es/alojamientos/casa-a/preview/');
+        expect(JSON.stringify(payloads(umami))).not.toContain('SECRET');
+    });
+
     it('sends the tag of the first page on the initial load', () => {
         renderHead({ clientRouter: true });
         window.history.replaceState({}, '', '/es/alojamientos/casa-a/');
