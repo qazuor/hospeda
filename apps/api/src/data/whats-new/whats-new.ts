@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5393
+    {
+        id: '2026-12-21-guest-list-mail-says-reservation',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        roles: ['USER'],
+        title: {
+            es: 'Tu lugar en la lista de invitados ahora es una reserva',
+            en: 'Your spot on a guest list is now called a reservation',
+            pt: 'Sua vaga na lista de convidados agora é uma reserva'
+        },
+        body: {
+            es: 'Cuando te sumás a la lista de invitados de un evento de un local, el mail de confirmación y la página «Mis reservas» hablan de tu reserva, en tu idioma.',
+            en: "When you join a venue event's guest list, the confirmation email and the «My reservations» page now talk about your reservation, in your language.",
+            pt: 'Quando você entra na lista de convidados de um evento de um local, o e-mail de confirmação e a página «Minhas reservas» falam da sua reserva, no seu idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5388
     {
         id: '2026-12-20-video-link-error-says-why',
