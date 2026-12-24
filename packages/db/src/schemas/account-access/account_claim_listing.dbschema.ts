@@ -31,6 +31,8 @@ export const accountClaimListings = pgTable(
         /** Vertical of the listing, i.e. which listing table `listing_id` points into. */
         vertical: varchar('vertical', { length: 32 }).$type<ListingPreviewEntityType>().notNull(),
         listingId: uuid('listing_id').notNull(),
+        /** SHA-256 of the token that previews it from the claim page, while the invite lives. */
+        previewTokenDigest: text('preview_token_digest').notNull(),
         /** Operator who prepared it. */
         preparedById: uuid('prepared_by_id').references(() => users.id, { onDelete: 'set null' }),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -42,6 +44,9 @@ export const accountClaimListings = pgTable(
         account_claim_listing_listing_uidx: uniqueIndex('account_claim_listing_listing_uidx').on(
             table.vertical,
             table.listingId
+        ),
+        account_claim_listing_preview_uidx: uniqueIndex('account_claim_listing_preview_uidx').on(
+            table.previewTokenDigest
         ),
         account_claim_listing_user_idx: index('account_claim_listing_user_idx').on(table.userId),
         account_claim_listing_vertical_check: check(

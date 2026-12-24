@@ -6,7 +6,9 @@ export const ACT_AS_SESSION_MINUTES = 60;
 /** Longest access a manager can give with an expiry. */
 export const ACCOUNT_ACCESS_MAX_DAYS = 365;
 
-const Email = z.string().trim().toLowerCase().email().max(255);
+/** Exact email of an account, as Better Auth stores it. */
+export const AccountAccessEmailSchema = z.string().trim().toLowerCase().email().max(255);
+const Email = AccountAccessEmailSchema;
 const Reason = z.string().trim().min(5).max(500);
 /** Days until the access expires; `null` keeps it until it is revoked. */
 const ExpiresInDays = z.number().int().min(1).max(ACCOUNT_ACCESS_MAX_DAYS).nullable();
@@ -82,6 +84,14 @@ export const AccountAccessMineItemSchema = z.object({
     status: AccountAccessStatusSchema,
     /** Approved and not expired: the operator can enter now. */
     canEnter: z.boolean(),
+    /** Set while the customer has not claimed an account created for them. */
+    unclaimed: z
+        .object({
+            accountId: z.string().uuid(),
+            /** When the live claim link was sent; `null` when there is none. */
+            invitedAt: z.coerce.date().nullable()
+        })
+        .nullable(),
     createdAt: z.coerce.date(),
     expiresAt: z.coerce.date().nullable()
 });

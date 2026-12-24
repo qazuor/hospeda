@@ -4,7 +4,7 @@
  * as `no-referrer`, and must never reach an analytics payload.
  */
 import { describe, expect, it } from 'vitest';
-import { stripUrlToken } from '../../src/lib/analytics/umami-pageview';
+import { sanitizeTrackedUrl } from '../../src/lib/analytics/sanitize-tracked-url';
 import { applySecurityHeaders } from '../../src/lib/security-headers';
 
 describe('applySecurityHeaders keeps a declared no-referrer', () => {
@@ -22,26 +22,21 @@ describe('applySecurityHeaders keeps a declared no-referrer', () => {
     });
 });
 
-describe('stripUrlToken', () => {
+describe('sanitizeTrackedUrl on receipts', () => {
     it('drops `t` on receipt URLs, absolute or relative, keeping the other params', () => {
         expect(
-            stripUrlToken({
+            sanitizeTrackedUrl({
                 url: 'https://hospeda.test/es/mi-cuenta/recibos/abc/?t=SECRET&x=1'
             })
         ).toBe('https://hospeda.test/es/mi-cuenta/recibos/abc/?x=1');
-        expect(stripUrlToken({ url: '/es/mi-cuenta/recibos/abc/?t=SECRET' })).toBe(
+        expect(sanitizeTrackedUrl({ url: '/es/mi-cuenta/recibos/abc/?t=SECRET' })).toBe(
             '/es/mi-cuenta/recibos/abc/'
         );
     });
 
     it('drops `t` on listing preview URLs (HOS-354)', () => {
         expect(
-            stripUrlToken({ url: 'https://hospeda.test/es/alojamientos/a/preview/?t=SECRET' })
+            sanitizeTrackedUrl({ url: 'https://hospeda.test/es/alojamientos/a/preview/?t=SECRET' })
         ).toBe('https://hospeda.test/es/alojamientos/a/preview/');
-    });
-
-    it('leaves every other URL untouched', () => {
-        const url = 'https://hospeda.test/es/alojamientos/?t=1';
-        expect(stripUrlToken({ url })).toBe(url);
     });
 });

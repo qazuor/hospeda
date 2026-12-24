@@ -31,6 +31,15 @@
  * back/forward), until the next push or replace. Pageviews are not affected:
  * {@link buildPageviewPayload} always overwrites the URL.
  *
+ * ## Who is counted (HOS-3216)
+ *
+ * A page is counted when `isAnalyticsAllowed()` (`tracking-mode.ts`): the
+ * visitor accepted analytics, or the platform mode is `all`. A visitor without
+ * consent waits for the mode read (bounded, `TRACKING_MODE_TIMEOUT_MS`) BEFORE
+ * the decision, so the first pageview never goes out on an unread mode; a
+ * visitor with consent does not wait. A grant of consent or a switch of the
+ * mode to `all` counts the page then shown, once.
+ *
  * Only a router navigation (`astro:page-load`) counts as a page. An app's own
  * `pushState` without the router (the destinations filters,
  * `DestinationPOIFilter`) changes the URL but sends no pageview, by decision.
@@ -65,22 +74,28 @@
  *   `UmamiScript.astro` declares with `<meta name="umami-await-identity">`
  *   (BaseLayout; StandaloneLayout has no UserMenu, identifies nobody and so
  *   sends at once);
- * - analytics consent is granted, since without it no identify is sent
- *   anyway (AC-5).
+ * - measuring is allowed (analytics consent, or the `all` tracking mode,
+ *   HOS-3216), since otherwise no identify is sent anyway (AC-5).
  * Later pageviews are never held; one counted while the first is still held
  * queues behind it so the order of the pages is kept. Custom events fired
  * during the hold queue behind it as well (`umami-client.ts`).
  */
 
 import type { UmamiTracker } from '@repo/analytics';
+import { sanitizeTrackedUrl } from '@/lib/analytics/sanitize-tracked-url';
+import {
+    ensureTrackingModeLoaded,
+    hasOwnAnalyticsConsent,
+    isAnalyticsAllowed,
+    TRACKING_MODE_CHANGED_EVENT
+} from '@/lib/analytics/tracking-mode';
 import {
     FIRST_PAGEVIEW_IDENTITY_TIMEOUT_MS,
     shouldHoldForVisitorIdentity,
     waitForVisitorIdentity
 } from '@/lib/analytics/umami-identity-gate';
 import { readUmamiConfig, waitForUmamiTracker } from '@/lib/analytics/umami-tracker';
-import { CONSENT_CHANGED_EVENT, getConsent } from '@/lib/cookie-consent';
-import { isListingPreviewPath } from '@/lib/listing-preview/listing-preview-headers';
+import { CONSENT_CHANGED_EVENT } from '@/lib/cookie-consent';
 import { LISTING_PREVIEW_ATTRIBUTE } from '@/lib/listing-preview/read-only.snippet';
 
 /** `name` of the per-page `<meta>` carrying the Umami tag (detail pages only). */
@@ -178,26 +193,6 @@ export function buildPageviewPayload({
     };
 }
 
-/**
- * Removes the `t` query param from receipt (HOS-2765) and listing preview (HOS-354)
- * URLs: it is a credential and must never reach an analytics payload.
- */
-export function stripUrlToken({ url }: { readonly url: string }): string {
-    try {
-        const parsed = new URL(url, 'https://hospeda.invalid');
-        const carriesToken =
-            /\/mi-cuenta\/recibos\//.test(parsed.pathname) ||
-            isListingPreviewPath({ path: parsed.pathname });
-        if (!carriesToken || !parsed.searchParams.has('t')) return url;
-        parsed.searchParams.delete('t');
-        return url.startsWith('http')
-            ? parsed.toString()
-            : `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    } catch {
-        return url;
-    }
-}
-
 /** Same-origin URLs become a path, like the tracker does for its referrers. */
 function stripOrigin(url: string): string {
     const { origin } = window.location;
@@ -209,7 +204,7 @@ function stripOrigin(url: string): string {
  * time, then sends one pageview once the tracker is present (bounded wait).
  */
 function countCurrentPage(): void {
-    const url = stripUrlToken({ url: window.location.href });
+    const url = sanitizeTrackedUrl({ url: window.location.href });
     const title = document.title;
     const tag = readPageTag({ doc: document });
     // A synthetic page-load (ListingLayout's own fetch-and-swap) changes the
@@ -218,22 +213,51 @@ function countCurrentPage(): void {
     if (lastPageUrl !== null && url !== lastPageUrl) softNavFromUrl = lastPageUrl;
     // After a soft navigation the tracker's own referrer is stale (back/forward
     // never reaches its pushState hook), so send the page we came from.
-    const referrer = softNavFromUrl === null ? undefined : stripOrigin(softNavFromUrl);
+    const referrer =
+        softNavFromUrl === null
+            ? undefined
+            : sanitizeTrackedUrl({ url: stripOrigin(softNavFromUrl) });
     lastPageUrl = url;
     // HOS-354: a preview counts no visit, also when the visitor comes back to it.
     if (document.querySelector(`[${LISTING_PREVIEW_ATTRIBUTE}]`)) return;
 
-    // HOS-2681: no pageview before analytics consent. The page is dropped, not
-    // queued; `onConsentGranted` counts the page then shown. `firstPageCounted`
-    // stays false so that first counted page still waits for the identity.
-    if (!hasAnalyticsConsent()) return;
+    // Without analytics consent the page is counted only when the tracking mode
+    // is `all` (HOS-3216), so the mode is read BEFORE deciding. With consent
+    // there is nothing to wait for. Either way a page that is not allowed is
+    // dropped, not queued; `onConsentChanged` / `onTrackingModeChanged` count
+    // the page then shown. `firstPageCounted` stays false so that first counted
+    // page still waits for the identity.
+    if (hasOwnAnalyticsConsent()) {
+        sendPage({ url, title, tag, referrer });
+        return;
+    }
+    void ensureTrackingModeLoaded().then(() => {
+        // A consent grant that landed while the mode was loading already counted
+        // this page (same URL): never count it twice (AC-7, AC-10, R-3).
+        if (!started || lastSentUrl === url) return;
+        sendPage({ url, title, tag, referrer });
+    });
+}
+
+/** What {@link sendPage} needs to count one page. */
+interface SendPageInput {
+    readonly url: string;
+    readonly title: string;
+    readonly tag: string | undefined;
+    readonly referrer: string | undefined;
+}
+
+/** Sends the pageview of one captured page, if measuring is allowed now. */
+function sendPage({ url, title, tag, referrer }: SendPageInput): void {
+    if (!isAnalyticsAllowed()) return;
     lastSentUrl = url;
 
     const send = (): void => {
         waitForUmamiTracker({
             onReady: (tracker: UmamiTracker) => {
-                // Consent may have been revoked while the send waited.
-                if (!hasAnalyticsConsent()) return;
+                // Measuring may have stopped while the send waited (consent revoked
+                // in `consent` mode, or the mode went back to `consent`).
+                if (!isAnalyticsAllowed()) return;
                 try {
                     tracker.track((defaults) =>
                         buildPageviewPayload({ defaults, url, title, referrer, tag })
@@ -258,10 +282,6 @@ function countCurrentPage(): void {
     holdFirstPageview(send);
 }
 
-function hasAnalyticsConsent(): boolean {
-    return getConsent()?.analytics === true;
-}
-
 /**
  * The visitor just granted analytics consent: count the page they are on. It
  * runs in a microtask so every other synchronous consent listener (the
@@ -271,12 +291,27 @@ function hasAnalyticsConsent(): boolean {
 function onConsentChanged(event: Event): void {
     const detail = (event as CustomEvent<{ analytics?: boolean }>).detail;
     if (detail?.analytics !== true) return;
+    countCurrentPageOnce();
+}
+
+/** The tracking mode went to `all`: count the page now shown, once. */
+function onTrackingModeChanged(event: Event): void {
+    const detail = (event as CustomEvent<{ mode?: string }>).detail;
+    if (detail?.mode !== 'all') return;
+    countCurrentPageOnce();
+}
+
+/**
+ * Counts the page now shown unless this document already sent it: re-saving
+ * preferences with analytics already on, accepting the banner in `all` mode,
+ * or a mode change after the page was counted must not recount it (AC-10).
+ */
+function countCurrentPageOnce(): void {
     queueMicrotask(() => {
-        // Re-saving preferences with analytics already on must not recount the page.
         if (
             started &&
             lastPageUrl !== null &&
-            stripUrlToken({ url: window.location.href }) !== lastSentUrl
+            sanitizeTrackedUrl({ url: window.location.href }) !== lastSentUrl
         ) {
             countCurrentPage();
         }
@@ -302,7 +337,7 @@ function holdFirstPageview(send: () => void): void {
 function rememberPageBeingLeft(): void {
     // Back/forward has already changed `location` when this fires, so the page
     // being left is the one the last pageview counted.
-    softNavFromUrl = lastPageUrl ?? stripUrlToken({ url: window.location.href });
+    softNavFromUrl = lastPageUrl ?? sanitizeTrackedUrl({ url: window.location.href });
 }
 
 /** Result of {@link startUmamiPageviews}. */
@@ -327,11 +362,13 @@ export function startUmamiPageviews(): StartUmamiPageviewsResult {
     if (!readUmamiConfig()) return noop;
     started = true;
     window.addEventListener(CONSENT_CHANGED_EVENT, onConsentChanged);
+    window.addEventListener(TRACKING_MODE_CHANGED_EVENT, onTrackingModeChanged);
 
     const stop = (): void => {
         document.removeEventListener('astro:before-swap', rememberPageBeingLeft);
         document.removeEventListener('astro:page-load', countCurrentPage);
         window.removeEventListener(CONSENT_CHANGED_EVENT, onConsentChanged);
+        window.removeEventListener(TRACKING_MODE_CHANGED_EVENT, onTrackingModeChanged);
         cancelIdentityWait?.();
         cancelIdentityWait = null;
         heldSends = null;

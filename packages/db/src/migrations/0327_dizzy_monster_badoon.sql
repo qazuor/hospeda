@@ -24,6 +24,7 @@ CREATE TABLE "account_access_grant" (
 CREATE TABLE "account_access_session" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"session_id" text NOT NULL,
+	"operator_session_id" text NOT NULL,
 	"actor_user_id" uuid NOT NULL,
 	"subject_user_id" uuid NOT NULL,
 	"grant_id" uuid,
@@ -53,6 +54,7 @@ CREATE TABLE "account_claim_listing" (
 	"user_id" uuid NOT NULL,
 	"vertical" varchar(32) NOT NULL,
 	"listing_id" uuid NOT NULL,
+	"preview_token_digest" text NOT NULL,
 	"prepared_by_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"published_at" timestamp with time zone,
@@ -90,6 +92,7 @@ CREATE UNIQUE INDEX "account_claim_invite_token_digest_uidx" ON "account_claim_i
 CREATE UNIQUE INDEX "account_claim_invite_live_uidx" ON "account_claim_invite" USING btree ("user_id") WHERE "account_claim_invite"."consumed_at" IS NULL AND "account_claim_invite"."cancelled_at" IS NULL;--> statement-breakpoint
 CREATE INDEX "account_claim_invite_user_idx" ON "account_claim_invite" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "account_claim_listing_listing_uidx" ON "account_claim_listing" USING btree ("vertical","listing_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "account_claim_listing_preview_uidx" ON "account_claim_listing" USING btree ("preview_token_digest");--> statement-breakpoint
 CREATE INDEX "account_claim_listing_user_idx" ON "account_claim_listing" USING btree ("user_id");--> statement-breakpoint
 ALTER TABLE "users" ADD CONSTRAINT "users_provisioned_by_id_users_id_fk" FOREIGN KEY ("provisioned_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "auditLogEntries_subject_logged_idx" ON "audit_log_entries" USING btree ("subject_id","logged_at" DESC NULLS LAST);--> statement-breakpoint

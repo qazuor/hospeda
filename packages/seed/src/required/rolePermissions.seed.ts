@@ -285,6 +285,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.ANALYTICS_VIEW,
         // HOS-2347: the web session recording switch (Umami replays + heatmaps) — SUPER_ADMIN-only.
         PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE,
+        // HOS-3216: the web analytics tracking mode switch (consent | all) — SUPER_ADMIN-only.
+        PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE,
 
         // DEBUG & DEPLOY: All permissions
         PermissionEnum.DEBUG_TOOLS_ACCESS,

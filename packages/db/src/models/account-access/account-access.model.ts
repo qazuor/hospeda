@@ -4,7 +4,7 @@
  * It decides nothing: which state may follow which lives in the service. Every state change
  * is conditional on the state it leaves, so two managers acting at once cannot both win.
  */
-import { and, count, desc, eq, gt, isNull, or } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { getDb } from '../../client.ts';
 import {
@@ -12,6 +12,7 @@ import {
     type AccountAccessGrantStatus,
     accountAccessGrants
 } from '../../schemas/account-access/account_access_grant.dbschema.ts';
+import { accountClaimInvites } from '../../schemas/account-access/account_claim_invite.dbschema.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
@@ -27,6 +28,10 @@ export interface AccountAccessUser {
     readonly banned: boolean | null;
     readonly banExpires: Date | null;
     readonly isSystemAccount: boolean;
+    /** Set when an operator created the account. */
+    readonly provisionedAt: Date | null;
+    /** Set when the customer claimed it. */
+    readonly claimedAt: Date | null;
 }
 
 /** A grant with the people it names, for the managers' list. */
@@ -41,6 +46,10 @@ export interface AccountAccessGrantListItem {
     readonly expiresAt: Date | null;
     readonly subjectUserId: string | null;
     readonly subjectName: string | null;
+    /** Whether the account waits for its customer to claim it. */
+    readonly subjectUnclaimed: boolean;
+    /** When the live claim link was created. */
+    readonly invitedAt: Date | null;
     readonly granteeUserId: string;
     readonly granteeName: string | null;
     readonly granteeEmail: string;
@@ -53,7 +62,9 @@ const accountColumns = {
     deletedAt: users.deletedAt,
     banned: users.banned,
     banExpires: users.banExpires,
-    isSystemAccount: users.isSystemAccount
+    isSystemAccount: users.isSystemAccount,
+    provisionedAt: users.provisionedAt,
+    claimedAt: users.claimedAt
 } as const;
 
 const clientOf = (tx?: DrizzleClient): DrizzleClient => tx ?? getDb();
@@ -296,6 +307,8 @@ export const accountAccessGrantModel = {
                     expiresAt: accountAccessGrants.expiresAt,
                     subjectUserId: accountAccessGrants.subjectUserId,
                     subjectName: subject.displayName,
+                    subjectUnclaimed: sql<boolean>`(${subject.provisionedAt} IS NOT NULL AND ${subject.claimedAt} IS NULL AND ${subject.deletedAt} IS NULL)`,
+                    invitedAt: accountClaimInvites.createdAt,
                     granteeUserId: accountAccessGrants.granteeUserId,
                     granteeName: grantee.displayName,
                     granteeEmail: grantee.email
@@ -303,6 +316,15 @@ export const accountAccessGrantModel = {
                 .from(accountAccessGrants)
                 .innerJoin(grantee, eq(grantee.id, accountAccessGrants.granteeUserId))
                 .leftJoin(subject, eq(subject.id, accountAccessGrants.subjectUserId))
+                .leftJoin(
+                    accountClaimInvites,
+                    and(
+                        eq(accountClaimInvites.userId, accountAccessGrants.subjectUserId),
+                        isNull(accountClaimInvites.consumedAt),
+                        isNull(accountClaimInvites.cancelledAt),
+                        gt(accountClaimInvites.expiresAt, sql`now()`)
+                    )
+                )
                 .where(where)
                 .orderBy(desc(accountAccessGrants.createdAt), desc(accountAccessGrants.id))
                 .limit(input.pageSize)

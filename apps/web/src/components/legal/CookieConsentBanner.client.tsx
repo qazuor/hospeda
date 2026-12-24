@@ -20,6 +20,7 @@
 import { isBotUserAgent } from '@repo/utils';
 import { useEffect, useId, useRef, useState } from 'react';
 import { UMAMI_BLOCK_PROPS } from '@/lib/analytics/recording-block';
+import { useTrackingMode } from '@/lib/analytics/use-tracking-mode';
 import {
     COOKIE_CONSENT_REOPEN_EVENT,
     consumeCookieConsentPreferencesRequest,
@@ -61,6 +62,8 @@ export function CookieConsentBanner({ locale, cookiesPolicyUrl }: CookieConsentB
     const openerRef = useRef<HTMLElement | null>(null);
     const returnFocusRef = useRef<HTMLElement | null>(null);
 
+    // HOS-3216: the analytics description tells the truth of the active tracking mode.
+    const trackingMode = useTrackingMode();
     const [isOpen, setIsOpen] = useState(false);
     const [view, setView] = useState<BannerView>('main');
     const [categories, setCategories] = useState<CategoryState>({
@@ -347,7 +350,11 @@ export function CookieConsentBanner({ locale, cookiesPolicyUrl }: CookieConsentB
                                         </button>
                                     </div>
                                     <p className={styles.categoryDesc}>
-                                        {t('cookieConsent.categories.analytics.description')}
+                                        {t(
+                                            trackingMode === 'all'
+                                                ? 'cookieConsent.categories.analytics.descriptionAllMode'
+                                                : 'cookieConsent.categories.analytics.description'
+                                        )}
                                     </p>
                                 </div>
 

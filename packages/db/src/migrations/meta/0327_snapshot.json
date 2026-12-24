@@ -1,6 +1,6 @@
 {
-  "id": "7b48c58d-095f-4222-ae43-0c4f06041c88",
-  "prevId": "cf4a9058-2d82-4820-814a-e7c803bc7f7b",
+  "id": "c3d73777-5a5a-40d1-a977-a082fe0d1740",
+  "prevId": "539aec31-4bd1-4a7f-8d6b-eccb7072488b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4434,6 +4434,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "preview_token_digest": {
+          "name": "preview_token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "prepared_by_id": {
           "name": "prepared_by_id",
           "type": "uuid",
@@ -4472,6 +4478,21 @@
             },
             {
               "expression": "listing_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "account_claim_listing_preview_uidx": {
+          "name": "account_claim_listing_preview_uidx",
+          "columns": [
+            {
+              "expression": "preview_token_digest",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -46863,6 +46884,7 @@
         "errors.view",
         "analytics.view",
         "analytics.sessionRecording.manage",
+        "analytics.trackingMode.manage",
         "system.debugTools.access",
         "entities.bulk.import",
         "entities.bulk.export",
