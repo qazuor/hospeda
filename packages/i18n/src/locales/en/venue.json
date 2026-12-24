@@ -1082,5 +1082,9 @@
                 "weekdays": "Pick at least one day."
             }
         }
+    },
+    "serp": {
+        "description": "{{name}}: a place to eat and go out in the Entre Ríos Litoral. See photos, opening hours and how to get there.",
+        "descriptionAt": "{{name}}: a place to eat and go out in {{place}}. See photos, opening hours and how to get there."
     }
 }

@@ -31,7 +31,6 @@ import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/transl
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildEventDetailMetadata } from '@/lib/seo/detail-metadata';
-import { pickLocalizedSeo, resolveSeoOverride } from '@/lib/seo';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { decideEventDetailResponse, redirectToEventSuccessor } from '@/lib/events/event-succession';
 import { Image } from 'astro:assets';
@@ -102,8 +101,6 @@ const {
 	organizer,
 	author,
 	tags,
-	seo,
-	seoI18n,
 	isCancelled,
 	isPast,
 	eventStatus,
@@ -140,6 +137,8 @@ const destinationId = result.data.location?.destinationId;
 const { title: seoTitle, description: seoDescription } = buildEventDetailMetadata({
 	...event,
 	locale,
+	// HOS-3212: a summary that fell back to Spanish never becomes the en/pt description.
+	summaryLang: blockLang.summary,
 	city: location.city || nearbyStays.destinationName,
 	venue: location.name,
 	isAllDay: result.data.date?.isAllDay,
@@ -215,7 +214,7 @@ const coverImage = featuredIsPlaceholder ? undefined : featuredImage.url;
 	<EventJsonLd
 		slot="head-extra"
 		name={name}
-		description={pickLocalizedSeo({ stored: seo.description, localizedStored: resolveSeoOverride({ locale, seoI18n }).description, fallback: summary, locale })}
+		description={seoDescription}
 		startDate={startDate}
 		endDate={endDate}
 		precision={precision}

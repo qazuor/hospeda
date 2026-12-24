@@ -126,3 +126,53 @@ export function resolveSeoOverride({
     if (seoI18n === null || typeof seoI18n !== 'object') return {};
     return readSeoOverride((seoI18n as Readonly<Record<string, unknown>>)[locale]);
 }
+
+/**
+ * Resolves the meta description of an entity page without ever showing
+ * Spanish text on a page in another language (HOS-3212).
+ *
+ * The content summary resolves through a cross-locale fallback, so on `/en/`
+ * and `/pt/` an untranslated entity hands the page its Spanish summary.
+ * `summaryLang` is the marker the page already computes for that block
+ * (`resolveBlockLangs(...).summary`): it is set only when the summary shown is
+ * not in the page language. Language is never guessed from the text.
+ *
+ * Order on `en` / `pt`: the locale's own SEO override, then the summary only
+ * when it is really in that locale, then `generated` (an i18n template built
+ * from the entity's facts, like the title). Spanish keeps its order: the
+ * stored override, then the summary, then `generated`.
+ *
+ * @param params.locale - Page locale.
+ * @param params.stored - Spanish SEO override, or nullish/empty. Only read on `es`.
+ * @param params.localizedStored - Override for `locale` (en/pt). Ignored on `es`.
+ * @param params.summary - Summary as the page resolved it for `locale`.
+ * @param params.summaryLang - Set when `summary` is not in the page language.
+ * @param params.generated - Description generated in the page language.
+ * @returns The description to publish.
+ */
+export function resolveSeoDescription({
+    locale,
+    stored,
+    localizedStored,
+    summary,
+    summaryLang,
+    generated
+}: {
+    readonly locale: SupportedLocale;
+    readonly stored?: string | null;
+    readonly localizedStored?: string | null;
+    readonly summary?: string | null;
+    readonly summaryLang?: string;
+    readonly generated: string;
+}): string {
+    const usableSummary = (summary ?? '').trim();
+    if (locale === SEO_SOURCE_LOCALE) {
+        return pickLocalizedSeo({
+            stored,
+            fallback: usableSummary || generated,
+            locale
+        });
+    }
+    if (localizedStored) return localizedStored;
+    return usableSummary && !summaryLang ? usableSummary : generated;
+}

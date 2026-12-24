@@ -119,7 +119,7 @@ export function applyFragmentFixesToJson({
 }
 
 /** Write guard: the column still holds the value that was read. */
-function unchanged({
+export function unchanged({
     column,
     value,
     json
@@ -235,7 +235,7 @@ function refreshSummaryHashes({
  * @param input - Migration context, destination seed key, its fixes and the audit timestamp.
  * @returns Whether the row was written.
  */
-async function patchDestinationSummary({
+export async function patchDestinationSummary({
     ctx,
     seedKey,
     fixes,
@@ -297,7 +297,7 @@ async function patchDestinationSummary({
 }
 
 /** Groups fixes by a key, preserving payload order. */
-function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
+export function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
     const groups = new Map<string, T[]>();
     for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
     return groups;

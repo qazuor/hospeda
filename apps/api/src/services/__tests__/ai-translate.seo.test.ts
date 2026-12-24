@@ -24,6 +24,7 @@ vi.mock('@repo/db/schemas', () => ({
 }));
 vi.mock('../ai-service.factory.js', () => ({ createConfiguredAiService: vi.fn() }));
 vi.mock('../translation/translation-pair-writer.js', () => ({ writeTranslationPairs: vi.fn() }));
+vi.mock('../../utils/ai-usage-metering.js', () => ({ meterAiUsage: vi.fn() }));
 
 const { getDb } = await import('@repo/db');
 const { createConfiguredAiService } = await import('../ai-service.factory.js');
@@ -295,7 +296,7 @@ describe('batchTranslate — SEO gaps (HOS-3189)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.translated).toBe(1);
@@ -319,7 +320,7 @@ describe('batchTranslate — SEO gaps (HOS-3189)', () => {
         });
 
         // Act
-        const result = await batchTranslate({ entityType: 'destination' });
+        const result = await batchTranslate({ entityType: 'destination', userId: 'admin-1' });
 
         // Assert
         expect(result.skipped).toBe(1);
