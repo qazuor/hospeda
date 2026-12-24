@@ -164,6 +164,44 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5475
+    {
+        id: '2026-12-24-personal-stats-links-for-prospects',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Compartí las estadísticas de Hospeda con un enlace personal',
+            en: 'Share Hospeda stats with a personal link',
+            pt: 'Compartilhe as estatísticas da Hospeda com um link pessoal'
+        },
+        body: {
+            es: 'En Plataforma → «Enlaces de estadísticas» creás un enlace para un cliente potencial (nombre, vigencia e idioma). Al abrirlo ve «Hospeda en números» en modo detallado, con cifras exactas y su propio rango de fechas. Ves la primera y última apertura y cuántas veces se abrió, y podés revocarlo cuando quieras: desde ahí solo muestra la vista pública.',
+            en: 'In Platform → «Stats links» you create a link for a prospective client (name, validity and language). When they open it they see «Hospeda in numbers» in detailed mode, with exact figures and their own date range. You see the first and last opening and how many times it was opened, and you can revoke it at any time: from then on it only shows the public view.',
+            pt: 'Em Plataforma → «Links de estatísticas» você cria um link para um cliente em potencial (nome, validade e idioma). Ao abri-lo, ele vê «Hospeda em números» no modo detalhado, com números exatos e seu próprio intervalo de datas. Você vê a primeira e a última abertura e quantas vezes foi aberto, e pode revogá-lo quando quiser: a partir daí ele mostra apenas a visão pública.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5473
+    {
+        id: '2026-12-24-choose-umami-tracking-mode',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Elegí cómo se mide el sitio con Umami',
+            en: 'Choose how the site is measured with Umami',
+            pt: 'Escolha como o site é medido com o Umami'
+        },
+        body: {
+            es: 'En Plataforma → Configuración crítica → «Modo de medición» alternás entre «Solo con consentimiento» y «Todos los visitantes», con confirmación y registro de quién lo cambió y cuándo. El banner de cookies y las páginas de cookies y privacidad muestran solos el texto del modo vigente; la grabación de sesiones siempre exige consentimiento.',
+            en: 'In Platform → Critical settings → «Measurement mode» you switch between «Only with consent» and «All visitors», with a confirmation and a record of who changed it and when. The cookie banner and the cookies and privacy pages automatically show the text for the mode in force; session recording always requires consent.',
+            pt: 'Em Plataforma → Configuração crítica → «Modo de medição» você alterna entre «Somente com consentimento» e «Todos os visitantes», com confirmação e registro de quem alterou e quando. O banner de cookies e as páginas de cookies e privacidade mostram sozinhos o texto do modo vigente; a gravação de sessões sempre exige consentimento.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5441
     {
         id: '2026-12-22-no-paying-twice-for-what-your-plan-includes',
