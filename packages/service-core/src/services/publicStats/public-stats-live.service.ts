@@ -31,6 +31,8 @@ import { extendTrackingHistory } from './public-stats-snapshot-composer.js';
 export const PUBLIC_STATS_LIVE_CACHE_TTL_MS = 60_000;
 /** Computations allowed at once. */
 export const PUBLIC_STATS_LIVE_MAX_CONCURRENT = 2;
+/** Computations allowed to WAIT for a slot; past that a query is refused (503). */
+export const PUBLIC_STATS_LIVE_MAX_QUEUE = 10;
 /** Most cached answers kept. */
 export const PUBLIC_STATS_LIVE_MAX_ENTRIES = 100;
 
@@ -66,6 +68,7 @@ export class PublicStatsLiveService {
     private readonly inflight = new Map<string, Promise<PublicStatsDetailResponse>>();
     private readonly waiting: Array<() => void> = [];
     private running = 0;
+    private warnedUnconfigured = false;
     private readonly clock: () => Date;
 
     constructor(private readonly deps: PublicStatsLiveServiceDeps) {
@@ -99,7 +102,11 @@ export class PublicStatsLiveService {
         }
         const umami = this.deps.umami;
         if (umami === null) {
-            this.deps.logger.error({}, 'Umami is not configured: detailed stats unavailable');
+            // Once per process: a misconfiguration does not need a log line per request.
+            if (!this.warnedUnconfigured) {
+                this.warnedUnconfigured = true;
+                this.deps.logger.error({}, 'Umami is not configured: detailed stats unavailable');
+            }
             throw new ServiceError(
                 ServiceErrorCode.SERVICE_UNAVAILABLE,
                 'Statistics are temporarily unavailable'
@@ -196,6 +203,13 @@ export class PublicStatsLiveService {
         if (this.running < PUBLIC_STATS_LIVE_MAX_CONCURRENT) {
             this.running += 1;
             return;
+        }
+        if (this.waiting.length >= PUBLIC_STATS_LIVE_MAX_QUEUE) {
+            // Better a quick 503 than an unbounded pile of requests queued on Umami.
+            throw new ServiceError(
+                ServiceErrorCode.SERVICE_UNAVAILABLE,
+                'Statistics are temporarily unavailable'
+            );
         }
         await new Promise<void>((resolve) => this.waiting.push(resolve));
     }

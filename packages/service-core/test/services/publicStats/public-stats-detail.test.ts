@@ -14,6 +14,7 @@ import {
 import {
     PUBLIC_STATS_LIVE_CACHE_TTL_MS,
     PUBLIC_STATS_LIVE_MAX_CONCURRENT,
+    PUBLIC_STATS_LIVE_MAX_QUEUE,
     PublicStatsLiveService
 } from '../../../src/services/publicStats/public-stats-live.service.js';
 import type { PublicStatsUmamiPort } from '../../../src/services/publicStats/public-stats-ports.js';
@@ -298,5 +299,45 @@ describe('PublicStatsLiveService', () => {
         );
         expect(peak).toBeLessThanOrEqual(PUBLIC_STATS_LIVE_MAX_CONCURRENT);
         expect(peak).toBeGreaterThan(0);
+    });
+
+    it('refuses with 503 once too many computations are already waiting', async () => {
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const umami = fakeUmami({
+            getStats: vi.fn(async () => {
+                await gate;
+                return { visitors: 1, pageviews: 1, visits: 1 };
+            })
+        });
+        const { service } = makeLive({ umami });
+        // Distinct windows so nothing is shared: 2 running + QUEUE waiting + 1 over.
+        const total = PUBLIC_STATS_LIVE_MAX_CONCURRENT + PUBLIC_STATS_LIVE_MAX_QUEUE + 1;
+        const days = Array.from({ length: total }, (_, i) => String(i + 1).padStart(2, '0'));
+        const calls = days.map((d) =>
+            service.getDetail({ scope: 'all', from: `2026-11-${d}`, to: '2026-12-10' }).then(
+                () => 'ok' as const,
+                (error: { code?: string }) => error.code
+            )
+        );
+        await new Promise((r) => setTimeout(r, 20));
+        release();
+        const outcomes = await Promise.all(calls);
+
+        expect(outcomes.filter((o) => o === 'SERVICE_UNAVAILABLE')).toHaveLength(1);
+        expect(outcomes.filter((o) => o === 'ok')).toHaveLength(total - 1);
+    });
+
+    it('logs "Umami not configured" once, not on every query', async () => {
+        logger.error.mockClear();
+        const { service } = makeLive({ umami: null });
+        for (let i = 0; i < 3; i++) {
+            await expect(service.getDetail({ scope: 'all', ...window })).rejects.toMatchObject({
+                code: 'SERVICE_UNAVAILABLE'
+            });
+        }
+        expect(logger.error).toHaveBeenCalledTimes(1);
     });
 });
