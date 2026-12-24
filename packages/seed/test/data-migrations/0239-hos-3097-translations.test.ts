@@ -16,6 +16,7 @@ import {
     applyFragmentFixesToJson,
     destinationSummaryFixes
 } from '../../src/data-migrations/0249-hos-3193-example-post-facts';
+import { localityDestinationFixes } from '../../src/data-migrations/0251-hos-3211-locality-wording';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 import {
     ACTOR_ID,
@@ -67,10 +68,13 @@ describe('0239 HOS-3097 payload and baseline', () => {
                     'utf8'
                 )
             );
-            // 0249 (HOS-3193) later renamed Liebig's heritage status in the summary.
+            // 0249 (HOS-3193) later renamed Liebig's heritage status in the summary, and 0251
+            // (HOS-3211) dropped the unsourced «primera capital» claim from Concepción del Uruguay's.
             const summary = applyFragmentFixesToJson({
                 value: item.summary,
-                fixes: destinationSummaryFixes.filter(({ seedKey }) => seedKey === item.seedKey)
+                fixes: [...destinationSummaryFixes, ...localityDestinationFixes].filter(
+                    ({ seedKey }) => seedKey === item.seedKey
+                )
             }).value as typeof item.summary;
             const current = { summary, description: item.description };
             expect(fixture.summaryI18n, item.slug).toEqual(summary);
