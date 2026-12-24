@@ -166,19 +166,19 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5441
     {
-        id: '2026-12-22-add-on-store-skips-what-your-plan-includes',
+        id: '2026-12-22-no-paying-twice-for-what-your-plan-includes',
         publishedAt: 'on-promotion',
         highlight: false,
         section: 'all-owners',
         title: {
-            es: 'La tienda de complementos ya no te ofrece lo que tu plan incluye',
-            en: 'The add-on store no longer offers what your plan already includes',
-            pt: 'A loja de complementos não oferece mais o que seu plano já inclui'
+            es: 'No te cobramos un complemento que tu plan ya incluye',
+            en: "We won't charge you for an add-on your plan already includes",
+            pt: 'Não cobramos um complemento que seu plano já inclui'
         },
         body: {
-            es: 'Si tu plan ya te da algo, por ejemplo las promos solo para VIP, ese complemento deja de aparecer entre los que podés comprar.',
-            en: 'If your plan already gives you something, for example VIP-only promotions, that add-on no longer shows up among the ones you can buy.',
-            pt: 'Se o seu plano já te dá algo, por exemplo as promoções só para VIP, esse complemento deixa de aparecer entre os que você pode comprar.'
+            es: 'Si elegís sumar un complemento a un plan que ya te da eso, por ejemplo las promos solo para VIP, la compra se frena antes de pagar y no se genera ningún cobro.',
+            en: 'If you choose to add an add-on to a plan that already gives you that, for example VIP-only promotions, the purchase stops before payment and no charge is created.',
+            pt: 'Se você escolher somar um complemento a um plano que já te dá isso, por exemplo as promoções só para VIP, a compra para antes do pagamento e nenhuma cobrança é gerada.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
