@@ -362,6 +362,10 @@ function PublicStatsForm(props: PublicStatsFormProps) {
             <div className="flex gap-2">
                 <Button
                     type="submit"
+                    // Kept on purpose: in jsdom the click on a submit button does not reach
+                    // the form's onSubmit here (the test of the save flow then never sees
+                    // the dialog). Enter in a field still goes through the form's onSubmit,
+                    // which has its own test; both paths only open the confirmation.
                     onClick={(event) => {
                         event.preventDefault();
                         props.setDialogOpen(true);

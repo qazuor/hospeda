@@ -1,7 +1,7 @@
 import es from '@repo/i18n/locales/es/admin-pages.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicStatsAdminPage } from '../components/PublicStatsAdminPage';
@@ -93,6 +93,14 @@ describe('PublicStatsAdminPage (HOS-3217)', () => {
         serve({ snapshotDate: '2020-01-01' });
         renderPage();
         expect(await screen.findByTestId('public-stats-stale')).toHaveTextContent(copy.stale);
+    });
+
+    it('opens the confirmation on a form submit too (Enter in a field), without saving', async () => {
+        serve();
+        renderPage();
+        fireEvent.submit(await screen.findByTestId('public-stats-form'));
+        expect(await screen.findByRole('button', { name: copy.confirm })).toBeInTheDocument();
+        expect(fetchApi.mock.calls.filter(([c]) => c.method === 'PATCH')).toHaveLength(0);
     });
 
     it('saves only after the confirmation dialog, with the toggled metric', async () => {
