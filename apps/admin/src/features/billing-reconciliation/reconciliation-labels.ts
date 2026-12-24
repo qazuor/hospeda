@@ -105,7 +105,8 @@ export const RECONCILIATION_ACTOR_TYPE_KEYS: Readonly<
     owner: 'admin-billing.reconciliationMarks.actorTypes.owner',
     admin: 'admin-billing.reconciliationMarks.actorTypes.admin',
     job: 'admin-billing.reconciliationMarks.actorTypes.job',
-    provider: 'admin-billing.reconciliationMarks.actorTypes.provider'
+    provider: 'admin-billing.reconciliationMarks.actorTypes.provider',
+    delegate: 'admin-billing.reconciliationMarks.actorTypes.delegate'
 };
 /** Translation keys for mark opening outcomes. */
 export const RECONCILIATION_OUTCOME_KEYS: Readonly<

@@ -71,7 +71,8 @@ export const RECONCILIATION_EVENT_ACTOR_TYPE_VALUES = [
     'owner',
     'admin',
     'job',
-    'provider'
+    'provider',
+    'delegate'
 ] as const;
 /** One actor type shown in reconciliation events. */
 export type ReconciliationEventActorTypeValue =
