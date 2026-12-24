@@ -4,10 +4,15 @@
  * through a URL or a referrer, whichever request carries it.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DENIED_QUERY_PARAMS, sanitizeTrackedUrl } from '@/lib/analytics/sanitize-tracked-url';
+import {
+    DENIED_QUERY_PARAMS,
+    REDACTED_PATH_SEGMENT,
+    sanitizeTrackedUrl,
+    TOKEN_PATH_RULES
+} from '@/lib/analytics/sanitize-tracked-url';
 import { umamiBeforeSend } from '@/lib/analytics/umami-before-send';
 
 /**
@@ -39,7 +44,9 @@ const MUST_STRIP = [
     'payment_id',
     'collection_id',
     'external_reference',
-    'merchant_order_id'
+    'merchant_order_id',
+    'claim',
+    'lead'
 ] as const;
 
 describe('sanitizeTrackedUrl', () => {
@@ -99,7 +106,9 @@ describe('token-bearing pages (HOS-3216 inventory)', () => {
         ['pages/[lang]/newsletter/confirma-tu-email.astro', 'email'],
         ['middleware.ts', 't'],
         ['components/newsletter/StripNewsletterToken.astro', 'token'],
-        ['components/billing/StripMercadoPagoReturnParams.astro', 'preapproval_id']
+        ['components/billing/StripMercadoPagoReturnParams.astro', 'preapproval_id'],
+        ['pages/[lang]/mi-cuenta/aliados/index.astro', 'claim'],
+        ['pages/[lang]/mi-cuenta/aliados/index.astro', 'lead']
     ])('%s reads `%s`, and the sanitizer removes it', (file, param) => {
         expect(read(file)).toContain(param);
         expect(sanitizeTrackedUrl({ url: `/es/p/?${param}=SECRET` })).toBe('/es/p/');
@@ -129,5 +138,84 @@ describe('umamiBeforeSend (every request: pageview, event, identify)', () => {
         expect(payload.url).toBe('/es/?token=a');
         expect(umamiBeforeSend('event', null)).toBeNull();
         expect(umamiBeforeSend('event', 'x')).toBe('x');
+    });
+});
+
+describe('credential path segments', () => {
+    it.each([
+        ['/es/guest/messages/SECRET123/', '/es/guest/messages/:token/'],
+        ['/guest/messages/SECRET123', '/guest/messages/:token'],
+        ['/es/grupo/SECRET123/', '/es/grupo/:token/'],
+        ['/grupo/SECRET123/', '/grupo/:token/'],
+        ['/pt/guest/messages/SECRET123/?x=1', '/pt/guest/messages/:token/?x=1']
+    ])('redacts %s', (input, expected) => {
+        expect(sanitizeTrackedUrl({ url: input })).toBe(expected);
+        expect(sanitizeTrackedUrl({ url: `https://hospeda.test${input}` })).toBe(
+            `https://hospeda.test${expected}`
+        );
+    });
+
+    it('keeps the static pages of the same route', () => {
+        for (const page of ['request-access', 'verify-expired']) {
+            const url = `/es/guest/messages/${page}/`;
+            expect(sanitizeTrackedUrl({ url })).toBe(url);
+        }
+    });
+
+    it('does not touch unrelated paths that merely contain the word', () => {
+        const url = '/es/alojamientos/grupo/';
+        expect(sanitizeTrackedUrl({ url })).toBe(url);
+    });
+
+    it('redacts the referrer and every request through the before-send hook', () => {
+        const result = umamiBeforeSend('event', {
+            url: '/es/guest/messages/SECRET/',
+            referrer: 'https://hospeda.test/es/grupo/SECRET/'
+        }) as { url: string; referrer: string };
+        expect(result.url).toBe('/es/guest/messages/:token/');
+        expect(result.referrer).toBe('https://hospeda.test/es/grupo/:token/');
+    });
+
+    it('has a rule for every token route in src/pages (mutation check: drop a rule and this fails)', () => {
+        const root = resolve(import.meta.dirname, '../../../src/pages');
+        const routes: string[] = [];
+        const walk = (dir: string) => {
+            for (const entry of readdirSync(dir)) {
+                const full = resolve(dir, entry);
+                if (statSync(full).isDirectory()) walk(full);
+                else if (/\[(token|t|secret|signature|sig|claim)\]/i.test(entry)) {
+                    routes.push(full.slice(root.length));
+                }
+            }
+        };
+        walk(root);
+        expect(routes.length).toBeGreaterThan(0);
+
+        for (const route of routes) {
+            const parts = route
+                .replace(/\.astro$|\.ts$/, '')
+                .split('/')
+                .filter(Boolean)
+                .filter((p) => p !== '[lang]');
+            parts.pop();
+            const covered = TOKEN_PATH_RULES.some(
+                (rule) => rule.prefix.join('/') === parts.join('/')
+            );
+            expect(covered, `${route} has no redaction rule`).toBe(true);
+            const sample = `/es/${parts.join('/')}/SECRET/`;
+            expect(sanitizeTrackedUrl({ url: sample }), route).toContain(REDACTED_PATH_SEGMENT);
+        }
+    });
+});
+
+describe('param name fail-safe', () => {
+    it.each([
+        'reset_token',
+        'claimId',
+        'x-Signature',
+        'userPassword',
+        'my_secret'
+    ])('drops `%s` by fragment', (param) => {
+        expect(sanitizeTrackedUrl({ url: `/es/x/?${param}=1&page=2` })).toBe('/es/x/?page=2');
     });
 });

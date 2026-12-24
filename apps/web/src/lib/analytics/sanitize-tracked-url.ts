@@ -35,6 +35,8 @@ export const DENIED_QUERY_PARAMS: readonly string[] = [
     'key',
     'signature',
     'sig',
+    'claim',
+    'lead',
     'secret',
     'password',
     'pass',
@@ -68,6 +70,55 @@ export const DENIED_QUERY_PARAMS: readonly string[] = [
 ];
 
 const DENIED = new Set(DENIED_QUERY_PARAMS);
+
+/**
+ * Fail-safe for a param nobody listed yet: any name CONTAINING one of these
+ * (case-insensitive) is dropped too, so `reset_token`, `claimId` or `x-signature`
+ * cannot slip through.
+ */
+export const DENIED_QUERY_PARAM_FRAGMENTS: readonly string[] = [
+    'token',
+    'secret',
+    'claim',
+    'password',
+    'signature'
+];
+
+/** Replacement for a credential path segment. */
+export const REDACTED_PATH_SEGMENT = ':token';
+
+/**
+ * Routes whose LAST dynamic path segment is a credential. `prefix` is the
+ * static path (after the optional locale) and the next segment is redacted,
+ * unless it is one of the static `except` pages. Every dynamic route in
+ * `src/pages` named `[token]` must have a rule here (guard test).
+ */
+export const TOKEN_PATH_RULES: readonly {
+    readonly prefix: readonly string[];
+    readonly except: readonly string[];
+}[] = [
+    { prefix: ['guest', 'messages'], except: ['request-access', 'verify-expired'] },
+    { prefix: ['grupo'], except: [] }
+];
+
+const LOCALES = new Set(['es', 'en', 'pt']);
+
+/** Redacts the credential segment of a token route, with or without locale prefix. */
+function redactTokenPath(pathname: string): string {
+    const segments = pathname.split('/');
+    // segments[0] is '' for a leading slash.
+    const start = LOCALES.has(segments[1] ?? '') ? 2 : 1;
+    for (const rule of TOKEN_PATH_RULES) {
+        const matches = rule.prefix.every((part, i) => segments[start + i] === part);
+        const index = start + rule.prefix.length;
+        const value = segments[index];
+        if (matches && value && !rule.except.includes(value)) {
+            segments[index] = REDACTED_PATH_SEGMENT;
+            break;
+        }
+    }
+    return segments.join('/');
+}
 const PLACEHOLDER_ORIGIN = 'https://hospeda.invalid';
 
 /**
@@ -82,8 +133,12 @@ export function sanitizeTrackedUrl({ url }: { readonly url: string }): string {
     try {
         const parsed = new URL(url, PLACEHOLDER_ORIGIN);
         for (const name of [...parsed.searchParams.keys()]) {
-            if (DENIED.has(name.toLowerCase())) parsed.searchParams.delete(name);
+            const lower = name.toLowerCase();
+            if (DENIED.has(lower) || DENIED_QUERY_PARAM_FRAGMENTS.some((f) => lower.includes(f))) {
+                parsed.searchParams.delete(name);
+            }
         }
+        parsed.pathname = redactTokenPath(parsed.pathname);
         parsed.hash = '';
         return /^[a-z][a-z0-9+.-]*:\/\//i.test(url)
             ? parsed.toString()
