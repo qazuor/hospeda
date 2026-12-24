@@ -48,11 +48,21 @@ export const PUBLIC_STATS_UMAMI_CONCURRENCY = 4;
 /** Retries per read after the first attempt. */
 export const PUBLIC_STATS_UMAMI_RETRIES = 2;
 
+/** Prefix of the per-run probe segment (the rest is a random UUID). */
+export const PUBLIC_STATS_PROBE_PREFIX = '__probe_';
+
 /**
- * Path segment no page can have. The probe asks Umami for it before the fan-out:
- * a working path filter answers 0, an ignored one answers the whole site.
+ * Share of the whole site's pageviews at or above which the probe path is taken
+ * to have been ignored by the filter. Umami's collect endpoint is public, so
+ * anybody can add a few hits to a guessable path: a handful of hits never counts
+ * as "ignored", only a probe that mirrors the site does.
  */
-export const PUBLIC_STATS_PROBE_SEGMENT = '__hospeda_no_such_path__';
+export const PUBLIC_STATS_PROBE_IGNORED_SHARE = 0.9;
+
+/** Builds a fresh, unguessable probe segment. */
+export function buildProbeSegment(): string {
+    return `${PUBLIC_STATS_PROBE_PREFIX}${crypto.randomUUID()}__`;
+}
 
 /** Raised when the snapshot cannot be composed; nothing must be written. */
 export class PublicStatsSnapshotError extends Error {
@@ -85,6 +95,8 @@ export interface ComposePublicStatsSnapshotInput {
     readonly logger: PublicStatsComposerLogger;
     /** Wait between retries; injectable so tests do not sleep. */
     readonly sleep?: (ms: number) => Promise<void>;
+    /** Probe segment of this run; defaults to a random one. Injectable for tests. */
+    readonly probeSegment?: string;
 }
 
 /** Result of {@link composePublicStatsSnapshot}. */
@@ -270,26 +282,31 @@ export async function composePublicStatsSnapshot(
     /**
      * Decides ONCE per run whether the vertical path filter can be trusted, with a
      * single probe before any fan-out, so one snapshot never mixes degraded and
-     * non-degraded ranges. Probes the widest range with a path that cannot exist:
-     * 0 pageviews means the filter works; the site's traffic means it is ignored; a
-     * 4xx or schema error means it is rejected. A low-traffic day where a real vertical
-     * happens to equal the site total no longer matters, because it is not compared.
-     * A transient failure is a normal retried read failure (the run aborts).
+     * non-degraded ranges. On the widest range it asks for a random per-run path
+     * that no page has, and for the whole site. A working filter answers 0 (or
+     * noise far below the site); an ignored one answers about the site's pageviews
+     * (at least {@link PUBLIC_STATS_PROBE_IGNORED_SHARE} of it). The probe path is
+     * random so nobody can poison it ahead of time, and a few stray hits never
+     * flip the decision. A 4xx or schema error means the filter is rejected. A
+     * transient failure is a normal retried read failure (the run aborts).
      */
     async function probePathFilter(): Promise<boolean> {
         const widest = ranges.find((r) => r.key === 'last12m') ?? ranges[ranges.length - 1];
         if (!widest) return true;
+        const window = { from: widest.from, to: widest.to };
+        const probeSegment = input.probeSegment ?? buildProbeSegment();
         try {
             const probe = await guarded(
                 'probe path filter',
-                () =>
-                    umami.getStats({
-                        window: { from: widest.from, to: widest.to },
-                        pathSegment: PUBLIC_STATS_PROBE_SEGMENT
-                    }),
+                () => umami.getStats({ window, pathSegment: probeSegment }),
                 isRejectedFilterError
             );
-            return probe.pageviews === 0;
+            if (probe.pageviews === 0) return true;
+            const site = await guarded('probe site total', () => umami.getStats({ window }));
+            return !(
+                site.pageviews > 0 &&
+                probe.pageviews >= site.pageviews * PUBLIC_STATS_PROBE_IGNORED_SHARE
+            );
         } catch (error) {
             const cause = error instanceof PublicStatsSnapshotError ? error.cause : error;
             if (isRejectedFilterError(cause)) return false;

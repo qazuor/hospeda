@@ -13,7 +13,7 @@ import {
     classifyReferrer,
     composePublicStatsSnapshot,
     isRejectedFilterError,
-    PUBLIC_STATS_PROBE_SEGMENT,
+    PUBLIC_STATS_PROBE_PREFIX,
     PublicStatsSnapshotError
 } from '../../../src/services/publicStats/public-stats-snapshot-composer.js';
 
@@ -39,7 +39,7 @@ const dbMetrics = (over: Partial<PublicStatsDbMetrics> = {}): PublicStatsDbMetri
 function fakeUmami(over: Partial<PublicStatsUmamiPort> = {}): PublicStatsUmamiPort {
     return {
         getStats: vi.fn(async ({ window, pathSegment }) =>
-            pathSegment === PUBLIC_STATS_PROBE_SEGMENT
+            pathSegment?.startsWith(PUBLIC_STATS_PROBE_PREFIX)
                 ? { visitors: 0, pageviews: 0, visits: 0 }
                 : {
                       // Each window and vertical returns a DIFFERENT, non-additive number.
@@ -227,7 +227,7 @@ describe('composePublicStatsSnapshot', () => {
         const umami = fakeUmami({
             // Every real query, vertical or not, returns the same tiny numbers: a coincidence.
             getStats: vi.fn(async (args) =>
-                args.pathSegment === PUBLIC_STATS_PROBE_SEGMENT
+                args.pathSegment?.startsWith(PUBLIC_STATS_PROBE_PREFIX)
                     ? { visitors: 0, pageviews: 0, visits: 0 }
                     : { visitors: 3, pageviews: 7, visits: 4 }
             )
@@ -242,8 +242,54 @@ describe('composePublicStatsSnapshot', () => {
         const umami = fakeUmami();
         await compose(umami);
         const first = (umami.getStats as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-        expect(first.pathSegment).toBe(PUBLIC_STATS_PROBE_SEGMENT);
+        expect(first.pathSegment).toMatch(/^__probe_[0-9a-f-]{36}__$/);
         expect(first.window.from <= first.window.to).toBe(true);
+    });
+
+    it('uses a different random probe segment on every run, or the injected one', async () => {
+        const first = fakeUmami();
+        const second = fakeUmami();
+        await compose(first);
+        await compose(second);
+        const seg = (u: PublicStatsUmamiPort) =>
+            (u.getStats as ReturnType<typeof vi.fn>).mock.calls[0]?.[0].pathSegment;
+        expect(seg(first)).not.toBe(seg(second));
+        const injected = fakeUmami();
+        await composePublicStatsSnapshot({
+            now: NOW,
+            umami: injected,
+            db,
+            trackingMode: { mode: 'consent', since: null },
+            previousHistory: [],
+            logger,
+            sleep: noSleep,
+            probeSegment: '__probe_fixed__'
+        });
+        expect(seg(injected)).toBe('__probe_fixed__');
+    });
+
+    it('still honours the filter when someone poisons the probe path with a few hits', async () => {
+        const base = fakeUmami();
+        const umami = fakeUmami({
+            getStats: vi.fn(async (args) =>
+                args.pathSegment?.startsWith(PUBLIC_STATS_PROBE_PREFIX)
+                    ? { visitors: 2, pageviews: 3, visits: 2 }
+                    : base.getStats(args)
+            )
+        });
+        expect((await compose(umami)).degradedScopes).toEqual([]);
+    });
+
+    it('treats a probe that mirrors the whole site as an ignored filter', async () => {
+        const base = fakeUmami();
+        const umami = fakeUmami({
+            getStats: vi.fn(async (args) =>
+                args.pathSegment?.startsWith(PUBLIC_STATS_PROBE_PREFIX)
+                    ? { visitors: 100, pageviews: 400, visits: 50 }
+                    : base.getStats(args)
+            )
+        });
+        expect((await compose(umami)).degradedScopes.length).toBe(3);
     });
 
     it('aborts the run when the probe fails for a transient reason (nothing is degraded silently)', async () => {
