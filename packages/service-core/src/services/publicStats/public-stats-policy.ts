@@ -102,19 +102,20 @@ function publishRows({
     readonly ctx: Ctx;
     readonly rows: readonly { readonly key: string; readonly value: number }[];
 }) {
-    const exactTotal = sum(rows.map((r) => r.value));
-    const out: { key: string; value: number; sharePct: number; approximate?: true }[] = [];
-    for (const row of rows) {
+    // Shares are taken over the rows that are PUBLISHED (they pass the minimum), never
+    // over the whole: a share over a total that includes hidden rows would let the
+    // reader infer them from the remainder. Rounding the value comes after.
+    const published = rows.flatMap((row) => {
         const p = publish({ ctx, value: row.value });
-        if (!passes({ ctx, value: p.value })) continue;
-        const sharePct = exactTotal === 0 ? 0 : Math.round((row.value / exactTotal) * 100);
-        out.push(
-            p.approximate
-                ? { key: row.key, value: p.value, sharePct, approximate: true }
-                : { key: row.key, value: p.value, sharePct }
-        );
-    }
-    return out;
+        return passes({ ctx, value: p.value }) ? [{ row, p }] : [];
+    });
+    const publishedTotal = sum(published.map(({ row }) => row.value));
+    return published.map(({ row, p }) => {
+        const sharePct = publishedTotal === 0 ? 0 : Math.round((row.value / publishedTotal) * 100);
+        return p.approximate
+            ? { key: row.key, value: p.value, sharePct, approximate: true as const }
+            : { key: row.key, value: p.value, sharePct };
+    });
 }
 
 type SeriesLike = {

@@ -216,7 +216,7 @@ describe('applyPublicStatsPolicyToScope: rounding', () => {
         expect(out.publishedListings).toEqual({ value: 2347 });
     });
 
-    it('computes sharePct on the exact total BEFORE rounding', () => {
+    it('computes sharePct over the exact values of the PUBLISHED rows, BEFORE rounding', () => {
         const out = applyPublicStatsPolicyToScope({
             metrics: {
                 countries: {
@@ -250,6 +250,50 @@ describe('applyPublicStatsPolicyToScope: rounding', () => {
             approximate: true,
             sharePct: 100
         });
+    });
+});
+
+describe('applyPublicStatsPolicyToScope: shares and hidden rows', () => {
+    it('never lets the shares reveal a hidden row through the remainder', () => {
+        const out = applyPublicStatsPolicyToScope({
+            metrics: {
+                countries: {
+                    rows: [
+                        { key: 'AR', value: 600 },
+                        { key: 'UY', value: 200 },
+                        // Hidden: under the minimum of 100.
+                        { key: 'CL', value: 90 },
+                        { key: 'PE', value: 10 }
+                    ]
+                }
+            },
+            config: allVisible({ countries: 100 })
+        });
+        expect(out.countries?.rows).toEqual([
+            { key: 'AR', value: 600, sharePct: 75 },
+            { key: 'UY', value: 200, sharePct: 25 }
+        ]);
+        // The published shares add up to 100: nothing is left over to subtract.
+        const total = out.countries?.rows?.reduce((acc, r) => acc + r.sharePct, 0);
+        expect(total).toBe(100);
+    });
+
+    it('applies the same rule to contact clicks', () => {
+        const out = applyPublicStatsPolicyToScope({
+            metrics: {
+                contactClicks: {
+                    value: 130,
+                    rows: [
+                        { key: 'WHATSAPP_CLICK', value: 120 },
+                        { key: 'PHONE_CLICK', value: 10 }
+                    ]
+                }
+            },
+            config: allVisible({ contactClicks: 100 })
+        });
+        expect(out.contactClicks?.rows).toEqual([
+            { key: 'WHATSAPP_CLICK', value: 120, sharePct: 100 }
+        ]);
     });
 });
 
