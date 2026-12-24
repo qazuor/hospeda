@@ -61,10 +61,12 @@ type Phase =
  * @returns The token, or null when there is none
  */
 export function takeAccessToken(): string | null {
-    const handed = (window as unknown as Record<string, unknown>)[ACCESS_HANDOFF_KEY];
+    // TYPE-WORKAROUND: the head script adds an ad hoc global that `Window` does not declare.
+    const globals = window as unknown as Record<string, unknown>;
+    const handed = globals[ACCESS_HANDOFF_KEY];
     if (typeof handed === 'string') {
         // biome-ignore lint/performance/noDelete: the handoff must not stay readable.
-        delete (window as unknown as Record<string, unknown>)[ACCESS_HANDOFF_KEY];
+        delete globals[ACCESS_HANDOFF_KEY];
         return handed === '' ? null : handed;
     }
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
