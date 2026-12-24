@@ -336,7 +336,7 @@ Endpoints, todos en `/api/v1/protected/account-access`:
 | `GET /requests`, `POST /requests/{id}/approve`, `POST /requests/{id}/reject` | `ACCOUNT_ACT_AS_MANAGE` |
 | `POST /grants`, `DELETE /grants/{id}` | `ACCOUNT_ACT_AS_MANAGE` |
 | `POST /sessions` | `ACCOUNT_ACT_AS` o `ACCOUNT_ACT_AS_MANAGE` |
-| `POST /sessions/exit` | Sesión de este modo |
+| `POST /api/v1/public/auth/act-as/exit` (fuera de ese prefijo) | Público: tiene que andar también cuando la estadía ya venció. Lo autoriza la cookie firmada con la sesión del operador |
 | `POST /accounts`, `POST /accounts/{id}/invite`, `PATCH /accounts/{id}/email` | `ACCOUNT_ACT_AS_CREATE` |
 | `GET /history`, `DELETE /history/grants/{id}` | El cliente, sobre su cuenta |
 

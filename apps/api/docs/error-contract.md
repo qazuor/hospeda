@@ -115,6 +115,13 @@ answers before any permission, shape or existence check:
 | The route is `DENY` or declares nothing; any `/api/v1/admin/*` route; any `/api/auth/*` route other than `get-session` and `sign-out` | **403** | `FORBIDDEN`, `error.reason = ACT_AS_FORBIDDEN` |
 | The route is `CONFIRM` and the request lacks `X-Act-As-Confirm: true` | **409** | `CONFLICT`, `error.reason = ACT_AS_CONFIRMATION_REQUIRED` |
 
+Entering, `POST /protected/account-access/sessions`, answers one identical **404** for an account that
+does not exist, a deleted or banned one, a staff account without `ACCOUNT_ACT_AS_MANAGE`, the caller's
+own and one without a live access. `POST /protected/account-access/requests` always answers 200. A
+manager who approves or assigns gets **409** `ALREADY_EXISTS` with `error.reason`: `ACCOUNT_NOT_FOUND`,
+`ACCOUNT_IS_OWN`, `ACCOUNT_IS_STAFF`, `OPERATOR_NOT_FOUND` or `OPERATOR_WITHOUT_PERMISSION`. A stay that
+ended turns the request into a guest's: 401 on a protected route.
+
 Every protected write declares `actAs` (`ALLOW`, `CONFIRM` or `DENY`);
 `test/static-guards/act-as-declaration.guard.test.ts` names the ones that do not.
 
