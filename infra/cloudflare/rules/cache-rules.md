@@ -76,6 +76,7 @@ edge caching **on staging only**, honoring the origin's own `Cache-Control`.
  and http.request.method in {"GET" "PURGE"}
  and http.request.uri.query eq ""
  and not http.cookie contains "better-auth.session_token"
+ and not ends_with(http.request.uri.path, "/preview/")
  and (http.request.uri.path in {"/es/" "/en/" "/pt/"
         "/es/nosotros/" "/es/beneficios/" "/es/funcionalidades/" "/es/contacto/"
         "/es/preguntas-frecuentes/" "/es/legal/cookies/" "/es/legal/privacidad/"
@@ -146,19 +147,25 @@ cache object. Any other param still fails the clause, as today. When this
 expression changes, change the rewrite's filter in the same edit: it copies the
 host, method, cookie and path clauses verbatim.
 
-**Listing previews (HOS-354, drafted 2026-12-24, not yet applied).** A preview link of an
+**Listing previews (HOS-354, applied 2026-12-24).** A preview link of an
 unpublished listing is `/{lang}/<section>/<slug>/preview/?t=<token>`. Its path starts with a
 prefix of this rule and of its production twin (rule 4). Two things already keep it out of the
 cache: the query is never empty, so `http.request.uri.query eq ""` fails, and the origin answers
 `private, no-store`. This clause makes the exclusion explicit, so that relaxing the query clause
-some day cannot expose a preview. Add it to **both** rules, right after the cookie clause:
+some day cannot expose a preview. It is in **both** rules, right after the cookie clause:
 
 ```
  and not ends_with(http.request.uri.path, "/preview/")
 ```
 
-Rule 1 goes from 3,247 to 3,301 characters on one line, under the 4,096 cap. Nothing public ends in
-`/preview/`. No `Vary`, TTL or purge change.
+Rule 1 went from 3,247 to 3,301 characters on one line and rule 4 from 3,062 to 3,116; the dashboard
+counter caps at 4,000. Nothing public ends in `/preview/`. No `Vary`, TTL or purge change. Measured
+right after: `/es/alojamientos/` still answers `MISS` then `HIT` in both environments, and
+`/es/alojamientos/x/preview/` answers `DYNAMIC`.
+
+**Drift found while applying it (2026-12-24):** rule 4 (production) has no `comer-y-salir` prefix in
+any locale, while rule 1 has the three. `https://hospeda.com.ar/es/comer-y-salir/` answers `DYNAMIC`
+on every request. Not fixed: pending owner decision.
 
 **Applied and verified, 2026-09-04.** Both rules now carry all thirty-six
 `starts_with` terms above — see
