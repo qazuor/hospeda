@@ -5587,5 +5587,10 @@
         "validWeekdays": {
             "invalid": "Os dias não são válidos: escolha entre 1 e 7 dias diferentes"
         }
+    },
+    "accountAccess": {
+        "target": {
+            "exactlyOne": "Informe a conta pelo acesso ou pelo e-mail, não pelos dois."
+        }
     }
 }

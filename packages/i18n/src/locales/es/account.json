@@ -318,7 +318,8 @@
         "receivedReviews": "Reseñas recibidas",
         "referrals": "Referidos",
         "reservations": "Mis reservas",
-        "venueNotifications": "Avisos de locales"
+        "venueNotifications": "Avisos de locales",
+        "clientAccounts": "Cuentas de clientes"
     },
     "doors": {
         "sectionLabel": "Descubrí más",
@@ -3143,5 +3144,140 @@
         "privacy": "Es solo el número: no vemos ni te mostramos quién es cada persona.",
         "locked": "Con tu plan actual todavía no podés avisarle a tus seguidores. Mejorá tu plan para ver cuánta gente te sigue.",
         "seePlans": "Ver planes"
+    },
+    "actAs": {
+        "bar": {
+            "label": "Estás en la cuenta de otra persona",
+            "inside": "Estás en la cuenta de {{name}}",
+            "remaining_one": "Queda {{count}} minuto",
+            "remaining_other": "Quedan {{count}} minutos",
+            "leave": "Salir",
+            "ended": "Terminó tu tiempo en la cuenta del cliente.",
+            "return": "Volver a mi cuenta",
+            "error": "No pudimos salir. Probá de nuevo."
+        },
+        "confirm": {
+            "title": "Vas a actuar en nombre del cliente",
+            "message": "Esto es público o le llega a otra persona, a nombre del cliente. ¿Querés seguir?",
+            "publish": "La ficha se va a ver en Hospeda. Si es la primera del cliente, arranca su prueba gratis. ¿Querés seguir?",
+            "accept": "Sí, seguir"
+        },
+        "refused": "Eso lo tiene que hacer el cliente desde su cuenta.",
+        "blocked": {
+            "reason": "Sólo el cliente puede hacer esto.",
+            "section": "Estás en la cuenta de otra persona. Podés mirar esta sección, pero los cambios los tiene que hacer el cliente."
+        }
+    },
+    "clientAccounts": {
+        "title": "Cuentas de clientes",
+        "subtitle": "Entrá a la cuenta de un cliente para ayudarlo con sus fichas.",
+        "until": "Hasta el {{date}}",
+        "status": {
+            "active": "Activo",
+            "expired": "Vencido",
+            "pending": "Pendiente",
+            "rejected": "Rechazado",
+            "revoked": "Revocado"
+        },
+        "form": {
+            "operatorEmail": "Email de quien va a entrar",
+            "accountEmail": "Email de la cuenta del cliente",
+            "reason": "Motivo",
+            "reasonHint": "Queda en el registro interno. El cliente no lo ve.",
+            "reasonShort": "Contá el motivo con un poco más de detalle.",
+            "days": "Días de acceso",
+            "daysHint": "Dejalo vacío para que dure hasta que alguien lo quite."
+        },
+        "enter": {
+            "action": "Entrar",
+            "title": "Entrar a la cuenta de {{name}}",
+            "description": "Todo lo que hagas queda registrado con tu nombre. La sesión dura una hora como máximo."
+        },
+        "request": {
+            "action": "Pedir acceso",
+            "title": "Pedir acceso a una cuenta",
+            "description": "Un administrador va a revisar el pedido.",
+            "submit": "Enviar pedido",
+            "sent": "Pedido enviado. Te avisamos por email cuando lo revisen."
+        },
+        "mine": {
+            "title": "Mis accesos",
+            "description": "Las cuentas a las que podés entrar y los accesos que pediste.",
+            "emptyTitle": "Todavía no tenés accesos",
+            "emptyText": "Pedí acceso con el email de la cuenta del cliente."
+        },
+        "managed": {
+            "pair": "{{operator}} en la cuenta de {{account}}",
+            "noAccount": "Sin cuenta",
+            "staff": "Cuenta del equipo"
+        },
+        "anyAccount": {
+            "title": "Entrar a una cuenta",
+            "description": "Podés entrar a cualquier cuenta activa con su email.",
+            "action": "Entrar con un email"
+        },
+        "pending": {
+            "title": "Pedidos pendientes",
+            "empty": "No hay pedidos para revisar"
+        },
+        "live": {
+            "title": "Accesos aprobados",
+            "empty": "Nadie tiene acceso a cuentas de clientes"
+        },
+        "approve": {
+            "action": "Aprobar",
+            "title": "Aprobar el acceso",
+            "description": "{{operator}} va a poder entrar a la cuenta de {{account}}.",
+            "done": "Acceso aprobado."
+        },
+        "reject": {
+            "action": "Rechazar",
+            "title": "¿Rechazar el pedido?",
+            "description": "{{operator}} no va a poder entrar a la cuenta de {{account}}.",
+            "done": "Pedido rechazado."
+        },
+        "revoke": {
+            "action": "Quitar acceso",
+            "title": "¿Quitar el acceso?",
+            "description": "{{operator}} deja de poder entrar a la cuenta de {{account}}. Si está adentro, sale en el momento.",
+            "done": "Acceso quitado."
+        },
+        "assign": {
+            "action": "Dar acceso",
+            "title": "Dar acceso a una cuenta",
+            "description": "La persona va a poder entrar sin pedirlo.",
+            "submit": "Dar acceso",
+            "done": "Acceso asignado."
+        }
+    },
+    "supportAccess": {
+        "title": "Accesos de soporte",
+        "description": "Cuándo alguien de Hospeda entró a tu cuenta para ayudarte y qué partes cambió.",
+        "live": "Accesos activos",
+        "history": "Entradas a tu cuenta",
+        "canEnter": "Una persona de Hospeda puede entrar a tu cuenta",
+        "until": "Hasta el {{date}}",
+        "since": "Desde el {{date}}",
+        "duration_one": "{{count}} minuto",
+        "duration_other": "{{count}} minutos",
+        "changed": "Cambios en: {{areas}}",
+        "onlyLooked": "Sin cambios",
+        "areas": {
+            "LISTINGS": "fichas",
+            "PHOTOS": "fotos",
+            "MESSAGES": "mensajes",
+            "REVIEWS": "reseñas",
+            "RESERVATIONS": "reservas",
+            "PROMOTIONS": "promociones",
+            "CONTENT": "publicaciones y eventos",
+            "PROFILE": "perfil",
+            "OTHER": "otras partes"
+        },
+        "revoke": {
+            "action": "Quitar acceso",
+            "title": "¿Quitar el acceso?",
+            "description": "Nadie de Hospeda va a poder entrar a tu cuenta con este acceso. Si hay alguien adentro, sale en el momento.",
+            "done": "Listo, quitamos el acceso."
+        }
     }
 }
