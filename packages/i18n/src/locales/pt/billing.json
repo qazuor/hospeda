@@ -1169,6 +1169,7 @@
         "payWithMercadoPago": "Pagar com Mercado Pago",
         "loading": "Carregando complementos…",
         "loadError": "Não foi possível carregar os complementos.",
+        "alreadyGranted": "Seu plano já inclui este complemento.",
         "attemptExpired": "Essa tentativa não é mais válida. Tente novamente.",
         "processing": "Sua compra está sendo processada.",
         "waitingPayment": "Estamos confirmando seu pagamento.",

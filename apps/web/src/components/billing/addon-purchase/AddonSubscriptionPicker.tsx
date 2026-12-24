@@ -15,6 +15,8 @@ export function AddonSubscriptionPicker(input: {
     readonly items: readonly AddonSubscriptionTarget[];
     readonly isActive?: (item: AddonSubscriptionTarget) => boolean;
     readonly onSelect: (item: AddonSubscriptionTarget) => void;
+    /** HOS-3221: the destination's plan already includes the add-on, so it cannot be chosen. */
+    readonly isIncluded?: (item: AddonSubscriptionTarget) => boolean;
     /** Where the owner goes to pick a plan when no subscription can carry the addon. */
     readonly plansHref: string;
     /**
@@ -79,9 +81,16 @@ export function AddonSubscriptionPicker(input: {
                         key={item.id}
                         icon={renderVerticalIcon({ vertical: item.vertical })}
                         data-testid={`addon-subscription-${item.id}`}
-                        disabled={input.isActive?.(item) === true}
+                        disabled={
+                            input.isActive?.(item) === true || input.isIncluded?.(item) === true
+                        }
                         onClick={() => input.onSelect(item)}
                         title={item.planName}
+                        meta={
+                            !input.isActive?.(item) && input.isIncluded?.(item)
+                                ? input.t('billing.addonPurchase.alreadyGranted')
+                                : undefined
+                        }
                         badge={
                             input.isActive?.(item) ? (
                                 <StatusPill tone="success">

@@ -31,13 +31,16 @@ import { apiLogger } from '../../utils/logger';
  * purchase's «title» (a paying principal or live grant anchor, `resolvePurchaseTitle`): the
  * purchase decides whether buying is possible, this filter hides add-ons that would be redundant.
  * A failed coverage read also falls back to judging all compatible verticals (and warns).
+ *
+ * HOS-3221: every judged vertical is read (no short circuit), so the ones the purchase would
+ * refuse as `ALREADY_GRANTED` are reported and the screen can disable their destinations.
  */
-async function ownerEligibleInSomeVertical(input: {
+async function judgeOwnerVerticals(input: {
     readonly ownerId: string;
     readonly addonVersionId: string;
     readonly compatibleVerticals: readonly string[];
     readonly addonEligibility: ReturnType<typeof buildAddonEligibility>;
-}): Promise<boolean> {
+}): Promise<{ readonly eligible: boolean; readonly alreadyGrantedVerticals: string[] }> {
     let verticals: readonly string[] = input.compatibleVerticals;
     try {
         const covered = await readOwnerCoveredVerticals({
@@ -54,6 +57,8 @@ async function ownerEligibleInSomeVertical(input: {
             'addon-offers: coverage read failed; judging every compatible vertical'
         );
     }
+    let eligible = false;
+    const alreadyGrantedVerticals: string[] = [];
     for (const vertical of verticals) {
         try {
             const answer = await input.addonEligibility({
@@ -61,7 +66,8 @@ async function ownerEligibleInSomeVertical(input: {
                 addonVersionId: input.addonVersionId,
                 vertical: vertical as VerticalEnum
             });
-            if (answer.eligible) return true;
+            if (answer.eligible) eligible = true;
+            else if (answer.reason === 'ALREADY_GRANTED') alreadyGrantedVerticals.push(vertical);
         } catch (error) {
             apiLogger.warn(
                 {
@@ -72,10 +78,10 @@ async function ownerEligibleInSomeVertical(input: {
                 },
                 'addon-offers: eligibility read failed; keeping the offer'
             );
-            return true;
+            eligible = true;
         }
     }
-    return false;
+    return { eligible, alreadyGrantedVerticals };
 }
 
 /**
@@ -180,14 +186,13 @@ export async function readAddonOffers(input: {
             const policy = await addonPolicy({ addonVersionId: row.addonVersionId });
             if (policy.addonId !== row.addonId)
                 throw new Error('Addon product and policy addon disagree');
-            if (
-                !(await ownerEligibleInSomeVertical({
-                    ownerId,
-                    addonVersionId: row.addonVersionId,
-                    compatibleVerticals: row.compatibleVerticals,
-                    addonEligibility
-                }))
-            ) {
+            const { eligible, alreadyGrantedVerticals } = await judgeOwnerVerticals({
+                ownerId,
+                addonVersionId: row.addonVersionId,
+                compatibleVerticals: row.compatibleVerticals,
+                addonEligibility
+            });
+            if (!eligible) {
                 // HOS-3000: the plan check cannot tell the plan's key from the add-on's own.
                 if (!(await ownerHoldsActiveInstance({ tx, ownerId, addonId: row.addonId })))
                     continue;
@@ -209,7 +214,8 @@ export async function readAddonOffers(input: {
                 validityDays: policy.validityDays,
                 freeUnderGrantVerticals: row.compatibleVerticals.filter((vertical) =>
                     freeVerticals.has(vertical)
-                )
+                ),
+                alreadyGrantedVerticals
             });
         }
         return AddonOffersResponseSchema.parse({ items });
