@@ -14,11 +14,20 @@
  * and a guest never pays for it.
  */
 
+import { AuthMeResponseSchema } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 
-const { mockGetOwn, mockOwnsActivePartner } = vi.hoisted(() => ({
+const { mockGetOwn, mockOwnsActivePartner, mockFindUser } = vi.hoisted(() => ({
     mockGetOwn: vi.fn(),
-    mockOwnsActivePartner: vi.fn()
+    mockOwnsActivePartner: vi.fn(),
+    mockFindUser: vi.fn()
+}));
+
+vi.mock('@repo/db', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    UserModel: class {
+        findById = mockFindUser;
+    }
 }));
 
 // PARTIAL mocks, via `importOriginal`. Replacing either barrel wholesale takes
@@ -137,5 +146,70 @@ describe('GET /auth/me — ownsPartner (HOS-2551)', () => {
 
         expect(result.ownsPartner).toBe(false);
         expect(result.isAuthenticated).toBe(true);
+    });
+});
+
+describe('GET /auth/me — languageWeb (HOS-3226)', () => {
+    it('returns the language saved on the stored row', async () => {
+        mockFindUser.mockResolvedValue({ settings: { languageWeb: 'pt' } });
+
+        const result = await handleAuthMe(ctxWith(AUTHENTICATED));
+
+        expect(result.languageWeb).toBe('pt');
+    });
+
+    it.each([
+        ['no language key', { settings: { newsletter: true } }],
+        ['no settings', { settings: null }],
+        ['no row', null],
+        ['an unsupported value', { settings: { languageWeb: 'fr' } }],
+        ['a non-string value', { settings: { languageWeb: 3 } }]
+    ])('returns null with %s, never a default', async (_label, row) => {
+        mockFindUser.mockResolvedValue(row);
+
+        const result = await handleAuthMe(ctxWith(AUTHENTICATED));
+
+        expect(result.languageWeb).toBeNull();
+    });
+
+    it('returns null, and still answers, when the row read fails', async () => {
+        mockFindUser.mockRejectedValue(new Error('db down'));
+
+        const result = await handleAuthMe(ctxWith(AUTHENTICATED));
+
+        expect(result.languageWeb).toBeNull();
+        expect(result.isAuthenticated).toBe(true);
+    });
+
+    it('returns the new value on the next call after a change (AC-11)', async () => {
+        // The stale copy a cookie-cached session would still carry is on the
+        // context: the handler must ignore it and read the row.
+        const staleContext = {
+            get: (key: string) =>
+                key === 'actor' ? AUTHENTICATED : { settings: { languageWeb: 'es' } }
+        } as never;
+        mockFindUser.mockResolvedValueOnce({ settings: { languageWeb: 'es' } });
+        mockFindUser.mockResolvedValueOnce({ settings: { languageWeb: 'en' } });
+
+        const before = await handleAuthMe(staleContext);
+        const after = await handleAuthMe(staleContext);
+
+        expect(before.languageWeb).toBe('es');
+        expect(after.languageWeb).toBe('en');
+    });
+
+    it('does not read any row for a guest', async () => {
+        mockFindUser.mockReset();
+
+        const result = await handleAuthMe(ctxWith(GUEST));
+
+        expect(mockFindUser).not.toHaveBeenCalled();
+        expect(result.languageWeb).toBeNull();
+    });
+
+    it('is declared on the response schema, so it is not stripped', () => {
+        const parsed = AuthMeResponseSchema.shape.languageWeb.safeParse('en');
+
+        expect(parsed).toEqual({ success: true, data: 'en' });
     });
 });
