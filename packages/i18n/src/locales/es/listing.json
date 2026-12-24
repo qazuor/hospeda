@@ -922,7 +922,7 @@
         },
         "link": {
             "title": "Mostrá la ficha antes de publicarla",
-            "hint": "Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los 14 días.",
+            "hint": "Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los {{days}} días.",
             "create": "Copiar link de vista previa",
             "replace": "Crear un link nuevo",
             "replaceHint": "Hay un link activo hasta el {{date}}. Si creás uno nuevo, el anterior deja de funcionar.",

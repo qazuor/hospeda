@@ -4,12 +4,11 @@
  */
 import { createHash } from 'node:crypto';
 import { accommodations, eq, experiences, getDb, listingPreviewLinks, venues } from '@repo/db';
-import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { LISTING_PREVIEW_TTL_DAYS, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import {
     issueListingPreviewLink,
-    LISTING_PREVIEW_TTL_DAYS,
     readListingPreview
 } from '../../../src/services/listing-preview/listing-preview.service';
 import { validateApiEnv } from '../../../src/utils/env';

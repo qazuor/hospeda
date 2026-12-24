@@ -8,6 +8,7 @@
  * link the block says so before the owner creates another.
  */
 
+import { LISTING_PREVIEW_TTL_DAYS } from '@repo/schemas';
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import { listingPreviewLinkApi } from '@/lib/api/endpoints-listing-preview';
@@ -132,7 +133,8 @@ export function ListingPreviewLink({
             <p className={styles.text}>
                 {t(
                     'listing.preview.link.hint',
-                    'Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los 14 días.'
+                    'Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los {{days}} días.',
+                    { days: LISTING_PREVIEW_TTL_DAYS }
                 )}
             </p>
             {isActive && (

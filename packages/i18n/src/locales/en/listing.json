@@ -922,7 +922,7 @@
         },
         "link": {
             "title": "Show the listing before publishing",
-            "hint": "Create a link to see the listing as if it were already published. Anyone with the link can open it without an account, and it expires after 14 days.",
+            "hint": "Create a link to see the listing as if it were already published. Anyone with the link can open it without an account, and it expires after {{days}} days.",
             "create": "Copy preview link",
             "replace": "Create a new link",
             "replaceHint": "There is an active link until {{date}}. If you create a new one, the previous link stops working.",

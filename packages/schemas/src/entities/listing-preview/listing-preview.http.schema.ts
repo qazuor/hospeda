@@ -6,6 +6,9 @@ import { PublicExperienceDepartureSchema } from '../experience/experience-depart
 import { NearbyPoiSchema } from '../point-of-interest/point-of-interest.nearby.schema.js';
 import { VenuePublicSchema } from '../venue/venue.access.schema.js';
 
+/** Days a preview link stays valid (HOS-354 §6.8). The editor copy reads it too. */
+export const LISTING_PREVIEW_TTL_DAYS = 14;
+
 /** A preview token: 32 random bytes as base64url (43 characters). */
 export const ListingPreviewTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 

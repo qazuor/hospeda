@@ -13,6 +13,7 @@ import { and, eq, getDb, gt, isNull, listingPreviewLinks } from '@repo/db';
 import {
     type Accommodation,
     type Experience,
+    LISTING_PREVIEW_TTL_DAYS,
     type ListingPreviewLinkStatus,
     ListingPreviewTokenSchema,
     type ListingPreviewView,
@@ -39,9 +40,6 @@ import { createGuestActor } from '../../utils/actor';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { apiLogger } from '../../utils/logger';
 import { generateListingPreviewToken, hashListingPreviewToken } from './listing-preview-token';
-
-/** Days a preview link stays valid (HOS-354 §6.8). */
-export const LISTING_PREVIEW_TTL_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
