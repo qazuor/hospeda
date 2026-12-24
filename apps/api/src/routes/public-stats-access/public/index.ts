@@ -30,14 +30,23 @@ import { getLocalDateString } from '@repo/utils';
 import type { Context } from 'hono';
 import { getPublicStatsLiveService } from '../../../lib/public-stats-live.js';
 import { privateNoStoreMiddleware } from '../../../middlewares/private-no-store.js';
+import { createPerRouteRateLimitMiddleware } from '../../../middlewares/rate-limit.js';
 import { createRouter } from '../../../utils/create-app.js';
 import { apiLogger } from '../../../utils/logger.js';
 import { createPublicRoute } from '../../../utils/route-factory.js';
 
 const accessService = new PublicStatsAccessLinkService({ logger: apiLogger });
 
-/** Both endpoints: 20 requests a minute per IP (AC-31). */
-const RATE_LIMIT = { requests: 20, windowMs: 60_000 } as const;
+/**
+ * Both endpoints share ONE bucket of 20 requests a minute per IP (AC-31). A fixed
+ * `bucketKey` replaces the request path in the key: per-path buckets would give
+ * `/session`, `/query` and `/query/` 20 each.
+ */
+const rateLimit = createPerRouteRateLimitMiddleware({
+    requests: 20,
+    windowMs: 60_000,
+    bucketKey: 'stats-access'
+});
 
 /** POST /api/v1/public/stats-access/session */
 export const publicStatsAccessSessionRoute = createPublicRoute({
@@ -61,7 +70,7 @@ export const publicStatsAccessSessionRoute = createPublicRoute({
             ranges: [...resolvePublicStatsRanges({ now }).ranges]
         };
     },
-    options: { skipAuth: true, customRateLimit: RATE_LIMIT }
+    options: { skipAuth: true, middlewares: [rateLimit] }
 });
 
 /** POST /api/v1/public/stats-access/query */
@@ -81,7 +90,7 @@ export const publicStatsAccessQueryRoute = createPublicRoute({
         await accessService.authorize({ token });
         return getPublicStatsLiveService().getDetail({ scope, from, to });
     },
-    options: { skipAuth: true, customRateLimit: RATE_LIMIT }
+    options: { skipAuth: true, middlewares: [rateLimit] }
 });
 
 const router = createRouter()

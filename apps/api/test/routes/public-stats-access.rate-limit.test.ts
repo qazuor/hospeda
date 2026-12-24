@@ -48,7 +48,7 @@ vi.mock('../../src/utils/actor.js', async (importOriginal) => {
 });
 
 describe('public stats access rate limit (AC-31)', () => {
-    it('answers 429 from the 21st request of a minute, on /session', async () => {
+    it('shares ONE bucket across /session, /query and /query/: request 21 is a 429', async () => {
         const { createRouter } = await import('../../src/utils/create-app');
         const { createErrorHandler } = await import('../../src/middlewares/response');
         const { publicStatsAccessRoutes } = await import(
@@ -58,16 +58,27 @@ describe('public stats access rate limit (AC-31)', () => {
         app.onError(createErrorHandler());
         app.route('/api/v1/public/stats-access', publicStatsAccessRoutes);
 
+        const paths = ['/session', '/query', '/query/'] as const;
         const statuses: number[] = [];
         for (let i = 0; i < 22; i++) {
-            const response = await app.request('/api/v1/public/stats-access/session', {
+            const path = paths[i % paths.length] as string;
+            const body =
+                path === '/session'
+                    ? { token: 'hst_does_not_exist_at_all_does_not_exist' }
+                    : {
+                          token: 'hst_does_not_exist_at_all_does_not_exist',
+                          scope: 'all',
+                          from: '2026-12-01',
+                          to: '2026-12-10'
+                      };
+            const response = await app.request(`/api/v1/public/stats-access${path}`, {
                 method: 'POST',
                 headers: {
                     'content-type': 'application/json',
                     'user-agent': 'vitest',
                     'x-forwarded-for': '203.0.113.7'
                 },
-                body: JSON.stringify({ token: 'hst_does_not_exist_at_all_does_not_exist' })
+                body: JSON.stringify(body)
             });
             statuses.push(response.status);
         }
