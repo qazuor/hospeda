@@ -164,6 +164,98 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5393
+    {
+        id: '2026-12-21-guest-list-mail-says-reservation',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        roles: ['USER'],
+        title: {
+            es: 'Tu lugar en la lista de invitados ahora es una reserva',
+            en: 'Your spot on a guest list is now called a reservation',
+            pt: 'Sua vaga na lista de convidados agora é uma reserva'
+        },
+        body: {
+            es: 'Cuando te sumás a la lista de invitados de un evento de un local, el mail de confirmación y la página «Mis reservas» hablan de tu reserva, en tu idioma.',
+            en: "When you join a venue event's guest list, the confirmation email and the «My reservations» page now talk about your reservation, in your language.",
+            pt: 'Quando você entra na lista de convidados de um evento de um local, o e-mail de confirmação e a página «Minhas reservas» falam da sua reserva, no seu idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5388
+    {
+        id: '2026-12-20-video-link-error-says-why',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Te decimos por qué no se pudo guardar un video',
+            en: 'We tell you why a video could not be saved',
+            pt: 'Dizemos por que um vídeo não pôde ser salvo'
+        },
+        body: {
+            es: 'Si pegás un link de video de un sitio que no aceptamos, el editor de fotos te lo avisa junto al campo: solo se aceptan links de YouTube, Vimeo o Dailymotion.',
+            en: 'If you paste a video link from a site we do not accept, the photo editor tells you right next to the field: only YouTube, Vimeo or Dailymotion links are accepted.',
+            pt: 'Se você colar um link de vídeo de um site que não aceitamos, o editor de fotos avisa ao lado do campo: apenas links do YouTube, Vimeo ou Dailymotion são aceitos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5435
+    {
+        id: '2026-12-22-price-alerts-email-in-your-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        roles: ['USER'],
+        title: {
+            es: 'El resumen de alertas de precio llega en tu idioma',
+            en: 'Your price alert summary now arrives in your language',
+            pt: 'O resumo de alertas de preço agora chega no seu idioma'
+        },
+        body: {
+            es: 'El mail con las bajas de precio de tus alojamientos guardados ahora llega en español, inglés o portugués, según el idioma de tu cuenta. El link «Administrar mis alertas» te lleva a la página en ese mismo idioma.',
+            en: 'The email with price drops on your saved accommodations now arrives in Spanish, English or Portuguese, matching your account language. The «Manage my alerts» link opens the page in that same language.',
+            pt: 'O e-mail com as quedas de preço dos seus alojamentos salvos agora chega em espanhol, inglês ou português, conforme o idioma da sua conta. O link «Gerenciar meus alertas» abre a página nesse mesmo idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5440
+    {
+        id: '2026-12-22-newsletter-blocks-without-repeats',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        title: {
+            es: 'El newsletter ya no repite contenido entre bloques',
+            en: 'The newsletter no longer repeats content across blocks',
+            pt: 'A newsletter não repete mais conteúdo entre blocos'
+        },
+        body: {
+            es: 'Si una experiencia, un local u otro contenido ya aparece en un bloque de la campaña, los bloques siguientes lo saltean y se completan con los próximos de su lista. Un bloque que queda vacío no se muestra.',
+            en: 'If an experience, venue or other item already appears in one block of the campaign, the following blocks skip it and fill up with the next ones on their list. A block left empty is not shown.',
+            pt: 'Se uma experiência, um local ou outro conteúdo já aparece em um bloco da campanha, os blocos seguintes o pulam e se completam com os próximos da sua lista. Um bloco que fica vazio não é exibido.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5446
+    {
+        id: '2026-12-23-plans-tables-clearer-and-translated',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Tablas de planes más claras y en tu idioma',
+            en: 'Clearer plan tables, in your language',
+            pt: 'Tabelas de planos mais claras e no seu idioma'
+        },
+        body: {
+            es: 'Los planes con un límite ilimitado ya no ofrecen ampliarlo con un complemento, y el sello verificado de locales y experiencias se nombra igual en las tarjetas y en la tabla. Además, la opción «Repetir tour» de tus preferencias ya sale en inglés y portugués.',
+            en: 'Plans with an unlimited limit no longer offer to extend it with an add-on, and the verified badge for venues and experiences has the same name on the cards and in the table. The «Repeat tour» option in your preferences now also appears in English and Portuguese.',
+            pt: 'Os planos com limite ilimitado não oferecem mais ampliá-lo com um complemento, e o selo verificado de locais e experiências tem o mesmo nome nos cartões e na tabela. Além disso, a opção «Repetir tour» das suas preferências agora aparece em inglês e português.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5413
     {
         id: '2026-12-21-badge-image-download',
