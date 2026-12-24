@@ -9,6 +9,7 @@
 import { getLocalDateString } from '@repo/utils';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+    PUBLIC_STATS_ALL_INTERACTION_KINDS,
     PUBLIC_STATS_LIVE_WINDOW_MAX_DAYS,
     PublicStatsReaderModel,
     wholeMonthsInside
@@ -549,5 +550,68 @@ describe('wholeMonthsInside', () => {
             wholeMonthsInside({ window: { from: '2026-01-01', to: '2026-12-31' } })
         ).toHaveLength(12);
         expect(wholeMonthsInside({ window: { from: '2026-01-05', to: '2026-01-20' } })).toEqual([]);
+    });
+});
+
+describe('PublicStatsReaderModel detailed mode reads (HOS-3217 F2)', () => {
+    it('counts every interaction kind only when asked, leaving the public figure on phone and WhatsApp', async () => {
+        await withTestTransaction(async (tx) => {
+            const today = getLocalDateString({ instant: new Date() });
+            const window = { from: today, to: today };
+            const f = await seed(tx);
+            const at = new Date();
+            const row = (kind: 'MAP_CLICK' | 'WEBSITE_CLICK' | 'PHONE_CLICK', visitor: string) => ({
+                entityType: 'ACCOMMODATION' as const,
+                entityId: f.liveAcc,
+                kind,
+                visitorHash: visitor,
+                occurredAt: at
+            });
+            await tx
+                .insert(entityInteractions)
+                .values([
+                    row('MAP_CLICK', 'v-1'),
+                    row('MAP_CLICK', 'v-2'),
+                    row('WEBSITE_CLICK', 'v-3'),
+                    row('PHONE_CLICK', 'v-4')
+                ]);
+            const keys = (r: { rows: readonly { key: string }[] }) => r.rows.map((x) => x.key);
+            const publicFigure = await reader.countContactClicks({
+                scope: 'accommodation',
+                window,
+                tx
+            });
+            expect(keys(publicFigure)).not.toContain('MAP_CLICK');
+            expect(keys(publicFigure)).not.toContain('WEBSITE_CLICK');
+            const detailed = await reader.countContactClicks({
+                scope: 'accommodation',
+                window,
+                kinds: PUBLIC_STATS_ALL_INTERACTION_KINDS,
+                limit: 50,
+                tx
+            });
+            const value = (key: string) => detailed.rows.find((r) => r.key === key)?.value ?? 0;
+            expect(value('MAP_CLICK')).toBeGreaterThanOrEqual(2);
+            expect(value('WEBSITE_CLICK')).toBeGreaterThanOrEqual(1);
+            expect(value('PHONE_CLICK')).toBeGreaterThanOrEqual(1);
+            expect(keys(detailed)).not.toContain('EVENT_IMPRESSION');
+        });
+    });
+
+    it('splits the published stock by listing type and adds up to the headline figure', async () => {
+        await withTestTransaction(async (tx) => {
+            await seed(tx);
+            const byVertical = await reader.countPublishedListingsByType({ scope: 'all', tx });
+            const total = await reader.countPublishedListings({ scope: 'all', tx });
+            expect(byVertical.reduce((acc, r) => acc + r.value, 0)).toBe(total);
+            const byType = await reader.countPublishedListingsByType({
+                scope: 'accommodation',
+                tx
+            });
+            expect(byType.find((r) => r.key === 'HOUSE')?.value).toBeGreaterThanOrEqual(1);
+            expect(byType.reduce((acc, r) => acc + r.value, 0)).toBe(
+                await reader.countPublishedListings({ scope: 'accommodation', tx })
+            );
+        });
     });
 });

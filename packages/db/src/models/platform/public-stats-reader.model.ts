@@ -19,7 +19,11 @@
  * every value is a bound parameter.
  */
 
-import { LifecycleStatusEnum, ModerationStatusEnum } from '@repo/schemas';
+import {
+    EntityInteractionKindEnum,
+    LifecycleStatusEnum,
+    ModerationStatusEnum
+} from '@repo/schemas';
 import { getUtcInstantForLocalEndOfDay, getUtcInstantForLocalMidnight } from '@repo/utils';
 import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
@@ -64,6 +68,11 @@ export interface PublicStatsReaderRows {
 export const PUBLIC_STATS_LIVE_WINDOW_MAX_DAYS = 100;
 
 const CONTACT_KINDS = ['PHONE_CLICK', 'WHATSAPP_CLICK'] as const;
+
+/** Every interaction kind the platform records, for the detailed mode. */
+export const PUBLIC_STATS_ALL_INTERACTION_KINDS: readonly string[] = Object.values(
+    EntityInteractionKindEnum
+).filter((kind) => kind !== EntityInteractionKindEnum.EVENT_IMPRESSION);
 const LISTING_TYPES = ['ACCOMMODATION', 'VENUE', 'EXPERIENCE'] as const;
 const TOP_ROWS = 10;
 
@@ -307,14 +316,42 @@ export class PublicStatsReaderModel {
     async countContactClicks(input: {
         readonly scope: PublicStatsReaderScope;
         readonly window: PublicStatsReaderWindow;
+        /** Interaction kinds to count; defaults to phone and WhatsApp (the public figure). */
+        readonly kinds?: readonly string[];
+        /** Rows kept; defaults to the public top 10. */
+        readonly limit?: number;
         readonly tx?: DrizzleClient;
     }): Promise<PublicStatsReaderRows> {
         return this.countByLabel({
             source: 'interactions',
             pubCte: publishedListingsCte(input.scope),
             window: input.window,
-            tx: input.tx
+            tx: input.tx,
+            kinds: input.kinds,
+            limit: input.limit
         });
+    }
+
+    /**
+     * Published listings by type: the vertical for `all`, the listing `type`
+     * within one vertical. Same predicate as {@link countPublishedListings} (and as
+     * the category views), so the rows add up to the headline figure.
+     *
+     * @param input.scope - `all` or one vertical
+     * @param input.tx - Optional transaction client
+     */
+    async countPublishedListingsByType(input: {
+        readonly scope: PublicStatsReaderScope;
+        readonly tx?: DrizzleClient;
+    }): Promise<readonly PublicStatsReaderRow[]> {
+        const result = await this.client(input.tx).execute<{ key: string; total: number }>(sql`
+            WITH pub AS (${publishedListingsCte(input.scope)})
+            SELECT label AS key, COUNT(*)::int AS total
+            FROM pub
+            GROUP BY 1
+            ORDER BY 2 DESC, 1
+        `);
+        return result.rows.map((r) => ({ key: r.key, value: Number(r.total) }));
     }
 
     /**
@@ -325,6 +362,8 @@ export class PublicStatsReaderModel {
      */
     async topDestinations(input: {
         readonly window: PublicStatsReaderWindow;
+        /** Rows kept; defaults to the public top 10. */
+        readonly limit?: number;
         readonly tx?: DrizzleClient;
     }): Promise<PublicStatsReaderRows> {
         return this.countByLabel({
@@ -332,6 +371,7 @@ export class PublicStatsReaderModel {
             pubCte: publishedDestinationsCte(),
             window: input.window,
             tx: input.tx,
+            limit: input.limit,
             entityTypes: sql.raw("'DESTINATION'::entity_type_enum")
         });
     }
@@ -347,6 +387,8 @@ export class PublicStatsReaderModel {
     async topCategories(input: {
         readonly scope: PublicStatsReaderScope;
         readonly window: PublicStatsReaderWindow;
+        /** Rows kept; defaults to the public top 10. */
+        readonly limit?: number;
         readonly tx?: DrizzleClient;
     }): Promise<PublicStatsReaderRows> {
         return this.countByLabel({
@@ -354,6 +396,7 @@ export class PublicStatsReaderModel {
             pubCte: publishedListingsCte(input.scope),
             window: input.window,
             tx: input.tx,
+            limit: input.limit,
             entityTypes: entityTypesSql(input.scope)
         });
     }
@@ -364,8 +407,14 @@ export class PublicStatsReaderModel {
         readonly window: PublicStatsReaderWindow;
         readonly tx?: DrizzleClient | undefined;
         readonly entityTypes?: ReturnType<typeof sql.raw>;
+        /** Interaction kinds (interactions source only). */
+        readonly kinds?: readonly string[] | undefined;
+        /** Rows kept. */
+        readonly limit?: number | undefined;
     }): Promise<PublicStatsReaderRows> {
         const { source, window } = input;
+        const kinds = input.kinds ?? CONTACT_KINDS;
+        const topRows = input.limit ?? TOP_ROWS;
         const isClicks = source === 'interactions';
         const live = dayCount(window) <= PUBLIC_STATS_LIVE_WINDOW_MAX_DAYS;
         const rawTable = sql.raw(isClicks ? 'entity_interactions' : 'entity_views');
@@ -377,13 +426,13 @@ export class PublicStatsReaderModel {
         const kindSelect = sql.raw(isClicks ? ', t.kind' : '');
         const kindFilter = isClicks
             ? sql`AND t.kind IN (${sql.join(
-                  CONTACT_KINDS.map((k) => sql`${k}::entity_interaction_kind_enum`),
+                  kinds.map((k) => sql`${k}::entity_interaction_kind_enum`),
                   sql`, `
               )})`
             : sql``;
         const rollupKindFilter = isClicks
             ? sql`AND kind IN (${sql.join(
-                  CONTACT_KINDS.map((k) => sql`${k}::entity_interaction_kind_enum`),
+                  kinds.map((k) => sql`${k}::entity_interaction_kind_enum`),
                   sql`, `
               )})`
             : sql``;
@@ -418,7 +467,7 @@ export class PublicStatsReaderModel {
                 FROM counted
                 GROUP BY 1
                 ORDER BY 2 DESC, 1
-                LIMIT ${TOP_ROWS}`;
+                LIMIT ${topRows}`;
         } else {
             granularity = 'month';
             const months = wholeMonthsInside({ window });
@@ -463,7 +512,7 @@ export class PublicStatsReaderModel {
                 JOIN pub p2 ON p2.entity_type = merged.entity_type AND p2.id = merged.entity_id
                 GROUP BY 1
                 ORDER BY 2 DESC, 1
-                LIMIT ${TOP_ROWS}`;
+                LIMIT ${topRows}`;
         }
         const result = await this.client(input.tx).execute<{ key: string; total: number }>(query);
         return {
