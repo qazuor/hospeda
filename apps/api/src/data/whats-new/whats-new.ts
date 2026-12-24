@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5441
+    {
+        id: '2026-12-22-add-on-store-skips-what-your-plan-includes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'La tienda de complementos ya no te ofrece lo que tu plan incluye',
+            en: 'The add-on store no longer offers what your plan already includes',
+            pt: 'A loja de complementos não oferece mais o que seu plano já inclui'
+        },
+        body: {
+            es: 'Si tu plan ya te da algo, por ejemplo las promos solo para VIP, ese complemento deja de aparecer entre los que podés comprar.',
+            en: 'If your plan already gives you something, for example VIP-only promotions, that add-on no longer shows up among the ones you can buy.',
+            pt: 'Se o seu plano já te dá algo, por exemplo as promoções só para VIP, esse complemento deixa de aparecer entre os que você pode comprar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5437
     {
         id: '2026-12-22-plans-table-shows-add-on-amount',
@@ -200,7 +218,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5464
+    // origin: #5439, #5464
     {
         id: '2026-12-24-addons-you-no-longer-need',
         publishedAt: 'on-promotion',
