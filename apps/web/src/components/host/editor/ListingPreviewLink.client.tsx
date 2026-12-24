@@ -38,7 +38,7 @@ export function ListingPreviewLink({
     vertical,
     locale
 }: ListingPreviewLinkProps): JSX.Element {
-    const { t } = useMemo(() => createTranslations(locale), [locale]);
+    const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
     const [expiresAt, setExpiresAt] = useState<Date | string | null>(null);
     const [busy, setBusy] = useState<Busy>(null);
     const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -131,11 +131,7 @@ export function ListingPreviewLink({
         >
             <h2 className={styles.title}>{title}</h2>
             <p className={styles.text}>
-                {t(
-                    'listing.preview.link.hint',
-                    'Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los {{days}} días.',
-                    { days: LISTING_PREVIEW_TTL_DAYS }
-                )}
+                {tPlural('listing.preview.link.hint', LISTING_PREVIEW_TTL_DAYS)}
             </p>
             {isActive && (
                 <p className={styles.text}>
