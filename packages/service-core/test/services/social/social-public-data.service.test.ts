@@ -10,7 +10,9 @@
  *   - Happy path: accommodations + destinations mapped to SocialPublicDataItem
  *     shape and merged, ordered by recency (most recent first).
  *   - Free-text `query` narrows results via safeIlike additional conditions
- *     forwarded to both models.
+ *     forwarded to both models; destinations always carry the public
+ *     destination predicate too (HOS-3188, proven against Postgres in
+ *     `apps/api/test/integration/ai/search-chat-public-destinations.test.ts`).
  *   - Empty result set from both models is handled gracefully — `{ items: [] }`,
  *     no error.
  *   - HOS-372: an accommodation's `imageUrl` is sourced from the relational
@@ -325,27 +327,30 @@ describe('SocialPublicDataService.getPublicData', () => {
             // Act
             await service.getPublicData(input);
 
-            // Assert — third positional arg is the additionalConditions array
+            // Assert — third positional arg is the additionalConditions array.
+            // Destinations always carry the public predicate first (HOS-3188),
+            // then the safeIlike.
             const accommodationCall = accommodationModel.findAll.mock.calls[0];
             const destinationCall = destinationModel.findAll.mock.calls[0];
             expect(accommodationCall?.[2]).toBeDefined();
             expect(accommodationCall?.[2]).toHaveLength(1);
             expect(destinationCall?.[2]).toBeDefined();
-            expect(destinationCall?.[2]).toHaveLength(1);
+            expect(destinationCall?.[2]).toHaveLength(2);
         });
 
-        it('should NOT forward additional conditions when query is omitted', async () => {
+        it('should forward only the public destination predicate when query is omitted', async () => {
             // Arrange
             const { service, accommodationModel, destinationModel } = buildService();
 
             // Act
             await service.getPublicData();
 
-            // Assert
+            // Assert — accommodations get no extra condition; destinations get
+            // only the public predicate (HOS-3188), never a name filter.
             const accommodationCall = accommodationModel.findAll.mock.calls[0];
             const destinationCall = destinationModel.findAll.mock.calls[0];
             expect(accommodationCall?.[2]).toBeUndefined();
-            expect(destinationCall?.[2]).toBeUndefined();
+            expect(destinationCall?.[2]).toHaveLength(1);
         });
 
         it('should trim whitespace-only query to no-op (treated as omitted)', async () => {

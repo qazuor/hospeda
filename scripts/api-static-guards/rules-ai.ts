@@ -279,6 +279,13 @@ const AI_USAGE_INVENTORY: readonly {
         writer: 'meterAiUsage',
         count: 3,
         kind: 'not-chat'
+    },
+    // HOS-3213: staff translate-now and batch write one `translate` row per request, off-quota.
+    {
+        file: 'apps/api/src/services/translation/translation-spend-metering.ts',
+        writer: 'meterAiUsage',
+        count: 1,
+        kind: 'not-chat'
     }
 ];
 

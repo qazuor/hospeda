@@ -66,7 +66,9 @@ const articles = sections.map(({ id, key, items }) => ({
 	heading: t(`privacy.sections.${key}.title`),
 	body: t(`privacy.sections.${key}.body`),
 	bullets: items?.map((item) => t(`privacy.sections.${key}.items.${item}`)),
-	links: links[id]
+	links: links[id],
+	// HOS-3216: the measurement paragraph depends on the tracking mode, resolved in the browser.
+	trackingNotice: key === 'usageMeasurement' ? { neutral: t('privacy.trackingMode.neutral'), consent: t('privacy.trackingMode.consent'), all: t('privacy.trackingMode.all') } : undefined
 }));
 ---
 

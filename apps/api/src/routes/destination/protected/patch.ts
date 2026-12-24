@@ -22,13 +22,16 @@ const destinationService = new DestinationService({ logger: apiLogger });
  */
 export const protectedPatchDestinationRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Patch destination',
     description: 'Partially updates a destination by ID. Requires DESTINATION_UPDATE permission.',
     tags: ['Destinations'],
     requiredPermissions: [PermissionEnum.DESTINATION_UPDATE],
     requestParams: { id: DestinationIdSchema },
-    requestBody: DestinationUpdateInputSchema.partial(),
+    // HOS-3201: `seoI18n` is written only through the SeoEditor PATCH/PUT
+    // (`updateWithStaffSeoI18n`), which records who wrote each pair.
+    requestBody: DestinationUpdateInputSchema.omit({ seoI18n: true }).partial(),
     responseSchema: DestinationProtectedSchema,
     handler: async (
         ctx: Context,

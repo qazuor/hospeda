@@ -31,6 +31,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedUpdateAccommodationRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Update accommodation',
     description:

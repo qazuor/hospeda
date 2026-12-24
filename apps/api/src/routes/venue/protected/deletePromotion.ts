@@ -32,6 +32,7 @@ export async function handleDeleteVenuePromotion(ctx: Context, params: Record<st
 
 export const protectedDeleteVenuePromotionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/promotions/{promotionId}',
     summary: 'Delete a promotion of a venue listing',
     description:

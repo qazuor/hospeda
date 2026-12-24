@@ -16,6 +16,7 @@ import {
     type ListingDiscoveryQuery
 } from '../listing/listing-discovery.ts';
 import { LISTING_FAQS_RELATION } from '../listing/listing-faqs-relation.ts';
+import { buildExperienceDestinationCondition } from './experience-catalog-filters.ts';
 
 /**
  * Search input for experience listings (basic subset — expand as routes are built).
@@ -45,7 +46,13 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
     /** Reads public experience cards in discovery order with their destination. */
     public async findForDiscovery(query: ListingDiscoveryQuery, tx?: DrizzleClient) {
         return this.getClient(tx).query.experiences.findMany(
-            buildListingDiscoveryQuery({ columns: experiences, query })
+            buildListingDiscoveryQuery({
+                columns: experiences,
+                query,
+                destinationMatch: buildExperienceDestinationCondition({
+                    destinationId: query.destinationId
+                })
+            })
         );
     }
 
@@ -177,7 +184,9 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
             const whereClauses = [isNull(experiences.deletedAt)];
 
             if (params.destinationId) {
-                whereClauses.push(eq(experiences.destinationId, params.destinationId));
+                whereClauses.push(
+                    buildExperienceDestinationCondition({ destinationId: params.destinationId })
+                );
             }
             if (params.ownerId) {
                 whereClauses.push(eq(experiences.ownerId, params.ownerId));
@@ -255,6 +264,29 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
             logError(this.entityName, 'findIdsByOwnerId', ctx, err);
             throw new DbError(this.entityName, 'findIdsByOwnerId', ctx, err.message);
         }
+    }
+
+    /**
+     * Counts the experience listings visible on the public web: `PUBLISHED` and not
+     * deleted. The same predicate as `findPublicFilterOptions` and the public
+     * reads (HOS-3217 D-9); coverage is already inside that state because losing
+     * it moves the listing out of `PUBLISHED`.
+     *
+     * @param tx - Optional transaction client.
+     * @returns The number of published listings.
+     */
+    async countPublished(tx?: DrizzleClient): Promise<number> {
+        const db = this.getClient(tx);
+        const rows = await db
+            .select({ total: count() })
+            .from(experiences)
+            .where(
+                and(
+                    isNull(experiences.deletedAt),
+                    eq(experiences.publicationStatus, PublicationStatusEnum.PUBLISHED)
+                )
+            );
+        return Number(rows[0]?.total ?? 0);
     }
 
     /**

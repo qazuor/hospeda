@@ -187,6 +187,7 @@
         "NO_AVAILABILITY": "There is no longer room that night for that many people.",
         "INVALID_TRANSITION": "That booking already changed status. Refresh the list.",
         "TOO_LATE_TO_CANCEL": "It can no longer be cancelled: arrival is less than 2 hours away.",
+        "TOO_EARLY_TO_MARK": "Attendance cannot be marked yet: it opens on the day of the booking.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "This venue does not offer that type of booking.",
         "OUTSIDE_BOOKING_WINDOW": "That date is outside the allowed range (from 2 hours from now up to 60 days).",
         "RESERVATIONS_DISABLED": "This venue is not taking bookings right now.",
@@ -201,7 +202,18 @@
         "GROUP_CLOSED": "This link is no longer available.",
         "BIRTHDAY_NOT_AVAILABLE": "This venue has no birthday benefit available.",
         "BIRTHDAY_MIN_PARTY": "The birthday benefit needs a bigger group. Untick “It's my birthday” or add people.",
-        "BIRTHDAY_DAY_NOT_VALID": "The birthday benefit does not apply that day."
+        "BIRTHDAY_DAY_NOT_VALID": "The birthday benefit does not apply that day.",
+        "ACT_AS_FORBIDDEN": "This action is not available while you are in someone else's account.",
+        "ACT_AS_CONFIRMATION_REQUIRED": "Confirm the action to do it on the client's behalf.",
+        "ACCOUNT_UNCLAIMED": "The customer has not activated the account yet.",
+        "ACCOUNT_EXISTS": "That email already has an account. Request access instead of creating it.",
+        "ACCOUNT_ALREADY_CLAIMED": "The customer already activated the account.",
+        "LISTING_INCOMPLETE": "One listing is incomplete. Complete it or take it off the list.",
+        "ACCOUNT_NOT_FOUND": "That email does not belong to an active account.",
+        "ACCOUNT_IS_OWN": "That person does not need access to their own account.",
+        "ACCOUNT_IS_STAFF": "Team accounts cannot be assigned.",
+        "OPERATOR_NOT_FOUND": "The email of the person who will enter does not belong to an active account.",
+        "OPERATOR_WITHOUT_PERMISSION": "That person is not allowed to enter customer accounts."
     },
     "filters": "Filters",
     "filterChips": {

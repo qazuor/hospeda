@@ -398,6 +398,30 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete mcp.tool.call audit rows older than 12 months; every other audit and security row is untouched (HOS-2335 D-13 owner retention decision).'
     },
     {
+        name: 'unclaimed-account-sweep',
+        displayName: 'Cuentas sin reclamar',
+        category: 'system',
+        schedule: '20 10 * * *',
+        description:
+            'Remind the customer of an account created for them at 30 days without a claim, and remove it with its drafts at 60 (HOS-354).'
+    },
+    {
+        name: 'account-write-audit-retention',
+        displayName: 'Purga del registro de cambios en cuentas',
+        category: 'system',
+        schedule: '50 4 * * *',
+        description:
+            'Hard-delete account.write audit rows older than 12 months; every other family is untouched (HOS-354).'
+    },
+    {
+        name: 'public-stats-snapshot',
+        displayName: 'Snapshot de estadisticas publicas',
+        category: 'system',
+        schedule: '50 2 * * *',
+        description:
+            'Write the daily snapshot behind the public sales stats page (4 scopes x 7 ranges from Umami and the DB, all or nothing; the previous one stays if Umami fails). Runs before entity-views-purge (HOS-3217).'
+    },
+    {
         name: 'session-recording-retention',
         displayName: 'Purga de grabaciones de sesion de Umami',
         category: 'system',

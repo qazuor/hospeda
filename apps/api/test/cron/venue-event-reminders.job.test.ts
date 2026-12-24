@@ -6,6 +6,7 @@
  * Times: Argentina is UTC-3, so 12:05 in Buenos Aires is 15:05Z.
  */
 
+import { canReminderStillBeSent } from '@repo/utils';
 import { describe, expect, it, vi } from 'vitest';
 import { OUTBOX_TEMPLATE_CLASS } from '../../../../packages/notifications/src/services/outbox/email-outbox-suppression';
 import type { CronJobContext } from '../../src/cron/types';
@@ -89,6 +90,7 @@ interface Harness {
     readonly enqueueAndClose: ReturnType<typeof vi.fn>;
     readonly closeSubscription: ReturnType<typeof vi.fn>;
     readonly backfill: ReturnType<typeof vi.fn>;
+    readonly roll: ReturnType<typeof vi.fn>;
     readonly readGate: ReturnType<typeof vi.fn>;
     readonly order: string[];
 }
@@ -120,9 +122,11 @@ function harness(
     });
     const closeSubscription = vi.fn(async () => undefined);
     const backfill = vi.fn(async () => undefined);
+    const roll = vi.fn(async () => undefined);
     const ports: VenueEventReminderPorts = {
         listCandidates: async () => rows,
         backfillRemindForDate: backfill,
+        rollRemindForDate: roll,
         closeSubscription,
         readGate,
         readRecipients: async ({ userIds }) =>
@@ -131,7 +135,7 @@ function harness(
         countRemindersQueuedSince: async () => over.alreadyToday ?? 0,
         enqueueAndClose
     };
-    return { ports, enqueueAndClose, closeSubscription, backfill, readGate, order };
+    return { ports, enqueueAndClose, closeSubscription, backfill, roll, readGate, order };
 }
 
 const AT_1205_DAY21 = new Date('2026-12-21T15:05:00.000Z');
@@ -202,6 +206,82 @@ describe('runVenueEventReminders: when the mail leaves', () => {
         const result = await realRun({ now: new Date('2026-12-21T16:05:00.000Z'), ports: h.ports });
         expect(result.discarded).toBe(1);
         expect(h.enqueueAndClose).not.toHaveBeenCalled();
+    });
+});
+
+describe('runVenueEventReminders: agrees with canReminderStillBeSent (HOS-3207)', () => {
+    const subscribed = new Date('2026-12-10T12:00:00.000Z');
+    const lateSubscribed = new Date('2026-12-21T01:00:00.000Z');
+    it.each([
+        ['10:00:00', '2026-12-20T20:59:00.000Z', subscribed],
+        ['10:00:00', '2026-12-20T21:00:00.000Z', subscribed],
+        ['10:00:00', '2026-12-21T12:59:00.000Z', subscribed],
+        ['10:00:00', '2026-12-21T13:01:00.000Z', subscribed],
+        ['10:00:00', '2026-12-20T22:00:00.000Z', lateSubscribed],
+        ['14:00:00', '2026-12-21T15:05:00.000Z', subscribed],
+        ['22:00:00', '2026-12-21T15:05:00.000Z', subscribed],
+        ['22:00:00', '2026-12-21T15:05:00.000Z', new Date('2026-12-21T15:30:00.000Z')],
+        ['22:00:00', '2026-12-22T00:30:00.000Z', subscribed]
+    ])('start %s, now %s: the job discards exactly what the predicate refuses', async (startTime, nowIso, subscribedAt) => {
+        // Arrange
+        const now = new Date(nowIso);
+        const h = harness([candidate({ startTime, subscribedAt })]);
+
+        // Act
+        const result = await realRun({ now, ports: h.ports });
+        const verdict = canReminderStillBeSent({
+            recurrence: 'once',
+            date: '2026-12-21',
+            weekday: null,
+            startTime,
+            now,
+            subscribedAt,
+            notificationsEntitled: true
+        });
+
+        // Assert
+        expect(result.discarded === 1).toBe(!verdict.sendable);
+    });
+});
+
+describe('runVenueEventReminders: a weekly date too late rolls over (HOS-3207)', () => {
+    // Mondays; 2026-12-21 is a Monday.
+    const weekly = (over: Partial<ReminderCandidate> = {}) =>
+        candidate({ recurrence: 'weekly', eventDate: null, weekday: 1, ...over });
+
+    it.each([
+        ['under 2 h to the start', weekly({ startTime: '13:00:00' })],
+        ['subscribed after the send instant', weekly({ subscribedAt: AT_1205_DAY21 })]
+    ])('%s: moves to next week without closing the row', async (_label, row) => {
+        const h = harness([row]);
+        const result = await realRun({
+            now: new Date('2026-12-21T16:05:00.000Z'),
+            ports: h.ports
+        });
+        expect(h.roll).toHaveBeenCalledWith({
+            subscriptionId: SUB,
+            remindForDate: '2026-12-28'
+        });
+        expect(h.closeSubscription).not.toHaveBeenCalled();
+        expect(h.enqueueAndClose).not.toHaveBeenCalled();
+        expect(result).toMatchObject({ rolled: 1, discarded: 0 });
+    });
+
+    it('sends the rolled subscription for next week when it comes due', async () => {
+        const row = weekly({ remindForDate: '2026-12-28', subscribedAt: AT_1205_DAY21 });
+        const early = harness([row]);
+        await realRun({ now: AT_1205_DAY21, ports: early.ports });
+        expect(early.enqueueAndClose).not.toHaveBeenCalled();
+        expect(early.closeSubscription).not.toHaveBeenCalled();
+
+        const due = harness([row]);
+        const result = await realRun({
+            now: new Date('2026-12-28T15:05:00.000Z'),
+            ports: due.ports
+        });
+        expect(result.processed).toBe(1);
+        const call = due.enqueueAndClose.mock.calls[0]?.[0] as { payload: unknown };
+        expect(call.payload).toMatchObject({ occurrenceDate: '2026-12-28' });
     });
 });
 
@@ -318,6 +398,34 @@ describe('runVenueEventReminders: the plan gate (AC-8)', () => {
 
         const resumed = harness([candidate({ suspendedForDate: null })]);
         expect((await realRun({ now: AT_1205_DAY21, ports: resumed.ports })).processed).toBe(1);
+    });
+
+    it('AC-15: a suspended weekly date that runs out of time closes and never rolls by itself', async () => {
+        // Arrange: Thursday 13:00 local, 1 h before the start, the date still suspended.
+        const h = harness([
+            candidate({
+                recurrence: 'weekly',
+                eventDate: null,
+                weekday: 4,
+                startTime: '13:00:00',
+                remindForDate: '2026-12-24',
+                suspendedForDate: '2026-12-24'
+            })
+        ]);
+
+        // Act
+        const result = await realRun({
+            now: new Date('2026-12-24T15:00:00.000Z'),
+            ports: h.ports
+        });
+
+        // Assert
+        expect(h.roll).not.toHaveBeenCalled();
+        expect(h.closeSubscription).toHaveBeenCalledWith(
+            expect.objectContaining({ subscriptionId: SUB, softDelete: false })
+        );
+        expect(result.rolled).toBe(0);
+        expect(result.discarded).toBe(1);
     });
 
     it('a suspension of ANOTHER date does not block this one', async () => {

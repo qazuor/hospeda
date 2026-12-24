@@ -184,6 +184,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:797"
     },
     {
+        "table": "r_experience_destination",
+        "specTable": "r_experience_destination",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (the destinations the experience is offered in)",
+        "spec": ".specs/HOS-2640-experience-multi-destination/spec.md"
+    },
+    {
         "table": "r_experience_feature",
         "specTable": "r_experience_feature",
         "hangsBy": "fk",
@@ -262,6 +270,14 @@
         "owner": "moderation",
         "inPurged": "closed in the same act, no email; the row is kept",
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:802"
+    },
+    {
+        "table": "listing_preview_link",
+        "specTable": "listing_preview_link",
+        "hangsBy": "entity_type",
+        "owner": "listing owner",
+        "inPurged": "the row is kept; the link answers 404 because the read refuses a purged listing",
+        "spec": ".specs/HOS-354-act-as-account/spec.md"
     },
     {
         "table": "tourist_price_alerts",

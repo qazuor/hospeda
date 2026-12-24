@@ -30,14 +30,32 @@ export const VenueFollowResultSchema = z.object({ following: z.boolean() });
 export type VenueFollowResult = z.infer<typeof VenueFollowResultSchema>;
 
 /** Result of `PUT/DELETE .../events/:eventId/subscription`. */
-export const VenueEventSubscriptionResultSchema = z.object({ subscribed: z.boolean() });
+export const VenueEventSubscriptionResultSchema = z.object({
+    subscribed: z.boolean(),
+    /**
+     * Occurrence day (`YYYY-MM-DD`) the reminder is for (HOS-3207). For a weekly event too
+     * late this week it is the following week. Absent when not subscribed or unknown.
+     */
+    reminderDate: z.string().nullable().optional()
+});
 /** Result of `PUT/DELETE .../events/:eventId/subscription`. */
 export type VenueEventSubscriptionResult = z.infer<typeof VenueEventSubscriptionResultSchema>;
 
 /** Result of `GET .../notification-state`: ONE call per venue page. */
 export const VenueNotificationStateSchema = z.object({
     following: z.boolean(),
-    subscribedEventIds: z.array(IdSchema)
+    subscribedEventIds: z.array(IdSchema),
+    /**
+     * Events the caller subscribed to whose reminder will never be sent (HOS-3207): the
+     * job would discard it. They are NOT in `subscribedEventIds`. Defaults to `[]` so an
+     * older payload still parses.
+     */
+    unsendableEventIds: z.array(IdSchema).default([]),
+    /**
+     * Occurrence day (`YYYY-MM-DD`) of each subscribed event's reminder, keyed by event id
+     * (HOS-3207). Defaults to `{}` so an older payload still parses.
+     */
+    reminderDates: z.record(IdSchema, z.string()).default({})
 });
 /** Result of `GET .../notification-state`. */
 export type VenueNotificationState = z.infer<typeof VenueNotificationStateSchema>;
@@ -96,6 +114,7 @@ export type VenueFollowerSummary = z.infer<typeof VenueFollowerSummarySchema>;
 /** Machine reasons of a refused follow/subscribe. */
 export const VenueNotificationErrorReasonSchema = z.enum([
     'NOTIFICATIONS_NOT_AVAILABLE',
+    'REMINDER_TOO_LATE',
     'VENUE_FOLLOWS_CAP_REACHED',
     'VENUE_EVENT_SUBSCRIPTIONS_CAP_REACHED'
 ]);

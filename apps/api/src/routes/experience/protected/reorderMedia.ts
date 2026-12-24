@@ -41,6 +41,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedReorderExperienceMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/reorder',
     summary: 'Reorder experience listing gallery photos',
     description:

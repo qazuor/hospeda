@@ -46,7 +46,7 @@ covers:
   - "file:apps/web/src/components/venue/VenueGuestListTable.client.tsx"
   - "file:apps/web/src/components/venue/VenueGuestListSignup.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-19"
+reviewedAt: "2026-12-22"
 ---
 
 ## Qué podés hacer
@@ -61,12 +61,12 @@ Vos ves el nombre y cuántas personas van. Nunca ves el email de nadie.
 2. En la misma página, abrí la pestaña «Lista de invitados» y activá la lista del evento.
 3. Cargá el cupo en personas, cuántos minutos antes del comienzo se cierra la lista y el máximo de acompañantes por persona. Tocá «Guardar lista».
 4. Cuando alguien se anota, aparece en la tabla de su fecha. En un evento semanal elegís la fecha que querés ver.
-5. La noche del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una anotación.
+5. Desde el día del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una reserva.
 6. Para llevar la lista a la puerta, tocá «Exportar CSV».
 
 ## Qué esperar
 
-- El cupo cuenta personas, no anotaciones: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.
+- El cupo cuenta personas, no reservas: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.
 - La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».
 - Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.
 - La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.
@@ -80,7 +80,7 @@ Vos ves el nombre y cuántas personas van. Nunca ves el email de nadie.
 
 - Ver el email o el teléfono de quien se anota: nunca se muestran, ni en la tabla ni en el archivo exportado.
 - Que el sistema marque ausencias solo: «No vino» lo marcás vos.
-- Un código QR para la puerta: por ahora cada anotación tiene un código corto de texto.
+- Un código QR para la puerta: por ahora cada reserva tiene un código corto de texto.
 - Que una lista siga abierta si tu plan deja de incluir la función: podés ver y exportar lo que ya se anotó y marcar asistencia, pero no abrir listas nuevas ni subir el cupo.
 
 ## Problemas comunes
@@ -99,4 +99,4 @@ El cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo, sumá
 
 ### Desactivé la lista y avisó a las personas {#desactivar}
 
-Es lo esperado: al desactivar una lista se cancelan las anotaciones activas y cada persona recibe un email. No se puede deshacer.
+Es lo esperado: al desactivar una lista se cancelan las reservas activas y cada persona recibe un email. No se puede deshacer.

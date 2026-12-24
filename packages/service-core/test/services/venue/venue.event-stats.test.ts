@@ -9,7 +9,7 @@
 
 import type { VenueModel } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEventFindAll = vi.fn();
 const mockGetEventStats = vi.fn();
@@ -70,10 +70,19 @@ const event2 = {
 };
 
 beforeEach(() => {
+    // `isPast` is computed against the real clock, and `event1` is a one-off
+    // dated 2026-12-20. Pin "now" before that date so the fixture does not
+    // expire with the calendar (it did on 2026-12-21).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T12:00:00-03:00'));
     vi.clearAllMocks();
     venueModel.findById.mockResolvedValue({ id: VENUE_ID, deletedAt: null });
     mockEventFindAll.mockResolvedValue({ items: [event1, event2] });
     mockGetEventStats.mockResolvedValue([]);
+});
+
+afterEach(() => {
+    vi.useRealTimers();
 });
 
 describe('getVenueEventStats', () => {

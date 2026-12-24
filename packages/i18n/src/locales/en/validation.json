@@ -3026,6 +3026,11 @@
         "required": "El exchange rates es obligatorio"
     },
     "experience": {
+        "additionalDestinationIds": {
+            "duplicated": "Additional destinations cannot be repeated",
+            "invalidUuid": "The additional destination ID must be a valid UUID",
+            "tooMany": "An experience can have at most 4 additional destinations (5 in total with the primary one)"
+        },
         "amenityIds": {
             "invalidUuid": "El ID de servicio debe ser un UUID válido"
         },
@@ -3041,6 +3046,11 @@
             },
             "success": {
                 "required": "El resultado exitoso es obligatorio"
+            }
+        },
+        "departure": {
+            "startsAt": {
+                "past": "A departure cannot be created with a past date"
             }
         },
         "durationMinutes": {
@@ -3900,11 +3910,13 @@
             "required": "El título es obligatorio"
         },
         "validFrom": {
+            "invalidYear": "The start date has an invalid year (use 4 digits)",
             "required": "La fecha de inicio es obligatoria"
         },
         "validUntil": {
             "beforeValidFrom": "The end date must be after the start date",
-            "invalid": "La fecha de fin no es válida"
+            "invalid": "La fecha de fin no es válida",
+            "invalidYear": "The end date has an invalid year (use 4 digits)"
         },
         "window": {
             "duplicateWeekday": "Do not repeat days in the weekly window",
@@ -5574,6 +5586,11 @@
         },
         "validWeekdays": {
             "invalid": "The days are not valid: choose between 1 and 7 different days"
+        }
+    },
+    "accountAccess": {
+        "target": {
+            "exactlyOne": "Give the account by access or by email, not both."
         }
     }
 }

@@ -11,6 +11,7 @@ import {
 } from '@repo/schemas';
 import { EventService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { updateWithStaffSeoI18n } from '../../../services/translation/staff-seo-i18n-pairs';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -40,9 +41,16 @@ export const adminUpdateEventRoute = createAdminRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const { id } = params;
-        const data = body as EventUpdateInput;
 
-        const result = await eventService.update(actor, id as string, data);
+        // HOS-3199 / HOS-3201: a SeoEditor `seoI18n` edit is merged into the
+        // stored value and recorded as MANUAL pairs in the update's transaction.
+        const result = await updateWithStaffSeoI18n({
+            entityType: 'event',
+            entityId: id as string,
+            body,
+            update: ({ data, ctx: txCtx }) =>
+                eventService.update(actor, id as string, data as EventUpdateInput, txCtx)
+        });
 
         if (result.error) {
             // HOS-3086: `reason` is forwarded so a refused succession link reaches

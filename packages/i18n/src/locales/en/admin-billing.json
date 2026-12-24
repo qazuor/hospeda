@@ -2141,7 +2141,8 @@
             "owner": "Account owner",
             "admin": "Administrator",
             "job": "Automated job",
-            "provider": "Payment provider"
+            "provider": "Payment provider",
+            "delegate": "Staff, from the owner's account"
         },
         "outcomes": {
             "OPENED": "Mark opened",

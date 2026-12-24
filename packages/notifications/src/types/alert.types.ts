@@ -51,18 +51,6 @@ export type PriceDropMatch = (
     currency: string | undefined;
 };
 
-/** Translated copy supplied by the API when the digest contains experience alerts. */
-export interface ExperienceDigestCopy {
-    readonly heading: string;
-    readonly sectionTitle: string;
-    readonly previousPrice: string;
-    readonly currentPrice: string;
-    readonly dropPercent: string;
-    readonly cta: string;
-    readonly manageAlerts: string;
-    readonly footer: string;
-}
-
 /**
  * A single promo-offer match produced by `PromoOfferEvaluator.evaluatePromoOffers()`
  * in `@repo/service-core` (SPEC-286 T-012, not yet implemented at the time of
@@ -102,7 +90,6 @@ export interface AlertDigestPayload {
     locale: string;
     /** Price-drop matches for this user in the evaluation window. */
     priceDrop: PriceDropMatch[];
-    experienceCopy?: ExperienceDigestCopy;
     /** Promo-offer matches for this user in the evaluation window. */
     promoOffers: PromoOfferMatch[];
 }

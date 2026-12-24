@@ -164,6 +164,669 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5443
+    {
+        id: '2026-12-23-notify-me-only-when-it-can-arrive',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: '«Avisame» aparece solo cuando el aviso te puede llegar',
+            en: '«Notify me» only appears when the reminder can reach you',
+            pt: '«Me avise» só aparece quando o aviso pode chegar'
+        },
+        body: {
+            es: 'Si ya es muy tarde para recordarte un evento, la ficha del local te lo dice en lugar de ofrecerte «Avisame», y un aviso que ya no se va a poder enviar deja de mostrarse como «Te avisamos». Tampoco aparece en los locales que no envían avisos.',
+            en: "If it is too late to remind you about an event, the venue's page tells you so instead of offering «Notify me», and a reminder that can no longer be sent stops showing as «We'll notify you». It does not appear for venues that do not send reminders either.",
+            pt: 'Se já for tarde demais para lembrar você de um evento, a página do local avisa em vez de oferecer «Me avise», e um aviso que não poderá mais ser enviado deixa de aparecer como «Vamos te avisar». Ele também não aparece nos locais que não enviam avisos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5464
+    {
+        id: '2026-12-24-addons-you-no-longer-need',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Te mostramos los complementos que ya no te sirven',
+            en: 'We show you the add-ons you no longer need',
+            pt: 'Mostramos os complementos que você não precisa mais'
+        },
+        body: {
+            es: 'En Mi cuenta → Complementos aparece «Complementos que ya no te sirven»: los packs que tu plan ya incluye o que tu rubro no usa, cada uno con su motivo y un botón para darlo de baja. No cancelamos nada solos: vos decidís.',
+            en: 'In My account → Add-ons you now see «Add-ons that no longer help you»: the packs your plan already includes or your business type does not use, each with its reason and a button to withdraw it. We never cancel anything on our own: it is your call.',
+            pt: 'Em Minha conta → Complementos aparece «Complementos que você não precisa mais»: os pacotes que seu plano já inclui ou que seu ramo não usa, cada um com o motivo e um botão para cancelá-lo. Não cancelamos nada sozinhos: a decisão é sua.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5460
+    {
+        id: '2026-12-24-destination-hard-delete-ok',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Borrar un destino definitivamente ya responde bien',
+            en: 'Permanently deleting a destination now responds correctly',
+            pt: 'Excluir um destino definitivamente agora responde corretamente'
+        },
+        body: {
+            es: 'Al borrar un destino de forma permanente desde el admin, ahora te avisa que salió bien. Antes mostraba un error aunque el destino sí se borraba. También se arreglaron restaurar y el borrado normal.',
+            en: 'When you permanently delete a destination from the admin, it now confirms success. Before, it showed an error even though the destination was deleted. Restoring and regular deletion were fixed too.',
+            pt: 'Ao excluir um destino definitivamente pelo admin, agora ele confirma que deu certo. Antes mostrava um erro mesmo com o destino excluído. Restaurar e a exclusão normal também foram corrigidos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5462
+    {
+        id: '2026-12-24-admin-translation-cost-tracked',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'El costo de traducir contenido ahora se ve',
+            en: 'The cost of translating content is now visible',
+            pt: 'O custo de traduzir conteúdo agora fica visível'
+        },
+        body: {
+            es: '«Traducir ahora» y el lote de traducción con IA desde el admin registran su uso de IA y el costo estimado, así que se ven en las estadísticas de uso de IA. Las traducciones del staff no consumen la cuota de los dueños.',
+            en: '"Translate now" and the AI translation batch from the admin now record their AI usage and estimated cost, so they show up in the AI usage stats. Staff translations do not use owners\' quota.',
+            pt: '«Traduzir agora» e o lote de tradução com IA pelo admin agora registram seu uso de IA e o custo estimado, aparecendo nas estatísticas de uso de IA. As traduções da equipe não consomem a cota dos donos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5461
+    {
+        id: '2026-12-24-seo-description-in-page-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Las descripciones para buscadores ahora van en tu idioma',
+            en: 'Search engine descriptions now match your language',
+            pt: 'As descrições para buscadores agora vêm no seu idioma'
+        },
+        body: {
+            es: 'En las páginas en inglés y portugués de alojamientos, destinos, eventos y notas que todavía no están traducidos, la descripción que ven los buscadores y que aparece al compartir un link ahora está en el idioma de la página y no en español.',
+            en: 'On English and Portuguese pages of listings, destinations, events and articles that are not translated yet, the description shown in search engines and when sharing links is now in the page language instead of Spanish.',
+            pt: 'Nas páginas em inglês e português de hospedagens, destinos, eventos e artigos ainda não traduzidos, a descrição exibida nos buscadores e ao compartilhar links agora está no idioma da página, e não em espanhol.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5463
+    {
+        id: '2026-12-24-curated-content-wording-fixes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Ajustamos la redacción de notas y de Concepción del Uruguay',
+            en: 'We fixed the wording of articles and Concepción del Uruguay',
+            pt: 'Ajustamos a redação de artigos e de Concepción del Uruguay'
+        },
+        body: {
+            es: 'Las notas de viaje ya no llaman «pueblos» a las localidades de la región. Y la página de Concepción del Uruguay ahora cuenta que fue capital de Entre Ríos entre 1860 y 1883, en lugar de decir que fue la «primera capital».',
+            en: 'Travel articles no longer call the region\'s localities "villages". The Concepción del Uruguay page now says it was capital of Entre Ríos between 1860 and 1883, instead of calling it the "first capital".',
+            pt: 'Os artigos de viagem não chamam mais as localidades da região de «povoados». A página de Concepción del Uruguay agora diz que foi capital de Entre Ríos entre 1860 e 1883, em vez de «primeira capital».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5393
+    {
+        id: '2026-12-21-guest-list-mail-says-reservation',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        roles: ['USER'],
+        title: {
+            es: 'Tu lugar en la lista de invitados ahora es una reserva',
+            en: 'Your spot on a guest list is now called a reservation',
+            pt: 'Sua vaga na lista de convidados agora é uma reserva'
+        },
+        body: {
+            es: 'Cuando te sumás a la lista de invitados de un evento de un local, el mail de confirmación y la página «Mis reservas» hablan de tu reserva, en tu idioma.',
+            en: "When you join a venue event's guest list, the confirmation email and the «My reservations» page now talk about your reservation, in your language.",
+            pt: 'Quando você entra na lista de convidados de um evento de um local, o e-mail de confirmação e a página «Minhas reservas» falam da sua reserva, no seu idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5388
+    {
+        id: '2026-12-20-video-link-error-says-why',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Te decimos por qué no se pudo guardar un video',
+            en: 'We tell you why a video could not be saved',
+            pt: 'Dizemos por que um vídeo não pôde ser salvo'
+        },
+        body: {
+            es: 'Si pegás un link de video de un sitio que no aceptamos, el editor de fotos te lo avisa junto al campo: solo se aceptan links de YouTube, Vimeo o Dailymotion.',
+            en: 'If you paste a video link from a site we do not accept, the photo editor tells you right next to the field: only YouTube, Vimeo or Dailymotion links are accepted.',
+            pt: 'Se você colar um link de vídeo de um site que não aceitamos, o editor de fotos avisa ao lado do campo: apenas links do YouTube, Vimeo ou Dailymotion são aceitos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5435
+    {
+        id: '2026-12-22-price-alerts-email-in-your-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        roles: ['USER'],
+        title: {
+            es: 'El resumen de alertas de precio llega en tu idioma',
+            en: 'Your price alert summary now arrives in your language',
+            pt: 'O resumo de alertas de preço agora chega no seu idioma'
+        },
+        body: {
+            es: 'El mail con las bajas de precio de tus alojamientos guardados ahora llega en español, inglés o portugués, según el idioma de tu cuenta. El link «Administrar mis alertas» te lleva a la página en ese mismo idioma.',
+            en: 'The email with price drops on your saved accommodations now arrives in Spanish, English or Portuguese, matching your account language. The «Manage my alerts» link opens the page in that same language.',
+            pt: 'O e-mail com as quedas de preço dos seus alojamentos salvos agora chega em espanhol, inglês ou português, conforme o idioma da sua conta. O link «Gerenciar meus alertas» abre a página nesse mesmo idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5440
+    {
+        id: '2026-12-22-newsletter-blocks-without-repeats',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        title: {
+            es: 'El newsletter ya no repite contenido entre bloques',
+            en: 'The newsletter no longer repeats content across blocks',
+            pt: 'A newsletter não repete mais conteúdo entre blocos'
+        },
+        body: {
+            es: 'Si una experiencia, un local u otro contenido ya aparece en un bloque de la campaña, los bloques siguientes lo saltean y se completan con los próximos de su lista. Un bloque que queda vacío no se muestra.',
+            en: 'If an experience, venue or other item already appears in one block of the campaign, the following blocks skip it and fill up with the next ones on their list. A block left empty is not shown.',
+            pt: 'Se uma experiência, um local ou outro conteúdo já aparece em um bloco da campanha, os blocos seguintes o pulam e se completam com os próximos da sua lista. Um bloco que fica vazio não é exibido.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5446
+    {
+        id: '2026-12-23-plans-tables-clearer-and-translated',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Tablas de planes más claras y en tu idioma',
+            en: 'Clearer plan tables, in your language',
+            pt: 'Tabelas de planos mais claras e no seu idioma'
+        },
+        body: {
+            es: 'Los planes con un límite ilimitado ya no ofrecen ampliarlo con un complemento, y el sello verificado de locales y experiencias se nombra igual en las tarjetas y en la tabla. Además, la opción «Repetir tour» de tus preferencias ya sale en inglés y portugués.',
+            en: 'Plans with an unlimited limit no longer offer to extend it with an add-on, and the verified badge for venues and experiences has the same name on the cards and in the table. The «Repeat tour» option in your preferences now also appears in English and Portuguese.',
+            pt: 'Os planos com limite ilimitado não oferecem mais ampliá-lo com um complemento, e o selo verificado de locais e experiências tem o mesmo nome nos cartões e na tabela. Além disso, a opção «Repetir tour» das suas preferências agora aparece em inglês e português.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5413
+    {
+        id: '2026-12-21-badge-image-download',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Descargá la imagen de tu badge para ponerla en tu web',
+            en: 'Download your badge image to put it on your website',
+            pt: 'Baixe a imagem do seu badge para colocá-la no seu site'
+        },
+        body: {
+            es: 'En «Badge para tu web» ahora tenés un botón «Descargar imagen» que baja el PNG del color y el tamaño que elegiste. Las instrucciones para Wix y otros armadores de sitios te piden usar ese botón, subir la imagen y ponerle el enlace, así el link cuenta en tu propia página.',
+            en: 'On the «Badge for your website» page there is now a «Download image» button that downloads the PNG of the color and size you chose. The instructions for Wix and other site builders now tell you to use that button, upload the image and put the link on it, so the link counts on your own page.',
+            pt: 'Em «Badge para o seu site» agora há um botão «Baixar imagem» que baixa o PNG da cor e do tamanho que você escolheu. As instruções para Wix e outros construtores de sites agora pedem para usar esse botão, enviar a imagem e colocar o link nela, assim o link conta na sua própria página.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5408
+    {
+        id: '2026-12-21-badge-for-owner-websites',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Sumá el badge «Encontranos en Hospeda» a tu web',
+            en: 'Add the «Find us on Hospeda» badge to your website',
+            pt: 'Adicione o badge «Encontre-nos na Hospeda» ao seu site'
+        },
+        body: {
+            es: 'Cada ficha (alojamiento, comercio o experiencia) tiene ahora la página «Badge para tu web», enlazada desde su hub. Elegís el color (claro u oscuro) y el tamaño (chico, mediano o grande), mirás la vista previa y copiás con un botón el código HTML. Quien lo toca llega a tu ficha, y tu web suma un enlace a ella. Hay instrucciones para WordPress, Wix y otras webs, y si la ficha no está publicada, la página te pide publicarla primero.',
+            en: 'Every listing (accommodation, business or experience) now has a «Badge for your website» page, linked from its hub. You pick the color (light or dark) and the size (small, medium or large), see a preview and copy the HTML code with one button. Whoever taps it lands on your listing, and your website gains a link to it. There are instructions for WordPress, Wix and other sites, and if the listing is not published, the page asks you to publish it first.',
+            pt: 'Cada anúncio (hospedagem, comércio ou experiência) agora tem a página «Badge para o seu site», ligada a partir do seu hub. Você escolhe a cor (clara ou escura) e o tamanho (pequeno, médio ou grande), vê a pré-visualização e copia o código HTML com um botão. Quem tocar nele chega ao seu anúncio, e o seu site ganha um link para ele. Há instruções para WordPress, Wix e outros sites, e se o anúncio não estiver publicado, a página pede para publicá-lo primeiro.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5365
+    {
+        id: '2026-12-19-accommodation-extra-one-listing',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Sumá un solo alojamiento extra a tu plan',
+            en: 'Add just one extra accommodation to your plan',
+            pt: 'Adicione apenas uma hospedagem extra ao seu plano'
+        },
+        body: {
+            es: 'En Complementos ahora podés sumar de a un alojamiento más, sin tener que comprar el pack de cinco. Se renueva cada mes junto con tu suscripción.',
+            en: 'In Add-ons you can now add one more accommodation at a time, without having to buy the pack of five. It renews every month along with your subscription.',
+            pt: 'Em Complementos, agora você pode adicionar uma hospedagem de cada vez, sem precisar comprar o pacote de cinco. Ele é renovado todos os meses junto com a sua assinatura.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5421
+    {
+        id: '2026-12-22-emails-and-preferences-in-your-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Correos y preferencias completos en tu idioma',
+            en: 'Emails and preferences fully in your language',
+            pt: 'E-mails e preferências totalmente no seu idioma'
+        },
+        body: {
+            es: 'Si usás Hospeda en inglés o portugués, el pie de los correos y las ayudas de tus preferencias ya salen en tu idioma. Además, la página para dejar de recibir avisos de un evento dice lo mismo que el correo.',
+            en: 'If you use Hospeda in English or Portuguese, the footer of our emails and the help texts in your preferences now appear in your language. The page to stop receiving notices about an event also says the same as the email.',
+            pt: 'Se você usa a Hospeda em inglês ou português, o rodapé dos e-mails e os textos de ajuda das suas preferências agora aparecem no seu idioma. A página para deixar de receber avisos de um evento também diz o mesmo que o e-mail.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5406
+    {
+        id: '2026-12-21-plan-prices-for-search-engines',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Los precios de los planes, visibles para los buscadores',
+            en: 'Plan prices are now visible to search engines',
+            pt: 'Os preços dos planos agora são visíveis para os buscadores'
+        },
+        body: {
+            es: 'Las páginas de planes (anfitriones, comer y salir, experiencias y turistas) ahora publican el precio de cada plan pago para los buscadores, leído siempre del catálogo vigente.',
+            en: 'The plans pages (hosts, eat and drink, experiences and tourists) now publish the price of each paid plan for search engines, always read from the current catalog.',
+            pt: 'As páginas de planos (anfitriões, comer e sair, experiências e turistas) agora publicam o preço de cada plano pago para os buscadores, sempre lido do catálogo vigente.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5412
+    {
+        id: '2026-12-21-plan-prices-monthly-annual-offers',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Precio mensual y anual de cada plan, por separado para los buscadores',
+            en: 'Monthly and annual plan prices listed separately for search engines',
+            pt: 'Preço mensal e anual de cada plano, separados para os buscadores'
+        },
+        body: {
+            es: 'Cada plan pago ahora informa su precio mensual y su precio anual como ofertas distintas, así los buscadores pueden mostrar cada opción por separado.',
+            en: 'Each paid plan now reports its monthly price and its annual price as separate offers, so search engines can show each option on its own.',
+            pt: 'Cada plano pago agora informa seu preço mensal e seu preço anual como ofertas distintas, para que os buscadores possam mostrar cada opção separadamente.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5415
+    {
+        id: '2026-12-22-travel-guides-facts-corrected',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Datos corregidos en las guías de viaje',
+            en: 'Facts corrected in the travel guides',
+            pt: 'Dados corrigidos nos guias de viagem'
+        },
+        body: {
+            es: 'Revisamos las guías de viaje y sacamos datos falsos o dudosos. Por ejemplo, la citricultura ya no se ubica en Chajarí y se eliminó la frase de «la cocina más grande del mundo».',
+            en: 'We reviewed the travel guides and removed false or doubtful facts. For example, citrus farming is no longer placed in Chajarí and the «biggest kitchen in the world» claim is gone.',
+            pt: 'Revisamos os guias de viagem e retiramos dados falsos ou duvidosos. Por exemplo, a citricultura deixou de ser situada em Chajarí e a frase «a maior cozinha do mundo» foi removida.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5430
+    {
+        id: '2026-12-22-travel-guides-claims-reviewed',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Más precisión en las guías: títulos, fiestas y vuelos',
+            en: 'More accuracy in the guides: titles, festivals and flights',
+            pt: 'Mais precisão nos guias: títulos, festas e voos'
+        },
+        body: {
+            es: 'Seguimos corrigiendo las guías: Concepción del Uruguay ya no figura como «capital de la Confederación», se quitó una fiesta nacional de los cítricos que no existe y se aclararon los datos sobre vuelos chárter.',
+            en: 'We kept fixing the guides: Concepción del Uruguay is no longer called «capital of the Confederation», a non-existent national citrus festival was removed and the charter flight details were clarified.',
+            pt: 'Continuamos corrigindo os guias: Concepción del Uruguay deixou de ser chamada de «capital da Confederação», foi removida uma festa nacional dos cítricos que não existe e os dados sobre voos fretados foram esclarecidos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5409
+    {
+        id: '2026-12-21-hidden-destinations-not-found',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Los destinos ocultos o en revisión ya no aparecen en el sitio',
+            en: 'Hidden or in-review destinations no longer show up on the site',
+            pt: 'Os destinos ocultos ou em revisão não aparecem mais no site'
+        },
+        body: {
+            es: 'Los destinos que están pendientes de revisión u ocultos, o que dependen de un departamento oculto, dejaron de mostrarse en todo el sitio. Si alguien entra a su dirección, ve que no se encuentra.',
+            en: 'Destinations that are pending review or hidden, or that belong to a hidden department, no longer appear anywhere on the site. Anyone opening their address sees a not found page.',
+            pt: 'Os destinos que estão pendentes de revisão ou ocultos, ou que pertencem a um departamento oculto, deixaram de aparecer em todo o site. Quem abrir o endereço vê que a página não foi encontrada.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5417
+    {
+        id: '2026-12-22-assistant-skips-hidden-destinations',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'El asistente de búsqueda no sugiere destinos ocultos',
+            en: 'The search assistant no longer suggests hidden destinations',
+            pt: 'O assistente de busca não sugere destinos ocultos'
+        },
+        body: {
+            es: 'El asistente de búsqueda con IA ya no recomienda destinos que están pendientes de revisión u ocultos.',
+            en: 'The AI search assistant no longer recommends destinations that are pending review or hidden.',
+            pt: 'O assistente de busca com IA não recomenda mais destinos que estão pendentes de revisão ou ocultos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5410
+    {
+        id: '2026-12-21-seo-per-language-admin',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'SEO propio por idioma en destinos, eventos y notas',
+            en: 'Own SEO per language for destinations, events and posts',
+            pt: 'SEO próprio por idioma em destinos, eventos e posts'
+        },
+        body: {
+            es: 'En el panel, los destinos, eventos y notas tienen título y descripción SEO por idioma, con pestañas ES, EN y PT en el editor de SEO. Las páginas en inglés y portugués usan esos textos.',
+            en: 'In the admin, destinations, events and posts have an SEO title and description per language, with ES, EN and PT tabs in the SEO editor. The English and Portuguese pages use those texts.',
+            pt: 'No painel, destinos, eventos e posts têm título e descrição de SEO por idioma, com abas ES, EN e PT no editor de SEO. As páginas em inglês e português usam esses textos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5432
+    {
+        id: '2026-12-22-seo-editor-keeps-other-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Guardar el SEO en un idioma ya no pisa el otro',
+            en: 'Saving SEO in one language no longer overwrites the other',
+            pt: 'Salvar o SEO em um idioma não sobrescreve mais o outro'
+        },
+        body: {
+            es: 'Al guardar el editor de SEO en un idioma, el otro idioma ya no se pisa ni queda congelado. El SEO manual ahora se guarda junto con el contenido.',
+            en: 'Saving the SEO editor in one language no longer overwrites or freezes the other language. Manual SEO is now saved together with the content.',
+            pt: 'Ao salvar o editor de SEO em um idioma, o outro idioma não é mais sobrescrito nem fica congelado. O SEO manual agora é salvo junto com o conteúdo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5425
+    {
+        id: '2026-12-22-translate-now-includes-seo',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: '«Traducir ahora» también traduce el título y la descripción SEO',
+            en: '«Translate now» also translates the SEO title and description',
+            pt: '«Traduzir agora» também traduz o título e a descrição de SEO'
+        },
+        body: {
+            es: 'El botón «Traducir ahora» y la traducción masiva ahora traducen también el título y la descripción SEO al inglés y al portugués, respetando los límites de largo.',
+            en: 'The «Traducir ahora» button and the bulk translation now also translate the SEO title and description into English and Portuguese, within length limits.',
+            pt: 'O botão «Traducir ahora» e a tradução em massa agora também traduzem o título e a descrição de SEO para inglês e português, respeitando os limites de tamanho.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5431
+    {
+        id: '2026-12-22-ai-seo-refreshes-manual-kept',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'El SEO traducido por IA se actualiza y el manual se respeta',
+            en: 'AI-translated SEO refreshes and manual SEO is kept',
+            pt: 'O SEO traduzido por IA é atualizado e o manual é respeitado'
+        },
+        body: {
+            es: 'Cuando cambia el texto en español, el SEO traducido por IA se actualiza solo. Lo que escribas a mano en el editor queda como manual y la IA nunca lo pisa.',
+            en: 'When the Spanish text changes, the AI-translated SEO refreshes on its own. Whatever you write by hand in the editor stays manual and the AI never overwrites it.',
+            pt: 'Quando o texto em espanhol muda, o SEO traduzido por IA é atualizado sozinho. O que você escrever à mão no editor fica como manual e a IA nunca o sobrescreve.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5436
+    {
+        id: '2026-12-22-bulk-translation-retranslates-old-ai',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'La traducción masiva retraduce una vez las traducciones viejas de IA',
+            en: 'Bulk translation re-translates old AI translations once',
+            pt: 'A tradução em massa retraduz uma vez as traduções antigas de IA'
+        },
+        body: {
+            es: 'La traducción masiva vuelve a traducir, una sola vez, las traducciones de IA más antiguas que no tenían huella del texto original. Así quedan sincronizadas de ahora en más.',
+            en: 'The bulk translation re-translates, just once, the older AI translations that had no fingerprint of the source text. From now on they stay in sync.',
+            pt: 'A tradução em massa retraduz, uma única vez, as traduções de IA mais antigas que não tinham impressão digital do texto original. Daqui em diante elas ficam sincronizadas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5416
+    {
+        id: '2026-12-22-accommodation-filter-chips-from-url',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Quitá cada filtro de alojamientos con un solo clic',
+            en: 'Remove each accommodation filter with a single click',
+            pt: 'Remova cada filtro de hospedagens com um só clique'
+        },
+        body: {
+            es: 'Si entrás a los alojamientos con filtros ya aplicados (huéspedes, dormitorios, baños, calificación máxima o moneda), el panel de filtros ahora muestra el contador y un chip por cada uno. Con la × de cada chip lo quitás y la búsqueda se actualiza.',
+            en: 'If you open accommodations with filters already applied (guests, bedrooms, bathrooms, maximum rating or currency), the filter panel now shows the counter and a chip for each one. Use the × on a chip to remove it and the search updates.',
+            pt: 'Se você abrir as hospedagens com filtros já aplicados (hóspedes, quartos, banheiros, avaliação máxima ou moeda), o painel de filtros agora mostra o contador e um chip para cada um. Use o × de cada chip para removê-lo e a busca é atualizada.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5360
+    {
+        id: '2026-12-19-more-accurate-destination-guide-info',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Información más precisa en destinos y guías',
+            en: 'More accurate information on destinations and guides',
+            pt: 'Informações mais precisas em destinos e guias'
+        },
+        body: {
+            es: 'Corregimos datos en notas del blog, eventos y textos de alojamientos. Por ejemplo, la Fiesta Nacional de la Citricultura se hace en Concordia, la de Chajarí es la Provincial, y Liebig ya no figura como «la cocina más grande del mundo».',
+            en: 'We fixed details in blog posts, events and accommodation texts. For example, the National Citrus Festival takes place in Concordia, the one in Chajarí is the Provincial one, and Liebig is no longer called «the biggest kitchen in the world».',
+            pt: 'Corrigimos dados em posts do blog, eventos e textos de hospedagens. Por exemplo, a Festa Nacional da Citricultura acontece em Concordia, a de Chajarí é a Provincial, e Liebig deixou de ser chamada de «a maior cozinha do mundo».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5366
+    {
+        id: '2026-12-19-main-destinations-guides-events-translated',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Destinos, guías y eventos principales, en portugués e inglés',
+            en: 'Main destinations, guides and events in Portuguese and English',
+            pt: 'Principais destinos, guias e eventos em português e inglês'
+        },
+        body: {
+            es: 'Los destinos principales (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain y Concepción del Uruguay), 5 guías de viaje (Cómo llegar a la Costa del Uruguay, Pesca deportiva, Colonias de inmigrantes, Ruta del vino y Parque Nacional El Palmar) y los eventos principales ya están traducidos por completo al portugués y al inglés.',
+            en: 'The main destinations (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain and Concepción del Uruguay), 5 travel guides (How to get to the Uruguay Coast, Sport fishing, Immigrant colonies, Wine route and El Palmar National Park) and the main events are now fully translated into Portuguese and English.',
+            pt: 'Os principais destinos (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain e Concepción del Uruguay), 5 guias de viagem (Como chegar à Costa do Uruguai, Pesca esportiva, Colônias de imigrantes, Rota do vinho e Parque Nacional El Palmar) e os principais eventos já estão totalmente traduzidos para o português e o inglês.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5353, #5369
+    {
+        id: '2026-12-19-entre-rios-departments-pages',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Nuevas páginas para los departamentos de Entre Ríos',
+            en: 'New pages for the departments of Entre Ríos',
+            pt: 'Novas páginas para os departamentos de Entre Ríos'
+        },
+        body: {
+            es: 'Los 10 departamentos reales de Entre Ríos tienen su propia página, con preguntas frecuentes verificadas (distancias, fiestas, termas) y el listado de sus localidades. Además, cada destino muestra en su ruta de navegación el departamento al que pertenece, y la página de Entre Ríos lista todos sus destinos.',
+            en: 'The 10 real departments of Entre Ríos now have their own page, with verified FAQs (distances, festivals, hot springs) and a list of their towns. Each destination also shows its department in the breadcrumb, and the Entre Ríos page lists all its destinations.',
+            pt: 'Os 10 departamentos reais de Entre Ríos agora têm sua própria página, com perguntas frequentes verificadas (distâncias, festas, termas) e a lista de suas localidades. Além disso, cada destino mostra na trilha de navegação o departamento a que pertence, e a página de Entre Ríos lista todos os seus destinos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5370
+    {
+        id: '2026-12-19-single-short-destination-links',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Links de destinos más cortos para compartir',
+            en: 'Shorter destination links to share',
+            pt: 'Links de destinos mais curtos para compartilhar'
+        },
+        body: {
+            es: 'Los links largos de los destinos ahora te llevan a la dirección corta, por ejemplo /es/destinos/chajari/. Cada destino tiene una sola dirección, más limpia para compartir.',
+            en: 'The long destination links now take you to the short address, for example /en/destinos/chajari/. Each destination has a single address, cleaner to share.',
+            pt: 'Os links longos dos destinos agora levam você ao endereço curto, por exemplo /pt/destinos/chajari/. Cada destino tem um único endereço, mais limpo para compartilhar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5382
+    {
+        id: '2026-12-20-content-links-keep-your-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Los links dentro de las guías respetan tu idioma',
+            en: 'Links inside guides keep your language',
+            pt: 'Os links dentro dos guias respeitam o seu idioma'
+        },
+        body: {
+            es: 'Los links dentro de las guías y del contenido te mantienen en el idioma que estás leyendo. El idioma solo cambia cuando usás el selector de idioma.',
+            en: 'Links inside guides and content keep you in the language you are reading. The language only changes when you use the language selector.',
+            pt: 'Os links dentro dos guias e do conteúdo mantêm você no idioma que está lendo. O idioma só muda quando você usa o seletor de idioma.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5383
+    {
+        id: '2026-12-20-presentation-pages-spanish-only',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Las páginas de /presentacion existen solo en español',
+            en: 'The /presentacion pages exist only in Spanish',
+            pt: 'As páginas de /presentacion existem apenas em espanhol'
+        },
+        body: {
+            es: 'Las páginas comerciales de /presentacion están únicamente en español. Si entrás por /en/ o /pt/, te redirigen automáticamente a /es/.',
+            en: 'The /presentacion sales pages exist only in Spanish. If you open them under /en/ or /pt/, you are automatically redirected to /es/.',
+            pt: 'As páginas comerciais de /presentacion existem apenas em espanhol. Se você acessar por /en/ ou /pt/, será redirecionado automaticamente para /es/.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5381, #5384
+    {
+        id: '2026-12-20-venue-event-reminder-email',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        section: 'traveler',
+        title: {
+            es: 'Te avisamos por mail antes de los eventos que guardaste con «Avisame»',
+            en: 'We email you before the events you saved with «Notify me»',
+            pt: 'Avisamos você por e-mail antes dos eventos que salvou com «Avisar-me»'
+        },
+        body: {
+            es: 'Si tocás «Avisame» en un evento de un local de «Comer y salir», te mandamos un recordatorio por mail: el día anterior a las 18:00 si el evento es antes de las 15:00, o el mismo día a las 12:00 si es más tarde. Trae la fecha, la hora, el local, el enlace a la ficha y «Comprar entrada» cuando el evento la tiene. Llega en tu idioma y podés dejar de recibir avisos de ese evento desde el enlace del mail. En los eventos semanales te avisamos solo de la próxima fecha.',
+            en: 'If you tap «Notify me» on an event at an «Eat & go out» venue, we send you a reminder email: the day before at 18:00 if the event is before 15:00, or the same day at 12:00 if it is later. It includes the date, the time, the venue, a link to the listing and «Buy tickets» when the event has one. It arrives in your language, and you can stop receiving notices for that event from the link in the email. For weekly events, we only remind you of the next date.',
+            pt: 'Se você tocar em «Avisar-me» em um evento de um estabelecimento de «Comer e sair», enviamos um lembrete por e-mail: no dia anterior às 18:00 se o evento for antes das 15:00, ou no mesmo dia às 12:00 se for mais tarde. Ele traz a data, o horário, o estabelecimento, o link da ficha e «Comprar ingresso» quando o evento tem um. Chega no seu idioma e você pode parar de receber avisos desse evento pelo link do e-mail. Nos eventos semanais, avisamos apenas da próxima data.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5365
+    {
+        id: '2026-12-19-experience-departures-addons',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EXPERIENCE_OWNER'],
+        section: 'experience',
+        title: {
+            es: 'Publicá salidas con cupo en tus experiencias',
+            en: 'Publish scheduled departures with limited spots for your experiences',
+            pt: 'Publique saídas com vagas limitadas nas suas experiências'
+        },
+        body: {
+            es: 'Con el plan Básico ahora podés contratar el complemento «Salidas con cupo» para publicar salidas programadas con fecha, hora y cupo, hasta 5 salidas próximas. Si ya activaste las salidas, podés sumar «Salidas extra (+5)» para ampliar ese tope de a 5.',
+            en: 'On the Basic plan you can now buy the «Departures with capacity» add-on to publish scheduled departures with a date, time and capacity, up to 5 upcoming departures. Once departures are enabled, you can add «Extra departures (+5)» to raise that cap by 5.',
+            pt: 'No plano Básico, agora você pode contratar o complemento «Saídas com vagas» para publicar saídas programadas com data, horário e vagas, até 5 saídas próximas. Se você já ativou as saídas, pode adicionar «Saídas extras (+5)» para ampliar esse limite de 5 em 5.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5316
+    {
+        id: '2026-12-16-ai-search-results-preview-venues-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'La búsqueda con IA te muestra los primeros resultados',
+            en: 'AI search shows you the first results',
+            pt: 'A busca com IA mostra os primeiros resultados'
+        },
+        body: {
+            es: 'En «Comer y salir» y en «Experiencias», el panel de búsqueda con IA ahora muestra una vista previa de los 3 primeros resultados, con foto, nombre y un dato clave como el tipo o el precio («Desde $ 6.500 por persona»). Con «Ver todos» abrís el listado con los mismos filtros y los mismos primeros resultados, en el mismo orden. Si no hay resultados, el panel te lo dice y te ofrece «Ver todos» o reformular la búsqueda.',
+            en: 'In «Eat and go out» and «Experiences», the AI search panel now shows a preview of the first 3 results, with photo, name and a key fact such as the type or the price («From $ 6,500 per person»). «See all» opens the listing with the same filters and the same first results, in the same order. When there are no results, the panel says so and offers «See all» or to rephrase your search.',
+            pt: 'Em «Comer e sair» e em «Experiências», o painel de busca com IA agora mostra uma prévia dos 3 primeiros resultados, com foto, nome e um dado importante, como o tipo ou o preço («A partir de $ 6.500 por pessoa»). Com «Ver todos» você abre a lista com os mesmos filtros e os mesmos primeiros resultados, na mesma ordem. Se não houver resultados, o painel avisa e oferece «Ver todos» ou reformular a busca.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5342
     {
         id: '2026-12-18-referral-updates-in-my-account',

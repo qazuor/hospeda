@@ -32,6 +32,13 @@ export interface LimitCell {
     readonly kind: 'limit';
     /** Strongly-typed limit key — reads the real value from plan.limits. */
     readonly key: LimitKeyEnum;
+    /**
+     * HOS-3196: when the loaded catalog sells a priced add-on that raises this limit
+     * (`PlanCellSource.addonLimits`), a plan with no cap of its own reads «con complemento»
+     * (`'addon'`), and a plan with a cap keeps its number and gains an add-on mention
+     * (`hasLimitAddon`). Absent or `false` keeps the plain number.
+     */
+    readonly addonOffered?: boolean | undefined;
 }
 export interface EntitlementCell {
     readonly kind: 'entitlement';
@@ -269,6 +276,18 @@ export const OWNER_ROWS: readonly RowConfig[] = [
         status: 'available'
     },
     {
+        // HOS-2262: same row as venue and experience; included in Premium and sold as the
+        // `solo-vip` add-on for the other tiers (HOS-2706).
+        id: 'vipOnlyPromotions',
+        labelKey: 'billing.comparison.row.vipOnlyPromotions',
+        cell: {
+            kind: 'entitlement',
+            key: EntitlementKeyEnum.VIP_ONLY_PROMOTIONS,
+            addonOffered: true
+        },
+        status: 'available'
+    },
+    {
         id: 'prioritySupport',
         labelKey: 'billing.comparison.row.prioritySupport',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.PRIORITY_SUPPORT },
@@ -358,6 +377,15 @@ export interface PlanCellSource {
      * (HOS-3121). Read from the public plan catalog, never from a map in code.
      */
     readonly addonEntitlements?: readonly string[] | undefined;
+    /**
+     * Limit keys the catalog raises through a priced add-on in the plan's vertical (HOS-3196).
+     * Read from the public plan catalog, never from a map in code.
+     */
+    readonly addonLimits?: readonly string[] | undefined;
+    /** How much a priced add-on adds to each limit key (HOS-3204), from the public catalog. */
+    readonly addonLimitIncrements?: Readonly<Record<string, number>> | undefined;
+    /** Limit keys sold in several add-on amounts (HOS-3204). */
+    readonly addonLimitsWithSeveralIncrements?: readonly string[] | undefined;
 }
 
 /**
@@ -382,7 +410,13 @@ export function resolveCell({
     switch (cell.kind) {
         case 'limit': {
             const val = plan.limits[cell.key];
-            if (typeof val !== 'number') return 'no';
+            if (typeof val !== 'number' || val === 0) {
+                return hasLimitAddon({ cell, plan })
+                    ? 'addon'
+                    : typeof val === 'number'
+                      ? val
+                      : 'no';
+            }
             return isUnlimitedLimit({ value: val }) ? 'unlimited' : val;
         }
         case 'entitlement':
@@ -393,6 +427,28 @@ export function resolveCell({
         case 'all-no':
             return 'no';
     }
+}
+
+/**
+ * Whether a priced add-on raises this limit for this plan (HOS-3196). The catalog decides: the
+ * row must opt in with `addonOffered` and the vertical's catalog must list the limit key, and the plan's own cap must not be unlimited.
+ *
+ * @param params.cell - The row's typed cell definition.
+ * @param params.plan - The plan rendered in this column.
+ * @returns `true` when the table should mention the add-on next to the plan's cap.
+ */
+export function hasLimitAddon({
+    cell,
+    plan
+}: {
+    readonly cell: RowCellDef;
+    readonly plan: PlanCellSource;
+}): boolean {
+    if (cell.kind !== 'limit' || cell.addonOffered !== true) return false;
+    if (plan.addonLimits?.includes(cell.key) !== true) return false;
+    // HOS-3210: an unlimited plan has nothing to extend, so it never offers the add-on.
+    const own = plan.limits[cell.key];
+    return !(typeof own === 'number' && isUnlimitedLimit({ value: own }));
 }
 
 /**
@@ -422,3 +478,22 @@ export const OWNER_GROUPS: readonly GroupConfig[] = [
     { id: 'asOwner', rows: OWNER_ROWS },
     { id: 'aiBusiness', rows: OWNER_AI_ROWS }
 ];
+
+/**
+ * The amount a priced add-on adds to this cell's limit (HOS-3204), when the catalog reports it.
+ *
+ * @param params.cell - The row's typed cell definition.
+ * @param params.plan - The plan rendered in this column.
+ * @returns The positive amount, or `null` when the cell has no add-on or the catalog gave none.
+ */
+export function resolveLimitAddonDelta({
+    cell,
+    plan
+}: {
+    readonly cell: RowCellDef;
+    readonly plan: PlanCellSource;
+}): number | null {
+    if (!hasLimitAddon({ cell, plan }) || cell.kind !== 'limit') return null;
+    const delta = plan.addonLimitIncrements?.[cell.key];
+    return typeof delta === 'number' && delta > 0 ? delta : null;
+}

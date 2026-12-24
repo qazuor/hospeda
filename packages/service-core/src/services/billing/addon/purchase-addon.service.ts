@@ -281,7 +281,14 @@ async function purchaseAddonOnce(
                 },
                 ports
             );
-            if ('reason' in title) return { outcome: 'REFUSED', reason: title.reason };
+            if ('reason' in title)
+                return {
+                    outcome: 'REFUSED',
+                    reason: title.reason,
+                    ...(title.eligibilityReason === undefined
+                        ? {}
+                        : { eligibilityReason: title.eligibilityReason })
+                };
             if (
                 await findIncludesAddonsAnchor({
                     tx,

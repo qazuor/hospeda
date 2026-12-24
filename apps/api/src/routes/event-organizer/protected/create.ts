@@ -23,6 +23,7 @@ const eventOrganizerService = new EventOrganizerService({ logger: apiLogger });
  */
 export const protectedCreateEventOrganizerRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     summary: 'Create event organizer',
     description: 'Creates a new event organizer. Requires EVENT_ORGANIZER_CREATE permission.',

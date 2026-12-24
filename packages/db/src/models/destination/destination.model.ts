@@ -42,6 +42,7 @@ import {
 } from '../../utils/geo.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 import { warnUnknownRelationKeys } from '../../utils/relations-validator.ts';
+import { buildPublicDestinationCondition } from './destination-subtree.ts';
 
 /**
  * Fixed radius, in kilometers, used to resolve "nearby destinations" for the
@@ -780,20 +781,30 @@ export class DestinationModel extends BaseModelImpl<Destination> {
     /**
      * Finds direct children of a destination (one level below).
      * @param parentId - The ID of the parent destination
+     * @param tx - Optional transaction client
+     * @param options - `publicOnly` keeps only children the public can see
+     *   (live, APPROVED + PUBLIC + ACTIVE, no hidden ancestor — HOS-3169).
+     *   Public reads must pass it; admin reads leave it off.
      * @returns Promise resolving to an array of child destinations
      */
-    async findChildren(parentId: string, tx?: DrizzleClient): Promise<Destination[]> {
+    async findChildren(
+        parentId: string,
+        tx?: DrizzleClient,
+        options?: { readonly publicOnly?: boolean }
+    ): Promise<Destination[]> {
         const db = this.getClient(tx);
         try {
+            const whereClauses: SQL<unknown>[] = [
+                eq(destinations.parentDestinationId, parentId),
+                isNull(destinations.deletedAt)
+            ];
+            if (options?.publicOnly) {
+                whereClauses.push(buildPublicDestinationCondition());
+            }
             const results = await db
                 .select()
                 .from(destinations)
-                .where(
-                    and(
-                        eq(destinations.parentDestinationId, parentId),
-                        isNull(destinations.deletedAt)
-                    )
-                )
+                .where(and(...whereClauses))
                 .orderBy(asc(destinations.level), asc(destinations.name));
             logQuery(this.entityName, 'findChildren', { parentId }, results);
             return results as Destination[];
@@ -811,12 +822,19 @@ export class DestinationModel extends BaseModelImpl<Destination> {
     /**
      * Finds all descendants of a destination using materialized pathIds.
      * @param destinationId - The ID of the ancestor destination
-     * @param options - Optional filters: maxDepth (1-10), destinationType
+     * @param options - Optional filters: maxDepth (1-10), destinationType, and
+     *   `publicOnly`, which keeps only descendants the public can see (live,
+     *   APPROVED + PUBLIC + ACTIVE, no hidden ancestor — HOS-3169). Public reads
+     *   must pass it; admin reads leave it off.
      * @returns Promise resolving to an array of descendant destinations ordered by level
      */
     async findDescendants(
         destinationId: string,
-        options?: { maxDepth?: number; destinationType?: DestinationType },
+        options?: {
+            maxDepth?: number;
+            destinationType?: DestinationType;
+            readonly publicOnly?: boolean;
+        },
         tx?: DrizzleClient
     ): Promise<Destination[]> {
         const db = this.getClient(tx);
@@ -841,6 +859,10 @@ export class DestinationModel extends BaseModelImpl<Destination> {
 
             if (options?.destinationType) {
                 whereClauses.push(eq(destinations.destinationType, options.destinationType));
+            }
+
+            if (options?.publicOnly) {
+                whereClauses.push(buildPublicDestinationCondition());
             }
 
             const results = await db
@@ -922,9 +944,9 @@ export class DestinationModel extends BaseModelImpl<Destination> {
      * Both passes are guarded by an explicit `coordinates IS NOT NULL` clause
      * (R-1 — coordinates are optional on `destinations`; a row lacking them
      * is excluded rather than silently ranking via NULL-propagation) and by
-     * the standard public/active visibility filter (mirrors
-     * `resolveDestinationIdFromCity` in `apps/api`'s search-chat handler —
-     * never resolves to a hidden/draft/deleted destination). The anchor
+     * `buildPublicDestinationCondition` (HOS-3188): a destination in
+     * moderation, hidden, draft, inactive, deleted, or under a hidden
+     * ancestor is never suggested. The anchor
      * itself is always excluded from its own "nearby" set.
      *
      * Returns an empty array (not an error) when the anchor destination does
@@ -973,9 +995,10 @@ export class DestinationModel extends BaseModelImpl<Destination> {
             const db = this.getClient(tx);
             const { latExpr, longExpr } = buildJsonbCoordinateExprs(destinations.location);
             const baseWhereClauses: SQL<unknown>[] = [
-                isNull(destinations.deletedAt),
-                eq(destinations.visibility, 'PUBLIC'),
-                eq(destinations.lifecycleState, 'ACTIVE'),
+                // HOS-3188: the same public predicate as every other public
+                // destination read (HOS-3169). Not approved, not public, not
+                // active, deleted, or under a hidden ancestor: never suggested.
+                buildPublicDestinationCondition(),
                 ne(destinations.id, params.destinationId),
                 buildCoordinatesNotNullClause(destinations.location)
             ];

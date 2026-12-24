@@ -21,6 +21,7 @@ const sponsorshipService = new SponsorshipService({ logger: apiLogger });
  */
 export const protectedCreateSponsorshipRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Create sponsorship',
     description: 'Creates a new sponsorship. Requires SPONSORSHIP_CREATE permission.',

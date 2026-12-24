@@ -230,6 +230,7 @@ export const PostPublicSchema = PostSchema.pick({
 
     // SEO (public)
     seo: true,
+    seoI18n: true,
 
     // Tags (public)
     tags: true,
@@ -314,6 +315,7 @@ export const PostProtectedSchema = PostSchema.pick({
     relatedEventId: true,
     visibility: true,
     seo: true,
+    seoI18n: true,
     tags: true,
     postTags: true,
     createdAt: true,

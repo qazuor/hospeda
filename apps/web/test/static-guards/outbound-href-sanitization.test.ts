@@ -82,6 +82,14 @@ const SRC_ROOT = join(__dirname, '../../src');
  * instead.
  */
 const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
+    "components/account-claim/AccountClaim.client.tsx#{buildUrl({ locale, path: 'legal/terminos' })}":
+        'HOS-354: `buildUrl` of a fixed page of this site, opened in a new tab so the claim form is not lost',
+    "components/account-claim/AccountClaim.client.tsx#{buildUrl({ locale, path: 'legal/privacidad' })}":
+        'HOS-354: `buildUrl` of a fixed page of this site, opened in a new tab so the claim form is not lost',
+    "components/account-claim/AccountClaim.client.tsx#{buildListingPreviewUrl({ origin: '', vertical, locale, slug, token: previewToken })}":
+        'HOS-354: `buildListingPreviewUrl` with an empty origin, so always a path of this site: the detail route of a known vertical, an encoded slug and an encoded token',
+    'components/stats/PublicStatsDashboard.client.tsx#{whatsappUrl}':
+        'HOS-3217: composed by the page frontmatter from the `BRAND_WHATSAPP_URL` constant plus an `encodeURIComponent`-ed i18n message; no user or DB value reaches it',
     'pages/[lang]/nosotros/index.astro#{FOUNDER_URL}':
         'HOS-2647: `FOUNDER_URL` is the literal constant `https://qazuor.com` declared in the same page frontmatter (the founder link the owner approved); no user or DB value reaches it',
     'components/listing/contact/ListingContactBlock.astro#{href}':
@@ -215,7 +223,9 @@ const SCHEME_PREDICATE_EXEMPTIONS: Readonly<Record<string, string>> = Object.fre
     'components/host/editor/forms/social-handle.ts':
         'composeSocialUrl — a write-side handle/URL discriminator, not a link gate',
     'lib/api/hosted-video.ts':
-        'HOS-2033: requires https on the API-signed Cloudinary video `src` and `poster` (a media source, never an href)'
+        'HOS-2033: requires https on the API-signed Cloudinary video `src` and `poster` (a media source, never an href)',
+    'lib/analytics/sanitize-tracked-url.ts':
+        'HOS-3216: drops a query param whose VALUE is an absolute URL before analytics sees it — a redaction test, never a link gate'
 });
 
 describe('outbound hrefs — every link off this site goes through the allow-list', () => {

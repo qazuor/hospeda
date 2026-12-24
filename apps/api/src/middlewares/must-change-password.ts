@@ -113,6 +113,13 @@ export function mustChangePasswordGate(): AppMiddleware {
             // explicit 'false' or absent → fall through to normal flow
         }
 
+        // HOS-354: the operator inside this account cannot change its password, and the
+        // customer still meets the gate in their own session.
+        if (c.get('actAs')) {
+            await next();
+            return;
+        }
+
         // ── Real session user ────────────────────────────────────────────────
         // Better Auth sets `c.get('user')` in authMiddleware. The session user
         // object carries `mustChangePassword` when it is declared as an

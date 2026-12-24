@@ -7,6 +7,7 @@ const useVideoSectionMock = vi.hoisted(() => ({
     isDirty: true,
     isSaving: false,
     formError: null as string | null,
+    fieldErrors: {} as Record<number, { url?: string; caption?: string }>,
     addRow: vi.fn(),
     removeRow: vi.fn(),
     setRowField: vi.fn(),

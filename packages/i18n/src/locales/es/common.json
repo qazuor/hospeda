@@ -187,6 +187,7 @@
         "NO_AVAILABILITY": "Ya no hay lugar esa noche para esa cantidad de personas.",
         "INVALID_TRANSITION": "Esa reserva ya cambió de estado. Actualizá la lista.",
         "TOO_LATE_TO_CANCEL": "Ya no se puede cancelar: faltan menos de 2 horas para la llegada.",
+        "TOO_EARLY_TO_MARK": "Todavía no se puede marcar la asistencia: se habilita desde el día de la reserva.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "Este local no ofrece ese tipo de reserva.",
         "OUTSIDE_BOOKING_WINDOW": "Esa fecha está fuera del rango permitido (desde dentro de 2 horas hasta 60 días).",
         "RESERVATIONS_DISABLED": "Este local no está recibiendo reservas por ahora.",
@@ -201,7 +202,18 @@
         "GROUP_CLOSED": "Este link ya no está disponible.",
         "BIRTHDAY_NOT_AVAILABLE": "Este local no tiene un beneficio de cumpleaños disponible.",
         "BIRTHDAY_MIN_PARTY": "El beneficio de cumpleaños necesita un grupo más grande. Desmarcá «Es mi cumpleaños» o sumá personas.",
-        "BIRTHDAY_DAY_NOT_VALID": "El beneficio de cumpleaños no aplica ese día."
+        "BIRTHDAY_DAY_NOT_VALID": "El beneficio de cumpleaños no aplica ese día.",
+        "ACT_AS_FORBIDDEN": "Esta acción no está disponible mientras estás en la cuenta de otra persona.",
+        "ACT_AS_CONFIRMATION_REQUIRED": "Confirmá la acción para hacerla en nombre del cliente.",
+        "ACCOUNT_UNCLAIMED": "El cliente todavía no activó la cuenta.",
+        "ACCOUNT_EXISTS": "Ese email ya tiene una cuenta. Pedí acceso en lugar de crearla.",
+        "ACCOUNT_ALREADY_CLAIMED": "El cliente ya activó la cuenta.",
+        "LISTING_INCOMPLETE": "Hay una ficha incompleta. Completala o sacala de la lista.",
+        "ACCOUNT_NOT_FOUND": "Ese email no corresponde a una cuenta activa.",
+        "ACCOUNT_IS_OWN": "Esa persona no necesita acceso a su propia cuenta.",
+        "ACCOUNT_IS_STAFF": "Las cuentas del equipo no se pueden asignar.",
+        "OPERATOR_NOT_FOUND": "El email de quien va a entrar no corresponde a una cuenta activa.",
+        "OPERATOR_WITHOUT_PERMISSION": "Esa persona no tiene permiso para entrar en cuentas de clientes."
     },
     "filters": "Filtros",
     "filterChips": {

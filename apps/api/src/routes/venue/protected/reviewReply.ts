@@ -41,6 +41,7 @@ const replyPath = '/{venueId}/reviews/{reviewId}/reply';
 /** POST: write the reply. */
 export const protectedCreateVenueReviewReplyRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: replyPath,
     summary: 'Reply to a review of an own venue',
     description:
@@ -62,6 +63,7 @@ export const protectedCreateVenueReviewReplyRoute = createProtectedRoute({
 /** PATCH: edit the live reply. */
 export const protectedEditVenueReviewReplyRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'CONFIRM',
     path: replyPath,
     summary: 'Edit the reply to a review of an own venue',
     description:
@@ -83,6 +85,7 @@ export const protectedEditVenueReviewReplyRoute = createProtectedRoute({
 /** DELETE: soft-delete the live reply. Needs no plan: a downgraded owner can still take it down. */
 export const protectedDeleteVenueReviewReplyRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'CONFIRM',
     path: replyPath,
     summary: 'Delete the reply to a review of an own venue',
     description:

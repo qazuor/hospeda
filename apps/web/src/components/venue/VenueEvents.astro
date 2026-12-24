@@ -33,7 +33,7 @@ import { ExternalLinkIcon } from '@repo/icons';
  *
  * ## Guest list (HOS-2274)
  *
- * Each entry mounts `VenueGuestListSignup` (`client:visible`) when the page
+ * Each entry mounts `VenueGuestListSignup` (`client:idle`) when the page
  * passes `venueId`. The sign-up state (open, full, closed) and the visitor's
  * session are NEVER read here: the page is cached and session-blind
  * (`cacheable-pages-are-session-blind.guard.test.ts`), so the island asks the
@@ -130,10 +130,9 @@ const WEEKDAY_I18N_KEYS = [
 function resolveWhen(event: VenueEvent): string {
     if (event.recurrence === 'weekly' && event.weekday !== null) {
         const dayKey = WEEKDAY_I18N_KEYS[event.weekday] ?? 'monday';
-        const weekdayLabel = t(`venue.detail.openingHours.${dayKey}`, dayKey);
-        return t('venue.detail.venueEvents.weekly', 'Todos los {{weekday}}', {
-            weekday: weekdayLabel
-        });
+        // One full phrase per weekday and locale ("Todos los sábados"): agreement and
+        // case are the translator's, never built by concatenating a day name.
+        return t(`venue.detail.venueEvents.weekly.${dayKey}`, dayKey);
     }
 
     if (event.date) {
@@ -239,12 +238,18 @@ const entries = venueEvents.map((event) => ({
                         venueId={venueId}
                         eventId={event.id}
                         locale={locale}
+                        event={{
+                            recurrence: event.recurrence,
+                            date: event.date,
+                            weekday: event.weekday,
+                            startTime: event.startTime
+                        }}
                         signInHref={signInHref}
                     />
                 )}
                 {venueId && signInHref && (
                     <VenueGuestListSignup
-                        client:visible
+                        client:idle
                         venueId={venueId}
                         event={{
                             id: event.id,

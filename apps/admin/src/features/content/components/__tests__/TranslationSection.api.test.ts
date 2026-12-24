@@ -124,3 +124,114 @@ describe('TranslationSection venue and experience (HOS-2658 AC-30)', () => {
         expect(experiencePage).toMatch(/<TranslationSection\s+entityType="experience"/);
     });
 });
+
+describe('TranslationSection SEO fields (HOS-3189)', () => {
+    it('registers seoTitle and seoDescription for destination, event and post only', () => {
+        for (const entityType of ['destination', 'event', 'post'] as const) {
+            expect(TRANSLATABLE_FIELDS[entityType].slice(-2)).toEqual([
+                'seoTitle',
+                'seoDescription'
+            ]);
+        }
+        for (const entityType of [
+            'accommodation',
+            'pointOfInterest',
+            'venue',
+            'experience'
+        ] as const) {
+            expect(TRANSLATABLE_FIELDS[entityType]).not.toContain('seoTitle');
+        }
+    });
+
+    it('derives the SEO pairs from seoI18n.<locale>.<key> and their meta', () => {
+        // Arrange
+        const entity = {
+            seoI18n: {
+                en: { title: 'Colón, Entre Ríos: beaches, hot springs and more' },
+                pt: {
+                    description:
+                        'Planeje sua viagem a Colón: praias de rio, termas, o parque nacional e mais.'
+                }
+            },
+            translationMeta: {
+                seoTitle: {
+                    en: { autoTranslated: false, translatedAt: '2026-12-21T10:00:00.000Z' }
+                }
+            }
+        };
+
+        // Act
+        const states = deriveTranslationFieldStates({ entityType: 'destination', entity });
+
+        // Assert
+        expect(states.find((state) => state.fieldType === 'seoTitle')).toEqual({
+            fieldType: 'seoTitle',
+            locales: {
+                en: {
+                    value: 'Colón, Entre Ríos: beaches, hot springs and more',
+                    autoTranslated: false,
+                    translatedAt: '2026-12-21T10:00:00.000Z'
+                },
+                pt: { value: '', autoTranslated: false, translatedAt: undefined }
+            }
+        });
+        expect(states.find((state) => state.fieldType === 'seoDescription')).toEqual({
+            fieldType: 'seoDescription',
+            locales: {
+                en: { value: '', autoTranslated: false, translatedAt: undefined },
+                pt: {
+                    value: 'Planeje sua viagem a Colón: praias de rio, termas, o parque nacional e mais.',
+                    autoTranslated: true,
+                    translatedAt: undefined
+                }
+            }
+        });
+    });
+
+    it('renders empty SEO pairs when a Spanish seo exists but nothing is translated', () => {
+        // Act
+        const states = deriveTranslationFieldStates({
+            entityType: 'post',
+            entity: {
+                seo: {
+                    description:
+                        'Una descripción SEO en español con el largo suficiente para el schema.'
+                },
+                seoI18n: null
+            }
+        });
+
+        // Assert
+        expect(states.find((state) => state.fieldType === 'seoDescription')?.locales).toEqual({
+            en: { value: '', autoTranslated: false, translatedAt: undefined },
+            pt: { value: '', autoTranslated: false, translatedAt: undefined }
+        });
+        expect(states.map((state) => state.fieldType)).not.toContain('seoTitle');
+    });
+
+    it('lists no SEO field when there is no Spanish seo and nothing translated', () => {
+        // Act
+        const states = deriveTranslationFieldStates({
+            entityType: 'event',
+            entity: { seo: null, seoI18n: null }
+        });
+
+        // Assert
+        expect(states.map((state) => state.fieldType)).toEqual(['name', 'summary', 'description']);
+    });
+
+    it('labels the SEO fields in the status list and in the override modal', () => {
+        // Arrange
+        const statusSrc = readFileSync(resolve(__dirname, '../TranslationStatus.tsx'), 'utf8');
+        const modalSrc = readFileSync(
+            resolve(__dirname, '../TranslationOverrideModal.tsx'),
+            'utf8'
+        );
+
+        // Assert
+        for (const source of [statusSrc, modalSrc]) {
+            expect(source).toContain('admin-common.aiTranslate.field.seoTitle');
+            expect(source).toContain('admin-common.aiTranslate.field.seoDescription');
+        }
+    });
+});

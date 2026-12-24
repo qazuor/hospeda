@@ -426,9 +426,9 @@
             "cta": "Ver mi suscripción"
         },
         "max_venue_guest_list_size": {
-            "title": "Llegaste al límite de la lista de invitados",
-            "message_one": "Ya tenés {{currentCount}} de {{maxAllowed}} invitado en la lista. Para sumar otro, liberá un lugar o cambiá de plan.",
-            "message_other": "Ya tenés {{currentCount}} de {{maxAllowed}} invitados en la lista. Para sumar otro, liberá un lugar o cambiá de plan.",
+            "title": "El cupo supera el máximo de tu plan",
+            "message_one": "El cupo de tu plan llega hasta {{maxAllowed}} invitado por fecha. Para abrir una lista más grande, cambiá de plan.",
+            "message_other": "El cupo de tu plan llega hasta {{maxAllowed}} invitados por fecha. Para abrir una lista más grande, cambiá de plan.",
             "cta": "Ver mi suscripción"
         },
         "max_experience_departures": {
@@ -742,16 +742,21 @@
     },
     "entitlementByAudience": {
         "venue": {
-            "ai_chat": "Consultas de IA sobre tu local"
+            "ai_chat": "Consultas de IA sobre tu local",
+            "has_verification_badge": "Sello de local verificado"
         },
         "experience": {
-            "ai_chat": "Consultas de IA sobre tu experiencia"
+            "ai_chat": "Consultas de IA sobre tu experiencia",
+            "has_verification_badge": "Sello de experiencia verificada"
         }
     },
     "comparison": {
         "unlimited": "Ilimitado",
         "notIncluded": "No incluido",
         "withAddon": "Con complemento",
+        "withAddonDelta": "+{{amount}} con complemento",
+        "withAddonDeltaFrom": "Desde +{{amount}} con complemento",
+        "limitAddon": "Ampliable con complemento",
         "included": "Incluido",
         "upcoming": "Próximamente",
         "complexTeaser": "Planes especiales para complejos y hoteles — próximamente",
@@ -800,6 +805,8 @@
             "featured": "Aparecer destacado en búsquedas",
             "branding": "Branding personalizado",
             "verificationBadge": "Sello de propiedad verificada",
+            "venueVerificationBadge": "Sello de local verificado",
+            "experienceVerificationBadge": "Sello de experiencia verificada",
             "aiTextImprove": "Mejoras de texto con IA por mes",
             "aiTranslate": "Traducciones con IA por mes",
             "aiImport": "Importaciones con IA por mes",
@@ -863,6 +870,8 @@
             "featured": "Tu alojamiento ocupa lugares destacados en los resultados de búsqueda.",
             "branding": "Personalizá la apariencia de tu publicación con tu identidad visual.",
             "verificationBadge": "Un sello oficial que confirma que Hospeda verificó tu propiedad.",
+            "venueVerificationBadge": "Un sello oficial que confirma que Hospeda verificó tu local.",
+            "experienceVerificationBadge": "Un sello oficial que confirma que Hospeda verificó tu experiencia.",
             "aiTextImprove": "Mejoras de texto con IA disponibles por mes calendario para tu publicación.",
             "aiTranslate": "Traducciones automáticas con IA que podés solicitar por mes calendario para tu contenido.",
             "aiImport": "Cantidad de importaciones con IA desde otras plataformas disponibles por mes calendario.",
@@ -1197,6 +1206,13 @@
             "semiannual": "Cada semestre",
             "annual": "Cada año"
         },
+        "redundantAddons": {
+            "title": "Complementos que ya no te sirven",
+            "intro": "Estos complementos siguen activos y cobrándose, pero ya no los necesitás. No cancelamos nada solos: vos decidís.",
+            "reasonPlanCovers": "Tu plan ya incluye esto.",
+            "reasonRubroUnused": "Tu rubro no usa esto.",
+            "onListing": "En {{listing}}"
+        },
         "recurringAddons": {
             "title": "Tus complementos activos",
             "loading": "Cargando complementos activos…",
@@ -1264,5 +1280,11 @@
         "monthlyOnly": "El descuento por referido aplica solo a planes mensuales.",
         "invitedTitle": "¡Te invitaron a Hospeda!",
         "noticeTitle": "Descuento por referido"
+    },
+    "planOffer": {
+        "name": {
+            "monthly": "{{plan}} — mensual",
+            "annual": "{{plan}} — anual"
+        }
     }
 }

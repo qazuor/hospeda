@@ -101,6 +101,7 @@ export interface BuildEmailPreviewDepsInput {
 export function buildEmailPreviewDeps(input: BuildEmailPreviewDepsInput): EmailCatalogRenderDeps {
     const registry = buildOutboxRendererRegistry({
         siteUrl: input.siteUrl,
+        claimTokenOf: () => 'preview-claim-token',
         readListingNames: previewReadListingNames,
         readReconciliationSubjects: previewReadReconciliationSubjects,
         issuePartnerClaimSecret: previewIssuePartnerClaimSecret,

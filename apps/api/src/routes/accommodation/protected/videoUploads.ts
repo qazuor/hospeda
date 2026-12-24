@@ -73,6 +73,7 @@ const VIDEO_WRITE_PERMISSIONS = [
 /** POST /api/v1/protected/accommodations/{id}/videos/uploads */
 export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/videos/uploads',
     summary: 'Upload an MP4 video to an accommodation (owner)',
     description:
@@ -197,6 +198,7 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
 /** DELETE /api/v1/protected/accommodations/{id}/videos/uploads/{assetId} */
 export const protectedDeleteAccommodationVideoRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/videos/uploads/{assetId}',
     summary: 'Delete the accommodation video (owner)',
     description:

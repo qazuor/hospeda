@@ -296,6 +296,9 @@ export enum PermissionEnum {
     USER_VIEW_PROFILE = 'user.view.profile', // Allows viewing own user profile.
     USER_BLOCK = 'user.block', // Allows blocking a user.
     USER_BLOCK_PRIVILEGED = 'user.block.privileged', // Allows banning or unbanning a user who can block users themselves (holds USER_BLOCK or USER_BLOCK_PRIVILEGED). On top of USER_BLOCK. SUPER_ADMIN-only (HOS-2766 D-10).
+    ACCOUNT_ACT_AS = 'account.actAs', // Allows asking for access to customer accounts and entering, in the web, the ones a SUPER_ADMIN enabled for the holder (HOS-354). Never a staff account.
+    ACCOUNT_ACT_AS_CREATE = 'account.actAs.create', // Allows creating a customer's account and inviting them to claim it (HOS-354).
+    ACCOUNT_ACT_AS_MANAGE = 'account.actAs.manage', // Allows approving, assigning and revoking access to customer accounts, and entering any account (HOS-354). SUPER_ADMIN-only.
     USER_RESTORE = 'user.restore', // Allows restoring a deleted user.
     USER_HARD_DELETE = 'user.hardDelete', // Allows permanently deleting a user.
     USER_SOFT_DELETE_VIEW = 'user.softDelete.view', // Allows viewing soft-deleted users.
@@ -342,6 +345,7 @@ export enum PermissionEnum {
     ERRORS_VIEW = 'errors.view', // Allows viewing error logs.
     ANALYTICS_VIEW = 'analytics.view', // Allows viewing analytics data.
     ANALYTICS_SESSION_RECORDING_MANAGE = 'analytics.sessionRecording.manage', // Allows reading and switching the web session recording (Umami replays + heatmaps) on or off (HOS-2347). Granted to SUPER_ADMIN by the seed; not locked (D-3), so per-user overrides can extend it.
+    ANALYTICS_TRACKING_MODE_MANAGE = 'analytics.trackingMode.manage', // Allows reading and switching the web analytics tracking mode (consent | all) (HOS-3216). Granted to SUPER_ADMIN by the seed; not locked, so per-user overrides can extend it.
 
     // DEBUG & DEPLOY: Permissions for debugging and bulk operations
     DEBUG_TOOLS_ACCESS = 'system.debugTools.access', // Allows accessing debug tools.

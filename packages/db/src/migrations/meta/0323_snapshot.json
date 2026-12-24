@@ -1,5 +1,5 @@
 {
-  "id": "286e202f-de8c-4f6a-9ddf-9494bf49141c",
+  "id": "ebabd4fb-d923-443e-b705-96a237f5b610",
   "prevId": "9ac85dbf-2b50-4bcc-9c0f-63184edd6451",
   "version": "7",
   "dialect": "postgresql",
@@ -14752,6 +14752,112 @@
           "columns": [
             "experience_id",
             "feature_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.r_experience_destination": {
+      "name": "r_experience_destination",
+      "schema": "",
+      "columns": {
+        "experience_id": {
+          "name": "experience_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destination_id": {
+          "name": "destination_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_primary": {
+          "name": "is_primary",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "r_experience_destination_destinationId_idx": {
+          "name": "r_experience_destination_destinationId_idx",
+          "columns": [
+            {
+              "expression": "destination_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "r_experience_destination_onePrimary_idx": {
+          "name": "r_experience_destination_onePrimary_idx",
+          "columns": [
+            {
+              "expression": "experience_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"r_experience_destination\".\"is_primary\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "r_experience_destination_experience_id_experiences_id_fk": {
+          "name": "r_experience_destination_experience_id_experiences_id_fk",
+          "tableFrom": "r_experience_destination",
+          "tableTo": "experiences",
+          "columnsFrom": [
+            "experience_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "r_experience_destination_destination_id_destinations_id_fk": {
+          "name": "r_experience_destination_destination_id_destinations_id_fk",
+          "tableFrom": "r_experience_destination",
+          "tableTo": "destinations",
+          "columnsFrom": [
+            "destination_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "r_experience_destination_experience_id_destination_id_pk": {
+          "name": "r_experience_destination_experience_id_destination_id_pk",
+          "columns": [
+            "experience_id",
+            "destination_id"
           ]
         }
       },
@@ -37275,7 +37381,7 @@
         },
         "ck_addon_version_scope_type": {
           "name": "ck_addon_version_scope_type",
-          "value": "\"addon_version\".\"scope_type\" IN ('LISTING', 'VERTICAL_SUBSCRIPTION', 'USER')"
+          "value": "\"addon_version\".\"scope_type\" IN ('LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL')"
         },
         "ck_addon_version_validity_days": {
           "name": "ck_addon_version_validity_days",

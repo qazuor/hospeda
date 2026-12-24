@@ -33,6 +33,7 @@ function withoutStartedFact(result: PurchaseAddonResult): PurchaseAddonResult {
  */
 export const protectedAddonPurchaseRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/purchases',
     summary: 'Purchase an addon',
     description:
@@ -64,7 +65,11 @@ export const protectedAddonPurchaseRoute = createProtectedRoute({
             );
             const result = withoutStartedFact(purchased);
             if (result.outcome === 'REFUSED')
-                return answerPurchaseRefusal({ reason: result.reason, ctx });
+                return answerPurchaseRefusal({
+                    reason: result.reason,
+                    eligibilityReason: result.eligibilityReason,
+                    ctx
+                });
             if (result.outcome === 'PENDING_ELSEWHERE') return { ...result, processing: true };
             if (result.chargeKind === 'PERIODICO') return { ...result, processing: false };
             // A replayed one-time purchase may be paid already, and one activated while its page

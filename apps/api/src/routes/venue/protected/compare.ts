@@ -34,6 +34,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const compareVenuesRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/compare',
     summary: 'Compare venues side by side',
     description:

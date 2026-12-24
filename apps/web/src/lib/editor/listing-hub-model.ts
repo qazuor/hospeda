@@ -23,6 +23,7 @@ import {
     CalendarIcon,
     ChatIcon,
     DashboardIcon,
+    GlobeIcon,
     MegaphoneIcon,
     QrCodeIcon,
     StarIcon
@@ -31,6 +32,7 @@ import type { ComponentType } from 'react';
 import type { StatusTone } from '@/components/account/ui/status-tone';
 import { VERTICAL_LABEL_KEYS } from '@/lib/account/business-page';
 import { canAccessPublisherArea, type PublisherArea } from '@/lib/account/publisher-access';
+import { buildListingBadgePagePath } from '@/lib/badge/listing-badge';
 import type { EditorCompleteness } from '@/lib/editor/editor-completeness';
 import { resolveEditorHubPresentation } from '@/lib/editor/editor-hub-presentation';
 import type { EditorSectionStatus } from '@/lib/editor/editor-hub-status-model';
@@ -298,6 +300,17 @@ export function buildListingHubModel({
                 path: buildListingQrPagePath({ vertical, listingId: entityId })
             }),
             icon: QrCodeIcon
+        },
+        // HOS-3095: the «Encontranos en Hospeda» badge for the owner's website.
+        // Same audience as the QR: whoever may edit the listing.
+        {
+            id: 'badge',
+            labelKey: 'account.hub.tool.badge',
+            href: buildUrl({
+                locale,
+                path: buildListingBadgePagePath({ vertical, listingId: entityId })
+            }),
+            icon: GlobeIcon
         }
     ];
     if (viewerOwnsListing && vertical !== 'accommodation') {

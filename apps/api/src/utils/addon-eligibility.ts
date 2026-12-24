@@ -25,7 +25,7 @@ import { type AddonEligibilityBusinessLinesPort, createAddonEligibility } from '
 import { getListingAccessPorts } from './listing-access/ports';
 
 /** The business lines of the owner's live (non-deleted) listings of one vertical. */
-async function ownerBusinessLines(
+export async function ownerBusinessLines(
     userId: string,
     vertical: string,
     listingId?: string
@@ -99,4 +99,28 @@ export function buildAddonEligibility(): VerticalsForBilling['addonEligibility']
         trials,
         businessLines: businessLinesPort
     }).addonEligibility;
+}
+
+/**
+ * HOS-3208: the verticals, among `verticals`, where the owner is currently covered (the
+ * platform's own `billing.coverage` answer: a live title of any kind, trial and permanent grant
+ * included). Rejects when a coverage read fails; the caller decides how to fail.
+ */
+export async function readOwnerCoveredVerticals(input: {
+    readonly userId: string;
+    readonly verticals: readonly string[];
+}): Promise<readonly string[]> {
+    const { billing } = getListingAccessPorts();
+    const answers = await Promise.all(
+        input.verticals.map(async (vertical) => ({
+            vertical,
+            covered: (
+                await billing.coverage({
+                    userId: input.userId,
+                    vertical: vertical as VerticalEnum
+                })
+            ).covered
+        }))
+    );
+    return answers.filter((answer) => answer.covered).map((answer) => answer.vertical);
 }

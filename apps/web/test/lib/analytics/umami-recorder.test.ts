@@ -11,6 +11,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 
 const { getConsentMock, shouldHoldMock, waitForIdentityMock } = vi.hoisted(() => ({
     getConsentMock: vi.fn(),
@@ -94,6 +95,7 @@ function start(fetchImpl: typeof fetch, navigate = vi.fn()): ReturnType<typeof v
 }
 
 beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
     getConsentMock.mockReset();
     shouldHoldMock.mockReset().mockReturnValue(false);
     waitForIdentityMock.mockReset();
@@ -564,5 +566,65 @@ describe('umami-recorder navigation race (HOS-2347 security review)', () => {
         completeSwap('/es/destinos/');
         await flush();
         expect(recorderScripts()).toHaveLength(1);
+    });
+});
+
+describe('umami-recorder under the all tracking mode (HOS-3216 AC-11, AC-12)', () => {
+    beforeEach(() => {
+        resetTrackingModeForTests({ mode: 'all' });
+    });
+
+    it('AC-12: injects nothing and never fetches without consent, even with the switch on', async () => {
+        consent(null);
+        const fetchImpl = vi.fn(async () => switchResponse(true));
+        start(fetchImpl as unknown as typeof fetch);
+
+        pageLoad();
+        await flush();
+
+        expect(recorderScripts()).toHaveLength(0);
+        expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it('AC-12: a declined consent in all mode also keeps the recorder out', async () => {
+        consent(false);
+        const fetchImpl = vi.fn(async () => switchResponse(true));
+        start(fetchImpl as unknown as typeof fetch);
+
+        pageLoad();
+        await flush();
+
+        expect(recorderScripts()).toHaveLength(0);
+        expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it('still injects the recorder with consent in all mode', async () => {
+        consent(true);
+        start((async () => switchResponse(true)) as unknown as typeof fetch);
+
+        pageLoad();
+        await flush();
+
+        expect(recorderScripts()).toHaveLength(1);
+    });
+
+    it('AC-11: revoking in all mode stops the recorder at the next navigation', async () => {
+        consent(true);
+        const navigate = start((async () => switchResponse(true)) as unknown as typeof fetch);
+        pageLoad();
+        await flush();
+        expect(recorderScripts()).toHaveLength(1);
+
+        consent(false);
+        window.dispatchEvent(
+            new CustomEvent('cookie-consent:changed', { detail: { analytics: false } })
+        );
+        await flush();
+        const event = new Event('astro:before-preparation', { cancelable: true });
+        Reflect.set(event, 'to', new URL('/es/destinos/', window.location.origin));
+        document.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(navigate).toHaveBeenCalledTimes(1);
     });
 });

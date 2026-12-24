@@ -157,16 +157,31 @@ export function VenueReservationButton({
     const signedIn = user !== null;
     useEffect(() => {
         if (!signedIn || !birthdayBenefit) return;
-        const openFromHash = () => {
-            if (window.location.hash !== BIRTHDAY_BOOKING_HASH) return;
+        const openBirthday = () => {
             setError(null);
             setShortCode(null);
             setIsBirthday(true);
             setOpen(true);
         };
+        const openFromHash = () => {
+            if (window.location.hash !== BIRTHDAY_BOOKING_HASH) return;
+            openBirthday();
+        };
+        // `hashchange` does not fire when the URL already carries the hash (the visitor closed
+        // the form and clicked the link again), so the click itself opens it too.
+        const openFromClick = (event: MouseEvent) => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            if (!target.closest(`a[href="${BIRTHDAY_BOOKING_HASH}"]`)) return;
+            openBirthday();
+        };
         openFromHash();
         window.addEventListener('hashchange', openFromHash);
-        return () => window.removeEventListener('hashchange', openFromHash);
+        document.addEventListener('click', openFromClick);
+        return () => {
+            window.removeEventListener('hashchange', openFromHash);
+            document.removeEventListener('click', openFromClick);
+        };
     }, [signedIn, birthdayBenefit]);
 
     // Focus handling: the outcome (success or error) takes focus so a keyboard

@@ -14,6 +14,7 @@ import {
     buildWithinRadiusClause
 } from '../../utils/geo.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import { buildPublicDestinationCondition } from './destination-subtree.ts';
 
 /**
  * Model for the `points_of_interest` table (HOS-113). Coordinate-bearing
@@ -42,8 +43,9 @@ export class PointOfInterestModel extends BaseModelImpl<PointOfInterest> {
      *      ACTIVE rows only.
      *   2. `r_destination_point_of_interest.pointOfInterestId IN (matched
      *      POI ids)`, inner-joined to `destinations` and filtered to
-     *      public + active + non-deleted destinations only (never resolves
-     *      to a hidden/draft/deleted destination).
+     *      public destinations only (`buildPublicDestinationCondition`,
+     *      HOS-3188: never resolves to a destination in moderation, hidden,
+     *      draft, inactive, deleted, or under a hidden ancestor).
      *
      * Returns an empty array (never throws) when `slugs` is empty, when no
      * POI matches, or when no destination carries a matched POI — the
@@ -94,9 +96,9 @@ export class PointOfInterestModel extends BaseModelImpl<PointOfInterest> {
                 .where(
                     and(
                         inArray(rDestinationPointOfInterest.pointOfInterestId, poiIds),
-                        isNull(destinations.deletedAt),
-                        eq(destinations.visibility, 'PUBLIC'),
-                        eq(destinations.lifecycleState, 'ACTIVE')
+                        // HOS-3188: the same public predicate as every public
+                        // destination read (HOS-3169), ancestors included.
+                        buildPublicDestinationCondition()
                     )
                 );
 

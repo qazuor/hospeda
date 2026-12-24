@@ -49,6 +49,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedSetFeaturedMediaRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}/featured',
     summary: 'Set featured photo for accommodation gallery (owner)',
     description:

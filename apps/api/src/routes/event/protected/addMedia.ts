@@ -29,6 +29,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedAddEventMediaRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/media',
     summary: 'Add photo to event gallery',
     description:

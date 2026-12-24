@@ -5,6 +5,7 @@ import {
     type Actor,
     isSystemActor,
     runWithAdministrativeAuthorization,
+    runWithForeignEditRecord,
     ServiceError
 } from '@repo/service-core';
 import {
@@ -141,6 +142,30 @@ export function runListingContentCall<T>(input: {
         },
         run
     });
+}
+
+/**
+ * Runs a web route so that an action-15 edit of somebody else's listing leaves its event
+ * (HOS-354 §6.5). Unlike {@link runListingContentCall} it opens no authorization, so it
+ * may wrap the whole handler: the route behaves exactly as before and only the register
+ * learns whose listing it is.
+ *
+ * @param input.ctx - The request context after `enforceListingAccess`.
+ * @param input.run - The route's handler.
+ * @returns Whatever `run` returns.
+ */
+export function recordForeignContentEdits<T>(input: {
+    readonly ctx: Context;
+    readonly run: () => Promise<T>;
+}): Promise<T> {
+    const access = input.ctx.get('listingAccess');
+    if (
+        access?.administrativeAction !== 'ACC_15' ||
+        !access.subjectId ||
+        access.subjectId === getActorFromContext(input.ctx).id
+    )
+        return input.run();
+    return runWithForeignEditRecord({ subjectId: access.subjectId, run: input.run });
 }
 
 /** The verdict of {@link resolveListingAccess}, as this module consumes it. */

@@ -86,6 +86,43 @@ export function isAction15AuthorizedFor(input: {
     return hasPermission(actor, PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT);
 }
 
+const foreignEditRecord = new AsyncLocalStorage<{ readonly subjectId: string }>();
+
+/**
+ * Runs a web route on somebody else's listing so that its content edits are RECORDED
+ * (HOS-354 §6.5). It opens no authorization: the write keeps the rules it has today, and
+ * {@link isAction15AuthorizedFor} stays false. It exists because the web routes let
+ * action 15 edit a foreign listing without leaving the event the admin routes leave.
+ *
+ * @param input.subjectId - The listing's owner, as step 3 resolved it.
+ * @param input.run - The route's work.
+ * @returns Whatever `run` returns.
+ */
+export function runWithForeignEditRecord<T>(input: {
+    readonly subjectId: string;
+    readonly run: () => Promise<T>;
+}): Promise<T> {
+    return foreignEditRecord.run({ subjectId: input.subjectId }, input.run);
+}
+
+/**
+ * Whether the current write must leave an action-15 event without being inside an
+ * action-15 scope. See {@link runWithForeignEditRecord}.
+ *
+ * @param input.actor - The actor of the write.
+ * @param input.ownerId - The owner of the listing written.
+ * @returns `true` only for the owner the scope names and an actor holding action 15.
+ */
+export function isForeignEditRecorded(input: {
+    readonly actor: Actor;
+    readonly ownerId?: string | null;
+}): boolean {
+    const { actor, ownerId } = input;
+    if (!ownerId || actor.id === ownerId) return false;
+    if (foreignEditRecord.getStore()?.subjectId !== ownerId) return false;
+    return hasPermission(actor, PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT);
+}
+
 /**
  * The moderation state a media row gets when the caller sent none.
  *

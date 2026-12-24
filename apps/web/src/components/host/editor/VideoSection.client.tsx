@@ -34,7 +34,9 @@ export function VideoSection({ locale, accommodationId, initialVideos }: VideoSe
                 id: accommodationId,
                 data: { media: { videos: videos.map((video) => ({ ...video })) } }
             });
-            return result.ok ? { ok: true } : { ok: false, status: result.error?.status };
+            return result.ok
+                ? { ok: true }
+                : { ok: false, status: result.error?.status, details: result.error?.details };
         },
         [accommodationId]
     );

@@ -37,6 +37,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedAddVenueMediaRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/media',
     summary: 'Add photo to venue listing gallery',
     description:

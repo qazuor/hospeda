@@ -1,5 +1,5 @@
 import { PublicationStatusEnum } from '@repo/schemas';
-import { and, desc, eq, isNull, ne } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 
 /** A destination ranking, or recommendations scoped to a source listing's type. */
@@ -12,7 +12,8 @@ export type ListingDiscoveryQuery = {
 /** Builds the public filter and rating order shared by venues and experiences. */
 export function buildListingDiscoveryQuery({
     columns,
-    query: { destinationId, limit, source }
+    query: { destinationId, limit, source },
+    destinationMatch
 }: {
     readonly columns: Readonly<
         Record<
@@ -27,10 +28,16 @@ export function buildListingDiscoveryQuery({
         >
     >;
     readonly query: ListingDiscoveryQuery;
+    /**
+     * Replaces the default `destinationId = X` match. Experiences pass an
+     * `EXISTS` over their destination join table so additional destinations
+     * count too (HOS-2640).
+     */
+    readonly destinationMatch?: SQL;
 }) {
     return {
         where: and(
-            eq(columns.destinationId, destinationId),
+            destinationMatch ?? eq(columns.destinationId, destinationId),
             eq(columns.publicationStatus, PublicationStatusEnum.PUBLISHED),
             isNull(columns.deletedAt),
             source ? eq(columns.type, source.type) : undefined,

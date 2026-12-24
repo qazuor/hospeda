@@ -10,12 +10,7 @@ import { DestinationService } from '../../../src/services/destination/destinatio
 import type { ServiceLogger } from '../../../src/utils/service-logger';
 import { DestinationFactoryBuilder } from '../../factories/destinationFactory';
 import { getMockId } from '../../factories/utilsFactory';
-import {
-    expectForbiddenError,
-    expectInternalError,
-    expectNotFoundError,
-    expectSuccess
-} from '../../helpers/assertions';
+import { expectInternalError, expectNotFoundError, expectSuccess } from '../../helpers/assertions';
 import { createServiceTestInstance } from '../../helpers/serviceTestFactory';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 
@@ -116,7 +111,7 @@ describe('DestinationService.getStats', () => {
         });
     });
 
-    it('should return FORBIDDEN if actor cannot view the destination', async () => {
+    it('should return NOT_FOUND (never FORBIDDEN) if actor cannot view the destination (HOS-3169)', async () => {
         // Arrange
         const destination = new DestinationFactoryBuilder()
             .with({ visibility: VisibilityEnum.PRIVATE })
@@ -129,7 +124,7 @@ describe('DestinationService.getStats', () => {
         const result = await service.getStats(actor, params);
 
         // Assert
-        expectForbiddenError(result);
+        expectNotFoundError(result);
         // TODO [83d1c0d0-3d49-488e-93af-3ec3ce6d6501]: If permission helper is mockable, add: expect(permissionHelpers.checkCanView).toHaveBeenCalledWith(input.actor, destination);
     });
 });

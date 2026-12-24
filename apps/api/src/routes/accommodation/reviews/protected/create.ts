@@ -39,6 +39,7 @@ const writeReviewRateLimit = createSlidingWindowPerUserRateLimit({
  */
 export const protectedCreateAccommodationReviewRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{accommodationId}/reviews',
     summary: 'Create accommodation review',
     description:

@@ -14,7 +14,7 @@ import {
     trials,
     users
 } from '@repo/db';
-import { getRevalidationService } from '@repo/service-core';
+import { getRevalidationService, resolveOwnerEventActor } from '@repo/service-core';
 import { and, eq, sql } from 'drizzle-orm';
 import { LISTING_RESTITUTION_TEMPLATE } from '../../../../../packages/verticals/src/publication/publication-notices';
 import type {
@@ -163,6 +163,10 @@ export function getListingPublicationPorts(options?: {
                     async insertStatusChangedEvent(input) {
                         await listingPublicationModel.insertStatusChangedEvent({
                             ...input,
+                            // HOS-354: inside the owner's account the person is the operator.
+                            ...(input.actorType === 'owner' && input.actorId
+                                ? resolveOwnerEventActor({ ownerId: input.actorId })
+                                : {}),
                             tx,
                             correlationId: input.correlationId || randomUUID()
                         });

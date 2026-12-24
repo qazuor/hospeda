@@ -68,6 +68,7 @@ export async function handlePutReservationSettings(
 /** PUT /{id}/reservation-settings */
 export const protectedPutVenueReservationSettingsRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/reservation-settings',
     summary: 'Set the reservation settings of a venue listing',
     description:

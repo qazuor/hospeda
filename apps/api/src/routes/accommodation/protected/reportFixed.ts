@@ -11,6 +11,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
  */
 export const protectedAccommodationReportFixedRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     successStatusCode: 200,
     path: '/{id}/fix-request/report-fixed',
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },

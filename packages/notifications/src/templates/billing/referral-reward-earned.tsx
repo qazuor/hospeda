@@ -30,7 +30,10 @@ export function ReferralRewardEarned({
     locale
 }: ReferralRewardEarnedProps) {
     return (
-        <EmailLayout previewText={preview}>
+        <EmailLayout
+            locale={locale}
+            previewText={preview}
+        >
             <Heading>{heading}</Heading>
             {paragraphs.map((paragraph, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the paragraphs are a fixed ordered list

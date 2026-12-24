@@ -96,3 +96,31 @@ describe('PublicPlanCatalogResponseSchema', () => {
         expect(PublicPlanCatalogResponseSchema.safeParse(data).success).toBe(false);
     });
 });
+
+describe('PublicPlanCatalogResponseSchema addonLimitIncrements (HOS-3204)', () => {
+    const base = { vertical: 'experience', plans: [], floor: null };
+
+    it('accepts a map of limit key to a positive integer amount', () => {
+        const parsed = PublicPlanCatalogResponseSchema.safeParse({
+            ...base,
+            addonLimitIncrements: { max_experience_departures: 5 }
+        });
+
+        expect(parsed.success && parsed.data.addonLimitIncrements).toEqual({
+            max_experience_departures: 5
+        });
+    });
+
+    it('stays optional so an older API response still parses', () => {
+        expect(PublicPlanCatalogResponseSchema.safeParse(base).success).toBe(true);
+    });
+
+    it.each([0, -1, 1.5, '5'])('rejects the amount %s', (amount) => {
+        expect(
+            PublicPlanCatalogResponseSchema.safeParse({
+                ...base,
+                addonLimitIncrements: { max_experience_departures: amount }
+            }).success
+        ).toBe(false);
+    });
+});

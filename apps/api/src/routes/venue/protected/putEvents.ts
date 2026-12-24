@@ -24,6 +24,8 @@
  */
 
 import {
+    ServiceErrorCode,
+    VENUE_EVENTS_MAX_ENTRIES,
     VenueEventsOwnerOutputSchema,
     type VenueEventsReplacePayload,
     VenueEventsReplacePayloadSchema,
@@ -35,7 +37,7 @@ import { replaceVenueEvents, VenueService } from '@repo/service-core';
 // `brochure.ts` for why the root import breaks `instanceof`.
 import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
-import { z } from 'zod';
+import { ZodError, z } from 'zod';
 
 import { getActorFromContext } from '../../../utils/actor';
 import {
@@ -43,7 +45,9 @@ import {
     venueActiveEventsLimit
 } from '../../../utils/listing-access/venue-events-limit';
 import { apiLogger } from '../../../utils/logger';
+import { RefinedBodyValidationError } from '../../../utils/refined-body';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { transformZodError } from '../../../utils/zod-error-transformer';
 import { venueEventsPayloadCarriesNewWeekly } from './putEvents.helpers';
 
 const venueService = new VenueService({ logger: apiLogger });
@@ -72,6 +76,39 @@ export async function handlePutVenueEvents(
     });
 
     if (result.error) {
+        // HOS-3195: a service refusal carrying a `zodError.*` key (the 30-entry
+        // ceiling, a new past entry) answers in the same rich shape an ordinary
+        // field rule does: `details[].messageKey` + `params`, which the clients
+        // translate. A flat `{ message: 'zodError.venue.events.max' }` reached
+        // the screen as a bare key with no `{{max}}` to fill.
+        if (
+            result.error.code === ServiceErrorCode.VALIDATION_ERROR &&
+            result.error.message.startsWith('zodError.')
+        ) {
+            const ceiling = result.error.message === 'zodError.venue.events.max';
+            throw new RefinedBodyValidationError(
+                transformZodError(
+                    new ZodError([
+                        ceiling
+                            ? {
+                                  code: 'too_big',
+                                  origin: 'array',
+                                  maximum: VENUE_EVENTS_MAX_ENTRIES,
+                                  inclusive: true,
+                                  path: ['events'],
+                                  message: result.error.message,
+                                  input: undefined
+                              }
+                            : {
+                                  code: 'custom',
+                                  path: ['events'],
+                                  message: result.error.message,
+                                  input: undefined
+                              }
+                    ])
+                )
+            );
+        }
         throw new ServiceError(
             result.error.code,
             result.error.message,
@@ -85,6 +122,7 @@ export async function handlePutVenueEvents(
 
 export const protectedPutVenueEventsRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/events',
     summary: 'Replace the venue events agenda of a venue listing',
     description:

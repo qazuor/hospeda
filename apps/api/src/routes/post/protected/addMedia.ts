@@ -29,6 +29,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedAddPostMediaRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/media',
     summary: 'Add photo to post gallery',
     description:

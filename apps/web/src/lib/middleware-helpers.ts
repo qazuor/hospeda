@@ -590,6 +590,12 @@ export interface SessionUser {
      * reasoning and same fail-closed default as `ownsHostTradeListing`.
      */
     readonly ownsPartner: boolean;
+    /**
+     * Set when an operator is inside this customer's account (HOS-354), from the
+     * top-level `actingAs` of `/auth/me`. Everything else here is then the
+     * CUSTOMER's, so the personal gates (password, profile completion) do not apply.
+     */
+    readonly actingAs?: { readonly expiresAt: string };
 }
 
 /**
@@ -738,6 +744,7 @@ export async function parseSessionUser({
                         ownsHostTradeListing?: boolean;
                         // HOS-2551: same placement as the flag above.
                         ownsPartner?: boolean;
+                        actingAs?: { readonly expiresAt?: string } | null;
                     };
                 };
 
@@ -775,7 +782,10 @@ export async function parseSessionUser({
                     // hides a nav entry rather than advertising a panel the
                     // account may not own.
                     ownsHostTradeListing: data?.data?.ownsHostTradeListing === true,
-                    ownsPartner: data?.data?.ownsPartner === true
+                    ownsPartner: data?.data?.ownsPartner === true,
+                    ...(data?.data?.actingAs?.expiresAt
+                        ? { actingAs: { expiresAt: data.data.actingAs.expiresAt } }
+                        : {})
                 };
             } catch {
                 span?.setStatus({ code: 2, message: 'internal_error' });

@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { SeoEditor } from '@/components/seo/SeoEditor';
-import { buildSeoPreviewUrl, SEO_DEFAULT_LOCALE } from '@/components/seo/seo-editor.utils';
+import {
+    buildSeoLocaleFallbacks,
+    buildSeoPreviewUrl,
+    SEO_DEFAULT_LOCALE
+} from '@/components/seo/seo-editor.utils';
 import { env } from '@/env';
 import { DestinationSubTabLayout } from '@/features/destinations/components/DestinationSubTabLayout';
 import {
@@ -50,6 +54,19 @@ function DestinationSeoPage() {
                             : undefined
                     }
                     onSave={(seo) => updateDestination.mutateAsync({ seo })}
+                    translations={{
+                        seoI18n: destination?.seoI18n,
+                        fallbacks: buildSeoLocaleFallbacks({
+                            siteUrl: env.VITE_SITE_URL,
+                            pathSegment: 'destinos',
+                            slug: destination?.slug,
+                            title: destination?.name,
+                            titleI18n: destination?.nameI18n,
+                            description: destination?.summary,
+                            descriptionI18n: destination?.summaryI18n
+                        }),
+                        onSave: (seoI18n) => updateDestination.mutateAsync({ seoI18n })
+                    }}
                 />
             )}
         </DestinationSubTabLayout>

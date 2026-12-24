@@ -1,0 +1,202 @@
+/**
+ * @file AccountClaim.test.tsx
+ * @description The screens behind a claim link (HOS-354 §6.7): claiming the account in one
+ * step and removing one that was not asked for.
+ */
+
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountClaim } from '@/components/account-claim/AccountClaim.client';
+import { AccountClaimReject } from '@/components/account-claim/AccountClaimReject.client';
+
+const api = vi.hoisted(() => ({ view: vi.fn(), claim: vi.fn(), reject: vi.fn() }));
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock('@/lib/api/endpoints-account-claim', () => ({ accountClaimApi: api }));
+vi.mock('@/lib/auth-client', () => ({ refreshBetterAuthSession: refresh }));
+
+const TOKEN = 'a'.repeat(43);
+const PREVIEW = 'b'.repeat(43);
+const PASSWORD = ['Mi-clave', '1!'].join('-');
+const VIEW = {
+    email: 'marta@example.com',
+    name: 'Marta',
+    expiresAt: '2027-01-07T12:00:00.000Z',
+    listings: [
+        {
+            vertical: 'accommodation',
+            slug: 'cabanas-del-rio',
+            name: 'Cabañas del Río',
+            previewToken: PREVIEW
+        }
+    ],
+    trials: [{ vertical: 'accommodation', days: 17 }]
+};
+const listing = (state: string, reason: string | null = null) => ({
+    vertical: 'accommodation',
+    id: 'l1',
+    slug: 'cabanas-del-rio',
+    name: 'Cabañas del Río',
+    state,
+    reason
+});
+const refused = (status: number) => ({ ok: false, error: { status, message: 'x' } });
+
+const user = userEvent.setup({ delay: null });
+const open = (token: string | null = TOKEN) => {
+    window.history.replaceState(null, '', `/es/cuenta/reclamar/${token ? `#t=${token}` : ''}`);
+};
+const accept = async () => {
+    await user.type(await screen.findByLabelText(/Elegí tu contraseña/), PASSWORD);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Aceptar y publicar mi ficha' }));
+};
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    api.view.mockResolvedValue({ ok: true, data: VIEW });
+    open();
+});
+
+describe('claiming the account', () => {
+    it('shows what will be published, the trial of the catalog and who keeps access', async () => {
+        render(<AccountClaim locale="es" />);
+
+        const preview = await screen.findByRole('link', { name: 'Ver cómo queda Cabañas del Río' });
+        expect(preview).toHaveAttribute(
+            'href',
+            `/es/alojamientos/cabanas-del-rio/preview/?t=${PREVIEW}`
+        );
+        expect(screen.getByText(/prueba gratis de 17 días/)).toBeInTheDocument();
+        expect(screen.getByText(/sigue teniendo acceso/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /[Tt]érminos/ })).toHaveAttribute(
+            'href',
+            '/es/legal/terminos/'
+        );
+        // The link does not stay in the address bar.
+        expect(window.location.hash).toBe('');
+        expect(document.body.innerHTML).not.toContain(TOKEN);
+    });
+
+    it('claims with one submit and links the published listing', async () => {
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: { signedIn: true, listings: [listing('PUBLISHED')] }
+        });
+        render(<AccountClaim locale="es" />);
+
+        await accept();
+
+        expect(await screen.findByText('Tu ficha ya está publicada.')).toBeInTheDocument();
+        expect(api.claim).toHaveBeenCalledExactlyOnceWith({
+            token: TOKEN,
+            password: PASSWORD,
+            acceptTerms: true
+        });
+        expect(refresh).toHaveBeenCalledOnce();
+        expect(screen.getByRole('link', { name: 'Ver publicada' })).toHaveAttribute(
+            'href',
+            '/es/alojamientos/cabanas-del-rio/'
+        );
+        expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    });
+
+    it('AC-31 a listing that was not published links to what is missing', async () => {
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: { signedIn: false, listings: [listing('FAILED', 'LISTING_INCOMPLETE')] }
+        });
+        render(<AccountClaim locale="es" />);
+
+        await accept();
+
+        expect(await screen.findByRole('link', { name: 'Ver qué falta' })).toHaveAttribute(
+            'href',
+            expect.stringContaining('l1')
+        );
+        expect(screen.getByText(/Hay una ficha incompleta/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ingresar' })).toBeInTheDocument();
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('asks for a valid password and the terms before sending anything', async () => {
+        render(<AccountClaim locale="es" />);
+        const submit = await screen.findByRole('button', { name: 'Aceptar y publicar mi ficha' });
+
+        await user.click(submit);
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        await user.type(screen.getByLabelText(/Elegí tu contraseña/), PASSWORD);
+        await user.click(submit);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('aceptá los términos');
+        expect(api.claim).not.toHaveBeenCalled();
+    });
+
+    it('keeps the form after a failure, and says so', async () => {
+        api.claim.mockResolvedValue(refused(500));
+        render(<AccountClaim locale="es" />);
+
+        await accept();
+
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Aceptar y publicar mi ficha' })).toBeEnabled();
+    });
+
+    it('without listings only activates the account', async () => {
+        api.view.mockResolvedValue({ ok: true, data: { ...VIEW, listings: [], trials: [] } });
+        render(<AccountClaim locale="es" />);
+
+        expect(
+            await screen.findByRole('button', { name: 'Aceptar y activar mi cuenta' })
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/prueba gratis/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['no token', null, null],
+        ['a malformed token', 'corto', null],
+        ['a dead link', TOKEN, refused(404)]
+    ])('explains %s', async (_name, token, answer) => {
+        open(token);
+        if (answer) api.view.mockResolvedValue(answer);
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findByText('Este link ya no sirve')).toBeInTheDocument();
+        expect(api.view).toHaveBeenCalledTimes(answer ? 1 : 0);
+    });
+
+    it('does not blame the link for an error of ours', async () => {
+        api.view.mockResolvedValue(refused(500));
+        render(<AccountClaim locale="es" />);
+
+        expect(await screen.findByText('No pudimos abrir tu cuenta')).toBeInTheDocument();
+    });
+});
+
+describe('«I did not ask for this»', () => {
+    it('removes nothing until the person says so', async () => {
+        api.reject.mockResolvedValue({ ok: true, data: { removed: true } });
+        render(<AccountClaimReject locale="es" />);
+        const button = await screen.findByRole('button', { name: 'Sí, borrar la cuenta' });
+        await waitFor(() => expect(button).toBeEnabled());
+        expect(api.reject).not.toHaveBeenCalled();
+
+        await user.click(button);
+
+        expect(await screen.findByText('Borramos la cuenta')).toBeInTheDocument();
+        expect(api.reject).toHaveBeenCalledExactlyOnceWith({ token: TOKEN });
+    });
+
+    it('tells a dead link from a failure', async () => {
+        api.reject.mockResolvedValueOnce(refused(500)).mockResolvedValueOnce(refused(404));
+        render(<AccountClaimReject locale="es" />);
+        const button = await screen.findByRole('button', { name: 'Sí, borrar la cuenta' });
+        await waitFor(() => expect(button).toBeEnabled());
+
+        await user.click(button);
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        await user.click(button);
+
+        expect(await screen.findByText('Este link ya no sirve')).toBeInTheDocument();
+    });
+});

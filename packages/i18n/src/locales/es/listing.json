@@ -54,6 +54,44 @@
             "errorDescription": "No pudimos leer los datos de tu ficha. Probá de nuevo en unos minutos.",
             "retry": "Reintentar"
         },
+        "badgePage": {
+            "breadcrumb": "Badge para tu web",
+            "title": "Sumá el badge de {{name}} a tu web",
+            "description": "Poné el badge «Encontranos en Hospeda» en tu sitio: quien lo toque llega a tu ficha, y tu web suma un enlace a ella.",
+            "errorTitle": "No pudimos cargar tu badge",
+            "errorDescription": "No pudimos leer los datos de tu ficha. Probá de nuevo en unos minutos.",
+            "retry": "Reintentar",
+            "unpublishedTitle": "Primero publicá tu ficha",
+            "unpublished": "Vas a poder sumar el badge a tu web cuando tu ficha esté publicada: hasta entonces el enlace no llevaría a ningún lado.",
+            "themeLegend": "Color",
+            "themeHint": "Elegí el que mejor se vea sobre el fondo de tu web.",
+            "themeLight": "Claro",
+            "themeDark": "Oscuro",
+            "sizeLegend": "Tamaño",
+            "sizeSm": "Chico · {{width}} × {{height}} px",
+            "sizeMd": "Mediano · {{width}} × {{height}} px",
+            "sizeLg": "Grande · {{width}} × {{height}} px",
+            "previewCaption": "Así se va a ver en tu web",
+            "snippetLabel": "Código para pegar en tu web",
+            "snippetHint": "Copialo tal cual: el enlace lleva a tu ficha y lleva una marca que nos ayuda a medir cuántas visitas llegan desde el badge.",
+            "copy": "Copiar el código",
+            "copied": "¡Copiado! Ya podés pegarlo en tu web.",
+            "copyFailed": "No pudimos copiarlo. Seleccioná el código y copialo a mano.",
+            "download": "Descargar imagen",
+            "downloadHint": "Imagen PNG con el doble de resolución, para que se vea nítida. En tu web, mostrala a {{width}} × {{height}} px.",
+            "urlsIntro": "¿Tu web no acepta código? Descargá la imagen, subila a tu web y ponele este enlace:",
+            "linkUrlLabel": "Dirección del enlace",
+            "imageUrlLabel": "Dirección de la imagen",
+            "howTo": {
+                "title": "Cómo ponerlo en tu web",
+                "wordpressTitle": "WordPress",
+                "wordpressBody": "En el editor, agregá un bloque «HTML personalizado» donde quieras el badge (por ejemplo, en el pie de página) y pegá el código. En los widgets, usá el widget «HTML personalizado».",
+                "wixTitle": "Wix",
+                "wixBody": "Usá el botón «Descargar imagen», subí ese archivo a Wix como imagen y, en la opción «Enlace» de esa imagen, pegá la dirección del enlace. Así el enlace queda en tu página y no dentro de un recuadro aparte.",
+                "htmlTitle": "Otra web o HTML propio",
+                "htmlBody": "Pegá el código en el HTML de tu sitio, dentro de <body>, donde quieras que aparezca. Si tu constructor no tiene una opción «HTML» o «Insertar código», usá el botón «Descargar imagen», subí la imagen y ponele la dirección del enlace."
+            }
+        },
         "nav": "Mi comercio",
         "purgeAddons": {
             "title": "Se pierden con la ficha, sin devolución:",
@@ -260,6 +298,19 @@
                 "description": "Descripción",
                 "destinationLoadError": "No pudimos cargar el listado de ciudades / destinos. Recargá la página para reintentar.",
                 "destinationEmpty": "Todavía no hay ciudades / destinos cargados. Contactanos para poder completar este campo.",
+                "additionalDestinations": {
+                    "label": "Otros destinos donde se ofrece",
+                    "hint": "El destino principal es la base de la experiencia: define su página de detalle y el recorrido de navegación. La experiencia también aparece en el listado de cada destino adicional.",
+                    "none": "Todavía no agregaste otros destinos.",
+                    "selectLabel": "Agregar un destino",
+                    "selectPlaceholder": "Elegí un destino",
+                    "add": "Agregar",
+                    "addAria": "Agregar el destino elegido",
+                    "remove": "Quitar",
+                    "removeAria": "Quitar {{name}}",
+                    "count": "{{count}} de {{limit}} destinos",
+                    "limitReached": "Llegaste al máximo de destinos. Quitá uno para agregar otro."
+                },
                 "meetingPoint": "Punto de encuentro",
                 "meetingPointPlaceholder": "Ej: Muelle 3 del puerto, frente a la caseta azul",
                 "meetingPointHint": "Dónde arranca la experiencia. Puede ser una dirección o una referencia del lugar.",
@@ -862,6 +913,26 @@
         "cancellation": {
             "label": "Política de cancelación",
             "placeholder": "Si hay alerta meteorológica o baja el río, avisamos con 12 horas de anticipación y reprogramamos sin cargo."
+        }
+    },
+    "preview": {
+        "band": {
+            "title": "Vista previa.",
+            "text": "Esta ficha todavía no está publicada."
+        },
+        "link": {
+            "title": "Mostrá la ficha antes de publicarla",
+            "hint_one": "Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence en {{count}} día.",
+            "hint_other": "Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los {{count}} días.",
+            "create": "Copiar link de vista previa",
+            "replace": "Crear un link nuevo",
+            "replaceHint": "Hay un link activo hasta el {{date}}. Si creás uno nuevo, el anterior deja de funcionar.",
+            "revoke": "Anular link",
+            "copied": "Link copiado. Guardalo: no lo volvemos a mostrar.",
+            "copyManual": "Copiá este link. No lo volvemos a mostrar.",
+            "linkLabel": "Link de vista previa",
+            "revoked": "Link anulado. Ya no se puede abrir.",
+            "error": "No pudimos completar la acción. Probá de nuevo."
         }
     }
 }

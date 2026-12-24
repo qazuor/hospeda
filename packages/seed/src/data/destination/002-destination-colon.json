@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "7a47ea93850db5b7f98394b6c927d85b755efdb18296140c9c0637fb99a8c07c"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "b712cc9e83bd5adef6b9ee33c42f7b0d3afcb2a8c686df84c9b0a67685c2e695"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "b712cc9e83bd5adef6b9ee33c42f7b0d3afcb2a8c686df84c9b0a67685c2e695"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "8bb8fe626723e238e65911228a202ebb8bfd0458bb944b323f56afd207f4d376"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "8bb8fe626723e238e65911228a202ebb8bfd0458bb944b323f56afd207f4d376"
+            }
         }
     },
     "isFeatured": true,
@@ -202,6 +234,16 @@
             "Parque Nacional El Palmar",
             "Turismo Litoral"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Colón, Entre Ríos: Beaches, Hot Springs and Carnival",
+            "description": "Discover Colón, Entre Ríos: beaches on the Uruguay River, a hot spring complex, carnival and the National Handicrafts Festival."
+        },
+        "pt": {
+            "title": "Colón, Entre Ríos: Praias, Termas e Carnaval",
+            "description": "Conheça Colón, Entre Ríos: praias no rio Uruguai, complexo termal, carnaval e a Festa Nacional do Artesanato."
+        }
     },
     "attractionIds": [
         "028-attraction-complejo_termal_principal",

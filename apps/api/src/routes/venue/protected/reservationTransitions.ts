@@ -111,6 +111,7 @@ export async function handleOwnerReservationAction({
 /** POST /{id}/reservations/{rid}/accept */
 export const protectedAcceptVenueReservationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     successStatusCode: 200,
     path: '/{id}/reservations/{rid}/accept',
     summary: 'Accept a pending reservation request',
@@ -134,6 +135,7 @@ export const protectedAcceptVenueReservationRoute = createProtectedRoute({
 /** POST /{id}/reservations/{rid}/reject */
 export const protectedRejectVenueReservationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     successStatusCode: 200,
     path: '/{id}/reservations/{rid}/reject',
     summary: 'Reject a pending reservation request',
@@ -158,6 +160,7 @@ export const protectedRejectVenueReservationRoute = createProtectedRoute({
 /** POST /{id}/reservations/{rid}/cancel */
 export const protectedCancelVenueReservationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     successStatusCode: 200,
     path: '/{id}/reservations/{rid}/cancel',
     summary: 'Cancel a reservation as the venue',
@@ -182,10 +185,12 @@ export const protectedCancelVenueReservationRoute = createProtectedRoute({
 /** POST /{id}/reservations/{rid}/check-in */
 export const protectedCheckInVenueReservationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     successStatusCode: 200,
     path: '/{id}/reservations/{rid}/check-in',
     summary: 'Mark that the guest arrived',
-    description: 'CONFIRMED to CHECKED_IN, by hand. Owner-only; not gated on venue_reservations.',
+    description:
+        'CONFIRMED to CHECKED_IN, by hand, from the reservation day on (Argentina time); earlier answers 409 TOO_EARLY_TO_MARK (also details.reason). Owner-only; not gated on venue_reservations.',
     listingAccess: {
         vertical: VerticalEnum.VENUE,
         operation: 'EDIT',
@@ -204,6 +209,7 @@ export const protectedCheckInVenueReservationRoute = createProtectedRoute({
 /** POST /{id}/reservations/{rid}/no-show */
 export const protectedNoShowVenueReservationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     successStatusCode: 200,
     path: '/{id}/reservations/{rid}/no-show',
     summary: 'Mark that the guest did not show up',

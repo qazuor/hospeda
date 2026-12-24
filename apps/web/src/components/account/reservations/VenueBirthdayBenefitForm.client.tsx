@@ -13,7 +13,7 @@
  * @module components/account/reservations/VenueBirthdayBenefitForm
  */
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
     Alert,
     Button,
@@ -39,6 +39,7 @@ import {
     type BirthdayBenefitDraft,
     EMPTY_BENEFIT_DRAFT,
     toBenefitBody,
+    toBenefitDraft,
     toggleWeekday,
     validateBenefitDraft
 } from '@/lib/venue-reservations/birthday-form';
@@ -75,10 +76,13 @@ export function VenueBirthdayBenefitForm({
     sectionState,
     upsellPlanName
 }: VenueBirthdayBenefitFormProps) {
-    const { t } = createTranslations(locale);
+    const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [draft, setDraft] = useState<BirthdayBenefitDraft>(EMPTY_BENEFIT_DRAFT);
     const [status, setStatus] = useState<Status>('loading');
-    const [message, setMessage] = useState<string | null>(null);
+    /** The banner text with its own tone, so a later status change cannot recolor a saved notice. */
+    const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'danger' } | null>(null);
+    const setMessage = (text: string | null, tone: 'success' | 'danger' = 'danger') =>
+        setNotice(text === null ? null : { text, tone });
     const [errors, setErrors] = useState<readonly BenefitDraftError[]>([]);
     const [lockedByApi, setLockedByApi] = useState(false);
 
@@ -88,11 +92,13 @@ export function VenueBirthdayBenefitForm({
             const result = await getBirthdayBenefit({ venueId });
             if (cancelled) return;
             if (!result.ok) {
-                setMessage(t('venue.birthday.editor.loadFailed'));
+                setNotice({ text: t('venue.birthday.editor.loadFailed'), tone: 'danger' });
                 setStatus('error');
                 return;
             }
-            if (result.data.benefit) setDraft(result.data.benefit);
+            if (result.data.benefit) {
+                setDraft(toBenefitDraft({ benefit: result.data.benefit }));
+            }
             setStatus('ready');
         })();
         return () => {
@@ -137,9 +143,11 @@ export function VenueBirthdayBenefitForm({
         setStatus('saving');
         const result = await putBirthdayBenefit({ venueId, benefit: toBenefitBody({ draft }) });
         if (result.ok) {
-            if (result.data.benefit) setDraft(result.data.benefit);
+            if (result.data.benefit) {
+                setDraft(toBenefitDraft({ benefit: result.data.benefit }));
+            }
             setStatus('saved');
-            setMessage(t('venue.birthday.editor.saved'));
+            setMessage(t('venue.birthday.editor.saved'), 'success');
             return;
         }
         setStatus('ready');
@@ -154,7 +162,7 @@ export function VenueBirthdayBenefitForm({
         if (result.ok) {
             setDraft((current) => ({ ...current, isActive: false }));
             setStatus('saved');
-            setMessage(t('venue.birthday.editor.deactivated'));
+            setMessage(t('venue.birthday.editor.deactivated'), 'success');
             return;
         }
         setStatus('ready');
@@ -339,12 +347,12 @@ export function VenueBirthdayBenefitForm({
                 role="status"
                 aria-live="polite"
             >
-                {message && (
+                {notice && (
                     <Alert
-                        tone={status === 'saved' ? 'success' : 'danger'}
+                        tone={notice.tone}
                         locale={locale}
                     >
-                        {message}
+                        {notice.text}
                     </Alert>
                 )}
             </div>

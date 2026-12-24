@@ -426,9 +426,9 @@
             "cta": "View my subscription"
         },
         "max_venue_guest_list_size": {
-            "title": "You've reached the guest list limit",
-            "message_one": "You already have {{currentCount}} of {{maxAllowed}} guest on the list. To add another, free a spot or change plan.",
-            "message_other": "You already have {{currentCount}} of {{maxAllowed}} guests on the list. To add another, free a spot or change plan.",
+            "title": "That capacity is above your plan's maximum",
+            "message_one": "Your plan allows a capacity of up to {{maxAllowed}} guest per date. To open a larger list, change plan.",
+            "message_other": "Your plan allows a capacity of up to {{maxAllowed}} guests per date. To open a larger list, change plan.",
             "cta": "View my subscription"
         },
         "max_experience_departures": {
@@ -742,16 +742,21 @@
     },
     "entitlementByAudience": {
         "venue": {
-            "ai_chat": "AI answers about your venue listing"
+            "ai_chat": "AI answers about your venue listing",
+            "has_verification_badge": "Verified venue badge"
         },
         "experience": {
-            "ai_chat": "AI answers about your experience listing"
+            "ai_chat": "AI answers about your experience listing",
+            "has_verification_badge": "Verified experience badge"
         }
     },
     "comparison": {
         "unlimited": "Unlimited",
         "notIncluded": "Not included",
         "withAddon": "With add-on",
+        "withAddonDelta": "+{{amount}} with add-on",
+        "withAddonDeltaFrom": "From +{{amount}} with an add-on",
+        "limitAddon": "Expandable with add-on",
         "included": "Included",
         "upcoming": "Coming soon",
         "complexTeaser": "Special plans for complexes and hotels — coming soon",
@@ -800,6 +805,8 @@
             "featured": "Featured in search results",
             "branding": "Custom branding",
             "verificationBadge": "Verified property badge",
+            "venueVerificationBadge": "Verified venue badge",
+            "experienceVerificationBadge": "Verified experience badge",
             "aiTextImprove": "AI text improvements per month",
             "aiTranslate": "AI translations per month",
             "aiImport": "AI imports per month",
@@ -863,6 +870,8 @@
             "featured": "Your listing appears in top positions in search results.",
             "branding": "Customize your listing's look with your own visual identity.",
             "verificationBadge": "An official badge showing your property has been verified by Hospeda.",
+            "venueVerificationBadge": "An official badge showing Hospeda has verified your venue.",
+            "experienceVerificationBadge": "An official badge showing Hospeda has verified your experience.",
             "aiTextImprove": "Uses of AI to improve and refine your listing text, per calendar month.",
             "aiTranslate": "AI-powered translations of your listing content, per calendar month.",
             "aiImport": "AI-assisted imports of listing data from external sources, per calendar month.",
@@ -1197,6 +1206,13 @@
             "semiannual": "Every six months",
             "annual": "Yearly"
         },
+        "redundantAddons": {
+            "title": "Add-ons that no longer help you",
+            "intro": "These add-ons are still active and being charged, but you no longer need them. We never cancel anything on our own: it is your call.",
+            "reasonPlanCovers": "Your plan already includes this.",
+            "reasonRubroUnused": "Your business type does not use this.",
+            "onListing": "On {{listing}}"
+        },
         "recurringAddons": {
             "title": "Your active add-ons",
             "loading": "Loading active add-ons…",
@@ -1264,5 +1280,11 @@
         "monthlyOnly": "The referral discount applies only to monthly plans.",
         "invitedTitle": "You've been invited to Hospeda!",
         "noticeTitle": "Referral discount"
+    },
+    "planOffer": {
+        "name": {
+            "monthly": "{{plan}} — monthly",
+            "annual": "{{plan}} — yearly"
+        }
     }
 }

@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "2f1397cf5d38b7e406b29133595dd95f8d9cd070f9df20055d0c5cc76ee80972"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "18cdb30dd368f339a5b900c7e3adfb40cd38979bf474662624d1ca4f12287030"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "18cdb30dd368f339a5b900c7e3adfb40cd38979bf474662624d1ca4f12287030"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "430f01dad6b8106965639ab5692fb85a91cd7a3fd1cfe458ed35d37e96a16f47"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "430f01dad6b8106965639ab5692fb85a91cd7a3fd1cfe458ed35d37e96a16f47"
+            }
         }
     },
     "isFeatured": false,
@@ -88,6 +120,16 @@
             "Ceibas",
             "delta"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Islas del Ibicuy Department, Entre Ríos | Hospeda",
+            "description": "Get to know the Islas del Ibicuy Department in Entre Ríos: the Villa Paranacito delta, the port of Ibicuy and the Ceibas reserve. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Islas del Ibicuy, Entre Ríos: delta | Hospeda",
+            "description": "Conheça o departamento Islas del Ibicuy, em Entre Ríos: o delta de Villa Paranacito, o porto de Ibicuy e a reserva de Ceibas. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

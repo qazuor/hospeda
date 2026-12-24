@@ -2,7 +2,7 @@ import { BRAND_NAME, TITLE_SEPARATOR } from '../constants';
 import { formatNumber } from '../format-utils';
 import type { SupportedLocale } from '../i18n';
 import { createTranslations } from '../i18n';
-import { SEO_SOURCE_LOCALE } from '../seo';
+import { resolveSeoOverride } from '../seo';
 
 const TITLE_LIMIT = 60;
 const DESCRIPTION_MIN = 120;
@@ -15,7 +15,18 @@ interface DetailMetadataInput {
     readonly locale: SupportedLocale;
     readonly name: string;
     readonly summary?: string | null;
+    /**
+     * Set (to the language shown) when `summary` is not in the page language,
+     * i.e. it fell back to Spanish on en/pt (`resolveBlockLangs(...).summary`).
+     * Such a summary is never published as the description (HOS-3212).
+     */
+    readonly summaryLang?: string;
     readonly seo?: { readonly title?: string | null; readonly description?: string | null } | null;
+    /**
+     * Translated overrides (`{ en?, pt? }`, HOS-3170). Read only on en/pt,
+     * where `seo` (Spanish) is never read.
+     */
+    readonly seoI18n?: unknown;
 }
 
 interface EventMetadataInput extends DetailMetadataInput {
@@ -55,11 +66,12 @@ function fitCuratedTitle({ title }: { readonly title: string }) {
     return existingSuffix ? title.slice(0, -existingSuffix.length).trimEnd() : title;
 }
 
-function readCurated({ locale, seo }: DetailMetadataInput) {
-    // Stored overrides have no per-locale field and are authored in Spanish.
-    if (locale !== SEO_SOURCE_LOCALE) return {};
-    const title = seo?.title?.trim();
-    const description = seo?.description?.trim();
+function readCurated({ locale, seo, seoI18n }: DetailMetadataInput) {
+    // Spanish reads `seo`; en/pt read only their own `seoI18n` entry (HOS-3170),
+    // so a locale without a translated override falls to the generated copy.
+    const override = resolveSeoOverride({ locale, seo, seoI18n });
+    const title = override.title?.trim();
+    const description = override.description?.trim();
     const size = description ? length({ value: description }) : 0;
     // An editor-written description always beats the template, whatever its length,
     // as long as it fits what search engines show.
@@ -81,9 +93,14 @@ function joinLocation({ name, locality }: { readonly name: string; readonly loca
     return `${name}, ${locality}`;
 }
 
-function summaryFragments({ summary, locale }: Pick<DetailMetadataInput, 'summary' | 'locale'>) {
+function summaryFragments({
+    summary,
+    summaryLang,
+    locale
+}: Pick<DetailMetadataInput, 'summary' | 'summaryLang' | 'locale'>) {
+    // A summary that fell back to Spanish never feeds a description in another language.
     const sentences = new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(
-        clean({ value: summary })
+        summaryLang ? '' : clean({ value: summary })
     );
     const fragments: { text: string; size: number }[] = [];
     const prefix: string[] = [];
@@ -110,18 +127,20 @@ function buildDescription({
     identityLeads,
     genericLeads = [],
     summary,
+    summaryLang,
     tail,
     locale
 }: {
     readonly identityLeads: readonly string[];
     readonly genericLeads?: readonly string[];
     readonly summary?: string | null;
+    readonly summaryLang?: string;
     readonly tail?: string;
     readonly locale: SupportedLocale;
 }) {
     const fits = (value: string) => length({ value }) <= DESCRIPTION_LIMIT;
     const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
-    const fragments = summaryFragments({ summary, locale });
+    const fragments = summaryFragments({ summary, summaryLang, locale });
     const longest = fragments[0];
     const withFragment = (lead: string, ending?: string) => {
         const overhead = length({ value: lead }) + 1 + (ending ? length({ value: ending }) + 1 : 0);
@@ -260,6 +279,7 @@ export function buildEventDetailMetadata(input: EventMetadataInput) {
         identityLeads,
         genericLeads: [details, eventGuide],
         summary: input.summary,
+        summaryLang: input.summaryLang,
         tail,
         locale
     });
@@ -306,6 +326,7 @@ export function buildDestinationDetailMetadata(input: DestinationMetadataInput) 
             buildDescription({
                 identityLeads: [t('destinations.serp.explore', undefined, { place: identity })],
                 summary: input.summary,
+                summaryLang: input.summaryLang,
                 tail,
                 locale
             })

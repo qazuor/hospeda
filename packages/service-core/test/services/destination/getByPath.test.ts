@@ -12,7 +12,6 @@ import { DestinationService } from '../../../src/services/destination/destinatio
 import type { ServiceLogger } from '../../../src/utils/service-logger';
 import { DestinationFactoryBuilder } from '../../factories/destinationFactory';
 import {
-    expectForbiddenError,
     expectInternalError,
     expectNotFoundError,
     expectSuccess,
@@ -135,7 +134,7 @@ describe('DestinationService.getByPath', () => {
         expect(asMock(modelMock.findByPath)).toHaveBeenCalledWith(path, undefined, true);
     });
 
-    it('should enforce visibility (FORBIDDEN) for a live PRIVATE destination reached by path', async () => {
+    it('should enforce visibility (NOT_FOUND, never FORBIDDEN) for a live PRIVATE destination reached by path (HOS-3169)', async () => {
         // Arrange
         const path = '/argentina/entre-rios/secret';
         const destination = new DestinationFactoryBuilder()
@@ -155,7 +154,7 @@ describe('DestinationService.getByPath', () => {
         const result = await service.getByPath(actor, params);
 
         // Assert
-        expectForbiddenError(result);
+        expectNotFoundError(result);
     });
 
     it('should succeed for a live PUBLIC destination reached by path', async () => {

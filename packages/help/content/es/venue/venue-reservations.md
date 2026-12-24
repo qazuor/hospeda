@@ -35,7 +35,7 @@ covers:
   - "entitlement:venue_reservations"
 entryFor:
   - "section:venue.reservas"
-reviewedAt: "2026-12-20"
+reviewedAt: "2026-12-22"
 ---
 
 ## Qué podés hacer
@@ -47,7 +47,7 @@ Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector 
 1. En la sección «Reservas» del editor cargá cuántas personas podés recibir por noche (un solo número para todo el local) y dejá activado «Recibir solicitudes de reserva». Guardá.
 2. Cuando entra un pedido te llega un correo. Abrí la página «Reservas» de tu local y elegí el día: ves los pedidos agrupados por hora de llegada y cuántos están pendientes.
 3. En cada pedido pendiente tocá «Aceptar» o «Rechazar». Al rechazar podés escribir un motivo, que es opcional y lo ve el cliente.
-4. Cuando el cliente llega, marcá «Marcar asistencia». Si no se presenta, marcá «Marcar ausencia».
+4. Cuando el cliente llega, marcá «Marcar asistencia». Se habilita desde el día de la reserva, no antes. Si no se presenta, marcá «Marcar ausencia».
 5. Si necesitás anular una reserva, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo.
 
 ## Qué esperar
@@ -81,7 +81,3 @@ El botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y s
 ### Acepté un pedido y me dice que ya cambió de estado {#cambio}
 
 El cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real.
-
-### Cuidá el acceso a tu cuenta {#clave}
-
-No compartas tu contraseña con el personal. Quien atiende las reservas tiene que usar su propio acceso: así nadie más puede cambiar tu local.

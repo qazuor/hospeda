@@ -137,7 +137,7 @@ export const EXPERIENCE_SERVICE_ROWS: readonly RowConfig[] = [
     {
         id: 'experienceDepartureLimit',
         labelKey: 'billing.comparison.row.experienceDepartureLimit',
-        cell: { kind: 'limit', key: LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES },
+        cell: { kind: 'limit', key: LimitKeyEnum.MAX_EXPERIENCE_DEPARTURES, addonOffered: true },
         status: 'available'
     },
     {

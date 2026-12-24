@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "9d3206b8f0f70400f6c9e21c0be600c5311946a99c8bf30fd8a2e21a23c9197d"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f7cd44118c8bbefe016623fc84cfb550d5d3289dccf060cecaa5e68c05643d4d"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f7cd44118c8bbefe016623fc84cfb550d5d3289dccf060cecaa5e68c05643d4d"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "06613bb54c46559d147e7540716cd2849d39bbb79b9736b8b1c6c66e2a663bd8"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "06613bb54c46559d147e7540716cd2849d39bbb79b9736b8b1c6c66e2a663bd8"
+            }
         }
     },
     "isFeatured": false,
@@ -238,6 +270,16 @@
             "turismo Entre Ríos",
             "patrimonio inmigrante"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "San José, Entre Ríos - Swiss farming colony from 1857",
+            "description": "San José, one of Argentina's first farming colonies (1857): Swiss immigrant heritage, the Regional History Museum and the nearby Forclaz Mill."
+        },
+        "pt": {
+            "title": "San José, Entre Ríos - Colônia agrícola suíça de 1857",
+            "description": "San José, uma das primeiras colônias agrícolas do país (1857): patrimônio imigrante suíço, Museu Histórico Regional e proximidade do Moinho Forclaz."
+        }
     },
     "attractionIds": [
         "056-attraction-museo_regional",

@@ -403,6 +403,73 @@ export const OUTBOX_BILLING_OPS_ENTRIES: readonly EmailCatalogEntry[] = [
         ]
     }),
     defineOutboxEntry({
+        template: 'billing.redundant-addons-notice',
+        name: 'Aviso de complementos que ya no sirven',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es-plan-covers',
+                label: 'Un complemento que el plan ya cubre (español)',
+                input: {
+                    payload: {
+                        locale: 'es',
+                        items: [
+                            {
+                                addonSlug: 'visibility-boost-7d',
+                                addonName: 'Impulso de visibilidad 7 días',
+                                listingName: 'Hotel Costa Uruguay',
+                                reason: 'PLAN_COVERS'
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'en-rubro-unused',
+                locale: 'en',
+                label: 'Un complemento que el rubro no usa (inglés)',
+                input: {
+                    payload: {
+                        locale: 'en',
+                        items: [
+                            {
+                                addonSlug: 'visibility-boost-7d',
+                                addonName: 'Visibility boost 7 days',
+                                listingName: null,
+                                reason: 'RUBRO_UNUSED'
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'pt-both',
+                locale: 'pt',
+                label: 'Dos complementos con motivos distintos (portugués)',
+                input: {
+                    payload: {
+                        locale: 'pt',
+                        items: [
+                            {
+                                addonSlug: 'visibility-boost-7d',
+                                addonName: 'Destaque de visibilidade 7 dias',
+                                listingName: 'Bar do Porto',
+                                reason: 'RUBRO_UNUSED'
+                            },
+                            {
+                                addonSlug: 'visibility-boost-30d',
+                                addonName: 'Destaque de visibilidade 30 dias',
+                                listingName: null,
+                                reason: 'PLAN_COVERS'
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    }),
+    defineOutboxEntry({
         template: 'billing.addon-listing-purged-cancel',
         name: 'Aviso de ficha borrada con complemento',
         domain: 'billing',

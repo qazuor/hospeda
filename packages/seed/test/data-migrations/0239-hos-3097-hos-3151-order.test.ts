@@ -10,10 +10,8 @@ import {
     translationPayload,
     up
 } from '../../src/data-migrations/0239-hos-3097-translations';
-import {
-    applyFragmentFixes,
-    staleFactFixes
-} from '../../src/data-migrations/0240-hos-3151-stale-facts';
+import { staleFactFixes } from '../../src/data-migrations/0240-hos-3151-stale-facts';
+import { applyFragmentFixes } from '../../src/data-migrations/helpers/fragmentFixes';
 import { deterministicFixtureId } from '../../src/utils/deterministicFixtureId';
 import { buildCtx, type Live, type Row, sourceRow } from './__helpers__/0239-translations-fake';
 

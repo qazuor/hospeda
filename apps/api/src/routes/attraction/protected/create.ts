@@ -22,6 +22,7 @@ const attractionService = new AttractionService({ logger: apiLogger });
  */
 export const protectedCreateAttractionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Create attraction',
     description: 'Creates a new attraction. Requires ATTRACTION_CREATE permission.',

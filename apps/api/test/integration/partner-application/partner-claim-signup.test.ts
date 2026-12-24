@@ -136,17 +136,30 @@ describe('public Partner claim signup', () => {
                 body: await response.json()
             }))
         );
-        expect(outcomes).toEqual(
-            expect.arrayContaining([
-                expect.objectContaining({ status: 200 }),
+        // HOS-3165: exactly one signup wins. The loser's answer depends on when its
+        // preflight runs: before the winner's claim commits it reaches account
+        // creation or the account check (409 PARTNER_CLAIM_ACCOUNT_EXISTS); after the
+        // commit the link is already used and answers the opaque 404 (the replay
+        // contract asserted below). Both are correct, so the race is not pinned to one.
+        const winners = outcomes.filter((outcome) => outcome.status === 200);
+        const losers = outcomes.filter((outcome) => outcome.status !== 200);
+        expect(winners).toHaveLength(1);
+        expect(losers).toHaveLength(1);
+        const loser = losers[0];
+        if (loser?.status === 404) {
+            expect(loser.body).toEqual(
                 expect.objectContaining({
-                    status: 409,
-                    body: expect.objectContaining({
-                        error: expect.objectContaining({ reason: 'PARTNER_CLAIM_ACCOUNT_EXISTS' })
-                    })
+                    error: expect.objectContaining({ code: 'NOT_FOUND' })
                 })
-            ])
-        );
+            );
+        } else {
+            expect(loser?.status).toBe(409);
+            expect(loser?.body).toEqual(
+                expect.objectContaining({
+                    error: expect.objectContaining({ reason: 'PARTNER_CLAIM_ACCOUNT_EXISTS' })
+                })
+            );
+        }
         const created = await getDb().execute(sql`
             SELECT u.id, u.email_verified, p.owner_user_id,
                    array_agg(ur.role::text ORDER BY ur.role::text) AS roles

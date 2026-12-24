@@ -27,7 +27,9 @@ export const adminCreatePostRoute = createAdminRoute({
     description: 'Creates a new post. Admin only.',
     tags: ['Posts'],
     requiredPermissions: [PermissionEnum.POST_CREATE],
-    requestBody: PostCreateInputSchema,
+    // HOS-3201: `seoI18n` is written only through the SeoEditor PATCH/PUT
+    // (`updateWithStaffSeoI18n`), which records who wrote each pair.
+    requestBody: PostCreateInputSchema.omit({ seoI18n: true }),
     responseSchema: PostAdminSchema,
     handler: async (
         ctx: Context,

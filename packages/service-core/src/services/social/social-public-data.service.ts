@@ -36,6 +36,7 @@ import {
     AccommodationMediaModel,
     AccommodationModel,
     accommodations,
+    buildPublicDestinationCondition,
     DestinationModel,
     destinations,
     safeIlike
@@ -284,14 +285,22 @@ export class SocialPublicDataService {
     }
 
     /**
-     * Queries PUBLIC/ACTIVE, non-deleted destinations, most recent first,
-     * optionally narrowed by a `name` substring match.
+     * Queries public destinations, most recent first, optionally narrowed by a
+     * `name` substring match.
+     *
+     * "Public" is `buildPublicDestinationCondition` (HOS-3188), the same
+     * predicate every public destination read uses since HOS-3169: a
+     * destination in moderation, hidden, draft, inactive, deleted, or under a
+     * hidden ancestor never reaches the Custom GPT.
      */
     private async fetchDestinations(
         limit: number,
         query: string | undefined
     ): Promise<PublicEntityRow[]> {
-        const additionalConditions = this.buildQueryConditions(destinations.name, query);
+        const additionalConditions: SQL[] = [
+            buildPublicDestinationCondition(),
+            ...(this.buildQueryConditions(destinations.name, query) ?? [])
+        ];
 
         const { items } = await this.destinationModel.findAll(
             {

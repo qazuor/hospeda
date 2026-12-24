@@ -21,6 +21,8 @@
 
 import { useCallback, useState } from 'react';
 import { runEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
+import type { TranslationFn } from '@/lib/api-errors';
+import { apiErrorToFieldErrors } from '@/lib/forms/field-errors';
 import { useUnsavedChangesGuard } from '@/lib/forms/use-unsaved-changes-guard';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -47,6 +49,38 @@ export interface VideoSaveResult {
     readonly ok: boolean;
     /** HTTP status of a failed save, when known (a 403 gets its own copy). */
     readonly status?: number | undefined;
+    /**
+     * The API error's `details` of a failed save (HOS-3177). The 400 of a link
+     * from a site the server does not accept names the row and the reason here.
+     */
+    readonly details?: unknown;
+}
+
+/** Per-row messages of a refused save, keyed by the row's position. */
+export type VideoRowErrors = Readonly<
+    Record<number, { readonly url?: string; readonly caption?: string }>
+>;
+
+/** `media.videos.0.url` (accommodation) or `videos.0.url` (venue, experience). */
+const VIDEO_FIELD_PATH = /^(?:media\.)?videos\.(\d+)\.(url|caption)$/;
+
+/**
+ * Maps the `details` of a refused save to per-row messages, reusing the repo's
+ * `apiErrorToFieldErrors` (which resolves each `messageKey` in the page's locale).
+ */
+function toRowErrors(params: {
+    readonly details: unknown;
+    readonly t: TranslationFn;
+}): VideoRowErrors {
+    const flat = apiErrorToFieldErrors({ details: params.details }, params.t);
+    const rows: Record<number, { url?: string; caption?: string }> = {};
+    for (const [path, message] of Object.entries(flat)) {
+        const match = VIDEO_FIELD_PATH.exec(path);
+        if (!match) continue;
+        const index = Number(match[1]);
+        rows[index] = { ...rows[index], [match[2] as 'url' | 'caption']: message };
+    }
+    return rows;
 }
 
 /** One video row as the widget edits it (before caption trimming for submit). */
@@ -61,6 +95,8 @@ export interface UseVideoSectionResult {
     readonly isDirty: boolean;
     readonly isSaving: boolean;
     readonly formError: string | null;
+    /** Server messages shown next to the offending field (HOS-3177). */
+    readonly fieldErrors: VideoRowErrors;
     readonly addRow: () => void;
     /** Drops a row and saves the remaining list at once. */
     readonly removeRow: (index: number) => void;
@@ -127,6 +163,7 @@ export function useVideoSection({
     const [baseline, setBaseline] = useState<readonly VideoRow[]>(toRows(initialVideos));
     const [isSaving, setIsSaving] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<VideoRowErrors>({});
 
     const isDirty = JSON.stringify(rows) !== JSON.stringify(baseline);
 
@@ -167,6 +204,7 @@ export function useVideoSection({
             }
 
             setFormError(null);
+            setFieldErrors({});
             setIsSaving(true);
             await runEditorAutoSave({
                 save: async () => {
@@ -183,7 +221,15 @@ export function useVideoSection({
                             // HOS-2258: the plan has no video entitlement; nothing was stored.
                             setFormError(t(copy.forbidden.key, copy.forbidden.fallback));
                         } else {
-                            setFormError(t(copy.saveFailed.key, copy.saveFailed.fallback));
+                            // HOS-3177: a 400 that names the row (a link from a site the
+                            // server does not accept) is shown next to that field; only a
+                            // refusal with nothing to map keeps the generic banner.
+                            const rowErrors = toRowErrors({ details: result.details, t });
+                            if (Object.keys(rowErrors).length > 0) {
+                                setFieldErrors(rowErrors);
+                            } else {
+                                setFormError(t(copy.saveFailed.key, copy.saveFailed.fallback));
+                            }
                         }
                         return result.ok;
                     } catch {
@@ -215,6 +261,7 @@ export function useVideoSection({
 
     const setRowField = useCallback((index: number, field: 'url' | 'caption', value: string) => {
         setRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
+        setFieldErrors({});
     }, []);
 
     const commit = useCallback(() => {
@@ -234,6 +281,7 @@ export function useVideoSection({
         isDirty,
         isSaving,
         formError,
+        fieldErrors,
         addRow,
         removeRow,
         setRowField,

@@ -2260,7 +2260,49 @@
       "idx": 323,
       "version": "7",
       "when": 1797850000000,
-      "tag": "0323_hos2669_drop_global_addon_scope",
+      "tag": "0323_mushy_callisto",
+      "breakpoints": true
+    },
+    {
+      "idx": 324,
+      "version": "7",
+      "when": 1797860000000,
+      "tag": "0324_eminent_tomas",
+      "breakpoints": true
+    },
+    {
+      "idx": 325,
+      "version": "7",
+      "when": 1798090702995,
+      "tag": "0325_hos3216_tracking_mode_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 326,
+      "version": "7",
+      "when": 1798101048364,
+      "tag": "0326_curious_barracuda",
+      "breakpoints": true
+    },
+    {
+      "idx": 327,
+      "version": "7",
+      "when": 1798103711170,
+      "tag": "0327_hos3217_public_stats_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 328,
+      "version": "7",
+      "when": 1798103877843,
+      "tag": "0328_hos3225_public_stats_access_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 329,
+      "version": "7",
+      "when": 1798110032438,
+      "tag": "0329_greedy_tana_nile",
       "breakpoints": true
     }
   ]

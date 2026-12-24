@@ -27,6 +27,7 @@ const listingPublicationService = new ListingPublicationService();
  */
 export const protectedPublishAccommodationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/{id}/publish',
     summary: 'Publish accommodation',
     description:

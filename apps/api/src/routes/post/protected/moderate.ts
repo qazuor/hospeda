@@ -45,6 +45,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedModeratePostRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/moderate',
     summary: 'Approve own post (trusted editor)',
     description:

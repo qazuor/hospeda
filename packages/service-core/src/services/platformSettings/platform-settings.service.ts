@@ -5,6 +5,7 @@ import {
     type AnnouncementItem,
     AnnouncementsValueSchema,
     DEFAULT_SESSION_RECORDING_RETENTION_DAYS,
+    DEFAULT_TRACKING_MODE,
     MaintenanceModeValueSchema,
     PaidSignupsFreezeValueSchema,
     PermissionEnum,
@@ -14,11 +15,14 @@ import {
     ProviderWatchAuthorizationInputSchema,
     type ProviderWatchAuthorizationValue,
     ProviderWatchAuthorizationValueSchema,
+    PublicStatsConfigValueSchema,
     SeoDefaultsValueSchema,
     ServiceErrorCode,
     SessionRecordingPatchSchema,
     type SessionRecordingRetentionDays,
-    SessionRecordingValueSchema
+    SessionRecordingValueSchema,
+    type TrackingMode,
+    TrackingModeValueSchema
 } from '@repo/schemas';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
@@ -50,6 +54,12 @@ import { ServiceError } from '../../types';
  *   - `analytics.sessionRecording` (read or write) → `ANALYTICS_SESSION_RECORDING_MANAGE`
  *     (HOS-2347; granted to SUPER_ADMIN by the seed, not locked (D-3); same
  *     read+write collapse as `MAINTENANCE_MODE_WRITE`).
+ *   - `analytics.trackingMode` (read or write) → `ANALYTICS_TRACKING_MODE_MANAGE`
+ *     (HOS-3216; SUPER_ADMIN by the seed, not locked; its OWN permission, never the
+ *     session recording one; same read+write collapse).
+ *   - `analytics.publicStats` (read or write) → `ANALYTICS_TRACKING_MODE_MANAGE`
+ *     (HOS-3217 D-6: the public sales stats screens reuse HOS-3216's permission; same
+ *     read+write collapse).
  *
  * Side effect (per tech-analysis D7; tag purge since HOS-369 W1-1): a
  * successful write to `seo.defaults` purges the `site-config` and `home`
@@ -84,7 +94,11 @@ const UpsertInputSchema = z.discriminatedUnion('key', [
         key: z.literal('analytics.sessionRecording'),
         // A partial write: omitted fields are merged from the stored row in `upsert`.
         value: SessionRecordingPatchSchema
-    })
+    }),
+    // A complete write: the value is one switch, there is nothing to merge.
+    z.object({ key: z.literal('analytics.trackingMode'), value: TrackingModeValueSchema }),
+    // A complete write (HOS-3217): visibility, minimums and rounding replace the stored value.
+    z.object({ key: z.literal('analytics.publicStats'), value: PublicStatsConfigValueSchema })
     // `billing.providerWatchAuthorization` is deliberately absent: it is written only through
     // `setProviderWatchAuthorization`, after the API confirmed the provider account (HOS-1512 D5).
 ]);
@@ -106,6 +120,9 @@ function requiredReadPermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.BILLING_SETTINGS_VIEW;
         case 'analytics.sessionRecording':
             return PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE;
+        case 'analytics.trackingMode':
+        case 'analytics.publicStats':
+            return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -127,6 +144,9 @@ function requiredWritePermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.BILLING_PROVIDER_WATCH_MANAGE;
         case 'analytics.sessionRecording':
             return PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE;
+        case 'analytics.trackingMode':
+        case 'analytics.publicStats':
+            return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -331,6 +351,51 @@ export class PlatformSettingsService extends BaseService {
             return false;
         }
         return parsed.data.enabled;
+    }
+
+    /**
+     * Who the web measures with Umami (HOS-3216): `consent` or `all`.
+     *
+     * **Why this method instead of `get`**: the only caller is the public endpoint
+     * `GET /api/v1/public/tracking-mode`, which has no admin actor to gate on; the
+     * answer is one platform-wide switch.
+     *
+     * Fails closed: a missing row answers `consent`, and a stored value that fails
+     * the schema answers `consent` and logs a warning. A read error is NOT
+     * swallowed: it propagates so the route answers 500 and the outage is visible.
+     * The web falls back to `consent` on any non-200.
+     *
+     * @returns The tracking mode in force.
+     */
+    async getTrackingMode(): Promise<TrackingMode> {
+        const { mode } = await this.getTrackingModeState();
+        return mode;
+    }
+
+    /**
+     * The tracking mode plus the moment it was last written (HOS-3216), so a
+     * chart can mark the `consent` to `all` jump.
+     *
+     * Same fail-closed rules as {@link getTrackingMode}. `since` is the row's
+     * `updated_at` (a `timestamp` column the model returns as a `Date`, the same
+     * convention as every other `platform_settings` read), or `null` when the key
+     * was never written. An invalid stored value answers `consent` and keeps
+     * `since`, because the row was still written at that time.
+     *
+     * @returns The mode in force and when it was last written.
+     */
+    async getTrackingModeState(): Promise<{ mode: TrackingMode; since: Date | null }> {
+        const row = await this.model.findByKey('analytics.trackingMode');
+        if (!row) return { mode: DEFAULT_TRACKING_MODE, since: null };
+        const parsed = TrackingModeValueSchema.safeParse(row.value);
+        if (!parsed.success) {
+            this.logger.warn(
+                { issues: parsed.error.issues },
+                'Stored analytics.trackingMode value failed schema validation — mode stays consent'
+            );
+            return { mode: DEFAULT_TRACKING_MODE, since: row.updatedAt };
+        }
+        return { mode: parsed.data.mode, since: row.updatedAt };
     }
 
     /**

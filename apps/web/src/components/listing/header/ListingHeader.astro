@@ -30,6 +30,7 @@
  * dock carries them); the compact band keeps both lines without them.
  */
 import { FavoriteIcon, StarIcon } from '@repo/icons';
+import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
 import RatingStars from '@/components/shared/ui/RatingStars.astro';
 import { createTranslations } from '@/lib/i18n';
 import ListingHeaderActions from './ListingHeaderActions.astro';
@@ -135,6 +136,7 @@ const compactAverage = rating
                     </div>
                 )}
 
+                <PreviewInert>
                 <ListingHeaderActions
                     vertical={vertical}
                     locale={locale}
@@ -143,6 +145,7 @@ const compactAverage = rating
                     share={share}
                     compare={compare}
                 />
+                </PreviewInert>
             </div>
         </div>
     </div>

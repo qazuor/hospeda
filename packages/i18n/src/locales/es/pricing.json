@@ -104,8 +104,10 @@
     },
     "monthlyOnly": "Solo plan mensual",
     "index": {
-        "title": "Planes de Hospeda",
-        "description": "Elegí a qué audiencia pertenecés y mirá los planes pensados para vos.",
+        "title": "Planes y precios para turistas y anfitriones",
+        "description": "Planes para viajar, alquilar tu alojamiento, publicar tu local en Comer y salir o tus experiencias. Mirá qué incluye cada plan y desde cuánto sale.",
+        "descriptionWithTrial_one": "Planes para viajar, alquilar tu alojamiento, publicar tu local en Comer y salir o tus experiencias. Para publicar, empezás con {{count}} día de prueba gratis.",
+        "descriptionWithTrial_other": "Planes para viajar, alquilar tu alojamiento, publicar tu local en Comer y salir o tus experiencias. Para publicar, empezás con {{count}} días de prueba gratis.",
         "tagline": "Planes y precios",
         "heading": "Un plan para cada audiencia",
         "subtitle": "Hospeda tiene cuatro formas de sumarse. Elegí la tuya y mirá qué incluye cada una.",

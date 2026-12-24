@@ -1,4 +1,4 @@
-import type { Seo } from '@repo/schemas';
+import type { Seo, SeoI18n, SeoTranslatedLocale } from '@repo/schemas';
 
 export const SEO_LIMITS = {
     title: { min: 50, max: 60 },
@@ -32,6 +32,101 @@ export const buildSeoPayload = ({ description, title }: SeoFormValues): Seo | nu
         ...(normalizedTitle ? { title: normalizedTitle } : {}),
         ...(normalizedDescription ? { description: normalizedDescription } : {})
     };
+};
+
+/**
+ * Locales the SEO editor can edit (HOS-3170). `es` saves into `seo`; the
+ * translated locales save into `seoI18n`.
+ */
+export const SEO_EDITOR_LOCALES = ['es', 'en', 'pt'] as const;
+
+/** A locale the SEO editor can edit. */
+export type SeoEditorLocale = (typeof SEO_EDITOR_LOCALES)[number];
+
+/**
+ * Builds the `seoI18n` PATCH to save after editing ONE translated locale
+ * (HOS-3201).
+ *
+ * The API merges `seoI18n` into what is stored: a locale or a key the body does
+ * not carry keeps its stored value, and `''` clears a key. So the payload
+ * carries ONLY the keys of the edited locale whose value differs from the
+ * server value the tab was last synced from. The other locale is never sent:
+ * the copy this page loaded may be stale (an AI batch can fill it meanwhile),
+ * and resending it would overwrite the stored value and record it as a manual
+ * edit.
+ *
+ * @param input.synced - Server values of that locale the tab was last synced from.
+ * @param input.locale - The translated locale being saved.
+ * @param input.values - Form values of that locale.
+ * @returns The `seoI18n` PATCH: `{ [locale]: changed keys }` (`{}` when nothing changed).
+ */
+export const buildSeoI18nPayload = ({
+    synced,
+    locale,
+    values
+}: {
+    readonly synced: SeoFormValues;
+    readonly locale: SeoTranslatedLocale;
+    readonly values: SeoFormValues;
+}): SeoI18n => {
+    const changed: { title?: string; description?: string } = {};
+    for (const key of ['title', 'description'] as const) {
+        const next = normalizeSeoText(values[key]);
+        if (next !== normalizeSeoText(synced[key])) changed[key] = next;
+    }
+    return locale === 'en' ? { en: changed } : { pt: changed };
+};
+
+/** Generated title/description (and page URL) a translated locale falls back to. */
+export interface SeoLocaleFallback {
+    readonly title: string;
+    readonly description: string;
+    readonly previewUrl: string;
+}
+
+/** Localized text as the admin receives it (`{ es, en, pt }`), possibly partial. */
+interface LocalizedTextLike {
+    readonly en?: string | null;
+    readonly pt?: string | null;
+}
+
+/**
+ * Builds the en/pt fallbacks the SEO editor previews when a translated locale
+ * has no override: the entity's own text in that locale, or the Spanish one
+ * when it is not translated yet (what the public page shows in that case).
+ *
+ * @param input.siteUrl - Public site origin.
+ * @param input.pathSegment - Public route segment (`destinos`, `eventos`, ...).
+ * @param input.slug - Entity slug.
+ * @param input.title - Spanish title/name.
+ * @param input.titleI18n - Translated title/name.
+ * @param input.description - Spanish summary.
+ * @param input.descriptionI18n - Translated summary.
+ * @returns One fallback per translated locale.
+ */
+export const buildSeoLocaleFallbacks = ({
+    siteUrl,
+    pathSegment,
+    slug,
+    title,
+    titleI18n,
+    description,
+    descriptionI18n
+}: {
+    readonly siteUrl: string;
+    readonly pathSegment: string;
+    readonly slug: string | null | undefined;
+    readonly title: string | null | undefined;
+    readonly titleI18n?: LocalizedTextLike | null;
+    readonly description: string | null | undefined;
+    readonly descriptionI18n?: LocalizedTextLike | null;
+}): Readonly<Record<SeoTranslatedLocale, SeoLocaleFallback>> => {
+    const fallbackFor = (locale: SeoTranslatedLocale): SeoLocaleFallback => ({
+        title: normalizeSeoText(titleI18n?.[locale]) || normalizeSeoText(title),
+        description: normalizeSeoText(descriptionI18n?.[locale]) || normalizeSeoText(description),
+        previewUrl: buildSeoPreviewUrl({ siteUrl, locale, pathSegment, slug })
+    });
+    return { en: fallbackFor('en'), pt: fallbackFor('pt') };
 };
 
 export const buildSeoPreviewTitle = ({

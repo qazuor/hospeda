@@ -33,6 +33,7 @@
         "apps/web/src/lib/__tests__/entitlement-label-coverage.test.ts",
         "apps/web/src/lib/__tests__/inline-fallback-veracity.test.ts",
         "apps/web/src/lib/__tests__/plan-copy-veracity.test.ts",
+        "apps/web/test/brand/listing-badge-svgs.test.ts",
         "apps/web/test/components/GlobalAnnouncements.test.ts",
         "apps/web/test/components/accommodation/WhatsNearbySection.test.ts",
         "apps/web/test/components/account/ExpiredDeclinedSignupNotice.test.tsx",
@@ -70,6 +71,7 @@
         "apps/web/test/layouts/mobile-dock-single-row-contract.test.ts",
         "apps/web/test/lib/account/receipt-direct.test.ts",
         "apps/web/test/lib/analytics/recorder-placement.guard.test.ts",
+        "apps/web/test/lib/badge/listing-badge-i18n.test.ts",
         "apps/web/test/lib/billing-limit-key-i18n-coverage.guard.test.ts",
         "apps/web/test/lib/billing/audience-card-content.test.ts",
         "apps/web/test/lib/billing/dashboard-plan-stat.test.ts",
@@ -92,6 +94,7 @@
         "apps/web/test/lib/venue-reservations/reservations-i18n.test.ts",
         "apps/web/test/pages/accommodation-listing-forwards-availability.guard.test.ts",
         "apps/web/test/pages/avisos-baja-confirmada.test.ts",
+        "apps/web/test/pages/avisos-reactivar.test.ts",
         "apps/web/test/pages/beneficios-five-items.test.ts",
         "apps/web/test/pages/beneficios-index.test.ts",
         "apps/web/test/pages/directorio-proveedores-detail.test.ts",
@@ -113,6 +116,7 @@
         "apps/web/test/pages/suscripcion-touchups.test.ts",
         "apps/web/test/pages/suscriptores/planes-index.test.ts",
         "apps/web/test/pages/usos-de-beneficio-page.test.ts",
+        "apps/web/test/seo/hos-3088-serp-meta-copy.test.ts",
         "apps/web/test/static-guards/account-settings-single-source.test.ts",
         "apps/web/test/static-guards/account-subscription-stat-labels.test.ts",
         "apps/web/test/static-guards/help-anchor-literals.test.ts",
@@ -156,6 +160,7 @@
         "packages/seed/test/integration/pointsOfInterest.seed.integration.test.ts",
         "packages/seed/test/integration/support/scratch-database.ts",
         "packages/seed/test/integration/venue-bootstrap-from-empty.integration.test.ts",
+        "packages/seed/test/locality-wording.guard.test.ts",
         "packages/service-core/test/revalidation/every-entity-type-has-config.guard.test.ts",
         "packages/service-core/test/services/billing/coverage/b9a-sources-composition.guard.test.ts",
         "packages/service-core/test/services/billing/reconciliation/before-cancel-notice-kinds.guard.test.ts",
@@ -314,14 +319,16 @@
                 "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
                 "$TURBO_ROOT$/scripts/generate-catalog-sql.ts",
-                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts"
+                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts",
+                "$TURBO_ROOT$/packages/i18n/src/locales/**"
             ],
             "test:coverage": [
                 "$TURBO_ROOT$/docs/deployment/first-time-setup.md",
                 "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
                 "$TURBO_ROOT$/scripts/generate-catalog-sql.ts",
-                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts"
+                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts",
+                "$TURBO_ROOT$/packages/i18n/src/locales/**"
             ],
             "test:integration": [
                 "$TURBO_ROOT$/package.json",

@@ -19,6 +19,7 @@ import {
     AddonPurchasesFreezeValueSchema,
     AnnouncementItemSchema,
     AnnouncementsValueSchema,
+    DEFAULT_TRACKING_MODE,
     MaintenanceModeValueSchema,
     PaidSignupsFreezeValueSchema,
     PlatformSettingsKeySchema,
@@ -26,12 +27,15 @@ import {
     ProviderWatchAuthorizationInputSchema,
     ProviderWatchAuthorizationValueSchema,
     PublicSessionRecordingResponseSchema,
+    PublicTrackingModeResponseSchema,
     SeoDefaultsValueSchema,
     SessionRecordingPatchSchema,
     SessionRecordingPurgeRequestSchema,
     SessionRecordingPurgeResponseSchema,
     SessionRecordingRetentionDaysSchema,
-    SessionRecordingValueSchema
+    SessionRecordingValueSchema,
+    TrackingModeSchema,
+    TrackingModeValueSchema
 } from '../../../src/entities/platformSettings/platform-settings.schema';
 
 const VALID_UUID = '11111111-1111-4111-8111-111111111111';
@@ -39,7 +43,7 @@ const VALID_ACTOR_UUID = '22222222-2222-4222-8222-222222222222';
 const VALID_TIMESTAMP = '2026-05-28T12:34:56.000Z';
 
 describe('PlatformSettingsKeySchema', () => {
-    it('accepts each of the 7 supported keys', () => {
+    it('accepts each of the 9 supported keys', () => {
         for (const key of [
             'seo.defaults',
             'maintenance.mode',
@@ -47,7 +51,9 @@ describe('PlatformSettingsKeySchema', () => {
             'billing.paidSignupsFreeze',
             'billing.addonPurchasesFreeze',
             'billing.providerWatchAuthorization',
-            'analytics.sessionRecording'
+            'analytics.sessionRecording',
+            'analytics.trackingMode',
+            'analytics.publicStats'
         ]) {
             expect(PlatformSettingsKeySchema.safeParse(key).success).toBe(true);
         }
@@ -618,5 +624,69 @@ describe('HOS-1512 provider watch authorization input and consumption', () => {
             ProviderWatchAuthorizationValueSchema.safeParse({ month: '2026-11', maxChargeMinor: 1 })
                 .success
         ).toBe(true);
+    });
+});
+
+describe('HOS-3216 tracking mode', () => {
+    it('defaults to consent and accepts only consent and all', () => {
+        expect(DEFAULT_TRACKING_MODE).toBe('consent');
+        expect(TrackingModeSchema.safeParse('consent').success).toBe(true);
+        expect(TrackingModeSchema.safeParse('all').success).toBe(true);
+        expect(TrackingModeSchema.safeParse('none').success).toBe(false);
+    });
+
+    it('validates the stored value', () => {
+        expect(TrackingModeValueSchema.safeParse({ mode: 'all' }).success).toBe(true);
+        expect(TrackingModeValueSchema.safeParse({}).success).toBe(false);
+        expect(TrackingModeValueSchema.safeParse({ mode: 'ALL' }).success).toBe(false);
+    });
+
+    it('keeps the public response strict: updatedAt and updatedBy are rejected', () => {
+        expect(PublicTrackingModeResponseSchema.safeParse({ mode: 'consent' }).success).toBe(true);
+        expect(
+            PublicTrackingModeResponseSchema.safeParse({
+                mode: 'consent',
+                updatedAt: VALID_TIMESTAMP
+            }).success
+        ).toBe(false);
+        expect(PublicTrackingModeResponseSchema.safeParse({ mode: 'x' }).success).toBe(false);
+    });
+
+    it('routes the analytics.trackingMode branch of the response union', () => {
+        const valid = PlatformSettingsResponseSchema.safeParse({
+            key: 'analytics.trackingMode',
+            value: { mode: 'all' },
+            updatedAt: VALID_TIMESTAMP,
+            updatedBy: VALID_ACTOR_UUID
+        });
+        const mismatched = PlatformSettingsResponseSchema.safeParse({
+            key: 'analytics.trackingMode',
+            value: { enabled: true },
+            updatedAt: VALID_TIMESTAMP,
+            updatedBy: VALID_ACTOR_UUID
+        });
+        expect(valid.success).toBe(true);
+        expect(mismatched.success).toBe(false);
+    });
+
+    it('routes the analytics.publicStats branch of the response union', () => {
+        const valid = PlatformSettingsResponseSchema.safeParse({
+            key: 'analytics.publicStats',
+            value: {
+                metrics: { visitors: { visible: true, minimum: 0 } },
+                hideBelowMinimum: false,
+                roundValues: true
+            },
+            updatedAt: VALID_TIMESTAMP,
+            updatedBy: VALID_ACTOR_UUID
+        });
+        const mismatched = PlatformSettingsResponseSchema.safeParse({
+            key: 'analytics.publicStats',
+            value: { mode: 'all' },
+            updatedAt: VALID_TIMESTAMP,
+            updatedBy: VALID_ACTOR_UUID
+        });
+        expect(valid.success).toBe(true);
+        expect(mismatched.success).toBe(false);
     });
 });

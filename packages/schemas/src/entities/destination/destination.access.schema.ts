@@ -51,6 +51,7 @@ export const DestinationPublicSchema = DestinationSchema.pick({
 
     // SEO (public)
     seo: true,
+    seoI18n: true,
 
     // Tags (public)
     tags: true,
@@ -93,6 +94,7 @@ export const DestinationProtectedSchema = DestinationSchema.pick({
     accommodationsCount: true,
     visibility: true,
     seo: true,
+    seoI18n: true,
     tags: true,
     attractions: true,
     // Points of interest (HOS-113 Phase 4): also surfaced to authenticated users.

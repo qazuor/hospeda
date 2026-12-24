@@ -62,6 +62,7 @@ jobs:
       run_csp: ${{ steps.derive.outputs.run_csp }}
       scripts_tests: ${{ steps.derive.outputs.scripts_tests }}
       run_scripts_tests: ${{ steps.derive.outputs.run_scripts_tests }}
+      unit_filter: ${{ steps.derive.outputs.unit_filter }}
     steps:
       - uses: actions/checkout@v7
         if: env.FILTERED == 'true'
@@ -94,6 +95,9 @@ jobs:
           F_SCRIPTS: ${{ steps.filter.outputs.scripts }}
           F_WORKFLOWS: ${{ steps.filter.outputs.workflows }}
           F_SCRIPTS_TESTS: ${{ steps.filter.outputs.scripts_tests }}
+          F_MOBILE: ${{ steps.filter.outputs.mobile }}
+          F_E2E: ${{ steps.filter.outputs.e2e }}
+          F_OUTSIDE_APPS: ${{ steps.filter.outputs.outside_apps }}
         shell: bash
         run: |
           set -euo pipefail
@@ -138,6 +142,21 @@ jobs:
           run_integration=$(any_true "$all" "$api" "$packages" "$db_migrations" "$workflows")
           run_csp=$(any_true "$all" "$web" "$workflows")
           run_scripts_tests=$(any_true "$all" "$scripts_tests")
+          # HOS-2883: an app-only PR narrows the unit shards to the changed apps. Empty
+          # means every workspace; anything short of an exact "false"/"true" stays empty.
+          unit_filter=''
+          if [ "$all" = "false" ] && [ "${F_OUTSIDE_APPS:-}" = "false" ]; then
+            known=true
+            for pair in "hospeda-api:${F_API:-}" "hospeda-web:${F_WEB:-}" "admin:${F_ADMIN:-}" \
+              "mobile:${F_MOBILE:-}" "hospeda-e2e:${F_E2E:-}"; do
+              case "${pair#*:}" in
+                true) unit_filter="${unit_filter:+$unit_filter }--filter=${pair%%:*}" ;;
+                false) ;;
+                *) known=false ;;
+              esac
+            done
+            if [ "$known" != "true" ]; then unit_filter=''; fi
+          fi
           {
             echo "all=$all"
             echo "code=$code"
@@ -154,6 +173,7 @@ jobs:
             echo "run_csp=$run_csp"
             echo "scripts_tests=$scripts_tests"
             echo "run_scripts_tests=$run_scripts_tests"
+            echo "unit_filter=$unit_filter"
           } | tee -a "$GITHUB_OUTPUT"
           echo "reason: $reason"
           {
@@ -162,6 +182,7 @@ jobs:
             echo "- all: \`$all\` ($reason)"
             echo "- unit shards: \`$run_unit\` · integration legs: \`$run_integration\` · CSP headers: \`$run_csp\`"
             echo "- script and bun suites (Guards 2/2): \`$run_scripts_tests\`"
+            echo "- unit test filter: \`${unit_filter:-all workspaces}\`"
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
   e2e-p0:

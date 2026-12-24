@@ -56,7 +56,7 @@
         },
         "cookiesWeUse": {
             "title": "What cookies we use",
-            "body": "We use cookies for features such as signing in and remembering your privacy preferences. Language, theme and other interface preferences (for example, the accommodation comparison tool) are stored in your browser’s local storage. Usage analytics with Umami and session recordings depend on your consent. Without that consent, from your browser we only measure page performance with Cloudflare Web Analytics, in aggregate and without cookies. Some actions you take on Hospeda are also recorded by our servers, regardless of this choice: the Privacy Policy explains them. We do not currently use marketing or advertising cookies."
+            "body": "We use cookies for features such as signing in and remembering your privacy preferences. Language, theme and other interface preferences (for example, the accommodation comparison tool) are stored in your browser’s local storage. Some actions you take on Hospeda are also recorded by our servers, regardless of this choice: the Privacy Policy explains them. We do not currently use marketing or advertising cookies."
         },
         "sessionRecording": {
             "title": "Session recordings and heatmaps",
@@ -82,5 +82,10 @@
             "title": "Contact",
             "body": "If you have questions about the use of cookies on Hospeda, you can write to us at info@hospeda.com.ar or through our contact form."
         }
+    },
+    "trackingMode": {
+        "neutral": "Depending on the site’s current configuration, usage measurement with Umami (page views and events) may take place even if you have not accepted analytics cookies and, if you are signed in, may be linked to your account’s internal identifier, never to your email. With your analytics consent, session recordings and heatmaps are added. From your browser we also measure page performance with Cloudflare Web Analytics, in aggregate and without cookies.",
+        "consent": "Usage analytics with Umami and session recordings depend on your consent. Without that consent, from your browser we only measure page performance with Cloudflare Web Analytics, in aggregate and without cookies.",
+        "all": "We measure every visit with Umami, an analytics tool we host ourselves (page views and events), whether or not you accept analytics cookies; there is currently no option to exclude yourself from that measurement. If you are signed in, that measurement may be linked to your account’s internal identifier, never to your email. Your analytics consent only governs session recordings and heatmaps, which are not made without it. From your browser we also measure page performance with Cloudflare Web Analytics, in aggregate and without cookies."
     }
 }

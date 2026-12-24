@@ -31,6 +31,9 @@ const nested = [
     'promociones/[id]/editar.astro',
     'propiedades/[id]/codigo-qr.astro',
     'comercio/[vertical]/[id]/codigo-qr.astro',
+    // HOS-3095: the listing badge pages mirror the QR pages.
+    'propiedades/[id]/badge.astro',
+    'comercio/[vertical]/[id]/badge.astro',
     'comercio/[vertical]/[id]/resenas.astro',
     // HOS-2275: the capacity and incoming reservations panel of a venue.
     'comercio/[vertical]/[id]/reservas.astro',

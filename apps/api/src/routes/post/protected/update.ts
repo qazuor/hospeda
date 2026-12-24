@@ -24,6 +24,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedUpdatePostRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Update post',
     description: 'Updates an existing post. Requires authorship or POST_UPDATE permission.',

@@ -4,9 +4,9 @@
     "slug": "central_area",
     "category": "LOCATION",
     "description": {
-        "es": "Posición estratégica en el centro de la ciudad o pueblo, con fácil acceso a servicios, comercios y atracciones principales",
-        "en": "Posición estratégica en el centro de la ciudad o pueblo, con fácil acceso a servicios, comercios y atracciones principales",
-        "pt": "Posición estratégica en el centro de la ciudad o pueblo, con fácil acceso a servicios, comercios y atracciones principales"
+        "es": "Posición estratégica en el centro de la ciudad o la localidad, con fácil acceso a servicios, comercios y atracciones principales",
+        "en": "Posición estratégica en el centro de la ciudad o la localidad, con fácil acceso a servicios, comercios y atracciones principales",
+        "pt": "Posición estratégica en el centro de la ciudad o la localidad, con fácil acceso a servicios, comercios y atracciones principales"
     },
     "applicableVerticals": ["accommodation"],
     "icon": "CentralAreaIcon",

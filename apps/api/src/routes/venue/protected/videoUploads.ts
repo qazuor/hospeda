@@ -44,6 +44,7 @@ const VIDEO_WRITE_PERMISSIONS = [
 /** POST /api/v1/protected/venues/{id}/videos/uploads */
 export const protectedUploadVenueVideoRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/videos/uploads',
     summary: 'Upload an MP4 video to a venue listing (owner)',
     description:
@@ -76,6 +77,7 @@ export const protectedUploadVenueVideoRoute = createProtectedRoute({
 /** DELETE /api/v1/protected/venues/{id}/videos/uploads/{assetId} */
 export const protectedDeleteVenueVideoRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/videos/uploads/{assetId}',
     summary: 'Delete the venue video (owner)',
     description:

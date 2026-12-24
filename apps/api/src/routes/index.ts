@@ -32,6 +32,9 @@ import {
 } from './accommodation-external-reputation/google-routes.js';
 import { protectedExternalReputationRoutes } from './accommodation-external-reputation/protected/index.js';
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
+// ─── Non-entity route imports ─────────────────────────────────────────────────
+import { protectedAccountAccessRoutes } from './account-access/protected';
+import { publicAccountClaimRoutes } from './account-claim/public/index.js';
 import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
 import { mountAdminContentRoutes } from './admin-content-routes';
 import {
@@ -63,7 +66,6 @@ import {
     publicAttractionRoutes
 } from './attraction';
 import { adminAuditLogRoutes, adminSecurityLogRoutes } from './audit-logs';
-// ─── Non-entity route imports ─────────────────────────────────────────────────
 import { adminAuthRoutes, authRoutes, protectedAuthRoutes } from './auth';
 import { createBetterAuthRouter } from './auth/handler';
 import { publicAuthorRoutes } from './author/public/index.js';
@@ -152,6 +154,7 @@ import {
 } from './integrations/mercadolibre-oauth/index.js';
 import { interactionRoutes } from './interactions';
 import { adminListingFixRequestRoutes } from './listing-fix-requests/admin/index.js';
+import { publicListingPreviewRoutes } from './listing-preview/public/index.js';
 import { mcpRoutes } from './mcp';
 import { adminMcpActivityRoutes } from './mcp-activity';
 import { adminMediaRoutes } from './media/admin';
@@ -199,6 +202,7 @@ import { publicPlanCatalogRoutes } from './plan-catalog/public/index.js';
 import { adminPlatformSettingsRoutes } from './platform-settings/admin/index.js';
 import { publicPlatformSettingsRoutes } from './platform-settings/public/index.js';
 import { publicSessionRecordingRoutes } from './platform-settings/public/session-recording.js';
+import { publicTrackingModeRoutes } from './platform-settings/public/tracking-mode.js';
 // POI category catalog: admin list/search (HOS-144 NG-1) + public catalog (HOS-147)
 import { adminPoiCategoryRoutes, publicPoiCategoryRoutes } from './poi-category';
 // Points of interest: seed-originated editorial catalog; admin CRUD added HOS-143
@@ -209,6 +213,9 @@ import { adminPostSponsorRoutes } from './postSponsor';
 import { protectedPriceAlertRoutes } from './price-alert';
 import { protectedProfileRoutes } from './profile';
 import { adminProviderWatchRoutes } from './provider-watch/admin/index.js';
+import { adminPublicStatsRoutes } from './public-stats/admin/index.js';
+import { publicStatsSnapshotRoutes } from './public-stats/public/index.js';
+import { publicStatsAccessRoutes } from './public-stats-access/public/index.js';
 import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
 import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
@@ -489,6 +496,11 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/announcements', publicPlatformSettingsRoutes);
         // Web session recording switch (HOS-2347): `{ enabled }` only, 30 s cache.
         app.route('/api/v1/public/session-recording', publicSessionRecordingRoutes);
+        // Web analytics tracking mode (HOS-3216): `{ mode }` only, 30 s cache.
+        app.route('/api/v1/public/tracking-mode', publicTrackingModeRoutes);
+        // Public sales stats snapshot (HOS-3217): read from the DB only, 30 s cache.
+        app.route('/api/v1/public/stats-snapshot', publicStatsSnapshotRoutes);
+        app.route('/api/v1/public/stats-access', publicStatsAccessRoutes);
 
         // Conversations (guest-owner messaging — SPEC-085)
         // Public:    /api/v1/public/conversations/*
@@ -578,6 +590,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
             '/api/v1/protected/user-bookmark-collections',
             protectedUserBookmarkCollectionRoutes
         );
+        // Entering customers' accounts: requests, grants, stays and history (HOS-354).
+        app.route('/api/v1/protected/account-access', protectedAccountAccessRoutes);
         // Connected AI assistants: list and revoke (HOS-2184 T-026). Not behind the
         // MCP flag: a user can still disconnect while the feature is off.
         app.route('/api/v1/protected/ai-connections', protectedAiConnectionRoutes);
@@ -827,6 +841,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // Platform settings admin (SPEC-156 PR-1: SEO defaults, maintenance mode, announcements)
         app.route('/api/v1/admin/platform-settings', adminPlatformSettingsRoutes);
+        // HOS-3217: raw snapshot and config preview of the public sales stats page.
+        app.route('/api/v1/admin/public-stats', adminPublicStatsRoutes);
         // HOS-1512: provider watch battery (account confirmation, authorization, shape acceptance)
         app.route('/api/v1/admin/provider-watch', adminProviderWatchRoutes);
         // HOS-2347: manual purge of expired Umami recordings
@@ -960,6 +976,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // HOS-2588: secret iCal feed of an accommodation's manual blocks (token in the path,
         // redacted from every log sink; every miss answers one non-cacheable 404).
         app.route('/api/v1/public/calendar-exports', publicCalendarExportRoutes);
+
+        // HOS-354: an unpublished listing read with its secret preview token (in the body).
+        app.route('/api/v1/public/listing-preview', publicListingPreviewRoutes);
+        app.route('/api/v1/public/account-claim', publicAccountClaimRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
         // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and

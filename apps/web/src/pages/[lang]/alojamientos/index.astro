@@ -48,13 +48,14 @@ import { XCircleIcon } from '@repo/icons';
 import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
 import { getAccommodationTypeLabel } from '@/lib/colors';
 import { parseAccommodationListingFilters } from '@/lib/accommodation-listing-filters/parse-listing-filters';
+import { buildAccommodationPassthroughFilters } from '@/lib/accommodation-listing-filters/passthrough-filters';
 import { readAccommodationListingQuery } from '@/lib/listing/accommodation-listing-query';
 import { hasActiveAccommodationEmptyStateFilters } from '@/lib/listing-empty-state-filters';
 import { getApiUrl } from '@/lib/env';
 import { AiSearchEntry } from '@/components/ai-search/AiSearchEntry.client';
 
 const locale = Astro.locals.locale as SupportedLocale;
-const { t } = createTranslations(locale);
+const { t, tPlural } = createTranslations(locale);
 
 // Read pagination and filter params from URL
 const url = Astro.url;
@@ -488,6 +489,15 @@ if (hasPoiRadius) {
 	initialParams.radius = String(radius);
 }
 
+// HOS-3197: URL filters with no sidebar control (maxGuests, maxBedrooms,
+// maxBathrooms, maxRating, currency) still narrow the results, so the sidebar
+// lists them as removable active filters.
+const passthroughFilters = buildAccommodationPassthroughFilters({
+	filters: parsedFilters,
+	t,
+	tPlural
+});
+
 // ---------------------------------------------------------------------------
 // Empty state recovery: removable filter chips + secondary suggestions.
 // Only built when there are zero results AND at least one filter is active.
@@ -658,6 +668,7 @@ const emptyStateSuggestions = [
 		locale={locale}
 		filters={filterGroups}
 		initialParams={initialParams}
+		passthroughFilters={passthroughFilters}
 	/>
 
 	<FilterChips

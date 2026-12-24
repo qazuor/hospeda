@@ -136,6 +136,7 @@ async function owned(subscriptionId: string, actorId: string): Promise<void> {
 /** Declare an owner plan change on the existing B3 successor writer. */
 export const protectedPlanChangeRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{subscriptionId}/plan-change',
     summary: 'Change own subscription plan',
     description: 'Chooses succession or a scheduled downgrade from the destination option.',

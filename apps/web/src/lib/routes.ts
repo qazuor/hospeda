@@ -109,7 +109,8 @@ export const STATIC_PREFIXES = ['/_astro/', '/favicon', '/api/'] as const;
  * `/grupo/` (HOS-2277) carries the invite link of a named group reservation
  * (`/grupo/<32 hex>/`) that an organizer pastes into a chat. It is five letters, so it is
  * not locale-shaped and would be redirected intact to `/es/grupo/...`, which does not exist.
- * The page negotiates the locale from `Accept-Language`.
+ * The route negotiates the locale from `Accept-Language` and redirects to the localized page,
+ * `/{lang}/grupo/<token>/` (HOS-3194), which is the one that renders.
  *
  * `/r/` (HOS-3056) carries the referral links (`/r/AB3K9X2Q/`) customers share.
  * One letter is not locale-shaped, so it would be redirected intact to

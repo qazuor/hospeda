@@ -1,0 +1,33 @@
+---
+/**
+ * @file cuenta/reclamar/index.astro
+ * @description Noindex entry point of a customer whose account was prepared by Hospeda (HOS-354 §6.7).
+ * @route /{lang}/cuenta/reclamar/
+ * @rendering SSR, session-blind; the client island consumes the URL fragment.
+ */
+
+import { AccountClaim } from '@/components/account-claim/AccountClaim.client';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import ErrorLayout from '@/layouts/ErrorLayout.astro';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const { t } = createTranslations(locale);
+---
+
+<ErrorLayout locale={locale} title={t('account.claim.seoTitle')} description={t('account.claim.intro')}>
+    <div class="account-claim-page">
+        <AccountClaim client:load locale={locale} />
+    </div>
+</ErrorLayout>
+
+<style>
+    .account-claim-page {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: var(--space-6) var(--space-4);
+    }
+</style>

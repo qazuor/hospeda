@@ -41,6 +41,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
  */
 export const protectedRemoveMediaRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Remove photo from accommodation gallery (owner)',
     description:

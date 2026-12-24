@@ -1,26 +1,26 @@
 /**
- * Shared constants for the alerts & offers daily digest email templates
- * (SPEC-286 T-009).
+ * Shared helpers for the alerts & offers daily digest email templates
+ * (SPEC-286 T-009, HOS-3203).
+ *
+ * The site base URL is not a constant here: it is injected by the caller
+ * (`EmailAlertChannelDeps.siteUrl`, from `HOSPEDA_SITE_URL`), like every other
+ * multi-link template in this package.
  *
  * @module templates/alerts/constants
  */
 
 /**
- * Base site URL used to build every CTA link inside the alerts digest
- * (accommodation detail pages, the "manage my alerts" link, etc).
+ * Builds an absolute link on the public site, in the recipient's locale.
  *
- * KNOWN LIMITATION: every other multi-link template in this package receives
- * its base URL as a `baseUrl` prop supplied by the caller (see
- * `PurchaseConfirmation`, `TrialExpired`, `SubscriptionCancelled`, ...) so it
- * can be environment-driven (`HOSPEDA_SITE_URL`). `AlertDigestEmail` cannot
- * follow that convention: its only caller, `EmailAlertChannel.deliver()`
- * (SPEC-286 T-008), invokes it as `AlertDigestEmail(payload)` where `payload`
- * is typed exactly as `AlertDigestPayload` — and per the T-009 task scope,
- * neither `EmailAlertChannelDeps` nor `AlertDigestPayload` may gain a new
- * field to thread a real site URL through. A future spec that wants a real,
- * environment-driven base URL here should add a `siteUrl` to
- * `EmailAlertChannelDeps` (populated from `env.HOSPEDA_SITE_URL` at
- * construction, mirroring `NotificationService`'s `this.deps.siteUrl`) and
- * pass it down to `AlertDigestEmail` as an additional render-time argument.
+ * @param input - The site base URL, the locale prefix and the path under it.
+ * @returns `<siteUrl>/<locale>/<path>` with no doubled slashes.
  */
-export const ALERT_DIGEST_SITE_BASE_URL = 'https://hospeda.com.ar';
+export function buildAlertDigestLink(input: {
+    readonly siteUrl: string;
+    readonly locale: string;
+    readonly path: string;
+}): string {
+    const base = input.siteUrl.replace(/\/+$/, '');
+    const path = input.path.replace(/^\/+/, '');
+    return `${base}/${input.locale}/${path}`;
+}

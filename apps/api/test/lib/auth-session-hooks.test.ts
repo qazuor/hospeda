@@ -13,6 +13,8 @@ const calls = vi.hoisted(() => ({
     existing: [] as { id: string; createdAt: Date }[],
     deleted: [] as unknown[],
     sessionWhere: [] as unknown[],
+    assertAccountClaimed: vi.fn(),
+    resumeInterruptedClaim: vi.fn(),
     select: vi.fn(),
     captureServerAnalyticsEvent: vi.fn(),
     roleRows: [] as { role: string }[]
@@ -20,10 +22,17 @@ const calls = vi.hoisted(() => ({
 
 vi.mock('@repo/db', () => {
     return {
-        sessions: { id: 'id', userId: 'userId', createdAt: 'createdAt', surface: 'surface' },
+        sessions: {
+            id: 'id',
+            userId: 'userId',
+            createdAt: 'createdAt',
+            surface: 'surface',
+            impersonatedBy: 'by'
+        },
         userRole: { role: 'role', userId: 'userId' },
         eq: (...args: unknown[]) => ({ eq: args }),
         and: (...args: unknown[]) => ({ and: args }),
+        isNull: (...args: unknown[]) => ({ isNull: args }),
         asc: (...args: unknown[]) => ({ asc: args }),
         getDb: () => ({
             select: (...args: unknown[]) => {
@@ -58,6 +67,10 @@ vi.mock('../../src/lib/auth-deleted-user-guard', () => ({
         calls.order.push('deleted-guard');
         return calls.isUserSoftDeleted(...args);
     }
+}));
+vi.mock('../../src/lib/auth-unclaimed-guard', () => ({
+    assertAccountClaimed: (...args: unknown[]) => calls.assertAccountClaimed(...args),
+    resumeInterruptedClaim: (...args: unknown[]) => calls.resumeInterruptedClaim(...args)
 }));
 vi.mock('../../src/lib/analytics-client', () => ({
     captureServerAnalyticsEvent: (...args: unknown[]) => calls.captureServerAnalyticsEvent(...args)
@@ -95,6 +108,17 @@ describe('createSessionCreateBefore', () => {
 
         // Assert
         await expect(result).rejects.toMatchObject({ body: { code: 'ACCOUNT_DELETED' } });
+        expect(calls.order).toEqual(['deleted-guard']);
+    });
+
+    it('HOS-354 AC-29: refuses an account nobody claimed before touching any session', async () => {
+        calls.existing = makeSessions(MAX_SESSIONS_PER_USER);
+        calls.assertAccountClaimed.mockRejectedValueOnce(new Error('ACCOUNT_UNCLAIMED'));
+
+        const result = createSessionCreateBefore({ surface: 'web' })({ userId: 'u-1' }, null);
+
+        await expect(result).rejects.toThrow('ACCOUNT_UNCLAIMED');
+        expect(calls.assertAccountClaimed).toHaveBeenCalledWith({ userId: 'u-1' });
         expect(calls.order).toEqual(['deleted-guard']);
     });
 
@@ -136,8 +160,21 @@ describe('createSessionCreateBefore', () => {
         // Assert
         expect(calls.order).toEqual(['deleted-guard', 'select-sessions', 'delete-session']);
         expect(calls.sessionWhere).toEqual([
-            { and: [{ eq: ['userId', 'u-1'] }, { eq: ['surface', surface] }] }
+            {
+                and: [{ eq: ['userId', 'u-1'] }, { eq: ['surface', surface] }, { isNull: ['by'] }]
+            }
         ]);
+    });
+
+    it('HOS-354: an operator entering the account evicts no session', async () => {
+        calls.existing = makeSessions(MAX_SESSIONS_PER_USER);
+
+        await createSessionCreateBefore({ surface: 'web' })(
+            { userId: 'u-1', impersonatedBy: 'operator' },
+            null
+        );
+
+        expect(calls.order).toEqual(['deleted-guard']);
     });
 
     it('writes authMethod and surface and keeps the original session fields', async () => {
@@ -178,6 +215,7 @@ describe('createSessionCreateBefore', () => {
 
 describe('sessionCreateAfter', () => {
     beforeEach(() => {
+        calls.resumeInterruptedClaim.mockClear();
         calls.captureServerAnalyticsEvent.mockReset();
         calls.roleRows = [{ role: 'HOST' }];
     });
@@ -187,11 +225,22 @@ describe('sessionCreateAfter', () => {
         await sessionCreateAfter({ userId: 'u-1' }, { path: '/sign-in/email' });
 
         // Assert
+        expect(calls.resumeInterruptedClaim).toHaveBeenCalledExactlyOnceWith({ userId: 'u-1' });
         expect(calls.captureServerAnalyticsEvent).toHaveBeenCalledTimes(1);
         expect(calls.captureServerAnalyticsEvent.mock.calls[0]?.[0]).toMatchObject({
             distinctId: 'u-1',
             properties: { role: 'HOST', user_type: 'owner' }
         });
+    });
+
+    it('HOS-354: an operator entering the account is not a sign-in of its owner', async () => {
+        await sessionCreateAfter(
+            { userId: 'u-1', impersonatedBy: 'operator' },
+            { path: '/sign-in/email' }
+        );
+
+        expect(calls.captureServerAnalyticsEvent).not.toHaveBeenCalled();
+        expect(calls.resumeInterruptedClaim).not.toHaveBeenCalled();
     });
 
     it('never throws when analytics fails', async () => {

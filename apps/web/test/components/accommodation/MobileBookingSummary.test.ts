@@ -19,7 +19,7 @@ describe('MobileBookingSummary', () => {
         // CARD-022/023/024 H-2: the alert moves out of the booking summary.
         const page = source('pages/[lang]/alojamientos/[slug].astro');
         expect(page).toMatch(
-            /<ListingDetailSlot name="description"[\s\S]*?<ListingDetailSlot name="offers"[\s\S]*?<ListingDetailSlot name="promotions">\s*<PlacePromotions\b[^>]*\/>\s*<ListingPriceAlert\b[^>]*placement="summary"[^>]*\/>\s*<\/ListingDetailSlot>/
+            /<ListingDetailSlot name="description"[\s\S]*?<ListingDetailSlot name="offers"[\s\S]*?<ListingDetailSlot name="promotions">\s*<PreviewInert>\s*<PlacePromotions\b[^>]*\/>\s*<ListingPriceAlert\b[^>]*placement="summary"[^>]*\/>\s*<\/PreviewInert>\s*<\/ListingDetailSlot>/
         );
         expect(page.match(/placement="summary"/g)).toHaveLength(1);
         const summary = source('components/accommodation/MobileBookingSummary.astro');
@@ -95,12 +95,12 @@ describe('MobileBookingSummary', () => {
         const page = source('pages/[lang]/alojamientos/[slug].astro');
         const sidebar = page.match(/<Fragment slot="sidebar">([\s\S]*?)<\/Fragment>/)?.[1];
 
-        expect(page).toMatch(/<QuickFacts[^>]*\/>\s*<MobileBookingSummary\b/);
+        expect(page).toMatch(/<QuickFacts[^>]*\/>\s*<PreviewInert>\s*<MobileBookingSummary\b/);
         expect(page.indexOf('<MobileBookingSummary')).toBeLessThan(
             page.indexOf('<RelatedCarousel')
         );
         expect(sidebar).toMatch(/<PricingSidebar\b[^>]*panelId=\{panelId\}/);
         expect(sidebar).toMatch(/reviewsCount > 0 && <ReviewSidebarCard\b/);
-        expect(page).toMatch(/reviewsCount === 0 && \(\s*<ReviewSidebarCard\b/);
+        expect(page).toMatch(/reviewsCount === 0 && \(\s*<PreviewInert>\s*<ReviewSidebarCard\b/);
     });
 });

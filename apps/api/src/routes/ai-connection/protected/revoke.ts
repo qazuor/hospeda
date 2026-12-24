@@ -33,6 +33,7 @@ const aiConnectionService = new AiConnectionService({ logger: apiLogger });
  */
 export const revokeAiConnectionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/',
     summary: 'Disconnect an AI assistant',
     description:

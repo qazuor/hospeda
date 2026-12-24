@@ -15,7 +15,7 @@
 import type { AiFeature } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import { z } from 'zod';
-
+import { declareActAs } from '../../../middlewares/act-as-class';
 import { createAiRateLimitMiddlewares } from '../../../middlewares/ai-rate-limit';
 import { protectedAuthMiddleware } from '../../../middlewares/authorization';
 
@@ -74,7 +74,7 @@ for (const mw of rateLimitMws) {
     protectedAiTranslateRoute.use('/', mw);
 }
 
-protectedAiTranslateRoute.post('/', async (c) => {
+protectedAiTranslateRoute.post('/', declareActAs('ALLOW'), async (c) => {
     const handlerStartMs = Date.now();
 
     // Parse and validate body

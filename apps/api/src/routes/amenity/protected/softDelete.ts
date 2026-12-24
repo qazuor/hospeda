@@ -19,6 +19,7 @@ const amenityService = new AmenityService({ logger: apiLogger });
  */
 export const protectedSoftDeleteAmenityRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Soft delete amenity',
     description: 'Marks an amenity as deleted (soft delete). Requires AMENITY_DELETE permission.',

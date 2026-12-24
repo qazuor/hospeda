@@ -103,6 +103,8 @@ export const buildWebRedirect = (params: {
  */
 export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
     method: 'get',
+    // A GET with an effect: it connects the calendar.
+    actAs: 'DENY',
     path: '/calendar-sync/google/callback',
     summary: 'Complete the Google Calendar connect flow',
     description:

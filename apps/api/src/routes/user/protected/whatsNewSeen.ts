@@ -87,6 +87,7 @@ export const whatsNewSeenHandler = async (
  */
 export const whatsNewSeenRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/me/whats-new-seen',
     summary: "Mark What's New entries as seen",
     description:

@@ -19,6 +19,14 @@
 }
 
 /* HOS-3121: «con complemento», a short phrase that wraps inside a narrow plan column. */
+.comparison-table__addon-note {
+    display: block;
+    font-size: var(--text-body-sm);
+    line-height: 1.3;
+    color: var(--core-foreground);
+    opacity: 0.75;
+}
+
 .comparison-table__addon-value {
     display: inline-block;
     font-size: var(--text-body-sm);

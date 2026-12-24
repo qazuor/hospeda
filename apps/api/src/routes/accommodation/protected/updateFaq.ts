@@ -27,6 +27,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const updateFaqRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/faqs/{faqId}',
     summary: 'Update FAQ in accommodation',
     description: 'Update an existing FAQ in a specific accommodation',

@@ -18,6 +18,7 @@ const attractionService = new AttractionService({ logger: apiLogger });
  */
 export const protectedSoftDeleteAttractionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Soft delete attraction',
     description: 'Soft deletes an attraction by ID. Requires ATTRACTION_DELETE permission.',

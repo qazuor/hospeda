@@ -1,5 +1,5 @@
 import { Text } from '@react-email/components';
-import { Button, EmailLayout } from '@repo/email';
+import { Button, type EmailFooterLocale, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { UnsubscribeLink, VenueEventFooter } from './venue-event-mail-parts.js';
 
@@ -19,10 +19,18 @@ export interface VenueEventChangedProps {
     readonly cta: string;
     /** Absolute URL of the venue page, anchored at the events section. */
     readonly ctaUrl: string;
+    /** Label of the «Avisame para la próxima fecha» button (HOS-2267 OQ-6). */
+    readonly rearmCta: string;
+    /** Line under that button: no answer means no more notices. */
+    readonly rearmNote: string;
+    /** Absolute URL of the re-arm link; `null` when this notice offers none. */
+    readonly rearmUrl: string | null;
     readonly unsubscribe: string;
     /** Absolute one-click unsubscribe URL of the subscription. */
     readonly unsubscribeUrl: string;
     readonly footer: string;
+    /** Mail language: the footer and its links follow it. Absent: `es`. */
+    readonly locale?: EmailFooterLocale;
 }
 
 /**
@@ -39,12 +47,19 @@ export function VenueEventChanged({
     beforeAfter,
     cta,
     ctaUrl,
+    rearmCta,
+    rearmNote,
+    rearmUrl,
     unsubscribe,
     unsubscribeUrl,
-    footer
+    footer,
+    locale
 }: VenueEventChangedProps) {
     return (
-        <EmailLayout previewText={preview}>
+        <EmailLayout
+            locale={locale}
+            previewText={preview}
+        >
             <Heading>{heading}</Heading>
             {paragraphs.map((paragraph) => (
                 <Text key={paragraph}>{paragraph}</Text>
@@ -57,6 +72,12 @@ export function VenueEventChanged({
                     <Text style={{ margin: '0 0 16px' }}>
                         <strong>{beforeAfter.afterLabel}</strong> {beforeAfter.after}
                     </Text>
+                </>
+            ) : null}
+            {rearmUrl ? (
+                <>
+                    <Button href={rearmUrl}>{rearmCta}</Button>
+                    <Text style={{ margin: '8px 0 16px', fontSize: '13px' }}>{rearmNote}</Text>
                 </>
             ) : null}
             <Button href={ctaUrl}>{cta}</Button>

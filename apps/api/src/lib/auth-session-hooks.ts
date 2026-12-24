@@ -8,13 +8,14 @@
 
 import { AnalyticsEvents } from '@repo/analytics';
 import type { AuthSurface } from '@repo/config';
-import { and, asc, eq, getDb, sessions, userRole } from '@repo/db';
+import { and, asc, eq, getDb, isNull, sessions, userRole } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { RoleEnum } from '@repo/schemas';
 import { APIError } from 'better-auth/api';
 import { captureServerAnalyticsEvent } from './analytics-client';
 import { isUserSoftDeleted } from './auth-deleted-user-guard';
 import { resolveSignInVisitor, type SignupContextLike } from './auth-signup-analytics';
+import { assertAccountClaimed, resumeInterruptedClaim } from './auth-unclaimed-guard';
 import { resolveSessionAuthMethod } from './session-auth-method';
 
 const logger = createLogger('auth');
@@ -105,12 +106,24 @@ export function createSessionCreateBefore({ surface }: CreateSessionCreateBefore
             });
         }
 
+        // HOS-354: an operator entering this account takes no slot and evicts nobody.
+        const isActAs = Boolean((session as { readonly impersonatedBy?: unknown }).impersonatedBy);
+        if (!isActAs) await assertAccountClaimed({ userId });
+
         // Fetch this user's existing sessions of the same surface, oldest first
-        const existingSessions = await db
-            .select({ id: sessions.id, createdAt: sessions.createdAt })
-            .from(sessions)
-            .where(and(eq(sessions.userId, userId), eq(sessions.surface, surface)))
-            .orderBy(asc(sessions.createdAt));
+        const existingSessions = isActAs
+            ? []
+            : await db
+                  .select({ id: sessions.id, createdAt: sessions.createdAt })
+                  .from(sessions)
+                  .where(
+                      and(
+                          eq(sessions.userId, userId),
+                          eq(sessions.surface, surface),
+                          isNull(sessions.impersonatedBy)
+                      )
+                  )
+                  .orderBy(asc(sessions.createdAt));
 
         if (existingSessions.length >= MAX_SESSIONS_PER_USER) {
             // Delete the oldest session to make room (FIFO)
@@ -156,6 +169,9 @@ export async function sessionCreateAfter(
     session: { readonly userId: string } & Readonly<Record<string, unknown>>,
     context: SessionHookContext | null | undefined
 ): Promise<void> {
+    // The customer did not sign in: an operator entered their account (HOS-354).
+    if (session.impersonatedBy) return;
+    void resumeInterruptedClaim({ userId: session.userId });
     try {
         const visitor = resolveSignInVisitor({ session, context });
         const db = getDb();

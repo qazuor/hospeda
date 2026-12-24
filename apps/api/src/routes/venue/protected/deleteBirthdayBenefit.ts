@@ -38,6 +38,7 @@ export async function handleDeleteBirthdayBenefit(ctx: Context, params: Record<s
 /** DELETE /{id}/birthday-benefit */
 export const protectedDeleteVenueBirthdayBenefitRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/birthday-benefit',
     summary: 'Switch off the birthday benefit of a venue listing',
     description:

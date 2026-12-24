@@ -87,6 +87,7 @@ export const adminCreateEventRoute = createAdminRoute({
     description: 'Creates a new event. Admin only.',
     tags: ['Events'],
     requiredPermissions: [PermissionEnum.EVENT_CREATE],
+    // HOS-3201: the body omits `seoI18n` (see EventAdminCreateBodySchema).
     requestBody: EventAdminCreateBodySchema,
     responseSchema: EventAdminSchema,
     handler: async (

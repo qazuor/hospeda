@@ -49,6 +49,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedUpdateMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Correct photo text metadata in accommodation gallery (owner)',
     description:

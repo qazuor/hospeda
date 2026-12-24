@@ -3026,6 +3026,11 @@
         "required": "El exchange rates es obligatorio"
     },
     "experience": {
+        "additionalDestinationIds": {
+            "duplicated": "Los destinos adicionales no pueden repetirse",
+            "invalidUuid": "El ID de destino adicional debe ser un UUID válido",
+            "tooMany": "Una experiencia puede tener como máximo 4 destinos adicionales (5 en total con el principal)"
+        },
         "amenityIds": {
             "invalidUuid": "El ID de servicio debe ser un UUID válido"
         },
@@ -3041,6 +3046,11 @@
             },
             "success": {
                 "required": "El resultado exitoso es obligatorio"
+            }
+        },
+        "departure": {
+            "startsAt": {
+                "past": "No se puede crear una salida con fecha pasada"
             }
         },
         "durationMinutes": {
@@ -3538,7 +3548,7 @@
         },
         "guestList": {
             "status": {
-                "invalid": "El estado de la anotación no es válido"
+                "invalid": "El estado de la reserva no es válido"
             },
             "errorReason": {
                 "invalid": "El motivo no es válido"
@@ -3900,11 +3910,13 @@
             "required": "El título es obligatorio"
         },
         "validFrom": {
+            "invalidYear": "La fecha de inicio tiene un año no válido (usá 4 dígitos)",
             "required": "La fecha de inicio es obligatoria"
         },
         "validUntil": {
             "beforeValidFrom": "La fecha de fin debe ser posterior a la de inicio",
-            "invalid": "La fecha de fin no es válida"
+            "invalid": "La fecha de fin no es válida",
+            "invalidYear": "La fecha de fin tiene un año no válido (usá 4 dígitos)"
         },
         "window": {
             "duplicateWeekday": "No repitas días en la franja semanal",
@@ -5574,6 +5586,11 @@
         },
         "validWeekdays": {
             "invalid": "Los días no son válidos: elegí entre 1 y 7 días distintos"
+        }
+    },
+    "accountAccess": {
+        "target": {
+            "exactlyOne": "Indicá la cuenta con el acceso o con el email, no con los dos."
         }
     }
 }

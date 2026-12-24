@@ -110,6 +110,7 @@ export async function handleCancelMyVenueReservation(
 /** POST /protected/venue-reservations */
 export const protectedRequestVenueReservationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Request a table or VIP reservation at a venue',
     description:
@@ -146,6 +147,7 @@ export const protectedListMyVenueReservationsRoute = createProtectedRoute({
 /** POST /protected/me/venue-reservations/{id}/cancel */
 export const protectedCancelMyVenueReservationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     successStatusCode: 200,
     path: '/{id}/cancel',
     summary: 'Cancel my venue reservation',

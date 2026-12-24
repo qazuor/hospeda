@@ -80,6 +80,7 @@ export const RefreshResultSchema = z.object({
 export const createRefreshReputationRoute = (config?: GoogleReputationRoute) =>
     createProtectedRoute({
         method: 'post',
+        actAs: 'ALLOW',
         path: '/{id}/external-reputation/refresh',
         anyOfPermissions: config ? [[config.own, config.editAll]] : undefined,
         summary: 'Refresh external reputation',

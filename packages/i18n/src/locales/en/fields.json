@@ -216,6 +216,12 @@
         "description": "User who manages this listing (only an admin can change it)",
         "placeholder": "Search users..."
     },
+    "experienceAdditionalDestinationIds": {
+        "title": "Additional destinations",
+        "label": "Additional destinations",
+        "description": "Other destinations where this experience is offered (up to {max}, besides the primary destination)",
+        "placeholder": "Search destinations..."
+    },
     "accommodation": {
         "sections": {
             "basicInfo": {

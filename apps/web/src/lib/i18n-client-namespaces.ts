@@ -66,6 +66,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'accommodations.featureNames',
     'accommodations.types',
     'api.whatsapp',
+    // HOS-354: bar, confirmations and accounts page of the access to another account.
+    'account.actAs',
     'account.aiAssistants',
     'account.alerts',
     'account.alliances',
@@ -75,6 +77,9 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // desktop header dropdown) and `MobileMenuAccountSection.client.tsx` (the
     // mobile "Publicar" submenu), reusing the same keys the `/mi-cuenta/publica`
     // hub already named — see `discovery-doors.ts`.
+    // HOS-354: the page of the customer who claims an account prepared for them.
+    'account.claim',
+    'account.clientAccounts',
     'account.doors',
     'account.editProfile',
     'account.editorFields',
@@ -118,6 +123,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'account.setPassword',
     'account.status',
     'account.subscription',
+    'account.supportAccess',
     'account.title',
     'account.ui',
     'account.welcomeTour',
@@ -228,6 +234,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-2060 — the house-rules panel (`PoliciesPanel.client.tsx`) shared by
     // the listing and accommodation editors names this subtree.
     'listing.policies',
+    'listing.preview',
     // The venue-only editor panels (menu, daily specials, venue events)
     // live under their own namespace since the shared `listing` one was split.
     'venue.owner',
@@ -366,6 +373,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'venue.birthday',
     // HOS-2267: the venue-notice unsubscribe confirmation island (button + error copy).
     'venue.noticeUnsubscribe',
+    // HOS-2267 OQ-6: the next-date confirmation island resolves its states in the browser.
+    'venue.noticeRearm',
     // HOS-822 — venue half of the shared listing-type source above.
     'venue.types',
     // HOS-1828 — the create form and the owner's editor show the selected

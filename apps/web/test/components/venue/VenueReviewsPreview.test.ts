@@ -56,7 +56,7 @@ describe('VenueReviewsPreview.astro — dimension averages (TEST:6.6:3, AC:6:10)
             'utf8'
         );
         expect(page).toMatch(
-            /<ListingDetailSlot name="reviews">\s*<VenueReviewsPreview\b[^>]*>[\s\S]*?<VenueReviewForm\b[^>]*empty=\{totalReviews === 0\}[^>]*\/>\s*<\/section>\s*<\/ListingDetailSlot>/
+            /<ListingDetailSlot name="reviews">\s*<VenueReviewsPreview\b[^>]*>[\s\S]*?<VenueReviewForm\b[^>]*empty=\{totalReviews === 0\}[^>]*\/>\s*<\/PreviewInert>\s*<\/section>\s*<\/ListingDetailSlot>/
         );
     });
 

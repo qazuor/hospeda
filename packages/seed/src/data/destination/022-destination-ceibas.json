@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "9db511e1e4828006b043778bf1039c30596e763964ead6144f1c31d422251042"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "756992547770b25b6f912e0869862ea78a9f6c97f8e6451f3f40853d504dd014"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "756992547770b25b6f912e0869862ea78a9f6c97f8e6451f3f40853d504dd014"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "317dc705e031a02254d9ea666908297b32c4575ad3dcbfcb0aea6bb30f83eee5"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "317dc705e031a02254d9ea666908297b32c4575ad3dcbfcb0aea6bb30f83eee5"
+            }
         }
     },
     "isFeatured": false,
@@ -202,6 +234,16 @@
             "pesca",
             "observación de aves"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Ceibas, Entre Ríos: food stop on Route 12 and the delta",
+            "description": "Discover Ceibas, a small locality in Islas del Ibicuy on Route 12: traditional grills, home-style eateries and access to the Entre Ríos delta and its wetlands."
+        },
+        "pt": {
+            "title": "Ceibas, Entre Ríos: parada gastronômica na RN12 e o delta",
+            "description": "Conheça Ceibas, pequena localidade de Islas del Ibicuy na RN12: churrascarias tradicionais, casas de comida e acesso ao delta entrerriano e seus banhados."
+        }
     },
     "tagIds": [
         "012-tag-delta",

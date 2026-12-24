@@ -11,6 +11,7 @@ import {
 } from '@repo/schemas';
 import { DestinationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { updateWithStaffSeoI18n } from '../../../services/translation/staff-seo-i18n-pairs';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
@@ -40,9 +41,21 @@ export const adminUpdateDestinationRoute = createAdminRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const { id } = params;
-        const data = body as DestinationUpdateInput;
 
-        const result = await destinationService.update(actor, id as string, data);
+        // HOS-3199 / HOS-3201: a SeoEditor `seoI18n` edit is merged into the
+        // stored value and recorded as MANUAL pairs in the update's transaction.
+        const result = await updateWithStaffSeoI18n({
+            entityType: 'destination',
+            entityId: id as string,
+            body,
+            update: ({ data, ctx: txCtx }) =>
+                destinationService.update(
+                    actor,
+                    id as string,
+                    data as DestinationUpdateInput,
+                    txCtx
+                )
+        });
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);

@@ -31,6 +31,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
  */
 export const protectedCalendarGoogleSelectCalendarRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'DENY',
     path: '/{id}/calendar-sync/google/calendar',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

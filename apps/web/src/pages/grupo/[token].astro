@@ -1,44 +1,29 @@
 ---
 /**
  * @file grupo/[token].astro
- * @description The landing of a named group's invite link (HOS-2277). The organizer shares
- * `/grupo/{token}/`; whoever opens it sees the group, the venue and the night, and the
- * "Confirmar que voy" island (`GroupJoin`) joins them.
+ * @description The shared, language-neutral form of a group invite link (HOS-2277). The
+ * organizer pastes `/grupo/{token}/` into a chat, readers speak any language, so the URL
+ * carries no locale. This route only negotiates one from `Accept-Language` and redirects to
+ * the localized page, `/{lang}/grupo/{token}/` (HOS-3194), where the invite is rendered.
  *
  * @route /grupo/{token}/
  * @rendering SSR (on-demand), never cached
  *
- * ## Why this page is NOT under `/{lang}/`
+ * `/grupo/` stays in `LANGUAGE_NEUTRAL_PREFIXES`: dropping it would 301 every shared link to
+ * `/es/grupo/...` whatever the reader's language.
  *
- * The link is pasted into WhatsApp groups and read by people on any language, so it carries
- * no locale: `/grupo/` is in `LANGUAGE_NEUTRAL_PREFIXES` and the locale is negotiated from
- * `Accept-Language`. Dropping that entry would 301 every shared link to `/es/grupo/...`.
+ * ## Session-blind, never cached
  *
- * ## Why it is never cached
- *
- * The invite answers per moment (full, closed by the organizer, past): a cached copy would
- * keep inviting people to a group that no longer takes them. `applyCacheHeaders` demotes it
- * through the same fail-closed path every other page uses, and the document is also
- * `no-store` and `noindex`.
- *
- * ## Session-blind
- *
- * The page never reads the visitor (`/grupo/` is not in `SESSION_OPTIONAL_SEGMENTS`, so
- * `locals.user` is `null` by construction). The island joins through the API and sends an
- * anonymous visitor to sign in and back.
- *
- * ## Status codes
- *
- * 404 for every link that does not resolve (unknown, closed, past, unconfirmed): the API
- * answers one identical body and this page does not try to tell the reasons apart.
+ * The route reads no session and calls no API: it only builds a redirect, so there is nothing
+ * to cache and nothing per-visitor in it. `applyCacheHeaders` demotes it through the same
+ * fail-closed path every other page uses, and the redirect is `no-store`. It is a 302 built by
+ * hand because `Astro.redirect` would drop the headers written onto `Astro.response.headers`.
  */
 
 import { CACHE_TAG_ALL } from '@repo/cache-tags';
-import { GroupJoin } from '@/components/venue/group/GroupJoin.client';
-import ErrorLayout from '@/layouts/ErrorLayout.astro';
-import { fetchGroupInvite } from '@/lib/venue-reservations/group-api';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
-import { createTranslations, parseAcceptLanguage } from '@/lib/i18n';
+import { parseAcceptLanguage } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
 
 export const prerender = false;
 
@@ -56,26 +41,8 @@ applyCacheHeaders({
 });
 Astro.response.headers.set('Cache-Control', 'no-store');
 
-const result = await fetchGroupInvite({ token });
-
-// The middleware rewrites a bare 404 to the real site 404 page.
-if (!result.ok && result.error.status === 404) {
-    return new Response(null, { status: 404 });
-}
-
-const { t } = createTranslations(locale);
-const invite = result.ok ? result.data : null;
+const target = buildUrl({ locale, path: `grupo/${encodeURIComponent(token)}` });
+const headers = new Headers(Astro.response.headers);
+headers.set('Location', target);
+return new Response(null, { status: 302, headers });
 ---
-
-<ErrorLayout
-    locale={locale}
-    title={invite ? invite.groupName : t('venue.group.page.metaTitle')}
-    description={t('venue.group.page.metaDescription')}
-    noindex={true}
->
-    {invite ? (
-        <GroupJoin client:load locale={locale} token={token} invite={invite} />
-    ) : (
-        <p role="alert">{t('venue.group.page.error')}</p>
-    )}
-</ErrorLayout>

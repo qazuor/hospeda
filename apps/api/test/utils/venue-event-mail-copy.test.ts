@@ -228,3 +228,30 @@ describe('production sender registry', () => {
         );
     });
 });
+
+describe('HOS-2267 OQ-6 re-arm button copy of the change mail', () => {
+    const changed = {
+        venueName: 'Parador',
+        eventTitle: 'Noche de música',
+        kind: 'suspended',
+        before: WEEKLY,
+        after: WEEKLY,
+        suspendedForDate: '2026-12-25'
+    } as const;
+
+    it.each([
+        ['es', 'Avisame para la próxima fecha'],
+        ['en', 'Notify me for the next date'],
+        ['pt', 'Me avise na próxima data']
+    ] as const)('writes the %s label and a note, never the Spanish one for en and pt', (locale, label) => {
+        const copy = resolveVenueEventMailCopy.changed({ ...changed, locale });
+
+        expect(copy.rearmCta).toBe(label);
+        expect(copy.rearmNote.length).toBeGreaterThan(10);
+        if (locale !== 'es') {
+            expect(copy.rearmNote).not.toBe(
+                resolveVenueEventMailCopy.changed({ ...changed, locale: 'es' }).rearmNote
+            );
+        }
+    });
+});

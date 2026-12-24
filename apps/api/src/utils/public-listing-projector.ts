@@ -271,8 +271,12 @@ export function deniedSet(userId: string, vertical: PublicVertical): RehydratedE
  * Reads one effective set per distinct owner (the N+1 guard of every public page).
  * A lookup that fails is logged and answered with {@link deniedSet}, so a failure
  * hides paid content instead of leaking it.
+ *
+ * @param args.previewSet - Only the preview of a DRAFT passes it (HOS-354): the set its
+ *   owner will hold once the trial starts, used instead of the current one.
  */
 export async function readOwnerEffectiveSets(args: {
+    readonly previewSet?: RehydratedEffectiveSet;
     readonly vertical: PublicVertical;
     readonly ownerIds: readonly string[];
     readonly onEffectiveSetFailure?: () => void;
@@ -281,6 +285,10 @@ export async function readOwnerEffectiveSets(args: {
     const effectiveByOwner = new Map<string, RehydratedEffectiveSet>();
     await Promise.all(
         owners.map(async (userId) => {
+            if (args.previewSet?.userId === userId) {
+                effectiveByOwner.set(userId, args.previewSet);
+                return;
+            }
             try {
                 effectiveByOwner.set(
                     userId,
@@ -340,9 +348,12 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
     readonly vertical: Exclude<PublicVertical, 'accommodation'>;
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
+    /** See {@link readOwnerEffectiveSets}. Public reads never pass it. */
+    readonly previewSet?: RehydratedEffectiveSet;
 }): Promise<T[]> {
     const effectiveByOwner = await readOwnerEffectiveSets({
         vertical: args.vertical,
+        previewSet: args.previewSet,
         ownerIds: args.listings.map((listing) => listing.ownerId),
         onEffectiveSetFailure: args.onEffectiveSetFailure
     });

@@ -91,7 +91,7 @@ async function selectOwnerRecurringAddonRows(input: {
 }
 
 /** The columns of the shared query that decide where an add-on applies. */
-interface VerticalRuleRow {
+export interface VerticalRuleRow {
     readonly scopeType: string;
     readonly compatibleVerticals: readonly string[];
     readonly accommodationId: string | null;
@@ -107,7 +107,7 @@ interface VerticalRuleRow {
  * listing add-on whose listing is gone: its product's only compatible
  * vertical, or none when it fits several (never every one of them).
  */
-function resolveRowVerticals(row: VerticalRuleRow): {
+export function resolveRowVerticals(row: VerticalRuleRow): {
     readonly verticals: readonly string[];
     readonly listingGone: boolean;
 } {

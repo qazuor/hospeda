@@ -2,7 +2,11 @@ import { createFileRoute } from '@tanstack/react-router';
 import { PageTabs, postTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { SeoEditor } from '@/components/seo/SeoEditor';
-import { buildSeoPreviewUrl, SEO_DEFAULT_LOCALE } from '@/components/seo/seo-editor.utils';
+import {
+    buildSeoLocaleFallbacks,
+    buildSeoPreviewUrl,
+    SEO_DEFAULT_LOCALE
+} from '@/components/seo/seo-editor.utils';
 import { env } from '@/env';
 import { usePostQuery, useUpdatePostMutation } from '@/features/posts/hooks/usePostQuery';
 
@@ -49,6 +53,19 @@ function PostSeoPage() {
                             updatePost.error instanceof Error ? updatePost.error.message : undefined
                         }
                         onSave={(seo) => updatePost.mutateAsync({ seo })}
+                        translations={{
+                            seoI18n: post?.seoI18n,
+                            fallbacks: buildSeoLocaleFallbacks({
+                                siteUrl: env.VITE_SITE_URL,
+                                pathSegment: 'publicaciones',
+                                slug: post?.slug,
+                                title: post?.title,
+                                titleI18n: post?.titleI18n,
+                                description: post?.summary,
+                                descriptionI18n: post?.summaryI18n
+                            }),
+                            onSave: (seoI18n) => updatePost.mutateAsync({ seoI18n })
+                        }}
                     />
                 )}
             </div>

@@ -7,6 +7,7 @@ import { rDestinationAttraction } from '../../schemas/destination/r_destination_
 import type { DrizzleClient } from '../../types.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import { buildPublicDestinationCondition } from './destination-subtree.ts';
 
 export class AttractionModel extends BaseModelImpl<Attraction> {
     protected table = attractions;
@@ -34,8 +35,9 @@ export class AttractionModel extends BaseModelImpl<Attraction> {
      *      rows only.
      *   2. `r_destination_attraction.attractionId IN (matched attraction
      *      ids)`, inner-joined to `destinations` and filtered to
-     *      public + active + non-deleted destinations only (never resolves
-     *      to a hidden/draft/deleted destination).
+     *      public destinations only (`buildPublicDestinationCondition`,
+     *      HOS-3188: never resolves to a destination in moderation, hidden,
+     *      draft, inactive, deleted, or under a hidden ancestor).
      *
      * Returns an empty array (never throws) when `slugs` is empty, when no
      * attraction matches, or when no destination carries a matched
@@ -82,9 +84,9 @@ export class AttractionModel extends BaseModelImpl<Attraction> {
                 .where(
                     and(
                         inArray(rDestinationAttraction.attractionId, attractionIds),
-                        isNull(destinations.deletedAt),
-                        eq(destinations.visibility, 'PUBLIC'),
-                        eq(destinations.lifecycleState, 'ACTIVE')
+                        // HOS-3188: the same public predicate as every public
+                        // destination read (HOS-3169), ancestors included.
+                        buildPublicDestinationCondition()
                     )
                 );
 

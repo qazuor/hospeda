@@ -22,6 +22,7 @@
 
 import type { FormEvent, JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { fetchActAs } from '@/lib/act-as/act-as-refusal';
 import { getApiUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -128,7 +129,7 @@ export function ExperienceCertificatePanel({
         setFormError(null);
 
         try {
-            const response = await fetch(baseUrl, {
+            const response = await fetchActAs(baseUrl, {
                 method: 'POST',
                 credentials: 'include',
                 headers: {

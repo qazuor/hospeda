@@ -30,6 +30,7 @@ import {
     resolveListingLimitDelta,
     resolveOwnerListingLimitDeltas,
     resolvePreTrialDraftLimits,
+    resolvePreTrialEffectiveSet,
     type SourceGrant
 } from '@repo/verticals';
 import { createApiEffectiveSetCache } from '../effective-set-cache';
@@ -63,6 +64,14 @@ export interface ListingAccessPorts {
      * grant at first publish (HOS-1721). Empty for anyone who is not pre-trial.
      */
     readonly preTrialDraftLimits: PreTrialDraftLimitsPort;
+    /**
+     * The set a pre-trial owner will hold once the trial starts, or `null` for anyone
+     * else. Read only by the listing preview (HOS-354); it authorizes nothing.
+     */
+    readonly preTrialEffectiveSet: (args: {
+        readonly userId: string;
+        readonly vertical: VerticalEnum;
+    }) => Promise<Awaited<ReturnType<EffectiveSetPort>> | null>;
     /**
      * A FRESH (uncached) breakdown of the listing photo keys, over the same
      * coverage and fold as the effective set (HOS-2495). Read only by the photo
@@ -152,6 +161,18 @@ export function getListingAccessPorts(): ListingAccessPorts {
         resolvePreTrialDraftLimits({
             billing,
             reader: planCatalogModel,
+            trialPlans,
+            userId,
+            vertical
+        });
+    const preTrialEffectiveSet: ListingAccessPorts['preTrialEffectiveSet'] = ({
+        userId,
+        vertical
+    }) =>
+        resolvePreTrialEffectiveSet({
+            billing,
+            reader: planCatalogModel,
+            trials: reader,
             trialPlans,
             userId,
             vertical
@@ -248,6 +269,7 @@ export function getListingAccessPorts(): ListingAccessPorts {
         freshEffectiveSet,
         trials: reader,
         preTrialDraftLimits,
+        preTrialEffectiveSet,
         limitBreakdown,
         limitSources,
         listingLimitDelta,

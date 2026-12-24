@@ -200,14 +200,15 @@ describe('Create App Utility', () => {
             module.createApp();
 
             // Verify middleware registration order
-            // 23 middlewares: requestId, whatsappReadNoStore (HOS-2709), requestContext, trafficClass (HOS-1999),
+            // 25 middlewares: requestId, whatsappReadNoStore (HOS-2709), requestContext, trafficClass (HOS-1999),
             // visitorId, favicon, sentry, logger, cors, originVerification,
             // securityHeaders, rateLimit, bodyLimit, compression, validation, cache,
             // metrics, responseFormatting, responseValidator, mockAuth (test env),
-            // authMiddleware, actor, sandboxAccountGuard (HOS-2184).
+            // authMiddleware, actor, sandboxAccountGuard (HOS-2184),
+            // actAsGuard and accountWriteAudit (HOS-354).
             // (billing, billingCustomer, entitlement and trial were removed with
             // the legacy billing system, HOS-1416.)
-            expect(mockApp.use).toHaveBeenCalledTimes(23);
+            expect(mockApp.use).toHaveBeenCalledTimes(25);
         });
 
         it('should register notFound handler', async () => {

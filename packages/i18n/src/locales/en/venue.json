@@ -126,7 +126,15 @@
         },
         "venueEvents": {
             "title": "Venue schedule",
-            "weekly": "Every {{weekday}}",
+            "weekly": {
+                "sunday": "Every Sunday",
+                "monday": "Every Monday",
+                "tuesday": "Every Tuesday",
+                "wednesday": "Every Wednesday",
+                "thursday": "Every Thursday",
+                "friday": "Every Friday",
+                "saturday": "Every Saturday"
+            },
             "range": "{{when}}, {{start}} to {{end}}",
             "fromOnly": "{{when}}, from {{start}}",
             "buyTicket": "Buy tickets",
@@ -134,12 +142,14 @@
             "notify": {
                 "cta": "Notify me",
                 "subscribed": "We will notify you",
+                "subscribedFor": "We'll remind you for {{date}}",
                 "cancel": "Cancel the notice",
                 "loginRequired": "Sign in to ask for the notice",
                 "past": "This event is no longer available.",
                 "limitReached": "You reached the maximum number of active notices. Cancel one to ask for another.",
                 "emailNotVerified": "You need to verify your email before asking for a notice.",
                 "unavailable": "This place no longer offers notices.",
+                "tooLate": "It is too late for us to remind you.",
                 "error": "We could not save the notice. Please try again."
             }
         },
@@ -318,7 +328,29 @@
         "confirmButton": "Confirm unsubscribe",
         "confirming": "Processing...",
         "networkError": "We could not process the unsubscribe. Please try again in a moment.",
-        "keepLink": "No, keep sending me these notices"
+        "keepLink": "No, keep sending me these notices",
+        "eventConfirmTitle": "Stop receiving notices about this event",
+        "eventConfirmDescription": "If you confirm, you stop receiving notices about this event. You can turn them back on whenever you want.",
+        "eventConfirmDescriptionNamed": "If you confirm, you stop receiving notices about “{{event}}”. You can turn them back on whenever you want.",
+        "eventTitle": "Done, you will no longer get notices about this event.",
+        "eventDescription": "You will no longer get notices about this event. If this was a mistake, you can turn them back on from the venue page."
+    },
+    "noticeRearm": {
+        "title": "Notify me for the next date",
+        "description": "If you confirm, we will let you know about the next date of this event. If you do not confirm, we close your notice.",
+        "confirmButton": "Yes, notify me",
+        "confirming": "Processing...",
+        "doneTitle": "Done, we will notify you about the next date.",
+        "doneDescription": "On {{date}} we will send you the reminder for the event.",
+        "invalidTitle": "Invalid link.",
+        "invalidDescription": "This link is not valid or is incomplete, so we changed nothing.",
+        "expiredTitle": "This link has expired.",
+        "expiredDescription": "The link was valid until the next date of the event. You can tap \"Notify me\" again on the venue page.",
+        "unavailableTitle": "That event is no longer available.",
+        "unavailableDescription": "We could not find an upcoming date to notify you about. Check the venue page for news.",
+        "networkError": "We could not process your request. Please try again in a moment.",
+        "venueLink": "See the venue page",
+        "homeLink": "Back to home"
     },
     "owner": {
         "businessLines": {
@@ -845,6 +877,7 @@
                 "checkIn": "Mark attended",
                 "noShow": "Mark no-show"
             },
+            "tooEarly": "Attendance can be marked from the day of the booking.",
             "reason": {
                 "label": "Reason (optional, the guest sees it)",
                 "confirmReject": "Confirm rejection",
@@ -853,10 +886,6 @@
             },
             "actionFailed": "We could not apply the action. Please try again.",
             "readOnly": "Your current plan does not include bookings. You can keep handling the ones you already received, but new requests are not accepted.",
-            "passwordNotice": {
-                "title": "Protect access to this account",
-                "body": "Do not share your password with your staff. Whoever handles bookings should use their own login, so nobody else can change your venue."
-            },
             "noEmailNote": "For privacy we do not show the guest email. Contact them on the phone they left."
         },
         "settings": {
@@ -917,7 +946,7 @@
             "loadError": "We could not load the guest list.",
             "toggle": "Guest list for this event",
             "capacity": "Capacity (people)",
-            "capacityHelp": "It counts people, not sign-ups. For a weekly event the capacity applies per date.",
+            "capacityHelp": "It counts people, not reservations. For a weekly event the capacity applies per date.",
             "closesBefore": "Close the list (minutes before the start)",
             "maxCompanions": "Maximum companions per person",
             "isOpen": "List open",
@@ -928,7 +957,7 @@
             "invalidCapacity": "The capacity must be a whole number greater than zero.",
             "disable": "Turn off list",
             "disableTitle": "Turn off the list",
-            "disableMessage": "Active sign-ups are cancelled and each person is notified by email. This cannot be undone.",
+            "disableMessage": "Active reservations are cancelled and each person is notified by email. This cannot be undone.",
             "disableConfirm": "Turn off and notify",
             "disabled": "List turned off.",
             "dateLabel": "Date",
@@ -940,7 +969,8 @@
             "checkIn": "Check in",
             "noShow": "No-show",
             "cancel": "Cancel",
-            "actionError": "We could not update the sign-up.",
+            "tooEarly": "Check-in opens on the day of the event.",
+            "actionError": "We could not update the reservation.",
             "empty": "Nobody has signed up for this date yet.",
             "noShowCount": "No-shows recorded at your venue: {{count}}. Only you can see them.",
             "exportCsv": "Export CSV",
@@ -1052,5 +1082,9 @@
                 "weekdays": "Pick at least one day."
             }
         }
+    },
+    "serp": {
+        "description": "{{name}}: a place to eat and go out in the Entre Ríos Litoral. See photos, opening hours and how to get there.",
+        "descriptionAt": "{{name}}: a place to eat and go out in {{place}}. See photos, opening hours and how to get there."
     }
 }

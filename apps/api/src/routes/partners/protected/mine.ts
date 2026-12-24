@@ -142,6 +142,7 @@ export const protectedGetMyPartnerRoute = createProtectedRoute({
  */
 export const protectedUpdateMyPartnerRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/mine',
     summary: "Update the caller's own partner listing",
     description:

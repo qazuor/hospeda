@@ -1,5 +1,5 @@
 {
-  "contentHash": "6bf795096930ee5cc299c6ce3e7006d713b117895046164dc9dccbdb3e844849",
+  "contentHash": "eafc9ef729e408e059270df540a626862b4cb66124e5380397f1a9e3df015a3f",
   "locales": {
     "es": [
       {
@@ -124,10 +124,10 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
-          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
+          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.\n- Si después de subir de plan o de cambiar el rubro de una ficha algún complemento deja de servirte, arriba aparece «Complementos que ya no te sirven», con el motivo de cada uno («Tu plan ya incluye esto» o «Tu rubro no usa esto») y un botón «Dar de baja». También te llega un mail con esa lista. No cancelamos nada solos: el cobro sigue hasta que vos lo des de baja.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1007,7 +1007,7 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
           "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
@@ -1325,10 +1325,10 @@
           "photos",
           "seo-google"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-20",
         "sections": {
           "canDo": "Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio en {{link:section:venue:datos|Información básica del comercio}} o de tu experiencia en {{link:section:experience:datos|Información básica de la experiencia}}.",
-          "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos) solo en los planes que lo incluyen (mirá {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}). Si tu plan no lo incluye, no aparece y la ficha muestra la «Descripción» como texto simple.\n- Los «Rubros» existen solo en los comercios.\n- Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.",
+          "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos) solo en los planes que lo incluyen (mirá {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}}). Si tu plan no lo incluye, no aparece y la ficha muestra la «Descripción» como texto simple.\n- Los «Rubros» existen solo en los comercios.\n- El destino principal («Ciudad / Destino») es la base de la experiencia: define su página y el recorrido de navegación. La experiencia aparece además en el listado de cada destino adicional. Hay un máximo de destinos por experiencia, el principal incluido.\n- Para cambiar solo el título o la descripción que puede mostrar Google, usá {{article:seo-google|Buscadores (Google)}}.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1336,12 +1336,13 @@
               "Abrí «Información básica».",
               "Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o, si tu plan lo incluye, la «Descripción ampliada».",
               "En un comercio, elegí también sus «Rubros».",
+              "En una experiencia, si se ofrece en más de una ciudad, sumá «Otros destinos donde se ofrece».",
               "Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».",
               "Tocá «Guardar cambios»."
             ]
           },
           "notExpect": "- Marcar tu comercio o experiencia como verificado: la insignia «Verificado» la pone el equipo de Hospeda, no se pide desde este editor, y se muestra al público solo si tu plan la incluye.\n- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.\n- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.\n- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.",
-          "troubleshooting": "### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.\n\n### No veo «Rubros» {#sin-rubros}\n\nLos rubros son solo de los comercios: una experiencia no los tiene."
+          "troubleshooting": "### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.\n\n### No puedo agregar otro destino {#sin-mas-destinos}\n\nUna experiencia tiene un máximo de destinos, contando el principal. Quitá uno de «Otros destinos donde se ofrece» para sumar otro. Los comercios no tienen esta opción.\n\n### No veo «Rubros» {#sin-rubros}\n\nLos rubros son solo de los comercios: una experiencia no los tiene."
         },
         "summary": "Cómo cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio o experiencia, y qué pasa con la dirección web al renombrarlo.",
         "title": "Nombre, tipo y descripción de tu comercio o experiencia",
@@ -1498,7 +1499,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-19",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
@@ -1757,7 +1758,7 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
@@ -2007,7 +2008,7 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",
@@ -2288,10 +2289,10 @@
           "change-plan",
           "free-trial"
         ],
-        "reviewedAt": "2026-12-20",
+        "reviewedAt": "2026-12-23",
         "sections": {
           "canDo": "Dejar que tus clientes te sigan y que pidan un aviso de cada evento de tu agenda, y ver cuánta gente lo hizo. Es una función de tu plan: si la tenés, tu ficha muestra el botón «Seguir» arriba y el botón «Avisame» en cada evento.\n\n- **Seguir:** quien sigue tu comercio recibe un aviso por email cuando sumás eventos nuevos.\n- **Avisame:** quien lo toca en un evento recibe un recordatorio de ese evento y un aviso si cambia. En un evento semanal, el recordatorio es uno solo, para la próxima fecha; después el botón vuelve a quedar en «Avisame».\n\nLas dos cosas son independientes: alguien puede pedir el aviso de un evento sin seguir el comercio. Cuando lo hace, la ficha le pregunta si también quiere seguirte, y puede decir que no.",
-          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
+          "expect": "- Los números son exactos y se actualizan cada vez que abrís la página.\n- Quien pide un aviso ve en la ficha para qué fecha es, por ejemplo «Te avisamos para el jueves 31/12».\n- Si en un evento semanal ya pasó la hora de envío del recordatorio de esta semana, o falta muy poco, el aviso se guarda para la semana siguiente. En un evento de una sola fecha el botón no se ofrece: en su lugar dice «Es muy tarde para recordártelo».\n- Para seguirte o pedir un aviso hay que tener una cuenta con el email verificado. Seguir no cuesta nada.\n- Cada persona puede dejar de seguir o cancelar un aviso cuando quiera, desde tu ficha o desde su cuenta.\n- Vos no podés seguir tu propio comercio.\n- Si guardás la agenda sin cambios, los avisos de tus eventos se conservan. Si borrás un evento, quienes pidieron aviso de ese evento no reciben ninguna notificación: para avisar, usá «Suspender» en lugar de borrar.",
           "howTo": {
             "after": "",
             "steps": [
@@ -2439,10 +2440,10 @@
           "listing-stats",
           "venue-followers"
         ],
-        "reviewedAt": "2026-12-19",
+        "reviewedAt": "2026-12-22",
         "sections": {
           "canDo": "Abrir una lista de invitados en un evento de tu agenda, para que tus clientes se anoten desde la ficha de tu comercio. Es una función de los comercios de noche: no está disponible para los que solo son gastronómicos.\n\nVos ves el nombre y cuántas personas van. Nunca ves el email de nadie.",
-          "expect": "- El cupo cuenta personas, no anotaciones: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.\n- La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».\n- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.\n- La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.\n- Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.\n- Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.\n- La lista no descuenta lugares de tus reservas: tiene su propio cupo.\n- El contador de ausencias de tu comercio es solo tuyo y es informativo: no bloquea a nadie ni cambia nada solo.\n- Los nombres de las personas se borran noventa días después de la fecha del evento. Si exportás la lista, guardá el archivo por tu cuenta antes de ese plazo.",
+          "expect": "- El cupo cuenta personas, no reservas: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.\n- La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».\n- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.\n- La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.\n- Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.\n- Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.\n- La lista no descuenta lugares de tus reservas: tiene su propio cupo.\n- El contador de ausencias de tu comercio es solo tuyo y es informativo: no bloquea a nadie ni cambia nada solo.\n- Los nombres de las personas se borran noventa días después de la fecha del evento. Si exportás la lista, guardá el archivo por tu cuenta antes de ese plazo.",
           "howTo": {
             "after": "",
             "steps": [
@@ -2450,12 +2451,12 @@
               "En la misma página, abrí la pestaña «Lista de invitados» y activá la lista del evento.",
               "Cargá el cupo en personas, cuántos minutos antes del comienzo se cierra la lista y el máximo de acompañantes por persona. Tocá «Guardar lista».",
               "Cuando alguien se anota, aparece en la tabla de su fecha. En un evento semanal elegís la fecha que querés ver.",
-              "La noche del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una anotación.",
+              "Desde el día del evento, marcá «Marcar entrada» a quien llega y «No vino» a quien no se presenta. Si hace falta, podés cancelar una reserva.",
               "Para llevar la lista a la puerta, tocá «Exportar CSV»."
             ]
           },
-          "notExpect": "- Ver el email o el teléfono de quien se anota: nunca se muestran, ni en la tabla ni en el archivo exportado.\n- Que el sistema marque ausencias solo: «No vino» lo marcás vos.\n- Un código QR para la puerta: por ahora cada anotación tiene un código corto de texto.\n- Que una lista siga abierta si tu plan deja de incluir la función: podés ver y exportar lo que ya se anotó y marcar asistencia, pero no abrir listas nuevas ni subir el cupo.",
-          "troubleshooting": "### No veo la pestaña «Lista de invitados» {#sin-pestana}\n\nTu comercio no tiene el rubro de noche activado. Sumalo desde la configuración de tu ficha y la pestaña aparece en la agenda.\n\n### La pestaña aparece con un candado {#bloqueada}\n\nTu plan no incluye la lista de invitados. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Dice que llegué al tope de mi plan al guardar {#tope}\n\nEl cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo, sumá el complemento de lugares extra para tu lista desde la página de complementos, o cambiá de plan. El aviso te ofrece el complemento cuando está disponible para vos.\n\n### Desactivé la lista y avisó a las personas {#desactivar}\n\nEs lo esperado: al desactivar una lista se cancelan las anotaciones activas y cada persona recibe un email. No se puede deshacer."
+          "notExpect": "- Ver el email o el teléfono de quien se anota: nunca se muestran, ni en la tabla ni en el archivo exportado.\n- Que el sistema marque ausencias solo: «No vino» lo marcás vos.\n- Un código QR para la puerta: por ahora cada reserva tiene un código corto de texto.\n- Que una lista siga abierta si tu plan deja de incluir la función: podés ver y exportar lo que ya se anotó y marcar asistencia, pero no abrir listas nuevas ni subir el cupo.",
+          "troubleshooting": "### No veo la pestaña «Lista de invitados» {#sin-pestana}\n\nTu comercio no tiene el rubro de noche activado. Sumalo desde la configuración de tu ficha y la pestaña aparece en la agenda.\n\n### La pestaña aparece con un candado {#bloqueada}\n\nTu plan no incluye la lista de invitados. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cómo cambiar de plan}}. Si estás en la {{article:free-trial|prueba gratis}} y todavía no publicaste, se habilita cuando publiques tu ficha.\n\n### Dice que llegué al tope de mi plan al guardar {#tope}\n\nEl cupo que cargaste supera el máximo que permite tu plan. Bajá el cupo, sumá el complemento de lugares extra para tu lista desde la página de complementos, o cambiá de plan. El aviso te ofrece el complemento cuando está disponible para vos.\n\n### Desactivé la lista y avisó a las personas {#desactivar}\n\nEs lo esperado: al desactivar una lista se cancelan las reservas activas y cada persona recibe un email. No se puede deshacer."
         },
         "summary": "Cómo abrir una lista de invitados en un evento de tu comercio, qué ves de cada persona anotada y qué pasa con el cupo, la asistencia y los datos.",
         "title": "Armar una lista de invitados para un evento nocturno",
@@ -2509,7 +2510,7 @@
           "owner-promotions",
           "venue-groups-birthday"
         ],
-        "reviewedAt": "2026-12-20",
+        "reviewedAt": "2026-12-22",
         "sections": {
           "canDo": "Recibir pedidos de reserva de mesa (si tu local es de gastronomía) o de sector reservado (si es de noche) y responderlos desde tu cuenta. Primero definís el aforo en {{link:section:venue:reservas|la sección «Reservas» del editor}}. Después atendés los pedidos en la página «Reservas» de tu local, que abrís desde las herramientas de la ficha.",
           "expect": "- Es un pedido, no una confirmación automática: el cliente ve que tenés un día para responder. Si no respondés a tiempo, el pedido vence solo y el cliente recibe un correo.\n- Los pedidos pendientes también ocupan lugar en el aforo de esa noche, para que no te lleguen más personas de las que podés recibir.\n- Los clientes piden con unas horas de anticipación y hasta dos meses antes. Pueden cancelar hasta dos horas antes de la llegada, y vos podés cancelar cuando quieras.\n- De cada cliente ves el nombre y el teléfono que dejó, la cantidad de personas, una nota y un código corto. No ves su correo.\n- Junto a cada cliente ves cuántas veces se marcó su ausencia en tu local. Es solo informativo: no bloquea nada.\n- Las reservas ya recibidas siguen siendo tuyas aunque tu plan cambie: podés aceptarlas, cancelarlas o marcarlas.\n- Si tu plan lo incluye, también podés aceptar reservas de grupo y mostrar un beneficio de cumpleaños: mirá {{article:venue-groups-birthday|reservas de grupo y beneficio de cumpleaños}}.\n- Pasados unos tres meses de la fecha de la reserva, los datos personales del cliente se borran.",
@@ -2519,12 +2520,12 @@
               "En la sección «Reservas» del editor cargá cuántas personas podés recibir por noche (un solo número para todo el local) y dejá activado «Recibir solicitudes de reserva». Guardá.",
               "Cuando entra un pedido te llega un correo. Abrí la página «Reservas» de tu local y elegí el día: ves los pedidos agrupados por hora de llegada y cuántos están pendientes.",
               "En cada pedido pendiente tocá «Aceptar» o «Rechazar». Al rechazar podés escribir un motivo, que es opcional y lo ve el cliente.",
-              "Cuando el cliente llega, marcá «Marcar asistencia». Si no se presenta, marcá «Marcar ausencia».",
+              "Cuando el cliente llega, marcá «Marcar asistencia». Se habilita desde el día de la reserva, no antes. Si no se presenta, marcá «Marcar ausencia».",
               "Si necesitás anular una reserva, tocá «Cancelar reserva». Podés escribir un motivo y el cliente recibe un correo."
             ]
           },
           "notExpect": "- Cargar vos mismo una reserva a mano: los pedidos entran solo desde tu ficha pública.\n- Cobrar o señar desde Hospeda: las reservas no incluyen pagos.\n- Que el aforo se descuente de una lista de invitados: son números separados.\n- Ver el correo del cliente. Hablá con él por el teléfono que dejó.",
-          "troubleshooting": "### No puedo editar el aforo y aparece un candado {#plan}\n\nTu plan no incluye las reservas. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}. Con el candado, los pedidos que ya recibiste siguen disponibles en la página «Reservas», pero la ficha deja de mostrar el botón «Reservar» y no entran pedidos nuevos.\n\n### El botón «Reservar» no aparece en mi ficha {#sin-boton}\n\nEl botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y si «Recibir solicitudes de reserva» está activado. Revisá esas tres cosas en la sección «Reservas».\n\n### Acepté un pedido y me dice que ya cambió de estado {#cambio}\n\nEl cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real.\n\n### Cuidá el acceso a tu cuenta {#clave}\n\nNo compartas tu contraseña con el personal. Quien atiende las reservas tiene que usar su propio acceso: así nadie más puede cambiar tu local."
+          "troubleshooting": "### No puedo editar el aforo y aparece un candado {#plan}\n\nTu plan no incluye las reservas. Mirá {{link:plans:venue|los planes para comercios}} o {{article:change-plan|cambiá de plan}}. Con el candado, los pedidos que ya recibiste siguen disponibles en la página «Reservas», pero la ficha deja de mostrar el botón «Reservar» y no entran pedidos nuevos.\n\n### El botón «Reservar» no aparece en mi ficha {#sin-boton}\n\nEl botón aparece solo si tu plan incluye las reservas, si cargaste el aforo y si «Recibir solicitudes de reserva» está activado. Revisá esas tres cosas en la sección «Reservas».\n\n### Acepté un pedido y me dice que ya cambió de estado {#cambio}\n\nEl cliente canceló o el pedido venció mientras mirabas la lista. Actualizá la página: ves el estado real."
         },
         "summary": "Cómo configurar el aforo por noche, responder las solicitudes de reserva y marcar la asistencia desde tu cuenta.",
         "title": "Recibir reservas de mesa en tu local",

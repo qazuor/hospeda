@@ -110,7 +110,10 @@ export function ListingLocationExceptionDecision({
     const variant = approved ? copy.approved : copy.rejected;
     const reasonLabel = approved ? null : copy.rejected.reasonLabel;
     return (
-        <EmailLayout previewText={variant.subject}>
+        <EmailLayout
+            locale={locale}
+            previewText={variant.subject}
+        >
             <Heading>{variant.heading}</Heading>
             <Text style={styles.paragraph}>{copy.greeting(recipientName)}</Text>
             <Text style={styles.paragraph}>{variant.body(listingName)}</Text>

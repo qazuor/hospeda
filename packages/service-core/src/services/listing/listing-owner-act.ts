@@ -39,6 +39,7 @@ import { type DomainEventChange, domainEventModel } from '@repo/db';
 import type { Actor, ServiceContext } from '../../types';
 import { resolveAdministrativeAuthorization } from '../../utils/administrative-authorization';
 import { resolveServiceCorrelationId } from '../../utils/correlation';
+import { resolveOwnerEventActor } from '../../utils/delegated-actor';
 import { recordListingBusinessLinesChange } from './listing-business-lines-change';
 import { recordListingSupportEdit } from './listing-support-edit';
 
@@ -204,8 +205,9 @@ export async function recordListingOwnerAct(
         eventType: input.eventType,
         entityType: input.entityType,
         entityId: listing.id,
-        actorId: actor.id,
-        actorType: 'owner',
+        // Inside the owner's account the person is the operator (HOS-354), and the
+        // retention clock, which reads 'owner' alone, does not count it.
+        ...resolveOwnerEventActor({ ownerId: actor.id }),
         correlationId,
         changes: input.changes,
         ...(ctx?.tx ? { tx: ctx.tx } : {})
