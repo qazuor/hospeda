@@ -19,7 +19,6 @@ import {
     normalizeArgentineProvinceCode,
     PUBLIC_STATS_MAX_ROWS,
     PUBLIC_STATS_SCOPES,
-    type PublicStatsRange,
     type PublicStatsRangeWindow,
     type PublicStatsScope,
     type PublicStatsSnapshotMetrics,
@@ -49,11 +48,17 @@ export const PUBLIC_STATS_UMAMI_CONCURRENCY = 4;
 /** Retries per read after the first attempt. */
 export const PUBLIC_STATS_UMAMI_RETRIES = 2;
 
+/**
+ * Path segment no page can have. The probe asks Umami for it before the fan-out:
+ * a working path filter answers 0, an ignored one answers the whole site.
+ */
+export const PUBLIC_STATS_PROBE_SEGMENT = '__hospeda_no_such_path__';
+
 /** Raised when the snapshot cannot be composed; nothing must be written. */
 export class PublicStatsSnapshotError extends Error {
     /** @param message - Cause, never containing a credential. */
-    constructor(message: string) {
-        super(message);
+    constructor(message: string, options?: { readonly cause?: unknown }) {
+        super(message, options);
         this.name = 'PublicStatsSnapshotError';
     }
 }
@@ -236,23 +241,61 @@ export async function composePublicStatsSnapshot(
     const sleep = input.sleep ?? wait;
     const { snapshotDate, ranges } = resolvePublicStatsRanges({ now: input.now });
 
-    async function guarded<T>(label: string, read: () => Promise<T>): Promise<T> {
+    async function guarded<T>(
+        label: string,
+        read: () => Promise<T>,
+        isFinal: (error: unknown) => boolean = () => false
+    ): Promise<T> {
         let lastError: unknown;
         for (let attempt = 0; attempt <= PUBLIC_STATS_UMAMI_RETRIES; attempt++) {
             try {
                 return await read();
             } catch (error) {
                 lastError = error;
-                if (isRejectedFilterError(error)) throw error;
+                if (isFinal(error)) break;
                 if (attempt < PUBLIC_STATS_UMAMI_RETRIES) await sleep(250 * (attempt + 1));
             }
         }
         const reason = lastError instanceof Error ? lastError.message : 'unknown error';
-        throw new PublicStatsSnapshotError(`Umami read "${label}" failed after retries: ${reason}`);
+        throw new PublicStatsSnapshotError(
+            `Umami read "${label}" failed after retries: ${reason}`,
+            {
+                cause: lastError
+            }
+        );
     }
 
     const degraded = new Set<PublicStatsScope>();
-    const allPageviews = new Map<PublicStatsRange, number>();
+
+    /**
+     * Decides ONCE per run whether the vertical path filter can be trusted, with a
+     * single probe before any fan-out, so one snapshot never mixes degraded and
+     * non-degraded ranges. Probes the widest range with a path that cannot exist:
+     * 0 pageviews means the filter works; the site's traffic means it is ignored; a
+     * 4xx or schema error means it is rejected. A low-traffic day where a real vertical
+     * happens to equal the site total no longer matters, because it is not compared.
+     * A transient failure is a normal retried read failure (the run aborts).
+     */
+    async function probePathFilter(): Promise<boolean> {
+        const widest = ranges.find((r) => r.key === 'last12m') ?? ranges[ranges.length - 1];
+        if (!widest) return true;
+        try {
+            const probe = await guarded(
+                'probe path filter',
+                () =>
+                    umami.getStats({
+                        window: { from: widest.from, to: widest.to },
+                        pathSegment: PUBLIC_STATS_PROBE_SEGMENT
+                    }),
+                isRejectedFilterError
+            );
+            return probe.pageviews === 0;
+        } catch (error) {
+            const cause = error instanceof PublicStatsSnapshotError ? error.cause : error;
+            if (isRejectedFilterError(cause)) return false;
+            throw error;
+        }
+    }
 
     async function umamiMetrics({
         scope,
@@ -268,13 +311,6 @@ export async function composePublicStatsSnapshot(
         const label = `${scope}/${range.key}`;
 
         const fallback = async (): Promise<Partial<PublicStatsSnapshotMetrics>> => {
-            if (!degraded.has(scope)) {
-                degraded.add(scope);
-                logger.warn(
-                    { scope },
-                    'Umami path filter unreliable: scope publishes pageviews only, visitors omitted'
-                );
-            }
             const pageviews = await guarded(`${label} path pageviews`, () =>
                 umami.getPathPageviews({ window, pathSegment: segment as string })
             );
@@ -283,20 +319,8 @@ export async function composePublicStatsSnapshot(
 
         if (segment !== undefined && degraded.has(scope)) return fallback();
 
-        let stats: Awaited<ReturnType<PublicStatsUmamiPort['getStats']>>;
-        try {
-            stats = await guarded(`${label} stats`, () => umami.getStats({ window, ...pathArg }));
-        } catch (error) {
-            if (segment !== undefined && isRejectedFilterError(error)) return fallback();
-            throw error;
-        }
-        if (segment !== undefined) {
-            const site = allPageviews.get(range.key);
-            if (site !== undefined && site > 0 && stats.pageviews === site) return fallback();
-        }
-        if (scope === 'all') allPageviews.set(range.key, stats.pageviews);
-
-        try {
+        const stats = await guarded(`${label} stats`, () => umami.getStats({ window, ...pathArg }));
+        {
             const [series, countries, regions, devices, referrers] = await Promise.all([
                 guarded(`${label} series`, () => umami.getSeries({ window, unit, ...pathArg })),
                 guarded(`${label} country`, () =>
@@ -326,9 +350,6 @@ export async function composePublicStatsSnapshot(
                 devices: { rows: topRows(new Map(devices.map((r) => [r.key, r.value]))) },
                 channels: { rows: buildChannelRows({ referrers, visits: stats.visits }) }
             };
-        } catch (error) {
-            if (segment !== undefined && isRejectedFilterError(error)) return fallback();
-            throw error;
         }
     }
 
@@ -339,22 +360,17 @@ export async function composePublicStatsSnapshot(
         const segment = scope === 'all' ? undefined : PUBLIC_STATS_VERTICAL_SEGMENTS[scope];
         const y = Number(snapshotDate.slice(0, 4)) - 2;
         const window = { from: `${y}-${snapshotDate.slice(5, 7)}-01`, to: snapshotDate };
-        try {
-            const series = await guarded(`${scope} seasonality`, () =>
-                umami.getSeries({
-                    window,
-                    unit: 'month',
-                    ...(segment === undefined ? {} : { pathSegment: segment })
-                })
-            );
-            const points = fillSeries({ window, unit: 'month', points: series.visitors }).filter(
-                (p) => isClosedMonthEnd(p.t, snapshotDate)
-            );
-            return { points };
-        } catch (error) {
-            if (segment !== undefined && isRejectedFilterError(error)) return undefined;
-            throw error;
-        }
+        const series = await guarded(`${scope} seasonality`, () =>
+            umami.getSeries({
+                window,
+                unit: 'month',
+                ...(segment === undefined ? {} : { pathSegment: segment })
+            })
+        );
+        const points = fillSeries({ window, unit: 'month', points: series.visitors }).filter((p) =>
+            isClosedMonthEnd(p.t, snapshotDate)
+        );
+        return { points };
     }
 
     function dbMetrics(
@@ -431,7 +447,17 @@ export async function composePublicStatsSnapshot(
     }
 
     try {
-        // Phase 1: the whole site, whose pageviews tell a real vertical filter from an ignored one.
+        // One decision for the whole run, before anything is composed.
+        if (!(await probePathFilter())) {
+            for (const scope of ['accommodation', 'venue', 'experience'] as const) {
+                degraded.add(scope);
+            }
+            logger.warn(
+                { scopes: [...degraded] },
+                'Umami path filter unreliable (rejected or ignored): verticals publish pageviews only, visitors omitted'
+            );
+        }
+        // Phase 1: the whole site.
         for (const scope of PUBLIC_STATS_SCOPES) seasonalityByScope.set(scope, undefined);
         seasonalityByScope.set('all', await seasonality('all'));
         await mapWithConcurrency({

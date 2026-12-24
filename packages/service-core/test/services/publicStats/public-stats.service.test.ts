@@ -13,6 +13,7 @@ import {
     classifyReferrer,
     composePublicStatsSnapshot,
     isRejectedFilterError,
+    PUBLIC_STATS_PROBE_SEGMENT,
     PublicStatsSnapshotError
 } from '../../../src/services/publicStats/public-stats-snapshot-composer.js';
 
@@ -37,15 +38,19 @@ const dbMetrics = (over: Partial<PublicStatsDbMetrics> = {}): PublicStatsDbMetri
 
 function fakeUmami(over: Partial<PublicStatsUmamiPort> = {}): PublicStatsUmamiPort {
     return {
-        getStats: vi.fn(async ({ window, pathSegment }) => ({
-            // Each window and vertical returns a DIFFERENT, non-additive number.
-            visitors:
-                Number(window.to.slice(8, 10)) +
-                Number(window.from.slice(8, 10)) +
-                (pathSegment ? 1 : 100),
-            pageviews: pathSegment ? 40 : 400,
-            visits: 50
-        })),
+        getStats: vi.fn(async ({ window, pathSegment }) =>
+            pathSegment === PUBLIC_STATS_PROBE_SEGMENT
+                ? { visitors: 0, pageviews: 0, visits: 0 }
+                : {
+                      // Each window and vertical returns a DIFFERENT, non-additive number.
+                      visitors:
+                          Number(window.to.slice(8, 10)) +
+                          Number(window.from.slice(8, 10)) +
+                          (pathSegment ? 1 : 100),
+                      pageviews: pathSegment ? 40 : 400,
+                      visits: 50
+                  }
+        ),
         getSeries: vi.fn(async () => ({
             visitors: [{ t: '2026-12-01', value: 2 }],
             pageviews: [{ t: '2026-12-01', value: 5 }]
@@ -171,37 +176,43 @@ describe('composePublicStatsSnapshot', () => {
         expect(out.rows).toHaveLength(28);
     });
 
-    it('degrades a vertical whose path filter is rejected: pageviews only, no visitors, logged once', async () => {
+    const expectDegraded = (out: Awaited<ReturnType<typeof compose>>, scopes: string[]) => {
+        expect([...out.degradedScopes].sort()).toEqual(scopes);
+        for (const scope of scopes) {
+            const rows = out.rows.filter((r) => r.scope === scope);
+            expect(rows).toHaveLength(7);
+            for (const row of rows) {
+                expect(row.metrics.visitors).toBeUndefined();
+                expect(row.metrics.pageviews).toEqual({ value: 33, points: [] });
+                expect(row.metrics.countries).toBeUndefined();
+                // The DB metrics are unaffected.
+                expect(row.metrics.publishedListings).toEqual({ value: 12 });
+            }
+        }
+    };
+
+    it('degrades EVERY vertical, in every range, when the probe finds the filter rejected; logged once', async () => {
         logger.warn.mockClear();
         const base = fakeUmami();
-        const umami = fakeUmami({
-            getStats: vi.fn(async (args) => {
-                if (args.pathSegment === 'alojamientos') {
-                    throw Object.assign(new Error('Umami responded 400'), {
-                        kind: 'http',
-                        status: 400
-                    });
-                }
-                return base.getStats(args);
-            })
+        const getStats = vi.fn(async (args: Parameters<PublicStatsUmamiPort['getStats']>[0]) => {
+            if (args.pathSegment !== undefined) {
+                throw Object.assign(new Error('Umami responded 400'), {
+                    kind: 'http',
+                    status: 400
+                });
+            }
+            return base.getStats(args);
         });
-        const out = await compose(umami);
-        expect(out.degradedScopes).toEqual(['accommodation']);
-        const acc = out.rows.filter((r) => r.scope === 'accommodation');
-        expect(acc).toHaveLength(7);
-        for (const row of acc) {
-            expect(row.metrics.visitors).toBeUndefined();
-            expect(row.metrics.pageviews).toEqual({ value: 33, points: [] });
-            expect(row.metrics.countries).toBeUndefined();
-            // The DB metrics are unaffected.
-            expect(row.metrics.publishedListings).toEqual({ value: 12 });
-        }
+        const out = await compose(fakeUmami({ getStats }));
+        expectDegraded(out, ['accommodation', 'experience', 'venue']);
         expect(logger.warn).toHaveBeenCalledTimes(1);
-        const venue = out.rows.find((r) => r.scope === 'venue' && r.range.key === 'last30d');
-        expect(venue?.metrics.visitors).toBeDefined();
+        // A rejected filter is final: one probe call, no retries.
+        expect(getStats.mock.calls.filter(([a]) => a.pathSegment !== undefined)).toHaveLength(1);
+        const all = out.rows.find((r) => r.scope === 'all' && r.range.key === 'last30d');
+        expect(all?.metrics.visitors).toBeDefined();
     });
 
-    it('degrades a vertical whose filter is silently ignored (same pageviews as the whole site)', async () => {
+    it('degrades every vertical when the probe path (which cannot exist) answers the whole site', async () => {
         const base = fakeUmami();
         const umami = fakeUmami({
             getStats: vi.fn(async (args) => ({
@@ -209,8 +220,39 @@ describe('composePublicStatsSnapshot', () => {
                 visits: 50
             }))
         });
+        expectDegraded(await compose(umami), ['accommodation', 'experience', 'venue']);
+    });
+
+    it('trusts a working filter even when a vertical equals the whole site on a low-traffic day', async () => {
+        const umami = fakeUmami({
+            // Every real query, vertical or not, returns the same tiny numbers: a coincidence.
+            getStats: vi.fn(async (args) =>
+                args.pathSegment === PUBLIC_STATS_PROBE_SEGMENT
+                    ? { visitors: 0, pageviews: 0, visits: 0 }
+                    : { visitors: 3, pageviews: 7, visits: 4 }
+            )
+        });
         const out = await compose(umami);
-        expect([...out.degradedScopes].sort()).toEqual(['accommodation', 'experience', 'venue']);
+        expect(out.degradedScopes).toEqual([]);
+        const venue = out.rows.find((r) => r.scope === 'venue' && r.range.key === 'last30d');
+        expect(venue?.metrics.visitors?.value).toBe(3);
+    });
+
+    it('decides once before the fan-out: the probe is the first Umami read', async () => {
+        const umami = fakeUmami();
+        await compose(umami);
+        const first = (umami.getStats as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
+        expect(first.pathSegment).toBe(PUBLIC_STATS_PROBE_SEGMENT);
+        expect(first.window.from <= first.window.to).toBe(true);
+    });
+
+    it('aborts the run when the probe fails for a transient reason (nothing is degraded silently)', async () => {
+        const umami = fakeUmami({
+            getStats: vi.fn(async () => {
+                throw Object.assign(new Error('timeout'), { kind: 'timeout' });
+            })
+        });
+        await expect(compose(umami)).rejects.toBeInstanceOf(PublicStatsSnapshotError);
     });
 });
 
