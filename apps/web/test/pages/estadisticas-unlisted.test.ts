@@ -62,6 +62,8 @@ describe('/estadisticas/ page', () => {
         for (const file of walk(SRC)) {
             if (file === PAGE || relative(SRC, file).startsWith('components/stats/')) continue;
             if (relative(SRC, file) === 'lib/seo/static-sitemap-pages.ts') continue;
+            // HOS-3225: a path matcher that turns Sentry replay off on this page, not a link.
+            if (relative(SRC, file) === 'lib/observability/sentry-privacy.ts') continue;
             if (/\/estadisticas\b/.test(readFileSync(file, 'utf8'))) {
                 offenders.push(relative(SRC, file));
             }

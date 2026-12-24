@@ -29,8 +29,9 @@ import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import StatsBrandBar from '@/components/stats/StatsBrandBar.astro';
 import StatsFooter from '@/components/stats/StatsFooter.astro';
-import { PublicStatsDashboard } from '@/components/stats/PublicStatsDashboard.client';
+import { PublicStatsAccessGate } from '@/components/stats/PublicStatsAccessGate.client';
 import type { PublicStatsCopy } from '@/components/stats/StatsScopeView';
+import type { DetailCopy } from '@/components/stats/DetailedStatsDashboard.client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { getApiUrl, getSiteUrl } from '@/lib/env';
 import { BRAND_WHATSAPP_URL } from '@repo/config';
@@ -50,6 +51,7 @@ const copy = (locale === 'en' ? en : locale === 'pt' ? pt : es) as unknown as Pu
 	footer: string;
 	footerNote: string;
 	ctaMessage: string;
+	detail: DetailCopy & { invalid: string; sessionError: string };
 };
 
 // Copy only: the page reads no catalog and no session, so it is cacheable.
@@ -60,7 +62,7 @@ applyCacheHeaders({
 	cacheClass: 'static',
 	tags: [CACHE_TAG_SITE_CONFIG]
 });
-// The URL may carry a private link later: never let it travel in the Referer.
+// The page URL carries a private link in its fragment: never let it travel in the Referer.
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 
 const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/estadisticas/`;
@@ -78,6 +80,32 @@ const whatsappUrl = `${BRAND_WHATSAPP_URL}?text=${encodeURIComponent(copy.ctaMes
 		nofollow
 	/>
 	<meta slot="head" name="referrer" content="no-referrer" />
+	{/*
+		Personal link: /{lang}/estadisticas/#acceso=<token>. The fragment never reaches
+		the server or the CDN; this synchronous script (hash-allowed in the CSP like the
+		other is:inline scripts) takes it out of the address bar before anything else
+		runs and leaves it in a global that the island reads once and deletes. Keep it
+		in sync with ACCESS_HANDOFF_KEY in PublicStatsAccessGate.client.tsx.
+	*/}
+	<script slot="head" is:inline>
+		(function () {
+			try {
+				var hash = window.location.hash;
+				if (hash.length < 2) return;
+				var params = new URLSearchParams(hash.slice(1));
+				var token = params.get('acceso');
+				if (token === null) return;
+				params.delete('acceso');
+				var rest = params.toString();
+				window.history.replaceState(
+					window.history.state,
+					'',
+					window.location.pathname + window.location.search + (rest ? '#' + rest : '')
+				);
+				window.__hospedaStatsAccess = token;
+			} catch (e) {}
+		})();
+	</script>
 
 	<div class="stats-wrap">
 		<StatsBrandBar label={copy.brandBar} />
@@ -85,12 +113,13 @@ const whatsappUrl = `${BRAND_WHATSAPP_URL}?text=${encodeURIComponent(copy.ctaMes
 			<h1>{copy.heading}</h1>
 			<p>{copy.lede}</p>
 		</header>
-		<PublicStatsDashboard
+		<PublicStatsAccessGate
 			client:load
 			locale={locale}
 			copy={copy}
 			apiUrl={getApiUrl()}
 			whatsappUrl={whatsappUrl}
+			detail={copy.detail}
 		/>
 		<StatsFooter text={copy.footer} note={copy.footerNote} />
 	</div>

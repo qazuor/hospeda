@@ -213,6 +213,7 @@ import { protectedProfileRoutes } from './profile';
 import { adminProviderWatchRoutes } from './provider-watch/admin/index.js';
 import { adminPublicStatsRoutes } from './public-stats/admin/index.js';
 import { publicStatsSnapshotRoutes } from './public-stats/public/index.js';
+import { publicStatsAccessRoutes } from './public-stats-access/public/index.js';
 import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
 import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
@@ -497,6 +498,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/tracking-mode', publicTrackingModeRoutes);
         // Public sales stats snapshot (HOS-3217): read from the DB only, 30 s cache.
         app.route('/api/v1/public/stats-snapshot', publicStatsSnapshotRoutes);
+        app.route('/api/v1/public/stats-access', publicStatsAccessRoutes);
 
         // Conversations (guest-owner messaging — SPEC-085)
         // Public:    /api/v1/public/conversations/*

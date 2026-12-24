@@ -79,6 +79,34 @@
         "topCategories": {
             "title": "Categorías más vistas",
             "help": "Los tipos de negocio que más se miran."
+        },
+        "visits": {
+            "title": "Visitas al sitio",
+            "help": "Cada vez que alguien entra, aunque sea la misma persona más de una vez."
+        },
+        "bounceRate": {
+            "title": "Se fueron sin seguir mirando",
+            "help": "Porcentaje de visitas que miraron una sola página y se fueron."
+        },
+        "pages": {
+            "title": "Páginas más vistas",
+            "help": "Las páginas públicas con más visitas en el período."
+        },
+        "browsers": {
+            "title": "Navegadores de internet",
+            "help": "Desde qué navegador nos visitan."
+        },
+        "operatingSystems": {
+            "title": "Sistemas operativos",
+            "help": "Con qué sistema operativo nos visitan."
+        },
+        "cities": {
+            "title": "Ciudades de origen",
+            "help": "Desde qué ciudades nos visitan."
+        },
+        "publishedListingsByType": {
+            "title": "Anuncios por tipo",
+            "help": "Cómo se reparten los anuncios publicados hoy."
         }
     },
     "channelNames": {
@@ -123,5 +151,20 @@
         "TICKET_CLICK": "Entradas",
         "WHATSAPP_CLICK": "WhatsApp",
         "PROVIDER_CONTACT_CLICK": "Contacto a proveedor"
+    },
+    "detail": {
+        "banner": "Vista detallada para {{label}}",
+        "expires": "El enlace vence el {{date}}.",
+        "invalid": "Este enlace no está disponible. Mostramos la vista pública.",
+        "sessionError": "No pudimos abrir la vista detallada.",
+        "queryError": "No pudimos calcular estas cifras ahora. Probá de nuevo en unos minutos.",
+        "degraded": "Con el filtro por vertical, Umami no discrimina las páginas con certeza: se muestran solo las páginas vistas.",
+        "fromLabel": "Desde",
+        "toLabel": "Hasta",
+        "apply": "Aplicar",
+        "customRange": "Rango propio",
+        "exactNote": "Cifras exactas, sin redondeo ni mínimos.",
+        "loadingDetail": "Calculando las cifras exactas…",
+        "presetLabel": "Atajo"
     }
 }

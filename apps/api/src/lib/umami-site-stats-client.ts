@@ -49,7 +49,8 @@ const PATH_MAX_PAGES = 40;
 const StatsSchema = z.object({
     pageviews: z.number(),
     visitors: z.number(),
-    visits: z.number().optional()
+    visits: z.number().optional(),
+    bounces: z.number().optional()
 });
 const MetricsSchema = z.array(z.object({ x: z.string().nullable(), y: z.coerce.number() }));
 const SeriesEntrySchema = z.array(z.object({ x: z.string(), y: z.coerce.number() }));
@@ -127,7 +128,8 @@ export function createUmamiSiteStatsClient(
             return {
                 visitors: stats.visitors,
                 pageviews: stats.pageviews,
-                visits: stats.visits ?? null
+                visits: stats.visits ?? null,
+                bounces: stats.bounces ?? null
             };
         },
 
@@ -145,13 +147,13 @@ export function createUmamiSiteStatsClient(
             };
         },
 
-        async getBreakdown({ window, dimension, pathSegment }) {
+        async getBreakdown({ window, dimension, pathSegment, limit }) {
             const rows = await request({
                 path: 'metrics',
                 params: {
                     ...range(window),
                     type: dimension,
-                    limit: BREAKDOWN_LIMIT,
+                    limit: limit ?? BREAKDOWN_LIMIT,
                     ...scope(pathSegment)
                 },
                 schema: MetricsSchema

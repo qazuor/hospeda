@@ -35,6 +35,12 @@ export interface PublicStatsDashboardProps {
     readonly apiUrl: string;
     /** `wa.me` link of the call to action, with the message already attached. */
     readonly whatsappUrl: string;
+    /**
+     * Holds the public snapshot request (HOS-3217 F2). The access gate sets it
+     * while it decides whether a personal link replaces this view, so a visitor
+     * with a link never triggers the public read first.
+     */
+    readonly paused?: boolean;
 }
 
 type LoadState =
@@ -61,7 +67,8 @@ export function PublicStatsDashboard({
     locale,
     copy,
     apiUrl,
-    whatsappUrl
+    whatsappUrl,
+    paused = false
 }: PublicStatsDashboardProps) {
     const [range, setRange] = useState<PublicStatsRange>(DEFAULT_PUBLIC_STATS_RANGE);
     const [scope, setScope] = useState<PublicStatsScope>('all');
@@ -80,6 +87,7 @@ export function PublicStatsDashboard({
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is the retry trigger, not a value the effect reads.
     useEffect(() => {
+        if (paused) return;
         const controller = new AbortController();
         setState({ status: 'loading' });
         (async () => {
@@ -98,7 +106,7 @@ export function PublicStatsDashboard({
             }
         })();
         return () => controller.abort();
-    }, [apiUrl, range, attempt]);
+    }, [apiUrl, range, attempt, paused]);
 
     const update = useCallback((nextRange: PublicStatsRange, nextScope: PublicStatsScope) => {
         const params = new URLSearchParams(window.location.search);

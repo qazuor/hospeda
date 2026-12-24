@@ -33,7 +33,7 @@ describe('createUmamiSiteStatsClient', () => {
             json({ pageviews: 50, visitors: 20, visits: 30 })
         );
         const stats = await client.getStats({ window: WINDOW });
-        expect(stats).toEqual({ pageviews: 50, visitors: 20, visits: 30 });
+        expect(stats).toEqual({ pageviews: 50, visitors: 20, visits: 30, bounces: null });
         const url = new URL(String(fetchImpl.mock.calls[0]?.[0]));
         expect(url.pathname).toBe('/api/websites/site-1/stats');
         expect(url.searchParams.get('startAt')).toBe(
@@ -42,6 +42,20 @@ describe('createUmamiSiteStatsClient', () => {
         expect(url.searchParams.get('endAt')).toBe(String(Date.parse('2026-12-08T02:59:59.999Z')));
         expect(url.searchParams.get('timezone')).toBe('America/Argentina/Buenos_Aires');
         expect(url.searchParams.has('path')).toBe(false);
+    });
+
+    it('reports the bounces when Umami gives them and reads the detail-only dimensions', async () => {
+        const { client, fetchImpl } = makeClient(() =>
+            json({ pageviews: 50, visitors: 20, visits: 30, bounces: 12 })
+        );
+        expect((await client.getStats({ window: WINDOW })).bounces).toBe(12);
+        for (const dimension of ['path', 'browser', 'os', 'city'] as const) {
+            await client.getBreakdown({ window: WINDOW, dimension }).catch(() => undefined);
+        }
+        const types = fetchImpl.mock.calls
+            .slice(1)
+            .map(([u]) => new URL(String(u)).searchParams.get('type'));
+        expect(types).toEqual(['path', 'browser', 'os', 'city']);
     });
 
     it('narrows a vertical with the "contains" path filter and reports a missing visits as null', async () => {
