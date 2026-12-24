@@ -34,7 +34,8 @@ import type { PublicStatsDbPort, PublicStatsUmamiPort } from './public-stats-por
 import { addDays } from './public-stats-ranges.js';
 import {
     composePublicStatsSnapshot,
-    type PublicStatsComposerLogger
+    type PublicStatsComposerLogger,
+    PublicStatsSnapshotError
 } from './public-stats-snapshot-composer.js';
 
 /** Result of {@link PublicStatsService.generateSnapshot}. */
@@ -209,6 +210,8 @@ export class PublicStatsService extends BaseService {
         readonly umami: PublicStatsUmamiPort;
         readonly db: PublicStatsDbPort;
         readonly dryRun?: boolean;
+        /** Cancellation of the run: when aborted before the write, nothing is written. */
+        readonly signal?: AbortSignal;
     }): Promise<GenerateSnapshotResult> {
         const trackingMode = await this.settingsService.getTrackingModeState();
         const previous = await this.snapshots.findLatestRow();
@@ -231,6 +234,11 @@ export class PublicStatsService extends BaseService {
                 rowsPurged: 0,
                 degradedScopes: composed.degradedScopes
             };
+        }
+        // The runner aborts a run that outlived its budget; its result is already
+        // abandoned, so a late write must not land over a newer run's snapshot.
+        if (input.signal?.aborted === true) {
+            throw new PublicStatsSnapshotError('Snapshot run aborted before the write');
         }
         const written = await this.snapshots.upsertDay({
             rows: composed.rows.map((row) => ({

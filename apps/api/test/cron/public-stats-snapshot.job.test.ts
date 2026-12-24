@@ -84,6 +84,27 @@ describe('publicStatsSnapshotJob', () => {
         );
     });
 
+    it('passes the run signal to the service and is not exclusive (reserved for MP callers)', async () => {
+        mockGenerate.mockResolvedValueOnce({
+            snapshotDate: '2026-12-23',
+            rowsComposed: 28,
+            rowsWritten: 28,
+            rowsPurged: 0,
+            degradedScopes: []
+        });
+        const { signal } = new AbortController();
+        await publicStatsSnapshotJob.handler(makeContext({ signal }));
+        expect(mockGenerate).toHaveBeenCalledWith(expect.objectContaining({ signal }));
+        expect(publicStatsSnapshotJob.exclusive).not.toBe(true);
+    });
+
+    it('reports the run failed when the service refuses to write an aborted run', async () => {
+        mockGenerate.mockRejectedValueOnce(new Error('Snapshot run aborted before the write'));
+        const result = await publicStatsSnapshotJob.handler(makeContext());
+        expect(result.success).toBe(false);
+        expect(result.processed).toBe(0);
+    });
+
     it('passes dryRun through so nothing is written', async () => {
         mockGenerate.mockResolvedValueOnce({
             snapshotDate: '2026-12-23',

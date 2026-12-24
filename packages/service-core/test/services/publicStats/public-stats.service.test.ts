@@ -397,6 +397,39 @@ describe('PublicStatsService', () => {
         expect(snapshots.purgeBefore).not.toHaveBeenCalled();
     });
 
+    it('writes nothing and purges nothing when the run was aborted before the write', async () => {
+        const { service, snapshots } = makeService();
+        const controller = new AbortController();
+        const umami = fakeUmami({
+            // The runner times the run out while the last reads are in flight.
+            getPathPageviews: vi.fn(async () => {
+                controller.abort();
+                return 1;
+            }),
+            getBreakdown: vi.fn(async ({ dimension }) => {
+                controller.abort();
+                return dimension === 'referrer' ? [] : [{ key: 'x', value: 1 }];
+            })
+        });
+        const out = await service
+            .generateSnapshot({ now: NOW, umami, db, signal: controller.signal })
+            .catch((e: unknown) => e);
+        expect(out).toBeInstanceOf(PublicStatsSnapshotError);
+        expect(snapshots.upsertDay).not.toHaveBeenCalled();
+        expect(snapshots.purgeBefore).not.toHaveBeenCalled();
+    });
+
+    it('writes normally when the signal is present but not aborted', async () => {
+        const { service, snapshots } = makeService();
+        await service.generateSnapshot({
+            now: NOW,
+            umami: fakeUmami(),
+            db,
+            signal: new AbortController().signal
+        });
+        expect(snapshots.upsertDay).toHaveBeenCalledTimes(1);
+    });
+
     it('writes nothing and purges nothing when Umami fails (AC-2)', async () => {
         const { service, snapshots } = makeService();
         const umami = fakeUmami({

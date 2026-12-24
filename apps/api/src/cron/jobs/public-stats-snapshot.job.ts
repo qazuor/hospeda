@@ -28,10 +28,14 @@ export const publicStatsSnapshotJob: CronJobDefinition = {
         'Write the daily snapshot of the public sales stats page: 4 scopes x 7 ranges from Umami and the DB, all or nothing (HOS-3217)',
     schedule: '50 2 * * *',
     enabled: true,
+    // NOT `exclusive`: mp-cron-stagger.guard.test.ts reserves it for Mercado Pago callers
+    // and fails a stale one. Overlap is harmless instead: the write is an idempotent upsert
+    // keyed on (date, scope, range), and the run's signal (set by the runner for every job)
+    // stops a run that outlived its budget from writing after it was abandoned.
     timeoutMs: 600_000,
 
     handler: async (ctx) => {
-        const { logger, startedAt, dryRun } = ctx;
+        const { logger, startedAt, dryRun, signal } = ctx;
         const elapsed = () => Date.now() - startedAt.getTime();
 
         try {
@@ -70,7 +74,8 @@ export const publicStatsSnapshotJob: CronJobDefinition = {
                 now: startedAt,
                 umami: createUmamiSiteStatsClient({ baseUrl, websiteId, apiKey }),
                 db: createPublicStatsDbPort(),
-                dryRun
+                dryRun,
+                ...(signal ? { signal } : {})
             });
             logger.info('Public stats snapshot completed', { ...result, dryRun });
             return {
