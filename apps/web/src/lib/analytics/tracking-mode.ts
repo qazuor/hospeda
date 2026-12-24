@@ -149,6 +149,20 @@ export async function ensureTrackingModeLoaded(
 }
 
 /**
+ * A document left open for hours never navigates, so the TTL refresh made on
+ * `astro:page-load` never runs and an admin switch `all` -> `consent` would not
+ * take effect. Re-reading when the tab becomes visible again (respecting the
+ * TTL) closes that gap. Registered once, when the module loads in a browser.
+ */
+function refreshWhenVisible(): void {
+    if (document.visibilityState === 'visible') void ensureTrackingModeLoaded();
+}
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+}
+
+/**
  * The effective mode right now, synchronously. `'consent'` until the first
  * successful read.
  *
