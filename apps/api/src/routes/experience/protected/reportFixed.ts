@@ -29,6 +29,7 @@ const ownerAccess: MiddlewareHandler = async (ctx, next) => {
  */
 export const protectedExperienceReportFixedRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     successStatusCode: 200,
     path: '/{id}/fix-request/report-fixed',
     listingAccess: { vertical: VerticalEnum.EXPERIENCE, operation: 'READ_OWN', idParam: 'id' },

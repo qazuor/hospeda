@@ -83,6 +83,7 @@ export const preferencesHandler = async (
 
 export const newsletterPreferencesRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/newsletter/preferences',
     summary: 'Update the authenticated subscriber per-content opt-in flags',
     description:

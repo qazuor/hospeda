@@ -18,6 +18,7 @@ const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
  */
 export const protectedDeleteOwnerPromotionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Delete owner promotion',
     description:

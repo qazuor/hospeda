@@ -34,6 +34,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedReorderExperienceFaqsRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/faqs/reorder',
     summary: 'Reorder FAQs on experience listing',
     description: 'Sets a new display order for FAQs belonging to the given experience listing',

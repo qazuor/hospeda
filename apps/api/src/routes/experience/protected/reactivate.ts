@@ -10,6 +10,7 @@ const listingPublicationService = new ListingPublicationService();
 /** POST /api/v1/protected/experiences/{id}/reactivate */
 export const protectedReactivateExperienceRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     successStatusCode: 200,
     path: '/{id}/reactivate',
     listingAccess: { vertical: VerticalEnum.EXPERIENCE, operation: 'REACTIVATE', idParam: 'id' },

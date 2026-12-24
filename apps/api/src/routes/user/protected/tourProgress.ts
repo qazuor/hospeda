@@ -118,6 +118,7 @@ export const tourProgressGetRoute = createProtectedRoute({
  */
 export const tourProgressRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/me/tour-progress',
     summary: 'Mark a tour as seen',
     description:

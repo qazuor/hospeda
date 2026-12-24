@@ -31,6 +31,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedSetPostPublishStateRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/{id}/publish-state',
     summary: 'Set publication state of own post',
     description:

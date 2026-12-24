@@ -25,6 +25,7 @@ const amenityService = new AmenityService({ logger: apiLogger });
  */
 export const protectedUpdateAmenityRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Update amenity',
     description: 'Updates an existing amenity. Requires AMENITY_UPDATE permission.',

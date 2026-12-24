@@ -28,6 +28,7 @@ const RemoveOccupancyResponseSchema = z.object({ deleted: z.boolean() });
  */
 export const protectedRemoveOccupancyRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/occupancy/{date}',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

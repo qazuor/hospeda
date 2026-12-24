@@ -34,6 +34,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedReorderEventMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/reorder',
     summary: 'Reorder event gallery photos',
     description:

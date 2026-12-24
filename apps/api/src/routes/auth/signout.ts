@@ -1,4 +1,5 @@
 import { AuthSignOutResponseSchema } from '@repo/schemas';
+import { declareActAs } from '../../middlewares/act-as-class';
 import { clearRateLimitForIp, getClientIp } from '../../middlewares/rate-limit';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { apiLogger } from '../../utils/logger';
@@ -17,7 +18,10 @@ export const authSignOutRoute = createSimpleRoute({
     summary: 'Sign out and cleanup server state',
     description: 'Invalidates user cache and performs server-side cleanup for sign out',
     tags: ['Auth'],
-    options: { skipAuth: true },
+    options: {
+        middlewares: [declareActAs('ALLOW')],
+        skipAuth: true
+    },
     responseSchema: AuthSignOutResponseSchema,
     handler: async (c) => {
         try {

@@ -41,6 +41,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedSetFeaturedExperienceMediaRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}/featured',
     summary: 'Set featured photo for experience listing gallery',
     description:

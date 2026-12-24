@@ -70,6 +70,7 @@ const MENU_ITEM_PHOTO_UPLOAD_RATE_LIMIT_MAX = 40;
 
 export const protectedUploadVenueMenuItemPhotoRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/menu-item-photo',
     listingAccess: {
         vertical: VerticalEnum.VENUE,

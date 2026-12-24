@@ -23,6 +23,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedCreatePostRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     summary: 'Create post',
     description: 'Creates a new post. Requires POST_CREATE permission.',

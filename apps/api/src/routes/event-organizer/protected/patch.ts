@@ -25,6 +25,7 @@ const eventOrganizerService = new EventOrganizerService({ logger: apiLogger });
  */
 export const protectedPatchEventOrganizerRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Patch event organizer',
     description:

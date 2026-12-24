@@ -7,6 +7,7 @@ import { createProtectedRoute } from '../../../utils/route-factory-tiered';
 /** Claims a Partner using the single-use secret sent to its registered mailbox. */
 export const protectedPartnerClaimRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     successStatusCode: 200,
     summary: 'Claim a Partner by link',

@@ -65,6 +65,7 @@ const VenueReviewProtectedSchema = VenueReviewSchema.pick({
  */
 export const protectedCreateVenueReviewRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{venueId}/reviews',
     summary: 'Create venue reviews',
     description:

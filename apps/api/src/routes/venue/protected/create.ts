@@ -204,6 +204,7 @@ export const VENUE_OWNER_CREATE_LISTING_ACCESS: ListingAccessWithSections =
  */
 export const protectedCreateVenueListingRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     ...VENUE_OWNER_CREATE_ROUTE_ACCESS,
     summary: 'Create a venue listing (owner self-service)',

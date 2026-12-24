@@ -28,6 +28,7 @@ const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
  */
 export const protectedUpdateOwnerPromotionRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Update owner promotion',
     description:

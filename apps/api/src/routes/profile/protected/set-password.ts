@@ -100,6 +100,7 @@ export const setPasswordHandler = async (
 
 export const profileSetPasswordRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/set-password',
     summary: 'Set a password for an OAuth-only account',
     description:

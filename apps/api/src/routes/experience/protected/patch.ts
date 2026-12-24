@@ -63,6 +63,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedPatchExperienceRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     listingAccess: {
         vertical: VerticalEnum.EXPERIENCE,

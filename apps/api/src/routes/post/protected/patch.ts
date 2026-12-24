@@ -24,6 +24,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedPatchPostRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Patch post',
     description: 'Partially updates a post. Requires authorship or POST_UPDATE permission.',

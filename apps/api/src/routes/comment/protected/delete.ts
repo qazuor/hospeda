@@ -20,6 +20,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 
 export const protectedDeleteOwnCommentRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{commentId}',
     summary: 'Delete own comment',
     description: 'Soft-deletes the caller’s own comment. Only the author may delete it.',

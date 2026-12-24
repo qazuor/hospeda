@@ -9,6 +9,7 @@ import type { BusinessLine, PermissionEnum } from '@repo/schemas';
 import { LISTING_SECTIONS } from '@repo/schemas';
 import type { EmailUnverifiedAllowedOperation } from '@repo/verticals';
 import type { MiddlewareHandler } from 'hono';
+import { type ActAsClass, describeActAs } from '../middlewares/act-as-class';
 import {
     type ApiKeyActorIdentity,
     type ApiKeyMiddlewareConfig,
@@ -115,6 +116,8 @@ function assertListingSectionDeclarations(args: {
  * Interface for public route options
  */
 export interface PublicRouteOptions extends CreateOpenApiRouteInterface {
+    /** What an operator inside the customer's account may do here (HOS-354). Writes must declare it. */
+    actAs?: ActAsClass;
     /** Override default tags to include "Public" prefix */
     publicTag?: boolean;
 }
@@ -125,6 +128,8 @@ export interface PublicRouteOptions extends CreateOpenApiRouteInterface {
 export interface ProtectedRouteOptions extends CreateOpenApiRouteInterface {
     /** Listing access decision after the validated request shape. */
     listingAccess?: ListingAccessWithSections;
+    /** What an operator inside the customer's account may do here (HOS-354). Writes must declare it. */
+    actAs?: ActAsClass;
     /** Closed-list operation permitted before email verification. */
     emailUnverifiedOperation?: EmailUnverifiedAllowedOperation;
     /** Required permissions for this route */
@@ -182,7 +187,7 @@ export interface AdminRouteOptions extends CreateOpenApiRouteInterface {
  * });
  */
 export const createPublicRoute = (options: PublicRouteOptions) => {
-    const { publicTag = true, ...routeOptions } = options;
+    const { publicTag = true, actAs, ...routeOptions } = options;
 
     // SPEC-210 PR5 (T-004): fail at boot if the public responseSchema is a
     // permissive/passthrough schema that would leak internal fields. Runs once
@@ -200,7 +205,10 @@ export const createPublicRoute = (options: PublicRouteOptions) => {
         options: {
             ...routeOptions.options,
             skipAuth: true,
-            middlewares: [publicAuthMiddleware(), ...(routeOptions.options?.middlewares || [])]
+            middlewares: [
+                describeActAs({ handler: publicAuthMiddleware(), actAs }),
+                ...(routeOptions.options?.middlewares || [])
+            ]
         }
     });
 };
@@ -237,6 +245,7 @@ export const createProtectedRoute = (options: ProtectedRouteOptions) => {
         requiredPermissions,
         anyOfPermissions,
         emailUnverifiedOperation,
+        actAs,
         ownership,
         listingAccess,
         ...routeOptions
@@ -262,11 +271,14 @@ export const createProtectedRoute = (options: ProtectedRouteOptions) => {
     // Build middleware chain
     const middlewares: MiddlewareHandler[] = [
         describeListingAccessOnGate({
-            gate: protectedAuthMiddleware(
-                requiredPermissions,
-                anyOfPermissions,
-                emailUnverifiedOperation
-            ),
+            gate: describeActAs({
+                handler: protectedAuthMiddleware(
+                    requiredPermissions,
+                    anyOfPermissions,
+                    emailUnverifiedOperation
+                ),
+                actAs
+            }),
             listingAccess
         }),
         ...(routeOptions.options?.middlewares || [])
@@ -417,6 +429,8 @@ export interface ProtectedListRouteOptions extends CreateOpenApiRouteInterface {
     requestQuery?: Record<string, z.ZodTypeAny>;
     allowedQueryParams?: string[];
     requiredPermissions?: PermissionEnum[];
+    /** What an operator inside the customer's account may do here (HOS-354). Writes must declare it. */
+    actAs?: ActAsClass;
     /** Closed-list operation permitted before email verification. */
     emailUnverifiedOperation?: EmailUnverifiedAllowedOperation;
     /**
@@ -518,6 +532,7 @@ export const createProtectedListRoute = (options: ProtectedListRouteOptions) => 
         requiredPermissions,
         anyOfPermissions,
         emailUnverifiedOperation,
+        actAs,
         ...routeOptions
     } = options;
 
@@ -533,11 +548,14 @@ export const createProtectedListRoute = (options: ProtectedListRouteOptions) => 
             ...routeOptions.options,
             skipAuth: false,
             middlewares: [
-                protectedAuthMiddleware(
-                    requiredPermissions,
-                    anyOfPermissions,
-                    emailUnverifiedOperation
-                ),
+                describeActAs({
+                    handler: protectedAuthMiddleware(
+                        requiredPermissions,
+                        anyOfPermissions,
+                        emailUnverifiedOperation
+                    ),
+                    actAs
+                }),
                 ...(routeOptions.options?.middlewares || [])
             ]
         }

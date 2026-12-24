@@ -106,6 +106,7 @@ function redactFeedUrl({
  */
 export const protectedCalendarConnectIcalRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/calendar-sync/connect-ical',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

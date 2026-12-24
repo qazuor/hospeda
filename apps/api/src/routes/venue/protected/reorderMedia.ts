@@ -41,6 +41,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedReorderVenueMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/reorder',
     summary: 'Reorder venue listing gallery photos',
     description:

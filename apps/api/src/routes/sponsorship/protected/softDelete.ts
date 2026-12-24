@@ -17,6 +17,7 @@ const sponsorshipService = new SponsorshipService({ logger: apiLogger });
  */
 export const protectedDeleteSponsorshipRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Delete sponsorship',
     description: 'Soft deletes a sponsorship. Requires SPONSORSHIP_DELETE permission.',

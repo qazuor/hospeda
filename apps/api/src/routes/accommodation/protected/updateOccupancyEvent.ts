@@ -41,6 +41,7 @@ const UpdateOccupancyEventResponseSchema = z.object({
  */
 export const protectedUpdateOccupancyEventRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/occupancy/event',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

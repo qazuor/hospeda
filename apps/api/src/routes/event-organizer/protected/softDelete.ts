@@ -18,6 +18,7 @@ const eventOrganizerService = new EventOrganizerService({ logger: apiLogger });
  */
 export const protectedSoftDeleteEventOrganizerRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Soft delete event organizer',
     description:

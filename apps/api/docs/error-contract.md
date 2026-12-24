@@ -104,6 +104,20 @@ keep the order and document it, rather than move the gate after auth.
 
 ACC:25 Partner presence emptying uses these typed rejections: missing Partner → 404 `NOT_FOUND`; forbidden actor → 403 `FORBIDDEN`; already empty or changed presence → 409 `ALREADY_EXISTS`; missing remote provider or failed remote deletion → 503 `SERVICE_UNAVAILABLE`.
 
+### Step 2 — inside a customer's account (HOS-354)
+
+When an operator is inside a customer's account, the central guard
+(`apps/api/src/middlewares/act-as-guard.ts`) runs right after the actor exists and
+answers before any permission, shape or existence check:
+
+| Situation | Status | `error.code` |
+|---|---|---|
+| The route is `DENY` or declares nothing; any `/api/v1/admin/*` route; any `/api/auth/*` route other than `get-session` and `sign-out` | **403** | `FORBIDDEN`, `error.reason = ACT_AS_FORBIDDEN` |
+| The route is `CONFIRM` and the request lacks `X-Act-As-Confirm: true` | **409** | `CONFLICT`, `error.reason = ACT_AS_CONFIRMATION_REQUIRED` |
+
+Every protected write declares `actAs` (`ALLOW`, `CONFIRM` or `DENY`);
+`test/static-guards/act-as-declaration.guard.test.ts` names the ones that do not.
+
 ### Step 2 — the person's state
 
 After authentication and before route permissions, an account with an unverified

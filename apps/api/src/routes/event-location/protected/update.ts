@@ -25,6 +25,7 @@ const eventLocationService = new EventLocationService({ logger: apiLogger });
  */
 export const protectedUpdateEventLocationRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Update event location',
     description:

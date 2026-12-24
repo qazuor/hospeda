@@ -101,6 +101,7 @@ export async function handleUndoRejection(ctx: Context, params: Record<string, u
  */
 export const protectedConfirmUsageRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/usages/{id}/confirm',
     summary: 'Confirm a benefit usage',
     description:
@@ -125,6 +126,7 @@ export const protectedConfirmUsageRoute = createProtectedRoute({
  */
 export const protectedRejectUsageRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/usages/{id}/reject',
     summary: 'Reject a benefit usage',
     description:
@@ -149,6 +151,7 @@ export const protectedRejectUsageRoute = createProtectedRoute({
  */
 export const protectedUndoRejectionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/usages/{id}/reject/undo',
     summary: 'Undo a rejection',
     description:

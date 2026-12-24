@@ -45,6 +45,7 @@ const refusals: Readonly<
 /** Choose one free addon under the actor's permanent grant. */
 export const protectedAddonFreeChoiceRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/free-choices',
     summary: 'Choose a free addon',
     description: 'Creates or replays one free addon choice under a live grant anchor.',

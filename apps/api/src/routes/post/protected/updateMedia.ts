@@ -55,6 +55,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedUpdatePostMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Correct photo text metadata in post gallery',
     description:

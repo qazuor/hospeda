@@ -20,6 +20,7 @@ const VERTICAL_BY_ENTITY_TYPE = {
 /** On-demand AI answer draft for an unanswered or unclassified listing question. */
 export const protectedAiListingQuestionFaqDraftRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     summary: 'Generate a suggested FAQ answer',
     description:

@@ -1,6 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { Context, MiddlewareHandler, Schema } from 'hono';
 import { requestId } from 'hono/request-id';
+import { actAsGuard } from '../middlewares/act-as-guard';
 import { actorMiddleware } from '../middlewares/actor';
 import { authMiddleware } from '../middlewares/auth';
 import { bodyLimitMiddleware } from '../middlewares/body-limit';
@@ -170,7 +171,9 @@ export function createApp() {
     // before any route permission, input shape or existence check.
     app.use(wrapMiddleware(authMiddleware()))
         .use(wrapMiddleware(actorMiddleware()))
-        .use(wrapMiddleware(sandboxAccountGuard()));
+        .use(wrapMiddleware(sandboxAccountGuard()))
+        // HOS-354: inside a customer's account every undeclared write is refused.
+        .use(wrapMiddleware(actAsGuard()));
 
     app.notFound(notFound);
 

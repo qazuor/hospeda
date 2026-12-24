@@ -14,6 +14,7 @@ const response = z
 export function createListingQuestionDismissRoute(input: { readonly dismissed: boolean }) {
     return createProtectedRoute({
         method: 'post',
+        actAs: 'ALLOW',
         path: '/',
         summary: input.dismissed
             ? 'Dismiss an AI listing question'

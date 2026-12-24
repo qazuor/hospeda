@@ -121,6 +121,7 @@ const userService = new UserService({ logger: apiLogger });
  */
 export const protectedPatchUserRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Partial update user',
     description:

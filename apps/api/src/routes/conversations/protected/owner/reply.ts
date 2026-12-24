@@ -17,6 +17,7 @@ import {
 import { ConversationService, MessageService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import { z } from 'zod';
+import { declareActAs } from '../../../../middlewares/act-as-class';
 import { getActorFromContext } from '../../../../utils/actor';
 import { createRouter } from '../../../../utils/create-app';
 import { env } from '../../../../utils/env';
@@ -42,7 +43,7 @@ const conversationSvc = new ConversationService(
  * Posts an OWNER-side message to a conversation.
  * Returns the created message row with status 201.
  */
-router.post('/:id/messages', async (c) => {
+router.post('/:id/messages', declareActAs('CONFIRM'), async (c) => {
     try {
         const conversationId = c.req.param('id');
         const actor = getActorFromContext(c);

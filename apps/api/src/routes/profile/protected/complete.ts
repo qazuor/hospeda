@@ -196,6 +196,7 @@ export const completeProfileHandler = async (
 
 export const profileCompleteRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/complete',
     summary: 'Complete the post-signup profile',
     description:

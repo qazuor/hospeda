@@ -80,6 +80,7 @@ const userService = new UserService({ logger: apiLogger });
  */
 export const protectedUpdateUserRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Update user',
     description: 'Updates user information. Users can only update their own profile.',

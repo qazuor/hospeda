@@ -85,6 +85,7 @@ const ConnectGoogleBodySchema = z.object({
  */
 export const protectedCalendarConnectGoogleRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/calendar-sync/connect-google',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

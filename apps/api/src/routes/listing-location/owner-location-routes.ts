@@ -54,6 +54,7 @@ function ownerRouteOptions(args: { readonly vertical: LocationKeyVertical; reado
 
     return {
         method: 'post' as const,
+        actAs: 'ALLOW' as const,
         path: '/{id}/location-exception-request',
         summary: 'Ask for a location exception',
         description:
