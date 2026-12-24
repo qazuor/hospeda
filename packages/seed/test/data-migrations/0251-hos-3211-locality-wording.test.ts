@@ -465,6 +465,55 @@ describe('HOS-3211 locality wording: up() over the pre-migration rows', () => {
         );
     });
 
+    it.each([
+        {
+            field: 'summary',
+            edit: (row: DestinationRow) => {
+                row.summaryI18n = { ...(row.summaryI18n as Json), en: 'Resumen editado a mano.' };
+            }
+        },
+        {
+            field: 'description',
+            edit: (row: DestinationRow) => {
+                row.descriptionI18n = {
+                    ...(row.descriptionI18n as Json),
+                    en: 'Description edited by hand.'
+                };
+            }
+        },
+        {
+            field: 'seoTitle',
+            edit: (row: DestinationRow) => {
+                row.seoI18n = {
+                    ...(row.seoI18n as Json),
+                    en: { ...((row.seoI18n as Json).en as Json), title: 'Title edited by hand' }
+                };
+            }
+        }
+    ] as const)('does not mark an en $field fresh when that text was hand-edited without the old fragment', async ({
+        field,
+        edit
+    }) => {
+        // Arrange: en text rewritten by hand, its hash still in sync with the old Spanish text.
+        const state = liveState();
+        const cdu = state.destinations.get(CDU_ID);
+        if (!cdu) throw new Error('Missing row');
+        edit(cdu);
+        const metaOf = (row: DestinationRow) =>
+            (row.translationMeta as Record<string, Record<string, { sourceHash: string }>>)[field];
+        const staleHash = metaOf(cdu)?.en?.sourceHash;
+
+        // Act
+        await up(buildCtx(state).ctx);
+
+        // Assert: en keeps its stale hash (it still needs a review); pt, patched, moves.
+        const after = metaOf(cdu);
+        const base = (baselineCdu().translationMeta as Record<string, Record<string, Json>>)[field];
+        expect(after?.en?.sourceHash).toBe(staleHash);
+        expect(after?.en?.sourceHash).not.toBe(base?.en?.sourceHash);
+        expect(after?.pt?.sourceHash).toBe(base?.pt?.sourceHash);
+    });
+
     it('counts and writes nothing when another process edits a row between the read and the write', async () => {
         // Arrange
         const state = liveState();
