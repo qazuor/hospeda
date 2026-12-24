@@ -4,6 +4,7 @@ export * from './accommodation-calendar-sync/index.js';
 export * from './accommodation-external/index.js';
 export * from './accommodation-occupancy/index.js';
 export * from './accommodationReview/index.js';
+export * from './account-access/index.js';
 export * from './ai/index.js';
 export * from './ai-connection/index.js';
 export * from './alliance-lead/index.js';
