@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5388
+    {
+        id: '2026-12-20-video-link-error-says-why',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Te decimos por qué no se pudo guardar un video',
+            en: 'We tell you why a video could not be saved',
+            pt: 'Dizemos por que um vídeo não pôde ser salvo'
+        },
+        body: {
+            es: 'Si pegás un link de video de un sitio que no aceptamos, el editor de fotos te lo avisa junto al campo: solo se aceptan links de YouTube, Vimeo o Dailymotion.',
+            en: 'If you paste a video link from a site we do not accept, the photo editor tells you right next to the field: only YouTube, Vimeo or Dailymotion links are accepted.',
+            pt: 'Se você colar um link de vídeo de um site que não aceitamos, o editor de fotos avisa ao lado do campo: apenas links do YouTube, Vimeo ou Dailymotion são aceitos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5435
     {
         id: '2026-12-22-price-alerts-email-in-your-language',
