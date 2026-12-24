@@ -13,7 +13,8 @@
  * and every `stale-while-revalidate` refresh. Those are exactly the requests
  * whose latency the cache was supposed to hide.
  *
- * The check counts bare `await <name>Api.<method>(` in the frontmatter. Reads
+ * The check counts bare `await <name>Api.<method>(` in the frontmatter. `readDetailOrPreview({ …, read: () => someApi.method(…) })` (HOS-354) awaits its
+ * one read too, so it counts as one. Reads
  * inside a `Promise.all` / `Promise.allSettled` array are not awaited
  * individually, so they do not match — which is the property being asserted.
  */
@@ -45,7 +46,9 @@ function frontmatter(source: string): string {
 
 /** Bare `await someApi.method(` occurrences — i.e. reads awaited on their own. */
 function individuallyAwaitedApiReads(source: string): readonly string[] {
-    const matches = frontmatter(source).matchAll(/await\s+(\w*[aA]pi)\.(\w+)\s*\(/g);
+    const matches = frontmatter(source).matchAll(
+        /await\s+(?:readDetailOrPreview\(\{[^}]*?read:\s*\(\)\s*=>\s*)?(\w*[aA]pi)\.(\w+)\s*\(/g
+    );
     return [...matches].map((m) => `${m[1]}.${m[2]}`);
 }
 

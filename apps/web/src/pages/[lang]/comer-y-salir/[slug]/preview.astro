@@ -1,0 +1,12 @@
+---
+/**
+ * @file preview.astro
+ * @description Preview of an unpublished venue (HOS-354), opened with its secret link.
+ * It renders the real detail page through a rewrite; see `lib/listing-preview`.
+ */
+import { renderListingPreview } from '@/lib/listing-preview/listing-preview';
+
+export const prerender = false;
+
+return renderListingPreview({ context: Astro, vertical: 'venue' });
+---

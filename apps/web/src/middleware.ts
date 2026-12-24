@@ -61,6 +61,10 @@ import { DEFAULT_LOCALE, isValidLocale } from './lib/i18n';
 import { initIconSprite } from './lib/icon-sprite';
 import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
+import {
+    applyListingPreviewHeaders,
+    isListingPreviewPath
+} from './lib/listing-preview/listing-preview-headers';
 import { answerMarkdownNotFound } from './lib/markdown-export/markdown-not-found';
 import {
     isMarkdownTwinPath,
@@ -843,6 +847,13 @@ async function runMiddlewarePipeline(
     // (`no-store` is not edge-cacheable). 410 keeps its own semantics (HOS-562).
     if (response.status === 404) {
         response.headers.set('Cache-Control', NO_STORE_CONTROL);
+    }
+
+    // Step 11c (HOS-354): the preview of an unpublished listing is reachable only with
+    // its secret link: never stored, never indexed, and the link never travels in a
+    // `Referer`. `/preview/` misses are covered by the path, so a dead link says the same.
+    if (context.locals.listingPreview !== undefined || isListingPreviewPath({ path })) {
+        applyListingPreviewHeaders({ headers: response.headers });
     }
 
     if (context.locals.cacheTags.size > 0) {

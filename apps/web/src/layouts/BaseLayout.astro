@@ -91,6 +91,9 @@ const turnstileSiteKey = getTurnstileSiteKey();
  * after hydration and updates this attribute as needed.
  */
 const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
+
+/** HOS-354: a listing preview is not measured, and its secret URL reaches no analytics. */
+const isListingPreview = Astro.locals.listingPreview !== undefined;
 ---
 
 <!doctype html>
@@ -210,7 +213,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		  `awaitIdentity`: the Header's UserMenu settles the visitor identity,
 		  so the first pageview waits for the identify (HOS-2119, OQ-5).
 		-->
-		<UmamiScript tag={analyticsTag} awaitIdentity />
+		{!isListingPreview && <UmamiScript tag={analyticsTag} awaitIdentity />}
 
 		<!-- Named slot for page-specific head content (SEOHead, JSON-LD, etc.) -->
 		<slot name="head" />
@@ -247,7 +250,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		  (import.meta.env.PROD === true) and still load it.
 		-->
 		{
-			import.meta.env.PROD && (
+			import.meta.env.PROD && !isListingPreview && (
 				<script
 					defer
 					src="https://static.cloudflareinsights.com/beacon.min.js"
