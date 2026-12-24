@@ -39,6 +39,13 @@ export function isAccountUsable(input: {
     return !(account.banned === true && (!account.banExpires || account.banExpires > now));
 }
 
+/** Whether an operator created the account and its customer has not claimed it yet (§6.7). */
+export function isAccountUnclaimed(input: {
+    readonly account: Pick<AccountAccessUser, 'provisionedAt' | 'claimedAt'>;
+}): boolean {
+    return input.account.provisionedAt !== null && input.account.claimedAt === null;
+}
+
 /**
  * A staff account is one that can open the admin panel, or one that enters other people's
  * accounts: being inside it would show whose accounts those are.

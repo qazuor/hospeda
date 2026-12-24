@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { StrongPasswordSchema } from '../../common/password.schema.js';
+import { VerticalEnum } from '../../enums/vertical.enum.js';
 import { AccountAccessEmailSchema } from './account-access.http.schema.js';
 
 /** Days a claim link works (HOS-354 §6.7). */
@@ -11,7 +12,7 @@ export const ACCOUNT_CLAIM_REMOVAL_DAYS = 60;
 /** Most listings one claim can publish. */
 export const ACCOUNT_CLAIM_MAX_LISTINGS = 20;
 
-const Vertical = z.enum(['accommodation', 'venue', 'experience']);
+const Vertical = z.enum([VerticalEnum.ACCOMMODATION, VerticalEnum.VENUE, VerticalEnum.EXPERIENCE]);
 const ListingRef = z.object({ vertical: Vertical, id: z.string().uuid() });
 
 /** A listing prepared in an unclaimed account. */
@@ -115,7 +116,9 @@ export const AccountClaimResultSchema = z.object({
             /** `error.reason` or code of the refusal. */
             reason: z.string().nullable()
         })
-    )
+    ),
+    /** Whether the answer carries the session of the customer. */
+    signedIn: z.boolean()
 });
 /** TypeScript type for {@link AccountClaimResultSchema}. */
 export type AccountClaimResult = z.infer<typeof AccountClaimResultSchema>;

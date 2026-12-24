@@ -13,7 +13,10 @@ import { accountAccessSessions } from '../../schemas/account-access/account_acce
 import { accountClaimInvites } from '../../schemas/account-access/account_claim_invite.dbschema.ts';
 import { accountClaimListings } from '../../schemas/account-access/account_claim_listing.dbschema.ts';
 import { experiences } from '../../schemas/experience/experiences.dbschema.ts';
-import type { ListingPreviewEntityType } from '../../schemas/listing/listing-preview-link.dbschema.ts';
+import {
+    LISTING_PREVIEW_ENTITY_TYPES,
+    type ListingPreviewEntityType
+} from '../../schemas/listing/listing-preview-link.dbschema.ts';
 import { accounts } from '../../schemas/user/account.dbschema.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import { venues } from '../../schemas/venue/venue.dbschema.ts';
@@ -48,7 +51,7 @@ export interface OwnedDraft {
 }
 
 const TABLES = { accommodation: accommodations, venue: venues, experience: experiences } as const;
-const VERTICALS = ['accommodation', 'venue', 'experience'] as const;
+const VERTICALS = LISTING_PREVIEW_ENTITY_TYPES;
 
 const clientOf = (tx?: DrizzleClient): DrizzleClient => tx ?? getDb();
 
@@ -114,6 +117,25 @@ export const accountClaimModel = {
                     isNull(accountClaimInvites.cancelledAt)
                 )
             );
+    },
+
+    /** Whether the account has a usable link created after an instant. */
+    async hasLiveInviteSince(
+        input: { readonly userId: string; readonly since: Date; readonly now: Date },
+        tx: DrizzleClient
+    ): Promise<boolean> {
+        const [row] = await tx
+            .select({ id: accountClaimInvites.id })
+            .from(accountClaimInvites)
+            .where(
+                and(
+                    eq(accountClaimInvites.userId, input.userId),
+                    gt(accountClaimInvites.createdAt, input.since),
+                    isLiveInvite(input.now)
+                )
+            )
+            .limit(1);
+        return row !== undefined;
     },
 
     /** Stores an invite. The caller cancels the previous one first. */

@@ -34,6 +34,7 @@ import type { ServiceLogger } from '../../utils/service-logger.js';
 import {
     type AccountEntryRefusal,
     decideAccountEntry,
+    isAccountUnclaimed,
     isAccountUsable,
     isStaffAccount
 } from './account-access.policy.js';
@@ -60,7 +61,12 @@ export interface AuthorizedEntry {
 
 /** Verdict on a request that carries a session of this mode. */
 export type StayVerdict =
-    | { readonly valid: true; readonly stay: AccountAccessSessionRow }
+    | {
+          readonly valid: true;
+          readonly stay: AccountAccessSessionRow;
+          /** The customer has not claimed the account yet (§6.7). */
+          readonly unclaimed: boolean;
+      }
     | {
           readonly valid: false;
           readonly why: AccountEntryRefusal | 'UNKNOWN' | 'ENDED' | 'EXPIRED' | 'SESSION_CLOSED';
@@ -127,6 +133,10 @@ export class AccountAccessService {
                     name: approved ? item.subjectName : null,
                     status: item.status,
                     canEnter: approved && (item.expiresAt === null || item.expiresAt > input.now),
+                    unclaimed:
+                        approved && item.subjectUnclaimed && item.subjectUserId
+                            ? { accountId: item.subjectUserId, invitedAt: item.invitedAt }
+                            : null,
                     createdAt: item.createdAt,
                     expiresAt: item.expiresAt
                 };
@@ -340,6 +350,28 @@ export class AccountAccessService {
         return { subject, grantId: verdict.grantId };
     }
 
+    /**
+     * Decides whether an operator may prepare an account that waits for its customer.
+     *
+     * @throws {ServiceError} The same NOT_FOUND as {@link authorizeEntry}, or a 409 when the
+     *   customer already claimed the account.
+     */
+    async authorizeUnclaimed(input: {
+        readonly operatorId: string;
+        readonly accountId: string;
+        readonly now: Date;
+    }): Promise<AccountAccessUser> {
+        const { operatorId, accountId, now } = input;
+        const subject = await accountAccessGrantModel.findAccountById({ id: accountId });
+        if (!subject) throw accessNotFound();
+        const verdict = await this.decide({ operatorId, subject, now });
+        if (!verdict.allowed) throw accessNotFound();
+        if (!isAccountUnclaimed({ account: subject })) {
+            throw conflict('ACCOUNT_ALREADY_CLAIMED', 'The customer already claimed the account.');
+        }
+        return subject;
+    }
+
     /** Records a stay. Without this row the session is worth nothing. */
     async openStay(input: {
         readonly sessionId: string;
@@ -401,7 +433,11 @@ export class AccountAccessService {
             await accountAccessSessionModel.close({ sessionId, endReason: 'REVOKED', now });
             return { valid: false, why: verdict.refusal };
         }
-        return { valid: true, stay };
+        return {
+            valid: true,
+            stay,
+            unclaimed: subject !== null && isAccountUnclaimed({ account: subject })
+        };
     }
 
     /** Ends a stay because the operator left. Idempotent. */
