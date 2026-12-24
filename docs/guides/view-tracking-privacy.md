@@ -139,6 +139,24 @@ WhatsApp link. Two more things are recorded, both server-side and pseudonymous:
   favorite and contact keys cannot be joined. Only the provider who owns the listing reads the
   total, and it survives rollup and purge.
 
+## Measurement mode (HOS-3216)
+
+The platform has one switch, `analytics.trackingMode`, with two values:
+
+- `consent` (default): Umami (pageviews, events, identify) only runs for visitors who accepted the `analytics` cookie category.
+- `all`: Umami measures every visit, whatever the visitor chose, and `identify` links a signed-in visitor to the internal account id (never the email). There is no opt-out in this mode.
+
+How it works:
+
+- A SUPER_ADMIN changes it from the admin panel, Platform > Critical settings > "Measurement mode" (permission `analytics.trackingMode.manage`). An absent or invalid row means `consent`.
+- The web reads it from `GET /api/v1/public/tracking-mode` (cached 30 s at the edge, 120 s in the browser). It fails closed: any error, timeout (2 s) or unknown value resolves to `consent`.
+- The single web decision is `isAnalyticsAllowed()` in `apps/web/src/lib/analytics/tracking-mode.ts`: own `analytics` consent OR mode `all`. A guard (`analytics-permission.guard.test.ts`) keeps every other module from reading the consent directly.
+- Pages never read the mode (they stay session-blind). The cookie banner and the cookies and privacy pages swap their wording in the browser: the server renders text true in both modes.
+
+What does not change in `all`: session replays and heatmaps (the recorder) still require the visitor's consent; Cloudflare Web Analytics is unchanged; crash reporting and marketing categories stay consent-gated.
+
+Every URL and referrer sent to Umami (pageview, event, identify) goes through `sanitizeTrackedUrl` via the tracker's `data-before-send` hook, which removes credential and PII query params and the URL fragment.
+
 ## What this is NOT
 
 - Not a replacement for Umami. The existing `accommodation_viewed` analytics event

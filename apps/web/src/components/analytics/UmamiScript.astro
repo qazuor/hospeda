@@ -3,8 +3,12 @@
  * @file UmamiScript.astro
  * @description Umami analytics tracker tag for the web app (HOS-2119).
  *
- * HOS-2681: nothing loads before the visitor accepts the `analytics` consent
- * category. This component renders an INERT `<meta name="umami-config">`
+ * HOS-2681 / HOS-3216: the tracker loads only when `isAnalyticsAllowed()` says
+ * so: the visitor accepted the `analytics` consent category, OR the platform
+ * tracking mode is `all` (admin switch, see `src/lib/analytics/tracking-mode.ts`).
+ * Under `consent` (the default and the fail-closed fallback) nothing loads
+ * before consent. The mode is never read here: this page stays SSR and
+ * session-blind; the client resolves it. This component renders an INERT `<meta name="umami-config">`
  * (script URL + website id) instead of the tracker `<script>`; the bundled
  * `umami-loader.ts` injects the real tracker tag client-side once consent is
  * granted (on load for a returning visitor, on the consent event otherwise).
