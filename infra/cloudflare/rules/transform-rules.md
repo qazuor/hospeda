@@ -6,8 +6,9 @@ applied from code, and for the shared-zone constraint every rule must follow.
 
 Dashboard path: **hospeda.com.ar → Rules → Overview → Create rule → URL Rewrite Rule**.
 
-Current state: **0 active rules.** The two rules below are **drafted and not applied**
-(HOS-2359, owner decision OD-6). The owner applies them by hand. Nobody else does.
+Current state: **2 active rules**, one per host, checked in the dashboard on
+2026-12-24. The production rule was missing the three `comer-y-salir` prefixes until
+that day (HOS-3228). Changing either rule needs owner approval.
 
 ---
 
