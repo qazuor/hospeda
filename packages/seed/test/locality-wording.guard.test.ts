@@ -5,16 +5,28 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * HOS-3211 guard. Owner rule: a locality is never «pueblo» / «pueblito» unless the word is part
- * of a proper name or means «people». Scans every string of the posts and destinations that the
- * seed ships (curated posts, demo posts, destination fixtures with their en/pt translations).
+ * HOS-3211 / HOS-3220 guard. Owner rule: a locality is never «pueblo» / «pueblito» unless the
+ * word is part of a proper name or means «people». Scans every string of the fixtures the seed
+ * ships that a visitor can read: curated posts, demo posts, destinations, points of interest,
+ * catalog features, accommodations (one folder per destination), events and bookmarks, with
+ * their en/pt translations. The visitor-facing i18n locale files are scanned too (es, en, pt).
+ * URL strings are skipped: a source link such as `.../pueblo-liebig` is not visitor text.
  */
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
+const I18N_LOCALES = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../i18n/src/locales'
+);
 const DIRECTORIES = [
     'data-migrations/data/real-blog-posts',
     'data/post',
-    'data/destination'
+    'data/destination',
+    'data/pointOfInterest',
+    'data/feature',
+    'data/event',
+    'data/bookmark'
 ] as const;
+const ACCOMMODATION_ROOT = 'data/accommodation';
 
 const OFFENDING = /\bpueb(?:lo|lito)s?\b/gi;
 
@@ -23,8 +35,9 @@ const ALLOWED = [
     /Pueblo (?:Liebig|General Belgrano|Belgrano|Nuevo)\b/g,
     /pueblos originarios/gi,
     /mueven al pueblo/gi,
-    // A whole-string keyword that is the lowercase proper name «Pueblo Liebig».
-    /^pueblo liebig$/g
+    // A whole-string keyword that is the lowercase proper name «Pueblo Liebig», optionally
+    // prefixed by lowercase words («municipalidad pueblo liebig»).
+    /^(?:[a-z]+ )*pueblo liebig$/g
 ] as const;
 
 interface Hit {
@@ -35,6 +48,7 @@ interface Hit {
 
 function collect({ node, file, at }: { node: unknown; file: string; at: string }): Hit[] {
     if (typeof node === 'string') {
+        if (/^https?:\/\//.test(node)) return [];
         const stripped = ALLOWED.reduce((text, allowed) => text.replace(allowed, ' '), node);
         return [...stripped.matchAll(OFFENDING)].map((match) => ({
             file,
@@ -53,30 +67,54 @@ function collect({ node, file, at }: { node: unknown; file: string; at: string }
     return [];
 }
 
-function scan(): { readonly files: number; readonly hits: Hit[] } {
+function scanDirectory({
+    root,
+    directory
+}: {
+    readonly root: string;
+    readonly directory: string;
+}): { readonly files: number; readonly hits: Hit[] } {
     const hits: Hit[] = [];
     let files = 0;
-    for (const directory of DIRECTORIES) {
-        const absolute = path.join(SRC, directory);
-        for (const file of readdirSync(absolute).filter((name) => name.endsWith('.json'))) {
-            files += 1;
-            const json: unknown = JSON.parse(readFileSync(path.join(absolute, file), 'utf-8'));
-            hits.push(...collect({ node: json, file: `${directory}/${file}`, at: '' }));
-        }
+    const absolute = path.join(root, directory);
+    for (const file of readdirSync(absolute).filter((name) => name.endsWith('.json'))) {
+        files += 1;
+        const json: unknown = JSON.parse(readFileSync(path.join(absolute, file), 'utf-8'));
+        hits.push(...collect({ node: json, file: `${directory}/${file}`, at: '' }));
     }
     return { files, hits };
 }
 
-describe('HOS-3211 locality wording guard', () => {
-    it('scans the curated posts, the demo posts and the destinations', () => {
+function scan(): { readonly files: number; readonly hits: Hit[] } {
+    const accommodationFolders = readdirSync(path.join(SRC, ACCOMMODATION_ROOT), {
+        withFileTypes: true
+    })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => `${ACCOMMODATION_ROOT}/${entry.name}`);
+    const results = [
+        ...[...DIRECTORIES, ...accommodationFolders].map((directory) =>
+            scanDirectory({ root: SRC, directory })
+        ),
+        ...['es', 'en', 'pt'].map((locale) =>
+            scanDirectory({ root: I18N_LOCALES, directory: locale })
+        )
+    ];
+    return {
+        files: results.reduce((total, result) => total + result.files, 0),
+        hits: results.flatMap((result) => result.hits)
+    };
+}
+
+describe('HOS-3211 + HOS-3220 locality wording guard', () => {
+    it('scans posts, destinations, POIs, features, accommodations, events, bookmarks and i18n', () => {
         // Act
         const { files } = scan();
 
         // Assert
-        expect(files).toBeGreaterThan(50);
+        expect(files).toBeGreaterThan(1000);
     });
 
-    it('never calls a locality «pueblo» or «pueblito» in a post or a destination', () => {
+    it('never calls a locality «pueblo» or «pueblito» in any visitor-facing seed fixture or locale file', () => {
         // Act
         const { hits } = scan();
 
@@ -89,7 +127,9 @@ describe('HOS-3211 locality wording guard', () => {
         const sample = {
             ok: 'Pueblo Liebig, los pueblos originarios y lo que mueven al pueblo.',
             bad: 'Un pueblo tranquilo y un pueblito de la costa.',
-            lowercaseName: 'Un pueblo nuevo y un pueblo liebig.'
+            lowercaseName: 'Un pueblo nuevo y un pueblo liebig.',
+            tag: 'municipalidad pueblo liebig',
+            url: 'https://example.com/el-pueblo-que-convoca'
         };
 
         // Act
