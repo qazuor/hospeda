@@ -64,6 +64,31 @@ export function buildProbeSegment(): string {
     return `${PUBLIC_STATS_PROBE_PREFIX}${crypto.randomUUID()}__`;
 }
 
+/**
+ * Carries the tracking-mode history forward: appends the mode in force when it
+ * differs from the last recorded one.
+ *
+ * @param input.previous - History of the previous snapshot
+ * @param input.current - Mode in force now and since when
+ */
+export function extendTrackingHistory({
+    previous,
+    current
+}: {
+    readonly previous: readonly PublicStatsTrackingModeEntry[];
+    readonly current: { readonly mode: TrackingMode; readonly since: Date | null };
+}): PublicStatsTrackingModeEntry[] {
+    const history: PublicStatsTrackingModeEntry[] = [...previous];
+    const last = history[history.length - 1];
+    if (last === undefined || last.mode !== current.mode) {
+        history.push({
+            mode: current.mode,
+            since: current.since ? current.since.toISOString() : null
+        });
+    }
+    return history;
+}
+
 /** Raised when the snapshot cannot be composed; nothing must be written. */
 export class PublicStatsSnapshotError extends Error {
     /** @param message - Cause, never containing a credential. */
@@ -150,11 +175,20 @@ export function classifyReferrer({
     return 'referral';
 }
 
-function topRows(rows: ReadonlyMap<string, number>): { key: string; value: number }[] {
+/**
+ * Ranked rows of a count map: positive values only, highest first, ties by key.
+ *
+ * @param rows - Counts by key
+ * @param limit - Rows kept (the public list keeps {@link PUBLIC_STATS_MAX_ROWS})
+ */
+export function topRows(
+    rows: ReadonlyMap<string, number>,
+    limit: number = PUBLIC_STATS_MAX_ROWS
+): { key: string; value: number }[] {
     return [...rows.entries()]
         .filter(([, value]) => value > 0)
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .slice(0, PUBLIC_STATS_MAX_ROWS)
+        .slice(0, limit)
         .map(([key, value]) => ({ key, value }));
 }
 
@@ -165,10 +199,12 @@ function sumInto(map: Map<string, number>, key: string, value: number): void {
 /** Channel rows from referrer rows plus the direct remainder. */
 export function buildChannelRows({
     referrers,
-    visits
+    visits,
+    limit
 }: {
     readonly referrers: readonly { readonly key: string; readonly value: number }[];
     readonly visits: number | null;
+    readonly limit?: number;
 }): { key: string; value: number }[] {
     const channels = new Map<string, number>();
     let referred = 0;
@@ -186,25 +222,33 @@ export function buildChannelRows({
         const ownDomain = channels.get('direct') ?? 0;
         channels.set('direct', ownDomain + Math.max(0, visits - referred));
     }
-    return topRows(channels);
+    return topRows(channels, limit);
 }
 
 /** Region rows: Argentine provinces under their ISO key `AR-X`, or the raw rows when none match. */
 export function buildRegionRows({
-    regions
+    regions,
+    limit
 }: {
     readonly regions: readonly { readonly key: string; readonly value: number }[];
+    readonly limit?: number;
 }): { key: string; value: number }[] {
     const provinces = new Map<string, number>();
     for (const row of regions) {
         const code = normalizeArgentineProvinceCode({ region: row.key });
         if (code !== null) sumInto(provinces, `AR-${code}`, row.value);
     }
-    if (provinces.size > 0) return topRows(provinces);
-    return topRows(new Map(regions.map((r) => [r.key, r.value])));
+    if (provinces.size > 0) return topRows(provinces, limit);
+    return topRows(new Map(regions.map((r) => [r.key, r.value])), limit);
 }
 
-function isClosedMonthEnd(label: string, snapshotDate: string): boolean {
+/**
+ * True when the month `label` (`YYYY-MM`) ended on or before `snapshotDate`.
+ *
+ * @param label - Month label
+ * @param snapshotDate - `YYYY-MM-DD` the month must have ended by
+ */
+export function isClosedMonthEnd(label: string, snapshotDate: string): boolean {
     // A month is closed when it ended before the snapshot day, or on it.
     const y = Number(label.slice(0, 4));
     const m = Number(label.slice(5, 7));
@@ -213,7 +257,11 @@ function isClosedMonthEnd(label: string, snapshotDate: string): boolean {
     return monthEnd <= snapshotDate;
 }
 
-async function mapWithConcurrency<T, R>({
+/**
+ * Runs `fn` over `items` with at most `limit` in flight; the first failure stops
+ * the rest and is rethrown. Results keep the input order.
+ */
+export async function mapWithConcurrency<T, R>({
     items,
     limit,
     fn
@@ -425,14 +473,10 @@ export async function composePublicStatsSnapshot(
         };
     }
 
-    const history: PublicStatsTrackingModeEntry[] = [...input.previousHistory];
-    const last = history[history.length - 1];
-    if (last === undefined || last.mode !== input.trackingMode.mode) {
-        history.push({
-            mode: input.trackingMode.mode,
-            since: input.trackingMode.since ? input.trackingMode.since.toISOString() : null
-        });
-    }
+    const history = extendTrackingHistory({
+        previous: input.previousHistory,
+        current: input.trackingMode
+    });
 
     const seasonalityByScope = new Map<
         PublicStatsScope,

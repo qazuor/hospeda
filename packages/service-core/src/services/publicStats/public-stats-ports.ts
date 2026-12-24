@@ -37,7 +37,16 @@ export interface PublicStatsUmamiRow {
 }
 
 /** Dimensions read from Umami for the public stats. */
-export type PublicStatsUmamiDimension = 'country' | 'region' | 'device' | 'referrer';
+export type PublicStatsUmamiDimension =
+    | 'country'
+    | 'region'
+    | 'device'
+    | 'referrer'
+    /** Detailed mode only (HOS-3217 F2). */
+    | 'path'
+    | 'browser'
+    | 'os'
+    | 'city';
 
 /**
  * Read-only Umami access. `pathSegment` narrows to one vertical's public pages
@@ -54,6 +63,8 @@ export interface PublicStatsUmamiPort {
         readonly visitors: number;
         readonly pageviews: number;
         readonly visits: number | null;
+        /** Single-page visits; omitted or null when Umami does not report it. */
+        readonly bounces?: number | null;
     }>;
     /** Visitors and pageviews per bucket. */
     getSeries(input: {
