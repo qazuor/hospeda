@@ -119,7 +119,11 @@ export class PublicStatsAccessLinkService extends BaseService {
         input: { actor: Actor; label: string; expiresInDays?: number },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<PublicStatsAccessLinkCreated>> {
-        return this.runWithLoggingAndValidation({
+        // The raw token must never be part of the callback's return value: the wrapper
+        // logs that output. It is kept in this closure and attached once the wrapper
+        // has resolved.
+        let rawToken: string | undefined;
+        const output = await this.runWithLoggingAndValidation({
             methodName: 'create',
             input,
             schema: PublicStatsAccessLinkCreateSchema,
@@ -139,12 +143,15 @@ export class PublicStatsAccessLinkService extends BaseService {
                         expiresAt: new Date(now.getTime() + days * MS_PER_DAY)
                     }
                 });
-                return {
-                    ...toDto({ link: { ...row, createdByName: null }, now }),
-                    token: minted.token
-                };
+                rawToken = minted.token;
+                return toDto({ link: { ...row, createdByName: null }, now });
             }
         });
+        if (output.error) return { error: output.error };
+        if (rawToken === undefined) {
+            throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Access link was not issued');
+        }
+        return { data: { ...output.data, token: rawToken } };
     }
 
     /**

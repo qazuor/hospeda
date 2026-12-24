@@ -15,6 +15,8 @@ import {
     generatePublicStatsAccessToken,
     hashPublicStatsAccessToken
 } from '../../../src/services/publicStats/access-link-token.js';
+import { setLogger } from '../../../src/utils/logging.js';
+import { serviceLogger } from '../../../src/utils/service-logger.js';
 
 const NOW = new Date('2026-12-24T12:00:00.000Z');
 const ADMIN = {
@@ -123,6 +125,28 @@ describe('create / list / revoke', () => {
         const listed = await ctx.service.list({ actor: ADMIN });
         expect(JSON.stringify(listed.data)).not.toContain(created?.token);
         expect(listed.data?.items[0]).toMatchObject({ label: 'Hotel Sol', status: 'active' });
+    });
+
+    it('never hands the raw token to any logger, including the one the wrapper logs through', async () => {
+        const wrapperLogger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+        setLogger(wrapperLogger as never);
+        try {
+            const { data } = await ctx.service.create({ actor: ADMIN, label: 'Hotel Sol' });
+            expect(data?.token).toMatch(/^hst_/);
+            const calls = (l: typeof wrapperLogger) => [
+                ...l.info.mock.calls,
+                ...l.warn.mock.calls,
+                ...l.error.mock.calls,
+                ...l.debug.mock.calls
+            ];
+            // The wrapper really logged (otherwise this test proves nothing).
+            expect(calls(wrapperLogger).length).toBeGreaterThan(0);
+            const everything = JSON.stringify([...calls(wrapperLogger), ...calls(ctx.logger)]);
+            expect(everything).not.toContain(data?.token);
+            expect(everything).not.toContain(data?.token.slice(4));
+        } finally {
+            setLogger(serviceLogger);
+        }
     });
 
     it('honours the chosen expiry and refuses an unsupported one', async () => {
