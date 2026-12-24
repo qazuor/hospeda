@@ -9,6 +9,7 @@
 import { getLocalDateString } from '@repo/utils';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+    PUBLIC_STATS_LIVE_WINDOW_MAX_DAYS,
     PublicStatsReaderModel,
     wholeMonthsInside
 } from '../../src/models/platform/public-stats-reader.model.ts';
@@ -93,6 +94,7 @@ async function seed(tx: DrizzleClient) {
     return {
         destination,
         liveAcc: live(accs)?.id as string,
+        deletedAcc: accs.find((r) => r.status === 'PUBLISHED' && r.del !== null)?.id as string,
         draftAcc: draft(accs)?.id as string,
         liveVen: live(vens)?.id as string,
         liveExp: live(exps)?.id as string
@@ -145,7 +147,10 @@ describe('PublicStatsReaderModel.countInquiries and reviews', () => {
                 { accommodationId: f.liveAcc, status: 'PENDING_VERIFICATION' },
                 { accommodationId: f.liveAcc, status: 'PENDING_OWNER' },
                 { accommodationId: f.liveAcc, status: 'PENDING_OWNER', deletedAt: new Date() },
-                { venueId: f.liveVen, status: 'PENDING_OWNER' }
+                { venueId: f.liveVen, status: 'PENDING_OWNER' },
+                // About a listing the public cannot see: never an inquiry (D-3).
+                { accommodationId: f.draftAcc, status: 'PENDING_OWNER' },
+                { accommodationId: f.deletedAcc, status: 'PENDING_OWNER' }
             ]);
             const after = await reader.countInquiries({ scope: 'all', window, unit: 'day', tx });
             const afterVen = await reader.countInquiries({
@@ -160,14 +165,80 @@ describe('PublicStatsReaderModel.countInquiries and reviews', () => {
         });
     });
 
-    it('reads the review tables of every vertical without error', async () => {
+    it('reads the review tables of every vertical and counts nothing in an empty window', async () => {
         await withTestTransaction(async (tx) => {
-            const total = await reader.countPublishedReviews({
+            const window = { from: '2031-01-01', to: '2031-12-31' };
+            for (const scope of ['all', 'accommodation', 'venue', 'experience'] as const) {
+                expect(await reader.countPublishedReviews({ scope, window, tx })).toBe(0);
+            }
+        });
+    });
+});
+
+describe('PublicStatsReaderModel market-day boundaries', () => {
+    // 2031-03-09 in Buenos Aires (UTC-3, no DST) runs from 03:00Z to 02:59:59.999Z the next day.
+    const DAY = { from: '2031-03-09', to: '2031-03-09' };
+    const NEXT = { from: '2031-03-10', to: '2031-03-10' };
+    const at = (iso: string) => ({ status: 'PENDING_OWNER' as const, createdAt: new Date(iso) });
+
+    it('buckets and bounds by the Buenos Aires day, not the UTC day', async () => {
+        await withTestTransaction(async (tx) => {
+            const f = await seed(tx);
+            await tx.insert(conversations).values([
+                // 23:30 ART on the 9th is 02:30 UTC on the 10th: still the 9th.
+                { accommodationId: f.liveAcc, ...at('2031-03-10T02:30:00.000Z') },
+                // The last millisecond of the 9th ART.
+                { accommodationId: f.liveAcc, ...at('2031-03-10T02:59:59.999Z') },
+                // The first millisecond of the 10th ART.
+                { accommodationId: f.liveAcc, ...at('2031-03-10T03:00:00.000Z') },
+                // The first millisecond of the 9th ART (00:00 ART).
+                { accommodationId: f.liveAcc, ...at('2031-03-09T03:00:00.000Z') },
+                // Just before the 9th began.
+                { accommodationId: f.liveAcc, ...at('2031-03-09T02:59:59.999Z') }
+            ]);
+            const day = await reader.countInquiries({ scope: 'all', window: DAY, unit: 'day', tx });
+            expect(day.total).toBe(3);
+            expect(day.buckets).toEqual([{ key: '2031-03-09', value: 3 }]);
+            const next = await reader.countInquiries({
                 scope: 'all',
-                window: { from: '2026-01-01', to: '2026-12-31' },
+                window: NEXT,
+                unit: 'day',
                 tx
             });
-            expect(total).toBeGreaterThanOrEqual(0);
+            expect(next.buckets).toEqual([{ key: '2031-03-10', value: 1 }]);
+        });
+    });
+});
+
+describe('PublicStatsReaderModel live window limit', () => {
+    async function viewOnce(tx: DrizzleClient) {
+        const f = await seed(tx);
+        await tx.insert(entityViews).values({
+            entityType: 'DESTINATION',
+            entityId: f.destination.id,
+            visitorHash: 'edge',
+            viewedAt: new Date('2031-02-10T15:00:00.000Z')
+        });
+        return f.destination.name;
+    }
+
+    it('reads raw rows up to 100 days and switches to whole months at 101', async () => {
+        expect(PUBLIC_STATS_LIVE_WINDOW_MAX_DAYS).toBe(100);
+        await withTestTransaction(async (tx) => {
+            const name = await viewOnce(tx);
+            // 2031-01-01 .. 2031-04-10 is 31 + 28 + 31 + 10 = 100 days.
+            const hundred = await reader.topDestinations({
+                window: { from: '2031-01-01', to: '2031-04-10' },
+                tx
+            });
+            expect(hundred.granularity).toBe('day');
+            expect(hundred.rows.map((r) => r.key)).toContain(name);
+            // One day more: months.
+            const over = await reader.topDestinations({
+                window: { from: '2031-01-01', to: '2031-04-11' },
+                tx
+            });
+            expect(over.granularity).toBe('month');
         });
     });
 });
