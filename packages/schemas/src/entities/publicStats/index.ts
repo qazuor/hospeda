@@ -1,3 +1,4 @@
+export * from './public-stats-access.schema.js';
 export * from './public-stats-config.schema.js';
 export * from './public-stats-keys.schema.js';
 export * from './public-stats-provinces.js';

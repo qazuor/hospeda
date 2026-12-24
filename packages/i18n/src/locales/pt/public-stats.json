@@ -79,6 +79,34 @@
         "topCategories": {
             "title": "Categorias mais vistas",
             "help": "Os tipos de negócio mais vistos."
+        },
+        "visits": {
+            "title": "Visitas ao site",
+            "help": "Cada vez que alguém entra, mesmo que seja a mesma pessoa mais de uma vez."
+        },
+        "bounceRate": {
+            "title": "Saíram sem continuar vendo",
+            "help": "Percentual de visitas que viram uma única página e saíram."
+        },
+        "pages": {
+            "title": "Páginas mais vistas",
+            "help": "As páginas públicas com mais visitas no período."
+        },
+        "browsers": {
+            "title": "Navegadores",
+            "help": "De qual navegador nos visitam."
+        },
+        "operatingSystems": {
+            "title": "Sistemas operacionais",
+            "help": "Com qual sistema operacional nos visitam."
+        },
+        "cities": {
+            "title": "Cidades de origem",
+            "help": "De quais cidades nos visitam."
+        },
+        "publishedListingsByType": {
+            "title": "Anúncios por tipo",
+            "help": "Como se dividem os anúncios publicados hoje."
         }
     },
     "channelNames": {
@@ -123,5 +151,20 @@
         "TICKET_CLICK": "Ingressos",
         "WHATSAPP_CLICK": "WhatsApp",
         "PROVIDER_CONTACT_CLICK": "Contato com fornecedor"
+    },
+    "detail": {
+        "banner": "Visão detalhada para {{label}}",
+        "expires": "O link expira em {{date}}.",
+        "invalid": "Este link não está disponível. Mostramos a visão pública.",
+        "sessionError": "Não conseguimos abrir a visão detalhada.",
+        "queryError": "Não conseguimos calcular estes números agora. Tente de novo em alguns minutos.",
+        "degraded": "Com o filtro por vertical, o Umami não distingue as páginas com certeza: mostramos só as páginas vistas.",
+        "fromLabel": "De",
+        "toLabel": "Até",
+        "apply": "Aplicar",
+        "customRange": "Intervalo próprio",
+        "exactNote": "Números exatos, sem arredondamento nem mínimos.",
+        "loadingDetail": "Calculando os números exatos…",
+        "presetLabel": "Atalho"
     }
 }

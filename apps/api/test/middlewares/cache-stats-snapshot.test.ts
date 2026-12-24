@@ -28,6 +28,12 @@ describe('generateCacheKey and the public stats snapshot (HOS-3217)', () => {
         expect(keyFor('/api/v1/public/stats-snapshot', 'range=yesterday')).toBeNull();
     });
 
+    it('never caches the token-bound stats-access endpoints (HOS-3217 F2)', () => {
+        expect(keyFor('/api/v1/public/stats-access/session')).toBeNull();
+        expect(keyFor('/api/v1/public/stats-access/query')).toBeNull();
+        expect(keyFor('/api/v1/public/stats-access/query', 'x=1')).toBeNull();
+    });
+
     it('still caches the home counters at /api/v1/public/stats (the test can fail)', () => {
         expect(keyFor('/api/v1/public/stats')).toBe('public:/api/v1/public/stats');
     });

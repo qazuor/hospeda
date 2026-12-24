@@ -83,7 +83,22 @@ export const PublicStatsTrackingModeEntrySchema = z.object({
 export type PublicStatsTrackingModeEntry = z.infer<typeof PublicStatsTrackingModeEntrySchema>;
 
 /** Date in market time, `YYYY-MM-DD`. */
-export const PublicStatsDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
+export const PublicStatsDateSchema = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
+    .refine(
+        (value) => {
+            // Round trip: `Date.parse('2026-02-30')` rolls over to March, so compare the parts.
+            const [y, m, d] = value.split('-').map(Number) as [number, number, number];
+            const date = new Date(Date.UTC(y, m - 1, d));
+            return (
+                date.getUTCFullYear() === y &&
+                date.getUTCMonth() === m - 1 &&
+                date.getUTCDate() === d
+            );
+        },
+        { message: 'Not a real calendar date' }
+    );
 
 /** The window a range resolves to. */
 export const PublicStatsRangeWindowSchema = z.object({

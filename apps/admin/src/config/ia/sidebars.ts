@@ -798,6 +798,20 @@ const plataformaSidebar: SidebarInput = {
                 },
                 {
                     type: 'link',
+                    id: 'public-stats-links',
+                    label: {
+                        es: 'Enlaces de estadísticas',
+                        en: 'Stats links',
+                        pt: 'Links de estatísticas'
+                    },
+                    icon: 'AnalyticsIcon',
+                    route: '/platform/public-stats/links',
+                    // Same gate as the route's beforeLoad (the HOS-981 rule).
+                    permissions: ['ANALYTICS_TRACKING_MODE_MANAGE'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
                     id: 'email-previews',
                     label: { es: 'Emails', en: 'Emails', pt: 'E-mails' },
                     icon: 'MailIcon',

@@ -76,6 +76,9 @@ export const NO_CACHE_ENDPOINTS = [
     // hidden in the admin could keep being served from the home-stats slot. NO_CACHE is
     // evaluated first. Follow-up: segment-aware prefix matching in `generateCacheKey`.
     '/api/v1/public/stats-snapshot',
+    // HOS-3217 F2: token-bound live stats. Same `/api/v1/public/stats` prefix trap, and a
+    // cached answer would outlive the token's revocation or expiry.
+    '/api/v1/public/stats-access',
     // Both Better Auth instances are cookie-bound (HOS-2766).
     WEB_AUTH_BASE_PATH,
     ADMIN_AUTH_BASE_PATH

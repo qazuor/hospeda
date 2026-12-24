@@ -1554,6 +1554,29 @@ export function createDbMock() {
             }
         },
 
+        // HOS-3217 F2: instantiated at module scope by PublicStatsAccessLinkService when the
+        // access link routes load. Empty reads: every token is unknown.
+        PublicStatsAccessLinkModel: class MockPublicStatsAccessLinkModel {
+            async insertLink(_input: unknown) {
+                throw new Error('PublicStatsAccessLinkModel.insertLink is not stubbed');
+            }
+            async findByTokenHash(_input: unknown) {
+                return undefined;
+            }
+            async listWithCreator(_input?: unknown) {
+                return [];
+            }
+            async findByIdWithCreator(_input: unknown) {
+                return undefined;
+            }
+            async revoke(_input: unknown) {
+                return undefined;
+            }
+            async recordOpen(_input: unknown) {
+                return false;
+            }
+        },
+
         // SPEC-156 T-001 platform_settings table stub.
         platformSettings: {
             key: 'key',

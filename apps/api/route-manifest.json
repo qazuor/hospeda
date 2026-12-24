@@ -2226,6 +2226,18 @@
             "path": "/api/v1/admin/public-stats/latest"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/public-stats/links"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/public-stats/links"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/public-stats/links/:id/revoke"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/public-stats/preview"
         },
@@ -5560,6 +5572,14 @@
         {
             "method": "GET",
             "path": "/api/v1/public/stats"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/stats-access/query"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/stats-access/session"
         },
         {
             "method": "GET",

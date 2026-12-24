@@ -75,6 +75,101 @@ function stripQueryAndFragment(url: string): string {
 }
 
 /**
+ * Strips `?query` and `#fragment` from any URL-ish string (absolute or a path).
+ * Exported for the breadcrumb and span scrubbers and their tests.
+ *
+ * @param url - URL or path
+ * @returns The same without query or fragment
+ */
+export function scrubSentryUrl(url: string): string {
+    return stripQueryAndFragment(url);
+}
+
+/** Keys of a breadcrumb's `data` that hold a URL (navigation, fetch, xhr). */
+const BREADCRUMB_URL_KEYS: readonly string[] = ['from', 'to', 'url'];
+
+/** Breadcrumb shape the scrubber touches; declared locally for the same reason as the request. */
+interface ScrubbableBreadcrumb {
+    message?: string;
+    data?: Record<string, unknown>;
+}
+
+/**
+ * `beforeBreadcrumb` helper: a navigation, fetch or xhr breadcrumb names URLs
+ * (`from`, `to`, `url`), and the personal stats link carries its token there
+ * (`#acceso=`, or `?acceso=` from an old link). Any query or fragment goes.
+ *
+ * @param breadcrumb - The breadcrumb about to be recorded
+ * @returns The same breadcrumb, scrubbed
+ */
+export function scrubSentryBreadcrumb<T extends ScrubbableBreadcrumb>(breadcrumb: T): T {
+    if (breadcrumb.data) {
+        const data: Record<string, unknown> = { ...breadcrumb.data };
+        for (const key of BREADCRUMB_URL_KEYS) {
+            const value = data[key];
+            if (typeof value === 'string') data[key] = stripQueryAndFragment(value);
+        }
+        breadcrumb.data = data;
+    }
+    return breadcrumb;
+}
+
+/** Span attributes that hold a URL or a piece of one. */
+const SPAN_URL_KEYS: readonly string[] = ['url', 'http.url', 'url.full', 'sentry.origin.url'];
+/** Span attributes that hold only the query or the fragment: dropped, not stripped. */
+const SPAN_QUERY_KEYS: readonly string[] = [
+    'http.query',
+    'http.fragment',
+    'url.query',
+    'url.fragment'
+];
+
+/** Span shape the scrubber touches. */
+interface ScrubbableSpan {
+    description?: string;
+    data?: Record<string, unknown>;
+}
+
+/**
+ * `beforeSendSpan` implementation: the description of an http span is
+ * `GET https://host/path?query`, and its attributes repeat the full URL.
+ *
+ * @param span - The span about to be sent
+ * @returns The same span, scrubbed
+ */
+export function scrubSentrySpan<T extends ScrubbableSpan>(span: T): T {
+    if (typeof span.description === 'string') {
+        span.description = span.description
+            .split(' ')
+            .map((part) => (/[?#]/.test(part) ? stripQueryAndFragment(part) : part))
+            .join(' ');
+    }
+    if (span.data) {
+        const data: Record<string, unknown> = { ...span.data };
+        for (const key of SPAN_URL_KEYS) {
+            const value = data[key];
+            if (typeof value === 'string') data[key] = stripQueryAndFragment(value);
+        }
+        for (const key of SPAN_QUERY_KEYS) delete data[key];
+        span.data = data;
+    }
+    return span;
+}
+
+/** Pages whose URL can carry a private link: no session replay there (it records URLs). */
+const REPLAY_EXCLUDED_PATH = /^\/(?:es|en|pt)\/estadisticas(?:\/|$)/;
+
+/**
+ * True when session replay must not run on `pathname`. Replay stores every URL it
+ * visits, and the personal stats link holds its token in the URL.
+ *
+ * @param pathname - `location.pathname`
+ */
+export function isReplayExcludedPath(pathname: string): boolean {
+    return REPLAY_EXCLUDED_PATH.test(pathname);
+}
+
+/**
  * `beforeSend` implementation shared by both configs. Removes credential headers
  * and, as defense in depth on top of `dataCollection.urlQueryParams`, any query
  * string / fragment from the request URL.
@@ -83,6 +178,8 @@ function stripQueryAndFragment(url: string): string {
  * @returns The same event, scrubbed.
  */
 export function scrubSentryEvent<T extends { request?: object }>(event: T): T {
+    const spans = (event as { spans?: ScrubbableSpan[] }).spans;
+    if (Array.isArray(spans)) spans.forEach(scrubSentrySpan);
     const request = event.request as ScrubbableRequest | undefined;
     if (!request) {
         return event;

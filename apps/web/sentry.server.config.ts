@@ -1,5 +1,10 @@
 import * as Sentry from '@sentry/astro';
-import { SENTRY_DATA_COLLECTION, scrubSentryEvent } from './src/lib/observability/sentry-privacy';
+import {
+    SENTRY_DATA_COLLECTION,
+    scrubSentryBreadcrumb,
+    scrubSentryEvent,
+    scrubSentrySpan
+} from './src/lib/observability/sentry-privacy';
 
 const dsn = import.meta.env.PUBLIC_SENTRY_DSN;
 // Prefer PUBLIC_SENTRY_ENVIRONMENT over MODE so staging and prod (both
@@ -31,11 +36,13 @@ if (dsn) {
         // HOS-2765: transactions carry the request URL too; same scrub (receipt links hold a token).
         beforeSendTransaction: scrubSentryEvent,
 
+        beforeSendSpan: scrubSentrySpan,
+
         beforeBreadcrumb(breadcrumb) {
             if (breadcrumb.category === 'console' && breadcrumb.level === 'debug') {
                 return null;
             }
-            return breadcrumb;
+            return scrubSentryBreadcrumb(breadcrumb);
         }
     });
 }
